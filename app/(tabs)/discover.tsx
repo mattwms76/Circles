@@ -1,3 +1,4 @@
+import { SPACE, TYPE } from "../../lib/ui-scales";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "@/components/media-image";
@@ -340,7 +341,7 @@ function DiscoverScreenInstance() {
               gap: 10,
               backgroundColor: C.paper,
               borderWidth: 1,
-              borderColor: C.border,
+              borderColor: C.controlBorder,
               borderRadius: 13,
               paddingHorizontal: 15,
             },
@@ -358,9 +359,9 @@ function DiscoverScreenInstance() {
             placeholderTextColor={C.secondary}
             style={{
               flex: 1,
-              paddingVertical: 15,
-              fontSize: 14,
-              lineHeight: 20,
+              minWidth: 0,
+              paddingVertical: SPACE[16],
+              ...TYPE.body,
               color: C.ink,
             }}
           />
@@ -477,8 +478,8 @@ function DiscoverScreenInstance() {
                         peopleActionLayout === "full-width"
                           ? "stretch"
                           : "center",
-                      padding: 14,
-                      gap: 12,
+                      padding: SPACE[14],
+                      gap: SPACE[12],
                       backgroundColor: C.paper,
                       borderRadius: 14,
                       borderWidth: 1,
@@ -501,7 +502,7 @@ function DiscoverScreenInstance() {
                       minHeight: 48,
                       flexDirection: "row",
                       alignItems: "center",
-                      gap: 12,
+                      gap: SPACE[12],
                     }}
                   >
                     <UserAvatar
@@ -518,31 +519,14 @@ function DiscoverScreenInstance() {
                         justifyContent: "center",
                       }}
                     >
-                      <T
-                        style={{
-                          fontWeight: "700",
-                          fontSize: 14,
-                          lineHeight: 20,
-                        }}
-                      >
-                        {person.name}
-                      </T>
-                      <T
-                        style={{
-                          color: C.secondary,
-                          fontSize: 12,
-                          lineHeight: 18,
-                        }}
-                      >
+                      <T variant="bodyStrong">{person.name}</T>
+                      <T variant="meta" style={{ color: C.secondary }}>
                         @{person.handle}
                       </T>
                       <T
                         numberOfLines={2}
-                        style={{
-                          color: C.secondary,
-                          fontSize: 14,
-                          lineHeight: 21,
-                        }}
+                        variant="body"
+                        style={{ color: C.secondary }}
                       >
                         {person.bio}
                       </T>
@@ -759,9 +743,11 @@ function DiscoverScreenInstance() {
                   contentFit="cover"
                   accessible={false}
                 />
-                <View style={{ padding: 15 }}>
-                  <Heading style={{ fontWeight: "700" }}>{live.title}</Heading>
-                  <T style={{ fontSize: 12, color: C.secondary }}>
+                <View style={{ padding: SPACE[16], gap: SPACE[6] }}>
+                  <Heading level={2} variant="cardTitle">
+                    {live.title}
+                  </Heading>
+                  <T variant="meta" style={{ color: C.secondary }}>
                     {live.host.name} · {live.viewers} watching
                   </T>
                 </View>

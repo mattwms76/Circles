@@ -28,8 +28,14 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(home).toContain(
       "End of feed. Example community content. Your own story starts with sign-in.",
     );
-    expect(home).toContain("<T style={{ color: C.secondary, fontSize: 11 }}>");
-    expect(home).toContain("<T style={{ color: C.secondary, fontSize: 9 }}>");
+    expect(home).toContain('variant="meta"');
+    expect(home).toContain('variant="caption"');
+    const terminal = home.slice(
+      home.indexOf('accessibilityLabel="End of feed.'),
+    );
+    expect(terminal).toContain('textAlign: "center"');
+    expect(terminal).toContain("maxWidth: 330");
+    expect(terminal).not.toContain("numberOfLines");
     expect(home).not.toContain('color: "#A3A799"');
   });
 
