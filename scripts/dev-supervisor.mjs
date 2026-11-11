@@ -16,6 +16,9 @@ Usage:
 
 The default foreground mode refuses busy API/Metro ports or another live supervisor.
 It owns only children it starts and is not an always-on sandbox service.
+Foreground supervision requires Node.js 22 on Linux with procfs. The API child loads
+an owned mode-0600 project .env before API imports; injected values retain priority.
+Use pnpm dev:server for direct API development without supervisor ownership/restarts.
 `;
 
 function usageError() {

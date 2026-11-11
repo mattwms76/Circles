@@ -27,6 +27,7 @@ const FIXTURE_TOKEN = randomBytes(32).toString("hex");
 const MIGRATIONS = [
   "drizzle/postgres/0000_circles_app.sql",
   "operations/migrations/0024_circles_live_chat_bounds.sql",
+  "operations/migrations/0026_circles_inbox_snapshot.sql",
 ];
 
 function fail(message) {

@@ -58,6 +58,16 @@ import type {
 } from "../shared/social";
 import { INTEREST_IDS } from "../shared/onboarding";
 import {
+  INBOX_PAGE_DEFAULT_LIMIT,
+  INBOX_PAGE_MAX_LIMIT,
+  INBOX_PROJECTION_CONCURRENCY,
+  isGeneratedProfileHandle,
+  isInboxSnapshot,
+  mapInboxBounded,
+  type InboxPage,
+  type InboxPageOptions,
+} from "../shared/inbox-pagination";
+import {
   MESSAGE_PAGE_DEFAULT_LIMIT,
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
@@ -561,22 +571,23 @@ async function ensureProfileWithDb(
   if (!user) socialError("NOT_FOUND", "User not found");
 
   const name = user.name?.trim() || "Circles member";
-  await db
-    .insert(profiles)
-    .values({
-      userId,
-      name,
-      handle: `member-${userId}`,
-      bio: "",
-      avatar: DEFAULT_AVATAR,
-    })
-    // A parallel authenticated action may have materialized the same profile first.
-    .onConflictDoNothing({ target: profiles.userId });
-
-  const profile = await findProfileWithDb(db, userId, userId);
-  if (!profile)
-    socialError("INTERNAL_SERVER_ERROR", "Unable to create profile");
-  return profile;
+  for (let attempt = 0; attempt < 16; attempt++) {
+    // Keep the historical default when free; unpredictable fallback handles cannot be
+    // preclaimed en masse. The unique indexes arbitrate both collisions atomically.
+    const handle =
+      attempt === 0
+        ? `member-${userId}`
+        : `member-${userId}-${randomBytes(12).toString("hex")}`;
+    await db
+      .insert(profiles)
+      .values({ userId, name, handle, bio: "", avatar: DEFAULT_AVATAR })
+      .onConflictDoNothing();
+    // A userId conflict means another initializer won; a handle conflict means retry.
+    // DO NOTHING avoids poisoning an enclosing transaction with a unique violation.
+    const profile = await findProfileWithDb(db, userId, userId);
+    if (profile) return profile;
+  }
+  socialError("CONFLICT", "Unable to allocate a profile handle; try again");
 }
 
 async function displayProfileWithDb(
@@ -2130,6 +2141,15 @@ export async function updateProfile(
   if (!current[0])
     socialError("INTERNAL_SERVER_ERROR", "Profile is unavailable");
 
+  const handle = input.handle.trim().replace(/^@/, "").toLowerCase();
+  if (!/^[a-z0-9_.-]{2,48}$/.test(handle))
+    socialError("BAD_REQUEST", "Invalid profile handle");
+  if (
+    isGeneratedProfileHandle(handle) &&
+    handle !== current[0].handle.toLowerCase()
+  )
+    socialError("BAD_REQUEST", "The member- handle namespace is reserved");
+
   try {
     await db.transaction(async (tx) => {
       const upload = await assertMediaOwnership(tx, userId, input.avatar);
@@ -2137,7 +2157,7 @@ export async function updateProfile(
         .update(profiles)
         .set({
           name: input.name.trim(),
-          handle: input.handle.trim().replace(/^@+/, "").toLowerCase(),
+          handle,
           bio: input.bio.trim(),
           updatedAt: new Date(),
           ...(input.avatar !== undefined ? { avatar: input.avatar } : {}),
@@ -2947,13 +2967,23 @@ async function conversationRowOrThrow(
 }
 
 /**
- * sendMessage and markConversationRead both take this row lock before inspecting or changing
- * message/receipt state. This makes a delivered ID watermark safe when a send races an ack.
+ * All circle chat operations acquire circle before conversation, including participant FK
+ * insertion. Discover the immutable parent without a row lock, then lock/recheck it before
+ * conversation serialization. send/ack retain the common delivered-ID watermark lock.
  */
 async function lockConversationForMessageMutation(
   tx: ConversationMutationTransaction,
   conversationId: number,
 ): Promise<void> {
+  const candidate = await conversationRowOrThrow(tx, conversationId);
+  if (candidate.kind === "circle") {
+    if (!candidate.circleId)
+      socialError(
+        "INTERNAL_SERVER_ERROR",
+        "Circle conversation is missing its circle",
+      );
+    await lockCircleForProtectedMutation(tx, candidate.circleId);
+  }
   const rows = await tx
     .select({ id: conversations.id })
     .from(conversations)
@@ -2961,6 +2991,9 @@ async function lockConversationForMessageMutation(
     .limit(1)
     .for("update");
   if (!rows[0]) socialError("NOT_FOUND", "Conversation not found");
+  const locked = await conversationRowOrThrow(tx, conversationId);
+  if (locked.kind !== candidate.kind || locked.circleId !== candidate.circleId)
+    socialError("CONFLICT", "Conversation changed; try again");
 }
 
 /** Enforces direct participation or live approved circle membership on every message request. */
@@ -2971,6 +3004,7 @@ async function assertConversationAccess(
   options: {
     ensureCircleParticipant?: boolean;
     lockCircleForProtectedMutation?: boolean;
+    lockCircleForProtectedRead?: boolean;
   } = {},
 ) {
   const conversation = await conversationRowOrThrow(db, conversationId);
@@ -3006,7 +3040,15 @@ async function assertConversationAccess(
           conversation.circleId,
         )
       ).role
-    : await membershipRoleWithDb(db, userId, conversation.circleId);
+    : options.lockCircleForProtectedRead
+      ? (
+          await lockCircleAccessForProtectedRead(
+            db as SocialTransaction,
+            userId,
+            conversation.circleId,
+          )
+        ).role
+      : await membershipRoleWithDb(db, userId, conversation.circleId);
   if (!isApprovedCircleRole(role)) {
     socialError(
       "FORBIDDEN",
@@ -3038,7 +3080,13 @@ async function conversationOutputWithDb(
         lastReadMessageId: conversationParticipants.lastReadMessageId,
       })
       .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversation.id)),
+      .where(
+        and(
+          eq(conversationParticipants.conversationId, conversation.id),
+          eq(conversationParticipants.userId, userId),
+        ),
+      )
+      .limit(1),
   ]);
   const currentParticipant = participantRows.find(
     (participant) => participant.userId === userId,
@@ -3072,9 +3120,18 @@ async function conversationOutputWithDb(
     };
   }
 
-  const otherParticipant = participantRows.find(
-    (participant) => participant.userId !== userId,
-  );
+  const otherParticipants = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversation.id),
+        ne(conversationParticipants.userId, userId),
+      ),
+    )
+    .orderBy(asc(conversationParticipants.userId))
+    .limit(1);
+  const otherParticipant = otherParticipants[0];
   const other = otherParticipant
     ? await displayProfileWithDb(db, otherParticipant.userId, userId)
     : null;
@@ -3102,7 +3159,7 @@ async function authorizedConversationOutputWithDb(
 ): Promise<Conversation> {
   return db.transaction(async (tx) => {
     await assertConversationAccess(tx, userId, conversationId, {
-      lockCircleForProtectedMutation: true,
+      lockCircleForProtectedRead: true,
     });
     return conversationOutputWithDb(tx, conversationId, userId);
   });
@@ -3112,43 +3169,185 @@ export async function listConversations(
   userId: number,
   conversationId?: number,
 ): Promise<Conversation[]> {
+  // The legacy array shape is retained only for exact-thread consumers. Inbox callers
+  // must opt into continuation rather than silently receiving a truncated array.
+  if (conversationId === undefined)
+    socialError("BAD_REQUEST", "Use conversationsPage to browse the inbox");
   const db = await requireDb();
-  const directConditions = [
-    eq(conversationParticipants.userId, userId),
-    eq(conversations.kind, "direct"),
-  ];
-  if (conversationId !== undefined) {
-    directConditions.push(eq(conversations.id, conversationId));
-  }
-  const directRows = await db
-    .select({ id: conversations.id })
-    .from(conversationParticipants)
-    .innerJoin(
-      conversations,
-      eq(conversationParticipants.conversationId, conversations.id),
-    )
-    .where(and(...directConditions));
-  const circleConditions = [eq(conversations.kind, "circle")];
-  if (conversationId !== undefined) {
-    circleConditions.push(eq(conversations.id, conversationId));
-  }
-  // Do not first materialize a possibly stale membership ID list. The SQL predicate bounds the
-  // candidate set; authorizedConversationOutputWithDb rechecks under the parent lock before DTOs.
-  circleConditions.push(sql`exists (
-    select 1 from ${memberships}
-    where ${memberships.circleId} = ${conversations.circleId}
-      and ${memberships.userId} = ${userId}
-      and ${memberships.role} in ('owner', 'moderator', 'member')
-  )`);
-  const circleRows = await db
+  const rows = await db
     .select({ id: conversations.id })
     .from(conversations)
-    .where(and(...circleConditions));
-  const ids = [...new Set([...directRows, ...circleRows].map((row) => row.id))];
-  const mapped = await Promise.all(
-    ids.map((id) => authorizedConversationOutputWithDb(db, id, userId)),
+    .where(
+      and(eq(conversations.id, conversationId), inboxAccessPredicate(userId)),
+    )
+    .limit(1);
+  if (!rows[0]) return [];
+  return [await authorizedConversationOutputWithDb(db, conversationId, userId)];
+}
+
+function inboxAccessPredicate(userId: number): SQL {
+  return sql`(
+    (${conversations.kind} = 'direct' and exists (
+      select 1 from ${conversationParticipants}
+      where ${conversationParticipants.conversationId} = ${conversations.id}
+        and ${conversationParticipants.userId} = ${userId}
+    )) or (${conversations.kind} = 'circle' and exists (
+      select 1 from ${memberships}
+      where ${memberships.circleId} = ${conversations.circleId}
+        and ${memberships.userId} = ${userId}
+        and ${memberships.role} in ('owner', 'moderator', 'member')
+    ))
+  )`;
+}
+
+export async function listConversationsPage(
+  userId: number,
+  options: InboxPageOptions = {},
+): Promise<InboxPage> {
+  const db = await requireDb();
+  const limit = options.limit ?? INBOX_PAGE_DEFAULT_LIMIT;
+  const search = options.search?.trim() ?? "";
+  if (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > INBOX_PAGE_MAX_LIMIT ||
+    search.length > 120 ||
+    (options.kind !== undefined &&
+      options.kind !== "direct" &&
+      options.kind !== "circle")
+  )
+    socialError("BAD_REQUEST", "Invalid inbox page");
+  const scope = createHash("sha256")
+    .update(
+      JSON.stringify([userId, options.kind ?? null, search.toLowerCase()]),
+    )
+    .digest("hex");
+  const cursor = options.cursor;
+  if (
+    cursor &&
+    (!isInboxSnapshot(cursor.snapshot) ||
+      cursor.scope !== scope ||
+      ![
+        cursor.messageCeiling,
+        cursor.conversationCeiling,
+        cursor.activityId,
+        cursor.id,
+      ].every((value) => Number.isSafeInteger(value) && value >= 0) ||
+      cursor.id < 1 ||
+      cursor.id > cursor.conversationCeiling ||
+      cursor.activityId > cursor.messageCeiling)
+  )
+    socialError("BAD_REQUEST", "Inbox cursor belongs to different criteria");
+  const snapshotRows = cursor
+    ? []
+    : await db
+        .select({
+          snapshot: sql<string>`pg_catalog.pg_current_snapshot()::text`,
+        })
+        .from(conversations)
+        .limit(1);
+  // Empty inboxes still need no cursor. Otherwise refuse excessive active-XID
+  // lists rather than silently weakening eligibility or growing the wire DTO.
+  const snapshot = cursor?.snapshot ?? snapshotRows[0]?.snapshot;
+  if (!snapshot) return { items: [], nextCursor: null };
+  if (!isInboxSnapshot(snapshot))
+    socialError(
+      "SERVICE_UNAVAILABLE",
+      "Inbox snapshot is temporarily unavailable",
+    );
+  const conditions = [
+    inboxAccessPredicate(userId),
+    sql`pg_catalog.pg_visible_in_snapshot(${conversations.inboxCreatedXid}::text::pg_catalog.xid8, ${snapshot}::pg_catalog.pg_snapshot)`,
+  ];
+  if (options.kind) conditions.push(eq(conversations.kind, options.kind));
+  if (search) {
+    const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+    conditions.push(sql`(
+      (${conversations.kind} = 'circle' and exists (select 1 from ${circles}
+        where ${circles.id} = ${conversations.circleId} and ${circles.name} ilike ${pattern}))
+      or (${conversations.kind} = 'direct' and exists (
+        select 1 from ${conversationParticipants}
+        join ${users} on ${users.id} = ${conversationParticipants.userId}
+        left join ${profiles} on ${profiles.userId} = ${users.id}
+        where ${conversationParticipants.conversationId} = ${conversations.id}
+          and ${conversationParticipants.userId} <> ${userId}
+          and coalesce(${profiles.name}, nullif(trim(${users.name}), ''), 'Circles member') ilike ${pattern}
+      ))
+    )`);
+  }
+  // Aggregate only authorized candidates. No conversation/participant collection is loaded.
+  const ceilingRows = cursor
+    ? []
+    : await db
+        .select({
+          conversationCeiling: sql<number>`coalesce(max(${conversations.id}), 0)::integer`,
+          // Drizzle strips Column qualifiers inside a single-table SELECT expression.
+          // Literal static qualified names keep this correlated subquery unambiguous.
+          messageCeiling: sql<number>`coalesce(max((select max(m.id) from circles_app.messages m where m."conversationId" = "circles_app"."conversations".id
+            and pg_catalog.pg_visible_in_snapshot(m."inboxCreatedXid"::text::pg_catalog.xid8, ${snapshot}::pg_catalog.pg_snapshot))), 0)::integer`,
+        })
+        .from(conversations)
+        .where(and(...conditions));
+  const messageCeiling =
+    cursor?.messageCeiling ?? Number(ceilingRows[0]?.messageCeiling ?? 0);
+  const conversationCeiling =
+    cursor?.conversationCeiling ??
+    Number(ceilingRows[0]?.conversationCeiling ?? 0);
+  // Full insertion XIDs exclude transactions pending at page one even if their
+  // sequence allocations are below the ceiling. Immutable eligibility survives
+  // later conversation updatedAt writes; DTO/access state is still current.
+  const activityId = sql<number>`coalesce((select max(m.id) from circles_app.messages m
+    where m."conversationId" = "circles_app"."conversations".id and m.id <= ${messageCeiling}
+    and pg_catalog.pg_visible_in_snapshot(m."inboxCreatedXid"::text::pg_catalog.xid8, ${snapshot}::pg_catalog.pg_snapshot)), 0)::integer`;
+  conditions.push(sql`${conversations.id} <= ${conversationCeiling}`);
+  if (cursor)
+    conditions.push(
+      sql`(${activityId}, ${conversations.id}) < (${cursor.activityId}, ${cursor.id})`,
+    );
+  const candidates = await db
+    .select({ id: conversations.id, activityId })
+    .from(conversations)
+    .where(and(...conditions))
+    .orderBy(desc(activityId), desc(conversations.id))
+    .limit(limit + 1);
+  const consumed = candidates.slice(0, limit);
+  const projected = await mapInboxBounded(
+    consumed,
+    INBOX_PROJECTION_CONCURRENCY,
+    async (candidate) => {
+      try {
+        return await authorizedConversationOutputWithDb(
+          db,
+          candidate.id,
+          userId,
+        );
+      } catch (error) {
+        // Revocation/deletion between selection and protected projection is not content authority.
+        // Consume its boundary but never swallow transient service/database failures.
+        if (
+          error instanceof TRPCError &&
+          (error.code === "FORBIDDEN" || error.code === "NOT_FOUND")
+        )
+          return null;
+        throw error;
+      }
+    },
   );
-  return mapped.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const last = consumed.at(-1);
+  return {
+    items: projected.filter((item): item is Conversation => item !== null),
+    nextCursor:
+      candidates.length > limit && last
+        ? {
+            scope,
+            snapshot,
+            messageCeiling,
+            conversationCeiling,
+            activityId: Number(last.activityId),
+            id: last.id,
+          }
+        : null,
+  };
 }
 
 export async function openDirect(

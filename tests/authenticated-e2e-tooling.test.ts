@@ -105,8 +105,12 @@ function authenticatedFetch(calls: { path: string; method: string }[]) {
     }
     if (procedure === "social.feed") return trpcResponse([{ id: 202 }]);
     if (procedure === "social.comments") return trpcResponse([]);
-    if (procedure === "social.conversations")
+    if (procedure === "social.conversations") {
+      const encoded = url.searchParams.get("input");
+      const queryInput = encoded ? JSON.parse(encoded).json : undefined;
+      expect(queryInput).toEqual({ conversationId: 204 });
       return trpcResponse([{ id: 204 }]);
+    }
     if (procedure === "social.messages") return trpcResponse([]);
     if (procedure === "live.signals" || procedure === "live.chat")
       return trpcResponse([]);

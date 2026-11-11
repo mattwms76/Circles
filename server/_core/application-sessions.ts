@@ -104,6 +104,9 @@ export class DrizzleApplicationSessionStore implements ApplicationSessionStore {
     };
   }
 
+  // A successful UPDATE confirms this exact binding has no unrevoked row:
+  // missing/already-revoked/expired bindings are idempotent no-op successes.
+  // An unavailable database still throws; absence is never inferred offline.
   async revoke(
     binding: ApplicationSessionBinding,
     revokedAt: Date,

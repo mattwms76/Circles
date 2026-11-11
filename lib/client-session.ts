@@ -312,10 +312,18 @@ export async function logoutAndPurgeClientSession(
   options: ClientSessionPurgeOptions = {},
   credentialAdmissionOptions?: CredentialAdmissionBarrierOptions,
 ): Promise<ClientLogoutOutcome> {
-  const localPurge = purgeClientSession(queryClient, options);
-  const credentialAdmissionPersistence = runConfirmedCleanup(
+  const persistence = await runConfirmedCleanup(
     credentialAdmissionOptions?.confirmPersisted,
   );
+  // A failed durable barrier must not delete the only remaining native proof.
+  // Account query/image/navigation state is still detached promptly and safely.
+  const localPurge = purgeClientSession(queryClient, {
+    ...options,
+    clearLocalCredentials:
+      persistence.status === "failed"
+        ? undefined
+        : options.clearLocalCredentials,
+  });
   let remoteRevocation: ClientLogoutOutcome["remoteRevocation"] = "confirmed";
   let remoteError: unknown;
   try {
@@ -326,7 +334,6 @@ export async function logoutAndPurgeClientSession(
   }
 
   const purge = await localPurge;
-  const persistence = await credentialAdmissionPersistence;
   const localCredentialsCleared =
     purge.localCredentials.status === "cleared" &&
     !localCredentialCleanupFailed(purge.localCredentials.result);

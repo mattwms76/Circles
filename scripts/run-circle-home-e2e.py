@@ -138,6 +138,13 @@ def fixture_migrations(suite: str) -> tuple[str, ...]:
         # migrations. Run them only for this fixture mode; callers cannot supply a config path,
         # DSN, or arbitrary migration. CBA-06's explicit absent-schema drill remains separate.
         migrations += POST_PUBLICATION_MIGRATIONS + MEDIA_UPLOAD_BUDGET_MIGRATIONS
+    inbox_pair = (
+        "operations/migrations/0026_circles_inbox_snapshot.sql",
+        "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+    )
+    if not all(PROJECT_ROOT.joinpath(path).is_file() for path in inbox_pair):
+        fail("Inbox fixtures require the complete schema/health pair")
+    migrations += inbox_pair
     return migrations
 
 

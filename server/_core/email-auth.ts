@@ -128,6 +128,7 @@ export type EmailAuthStatusDependencies = {
   identityStore?: EmailAuthIdentityStore;
   now?: () => number;
   environment?: NodeJS.ProcessEnv;
+  signal?: AbortSignal;
 };
 
 export type EmailAuthRouteDependencies = EmailAuthStatusDependencies & {
@@ -360,7 +361,15 @@ function hasConfirmedEmailIdentity(response: ProviderUserResponse): boolean {
   );
 }
 
-async function boundedJson(response: Response): Promise<unknown> {
+function requireProviderContinuation(signal?: AbortSignal): void {
+  if (signal?.aborted) throw new ProviderTransportError();
+}
+
+async function boundedJson(
+  response: Response,
+  signal: AbortSignal,
+): Promise<unknown> {
+  requireProviderContinuation(signal);
   const declaredLength = response.headers.get("content-length");
   if (declaredLength && Number(declaredLength) > MAX_PROVIDER_RESPONSE_BYTES) {
     throw new ProviderTransportError();
@@ -369,13 +378,20 @@ async function boundedJson(response: Response): Promise<unknown> {
   if (!reader) throw new ProviderTransportError();
   const chunks: Uint8Array[] = [];
   let bytes = 0;
+  // Fetch implementations may resolve headers before a stalled body and may not
+  // propagate abort to a custom stream. Cancel the actual reader as well.
+  const cancel = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal.addEventListener("abort", cancel, { once: true });
   try {
+    requireProviderContinuation(signal);
     while (true) {
       const next = await reader.read();
+      requireProviderContinuation(signal);
       if (next.done) break;
       bytes += next.value.byteLength;
       if (bytes > MAX_PROVIDER_RESPONSE_BYTES) {
-        await reader.cancel();
         throw new ProviderTransportError();
       }
       chunks.push(next.value);
@@ -383,6 +399,9 @@ async function boundedJson(response: Response): Promise<unknown> {
   } catch (error) {
     if (error instanceof ProviderTransportError) throw error;
     throw new ProviderTransportError();
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    reader.releaseLock();
   }
 
   try {
@@ -392,28 +411,72 @@ async function boundedJson(response: Response): Promise<unknown> {
   }
 }
 
-async function providerRequest(
+async function providerRequest<T>(
   fetchImpl: FetchImplementation,
   config: EmailAuthConfig,
   path: string,
   init: RequestInit,
-): Promise<Response> {
+  consume: (response: Response, signal: AbortSignal) => Promise<T>,
+  callerSignal?: AbortSignal,
+): Promise<T> {
+  requireProviderContinuation(callerSignal);
   const controller = new AbortController();
+  let response: Response | undefined;
+  let disposal: Promise<void> | undefined;
+  const dispose = (): Promise<void> => {
+    if (!response?.body) return Promise.resolve();
+    // boundedJson releases its reader before this runs. Disposal is covered by
+    // the same deadline, including providers whose cancellation never settles.
+    disposal ??= response.body.cancel().catch(() => undefined);
+    return disposal;
+  };
+  let rejectInterrupted!: (error: ProviderTransportError) => void;
+  const interrupted = new Promise<never>((_resolve, reject) => {
+    rejectInterrupted = reject;
+  });
+  const onAbort = () => {
+    rejectInterrupted(new ProviderTransportError());
+    void dispose();
+  };
+  const onCallerAbort = () => controller.abort();
+  controller.signal.addEventListener("abort", onAbort, { once: true });
+  callerSignal?.addEventListener("abort", onCallerAbort, { once: true });
   const timer = setTimeout(() => controller.abort(), EMAIL_AUTH_TIMEOUT_MS);
   try {
-    return await fetchImpl(new URL(path, config.authUrl), {
-      ...init,
-      redirect: "error",
-      signal: controller.signal,
-      headers: {
-        apikey: config.publishableKey,
-        ...(init.headers ?? {}),
-      },
+    const operation = Promise.resolve().then(async () => {
+      requireProviderContinuation(controller.signal);
+      response = await fetchImpl(new URL(path, config.authUrl), {
+        ...init,
+        redirect: "error",
+        signal: controller.signal,
+        headers: {
+          apikey: config.publishableKey,
+          ...(init.headers ?? {}),
+        },
+      });
+      try {
+        requireProviderContinuation(controller.signal);
+        return await consume(response, controller.signal);
+      } finally {
+        await dispose();
+      }
     });
-  } catch {
+    // The race also bounds non-cooperative fetch/cancel promises. Late response
+    // headers still enter the finally above and dispose rather than being leaked.
+    return await Promise.race([operation, interrupted]);
+  } catch (error) {
+    controller.abort();
+    if (
+      error instanceof ProviderCredentialError ||
+      error instanceof EmailAuthRouteError
+    ) {
+      throw error;
+    }
     throw new ProviderTransportError();
   } finally {
     clearTimeout(timer);
+    controller.signal.removeEventListener("abort", onAbort);
+    callerSignal?.removeEventListener("abort", onCallerAbort);
   }
 }
 
@@ -421,7 +484,9 @@ async function providerEmailAvailability(
   fetchImpl: FetchImplementation,
   config: EmailAuthConfig,
   now: number,
+  signal?: AbortSignal,
 ): Promise<boolean> {
+  requireProviderContinuation(signal);
   const fingerprint = `${config.authUrl}\u0000${config.publishableKey}`;
   let entries = providerAvailabilityCache.get(fetchImpl);
   if (!entries) {
@@ -437,7 +502,7 @@ async function providerEmailAvailability(
   try {
     // Public, safe availability probe only: no end-user credential, password,
     // session, auth.users data, or provider token is supplied or returned.
-    const response = await providerRequest(
+    available = await providerRequest(
       fetchImpl,
       config,
       "/auth/v1/settings",
@@ -445,19 +510,20 @@ async function providerEmailAvailability(
         method: "GET",
         headers: { accept: "application/json" },
       },
+      async (response, requestSignal) => {
+        if (!response.ok) return false;
+        const settings = (await boundedJson(
+          response,
+          requestSignal,
+        )) as ProviderSettingsResponse;
+        return settings?.external?.email === true;
+      },
+      signal,
     );
-    if (response.ok) {
-      const settings = (await boundedJson(
-        response,
-      )) as ProviderSettingsResponse;
-      available = settings?.external?.email === true;
-    } else if (response.body) {
-      await response.body.cancel().catch(() => undefined);
-    }
   } catch {
     available = false;
   }
-  entries.set(fingerprint, { checkedAt: now, available });
+  if (!signal?.aborted) entries.set(fingerprint, { checkedAt: now, available });
   return available;
 }
 
@@ -510,7 +576,7 @@ export async function getEmailAuthStatus(
     checkEmailIdentityReadiness(
       dependencies.identityStore ?? emailIdentityStore,
     ),
-    providerEmailAvailability(fetchImpl, config, now),
+    providerEmailAvailability(fetchImpl, config, now, dependencies.signal),
   ]);
   const ready = mappingReady && providerReady;
   return {
@@ -527,8 +593,9 @@ async function authenticateSupabasePassword(
   config: EmailAuthConfig,
   email: string,
   password: string,
+  signal?: AbortSignal,
 ): Promise<VerifiedEmailIdentity> {
-  const tokenResponse = await providerRequest(
+  const token = await providerRequest(
     fetchImpl,
     config,
     "/auth/v1/token?grant_type=password",
@@ -537,9 +604,15 @@ async function authenticateSupabasePassword(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, password }),
     },
+    async (response, requestSignal) => {
+      if (!response.ok) throw new ProviderCredentialError();
+      return (await boundedJson(
+        response,
+        requestSignal,
+      )) as ProviderTokenResponse;
+    },
+    signal,
   );
-  if (!tokenResponse.ok) throw new ProviderCredentialError();
-  const token = (await boundedJson(tokenResponse)) as ProviderTokenResponse;
   const accessToken = token?.access_token;
   if (
     typeof accessToken !== "string" ||
@@ -549,7 +622,7 @@ async function authenticateSupabasePassword(
     throw new ProviderCredentialError();
   }
 
-  const userResponse = await providerRequest(
+  const user = await providerRequest(
     fetchImpl,
     config,
     "/auth/v1/user",
@@ -557,9 +630,15 @@ async function authenticateSupabasePassword(
       method: "GET",
       headers: { authorization: `Bearer ${accessToken}` },
     },
+    async (response, requestSignal) => {
+      if (!response.ok) throw new ProviderCredentialError();
+      return (await boundedJson(
+        response,
+        requestSignal,
+      )) as ProviderUserResponse;
+    },
+    signal,
   );
-  if (!userResponse.ok) throw new ProviderCredentialError();
-  const user = (await boundedJson(userResponse)) as ProviderUserResponse;
   const subject = typeof user?.id === "string" ? user.id.toLowerCase() : "";
   const confirmedEmail = normalizeEmail(user?.email);
   if (!isUuid(subject) || !confirmedEmail || !hasConfirmedEmailIdentity(user)) {
@@ -577,34 +656,41 @@ async function requestSupabaseSignup(
   config: EmailAuthConfig,
   email: string,
   password: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   // Successful registration remains confirmation-only. Provider credentials,
   // identities and sessions are never returned to the caller.
   if (password.length < 8) throw emailError("WEAK_PASSWORD");
-  const response = await providerRequest(fetchImpl, config, "/auth/v1/signup", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!response.ok) {
-    if (response.status === 429) throw emailError("RATE_LIMITED");
-    if (response.status >= 500) throw new ProviderTransportError();
-    const failure = (await boundedJson(response)) as {
-      code?: unknown;
-      message?: unknown;
-      msg?: unknown;
-    };
-    const duplicate =
-      failure.code === "user_already_exists" ||
-      failure.code === "email_exists" ||
-      failure.message === "User already registered" ||
-      failure.msg === "User already registered";
-    if (duplicate) return;
-    if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
-    // Do not claim an email was sent when registration or delivery was rejected.
-    throw emailError("UNAVAILABLE");
-  }
-  if (response.body) await response.body.cancel().catch(() => undefined);
+  await providerRequest(
+    fetchImpl,
+    config,
+    "/auth/v1/signup",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    },
+    async (response, requestSignal) => {
+      if (response.ok) return;
+      if (response.status === 429) throw emailError("RATE_LIMITED");
+      if (response.status >= 500) throw new ProviderTransportError();
+      const failure = (await boundedJson(response, requestSignal)) as {
+        code?: unknown;
+        message?: unknown;
+        msg?: unknown;
+      };
+      const duplicate =
+        failure.code === "user_already_exists" ||
+        failure.code === "email_exists" ||
+        failure.message === "User already registered" ||
+        failure.msg === "User already registered";
+      if (duplicate) return;
+      if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
+      // Do not claim an email was sent when registration or delivery was rejected.
+      throw emailError("UNAVAILABLE");
+    },
+    signal,
+  );
 }
 
 function clientAddress(req: Request): string {
@@ -755,6 +841,7 @@ export class EmailAuthThrottle {
 }
 
 function sendFailure(res: ExpressResponse, error: unknown): void {
+  if (res.destroyed) return;
   const routeError =
     error instanceof EmailAuthRouteError
       ? error
@@ -793,6 +880,26 @@ async function issueOwnSession(
   });
 }
 
+function providerRequestLifetime(req: Request, res: ExpressResponse) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const onClose = () => {
+    // Request 'close' also fires after a normal complete upload. Only an abort
+    // or an unfinished outgoing response indicates loss of this caller.
+    if (!res.writableEnded) abort();
+  };
+  req.once("aborted", abort);
+  res.once("close", onClose);
+  if (req.aborted || res.destroyed) abort();
+  return {
+    signal: controller.signal,
+    dispose() {
+      req.removeListener("aborted", abort);
+      res.removeListener("close", onClose);
+    },
+  };
+}
+
 /**
  * Registers only the additive email/password REST interface. Parent-owned index
  * wiring installs `express.json({ limit: EMAIL_AUTH_JSON_BODY_LIMIT })` before
@@ -809,18 +916,28 @@ export function registerEmailAuthRoutes(
   const throttle = dependencies.throttle ?? new EmailAuthThrottle();
   const environment = dependencies.environment ?? process.env;
 
-  app.get("/api/auth/email/status", async (_req, res) => {
-    const status = await getEmailAuthStatus({
-      fetchImpl,
-      identityStore,
-      now,
-      environment,
-    });
-    res.setHeader("Cache-Control", "no-store");
-    res.json(status);
+  app.get("/api/auth/email/status", async (req, res) => {
+    const lifetime = providerRequestLifetime(req, res);
+    try {
+      const status = await getEmailAuthStatus({
+        fetchImpl,
+        identityStore,
+        now,
+        environment,
+        signal: lifetime.signal,
+      });
+      requireProviderContinuation(lifetime.signal);
+      res.setHeader("Cache-Control", "no-store");
+      res.json(status);
+    } catch (error) {
+      sendFailure(res, error);
+    } finally {
+      lifetime.dispose();
+    }
   });
 
   app.post("/api/auth/email/sign-in", async (req, res) => {
+    const lifetime = providerRequestLifetime(req, res);
     try {
       const config = configuredEmailAuth(environment);
       if (!config) throw emailError("UNAVAILABLE");
@@ -842,9 +959,13 @@ export function registerEmailAuthRoutes(
         config,
         credentials.email,
         credentials.password,
+        lifetime.signal,
       );
+      requireProviderContinuation(lifetime.signal);
       const linked = await identityStore.resolveForSignIn(verified);
+      requireProviderContinuation(lifetime.signal);
       const sessionToken = await issueOwnSession(sdkServer, linked);
+      requireProviderContinuation(lifetime.signal);
       res.setHeader("Cache-Control", "no-store");
       if (credentials.client === "web") {
         setOwnBrowserSession(req, res, sessionToken);
@@ -854,10 +975,13 @@ export function registerEmailAuthRoutes(
       res.json({ success: true, sessionToken });
     } catch (error) {
       sendFailure(res, error);
+    } finally {
+      lifetime.dispose();
     }
   });
 
   app.post("/api/auth/email/sign-up", async (req, res) => {
+    const lifetime = providerRequestLifetime(req, res);
     try {
       const config = configuredEmailAuth(environment);
       if (!config) throw emailError("UNAVAILABLE");
@@ -880,15 +1004,20 @@ export function registerEmailAuthRoutes(
         config,
         credentials.email,
         credentials.password,
+        lifetime.signal,
       );
+      requireProviderContinuation(lifetime.signal);
       res.setHeader("Cache-Control", "no-store");
       res.json({ success: true, confirmationRequired: true });
     } catch (error) {
       sendFailure(res, error);
+    } finally {
+      lifetime.dispose();
     }
   });
 
   app.post("/api/auth/email/connect", async (req, res) => {
+    const lifetime = providerRequestLifetime(req, res);
     try {
       const config = configuredEmailAuth(environment);
       if (!config) throw emailError("UNAVAILABLE");
@@ -918,17 +1047,22 @@ export function registerEmailAuthRoutes(
         throw emailError("NOT_AUTHENTICATED");
       }
 
+      requireProviderContinuation(lifetime.signal);
       const verified = await authenticateSupabasePassword(
         fetchImpl,
         config,
         credentials.email,
         credentials.password,
+        lifetime.signal,
       );
+      requireProviderContinuation(lifetime.signal);
       const linked = await identityStore.linkToExistingUser(verified, actor.id);
+      requireProviderContinuation(lifetime.signal);
       if (linked.userId !== actor.id || linked.openId !== actor.openId) {
         throw new EmailIdentityLinkRequiredError();
       }
       const sessionToken = await issueOwnSession(sdkServer, linked);
+      requireProviderContinuation(lifetime.signal);
       res.setHeader("Cache-Control", "no-store");
       if (credentials.client === "web") {
         setOwnBrowserSession(req, res, sessionToken);
@@ -938,6 +1072,8 @@ export function registerEmailAuthRoutes(
       res.json({ success: true, sessionToken });
     } catch (error) {
       sendFailure(res, error);
+    } finally {
+      lifetime.dispose();
     }
   });
 }

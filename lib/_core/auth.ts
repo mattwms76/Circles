@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { SESSION_TOKEN_KEY, USER_INFO_KEY } from "@/constants/oauth";
 import type { LocalCredentialCleanupOutcome } from "@/lib/client-session";
+import { logoutCredentialFromSession } from "../logout-recovery";
 import {
   credentialAdmission,
   type CredentialAdmissionLogoutAttempt,
@@ -50,6 +51,7 @@ export function initializeCredentialAdmission(): Promise<void> {
   if (!credentialAdmissionInitialization) {
     credentialAdmissionInitialization = credentialAdmission.configureStorage(
       credentialAdmissionStorage(),
+      { protectedRecovery: Platform.OS !== "web" },
     );
   }
   return credentialAdmissionInitialization;
@@ -110,7 +112,10 @@ export async function getSessionToken(): Promise<string | null> {
 /**
  * Recovery-only credential reader. It is not a normal-auth bypass: it only
  * works while the global incomplete-logout barrier is closed, captures after
- * the caller's email/OAuth drain, and never persists the raw bearer itself.
+ * the caller's email/OAuth drain, and persists its proof only in SecureStore.
+ * New sessions yield a scoped proof. Legacy sessions require received remote
+ * revocation before purge, and never copy their app JWT into recovery storage.
+ * Offline legacy retries leave the original bearer fenced in its original key.
  */
 export async function getSessionTokenForIncompleteLogoutRecovery(): Promise<
   string | null
@@ -118,7 +123,6 @@ export async function getSessionTokenForIncompleteLogoutRecovery(): Promise<
   await initializeCredentialAdmission();
   const captured =
     credentialAdmission.getCapturedCredentialForIncompleteLogoutRecovery();
-  if (captured !== undefined) return captured;
   if (credentialAdmission.getSnapshot().admitted) return null;
   if (Platform.OS === "web") {
     return credentialAdmission.captureCredentialForIncompleteLogoutRecovery(
@@ -127,13 +131,47 @@ export async function getSessionTokenForIncompleteLogoutRecovery(): Promise<
   }
 
   try {
-    const token = await readNativeSessionToken();
-    return credentialAdmission.captureCredentialForIncompleteLogoutRecovery(
-      token,
+    const token =
+      captured === undefined ? await readNativeSessionToken() : captured;
+    const proof = token ? logoutCredentialFromSession(token) : null;
+    if (token && !proof) {
+      // Transition an old signed app session into a credential-free receipt,
+      // not another app-capable recovery record. Exact-session logout already
+      // verifies expired/revoked bindings and requires a durable store write.
+      // Do this before any purge; offline/lost-response failure preserves the
+      // ordinary bearer and the barrier for same-process or restart retry.
+      const { logout } = await import("./api");
+      await logout(token);
+      await confirmIncompleteLogoutRemoteRevocation();
+      return null;
+    }
+    if (
+      !(await credentialAdmission.persistCredentialForIncompleteLogoutRecovery(
+        proof,
+      ))
+    ) {
+      throw new Error("Protected logout recovery could not be persisted.");
+    }
+    return (
+      credentialAdmission.getCapturedCredentialForIncompleteLogoutRecovery() ??
+      null
     );
   } catch {
     console.error("[Auth] Failed to capture a recovery-only session token");
-    return null;
+    // Do not let purge delete the only proof when a protected write/read failed.
+    throw new Error(
+      "Protected logout recovery could not be persisted or legacy revocation confirmed.",
+    );
+  }
+}
+
+export function isIncompleteLogoutRemoteRevocationConfirmed(): boolean {
+  return credentialAdmission.isRemoteLogoutConfirmed();
+}
+
+export async function confirmIncompleteLogoutRemoteRevocation(): Promise<void> {
+  if (!(await credentialAdmission.confirmRemoteLogout())) {
+    throw new Error("Protected logout confirmation could not be persisted.");
   }
 }
 
@@ -176,6 +214,12 @@ export async function removeSessionToken(): Promise<void> {
     }
 
     // Use SecureStore for native
+    if (
+      credentialAdmission.getSnapshot().hydrated &&
+      !credentialAdmission.getSnapshot().admitted
+    ) {
+      await getSessionTokenForIncompleteLogoutRecovery();
+    }
     console.log("[Auth] Removing session token...");
     await SecureStore.deleteItemAsync(SESSION_TOKEN_KEY);
     console.log("[Auth] Session token removed from SecureStore successfully");

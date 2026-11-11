@@ -126,7 +126,7 @@ export async function logout(nativeBearer?: string | null): Promise<void> {
       "Native session revocation cannot be confirmed without its recovery credential.",
     );
   }
-  await dispatchApiCall<void>(
+  const receipt = await dispatchApiCall<{ success?: unknown }>(
     "/api/auth/logout",
     {
       method: "POST",
@@ -136,6 +136,9 @@ export async function logout(nativeBearer?: string | null): Promise<void> {
     },
     true,
   );
+  if (receipt?.success !== true) {
+    throw new Error("Remote session revocation was not explicitly confirmed.");
+  }
 }
 
 // Get current authenticated user (web uses cookie-based auth)

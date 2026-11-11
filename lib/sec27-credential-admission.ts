@@ -1,3 +1,5 @@
+import { parseProtectedLogoutRecoveryRecord } from "./logout-recovery";
+
 export const INCOMPLETE_LOGOUT_SENTINEL_KEY = "circles.sec27.incomplete-logout";
 
 const INCOMPLETE_LOGOUT_SENTINEL_VALUE = "v1";
@@ -29,12 +31,15 @@ export type CredentialAdmissionSnapshot = {
 
 export type CredentialAdmissionLogoutAttempt = {
   generation: number;
-  /** Waits for this exact attempt's non-secret recovery marker to be persisted. */
+  /** Waits for this exact attempt's marker to be persisted (snapshot is non-secret). */
   confirmPersisted: () => Promise<boolean>;
 };
 
 export type CredentialAdmissionController = {
-  configureStorage: (storage: CredentialAdmissionStorage) => Promise<void>;
+  configureStorage: (
+    storage: CredentialAdmissionStorage,
+    options?: { protectedRecovery: boolean },
+  ) => Promise<void>;
   beginIncompleteLogout: () => CredentialAdmissionLogoutAttempt;
   clearAfterConfirmedLogout: (
     attempt: CredentialAdmissionLogoutAttempt,
@@ -44,13 +49,18 @@ export type CredentialAdmissionController = {
   ) => string | null;
   /**
    * Recovery-only: this never reads storage and is available only while the
-   * incomplete-logout barrier remains closed. Undefined means no raw value was
-   * captured in this process (for example after an application reload).
+   * incomplete-logout barrier remains closed. Undefined means no value was
+   * captured or hydrated from protected storage in this process.
    */
   getCapturedCredentialForIncompleteLogoutRecovery: () =>
     | string
     | null
     | undefined;
+  persistCredentialForIncompleteLogoutRecovery: (
+    credential: string | null,
+  ) => Promise<boolean>;
+  confirmRemoteLogout: () => Promise<boolean>;
+  isRemoteLogoutConfirmed: () => boolean;
   getSnapshot: () => CredentialAdmissionSnapshot;
   isGenerationAdmitted: (generation: number) => boolean;
   subscribe: (listener: () => void) => () => void;
@@ -68,12 +78,17 @@ function copySnapshot(
 }
 
 /**
- * A process-local, storage-adapted credential-admission controller. It never
- * stores a bearer/cookie value: persistent state is only the fixed incomplete
- * logout marker. Until the marker read succeeds, all credentials are denied.
+ * Until marker hydration succeeds, all credentials are denied. Web persistence
+ * is non-secret only. Native protected storage may retain a logout-only proof
+ * or a confirmed receipt in the marker itself, so there is no crash window
+ * between deleting a separate recovery record and removing the barrier.
  */
 export function createCredentialAdmissionController(): CredentialAdmissionController {
   let storage: CredentialAdmissionStorage | null = null;
+  let protectedRecovery = false;
+  let markerReadSucceeded = false;
+  let recoveryPersisted = false;
+  let remoteConfirmed = false;
   let admitted = false;
   let hydrated = false;
   let generation = 0;
@@ -100,6 +115,17 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
     return operationResult;
   };
 
+  const markerValue = () =>
+    protectedRecovery && recoveryPersisted
+      ? JSON.stringify({
+          version: 2,
+          credential: remoteConfirmed
+            ? null
+            : (capturedRecoveryCredential ?? null),
+          remoteConfirmed,
+        })
+      : INCOMPLETE_LOGOUT_SENTINEL_VALUE;
+
   const persistBarrier = (attemptGeneration: number): Promise<boolean> => {
     if (!storage || attemptGeneration !== generation || admitted) {
       return Promise.resolve(false);
@@ -108,10 +134,26 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
     persistence = "pending";
     notify();
     const write = enqueueStorage(async () => {
-      await storage!.setItem(
-        INCOMPLETE_LOGOUT_SENTINEL_KEY,
-        INCOMPLETE_LOGOUT_SENTINEL_VALUE,
-      );
+      if (protectedRecovery && !markerReadSucceeded) {
+        // A transient read failure must not overwrite the sole restart proof.
+        const marker = await storage!.getItem(INCOMPLETE_LOGOUT_SENTINEL_KEY);
+        const recovery =
+          marker === null ? null : parseProtectedLogoutRecoveryRecord(marker);
+        if (
+          marker !== null &&
+          marker !== INCOMPLETE_LOGOUT_SENTINEL_VALUE &&
+          !recovery
+        ) {
+          throw new Error("Protected logout marker could not be checked.");
+        }
+        if (recovery) {
+          capturedRecoveryCredential = recovery.credential;
+          remoteConfirmed = recovery.remoteConfirmed;
+          recoveryPersisted = true;
+        }
+        markerReadSucceeded = true;
+      }
+      await storage!.setItem(INCOMPLETE_LOGOUT_SENTINEL_KEY, markerValue());
       return true;
     }).then(
       () => {
@@ -144,7 +186,7 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
   };
 
   return {
-    configureStorage(nextStorage) {
+    configureStorage(nextStorage, options) {
       if (storage && storage !== nextStorage) {
         // The platform storage is fixed for a process. A replacement could make
         // a checked marker appear to disappear, so remain fail-closed instead.
@@ -157,6 +199,7 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
       if (hydration) return hydration;
 
       storage = nextStorage;
+      protectedRecovery = options?.protectedRecovery === true;
       hydrated = false;
       admitted = false;
       persistence = "pending";
@@ -176,9 +219,28 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
           return;
         }
 
-        // A synchronous logout-start barrier may have been set while the read
-        // was pending. It owns the state and its later serialized write.
-        if (hydrationGeneration !== generation) return;
+        const recovery =
+          marker !== null && protectedRecovery
+            ? parseProtectedLogoutRecoveryRecord(marker)
+            : null;
+        markerReadSucceeded =
+          !protectedRecovery ||
+          marker === null ||
+          marker === INCOMPLETE_LOGOUT_SENTINEL_VALUE ||
+          recovery !== null;
+        // A retry may synchronously close admission before hydration settles.
+        // Adopt protected recovery first, so its queued marker write cannot
+        // erase an offline restart proof/receipt merely due to that generation.
+        if (recovery && !admitted) {
+          capturedRecoveryCredential = recovery.credential;
+          remoteConfirmed = recovery.remoteConfirmed;
+          recoveryPersisted = true;
+        }
+        if (hydrationGeneration !== generation) {
+          hydrated = true;
+          notify();
+          return;
+        }
         hydrated = true;
         if (marker === null) {
           admitted = true;
@@ -186,7 +248,7 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
         } else {
           admitted = false;
           persistence =
-            marker === INCOMPLETE_LOGOUT_SENTINEL_VALUE
+            marker === INCOMPLETE_LOGOUT_SENTINEL_VALUE || recovery
               ? "persisted"
               : "failed";
         }
@@ -201,7 +263,11 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
       admitted = false;
       // Preserve a previously captured raw value through explicit retries, but
       // never across a completed barrier.
-      if (!wasBlocked) capturedRecoveryCredential = undefined;
+      if (!wasBlocked) {
+        capturedRecoveryCredential = undefined;
+        recoveryPersisted = false;
+        remoteConfirmed = false;
+      }
       if (!storage) {
         hydrated = true;
         persistence = "not_configured";
@@ -247,6 +313,8 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
       // It must remain closed even though this stale removal completed.
       if (attemptGeneration !== generation || admitted) return false;
       capturedRecoveryCredential = undefined;
+      recoveryPersisted = false;
+      remoteConfirmed = false;
       hydrated = true;
       admitted = true;
       persistence = "not_needed";
@@ -264,6 +332,66 @@ export function createCredentialAdmissionController(): CredentialAdmissionContro
 
     getCapturedCredentialForIncompleteLogoutRecovery() {
       return admitted ? undefined : capturedRecoveryCredential;
+    },
+
+    async persistCredentialForIncompleteLogoutRecovery(credential) {
+      if (admitted || !storage || !protectedRecovery) return false;
+      if (recoveryPersisted) return true;
+      const attemptGeneration = generation;
+      if (!(await confirmPersisted(attemptGeneration))) return false;
+      // confirmPersisted can recover a previously unreadable protected marker.
+      if (recoveryPersisted) return true;
+      capturedRecoveryCredential = credential;
+      try {
+        await enqueueStorage(async () => {
+          if (attemptGeneration !== generation || admitted)
+            throw new Error("Stale recovery write");
+          await storage!.setItem(
+            INCOMPLETE_LOGOUT_SENTINEL_KEY,
+            JSON.stringify({
+              version: 2,
+              credential,
+              remoteConfirmed: false,
+            }),
+          );
+        });
+        if (attemptGeneration !== generation || admitted) return false;
+        recoveryPersisted = true;
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    async confirmRemoteLogout() {
+      if (admitted || !storage) return false;
+      if (!protectedRecovery) return true; // Web retries its cookie-owned logout.
+      const attemptGeneration = generation;
+      try {
+        await enqueueStorage(async () => {
+          if (attemptGeneration !== generation || admitted)
+            throw new Error("Stale logout receipt");
+          await storage!.setItem(
+            INCOMPLETE_LOGOUT_SENTINEL_KEY,
+            JSON.stringify({
+              version: 2,
+              credential: null,
+              remoteConfirmed: true,
+            }),
+          );
+        });
+        if (attemptGeneration !== generation || admitted) return false;
+        remoteConfirmed = true;
+        recoveryPersisted = true;
+        capturedRecoveryCredential = null;
+        return true;
+      } catch {
+        return false;
+      }
+    },
+
+    isRemoteLogoutConfirmed() {
+      return !admitted && remoteConfirmed;
     },
 
     getSnapshot: snapshot,

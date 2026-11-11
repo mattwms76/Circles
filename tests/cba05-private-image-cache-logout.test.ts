@@ -20,6 +20,8 @@ vi.mock("expo-image", () => ({
   },
 }));
 
+vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
+
 function makeQueryClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
@@ -51,8 +53,8 @@ describe("CBA-05 private image cache cleanup", () => {
   beforeEach(() => {
     mocks.clearMemoryCache.mockReset();
     mocks.clearDiskCache.mockReset();
-    mocks.clearMemoryCache.mockResolvedValue(undefined);
-    mocks.clearDiskCache.mockResolvedValue(undefined);
+    mocks.clearMemoryCache.mockResolvedValue(true);
+    mocks.clearDiskCache.mockResolvedValue(true);
   });
 
   afterEach(() => {

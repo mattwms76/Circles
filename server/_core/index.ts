@@ -537,10 +537,23 @@ export async function startServer() {
   return server;
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+/**
+ * Start when this module is the executed script, or when `local-dev.ts` loaded the
+ * environment first and then imported this module dynamically.
+ */
+export function isApiEntrypoint(
+  entryPath: string | undefined,
+  moduleUrl: string = import.meta.url,
+): boolean {
+  if (!entryPath) return false;
+  const entryUrl = pathToFileURL(entryPath).href;
+  return (
+    entryUrl === moduleUrl ||
+    entryUrl === new URL("./local-dev.ts", moduleUrl).href
+  );
+}
+
+if (isApiEntrypoint(process.argv[1])) {
   void startServer().catch(() => {
     console.error("[api] server failed to start");
     process.exitCode = 1;

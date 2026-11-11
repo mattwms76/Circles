@@ -38,6 +38,7 @@ import {
 } from "@/lib/client-session";
 import { cancelAndDrainEmailAuthRequests } from "@/lib/email-auth-client";
 import { clearPrivateImageCaches } from "@/lib/media-cache";
+import { admitActorAfterPrivateCacheCleanup } from "../lib/session-cache-admission";
 import {
   clearCapturedNativeCredentialsIfCurrent,
   completeNativeLoginTransition,
@@ -192,8 +193,17 @@ export function CirclesProvider({
   useLayoutEffect(() => {
     if (observedActor === undefined) return;
     let disposed = false;
+    const cleanupAdmission = credentialAdmission.getSnapshot();
+    const ownsCleanup = () => {
+      const current = credentialAdmission.getSnapshot();
+      return (
+        !disposed &&
+        current.generation === cleanupAdmission.generation &&
+        current.admitted === cleanupAdmission.admitted
+      );
+    };
     const admitObservedActor = () => {
-      if (disposed) return;
+      if (!ownsCleanup()) return;
       if (actorResetRequired) {
         setLogin(false);
         setNotice(null);
@@ -211,16 +221,47 @@ export function CirclesProvider({
     }
     if (!actorResetRequired) return;
 
+    if (observedActor === null && !cleanupAdmission.admitted) {
+      // Logout already owns the truthful cache/navigation fence and its proof.
+      // Detach actor state now, but do not launch a redundant cache clear whose
+      // late failure could outlive deletion of the confirmed logout receipt.
+      void resetActorScopedClientState(queryClient).then(admitObservedActor);
+      return () => {
+        disposed = true;
+      };
+    }
+
     // Do not clear auth.me: it is the confirmed authority that detected this
     // replacement. All other query/mutation state is detached before a keyed
     // descendant subtree can observe the next actor.
-    void resetActorScopedClientState(queryClient);
-    void clearPrivateImageCaches().catch(() => undefined);
-    void Promise.resolve().then(admitObservedActor);
+    void admitActorAfterPrivateCacheCleanup({
+      resetActorState: () => resetActorScopedClientState(queryClient),
+      clearPrivateImageCaches,
+      isCurrent: ownsCleanup,
+      admit: admitObservedActor,
+    }).catch(() => {
+      if (!ownsCleanup()) return;
+      // Recovery, not replacement admission, owns a failed private-cache fence.
+      if (credentialAdmission.getSnapshot().admitted) {
+        Auth.beginIncompleteLogoutCredentialAdmission();
+      }
+      showNotice(
+        "Private image cleanup failed. Retry secure sign-out before continuing.",
+        "error",
+      );
+    });
     return () => {
       disposed = true;
     };
-  }, [actorResetRequired, admittedActor, observedActor, queryClient]);
+  }, [
+    actorResetRequired,
+    admittedActor,
+    observedActor,
+    queryClient,
+    showNotice,
+    credentialAdmissionSnapshot.generation,
+    credentialAdmissionSnapshot.admitted,
+  ]);
 
   const refresh = useCallback(() => {
     void refetchAuth();
@@ -245,7 +286,14 @@ export function CirclesProvider({
           // rereading local storage after purge has begun. Its cookie request
           // remains the deliberate web revocation operation.
           await logoutAndPurgeClientSession(
-            () => Api.logout(nativeBearer),
+            async () => {
+              if (!Auth.isIncompleteLogoutRemoteRevocationConfirmed()) {
+                await Api.logout(nativeBearer);
+                // Retain only a protected receipt after a received success; a
+                // lost acknowledgement keeps its proof for idempotent retry.
+                await Auth.confirmIncompleteLogoutRemoteRevocation();
+              }
+            },
             queryClient,
             {
               clearLocalCredentials: Auth.clearLocalSessionCredentials,
@@ -302,7 +350,15 @@ export function CirclesProvider({
           // EmailAuthForm owns its exact operation's busy lifecycle; closing unmounts it.
           resetSigning: () => undefined,
           clearCachedUser: Auth.clearUserInfo,
-          clearPrivateImageCaches,
+          clearPrivateImageCaches: async () => {
+            try {
+              await clearPrivateImageCaches();
+            } catch (error) {
+              Auth.beginIncompleteLogoutCredentialAdmission();
+              await Auth.getSessionTokenForIncompleteLogoutRecovery();
+              throw error;
+            }
+          },
           invalidateAuth: () => utils.auth.me.invalidate(),
           refetchAuth,
         }),

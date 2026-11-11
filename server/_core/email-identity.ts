@@ -251,9 +251,9 @@ export class EmailIdentityStore {
 
           const linked = await linkedBySubject(transaction, identity.subject);
           if (linked) {
-            if (linked.openId !== sourceOpenId) {
-              throw new EmailIdentityLinkRequiredError();
-            }
+            // An explicit verified connection binds the immutable numeric actor,
+            // not a replacement openId. The join above requires that actor still
+            // exist; only an unmapped identity uses the provider namespace below.
             return linked;
           }
 
@@ -317,7 +317,9 @@ export class EmailIdentityStore {
             transaction,
             identity.subject,
           );
-          if (concurrent?.openId === sourceOpenId) return concurrent;
+          // A competing explicit connection is authoritative too. Never infer a
+          // binding from matching email or reassign an existing provider link.
+          if (concurrent) return concurrent;
           throw new EmailIdentityLinkRequiredError();
         });
       }

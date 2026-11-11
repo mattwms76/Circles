@@ -1,14 +1,22 @@
 # Environment setup
 
-Circles uses Expo/Metro on **8081** and its Express API on **3000**. The mobile starter loads `.env` for local use, while Manus-injected environment values take precedence over any value in that file. Do not paste service credentials into source, build logs, or CI variables that are exposed to bundles.
+Circles uses Expo/Metro on **8081** and its Express API on **3000**. Local API development loads a protected project-root `.env` before eager backend configuration is evaluated. Existing process values, including explicitly empty values, take precedence; Manus-injected settings are not replaced by local placeholders. Do not paste service credentials into source, build logs, or CI variables that are exposed to bundles.
 
 ## Start locally
 
 ```sh
+umask 077
 cp .env.example .env
+chmod 600 .env
+# Populate only authorized runtime values; the blank template is not a ready backend.
 node scripts/check-env.mjs --mode ci
+# In an authorized configured runtime, also run --mode runtime before starting.
 pnpm dev
 ```
+
+Use Node.js **22** and the pinned pnpm version. `pnpm dev` / `pnpm dev:supervised` run a foreground **Linux/procfs** supervisor, not an always-on deployment manager. They refuse busy ports and own only their API/Metro children. The API child uses `server/_core/local-dev.ts`, which reads only the project-root `.env` (not an arbitrary `DOTENV_CONFIG_PATH`) before dynamically importing the actual API entrypoint. The file must be owned by the launching user, a non-symlink regular file with no group/other permissions, and at most 64 KiB. Missing `.env` is valid when settings are already injected; unsafe files fail closed without printing their contents. Both injected and file-supplied `DATABASE_URL` / `DRIZZLE_DATABASE_URL` are excluded from local API development.
+
+For direct development without the supervisor's Linux process ownership, telemetry or restart policy, use Node.js 22 on a POSIX host and run `pnpm dev:server` and `pnpm dev:metro` in separate terminals. The direct API command uses the same protected bootstrap; tsx watch is only a source watcher. Production `pnpm build` / `pnpm start` continue to use `server/_core/index.ts` and the injected runtime environment; they do not load a local `.env`. A successful checker subprocess does not inject settings into later commands and neither CI nor runtime validation proves backend readiness.
 
 The checked-in template intentionally contains **blank private placeholders**. Its only concrete endpoints are browser-safe local development values:
 
@@ -24,16 +32,18 @@ Those values are for a browser on the development machine. On a physical device,
 
 The following variables are required by `node scripts/check-env.mjs --mode runtime` for the app's full OAuth + encrypted-media runtime. In a deployed Manus app, the authorized service environment supplies them; do not manufacture substitute production values.
 
-| Variable                   | Used by                                                              | Handling                                                                                                                                            |
-| -------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MANUS_PROJECT_ID`         | OAuth client ID and session app binding                              | Browser-safe identifier; Manus supplies it.                                                                                                         |
-| `MANUS_OAUTH_PORTAL_URL`   | OAuth authorization redirect                                         | Browser-safe HTTPS service endpoint; Manus supplies it.                                                                                             |
-| `MANUS_OAUTH_API_URL`      | OAuth token/user API                                                 | Server-side service endpoint; `app.config.ts` also exposes its safe URL for client configuration.                                                   |
-| `MANUS_JWT_SECRET`         | Sessions, OAuth state signing, encrypted social media key derivation | **Private.** Stable, randomly generated UTF-8 value of at least 32 characters. Rotation makes existing encrypted uploads unreadable until migrated. |
-| `DATABASE_URL`             | Users, social records, media ownership                               | **Private.** Required when OAuth/media use persistent records.                                                                                      |
-| `BUILT_IN_FORGE_API_URL`   | Managed object-storage presigning                                    | **Server-only.** Leave blank in local template unless authorized.                                                                                   |
-| `BUILT_IN_FORGE_API_KEY`   | Managed object-storage presigning                                    | **Private server-only credential.**                                                                                                                 |
-| `EXPO_PUBLIC_API_BASE_URL` | Native API/OAuth callback endpoint                                   | Browser-safe HTTP(S) API base. Use local port 3000 only for local development.                                                                      |
+| Variable                   | Used by                                                                | Handling                                                                                                                                            |
+| -------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MANUS_PROJECT_ID`         | OAuth client ID and session app binding                                | Browser-safe identifier; Manus supplies it.                                                                                                         |
+| `MANUS_OAUTH_PORTAL_URL`   | OAuth authorization redirect                                           | Browser-safe HTTPS service endpoint; Manus supplies it.                                                                                             |
+| `MANUS_OAUTH_API_URL`      | OAuth token/user API                                                   | Server-side service endpoint; `app.config.ts` also exposes its safe URL for client configuration.                                                   |
+| `MANUS_JWT_SECRET`         | Sessions, OAuth state signing, encrypted social media key derivation   | **Private.** Stable, randomly generated UTF-8 value of at least 32 characters. Rotation makes existing encrypted uploads unreadable until migrated. |
+| `SUPABASE_DATABASE_URL`    | Private PostgreSQL users, social records, sessions and media ownership | **Private server-only.** Required for the current restricted application datastore; preserve the pinned host, TLS and runtime-role contract.        |
+| `BUILT_IN_FORGE_API_URL`   | Managed object-storage presigning                                      | **Server-only.** Leave blank in local template unless authorized.                                                                                   |
+| `BUILT_IN_FORGE_API_KEY`   | Managed object-storage presigning                                      | **Private server-only credential.**                                                                                                                 |
+| `EXPO_PUBLIC_API_BASE_URL` | Native API/OAuth callback endpoint                                     | Browser-safe HTTP(S) API base. Use local port 3000 only for local development.                                                                      |
+
+`DATABASE_URL` is a legacy administrative MySQL transfer/rollback source, not the current app datastore. `DRIZZLE_DATABASE_URL` is likewise not an API runtime setting. Do not supply either to the API, rerun migrations/seed as setup, or point development tests at the shared selected database.
 
 The runtime check confirms only presence and safe shape where relevant; it does not make database calls, retrieve secrets, or call OAuth/storage services. For `MANUS_JWT_SECRET`, it enforces a **32 Unicode-character minimum**. It cannot prove randomness, so generate and protect the value in the deployment secret store.
 
