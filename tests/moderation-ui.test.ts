@@ -243,7 +243,7 @@ describe("Moderation UI account and freshness contracts", () => {
     expect(workspace).toContain("resolveModerationDetailUiState");
     expect(workspace).toContain('Platform.OS === "web"');
     expect(workspace).toContain("Alert.alert(");
-    expect(workspace).toContain("<PostCard post={selected.post} />");
+    expect(workspace).toContain("<PostCard post={selected.post} embedded />");
     expect(workspace).not.toMatch(/reporterId|reporterName/);
     expect(route).toContain("key={moderationScopeKey(scope)}");
     expect(circle).toContain('title="Open Reports"');
