@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/media-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { trpc } from "@/lib/trpc";
@@ -46,6 +46,7 @@ import { PostCard } from "@/components/post-card";
 import { countLabel } from "../../lib/count-copy";
 import { StatusMessage } from "@/components/status-message";
 import { UserAvatar } from "@/components/user-avatar";
+import { SPACE } from "../../lib/ui-scales";
 import {
   canReadCircleHome,
   circleHomeScopeKey,
@@ -132,7 +133,10 @@ function CircleScreenInstance() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const narrowActions = width < 390;
-  const coverAspectRatio = width < 600 ? 16 / 10 : 3;
+  const compactIntro = width <= 390;
+  const phone = width < 600;
+  const coverAspectRatio = phone ? 2 : 3;
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const { user, requireAuth, notify } = useCircles();
   const circleActionScope = batch3AccountResourceScope(
     user?.id,
@@ -678,7 +682,7 @@ function CircleScreenInstance() {
                 position: "absolute",
                 left: 17,
                 top: 17,
-                backgroundColor: "#FFFFFFE8",
+                backgroundColor: C.paper,
                 paddingVertical: 6,
                 paddingHorizontal: 10,
                 borderRadius: 8,
@@ -686,18 +690,27 @@ function CircleScreenInstance() {
               }}
             >
               <T
+                accessibilityLabel={group.category}
                 numberOfLines={2}
                 ellipsizeMode="tail"
-                style={{ color: C.secondary, fontSize: 10, fontWeight: "700" }}
+                variant="eyebrow"
+                style={{ color: C.secondary }}
               >
                 {group.category.toUpperCase()}
               </T>
             </View>
           </View>
-          <View style={{ paddingVertical: 24, gap: 13 }}>
-            <View style={s.between}>
+          <View
+            style={{
+              paddingVertical: compactIntro ? SPACE[16] : SPACE[24],
+              gap: compactIntro ? SPACE[10] : SPACE[12],
+            }}
+          >
+            <View style={[s.between, { gap: SPACE[10] }]}>
               <Heading
-                style={[s.title, { flex: 1, minWidth: 0, paddingRight: 10 }]}
+                testID="circle-title"
+                variant={phone ? "title" : "display"}
+                style={{ flex: 1, minWidth: 0 }}
               >
                 {group.name}
               </Heading>
@@ -735,10 +748,55 @@ function CircleScreenInstance() {
                   : ""}
               </T>
             </View>
-            <T style={{ color: C.muted, fontSize: 14, lineHeight: 22 }}>
-              {group.description}
-            </T>
-            <View style={[s.row, { gap: 9, marginTop: 5 }]}>
+            <View style={{ gap: SPACE[4] }}>
+              <T
+                testID="circle-description"
+                variant="body"
+                numberOfLines={
+                  phone &&
+                  group.description.length > 180 &&
+                  !descriptionExpanded
+                    ? 3
+                    : undefined
+                }
+                ellipsizeMode="tail"
+                style={{ color: C.muted }}
+              >
+                {group.description}
+              </T>
+              {phone && group.description.length > 180 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    descriptionExpanded
+                      ? "Collapse circle description"
+                      : "Read the full circle description"
+                  }
+                  accessibilityState={{ expanded: descriptionExpanded }}
+                  onPress={() =>
+                    setDescriptionExpanded((expanded) => !expanded)
+                  }
+                  style={{
+                    alignSelf: "flex-start",
+                    minHeight: 48,
+                    minWidth: 44,
+                    justifyContent: "center",
+                    borderWidth: 1,
+                    borderColor: C.controlBorder,
+                    borderRadius: 12,
+                    paddingHorizontal: SPACE[16],
+                    paddingVertical: SPACE[8],
+                  }}
+                >
+                  <T variant="bodyStrong" style={{ textAlign: "center" }}>
+                    {descriptionExpanded
+                      ? "Show less about this circle"
+                      : "Read about this circle"}
+                  </T>
+                </Pressable>
+              )}
+            </View>
+            <View style={[s.row, { gap: SPACE[8], marginTop: SPACE[4] }]}>
               {group.joined ? (
                 <>
                   <Button
@@ -791,14 +849,13 @@ function CircleScreenInstance() {
               />
             )}
           </View>
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            horizontal
-            showsHorizontalScrollIndicator={false}
+          <View
+            testID="circle-sections"
             accessibilityLabel="Circle sections"
-            accessibilityHint="Swipe sideways to find all circle sections"
-            style={{ marginBottom: 22 }}
-            contentContainerStyle={{ gap: 8, paddingRight: 20 }}
+            style={[
+              s.row,
+              { flexWrap: "wrap", gap: SPACE[8], marginBottom: SPACE[20] },
+            ]}
           >
             {[
               "Home",
@@ -814,7 +871,7 @@ function CircleScreenInstance() {
                 onPress={() => setTab(item)}
               />
             ))}
-          </ScrollView>
+          </View>
           {tab === "Home" && (
             <CircleHomePanel
               key={homeScopeKey}

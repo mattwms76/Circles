@@ -441,12 +441,12 @@ describe("D26 Profile name and own-action reflow", () => {
       expect(name.props.children).toBe(runtime.profile.name);
       expect(name.props.numberOfLines).toBeUndefined();
       expect(flattenedStyle(hero.props.style)).toMatchObject({
-        flexWrap: "wrap",
+        marginTop: -37,
         alignItems: "flex-start",
       });
       expect(flattenedStyle(actions.props.style)).toMatchObject({
         width: "100%",
-        alignItems: "stretch",
+        marginBottom: 16,
         minWidth: 0,
       });
       expect(flattenedStyle(connectEmail.props.style)).toMatchObject({
@@ -468,7 +468,8 @@ describe("D26 Profile name and own-action reflow", () => {
     },
   );
 
-  it("keeps the action column compact at regular width and unscaled text", () => {
+  it("keeps equal-width desktop tools separate from the top-anchored avatar", () => {
+    runtime.width = 1280;
     hookRuntime.reset();
     hookRuntime.beginRender();
     const profile = ProfileScreen({});
@@ -477,15 +478,30 @@ describe("D26 Profile name and own-action reflow", () => {
     const connectEmail = buttonByTitle(actions, "Connect email sign-in");
 
     expect(flattenedStyle(hero.props.style)).toMatchObject({
-      flexWrap: "nowrap",
-      alignItems: "flex-end",
+      marginTop: -37,
+      alignItems: "flex-start",
     });
     expect(flattenedStyle(actions.props.style)).toMatchObject({
-      marginTop: 36,
-      alignItems: "flex-end",
+      marginBottom: 16,
+      width: "100%",
     });
-    expect(flattenedStyle(actions.props.style).width).toBeUndefined();
-    expect(flattenedStyle(connectEmail.props.style).width).toBeUndefined();
+    expect(
+      elements(hero).some(
+        (element) =>
+          typeof element.type === "function" &&
+          "profileEditorScope" in element.props,
+      ),
+    ).toBe(false);
+    expect(flattenedStyle(connectEmail.props.style).width).toBe(200);
+    for (const title of [
+      "Edit profile",
+      "Edit interests",
+      "Account & security",
+    ]) {
+      expect(
+        flattenedStyle(buttonByTitle(actions, title).props.style).width,
+      ).toBe(200);
+    }
   });
 });
 
