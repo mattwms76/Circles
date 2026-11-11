@@ -142,8 +142,22 @@ async function closeHarness(value: {
   supervisor: DevSupervisor;
 }) {
   active.delete(value.supervisor);
-  await value.supervisor.stop("test_cleanup");
-  await rm(value.directory, { recursive: true, force: true });
+  // stop() deliberately refuses (returns false, still draining) while an owned
+  // child is mid-restart and its identity cannot be re-verified. That child's
+  // queued exit then still writes events/status, which raced the removal below
+  // (ENOTEMPTY on hosted CI). Wait for a confirmed stop before removing state.
+  let stopped = false;
+  for (let attempt = 0; attempt < 40 && !stopped; attempt += 1) {
+    stopped = Boolean(await value.supervisor.stop("test_cleanup"));
+    if (!stopped) await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  expect(stopped).toBe(true);
+  await rm(value.directory, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 20,
+  });
 }
 
 afterEach(async () => {
