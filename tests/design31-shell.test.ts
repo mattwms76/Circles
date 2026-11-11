@@ -486,8 +486,9 @@ describe("D26 Shell navigation and sidebar accessibility", () => {
     const shell = AppShell({ children: null });
 
     expect(
-      flattenedStyle(byTestId(shell, "app-shell-wide-rail")?.props.style)
-        .paddingBottom,
+      flattenedStyle(
+        byTestId(shell, "app-shell-wide-rail")?.props.contentContainerStyle,
+      ).paddingBottom,
     ).toBe(50);
     expect(
       (

@@ -9,6 +9,8 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { C } from "../lib/circles-theme";
+import { SPACE, TYPE } from "../lib/ui-scales";
 import { getApiBaseUrl, getApiRequestUrl } from "@/constants/oauth";
 import { getSessionToken } from "@/lib/_core/auth";
 import { useCircles } from "@/hooks/circles-context-core";
@@ -293,7 +295,7 @@ function ImageRenderer({
 
 const styles = StyleSheet.create({
   fallback: {
-    backgroundColor: "#E8E9E2",
+    backgroundColor: C.sage,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -302,30 +304,29 @@ const styles = StyleSheet.create({
     width: "38%",
     height: "38%",
     borderRadius: 999,
-    backgroundColor: "#D4D8CE",
+    backgroundColor: C.border,
   },
   unavailableText: {
-    color: "#4D5948",
-    fontSize: 14,
-    fontWeight: "700",
+    color: C.secondary,
+    ...TYPE.bodyStrong,
     textAlign: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: SPACE[16],
   },
   retry: {
+    minWidth: 44,
     minHeight: 44,
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    marginTop: SPACE[10],
+    paddingHorizontal: SPACE[14],
+    paddingVertical: SPACE[10],
     borderRadius: 10,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.paper,
     borderWidth: 1,
-    borderColor: "#4D5948",
+    borderColor: C.controlBorder,
     alignItems: "center",
     justifyContent: "center",
   },
   retryText: {
-    color: "#4D5948",
-    fontSize: 14,
-    fontWeight: "700",
+    color: C.secondary,
+    ...TYPE.bodyStrong,
   },
 });
