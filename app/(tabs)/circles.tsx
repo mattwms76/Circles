@@ -1,3 +1,4 @@
+import { SPACE, TYPE } from "../../lib/ui-scales";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { useState } from "react";
 import {
@@ -92,7 +93,7 @@ export default function CirclesScreen() {
             overflow: "hidden",
             borderRadius: 19,
             minHeight: compactHero ? 96 : 174,
-            backgroundColor: "#506744",
+            backgroundColor: C.sage,
           }}
         >
           <Image
@@ -105,36 +106,32 @@ export default function CirclesScreen() {
             }}
             contentFit="cover"
           />
-          <View style={{ padding: compactHero ? 8 : 23 }}>
+          <View style={{ padding: compactHero ? SPACE[8] : SPACE[24] }}>
             <View
               style={{
                 alignSelf: "flex-start",
                 maxWidth: "100%",
-                gap: compactHero ? 0 : 9,
-                paddingHorizontal: compactHero ? 10 : 14,
-                paddingVertical: compactHero ? 6 : 12,
+                gap: compactHero ? 0 : SPACE[8],
+                paddingHorizontal: compactHero ? SPACE[10] : SPACE[14],
+                paddingVertical: compactHero ? SPACE[6] : SPACE[12],
                 borderRadius: 12,
-                backgroundColor: A26_CIRCLE_HERO_BACKPLATE_COLOR,
+                backgroundColor: C[A26_CIRCLE_HERO_BACKPLATE_COLOR],
               }}
             >
               {!compactHero && (
                 <T
+                  variant="eyebrow"
                   style={{
-                    color: "#EEF6E9",
-                    fontSize: 10,
-                    letterSpacing: 1.3,
-                    fontWeight: "700",
+                    color: C.onInk,
                   }}
                 >
                   LIFE IS BETTER TOGETHER
                 </T>
               )}
               <T
+                variant={compactHero ? "sectionTitle" : "title"}
                 style={{
-                  color: "#fff",
-                  fontSize: compactHero ? 20 : 25,
-                  lineHeight: compactHero ? 27 : 29,
-                  fontWeight: "800",
+                  color: C.onInk,
                   letterSpacing: -0.7,
                 }}
               >
@@ -155,7 +152,7 @@ export default function CirclesScreen() {
                   justifyContent: "center",
                 }}
               >
-                <T style={{ color: "#fff", fontWeight: "600", fontSize: 12 }}>
+                <T variant="meta" style={{ color: C.onInk, fontWeight: "600" }}>
                   Explore the outdoors ↗
                 </T>
               </Pressable>
@@ -169,7 +166,7 @@ export default function CirclesScreen() {
             {
               backgroundColor: C.paper,
               borderWidth: 1,
-              borderColor: C.border,
+              borderColor: C.controlBorder,
               borderRadius: 13,
               paddingHorizontal: 14,
               gap: 9,
@@ -186,10 +183,10 @@ export default function CirclesScreen() {
             placeholderTextColor={C.muted}
             style={{
               flex: 1,
-              fontSize: 14,
-              lineHeight: 20,
+              minWidth: 0,
+              ...TYPE.body,
               color: C.ink,
-              paddingVertical: 14,
+              paddingVertical: SPACE[14],
             }}
           />
         </View>

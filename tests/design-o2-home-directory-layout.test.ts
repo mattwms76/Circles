@@ -1,0 +1,122 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  DIRECTORY_WIDE_COVER_WIDTH,
+  HOME_MOMENT_TILE_WIDTH,
+  isDirectoryWideCard,
+  shouldStackHomeIntro,
+} from "../lib/a26-directory-ui";
+import { d28005PeopleRowActionLayout } from "../lib/d28-005-people-row";
+import { TYPE } from "../lib/ui-scales";
+
+const source = (path: string) =>
+  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const home = source("app/(tabs)/index.tsx");
+const discover = source("app/(tabs)/discover.tsx");
+const circles = source("app/(tabs)/circles.tsx");
+const card = source("components/circle-card.tsx");
+
+describe("o2 measured directory layout", () => {
+  it("stacks the Home intro based on measured available width including initial unknown width", () => {
+    expect(shouldStackHomeIntro(null)).toBe(true);
+    expect(shouldStackHomeIntro(288)).toBe(true);
+    expect(shouldStackHomeIntro(350)).toBe(true);
+    expect(shouldStackHomeIntro(360)).toBe(true);
+    expect(shouldStackHomeIntro(361)).toBe(false);
+    expect(home).toContain("setIntroWidth(event.nativeEvent.layout.width)");
+    expect(home).toContain('flexDirection: stackIntro ? "column" : "row"');
+  });
+
+  it("stacks People actions through common phone card widths but not on a tablet", () => {
+    for (const width of [288, 335, 350, 380]) {
+      expect(d28005PeopleRowActionLayout(width)).toBe("full-width");
+    }
+    expect(d28005PeopleRowActionLayout(390)).toBe("inline");
+    expect(d28005PeopleRowActionLayout(680)).toBe("inline");
+    expect(discover).toContain(
+      "const nextWidth = event.nativeEvent.layout.width",
+    );
+  });
+
+  it("adapts the actual card at 600 points without changing 16:9 image fit or Join semantics", () => {
+    expect(isDirectoryWideCard(null)).toBe(false);
+    expect(isDirectoryWideCard(Number.NaN)).toBe(false);
+    expect(isDirectoryWideCard(599)).toBe(false);
+    expect(isDirectoryWideCard(600)).toBe(true);
+    expect(isDirectoryWideCard(698)).toBe(true);
+    expect(DIRECTORY_WIDE_COVER_WIDTH).toBe(220);
+    expect(card).toContain("setCardWidth(event.nativeEvent.layout.width)");
+    expect(card).toContain('flexDirection: directoryWide ? "row" : "column"');
+    expect(card).toContain("aspectRatio: 16 / 9");
+    expect(card).toContain('contentFit="cover"');
+    expect(card).toContain("!joinFlight.current.start(capturedScope)");
+    expect(card).toContain("if (!isCurrentCircleScope(capturedScope)) return");
+  });
+
+  it("shows the full circle name while preserving bounded descriptions and complete navigation labels", () => {
+    const title = card.slice(
+      card.indexOf("accessibilityLabel={`Open ${circle.name}`}"),
+      card.indexOf("{circle.description}"),
+    );
+    expect(title).toContain('variant="sectionTitle"');
+    const name = title.slice(0, title.indexOf("{circle.name}"));
+    expect(name).not.toContain("numberOfLines");
+    expect(title).toContain("numberOfLines={2}");
+    expect(title).toContain("minHeight: 44");
+  });
+
+  it("keeps both moment tiles 72 points wide with intentional one-line labels and complete accessible identities", () => {
+    expect(HOME_MOMENT_TILE_WIDTH).toBe(72);
+    expect(home.match(/width: HOME_MOMENT_TILE_WIDTH/g)).toHaveLength(2);
+    expect(home.match(/ellipsizeMode="tail"/g)).toHaveLength(2);
+    expect(home).toContain(
+      "accessibilityLabel={`Open profile for ${profile.name}`}",
+    );
+    expect(home).toContain('accessibilityLabel="Create your moment"');
+    expect(home).toContain("flexShrink: 0");
+  });
+
+  it("ranks fully wrapping Discover Live titles above 12/18 metadata", () => {
+    expect(TYPE.cardTitle).toMatchObject({
+      fontSize: 18,
+      lineHeight: 25,
+      fontWeight: "700",
+    });
+    expect(TYPE.meta).toMatchObject({ fontSize: 12, lineHeight: 18 });
+    expect(discover).toMatch(/<Heading level=\{2\} variant="cardTitle">/);
+    const live = discover.slice(discover.indexOf('tab === "Live" &&'));
+    expect(live).toContain('variant="meta"');
+    expect(live).toContain("gap: SPACE[6]");
+    expect(live).not.toContain("numberOfLines");
+  });
+
+  it("centres Home terminal disclosure and circle footer without truncating disclosures", () => {
+    const disclosure = home.slice(
+      home.indexOf('accessibilityLabel="End of feed.'),
+    );
+    expect(disclosure).toContain('textAlign: "center"');
+    expect(disclosure).toContain("maxWidth: 330");
+    expect(disclosure).not.toContain("numberOfLines");
+    expect(card).toMatch(
+      /s\.between,\s*\{ alignItems: "center", marginTop: SPACE\[6\] \}/,
+    );
+  });
+
+  it("uses themed colours throughout owned screens and meaningful search boundaries", () => {
+    for (const path of [
+      "app/(tabs)/index.tsx",
+      "app/(tabs)/discover.tsx",
+      "app/(tabs)/circles.tsx",
+      "components/circle-card.tsx",
+      "lib/a26-directory-ui.ts",
+      "lib/d28-005-people-row.ts",
+    ]) {
+      expect(source(path)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    }
+    expect(discover).toContain("borderColor: C.controlBorder");
+    expect(circles).toContain("borderColor: C.controlBorder");
+    expect(home).toContain("color={C.actionText}");
+    expect(card).toContain("backgroundColor: C.paper");
+    expect(circles).toContain("color: C.onInk");
+  });
+});
