@@ -1,7 +1,7 @@
 import "@/global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { router, Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
+import { ThemeStatusBar } from "@/components/theme-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
@@ -125,7 +125,7 @@ export default function RootLayout() {
                 <Stack.Screen name="updates/[id]" />
                 <Stack.Screen name="moderation/[circleId]" />
               </Stack>
-              <StatusBar style="dark" />
+              <ThemeStatusBar />
             </LiveAvatarProvider>
           </CirclesProvider>
         </QueryClientProvider>

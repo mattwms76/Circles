@@ -12,5 +12,16 @@ export type UserAvatarProps = AvatarProps & {
  */
 export function UserAvatar({ userId, ...avatarProps }: UserAvatarProps) {
   const { isForeground, isLive } = useLiveAvatar(userId);
-  return <Avatar {...avatarProps} live={isLive} livePulse={isForeground} />;
+  return (
+    <Avatar
+      {...avatarProps}
+      live={isLive}
+      livePulse={isForeground}
+      accessibilityLabel={
+        isLive
+          ? `${avatarProps.name || "Person"}, Live now`
+          : avatarProps.accessibilityLabel
+      }
+    />
+  );
 }

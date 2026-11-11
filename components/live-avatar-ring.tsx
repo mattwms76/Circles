@@ -7,9 +7,10 @@ import {
   Text,
   View,
 } from "react-native";
-import { UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
+import { C } from "../lib/circles-theme";
+import { TYPE } from "../lib/ui-scales";
 
-const LIVE_CORAL = "#ED604A";
+const LIVE_CORAL = C.coral;
 const PULSE_CYCLE_MS = 1400;
 
 export type LiveAvatarRingProps = {
@@ -19,6 +20,8 @@ export type LiveAvatarRingProps = {
   animate?: boolean;
   /** Keep the live stroke separate from an existing outer story border. */
   inset?: number;
+  /** Actual image size, excluding the story frame; <40 uses ring/dot only. */
+  avatarSize?: number;
 };
 
 /**
@@ -30,6 +33,7 @@ export function LiveAvatarRing({
   live,
   animate = true,
   inset = 0,
+  avatarSize = size - 2 * inset,
 }: LiveAvatarRingProps) {
   const [pulse] = useState(() => new Animated.Value(0));
   // Unknown accessibility state is intentionally conservative: no animation.
@@ -127,9 +131,9 @@ export function LiveAvatarRing({
           { width: pulseSize, height: pulseSize, borderRadius: pulseSize },
         ]}
       />
-      <View style={styles.indicator}>
+      <View style={[styles.indicator, avatarSize < 40 && styles.dotIndicator]}>
         <View style={styles.dot} />
-        <Text style={styles.label}>LIVE</Text>
+        {avatarSize >= 40 && <Text style={styles.label}>LIVE</Text>}
       </View>
     </View>
   );
@@ -155,25 +159,29 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: -2,
     bottom: -2,
-    minHeight: 12,
+    minHeight: 20,
     paddingHorizontal: 4,
-    borderRadius: 6,
-    backgroundColor: UI_ACCESSIBLE_COLORS.action,
+    borderRadius: 10,
+    backgroundColor: C.action,
     flexDirection: "row",
     alignItems: "center",
     gap: 2,
   },
+  dotIndicator: {
+    width: 10,
+    height: 10,
+    minHeight: 10,
+    paddingHorizontal: 0,
+    justifyContent: "center",
+  },
   dot: {
-    width: 3,
-    height: 3,
+    width: 4,
+    height: 4,
     borderRadius: 2,
-    backgroundColor: UI_ACCESSIBLE_COLORS.actionText,
+    backgroundColor: C.actionText,
   },
   label: {
-    color: UI_ACCESSIBLE_COLORS.actionText,
-    fontSize: 7,
-    lineHeight: 10,
-    fontWeight: "800",
-    letterSpacing: 0.2,
+    ...TYPE.badge,
+    color: C.actionText,
   },
 });
