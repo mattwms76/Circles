@@ -106,13 +106,22 @@ describe("D26-07 / D26-21 notice integration", () => {
     expect(webVisualOnly?.props["aria-live"]).toBeUndefined();
   });
 
-  it("uses shared assertive status rendering for Live errors without a second route announcement", () => {
+  it("uses one route-owned assertive recovery announcement and non-announcing media placeholders", () => {
     expect(liveRoute).toContain("onError={handleLiveMediaError}");
-    expect(liveRoute).toContain("message={mediaError}");
+    expect(liveRoute).toContain("mediaError ||");
     expect(liveRoute).toContain('tone="error"');
-    expect(liveRoute).toContain("announce={false}");
+    expect(liveRoute).toContain("errorRecoveryInRoute");
+    expect(liveRoute).not.toContain("announce={false}");
     expect(unsupportedLiveMedia).toContain("<StatusMessage");
-    expect(unsupportedLiveMedia).toContain('message={message} tone="error"');
+    expect(unsupportedLiveMedia).toContain(
+      'message={errorRecoveryInRoute ? "Video unavailable" : message}',
+    );
+    expect(unsupportedLiveMedia).toContain("announce={!errorRecoveryInRoute}");
+    for (const adapter of [webLiveMedia, nativeLiveMedia]) {
+      expect(adapter).toContain(
+        '!(errorRecoveryInRoute && statusPresentation.tone === "error")',
+      );
+    }
     expect(unsupportedLiveMedia).not.toContain('accessibilityRole="alert"');
   });
 

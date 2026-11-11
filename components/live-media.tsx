@@ -4,11 +4,14 @@ import { createTRPCClient } from "@/lib/trpc";
 import type { A26LiveMediaPhaseChange } from "@/lib/a26-live-media-state";
 import type { LiveHostLease } from "./design31-live-ui";
 import { StatusMessage } from "./status-message";
+import { C } from "../lib/circles-theme";
+import { SPACE, TYPE } from "../lib/ui-scales";
 
 export type LiveMediaProps = {
   streamId: number;
   host: boolean;
   currentUserId: number | null;
+  errorRecoveryInRoute?: boolean;
   onError?: (message: string) => void;
   onReady?: (generation?: number) => void;
   onHostLease?: (lease: LiveHostLease) => void;
@@ -20,6 +23,7 @@ export default function LiveMedia({
   streamId,
   host,
   onError,
+  errorRecoveryInRoute = false,
   onMediaPhaseChange,
 }: LiveMediaProps) {
   const message = "Live video is not supported on this platform.";
@@ -57,7 +61,12 @@ export default function LiveMedia({
   return (
     <View style={styles.frame}>
       <View style={styles.statusBackplate}>
-        <StatusMessage message={message} tone="error" style={styles.message} />
+        <StatusMessage
+          message={errorRecoveryInRoute ? "Video unavailable" : message}
+          tone="error"
+          announce={!errorRecoveryInRoute}
+          style={styles.message}
+        />
       </View>
     </View>
   );
@@ -69,15 +78,15 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     alignItems: "center",
     justifyContent: "center",
-    padding: 16,
+    padding: SPACE[16],
     borderRadius: 12,
-    backgroundColor: "#161616",
+    backgroundColor: "#161616", // Fixed video black is independent of the app theme.
   },
   statusBackplate: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: C.paper,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: SPACE[14],
+    paddingVertical: SPACE[10],
   },
-  message: { textAlign: "center" },
+  message: { ...TYPE.label, textAlign: "center" },
 });
