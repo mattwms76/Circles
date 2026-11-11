@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import { isIP } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,13 +32,39 @@ function check(id, area, status, message) {
   return Object.freeze({ id, area, status, message });
 }
 
+function isLocalAddress(hostname) {
+  // URL canonicalizes IPv4 spellings and IPv6 compression before this classifier.
+  const host = hostname.replace(/^\[|\]$/g, "");
+  if (isIP(host) === 4) {
+    return host.startsWith("127.") || host === "0.0.0.0";
+  }
+  if (isIP(host) !== 6) return false;
+  const [left, right] = host.split("::");
+  const before = left ? left.split(":") : [];
+  const after = right ? right.split(":") : [];
+  const words = (
+    right === undefined
+      ? before
+      : [
+          ...before,
+          ...Array(8 - before.length - after.length).fill("0"),
+          ...after,
+        ]
+  ).map((word) => Number.parseInt(word, 16));
+  const firstSixZero = words.slice(0, 6).every((word) => word === 0);
+  const mapped =
+    words.slice(0, 5).every((word) => word === 0) && words[5] === 0xffff;
+  if (!firstSixZero && !mapped) return false;
+  // Includes ::, ::1 and IPv4-mapped/compatible aliases of loopback or unspecified.
+  return (words[6] === 0 && words[7] <= 1) || words[6] >>> 8 === 127;
+}
+
 function isPreviewOnlyHost(hostname) {
-  const host = hostname.toLowerCase();
+  const host = hostname.toLowerCase().replace(/\.$/, "");
   return (
     host === "localhost" ||
     host.endsWith(".localhost") ||
-    host === "127.0.0.1" ||
-    host === "0.0.0.0" ||
+    isLocalAddress(host) ||
     PREVIEW_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix))
   );
 }

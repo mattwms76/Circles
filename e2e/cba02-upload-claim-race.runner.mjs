@@ -29,6 +29,7 @@ const MIGRATIONS = [
   "operations/migrations/0004_circles_app_integrity.sql",
   "operations/migrations/0005_circles_message_trigger_least_privilege.sql",
   "operations/migrations/0006_circles_profile_onboarding.sql",
+  "operations/migrations/0026_circles_inbox_snapshot.sql",
 ];
 
 function fail(message) {

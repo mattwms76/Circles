@@ -538,8 +538,8 @@ function presentedBearer(req: Request): string | null {
 
 /**
  * Browser cookie logout needs an explicit origin check beyond CORS. Origin-less
- * traffic is reserved for native callers and must present a bearer that the
- * caller authenticates before durable revocation. REST and tRPC share this
+ * traffic is reserved for native callers and must prove an exact signed session
+ * binding for logout only, including retries after revocation/expiry. REST and tRPC share this
  * exact gate so neither endpoint becomes the weaker logout route.
  */
 export function isAllowedLogoutOrigin(req: Request, origin: string): boolean {
@@ -563,10 +563,9 @@ export async function authorizeLogoutRequest(req: Request): Promise<void> {
     throw new Error("Logout requires an origin or bearer credential");
   }
 
-  // This validates the signed claim and matching active durable record without
-  // loading/synchronizing a user row. It therefore cannot silently validate a
-  // supplied bad bearer by falling back to any cookie on the request.
-  if (!(await sdk.verifySession(bearer))) {
+  // This is only revocation authority. Normal SDK admission still checks the
+  // active durable record, and an invalid bearer never falls back to a cookie.
+  if (!(await sdk.verifyLogoutCredential(bearer))) {
     throw new Error("Logout requires a valid bearer credential");
   }
 }

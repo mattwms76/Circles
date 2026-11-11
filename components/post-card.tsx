@@ -20,8 +20,16 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { trpc } from "@/lib/trpc";
-import { createSingleFlightSubmitter } from "@/lib/single-flight-submit";
 import type { Post } from "@/shared/social";
+import {
+  batch1OperationIdentityMatches,
+  createBatch1OperationGuard,
+  type Batch1OperationScope,
+} from "../lib/batch1-mutation-feedback";
+import {
+  createRemediation11CommentOperationInstance,
+  isRemediation11CommentAuthorityDenial,
+} from "../lib/remediation11-comment-authority";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { compactPostActionCount } from "../lib/d28-021-post-card-action-rail";
@@ -140,7 +148,7 @@ type ActivePostSource = {
 export function PostCard({
   post,
   /** Defaults to preserve action availability for all existing non-Activity callers. */
-  actionsAvailable = true,
+  actionsAvailable: parentActionsAvailable = true,
 }: {
   post: Post;
   actionsAvailable?: boolean;
@@ -152,13 +160,111 @@ export function PostCard({
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [commentText, setCommentText] = useState("");
-  const commentSubmitter = useRef(createSingleFlightSubmitter()).current;
-  const [isCommentSubmitting, setIsCommentSubmitting] = useState(false);
+  const [pendingComment, setPendingComment] = useState<{
+    scope: Batch1OperationScope;
+    token: symbol;
+  } | null>(null);
   const [likeOptimism, setLikeOptimism] =
     useState<ScopedInteractionOptimism | null>(null);
   const [saveOptimism, setSaveOptimism] =
     useState<ScopedInteractionOptimism | null>(null);
   const sourceScope = `${user?.id ?? "guest"}:${post.id}`;
+  const [commentSubmitter] = useState(() => createBatch1OperationGuard());
+  const [commentOperationInstance] = useState(() =>
+    createRemediation11CommentOperationInstance(),
+  );
+  const commentOperationScopeRef = useRef<Batch1OperationScope | null>(null);
+  const [commentResource, setCommentResource] = useState(() => ({
+    sourceScope,
+    identity: commentOperationInstance.createIdentity(
+      user?.id ?? null,
+      `post:${post.id}`,
+    ),
+  }));
+  const commentIdentity = commentResource.identity;
+  const isCommentSubmitting =
+    pendingComment !== null &&
+    batch1OperationIdentityMatches(pendingComment.scope, commentIdentity);
+  if (commentResource.sourceScope !== sourceScope) {
+    setCommentResource({
+      sourceScope,
+      identity: commentOperationInstance.createIdentity(
+        user?.id ?? null,
+        `post:${post.id}`,
+      ),
+    });
+    setCommentsOpen(false);
+    setMenu(false);
+    setCommentText("");
+  }
+
+  const comments = trpc.social.commentsPage.useInfiniteQuery(
+    { postId: post.id, limit: 20 },
+    {
+      enabled: commentsOpen && parentActionsAvailable,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    },
+  );
+  const [commentAuthority, setCommentAuthority] = useState<{
+    scope: string;
+    denial: unknown;
+  }>({ scope: sourceScope, denial: null });
+  const queryDeniesComments =
+    (comments.isError ||
+      comments.isRefetchError ||
+      comments.isFetchNextPageError) &&
+    isRemediation11CommentAuthorityDenial(comments.error);
+  // A guarded same-component transition latches denial before any retained
+  // transcript can render. Clearing an error or changing a DTO is not recovery.
+  if (
+    commentAuthority.scope !== sourceScope ||
+    (queryDeniesComments && commentAuthority.denial !== comments.error)
+  ) {
+    setCommentAuthority({
+      scope: sourceScope,
+      denial: queryDeniesComments ? comments.error : null,
+    });
+  }
+  const commentsAuthorityLost =
+    queryDeniesComments ||
+    (commentAuthority.scope === sourceScope &&
+      commentAuthority.denial !== null);
+  const actionsAvailable = parentActionsAvailable && !commentsAuthorityLost;
+  const [accessRecheckGuard] = useState(() => createBatch1OperationGuard());
+  const [accessRecheckScope, setAccessRecheckScope] =
+    useState<Batch1OperationScope | null>(null);
+  const checkingCommentAccess =
+    accessRecheckScope !== null &&
+    batch1OperationIdentityMatches(accessRecheckScope, commentIdentity);
+  const recheckCommentAccess = () => {
+    const scope = commentOperationScopeRef.current;
+    const deniedAuthority = commentAuthority;
+    if (!parentActionsAvailable || !scope) return;
+    void accessRecheckGuard.run(scope, async () => {
+      if (!commentOperationInstance.isCurrent(scope)) return;
+      setAccessRecheckScope(scope);
+      try {
+        // This is a new server read, not admission from retained cache data.
+        const result = await comments.refetch();
+        if (!commentOperationInstance.isCurrent(scope)) return;
+        if (result.isSuccess && !result.error && result.data) {
+          setCommentAuthority((current) =>
+            current === deniedAuthority
+              ? { scope: sourceScope, denial: null }
+              : current,
+          );
+        }
+      } catch {
+        // A transient failure cannot release the definitive-denial latch.
+      } finally {
+        if (commentOperationInstance.isCurrent(scope)) {
+          setAccessRecheckScope((current) =>
+            current === scope ? null : current,
+          );
+        }
+      }
+    });
+  };
   const mediaAccessibilityLabel = `${post.mediaType === "video" ? "Video" : "Photo"} shared by ${post.author.name}`;
   const currentSourceScope = useRef<ActivePostSource | null>(null);
   const [previousActionsAvailable, setPreviousActionsAvailable] =
@@ -174,6 +280,19 @@ export function PostCard({
       setMenu(false);
     }
   }
+
+  // Stable mounted actor/post activation: a display DTO refresh does not retire
+  // a pending comment, but replacement, unmount and Strict Mode cleanup do.
+  useEffect(() => {
+    const scope = commentOperationInstance.activate(commentIdentity);
+    commentOperationScopeRef.current = scope;
+    return () => {
+      commentOperationInstance.deactivate(scope);
+      if (commentOperationScopeRef.current === scope) {
+        commentOperationScopeRef.current = null;
+      }
+    };
+  }, [commentIdentity, commentOperationInstance]);
 
   // Setup/cleanup keeps late completion checks current across source changes and Strict Mode.
   useEffect(() => {
@@ -306,45 +425,48 @@ export function PostCard({
     sourceScope,
     utils,
   ]);
-  const comments = trpc.social.commentsPage.useInfiniteQuery(
-    { postId: post.id, limit: 20 },
-    {
-      enabled: commentsOpen && actionsAvailable,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    },
-  );
-  const commentItems = comments.data?.pages.flatMap((page) => page.items) ?? [];
+  const commentItems = commentsAuthorityLost
+    ? []
+    : (comments.data?.pages.flatMap((page) => page.items) ?? []);
   const commentsDisplayState = resolveFnd001QueryDisplayState({
-    isLoading: comments.isLoading,
+    isLoading: !commentsAuthorityLost && comments.isLoading,
     // A continuation failure must retain the comments already loaded instead of replacing them
     // with a full-sheet error. The explicit continuation control below offers the retry.
-    isError: comments.isError && commentItems.length === 0,
+    isError:
+      commentsAuthorityLost || (comments.isError && commentItems.length === 0),
     hasContent: commentItems.length > 0 || !!comments.hasNextPage,
   });
   const addComment = trpc.social.comment.useMutation();
   const submitComment = useCallback(() => {
     const text = commentText.trim();
-    if (!actionsAvailable || !text || commentSubmitter.isBusy) {
+    if (!actionsAvailable || !text) {
       return;
     }
 
-    const operationScope = sourceScope;
-    const operationPost = post;
+    const scope = commentOperationScopeRef.current;
+    const postId = post.id;
     requireAuth(() => {
-      void commentSubmitter.run(async () => {
-        setIsCommentSubmitting(true);
+      if (!scope || !commentOperationInstance.isCurrent(scope)) return;
+      void commentSubmitter.run(scope, async () => {
+        const operation = { scope, token: Symbol("comment") };
+        setPendingComment(operation);
         try {
-          await addComment.mutateAsync({ postId: operationPost.id, text });
-          if (!isCurrentSource(operationScope, operationPost)) return;
+          await addComment.mutateAsync({ postId, text });
+          if (!commentOperationInstance.isCurrent(scope)) return;
           setCommentText("");
           void comments.refetch();
           void invalidatePostFeeds(utils);
-        } catch {
-          if (!isCurrentSource(operationScope, operationPost)) return;
+        } catch (error) {
+          if (!commentOperationInstance.isCurrent(scope)) return;
+          if (isRemediation11CommentAuthorityDenial(error)) {
+            setCommentAuthority({ scope: sourceScope, denial: error });
+          }
           notify("We couldn’t add your comment. Try again.", "error");
         } finally {
-          if (isCurrentSource(operationScope, operationPost)) {
-            setIsCommentSubmitting(false);
+          if (commentOperationInstance.isCurrent(scope)) {
+            setPendingComment((current) =>
+              current?.token === operation.token ? null : current,
+            );
           }
         }
       });
@@ -352,12 +474,12 @@ export function PostCard({
   }, [
     addComment,
     actionsAvailable,
+    commentOperationInstance,
     commentSubmitter,
     commentText,
     comments,
-    isCurrentSource,
     notify,
-    post,
+    post.id,
     requireAuth,
     sourceScope,
     utils,
@@ -696,6 +818,21 @@ export function PostCard({
           </Pressable>
         )}
       </View>
+      {commentsAuthorityLost && (
+        <View style={{ paddingHorizontal: 15, paddingBottom: 15, gap: 8 }}>
+          <StatusMessage
+            message="Comments and actions are unavailable. Check access to try again."
+            tone="error"
+          />
+          <Button
+            title="Check comment access"
+            secondary
+            disabled={!parentActionsAvailable || checkingCommentAccess}
+            loading={checkingCommentAccess}
+            onPress={recheckCommentAccess}
+          />
+        </View>
+      )}
       <Modal
         accessibilityLabel="Comments"
         visible={commentsOpen}
@@ -756,8 +893,16 @@ export function PostCard({
                 ) : commentsDisplayState === "error" ? (
                   <Empty
                     icon="chatbubble-ellipses-outline"
-                    title="We couldn’t load the comments."
-                    text="Check your connection and try again."
+                    title={
+                      commentsAuthorityLost
+                        ? "Comments are unavailable."
+                        : "We couldn’t load the comments."
+                    }
+                    text={
+                      commentsAuthorityLost
+                        ? "Your access could not be confirmed. Check access before reopening."
+                        : "Check your connection and try again."
+                    }
                     action={actionsAvailable ? "Try again" : undefined}
                     onAction={
                       actionsAvailable

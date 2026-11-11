@@ -70,7 +70,10 @@ export const socialUploadReservations = circlesMedia.table(
     metadataRecordedAt: timestamp("metadataRecordedAt", { withTimezone: true }),
   },
   (table) => [
-    primaryKey({ columns: [table.reservationId] }),
+    primaryKey({
+      name: "socialUploadReservations_pkey",
+      columns: [table.reservationId],
+    }),
     unique("social_upload_reservations_storage_key_unique").on(
       table.storageKey,
     ),

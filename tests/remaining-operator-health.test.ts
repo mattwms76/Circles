@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { verifyReadOnlyEndpoints } from "../scripts/recover-api.mjs";
+import {
+  deriveEndpointInventory,
+  verifyReadOnlyEndpoints,
+} from "../scripts/recover-api.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const recovery = readFileSync(
@@ -20,8 +23,17 @@ const fallbackMigration = readFileSync(
 );
 
 describe("operator-health outstanding finding regressions", () => {
-  it("keeps recovery guidance and source aligned with the PostgreSQL-only 33-query inventory", () => {
-    expect(guide).toContain("33 source-derived query procedures");
+  it("keeps recovery guidance and source aligned with the PostgreSQL-only source-derived query inventory", () => {
+    const inventory = deriveEndpointInventory(root);
+    expect(inventory.endpoints).toHaveLength(34);
+    expect(inventory.drift).toEqual({
+      missingConfigured: [],
+      unsupported: [],
+      classificationMismatch: [],
+    });
+    expect(guide).toContain(
+      `${inventory.endpoints.length} source-derived query procedures`,
+    );
     expect(guide).toContain("`live.relay`");
     expect(guide).toContain("`live.peerAuthority`");
     expect(guide).toContain("seven bounded private-schema catalog reads");

@@ -601,6 +601,7 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
       setAsset(null);
       void messages.refetch();
       void utils.social.conversations.invalidate();
+      void utils.social.conversationsPage.invalidate();
     } catch (error) {
       if (
         isCurrentMessageCompositionOperation(

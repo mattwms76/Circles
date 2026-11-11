@@ -31,6 +31,10 @@ export function nativeMediaTokenForRequest(
  * incomplete-logout marker until a retry can clear both caches.
  */
 export async function clearPrivateImageCaches(): Promise<void> {
+  // Expo's web cache APIs return false because native global caches do not
+  // apply. This is not a successful native purge and must not be conflated.
+  const { Platform } = await import("react-native");
+  if (Platform.OS === "web") return;
   const results = await Promise.allSettled([
     Image.clearMemoryCache(),
     Image.clearDiskCache(),
@@ -38,5 +42,12 @@ export async function clearPrivateImageCaches(): Promise<void> {
   const failure = results.find((result) => result.status === "rejected");
   if (failure?.status === "rejected") {
     throw failure.reason;
+  }
+  if (
+    results.some(
+      (result) => result.status !== "fulfilled" || result.value !== true,
+    )
+  ) {
+    throw new Error("Native private image cache cleanup was not confirmed.");
   }
 }

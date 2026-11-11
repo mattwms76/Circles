@@ -272,6 +272,15 @@ vi.mock("@/lib/trpc", () => ({
           return scenario.conversations;
         },
       },
+      conversationsPage: {
+        useQuery: (_input: unknown, options: unknown) => {
+          scenario.conversationOptions = options;
+          return {
+            ...scenario.conversations,
+            data: { items: scenario.conversations.data, nextCursor: null },
+          };
+        },
+      },
       deletePost: { useMutation: () => scenario.remove },
       likePost: { useMutation: () => scenario.mutation },
       markRead: { useMutation: () => scenario.mutation },
@@ -615,7 +624,7 @@ describe("D26 media and messaging behavior", () => {
       "StatusMessage",
     );
 
-    stateHarness.reset([false, false, "", false, null, null]);
+    stateHarness.reset([false, false, "", null, null, null]);
     const postTree = renderDirect(() => PostCard({ post }));
     const author = elementWithChild(postTree, "T", longAuthor);
     expect(author?.props.numberOfLines).toBeUndefined();
@@ -625,7 +634,7 @@ describe("D26 media and messaging behavior", () => {
     scenario.authState = "authenticated";
     scenario.user = { id: 8, name: "Viewer" };
     scenario.report.isPending = true;
-    stateHarness.reset([false, true, "", false, null, null]);
+    stateHarness.reset([false, true, "", null, null, null]);
     const pendingMenuTree = renderDirect(() => PostCard({ post }));
     const pendingMenu = findAll(pendingMenuTree, "Modal").find(
       (element) => element.props.visible === true,
@@ -652,7 +661,7 @@ describe("D26 media and messaging behavior", () => {
 
     scenario.user = { id: 7, name: "Avery" };
     scenario.report.isPending = false;
-    stateHarness.reset([false, true, "", false, null, null]);
+    stateHarness.reset([false, true, "", null, null, null]);
     const ownerPost = { ...post, circleId: 44, circleName: "Kindness" };
     const ownerMenuTree = renderDirect(() => PostCard({ post: ownerPost }));
     const ownerMenu = findAll(ownerMenuTree, "Modal").find(

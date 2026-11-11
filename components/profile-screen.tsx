@@ -39,6 +39,10 @@ import {
   type Batch1OperationScope,
 } from "@/lib/batch1-mutation-feedback";
 import { ownProfileEditorScope } from "../lib/parity27-chat-editor-state";
+import {
+  createRemediation11ProfileEditorOwnership,
+  type Remediation11ProfileEditorSnapshot,
+} from "../lib/remediation11-profile-editor-ownership";
 import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppShell } from "./app-shell";
@@ -413,7 +417,11 @@ function OwnProfileActions({
 }) {
   const router = useRouter();
   const utils = trpc.useUtils();
-  const [editScope, setEditScope] = useState<string | null>(null);
+  const [editSession, setEditSession] =
+    useState<Remediation11ProfileEditorSnapshot | null>(null);
+  const [editorOwnership] = useState(() =>
+    createRemediation11ProfileEditorOwnership(),
+  );
   const [profileUpdateError, setProfileUpdateError] = useState<{
     scope: Batch1OperationScope;
     message: string;
@@ -441,6 +449,7 @@ function OwnProfileActions({
     profileUpdateScopeRef.current = scope;
 
     return () => {
+      editorOwnership.close();
       profileUpdateInstance.deactivate(scope);
       if (
         scope &&
@@ -449,15 +458,15 @@ function OwnProfileActions({
         profileUpdateScopeRef.current = null;
       }
     };
-  }, [profileUpdateIdentity, profileUpdateInstance]);
+  }, [editorOwnership, profileUpdateIdentity, profileUpdateInstance]);
 
-  function saveOwnProfile(draft: {
-    name: string;
-    handle: string;
-    bio: string;
-  }) {
+  function saveOwnProfile(
+    draft: { name: string; handle: string; bio: string },
+    submittedEditor: Remediation11ProfileEditorSnapshot,
+  ) {
     const scope = profileUpdateScopeRef.current;
     if (!scope || !profileUpdateScopeIsCurrent(scope)) return;
+    if (!editorOwnership.isCurrent(submittedEditor)) return;
 
     void profileUpdateGuard.run(scope, async () => {
       if (!profileUpdateScopeIsCurrent(scope)) return;
@@ -466,13 +475,19 @@ function OwnProfileActions({
       try {
         await updateMutation.mutateAsync(draft);
         if (!profileUpdateScopeIsCurrent(scope)) return;
-        setEditScope(null);
-        setProfileUpdateError(null);
+        // The server result refreshes this account's cache even if its original
+        // editor was closed or a newer local draft now owns the modal.
+        if (editorOwnership.isCurrent(submittedEditor)) {
+          editorOwnership.close(submittedEditor);
+          setEditSession(null);
+          setProfileUpdateError(null);
+        }
         refetchProfile();
         void invalidateProfileViews(utils);
         notify("Your profile feels a little more you.", "success");
       } catch (error) {
         if (!profileUpdateScopeIsCurrent(scope)) return;
+        if (!editorOwnership.isCurrent(submittedEditor)) return;
         setProfileUpdateError({
           scope,
           message: a26ProfileUpdateErrorMessage(error),
@@ -488,7 +503,7 @@ function OwnProfileActions({
     });
   }
 
-  const editorOpen = editScope === profileEditorScope;
+  const editorOpen = editSession?.scope === profileEditorScope;
   const profileUpdatePending =
     pendingProfileUpdateScope !== null &&
     batch1OperationIdentityMatches(
@@ -521,7 +536,7 @@ function OwnProfileActions({
           secondary
           onPress={() => {
             setProfileUpdateError(null);
-            setEditScope(profileEditorScope);
+            setEditSession(editorOwnership.open(profileEditorScope));
           }}
           style={{
             borderRadius: 9,
@@ -547,9 +562,9 @@ function OwnProfileActions({
           }}
         />
       </View>
-      {editorOpen && (
+      {editorOpen && editSession && (
         <ProfileEditModal
-          key={profileEditorScope}
+          key={`${profileEditorScope}:${editSession.generation}`}
           profile={profile}
           editorOuterPadding={editorOuterPadding}
           topInset={topInset}
@@ -557,11 +572,19 @@ function OwnProfileActions({
           saving={profileUpdatePending}
           saveError={visibleProfileUpdateError}
           onClose={() => {
-            setEditScope(null);
+            editorOwnership.close(editSession);
+            setEditSession(null);
             setProfileUpdateError(null);
           }}
-          onSave={(draft) => requireAuth(() => saveOwnProfile(draft))}
-          onDraftChange={() => setProfileUpdateError(null)}
+          onSave={(draft) => {
+            const submittedEditor = editorOwnership.capture(editSession);
+            if (!submittedEditor) return;
+            requireAuth(() => saveOwnProfile(draft, submittedEditor));
+          }}
+          onDraftChange={() => {
+            editorOwnership.changeDraft(editSession);
+            setProfileUpdateError(null);
+          }}
         />
       )}
     </>

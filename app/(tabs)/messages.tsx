@@ -8,6 +8,10 @@ import { StatusMessage } from "@/components/status-message";
 import { conversationAccessibility } from "@/lib/batch2-message-accessibility";
 import { inboxMatchState, visibleUnreadCount } from "@/lib/a26-messaging-state";
 import {
+  INBOX_PAGE_DEFAULT_LIMIT,
+  type InboxCursor,
+} from "../../shared/inbox-pagination";
+import {
   Heading,
   ago,
   Avatar,
@@ -23,23 +27,43 @@ import {
 
 export default function MessagesScreen() {
   const router = useRouter();
-  const { authState, refresh, showLogin } = useCircles();
+  const { authState, user, refresh, showLogin } = useCircles();
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
-  const conversations = trpc.social.conversations.useQuery(undefined, {
-    enabled: authState === "authenticated",
-    refetchInterval: 3000,
-  });
+  const [paging, setPaging] = useState<{
+    scope: string;
+    cursors: InboxCursor[];
+  }>({ scope: "", cursors: [] });
+  const scope = JSON.stringify([
+    user?.id ?? null,
+    filter,
+    search.trim().toLowerCase(),
+  ]);
+  const cursors = paging.scope === scope ? paging.cursors : [];
+  const cursor = cursors.at(-1);
+  const conversations = trpc.social.conversationsPage.useQuery(
+    {
+      viewerScope: user?.id,
+      search: search.trim().slice(0, 120),
+      kind:
+        filter === "Circles"
+          ? "circle"
+          : filter === "Direct"
+            ? "direct"
+            : undefined,
+      limit: INBOX_PAGE_DEFAULT_LIMIT,
+      cursor,
+    },
+    {
+      enabled: authState === "authenticated" && !!user,
+      // Older pages retain their immutable boundary; only the newest visible page is live.
+      refetchInterval: cursor ? false : 3000,
+    },
+  );
   const items =
-    conversations.data?.filter(
-      (item) =>
-        item.name.toLowerCase().includes(search.toLowerCase()) &&
-        (filter === "All" ||
-          (filter === "Circles" && item.kind === "circle") ||
-          (filter === "Direct" && item.kind === "direct")),
-    ) || [];
+    authState === "authenticated" ? (conversations.data?.items ?? []) : [];
   const matchState = inboxMatchState({
-    conversationCount: conversations.data?.length ?? 0,
+    conversationCount: items.length,
     filteredCount: items.length,
     filter,
     search,
@@ -88,6 +112,7 @@ export default function MessagesScreen() {
             onChangeText={setSearch}
             placeholder="Find a conversation"
             accessibilityLabel="Search conversations"
+            maxLength={120}
             placeholderTextColor={C.muted}
             style={{
               paddingVertical: 14,
@@ -163,6 +188,15 @@ export default function MessagesScreen() {
               }}
             />
           </View>
+        ) : cursor && items.length === 0 ? (
+          <Empty
+            headingLevel={2}
+            icon="chatbubble-ellipses-outline"
+            title="No accessible conversations on this page."
+            text="Conversations may have changed. Continue to an older page or return to the newest conversations."
+            action="Newest conversations"
+            onAction={() => setPaging({ scope, cursors: [] })}
+          />
         ) : matchState === "no-match" ? (
           <Empty
             headingLevel={2}
@@ -283,6 +317,29 @@ export default function MessagesScreen() {
             );
           })
         )}
+        {authState === "authenticated" &&
+          !conversations.error &&
+          (cursor || conversations.data?.nextCursor) && (
+            <View style={[s.row, { gap: 12, paddingVertical: 18 }]}>
+              {cursor && (
+                <Pill
+                  title="Previous page"
+                  onPress={() =>
+                    setPaging({ scope, cursors: cursors.slice(0, -1) })
+                  }
+                />
+              )}
+              {conversations.data?.nextCursor && (
+                <Pill
+                  title="Older conversations"
+                  onPress={() => {
+                    const next = conversations.data?.nextCursor;
+                    if (next) setPaging({ scope, cursors: [...cursors, next] });
+                  }}
+                />
+              )}
+            </View>
+          )}
       </View>
     </AppShell>
   );

@@ -35,6 +35,7 @@ function makeUtils(rejected: ReadonlySet<string> = new Set()): {
         profiles: procedure("social.profiles"),
         profilesPage: procedure("social.profilesPage"),
         conversations: procedure("social.conversations"),
+        conversationsPage: procedure("social.conversationsPage"),
       },
       moderation: {
         list: procedure("moderation.list"),
@@ -73,6 +74,7 @@ describe("shared source query invalidation helpers", () => {
       "social.feed",
       "social.feedPage",
       "social.conversations",
+      "social.conversationsPage",
     ]);
   });
 
@@ -96,6 +98,7 @@ describe("shared source query invalidation helpers", () => {
       "social.feed",
       "social.feedPage",
       "social.conversations",
+      "social.conversationsPage",
     ]);
   });
 });

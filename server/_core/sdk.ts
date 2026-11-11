@@ -7,7 +7,7 @@ import { ForbiddenError } from "../../shared/_core/errors.js";
 import { create as createAxios, type AxiosInstance } from "axios";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT, compactVerify, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import {
@@ -355,10 +355,25 @@ export class SDKServer {
     const sessionId = randomBytes(32).toString("base64url");
     const secretKey = this.getSessionSecret();
 
+    // This nested proof can only revoke this exact session. Native clients can
+    // preserve it offline without retaining application authority after purge.
+    const logoutCredential = await new SignJWT({
+      openId: payload.openId,
+      appId: payload.appId,
+      name: "",
+      tokenUse: "logout-only",
+    })
+      .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+      .setIssuedAt(Math.floor(issuedAt / 1000))
+      .setJti(sessionId)
+      .setExpirationTime(expirationSeconds)
+      .sign(secretKey);
+
     const token = await new SignJWT({
       openId: payload.openId,
       appId: payload.appId,
       name: payload.name,
+      logoutCredential,
       ...(payload.userId !== undefined ? { userId: payload.userId } : {}),
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -387,6 +402,8 @@ export class SDKServer {
       const { payload } = await jwtVerify(token, secretKey, {
         algorithms: ["HS256"],
       });
+      // Logout proofs are never application credentials, even before revocation.
+      if (payload.tokenUse !== undefined) return null;
       const { openId, appId, name, jti, userId } = payload as Record<
         string,
         unknown
@@ -462,6 +479,51 @@ export class SDKServer {
     }
   }
 
+  /**
+   * Logout-only verification deliberately ignores expiry/active status. It
+   * proves the exact signed app/session binding, not access to any user/resource.
+   * Revocation still requires a successful durable store statement, including
+   * for missing, expired or already-revoked rows. No JWT-only app admission.
+   */
+  async verifyLogoutCredential(
+    token: string | undefined | null,
+  ): Promise<ApplicationSessionBinding | null> {
+    if (!token || token.length > 16_384) return null;
+    try {
+      const verified = await compactVerify(token, this.getSessionSecret(), {
+        algorithms: ["HS256"],
+      });
+      const payload = JSON.parse(new TextDecoder().decode(verified.payload));
+      if (
+        !payload ||
+        typeof payload !== "object" ||
+        Array.isArray(payload) ||
+        (payload.tokenUse !== undefined &&
+          payload.tokenUse !== "logout-only") ||
+        !isNonEmptyString(payload.openId) ||
+        payload.appId !== ENV.appId ||
+        typeof payload.name !== "string" ||
+        typeof payload.jti !== "string" ||
+        !SESSION_ID_PATTERN.test(payload.jti) ||
+        !Number.isSafeInteger(payload.iat) ||
+        !Number.isSafeInteger(payload.exp) ||
+        payload.exp < payload.iat ||
+        payload.exp - payload.iat > APPLICATION_SESSION_TTL_MS / 1000 ||
+        payload.iat > Math.floor(Date.now() / 1000) + 60 ||
+        (payload.nbf !== undefined && payload.nbf > Date.now() / 1000)
+      ) {
+        return null;
+      }
+      return {
+        sessionId: payload.jti,
+        openId: payload.openId,
+        appId: payload.appId,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   /** Revokes each distinct valid app credential presented on a logout request. */
   async revokeRequestSessions(req: Request): Promise<void> {
     const authHeader = req.headers.authorization || req.headers.Authorization;
@@ -484,7 +546,7 @@ export class SDKServer {
     for (const candidate of candidates) {
       if (!candidate || seen.has(candidate)) continue;
       seen.add(candidate);
-      const session = await this.verifySignedSession(candidate);
+      const session = await this.verifyLogoutCredential(candidate);
       if (session) await this.sessionStore.revoke(session, new Date());
     }
   }

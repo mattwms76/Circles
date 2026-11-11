@@ -65,6 +65,8 @@ const FIXTURE_MIGRATIONS = [
   "operations/migrations/0012_circles_moderation.sql",
   "operations/migrations/0013_circles_ops_moderation_health.sql",
   "operations/migrations/0014_circles_email_identity.sql",
+  "operations/migrations/0026_circles_inbox_snapshot.sql",
+  "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
 ];
 
 const subjects = {

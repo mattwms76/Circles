@@ -146,6 +146,7 @@ function mockTrpcFetch(calls: MockCall[]) {
       "onboarding.introductionTarget",
       "onboarding.recommendations",
       "social.conversations",
+      "social.conversationsPage",
       "social.messages",
       "social.publicationStatus",
       "live.signals",
@@ -203,6 +204,11 @@ function mockTrpcFetch(calls: MockCall[]) {
       "activity.resolveTarget": { viewerId: 1, activityId: 17, target: null },
       "social.publicationStatus": { ready: false },
     };
+    if (route === "social.conversations" && authenticated) {
+      expect(queryInput).toEqual({
+        conversationId: existingIds.conversationId,
+      });
+    }
     const value =
       route.startsWith("activity.") ||
       route.startsWith("moderation.") ||
@@ -237,7 +243,9 @@ function mockTrpcFetch(calls: MockCall[]) {
                   : route === "system.health"
                     ? { ok: true }
                     : route.endsWith("Page")
-                      ? { items: [], nextCursor: null, hasMore: false }
+                      ? route === "social.conversationsPage"
+                        ? { items: [], nextCursor: null }
+                        : { items: [], nextCursor: null, hasMore: false }
                       : route === "live.relay"
                         ? { ice: null }
                         : route === "live.peerAuthority"
@@ -281,11 +289,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(33);
+    expect(report.inventory.declaredQueries).toBe(34);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 33,
+      completedPositiveQueries: 34,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -563,9 +571,16 @@ describe("guarded API recovery", () => {
     expect(report.verification.complete).toBe(false);
     expect(report.verification.checks).toContainEqual(
       expect.objectContaining({
-        name: "social.conversations",
+        name: "social.conversationsPage",
         status: "skipped",
         reason: "missing_verification_auth",
+      }),
+    );
+    expect(report.verification.checks).toContainEqual(
+      expect.objectContaining({
+        name: "social.conversations",
+        status: "skipped",
+        reason: "missing_existing_identifier",
       }),
     );
   });
@@ -963,7 +978,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(33);
+    expect(report.inventory.declaredQueries).toBe(34);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -996,7 +1011,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(33);
+    expect(report.inventory.declaredQueries).toBe(34);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });
