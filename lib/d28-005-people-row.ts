@@ -1,8 +1,8 @@
-export const D28_005_COMPACT_ROW_MAX_WIDTH = 320;
+export const D28_005_COMPACT_ROW_MAX_WIDTH = 380;
 
 /**
  * Moves the People-row action below the profile target before a compact card
- * can starve its identity column. A measured 320-point card, or a narrower
+ * can starve its identity column. A measured 380-point card, or a narrower
  * card after safe-area and route gutters, uses the full-width action layout.
  */
 export function d28005PeopleRowActionLayout(

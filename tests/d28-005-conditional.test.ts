@@ -11,10 +11,12 @@ describe("D28-005 compact enlarged-text People rows", () => {
   it("moves the action below identity at the measured compact card threshold", () => {
     expect(d28005PeopleRowActionLayout(272)).toBe("full-width");
     expect(d28005PeopleRowActionLayout(320)).toBe("full-width");
+    expect(d28005PeopleRowActionLayout(350)).toBe("full-width");
+    expect(d28005PeopleRowActionLayout(380)).toBe("full-width");
   });
 
   it("retains the inline layout outside the measured compact-card condition", () => {
-    expect(d28005PeopleRowActionLayout(321)).toBe("inline");
+    expect(d28005PeopleRowActionLayout(381)).toBe("inline");
     expect(d28005PeopleRowActionLayout(null)).toBe("inline");
     expect(d28005PeopleRowActionLayout(Number.NaN)).toBe("inline");
   });
