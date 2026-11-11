@@ -1,4 +1,5 @@
 import { SPACE } from "../../lib/ui-scales";
+import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -392,7 +393,9 @@ export default function HomeScreen() {
                 maxWidth: 330,
               }}
             >
-              Example community content · Your own story starts with sign-in.
+              {keepHyphenatedWordsTogether(
+                "Example community content · Your own story starts with sign-in.",
+              )}
             </T>
           </View>
         ))}
