@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
+import { SPACE } from "../lib/ui-scales";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, Icon, T } from "./circles-ui";
@@ -24,13 +25,15 @@ export function OnboardingEntry() {
       style={{
         backgroundColor: C.sage,
         borderRadius: 16,
-        padding: 16,
-        gap: 10,
+        padding: SPACE[16],
+        gap: SPACE[10],
         borderWidth: 1,
-        borderColor: "#D8E1D3",
+        borderColor: C.border,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View
+        style={{ flexDirection: "row", alignItems: "center", gap: SPACE[8] }}
+      >
         <Icon name="sparkles-outline" color={C.green} size={19} />
         <T style={{ fontWeight: "800", fontSize: 16 }}>
           Make Circles a little more yours
@@ -44,7 +47,7 @@ export function OnboardingEntry() {
         title="Continue optional setup"
         secondary
         onPress={() => router.push("/onboarding")}
-        style={{ alignSelf: "flex-start", borderColor: "#BAC6B3" }}
+        style={{ alignSelf: "flex-start", borderColor: C.controlBorder }}
       />
     </View>
   );

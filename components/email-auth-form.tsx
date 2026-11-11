@@ -17,6 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, C, IconButton, Input, T } from "@/components/circles-ui";
+import { SPACE, TYPE } from "../lib/ui-scales";
 import { StatusMessage } from "./status-message";
 import {
   connectEmailPassword,
@@ -574,29 +575,16 @@ function EmailAuthDialog({
             alignItems: "flex-start",
             flexDirection: "row",
             justifyContent: "space-between",
-            gap: 16,
+            gap: SPACE[16],
           }}
         >
-          <View style={{ flex: 1, gap: 5 }}>
-            <T
-              accessibilityRole="header"
-              {...{ "aria-level": isStandalone ? 1 : 2 }}
-              style={{ fontSize: 25, fontWeight: "800" }}
-            >
-              {dialogTitle(mode, formMode)}
-            </T>
-            <T style={{ color: C.muted, fontSize: 15 }}>
-              {mode === "connect"
-                ? formMode === "signUp"
-                  ? "Create credentials, confirm the email, then return here to add them to your Circles account."
-                  : "Use an email address you have already verified with Supabase."
-                : formMode === "signUp"
-                  ? "Make your Circles account. We’ll email you a confirmation link."
-                  : formMode === "forgotPassword"
-                    ? "We’ll email you a link to choose a new password."
-                    : "Use your email and password to continue to Circles."}
-            </T>
-          </View>
+          <T
+            accessibilityRole="header"
+            {...{ "aria-level": isStandalone ? 1 : 2 }}
+            style={{ ...TYPE.title, flex: 1, minWidth: 0 }}
+          >
+            {dialogTitle(mode, formMode)}
+          </T>
           {isStandalone && (
             <IconButton
               icon="close"
@@ -605,7 +593,17 @@ function EmailAuthDialog({
             />
           )}
         </View>
-
+        <T variant="body" style={{ color: C.muted }}>
+          {mode === "connect"
+            ? formMode === "signUp"
+              ? "Create credentials, confirm the email, then return here to add them to your Circles account."
+              : "Use an email address you have already verified with Supabase."
+            : formMode === "signUp"
+              ? "Make your Circles account. We’ll email you a confirmation link."
+              : formMode === "forgotPassword"
+                ? "We’ll email you a link to choose a new password."
+                : "Use your email and password to continue to Circles."}
+        </T>
         {availability === "loading" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 28 }}>
             <ActivityIndicator color={C.coral} />
@@ -736,7 +734,7 @@ function EmailAuthDialog({
               />
             )}
             {formMode === "signUp" && (
-              <T style={{ color: C.secondary, fontSize: 12 }}>
+              <T variant="body" style={{ color: C.secondary }}>
                 Use at least 8 characters. You’ll confirm your email before
                 signing in.
               </T>
@@ -806,7 +804,14 @@ function EmailAuthDialog({
                   minHeight: 44,
                 }}
               >
-                <T style={{ color: C.secondary, fontWeight: "700" }}>
+                <T
+                  variant="bodyStrong"
+                  style={{
+                    color: C.secondary,
+                    textAlign: "center",
+                    width: "100%",
+                  }}
+                >
                   {mode === "connect"
                     ? "Create email credentials"
                     : "Create an account"}
@@ -832,7 +837,14 @@ function EmailAuthDialog({
                   minHeight: 44,
                 }}
               >
-                <T style={{ color: C.secondary, fontWeight: "700" }}>
+                <T
+                  variant="bodyStrong"
+                  style={{
+                    color: C.secondary,
+                    textAlign: "center",
+                    width: "100%",
+                  }}
+                >
                   {mode === "connect"
                     ? "Already have confirmed credentials? Add email sign-in"
                     : "Already have an account? Sign in"}
@@ -858,7 +870,14 @@ function EmailAuthDialog({
                   minHeight: 44,
                 }}
               >
-                <T style={{ color: C.secondary, fontWeight: "700" }}>
+                <T
+                  variant="bodyStrong"
+                  style={{
+                    color: C.secondary,
+                    textAlign: "center",
+                    width: "100%",
+                  }}
+                >
                   Have an existing Circles account? Link it to email
                 </T>
               </Pressable>
