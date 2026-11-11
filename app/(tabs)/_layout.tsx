@@ -67,7 +67,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
                   marginTop: -5,
                 }}
               >
-                <Icon name="add" color="#fff" size={27} />
+                <Icon name="add" color={C.actionText} size={27} />
               </Pressable>
             )}
             <Pressable

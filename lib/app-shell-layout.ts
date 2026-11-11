@@ -1,3 +1,8 @@
+import { SPACE } from "./ui-scales";
+
+export const APP_SHELL_MAX_WIDTH = 1270;
+export const APP_SHELL_RAIL_WIDTH = 226;
+
 export type ShellInsets = {
   top: number;
   left: number;
@@ -15,13 +20,14 @@ export function appShellLayout(windowWidth: number, insets: ShellInsets) {
   const right = nonnegativeFinite(insets.right);
   const availableWidth = Math.max(0, width - left - right);
   const wide = availableWidth >= 900;
-  const gutter = wide ? 30 : availableWidth <= 360 ? 16 : 20;
+  // Preserve the existing wide reading gutter as a layout-specific exception.
+  const gutter = wide ? 30 : availableWidth <= 360 ? SPACE[16] : SPACE[20];
 
   return {
     availableWidth,
     wide,
     gutter,
-    headerGutter: wide ? 32 : gutter,
+    headerGutter: wide ? SPACE[32] : gutter,
     showSidebar: wide && availableWidth > 1130,
     framePadding: {
       paddingTop: top,

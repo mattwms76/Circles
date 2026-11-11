@@ -596,7 +596,8 @@ export function CirclesProvider({
           <View
             style={{
               alignItems: "center",
-              backgroundColor: "#19201B88",
+              // Fixed black modal scrim preserves sheet contrast in either scheme.
+              backgroundColor: "rgba(0,0,0,0.54)",
               flex: 1,
               justifyContent: "center",
               paddingHorizontal: 20,
@@ -663,7 +664,13 @@ export function CirclesProvider({
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={{ flex: 1 }}
         >
-          <View style={{ backgroundColor: "#19201B88", flex: 1 }}>
+          <View
+            style={{
+              // Fixed black modal scrim preserves sheet contrast in either scheme.
+              backgroundColor: "rgba(0,0,0,0.54)",
+              flex: 1,
+            }}
+          >
             <ScrollView
               automaticallyAdjustKeyboardInsets
               contentContainerStyle={{
