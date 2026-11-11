@@ -149,9 +149,16 @@ export function PostCard({
   post,
   /** Defaults to preserve action availability for all existing non-Activity callers. */
   actionsAvailable: parentActionsAvailable = true,
+  /**
+   * Set when the card sits inside another padded section (moderation case,
+   * circle home editor/pinned slot, update detail). The parent then owns the
+   * outer spacing, so the feed's 20px bottom margin is dropped (DS-16).
+   */
+  embedded = false,
 }: {
   post: Post;
   actionsAvailable?: boolean;
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const { user, requireAuth, notify } = useCircles();
@@ -558,7 +565,9 @@ export function PostCard({
     utils,
   ]);
   return (
-    <View style={[s.card, { marginBottom: 20, overflow: "hidden" }]}>
+    <View
+      style={[s.card, { marginBottom: embedded ? 0 : 20, overflow: "hidden" }]}
+    >
       <View style={[s.between, { padding: 15, gap: 10 }]}>
         <Pressable
           disabled={actionBusy}
