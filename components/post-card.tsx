@@ -50,6 +50,15 @@ import {
   s,
   T,
 } from "./circles-ui";
+import { SPACE, TYPE } from "../lib/ui-scales";
+import type { TextStyle } from "react-native";
+
+// Web min-content sizing must allow unbroken identities to wrap; native Text wraps naturally.
+const identityTextStyle: TextStyle = {
+  minWidth: 0,
+  maxWidth: "100%",
+  ...(Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : {}),
+};
 
 function PostVideo({
   uri,
@@ -566,9 +575,18 @@ export function PostCard({
   ]);
   return (
     <View
-      style={[s.card, { marginBottom: embedded ? 0 : 20, overflow: "hidden" }]}
+      style={[
+        s.card,
+        { marginBottom: embedded ? 0 : SPACE[20], overflow: "hidden" },
+      ]}
     >
-      <View style={[s.between, { padding: 15, gap: 10 }]}>
+      <View
+        testID="post-card-author-header"
+        style={[
+          s.between,
+          { padding: SPACE[16], gap: SPACE[10], alignItems: "flex-start" },
+        ]}
+      >
         <Pressable
           disabled={actionBusy}
           onPress={() => {
@@ -582,7 +600,14 @@ export function PostCard({
           })}
           style={[
             s.row,
-            { gap: 10, flex: 1, minHeight: 44 },
+            {
+              gap: SPACE[10],
+              flex: 1,
+              minWidth: 0,
+              maxWidth: "100%",
+              minHeight: 44,
+              alignItems: "flex-start",
+            },
             actionBusy && { opacity: 0.55 },
           ]}
         >
@@ -592,17 +617,24 @@ export function PostCard({
             size={37}
             userId={post.author.id}
           />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <View style={[s.row, { gap: 6, flexWrap: "wrap" }]}>
-              <T style={{ fontWeight: "700", fontSize: 14 }}>
-                {post.author.name}
-              </T>
+          <View style={{ flex: 1, minWidth: 0, maxWidth: "100%" }}>
+            <T
+              testID="post-card-author-name"
+              variant="bodyStrong"
+              style={identityTextStyle}
+            >
+              {post.author.name}
+            </T>
+            <View style={[s.row, { gap: SPACE[6], flexWrap: "wrap" }]}>
               <Icon name="checkmark-circle" color={C.green} size={12} />
-              <T style={{ color: C.muted, fontSize: 12 }}>
-                · {ago(post.createdAt)}
+              <T variant="meta" style={{ color: C.secondary }}>
+                {ago(post.createdAt)}
               </T>
             </View>
-            <T style={{ color: C.muted, fontSize: 12, lineHeight: 18 }}>
+            <T
+              variant="meta"
+              style={[identityTextStyle, { color: C.secondary }]}
+            >
               @{post.author.handle}
             </T>
           </View>
@@ -614,6 +646,7 @@ export function PostCard({
             if (actionsAvailable) setMenu(true);
           }}
           label="Moment options"
+          style={{ alignSelf: "flex-start", flexShrink: 0 }}
           disabled={actionBusy}
           loading={actionBusy}
         />
@@ -856,7 +889,8 @@ export function PostCard({
           <View
             style={{
               flex: 1,
-              backgroundColor: "#19201B88",
+              // Fixed black modal scrim dims either scheme without changing sheet contrast.
+              backgroundColor: "rgba(0,0,0,0.54)",
               justifyContent: "flex-end",
               alignItems: "center",
             }}
@@ -943,14 +977,21 @@ export function PostCard({
                           userId={comment.author.id}
                         />
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <T style={{ fontWeight: "700", fontSize: 14 }}>
+                          <T variant="bodyStrong" style={identityTextStyle}>
                             {comment.author.name}
-                            <T style={{ fontSize: 12, color: C.muted }}>
-                              {" "}
-                              · {ago(comment.createdAt)}
-                            </T>
                           </T>
-                          <T style={{ fontSize: 14, lineHeight: 21 }}>
+                          <T
+                            testID="comment-timestamp"
+                            variant="meta"
+                            style={{
+                              color: C.secondary,
+                              fontWeight: "400",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {ago(comment.createdAt)}
+                          </T>
+                          <T variant="body" style={identityTextStyle}>
                             {comment.text}
                           </T>
                         </View>
@@ -997,13 +1038,15 @@ export function PostCard({
                     accessibilityLabel="Comment text"
                     style={{
                       flex: 1,
+                      minWidth: 0,
                       minHeight: 44,
                       paddingHorizontal: 12,
                       paddingVertical: 11,
                       backgroundColor: C.bg,
+                      borderWidth: 1,
+                      borderColor: C.controlBorder,
                       borderRadius: 12,
-                      fontSize: 14,
-                      lineHeight: 21,
+                      ...TYPE.body,
                       color: C.ink,
                     }}
                   />
@@ -1042,7 +1085,8 @@ export function PostCard({
         <View
           style={{
             flex: 1,
-            backgroundColor: "#19201B88",
+            // Fixed black modal scrim dims either scheme without changing sheet contrast.
+            backgroundColor: "rgba(0,0,0,0.54)",
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: 30,

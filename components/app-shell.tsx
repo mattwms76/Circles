@@ -14,7 +14,12 @@ import {
   getA26CurrentAvatar,
   getA26OwnProfileQueryInput,
 } from "../lib/a26-directory-ui";
-import { appShellLayout } from "@/lib/app-shell-layout";
+import {
+  appShellLayout,
+  APP_SHELL_MAX_WIDTH,
+  APP_SHELL_RAIL_WIDTH,
+} from "@/lib/app-shell-layout";
+import { SPACE } from "../lib/ui-scales";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
   resolveAppNavigationSection,
@@ -117,6 +122,7 @@ export function AppShell({
   const insets = useSafeAreaInsets();
   const layout = appShellLayout(width, insets);
   const { wide, gutter } = layout;
+  const compactBrand = layout.availableWidth <= 360;
   const selectedSection = resolveAppNavigationSection(path);
   const shortcutLabel = useSyncExternalStore(
     subscribeToPlatform,
@@ -149,15 +155,15 @@ export function AppShell({
           testID="app-shell-header"
           style={{
             width: "100%",
-            maxWidth: 1270,
+            maxWidth: APP_SHELL_MAX_WIDTH,
             alignSelf: "center",
             minHeight: wide ? 86 : 70,
             paddingHorizontal: layout.headerGutter,
-            paddingVertical: 12,
+            paddingVertical: SPACE[12],
             flexDirection: "row",
             flexWrap: "wrap",
-            columnGap: 16,
-            rowGap: 8,
+            columnGap: compactBrand ? SPACE[8] : SPACE[16],
+            rowGap: SPACE[8],
             alignItems: "center",
             justifyContent: "space-between",
           }}
@@ -172,7 +178,7 @@ export function AppShell({
               justifyContent: "center",
             }}
           >
-            <Wordmark />
+            <Wordmark compact={compactBrand} />
           </Pressable>
           {wide && (
             <Pressable
@@ -183,8 +189,8 @@ export function AppShell({
                 width: 370,
                 maxWidth: "100%",
                 borderWidth: 1,
-                borderColor: C.border,
-                backgroundColor: "#F1F2EB",
+                borderColor: C.controlBorder,
+                backgroundColor: C.sage,
                 borderRadius: 30,
                 paddingHorizontal: 17,
                 paddingVertical: 11,
@@ -202,7 +208,7 @@ export function AppShell({
                 style={{
                   marginLeft: "auto",
                   borderWidth: 1,
-                  borderColor: "#DCDDDA",
+                  borderColor: C.border,
                   borderRadius: 5,
                   paddingHorizontal: 5,
                 }}
@@ -216,7 +222,7 @@ export function AppShell({
             style={[
               s.row,
               {
-                gap: wide ? 13 : 6,
+                gap: wide ? SPACE[12] : compactBrand ? SPACE[4] : SPACE[6],
                 flexWrap: "nowrap",
                 flexShrink: 0,
                 marginLeft: "auto",
@@ -277,22 +283,31 @@ export function AppShell({
       <View
         style={{
           flex: 1,
+          minHeight: 0,
           width: "100%",
-          maxWidth: 1270,
+          maxWidth: APP_SHELL_MAX_WIDTH,
           alignSelf: "center",
           flexDirection: "row",
         }}
       >
         {wide && (
-          <View
+          <ScrollView
             testID="app-shell-wide-rail"
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator
             style={{
-              width: 226,
+              width: APP_SHELL_RAIL_WIDTH,
+              maxWidth: APP_SHELL_RAIL_WIDTH,
+              flexShrink: 0,
+              minHeight: 0,
               borderRightWidth: 1,
               borderColor: C.border,
-              paddingHorizontal: 25,
-              paddingTop: 30,
-              paddingBottom: Math.max(24, insets.bottom + 16),
+            }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: SPACE[24],
+              paddingTop: SPACE[32],
+              paddingBottom: Math.max(SPACE[24], insets.bottom + SPACE[16]),
             }}
           >
             <T style={[s.eyebrow, { marginBottom: 22, paddingLeft: 14 }]}>
@@ -400,21 +415,29 @@ export function AppShell({
               title="Share a moment"
               icon="add"
               onPress={() => requireAuth(() => router.push("/create"))}
-              style={{ marginTop: 29 }}
+              style={{ marginTop: SPACE[32] }}
             />
-            <View style={{ marginTop: "auto", paddingTop: 35, gap: 15 }}>
+            <View
+              style={{
+                marginTop: "auto",
+                paddingTop: SPACE[32],
+                gap: SPACE[16],
+              }}
+            >
               <View style={s.divider} />
-              <T style={{ color: C.muted, fontSize: 11, lineHeight: 19 }}>
+              <T variant="meta" style={{ color: C.secondary }}>
                 Less scrolling. More belonging.
               </T>
               <View style={[s.row, { gap: 7 }]}>
-                <Logo size={17} color="#A8ADA1" />
-                <T style={{ fontSize: 10, color: "#A3A79C" }}>© 2026 Circles</T>
+                <Logo size={17} color={C.secondary} />
+                <T variant="meta" style={{ color: C.secondary }}>
+                  © 2026 Circles
+                </T>
               </View>
             </View>
-          </View>
+          </ScrollView>
         )}
-        <View style={{ flex: 1, minWidth: 0 }}>
+        <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
           {scroll ? (
             <ScrollView
               showsHorizontalScrollIndicator={false}
@@ -591,13 +614,22 @@ function SidebarCircleRow({
         : `Join ${circle.name}`;
 
   return (
-    <View style={{ gap: 6 }}>
-      <View style={[s.row, { gap: 10 }]}>
+    <View testID="sidebar-circle-row" style={{ gap: SPACE[8] }}>
+      <View style={{ gap: SPACE[8] }}>
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
           accessibilityLabel={`Open ${circle.name}`}
-          style={[s.row, { flex: 1, minWidth: 0, minHeight: 46, gap: 10 }]}
+          style={[
+            s.row,
+            {
+              width: "100%",
+              minWidth: 0,
+              minHeight: 46,
+              gap: SPACE[10],
+              alignItems: "flex-start",
+            },
+          ]}
         >
           <Image
             source={{ uri: circle.image }}
@@ -605,9 +637,11 @@ function SidebarCircleRow({
             style={{ width: 46, height: 46, borderRadius: 13 }}
             contentFit="cover"
           />
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <T style={{ fontSize: 12, fontWeight: "700" }}>{circle.name}</T>
-            <T style={{ fontSize: 10, color: C.muted }}>
+          <View style={{ flex: 1, minWidth: 0, gap: SPACE[2] }}>
+            <T variant="bodyStrong" style={{ maxWidth: "100%" }}>
+              {circle.name}
+            </T>
+            <T variant="meta" style={{ color: C.secondary }}>
               {circle.memberCount} {countNoun(circle.memberCount, "member")} ·{" "}
               {circle.category}
             </T>
@@ -622,9 +656,10 @@ function SidebarCircleRow({
           onPress={circle.joined ? onOpen : requestJoin}
           style={{
             minWidth: 48,
+            alignSelf: "flex-end",
             borderRadius: 7,
-            paddingHorizontal: 10,
-            paddingVertical: 10,
+            paddingHorizontal: SPACE[12],
+            paddingVertical: SPACE[10],
           }}
         />
       </View>
@@ -725,7 +760,7 @@ export function CommunitySidebar() {
         <View
           style={{
             alignSelf: "flex-start",
-            backgroundColor: "#FAFCF7",
+            backgroundColor: C.paper,
             borderRadius: 8,
             padding: 8,
           }}
@@ -752,7 +787,7 @@ export function CommunitySidebar() {
           onPress={() => requireAuth(() => router.push("/create?mode=circle"))}
           style={{
             backgroundColor: "transparent",
-            borderColor: "#BAC6B3",
+            borderColor: C.controlBorder,
             borderRadius: 10,
             paddingVertical: 10,
           }}

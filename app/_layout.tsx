@@ -111,20 +111,21 @@ export default function RootLayout() {
             <LiveAvatarProvider>
               <SourceRevalidation />
               <OnboardingNavigation />
-              <PlatformMaintenanceNotice />
               <SearchShortcut />
               {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
               {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
               {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="oauth/callback" />
-                <Stack.Screen name="onboarding" />
-                <Stack.Screen name="updates/index" />
-                <Stack.Screen name="updates/preferences" />
-                <Stack.Screen name="updates/[id]" />
-                <Stack.Screen name="moderation/[circleId]" />
-              </Stack>
+              <PlatformMaintenanceNotice>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="oauth/callback" />
+                  <Stack.Screen name="onboarding" />
+                  <Stack.Screen name="updates/index" />
+                  <Stack.Screen name="updates/preferences" />
+                  <Stack.Screen name="updates/[id]" />
+                  <Stack.Screen name="moderation/[circleId]" />
+                </Stack>
+              </PlatformMaintenanceNotice>
               <ThemeStatusBar />
             </LiveAvatarProvider>
           </CirclesProvider>
