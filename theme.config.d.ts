@@ -10,6 +10,10 @@ export const themeColors: {
   error: { light: string; dark: string };
 };
 
+/** Scheme palettes and legacy-token mapping; typed precisely in lib/circles-palette.ts. */
+export const CIRCLES_PALETTES: Record<"light" | "dark", Record<string, string>>;
+export const THEME_TOKEN_MAP: Record<string, string>;
+
 declare const themeConfig: {
   themeColors: typeof themeColors;
 };
