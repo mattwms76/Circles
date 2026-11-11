@@ -577,6 +577,7 @@ describe("D26 media and messaging behavior", () => {
       id: "50",
       name: "A very long conversation name that should wrap instead of truncating",
     };
+    scenario.conversations.data = [{ id: 50, name: scenario.params.name }];
     scenario.messages = {
       data: {
         pages: [
@@ -605,7 +606,17 @@ describe("D26 media and messaging behavior", () => {
       renderDirect(() => ChatScreen()),
     );
     const title = elementWithChild(chatInstance, "T", scenario.params.name);
-    expect(title?.props.numberOfLines).toBeUndefined();
+    expect(title).toBeDefined();
+    expect(title?.props.numberOfLines).toBe(2);
+    expect(title?.props.accessibilityLabel).toBe(scenario.params.name);
+    const identityDisclosure = findAll(chatInstance, "Pressable").find(
+      (element) =>
+        element.props.accessibilityLabel ===
+        `Show full conversation name: ${scenario.params.name}`,
+    );
+    expect(identityDisclosure).toBeDefined();
+    expect(identityDisclosure?.props["aria-expanded"]).toBe(false);
+    expect(identityDisclosure?.props.onPress).toBeTypeOf("function");
     const senderBubble = findAll(chatInstance, "View").find(
       (element) =>
         (element.props.style as { backgroundColor?: string } | undefined)

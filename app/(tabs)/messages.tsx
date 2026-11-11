@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { StatusMessage } from "@/components/status-message";
 import { conversationAccessibility } from "@/lib/batch2-message-accessibility";
 import { inboxMatchState, visibleUnreadCount } from "@/lib/a26-messaging-state";
+import { TYPE, SPACE } from "../../lib/ui-scales";
 import {
   INBOX_PAGE_DEFAULT_LIMIT,
   type InboxCursor,
@@ -68,20 +69,27 @@ export default function MessagesScreen() {
     filter,
     search,
   });
+  const populatedInbox = authState === "authenticated" && items.length > 0;
   return (
     <AppShell>
-      <View style={{ gap: 19 }}>
+      <View style={{ gap: populatedInbox ? SPACE[12] : SPACE[20] }}>
         <View
           style={[
             s.between,
-            { alignItems: "flex-start", flexWrap: "wrap", gap: 12 },
+            { alignItems: "flex-start", flexWrap: "wrap", gap: SPACE[12] },
           ]}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={s.eyebrow}>KEEP THE CONVERSATION GOING</T>
-            <Heading style={[s.title, { marginTop: 7 }]}>
-              A little hello.
-            </Heading>
+            {populatedInbox ? (
+              <Heading variant="title">Messages</Heading>
+            ) : (
+              <>
+                <T variant="eyebrow">KEEP THE CONVERSATION GOING</T>
+                <Heading style={[s.title, { marginTop: SPACE[8] }]}>
+                  A little hello.
+                </Heading>
+              </>
+            )}
           </View>
           <IconButton
             icon="create-outline"
@@ -90,18 +98,20 @@ export default function MessagesScreen() {
             style={{ marginLeft: "auto" }}
           />
         </View>
-        <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-          The best connections happen one conversation at a time.
-        </T>
+        {!populatedInbox && (
+          <T variant="body" style={{ color: C.muted }}>
+            The best connections happen one conversation at a time.
+          </T>
+        )}
         <View
           style={[
             s.row,
             {
-              paddingHorizontal: 15,
-              gap: 8,
+              paddingHorizontal: SPACE[16],
+              gap: SPACE[8],
               backgroundColor: C.paper,
               borderWidth: 1,
-              borderColor: C.border,
+              borderColor: C.controlBorder,
               borderRadius: 13,
             },
           ]}
@@ -115,15 +125,15 @@ export default function MessagesScreen() {
             maxLength={120}
             placeholderTextColor={C.muted}
             style={{
-              paddingVertical: 14,
+              ...TYPE.body,
+              paddingVertical: SPACE[14],
               flex: 1,
-              fontSize: 14,
-              lineHeight: 20,
+              minWidth: 0,
               color: C.ink,
             }}
           />
         </View>
-        <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
+        <View style={[s.row, { gap: SPACE[8], flexWrap: "wrap" }]}>
           {["All", "Direct", "Circles"].map((item) => (
             <Pill
               title={item}
@@ -134,7 +144,7 @@ export default function MessagesScreen() {
           ))}
         </View>
       </View>
-      <View style={{ marginTop: 22 }}>
+      <View style={{ marginTop: populatedInbox ? SPACE[12] : SPACE[24] }}>
         {authState === "checking" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 32 }}>
             <Loading />
@@ -235,8 +245,8 @@ export default function MessagesScreen() {
                 style={[
                   s.row,
                   {
-                    paddingVertical: 19,
-                    gap: 14,
+                    paddingVertical: SPACE[14],
+                    gap: SPACE[14],
                     minHeight: 44,
                     borderBottomWidth: 1,
                     borderColor: C.border,
@@ -266,15 +276,19 @@ export default function MessagesScreen() {
                     </View>
                   )}
                 </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: SPACE[4] }}>
                   <T
+                    variant="bodyStrong"
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    style={{ fontSize: 14, fontWeight: "700" }}
                   >
                     {conversation.name}
                   </T>
-                  <T numberOfLines={1} style={{ fontSize: 12, color: C.muted }}>
+                  <T
+                    variant="meta"
+                    numberOfLines={1}
+                    style={{ color: C.muted }}
+                  >
                     {conversation.lastMessage || "No messages yet."}
                   </T>
                 </View>
@@ -283,29 +297,30 @@ export default function MessagesScreen() {
                     width: 44,
                     flexShrink: 0,
                     alignItems: "flex-end",
-                    gap: 8,
+                    gap: SPACE[8],
                   }}
                 >
-                  <T style={{ fontSize: 12, lineHeight: 18, color: C.muted }}>
+                  <T variant="meta" style={{ color: C.muted }}>
                     {ago(conversation.updatedAt)}
                   </T>
                   {conversation.unread > 0 && (
                     <View
                       style={{
                         backgroundColor: C.action,
-                        borderRadius: 10,
-                        minWidth: 19,
-                        height: 19,
+                        borderRadius: 11,
+                        minWidth: 22,
+                        height: 22,
+                        paddingHorizontal: SPACE[6],
                         alignItems: "center",
                         justifyContent: "center",
                       }}
                     >
                       <T
+                        variant="badge"
                         style={{
-                          fontSize: 10,
-                          lineHeight: 15,
+                          // Compact badge exception: 12/17 meets the T leading floor.
+                          lineHeight: 17,
                           color: C.actionText,
-                          fontWeight: "700",
                         }}
                       >
                         {unreadDisplay}
