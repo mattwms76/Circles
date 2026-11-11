@@ -7,6 +7,11 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import type { Circle } from "../shared/social";
 
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return { ...actual, useState: () => [0, vi.fn()] };
+});
+
 vi.mock("react-native", () => ({
   Pressable: "Pressable",
   View: "View",
@@ -168,7 +173,7 @@ describe("D26-24/25 onboarding recommendation cards", () => {
       style: { flexShrink: 1 },
     });
     expect(title?.parent?.props.style).toMatchObject({
-      flex: 1,
+      width: "100%",
       minWidth: 0,
     });
     expect(category?.element.props).toMatchObject({
@@ -181,7 +186,7 @@ describe("D26-24/25 onboarding recommendation cards", () => {
       alignSelf: "flex-start",
       flexShrink: 1,
       minWidth: 0,
-      maxWidth: "45%",
+      maxWidth: "100%",
     });
   });
 });

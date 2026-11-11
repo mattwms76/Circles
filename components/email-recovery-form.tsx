@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, C, Heading, Input, T } from "@/components/circles-ui";
+import { SPACE } from "../lib/ui-scales";
 import { StatusMessage } from "@/components/status-message";
 import {
   requestPasswordReset,
@@ -51,16 +52,13 @@ export function EmailRecoveryFrame({
             borderColor: C.border,
             borderRadius: 24,
             borderWidth: 1,
-            gap: 18,
+            gap: SPACE[20],
             maxWidth: 480,
-            padding: 24,
+            padding: SPACE[24],
             width: "100%",
           }}
         >
-          <Heading
-            accessibilityRole="header"
-            style={{ fontSize: 25, fontWeight: "800" }}
-          >
+          <Heading accessibilityRole="header" variant="title">
             {title}
           </Heading>
           {children}
@@ -142,7 +140,7 @@ export function EmailDeliveryForm({
       {request.pending && (
         <Button title="Cancel" secondary onPress={request.cancel} />
       )}
-      <T style={{ color: C.secondary, fontSize: 12 }}>
+      <T variant="caption" style={{ color: C.secondary }}>
         For your privacy, this message doesn’t confirm whether an account
         exists.
       </T>
