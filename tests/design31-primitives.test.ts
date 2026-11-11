@@ -14,6 +14,8 @@ import { describe, expect, it, vi } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  Appearance: { getColorScheme: () => "light" },
   ActivityIndicator: "ActivityIndicator",
   Pressable: "Pressable",
   Text: "Text",
