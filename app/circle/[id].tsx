@@ -1027,7 +1027,8 @@ function CircleScreenInstance() {
                     >
                       <T
                         style={{
-                          fontSize: 10,
+                          fontSize: 12,
+                          lineHeight: 16,
                           color: C.secondary,
                           fontWeight: "600",
                         }}

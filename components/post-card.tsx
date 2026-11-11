@@ -690,8 +690,8 @@ export function PostCard({
             style={{
               color: C.secondary,
               flexShrink: 1,
-              fontSize: 10,
-              lineHeight: 16,
+              fontSize: 12,
+              lineHeight: 17,
               fontWeight: "600",
             }}
           >

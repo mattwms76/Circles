@@ -299,7 +299,7 @@ export function RecommendationCard({
         />
       )}
       {canJoin && (
-        <T style={{ color: C.secondary, fontSize: 11, lineHeight: 16 }}>
+        <T style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}>
           Joining is your choice. Nothing is joined automatically.
         </T>
       )}

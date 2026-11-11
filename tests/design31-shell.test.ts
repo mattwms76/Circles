@@ -395,15 +395,18 @@ describe("D26 Shell navigation and sidebar accessibility", () => {
 
     const createMoment = byAccessibilityLabel(home, "Create your moment");
     expect(createMoment?.props.accessibilityRole).toBe("button");
+    // DS-17: both moment tiles are a fixed 72pt wide (never shrinking) so long names cannot stretch them.
     expect(flattenedStyle(createMoment?.props.style)).toMatchObject({
-      minWidth: 54,
+      width: 72,
+      flexShrink: 0,
       minHeight: 75,
     });
 
     const person = byAccessibilityLabel(home, "Open profile for Ada Lovelace");
     expect(person?.props.accessibilityRole).toBe("button");
     expect(flattenedStyle(person?.props.style)).toMatchObject({
-      minWidth: 50,
+      width: 72,
+      flexShrink: 0,
       minHeight: 72,
     });
 

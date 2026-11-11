@@ -651,7 +651,13 @@ function LiveSessionScreen({
                           size={25}
                         />
                         <View style={{ flex: 1, minWidth: 0 }}>
-                          <T style={{ fontSize: 11, fontWeight: "700" }}>
+                          <T
+                            style={{
+                              fontSize: 12,
+                              lineHeight: 17,
+                              fontWeight: "700",
+                            }}
+                          >
                             {message.userName}
                           </T>
                           <T
