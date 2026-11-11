@@ -57,4 +57,11 @@ describe("design verification follow-up fixes", () => {
       "{keepHyphenatedWordsTogether(dialogTitle(mode, formMode))}",
     );
   });
+
+  it("keeps sign-in together in the Home end-of-feed note", () => {
+    const source = read("app/(tabs)/index.tsx");
+    expect(source).toMatch(
+      /keepHyphenatedWordsTogether\(\s*"Example community content · Your own story starts with sign-in\.",?\s*\)/,
+    );
+  });
 });
