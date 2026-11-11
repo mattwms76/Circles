@@ -80,6 +80,8 @@ Every hosted-CI drill command (steps 14–24) was also run locally against dispo
 | Email-auth HTTP                                          | The new sign-up registration gate read the global database, which the isolated drill never configures, so sign-up failed closed with 503.                                                        | `createEmailRegistrationGate(getDatabase)` is exported; production uses it with `getDb`, and the drill runs the same gate against its fixture database.                 |
 | Email-auth PostgreSQL 17 test                            | The fixture used a sandbox-only binary path, and its shutdown ownership check compared an unresolved path.                                                                                       | Standard CI path with an explicit override; the check compares resolved executables.                                                                                    |
 
+Hosted CI then passed on the exact branch source (GitHub Actions run 43074268465 on `d681837`): all 31 steps of the main job succeeded with none skipped, including every PostgreSQL 17 rehearsal and E2E drill, and the iOS, Android and web bundle jobs passed.
+
 An independent read-only review found two defects. Both are fixed and covered by regression tests:
 
 | Defect                                                                                                                                                                                             | Fix                                                                                                                                                                                                           | Regression                                             |
