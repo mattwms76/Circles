@@ -192,7 +192,9 @@ describe.sequential("development supervisor", () => {
     active.add(supervisor);
     try {
       await supervisor.start();
-      const firstPid = (await supervisor.status()).services[0].child?.pid;
+      // May be undefined (first child already crashed) or even the
+      // replacement on a slow host; it is only cross-checked below.
+      const observedPid = (await supervisor.status()).services[0].child?.pid;
       await waitFor(async () => {
         const status = await supervisor.status();
         return (
@@ -203,9 +205,16 @@ describe.sequential("development supervisor", () => {
       });
       const recovered = await supervisor.status();
       const replacementPid = recovered.services[0].child?.pid;
+      // The flaky first generation exits ~100 ms after listening and records
+      // its own PID first, which is the authoritative first-generation id.
+      const markerPid = /pid=(\d+)/.exec(await readFile(marker, "utf8"))?.[1];
+      const firstPid = markerPid === undefined ? undefined : Number(markerPid);
       expect(firstPid).toBeTypeOf("number");
       expect(replacementPid).toBeTypeOf("number");
       expect(replacementPid).not.toBe(firstPid);
+      if (observedPid !== undefined) {
+        expect([firstPid, replacementPid]).toContain(observedPid);
+      }
       expect(recovered.services[0].generation).toBeGreaterThanOrEqual(2);
       expect(path.dirname(evidenceDirectory)).toBe(directory);
       expect(path.relative(directory, evidenceDirectory)).toBe("evidence");
