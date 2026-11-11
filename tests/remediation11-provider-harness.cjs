@@ -110,6 +110,11 @@ exports.runScenario = async function runScenario(mode) {
         },
       ];
     },
+    useRef(initial) {
+      const i = host.cursor++;
+      if (!host.slots[i]) host.slots[i] = { current: initial };
+      return host.slots[i];
+    },
     useMemo(work, deps) {
       let i = host.cursor++;
       if (!host.slots[i] || !sameDeps(host.slots[i].deps, deps))
@@ -184,6 +189,12 @@ exports.runScenario = async function runScenario(mode) {
   const Auth = load("lib/_core/auth.ts");
   modules["@/lib/_core/auth"] = Auth;
   modules["./auth"] = Auth;
+  modules["../shared/email-auth-contract"] = load(
+    "shared/email-auth-contract.ts",
+  );
+  const emailRecovery = load("lib/email-auth-recovery.ts");
+  modules["../email-auth-recovery"] = emailRecovery;
+  modules["../lib/email-auth-recovery"] = emailRecovery;
   const Api = load("lib/_core/api.ts");
   modules["@/lib/_core/api"] = Api;
   modules["./api"] = Api;

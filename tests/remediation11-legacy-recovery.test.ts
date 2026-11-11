@@ -22,6 +22,7 @@ const seam = vi.hoisted(() => {
     string,
     NewApplicationSession & { revokedAt: Date | null }
   >();
+  const watermarks = new Map<string, Date>();
   return {
     rows,
     values: new Map<string, string>(),
@@ -38,12 +39,30 @@ const seam = vi.hoisted(() => {
         if (seam.failStore) throw new Error("synthetic durable unavailable");
         const row = rows.get(binding.sessionId);
         return row &&
+          !(
+            watermarks.get(`${binding.openId}\0${binding.appId}`)! >=
+            row.createdAt
+          ) &&
           row.openId === binding.openId &&
           row.appId === binding.appId &&
           !row.revokedAt &&
           row.expiresAt > now
           ? row
           : null;
+      },
+      async revokeAll(account: { openId: string; appId: string }, when: Date) {
+        if (seam.failStore) throw new Error("synthetic durable unavailable");
+        const key = `${account.openId}\0${account.appId}`;
+        const previous = watermarks.get(key);
+        watermarks.set(key, previous && previous > when ? previous : when);
+        for (const row of rows.values()) {
+          if (
+            row.openId === account.openId &&
+            row.appId === account.appId &&
+            !row.revokedAt
+          )
+            row.revokedAt = when;
+        }
       },
       async revoke(binding: ApplicationSessionBinding, when: Date) {
         if (seam.failStore) throw new Error("synthetic durable unavailable");
@@ -167,6 +186,7 @@ async function signedLegacy(
     sessionId,
     openId: "legacy-numeric-actor",
     appId,
+    createdAt: new Date(),
     expiresAt: new Date(expiresAt * 1000),
   });
   seam.values.set("session", token);

@@ -1,9 +1,16 @@
 import { clearAcceptedSessionCookies } from "./_core/cookies";
 import { authorizeLogoutRequest } from "./_core/oauth";
+import { emailIdentityStore } from "./_core/email-identity";
+import { getEmailAuthStatus } from "./_core/email-auth";
 import { sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
+import {
+  EMAIL_AUTH_SESSION_LIFETIME_HOURS,
+  type AccountSecurityStatus,
+  type LogoutAllResult,
+} from "../shared/email-auth-contract";
 import { socialRouter } from "./social-router";
 import { liveRouter } from "./live-router";
 import { onboardingRouter } from "./onboarding-router";
@@ -44,6 +51,40 @@ export const appRouter = router({
         clearAcceptedSessionCookies(ctx.req, ctx.res);
       }
     }),
+    security: protectedProcedure.query(
+      async ({ ctx }): Promise<AccountSecurityStatus> => {
+        const [status, subjects] = await Promise.all([
+          getEmailAuthStatus(),
+          emailIdentityStore.listSubjectsForUser(ctx.user.id),
+        ]);
+        const linked = subjects.length > 0;
+        return {
+          emailAuthAvailable: status.ready,
+          emailSignInLinked: linked,
+          accountEmail: ctx.user.email ?? null,
+          canChangePassword: status.ready && linked,
+          sessionLifetimeHours: EMAIL_AUTH_SESSION_LIFETIME_HOURS,
+        };
+      },
+    ),
+    logoutAll: protectedProcedure.mutation(
+      async ({ ctx }): Promise<LogoutAllResult> => {
+        try {
+          try {
+            await authorizeLogoutRequest(ctx.req);
+          } catch {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "Logout request was not accepted",
+            });
+          }
+          await sdk.revokeAllSessions(ctx.user.openId);
+          return { success: true };
+        } finally {
+          clearAcceptedSessionCookies(ctx.req, ctx.res);
+        }
+      },
+    ),
   }),
 });
 

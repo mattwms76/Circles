@@ -283,7 +283,7 @@ describe("AUTH-03 end-to-end provider deadline", () => {
     expect(fixture.response.body?.locked).toBe(false);
   });
 
-  it("disposes rejected token/user bodies while preserving ordinary credential errors", async () => {
+  it("bounds stalled rejected token/user error bodies before interpreting error codes", async () => {
     for (const stage of ["token", "user"]) {
       const fixture = streamed({ status: 401 });
       const fetchImpl = vi.fn(async (input) => {
@@ -294,8 +294,11 @@ describe("AUTH-03 end-to-end provider deadline", () => {
         }
         return fixture.response;
       }) as typeof fetch;
-      const result = await outcome(passwordAuth(fetchImpl));
-      expect(result.error).toMatchObject({ name: "ProviderCredentialError" });
+      const result = outcome(passwordAuth(fetchImpl));
+      await vi.advanceTimersByTimeAsync(EMAIL_AUTH_TIMEOUT_MS);
+      expect((await result).error).toMatchObject({
+        name: "ProviderTransportError",
+      });
       expect(fixture.cancel).toHaveBeenCalledOnce();
     }
   });

@@ -16,6 +16,7 @@ const memory = vi.hoisted(() => {
     sessionId: string;
     openId: string;
     appId: string;
+    createdAt: Date;
     expiresAt: Date;
     revokedAt: Date | null;
   };
@@ -24,6 +25,7 @@ const memory = vi.hoisted(() => {
   const records = new Map<string, Session>();
   const fingerprint = (sessionId: string) =>
     createHash("sha256").update(sessionId).digest("hex");
+  const watermarks = new Map<string, Date>();
   return {
     users,
     links,
@@ -42,12 +44,29 @@ const memory = vi.hoisted(() => {
       ) {
         const row = records.get(fingerprint(binding.sessionId));
         return row &&
+          !(
+            watermarks.get(`${binding.openId}\0${binding.appId}`)! >=
+            row.createdAt
+          ) &&
           !row.revokedAt &&
           row.expiresAt > now &&
           row.openId === binding.openId &&
           row.appId === binding.appId
           ? { ...row }
           : null;
+      },
+      async revokeAll(account: { openId: string; appId: string }, when: Date) {
+        const key = `${account.openId}\0${account.appId}`;
+        const previous = watermarks.get(key);
+        watermarks.set(key, previous && previous > when ? previous : when);
+        for (const row of records.values()) {
+          if (
+            row.openId === account.openId &&
+            row.appId === account.appId &&
+            !row.revokedAt
+          )
+            row.revokedAt = when;
+        }
       },
       async revoke(
         binding: Pick<Session, "sessionId" | "openId" | "appId">,

@@ -356,7 +356,11 @@ function createMockProvider() {
         });
       }
 
-      if (url.pathname === "/auth/v1/signup" && url.search === "") {
+      if (url.pathname === "/auth/v1/signup") {
+        assert.equal(
+          url.searchParams.get("redirect_to"),
+          SYNTHETIC_WEB_ORIGIN + "/account/confirmed",
+        );
         assert.equal(init.method, "POST");
         calls.signup += 1;
         return jsonResponse({
@@ -661,6 +665,7 @@ async function runDrill() {
     // actor lookup/binding check against the real fixture Drizzle database.
     const fixtureSdkAdapter = {
       createSessionToken: sdkServer.createSessionToken.bind(sdkServer),
+      revokeAllSessions: sdkServer.revokeAllSessions.bind(sdkServer),
       async authenticateRequest(req) {
         const authorization = req.headers.authorization;
         const token =

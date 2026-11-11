@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { AuthGateState } from "@/lib/feed-ui-helpers";
 import type { StatusTone } from "@/lib/status-announcement";
+import type { PasswordUpdateResult } from "@/shared/email-auth-contract";
 
 export type NativeLoginCompletionResult = {
   authenticated: boolean;
@@ -19,6 +20,13 @@ export type CirclesState = {
   refresh: () => void;
   showLogin: () => void;
   logout: () => Promise<void>;
+  logoutEverywhere: () => Promise<void>;
+  signOutAfterPasswordUpdate: (
+    result: PasswordUpdateResult,
+    flow: "reset" | "change",
+  ) => Promise<void>;
+  passwordResetResult: PasswordUpdateResult | null;
+  clearPasswordResetResult: () => void;
   completeNativeLogin: () => Promise<boolean>;
   completeNativeLoginWithResult: () => Promise<NativeLoginCompletionResult>;
 };

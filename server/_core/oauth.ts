@@ -477,7 +477,12 @@ function buildUserResponse(
 type OAuthSessionIssuer = {
   createSessionToken(
     openId: string,
-    options: { expiresInMs: number; name: string; userId: number },
+    options: {
+      expiresInMs: number;
+      name: string;
+      userId: number;
+      authenticatedAt: number;
+    },
   ): Promise<string>;
 };
 
@@ -486,11 +491,18 @@ type OAuthSessionActor = {
   openId: string;
 };
 
-/** Issues new OAuth sessions only for the just-observed numeric Circles actor. */
+/**
+ * Issues new OAuth sessions only for the just-observed numeric Circles actor.
+ * `authenticatedAt` is the application-clock time captured before the provider
+ * code exchange began. It becomes the session's createdAt, so an account-wide
+ * revocation committed while this provider check was in flight rejects the
+ * resulting session at admission instead of letting it outlive the watermark.
+ */
 export async function issueOAuthSessionForActor(
   issuer: OAuthSessionIssuer,
   userInfo: { openId?: string | null; name?: string | null },
   actor: OAuthSessionActor,
+  authenticatedAt: number,
 ): Promise<string> {
   if (
     !userInfo.openId ||
@@ -504,14 +516,22 @@ export async function issueOAuthSessionForActor(
     name: userInfo.name || "",
     userId: actor.id,
     expiresInMs: APPLICATION_SESSION_TTL_MS,
+    authenticatedAt,
   });
 }
 
 async function completeOAuthLogin(code: string, state: string) {
+  // Captured before any provider work; the SDK rejects future or stale values.
+  const authenticatedAt = Date.now();
   const tokenResponse = await sdk.exchangeCodeForToken(code, state);
   const userInfo = await sdk.getUserInfo(tokenResponse.accessToken);
   const user = await syncUser(userInfo);
-  const sessionToken = await issueOAuthSessionForActor(sdk, userInfo, user);
+  const sessionToken = await issueOAuthSessionForActor(
+    sdk,
+    userInfo,
+    user,
+    authenticatedAt,
+  );
   return { sessionToken, user };
 }
 

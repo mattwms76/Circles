@@ -22,6 +22,7 @@ const fixture = vi.hoisted(() => {
     string,
     NewApplicationSession & { revokedAt: Date | null }
   >();
+  const watermarks = new Map<string, Date>();
   return {
     rows,
     failWrites: false,
@@ -33,12 +34,31 @@ const fixture = vi.hoisted(() => {
       async findActive(binding: ApplicationSessionBinding, now: Date) {
         const row = rows.get(binding.sessionId);
         return row &&
+          !(
+            watermarks.get(`${binding.openId}\0${binding.appId}`)! >=
+            row.createdAt
+          ) &&
           row.openId === binding.openId &&
           row.appId === binding.appId &&
           !row.revokedAt &&
           row.expiresAt > now
           ? row
           : null;
+      },
+      async revokeAll(account: { openId: string; appId: string }, when: Date) {
+        if (fixture.failWrites)
+          throw new Error("synthetic durable write failure");
+        const key = `${account.openId}\0${account.appId}`;
+        const previous = watermarks.get(key);
+        watermarks.set(key, previous && previous > when ? previous : when);
+        for (const row of rows.values()) {
+          if (
+            row.openId === account.openId &&
+            row.appId === account.appId &&
+            !row.revokedAt
+          )
+            row.revokedAt = when;
+        }
       },
       async revoke(binding: ApplicationSessionBinding, revokedAt: Date) {
         if (fixture.failWrites)

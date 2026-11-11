@@ -457,6 +457,7 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "activityId", field: "id" },
   },
+  "auth.security": { expected: "account-security", requiresAuth: true },
   "auth.me": { expected: "authenticated-object", requiresAuth: true },
   "onboarding.introductionTarget": {
     expected: "object",
@@ -1737,6 +1738,19 @@ function expectedShape(value, expected, input) {
       cursor.activityId <= cursor.messageCeiling &&
       typeof cursor.scope === "string" &&
       /^[a-f0-9]{64}$/.test(cursor.scope)
+    );
+  }
+  if (expected === "account-security") {
+    return (
+      plainObject(value) &&
+      Object.keys(value).length === 5 &&
+      typeof value.emailSignInLinked === "boolean" &&
+      (value.accountEmail === null || typeof value.accountEmail === "string") &&
+      typeof value.canChangePassword === "boolean" &&
+      typeof value.emailAuthAvailable === "boolean" &&
+      value.canChangePassword ===
+        (value.emailAuthAvailable && value.emailSignInLinked) &&
+      value.sessionLifetimeHours === 12
     );
   }
   if (expected === "object") return plainObject(value);

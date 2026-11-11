@@ -8,7 +8,10 @@ import express, {
 import { createServer, type Server } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
-import { registerEmailAuthRoutes } from "./email-auth";
+import {
+  MAX_EMAIL_AUTH_BODY_BYTES,
+  registerEmailAuthRoutes,
+} from "./email-auth";
 import { EMAIL_AUTH_REQUEST_REJECTION } from "./email-auth-response";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
@@ -33,7 +36,7 @@ export const API_STANDARD_BODY_BYTES = 1 * 1024 * 1024;
 export const API_URLENCODED_BODY_BYTES = 64 * 1024;
 // The encrypted 20 MiB media payload is JSON/base64 encoded before it reaches this route.
 export const API_SOCIAL_UPLOAD_BODY_BYTES = 30 * 1024 * 1024;
-export const API_EMAIL_AUTH_BODY_BYTES = 4 * 1024;
+export const API_EMAIL_AUTH_BODY_BYTES = MAX_EMAIL_AUTH_BODY_BYTES;
 export const API_HEADERS_TIMEOUT_MS = 15_000;
 export const API_REQUEST_TIMEOUT_MS = 60_000;
 export const API_SOCKET_IDLE_TIMEOUT_MS = 65_000;

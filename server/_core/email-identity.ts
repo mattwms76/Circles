@@ -230,6 +230,36 @@ export class EmailIdentityStore {
     }
   }
 
+  /** Read-only lookup; never allocates or relinks an account. */
+  async findLinkedUserBySubject(
+    subject: string,
+  ): Promise<LinkedEmailIdentity | null> {
+    try {
+      return await linkedBySubject(await this.requireDatabase(), subject);
+    } catch (error) {
+      return unavailableUnlessKnown(error);
+    }
+  }
+
+  /** Bounded own-account provider subjects, without allocation or locks. */
+  async listSubjectsForUser(userId: number): Promise<string[]> {
+    if (!Number.isSafeInteger(userId) || userId < 1)
+      throw new EmailIdentityUnavailableError();
+    try {
+      const result = await rows<{ subject: string }>(
+        await this.requireDatabase(),
+        sql`SELECT provider_subject::text AS subject
+            FROM circles_identity.provider_links
+            WHERE user_id = ${userId}
+            ORDER BY provider_subject
+            LIMIT 16`,
+      );
+      return result.map((row) => row.subject);
+    } catch (error) {
+      return unavailableUnlessKnown(error);
+    }
+  }
+
   /**
    * Finds a durable binding or atomically creates a gated namespaced source user.
    * Lock order is subject → normalized email → registration/openId → source row.
