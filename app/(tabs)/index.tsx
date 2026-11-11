@@ -175,7 +175,7 @@ export default function HomeScreen() {
         {momentsRailState === "loading" ? (
           <T
             testID="home-moments-loading"
-            style={{ color: C.secondary, fontSize: 11, lineHeight: 18 }}
+            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
           >
             Finding people to know…
           </T>
@@ -183,7 +183,7 @@ export default function HomeScreen() {
           <View testID="home-moments-error" style={{ gap: 7, minWidth: 190 }}>
             <T
               accessibilityRole="alert"
-              style={{ fontSize: 11, lineHeight: 17 }}
+              style={{ fontSize: 12, lineHeight: 18 }}
             >
               We couldn’t load people to know. Your moment tools are still
               available.
@@ -200,7 +200,7 @@ export default function HomeScreen() {
         ) : momentsRailState === "empty" ? (
           <T
             testID="home-moments-empty"
-            style={{ color: C.secondary, fontSize: 11, lineHeight: 18 }}
+            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
           >
             No new people to know right now.
           </T>

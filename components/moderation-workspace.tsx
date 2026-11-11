@@ -1194,8 +1194,8 @@ const styles = StyleSheet.create({
   },
   noteCount: {
     color: C.muted,
-    fontSize: 11,
-    lineHeight: 16,
+    fontSize: 12,
+    lineHeight: 18,
     textAlign: "right",
   },
   decisionActions: { alignItems: "stretch", gap: SPACE[10] },
@@ -1220,7 +1220,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   historyTitle: { fontSize: 13, lineHeight: 19, fontWeight: "700" },
-  historyTime: { color: C.muted, fontSize: 11, lineHeight: 16 },
+  historyTime: { color: C.muted, fontSize: 12, lineHeight: 18 },
   historyNote: { color: C.muted, fontSize: 13, lineHeight: 19, marginTop: 2 },
   endCopy: {
     paddingVertical: 14,

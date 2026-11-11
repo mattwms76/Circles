@@ -803,7 +803,7 @@ export function CommunitySidebar() {
           style={{ height: 118, width: "100%", borderRadius: 13 }}
           contentFit="cover"
         />
-        <T style={{ color: C.secondary, fontSize: 10, lineHeight: 17 }}>
+        <T style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}>
           Community preview · Example creator profiles and curated starter
           posts.
         </T>
