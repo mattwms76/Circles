@@ -46,6 +46,7 @@ import {
   emailDeliveryInputError,
 } from "../lib/email-auth-recovery";
 import { useEmailResendCooldown } from "../hooks/use-email-auth-recovery";
+import { keepHyphenatedWordsTogether } from "../lib/text-wrapping";
 
 type EmailFormMode = "signIn" | "signUp" | "forgotPassword";
 
@@ -583,7 +584,7 @@ function EmailAuthDialog({
             {...{ "aria-level": isStandalone ? 1 : 2 }}
             style={{ ...TYPE.title, flex: 1, minWidth: 0 }}
           >
-            {dialogTitle(mode, formMode)}
+            {keepHyphenatedWordsTogether(dialogTitle(mode, formMode))}
           </T>
           {isStandalone && (
             <IconButton

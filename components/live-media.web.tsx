@@ -1212,6 +1212,9 @@ export default function LiveMedia({
           padding: `${SPACE[10]}px ${SPACE[14]}px ${SPACE[12]}px`,
           color: C.secondary,
           ...TYPE.meta,
+          // Raw HTML treats a numeric line-height as a font-size multiplier;
+          // the shared React Native token is in points, so pin it to pixels.
+          lineHeight: `${TYPE.meta.lineHeight}px`,
         }}
       >
         Some networks need a TURN relay for reliable video.
