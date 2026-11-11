@@ -625,8 +625,11 @@ async function runDrill() {
     const { DrizzleApplicationSessionStore, fingerprintApplicationSession } =
       sessionModule;
     const { SDKServer } = sdkModule;
-    const { registerEmailAuthRoutes, EMAIL_AUTH_JSON_BODY_LIMIT } =
-      emailAuthModule;
+    const {
+      registerEmailAuthRoutes,
+      createEmailRegistrationGate,
+      EMAIL_AUTH_JSON_BODY_LIMIT,
+    } = emailAuthModule;
     const { clearAcceptedSessionCookies } = cookieModule;
     const { eq } = drizzleOrm;
     const { users } = coreSchema;
@@ -715,6 +718,12 @@ async function runDrill() {
       identityStore,
       sdkServer: fixtureSdkAdapter,
       environment: fixtureEnvironment,
+      // The production gate reads the global getDb, which this drill never
+      // configures. Run the same gate and real platform-settings reader against
+      // the fixture database instead of skipping the registration check.
+      assertRegistrationsOpen: createEmailRegistrationGate(
+        async () => database,
+      ),
     });
     // This endpoint is intentionally fixture-only. It mirrors the production
     // logout mutation's real SDK revocation and production cookie-clearing helper;

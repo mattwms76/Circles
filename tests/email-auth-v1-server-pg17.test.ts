@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
@@ -23,8 +29,8 @@ import {
 
 // Explicit opt-in only. This creates a fresh cluster, never reads a connection
 // string, and can only contact its own loopback random-port synthetic fixture.
-const BIN =
-  "/home/ubuntu/parity/circles-2026-11-11/pg17-tools/extracted/usr/lib/postgresql/17/bin";
+// Uses the same PostgreSQL 17 location as hosted CI; CIRCLES_PG17_BIN overrides it.
+const BIN = process.env.CIRCLES_PG17_BIN || "/usr/lib/postgresql/17/bin";
 const enabled =
   process.env.CIRCLES_EMAIL_AUTH_LOCAL_PG17 === "1" &&
   existsSync(join(BIN, "initdb"));
@@ -78,10 +84,13 @@ async function cleanup() {
         const command = readFileSync(`/proc/${lines[0]}/cmdline`, "utf8").split(
           "\0",
         );
+        // pg_ctl resolves symlinks before launching postgres, so compare the
+        // resolved executable; the ownership guarantee is otherwise unchanged.
+        const executable = command[0] ? realpathSync(command[0]) : "";
         if (
           lines[1] !== data ||
           !command.includes(data) ||
-          command[0] !== join(BIN, "postgres")
+          executable !== realpathSync(join(BIN, "postgres"))
         )
           throw new Error("Owned fixture shutdown unconfirmed");
         run("pg_ctl", ["-D", data, "-m", "immediate", "-w", "stop"]);

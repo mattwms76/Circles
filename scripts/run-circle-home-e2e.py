@@ -56,6 +56,12 @@ POST_PUBLICATION_MIGRATIONS = (
 MEDIA_UPLOAD_BUDGET_MIGRATIONS = (
     "operations/migrations/0025_circles_media_upload_budget.sql",
 )
+# 0027 extends the installed daily-health definition in place. It must follow 0013, which
+# replaces that definition wholesale, exactly as the production rollout order did.
+INBOX_SNAPSHOT_MIGRATIONS = (
+    "operations/migrations/0026_circles_inbox_snapshot.sql",
+    "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+)
 # Fixed test names only: this runner never accepts a caller-supplied config, DSN, port, or URL.
 SUITES = (
     "circle-home",
@@ -138,13 +144,11 @@ def fixture_migrations(suite: str) -> tuple[str, ...]:
         # migrations. Run them only for this fixture mode; callers cannot supply a config path,
         # DSN, or arbitrary migration. CBA-06's explicit absent-schema drill remains separate.
         migrations += POST_PUBLICATION_MIGRATIONS + MEDIA_UPLOAD_BUDGET_MIGRATIONS
-    inbox_pair = (
-        "operations/migrations/0026_circles_inbox_snapshot.sql",
-        "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
-    )
-    if not all(PROJECT_ROOT.joinpath(path).is_file() for path in inbox_pair):
+    if not all(
+        PROJECT_ROOT.joinpath(path).is_file() for path in INBOX_SNAPSHOT_MIGRATIONS
+    ):
         fail("Inbox fixtures require the complete schema/health pair")
-    migrations += inbox_pair
+    migrations += INBOX_SNAPSHOT_MIGRATIONS
     return migrations
 
 
@@ -233,7 +237,10 @@ def apply_fixture_schema(
         initial_migrations = tuple(
             path
             for path in migrations
-            if path not in MODERATION_MIGRATIONS + MEDIA_UPLOAD_BUDGET_MIGRATIONS
+            if path
+            not in MODERATION_MIGRATIONS
+            + MEDIA_UPLOAD_BUDGET_MIGRATIONS
+            + INBOX_SNAPSHOT_MIGRATIONS
         )
         for relative_path in initial_migrations:
             db.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
@@ -384,6 +391,11 @@ def apply_fixture_schema(
                 """
             )
             for relative_path in MODERATION_MIGRATIONS:
+                db.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
+        # Apply the inbox pair after any 0013 replacement and before the health check, so
+        # 0027 extends the definition actually installed (the production order).
+        for relative_path in INBOX_SNAPSHOT_MIGRATIONS:
+            if relative_path in migrations:
                 db.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
         if "operations/migrations/0011_circles_ops_activity_health.sql" in migrations:
             # This catalog-only local health call validates the current paired feature schema:
