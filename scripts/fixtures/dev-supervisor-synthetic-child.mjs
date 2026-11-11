@@ -37,7 +37,15 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
   server.listen(port, "127.0.0.1", async () => {
     if (mode === "flaky" && stateFile && !existsSync(stateFile)) {
-      await writeFile(stateFile, "first-generation-crashed\n", { mode: 0o600 });
+      // Record this generation's PID: it exits shortly, and a busy test host
+      // may not observe it as a live child before the crash.
+      await writeFile(
+        stateFile,
+        `first-generation-crashed pid=${process.pid}\n`,
+        {
+          mode: 0o600,
+        },
+      );
       setTimeout(() => process.exit(17), 100);
     }
     if (mode === "crash") setTimeout(() => process.exit(17), 50);
