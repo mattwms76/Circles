@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { C, resolveColorValue } from "../lib/circles-theme";
 import {
   acceptCurrentLiveHostLease,
   currentLiveHostEndInput,
@@ -7,7 +8,12 @@ import {
   liveHostLeaseFromJoin,
   liveMediaStatusPresentation,
 } from "../components/design31-live-ui";
-import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
+import { contrastRatio } from "../lib/ui-accessibility";
+
+vi.mock("react-native", () => ({
+  Platform: { OS: "web" },
+  Appearance: { getColorScheme: () => "light" },
+}));
 
 const nativeSource = readFileSync(
   new URL("../components/live-media.native.tsx", import.meta.url),
@@ -117,21 +123,31 @@ describe("D26-20 live video status presentation", () => {
       message: "Preparing camera…",
       tone: "info",
       backplateColor: LIVE_MEDIA_STATUS_BACKPLATE,
-      foregroundColor: UI_ACCESSIBLE_COLORS.secondary,
+      foregroundColor: C.secondary,
     });
     expect(unavailable).toEqual({
       message: "Live video native support is unavailable.",
       tone: "error",
       backplateColor: LIVE_MEDIA_STATUS_BACKPLATE,
-      foregroundColor: UI_ACCESSIBLE_COLORS.action,
+      foregroundColor: C.action,
     });
-    expect(LIVE_MEDIA_STATUS_BACKPLATE).toMatch(/^#[0-9A-F]{6}$/i);
-    expect(
-      contrastRatio(preparing.foregroundColor, preparing.backplateColor),
-    ).toBeGreaterThanOrEqual(4.5);
-    expect(
-      contrastRatio(unavailable.foregroundColor, unavailable.backplateColor),
-    ).toBeGreaterThanOrEqual(4.5);
+    expect(LIVE_MEDIA_STATUS_BACKPLATE).toBe(C.paper);
+    for (const scheme of ["light", "dark"] as const) {
+      for (const presentation of [preparing, unavailable]) {
+        const foreground = resolveColorValue(
+          presentation.foregroundColor,
+          scheme,
+        );
+        const backplate = resolveColorValue(
+          presentation.backplateColor,
+          scheme,
+        );
+        expect(backplate).toMatch(/^#[0-9A-F]{6}$/i);
+        expect(contrastRatio(foreground, backplate)).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
   });
 
   it("removes the status overlay once media is live and keeps a single shared status path in each adapter", () => {

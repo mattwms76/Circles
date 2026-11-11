@@ -1,3 +1,4 @@
+import { SPACE, TYPE } from "../lib/ui-scales";
 import { ScreenMetadata } from "@/components/screen-metadata";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -135,32 +136,31 @@ function ComposerPill({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          paddingHorizontal: 15,
-          paddingVertical: 9,
+          paddingHorizontal: SPACE[16],
+          paddingVertical: SPACE[10],
           minHeight: 44,
           borderRadius: 24,
           backgroundColor: selected ? C.ink : C.paper,
           borderWidth: 1,
-          borderColor: selected ? C.ink : C.border,
+          borderColor: selected ? C.ink : C.controlBorder,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
-          gap: 6,
+          gap: SPACE[6],
           opacity: disabled ? 0.55 : pressed ? 0.7 : 1,
         },
         privacyPill && d28014PrivacyPillControlStyle,
       ]}
     >
       {icon && (
-        <Icon name={icon} size={15} color={selected ? "#fff" : C.secondary} />
+        <Icon name={icon} size={15} color={selected ? C.onInk : C.secondary} />
       )}
       <T
         style={[
           {
-            fontSize: 12,
+            ...TYPE.meta,
             fontWeight: "600",
-            lineHeight: 18,
-            color: selected ? "#fff" : C.secondary,
+            color: selected ? C.onInk : C.secondary,
           },
           privacyPill && d28014PrivacyPillLabelStyle,
         ]}
@@ -822,26 +822,33 @@ function CreateScreenForAccount() {
               : "Share a moment"
         }
       />
-      <View
-        style={[
-          s.between,
-          { padding: 20, borderBottomWidth: 1, borderColor: C.border },
-        ]}
-      >
-        <Wordmark />
-        <IconButton
-          icon="close"
-          onPress={() => {
-            if (draftEditingLocked()) return;
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/");
-            }
-          }}
-          label="Close composer"
-          disabled={isDraftLocked}
-        />
+      <View style={{ borderBottomWidth: 1, borderColor: C.border }}>
+        <View
+          style={[
+            s.between,
+            {
+              padding: SPACE[20],
+              width: "100%",
+              maxWidth: 620,
+              alignSelf: "center",
+            },
+          ]}
+        >
+          <Wordmark />
+          <IconButton
+            icon="close"
+            onPress={() => {
+              if (draftEditingLocked()) return;
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace("/");
+              }
+            }}
+            label="Close composer"
+            disabled={isDraftLocked}
+          />
+        </View>
       </View>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -853,12 +860,12 @@ function CreateScreenForAccount() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 20,
+            paddingHorizontal: SPACE[20],
+            paddingTop: SPACE[20],
             maxWidth: 620,
             width: "100%",
             alignSelf: "center",
-            gap: 18,
+            gap: SPACE[20],
             paddingBottom: insets.bottom + 30,
           }}
         >
@@ -1111,23 +1118,16 @@ function CreateScreenForAccount() {
                   )}
                 </>
               )}
-              {mode === "post" && (
-                <View style={{ gap: 10 }}>
-                  {Platform.OS !== "web" ? (
-                    <Button
-                      title="Record video"
-                      icon="videocam-outline"
-                      secondary
-                      disabled={isDraftLocked || !!creationIssue || !foreground}
-                      onPress={recordVideo}
-                    />
-                  ) : (
-                    <T style={{ color: C.secondary, fontSize: 13 }}>
-                      Record a 30- or 60-second clip in the iOS or Android app.
-                      On web, upload an existing MP4 video.
-                    </T>
-                  )}
-                  <T style={{ color: C.secondary, fontSize: 12 }}>
+              {mode === "post" && Platform.OS !== "web" && (
+                <View style={{ gap: SPACE[10] }}>
+                  <Button
+                    title="Record video"
+                    icon="videocam-outline"
+                    secondary
+                    disabled={isDraftLocked || !!creationIssue || !foreground}
+                    onPress={recordVideo}
+                  />
+                  <T variant="meta" style={{ color: C.secondary }}>
                     30s or 60s · 720p where supported · up to{" "}
                     {Math.min(20, maxUploadMb)} MiB. Capture may stop sooner at
                     the size limit.
@@ -1191,11 +1191,11 @@ function CreateScreenForAccount() {
                     backgroundColor: C.paper,
                     borderWidth: 1,
                     borderStyle: "dashed",
-                    borderColor: "#CFD3C5",
+                    borderColor: C.controlBorder,
                     borderRadius: 16,
-                    padding: asset ? 0 : 27,
+                    padding: asset ? 0 : SPACE[24],
                     alignItems: "center",
-                    gap: 10,
+                    gap: SPACE[10],
                     overflow: "hidden",
                     opacity: isDraftLocked ? 0.55 : 1,
                   }}
@@ -1220,7 +1220,18 @@ function CreateScreenForAccount() {
                           ? "a cover photo"
                           : "a photo or video"}
                       </T>
-                      <T style={{ color: C.muted, fontSize: 12 }}>
+                      {mode === "post" && Platform.OS === "web" && (
+                        <T
+                          variant="body"
+                          style={{ color: C.secondary, textAlign: "center" }}
+                        >
+                          Choose a photo or existing MP4.
+                        </T>
+                      )}
+                      <T
+                        variant="meta"
+                        style={{ color: C.muted, textAlign: "center" }}
+                      >
                         JPEG, PNG, WebP or MP4 · up to {maxUploadMb} MiB
                       </T>
                     </>
