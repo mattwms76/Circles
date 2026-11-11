@@ -21,6 +21,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type TextStyle,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -29,6 +30,7 @@ import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
+import { TYPE, SPACE } from "../../lib/ui-scales";
 import {
   ago,
   C,
@@ -78,6 +80,11 @@ type ReadReceiptState = {
   failedAttempts: number;
   inFlight: boolean;
 };
+
+// Web long tokens must contribute a shrinkable min-content width. Native Text
+// retains its normal wrapping, without web CSS or message truncation.
+const webLongTextWrap: TextStyle =
+  Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : {};
 
 function ChatVideo({ uri, width }: { uri: string; width: number }) {
   const [retryAttempt, setRetryAttempt] = useState(0);
@@ -209,6 +216,7 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
   const { authState, refresh, user, showLogin, notify } = useCircles();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
+  const compactThread = windowWidth - insets.left - insets.right <= 360;
   const scroll = useRef<ScrollView>(null);
   const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const readReceipt = useRef<ReadReceiptState>({
@@ -235,6 +243,7 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
     useState<MessageCompositionOperation | null>(null);
   const [chatAuthorityLatch, setChatAuthorityLatch] =
     useState<ChatEditorAuthorityLatch | null>(null);
+  const [identityExpanded, setIdentityExpanded] = useState(false);
   const deliveryUncertain = uncertainDeliveryOperation !== null;
   const hasSendableMessage = canSendMessage(text, !!asset);
   const canLoadProtectedChat = authState === "authenticated" && !!user;
@@ -661,8 +670,9 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
           style={[
             s.row,
             {
-              gap: 13,
-              padding: 20,
+              gap: SPACE[12],
+              paddingHorizontal: compactThread ? SPACE[14] : SPACE[20],
+              paddingVertical: SPACE[12],
               borderBottomWidth: 1,
               borderColor: C.border,
             },
@@ -675,23 +685,61 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
             }
             label="Back to inbox"
           />
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${identityExpanded ? "Hide" : "Show"} full conversation name: ${authorizedConversation?.name || "Your conversation"}`}
+            {...controlAccessibilityProps({ expanded: identityExpanded })}
+            onPress={() => setIdentityExpanded((expanded) => !expanded)}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, gap: SPACE[4] }}
+          >
             <T
+              variant="cardTitle"
               accessibilityRole="header"
+              accessibilityLabel={
+                authorizedConversation?.name || "Your conversation"
+              }
               {...{ "aria-level": 1 }}
-              style={{ fontSize: 18, fontWeight: "700" }}
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={[{ maxWidth: "100%", minWidth: 0 }, webLongTextWrap]}
             >
               {authorizedConversation?.name || "Your conversation"}
             </T>
-            <T
-              style={{ fontSize: 12, lineHeight: 18, color: C.muted }}
-              numberOfLines={2}
-            >
-              A space to connect · Private conversation
+            <T variant="meta" style={{ color: C.muted }}>
+              Private conversation
             </T>
-          </View>
-          <Icon name="chatbubbles-outline" color={C.green} size={23} />
+            <View style={[s.row, { gap: SPACE[4] }]}>
+              <T variant="meta" style={{ color: C.action }}>
+                {identityExpanded ? "Hide full name" : "Show full name"}
+              </T>
+              <Icon
+                name={identityExpanded ? "chevron-up" : "chevron-down"}
+                size={12}
+                color={C.action}
+              />
+            </View>
+          </Pressable>
+          {!compactThread && (
+            <Icon name="chatbubbles-outline" color={C.green} size={23} />
+          )}
         </View>
+        {identityExpanded && (
+          <ScrollView
+            style={{ maxHeight: 160, flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ padding: SPACE[16], gap: SPACE[8] }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <T variant="eyebrow" style={{ color: C.muted }}>
+              FULL CONVERSATION NAME
+            </T>
+            <T
+              variant="bodyStrong"
+              style={[{ maxWidth: "100%", minWidth: 0 }, webLongTextWrap]}
+            >
+              {authorizedConversation?.name || "Your conversation"}
+            </T>
+          </ScrollView>
+        )}
         {authState === "checking" ? (
           <ChatGuardRecovery bottomInset={insets.bottom}>
             <View
@@ -860,27 +908,43 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                     style={{
                       flexDirection: own ? "row-reverse" : "row",
                       alignItems: "flex-end",
-                      gap: 8,
+                      gap: SPACE[8],
                     }}
                   >
                     {!own && (
-                      <UserAvatar
-                        uri={message.author.avatar}
-                        name={message.author.name}
-                        size={27}
-                        userId={message.author.id}
-                      />
+                      // Reserve exactly the metadata line and column gap so the
+                      // avatar's lower edge anchors the bubble, not its timestamp.
+                      <View
+                        style={{
+                          flexShrink: 0,
+                          marginBottom: TYPE.meta.lineHeight + SPACE[6],
+                        }}
+                      >
+                        <UserAvatar
+                          uri={message.author.avatar}
+                          name={message.author.name}
+                          size={27}
+                          userId={message.author.id}
+                        />
+                      </View>
                     )}
                     <View
                       style={{
                         maxWidth: "80%",
                         minWidth: 0,
+                        flexShrink: 1,
                         alignItems: own ? "flex-end" : "flex-start",
-                        gap: 5,
+                        gap: SPACE[6],
                       }}
                     >
                       {!own && (
-                        <T style={{ fontSize: 10, color: C.muted }}>
+                        <T
+                          variant="meta"
+                          style={[
+                            { color: C.muted, minWidth: 0, maxWidth: "100%" },
+                            webLongTextWrap,
+                          ]}
+                        >
                           {message.author.name}
                         </T>
                       )}
@@ -892,8 +956,11 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                           borderRadius: 17,
                           borderBottomRightRadius: own ? 4 : 17,
                           borderBottomLeftRadius: own ? 17 : 4,
-                          padding: 13,
-                          gap: 9,
+                          minWidth: 0,
+                          maxWidth: "100%",
+                          flexShrink: 1,
+                          padding: SPACE[12],
+                          gap: SPACE[8],
                         }}
                       >
                         {message.media &&
@@ -930,19 +997,23 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                           ))}
                         {!!message.text && (
                           <T
-                            style={{
-                              color: own ? C.actionText : C.ink,
-                              fontSize: 14,
-                              lineHeight: 21,
-                              flexShrink: 1,
-                            }}
+                            variant="body"
+                            style={[
+                              {
+                                color: own ? C.actionText : C.ink,
+                                minWidth: 0,
+                                maxWidth: "100%",
+                                flexShrink: 1,
+                              },
+                              webLongTextWrap,
+                            ]}
                           >
                             {message.text}
                           </T>
                         )}
                       </View>
-                      <View style={[s.row, { gap: 5 }]}>
-                        <T style={{ color: C.muted, fontSize: 9 }}>
+                      <View style={[s.row, { gap: SPACE[6] }]}>
+                        <T variant="meta" style={{ color: C.muted }}>
                           {ago(message.createdAt)}
                         </T>
                         {own && (
@@ -954,7 +1025,7 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                               color={message.read ? C.green : C.muted}
                               size={12}
                             />
-                            <T style={{ color: C.muted, fontSize: 9 }}>
+                            <T variant="meta" style={{ color: C.muted }}>
                               {message.read ? "Seen" : "Sent"}
                             </T>
                           </>
@@ -1013,9 +1084,12 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                 style={[
                   s.row,
                   {
-                    gap: 8,
-                    padding: 14,
-                    paddingBottom: Math.max(14, insets.bottom + 8),
+                    gap: SPACE[8],
+                    padding: SPACE[14],
+                    paddingBottom: Math.max(
+                      SPACE[14],
+                      insets.bottom + SPACE[8],
+                    ),
                     borderTopWidth: 1,
                     borderColor: C.border,
                     backgroundColor: C.bg,
@@ -1027,6 +1101,7 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                   color={C.green}
                   onPress={selectMedia}
                   label="Attach photo or video"
+                  style={{ width: 44, height: 44, flexShrink: 0 }}
                   disabled={deliveryUncertain || sendingMedia}
                 />
                 <TextInput
@@ -1040,15 +1115,15 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                   onSubmitEditing={sendMessage}
                   returnKeyType="send"
                   style={{
+                    ...TYPE.body,
                     flex: 1,
+                    minWidth: 0,
                     borderWidth: 1,
-                    borderColor: C.border,
+                    borderColor: C.controlBorder,
                     borderRadius: 24,
-                    paddingHorizontal: 16,
-                    paddingVertical: 11,
+                    paddingHorizontal: SPACE[16],
+                    paddingVertical: SPACE[10],
                     backgroundColor: C.paper,
-                    fontSize: 14,
-                    lineHeight: 21,
                     minHeight: 44,
                     color: C.ink,
                   }}
@@ -1069,14 +1144,20 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                   style={{
                     width: 44,
                     height: 44,
+                    flexShrink: 0,
                     borderRadius: 15,
-                    backgroundColor: C.action,
+                    backgroundColor: sendDisabled ? C.actionDisabled : C.action,
+                    borderWidth: sendDisabled ? 1 : 0,
+                    borderColor: C.controlBorder,
                     alignItems: "center",
                     justifyContent: "center",
-                    opacity: sendDisabled ? 0.5 : 1,
                   }}
                 >
-                  <Icon name="arrow-up" color={C.actionText} size={22} />
+                  <Icon
+                    name="arrow-up"
+                    color={sendDisabled ? C.secondary : C.actionText}
+                    size={22}
+                  />
                 </Pressable>
               </View>
             )}
