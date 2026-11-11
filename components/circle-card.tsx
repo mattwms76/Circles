@@ -1,3 +1,4 @@
+import { SPACE } from "../lib/ui-scales";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "@/components/media-image";
@@ -15,6 +16,10 @@ import { invalidateCircleDirectories } from "@/lib/source-query-invalidation";
 import type { Circle } from "@/shared/social";
 import { Button, C, Icon, s, T } from "./circles-ui";
 import { countLabel } from "../lib/count-copy";
+import {
+  DIRECTORY_WIDE_COVER_WIDTH,
+  isDirectoryWideCard,
+} from "../lib/a26-directory-ui";
 
 type JoinError = { scope: string; message: string };
 
@@ -46,6 +51,8 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
   const joinFlight = useRef(createBatch3AccountResourceSingleFlight());
   const [pendingJoinScope, setPendingJoinScope] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<JoinError | null>(null);
+  const [cardWidth, setCardWidth] = useState<number | null>(null);
+  const directoryWide = isDirectoryWideCard(cardWidth);
   const join = trpc.social.joinCircle.useMutation();
 
   useEffect(() => {
@@ -133,13 +140,28 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
     });
   };
   return (
-    <View style={[s.card, { overflow: "hidden", marginBottom: 18 }]}>
+    <View
+      onLayout={(event) => setCardWidth(event.nativeEvent.layout.width)}
+      style={[
+        s.card,
+        {
+          overflow: "hidden",
+          marginBottom: SPACE[20],
+          flexDirection: directoryWide ? "row" : "column",
+          alignItems: directoryWide ? "flex-start" : "stretch",
+        },
+      ]}
+    >
       <Pressable
         onPress={() => router.push(`/circle/${circle.id}`)}
         // The title is the card's one named Open control. Keep the image tappable
         // for pointer users without adding a duplicate keyboard/screen-reader stop.
         accessible={false}
         importantForAccessibility="no-hide-descendants"
+        style={{
+          width: directoryWide ? DIRECTORY_WIDE_COVER_WIDTH : "100%",
+          flexShrink: 0,
+        }}
       >
         <Image
           source={{ uri: circle.image }}
@@ -149,15 +171,15 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
         <View
           style={{
             position: "absolute",
-            top: 13,
-            left: 13,
+            top: SPACE[12],
+            left: SPACE[12],
             flexDirection: "row",
-            gap: 5,
+            gap: SPACE[6],
             alignItems: "center",
             borderRadius: 7,
-            backgroundColor: "#FFFFFFE8",
-            paddingHorizontal: 9,
-            paddingVertical: 5,
+            backgroundColor: C.paper,
+            paddingHorizontal: SPACE[10],
+            paddingVertical: SPACE[6],
             maxWidth: "78%",
           }}
         >
@@ -173,10 +195,9 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
           <T
             numberOfLines={2}
             ellipsizeMode="tail"
+            variant="meta"
             style={{
               flexShrink: 1,
-              fontSize: 10,
-              lineHeight: 15,
               color: C.secondary,
               fontWeight: "600",
             }}
@@ -185,39 +206,46 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
           </T>
         </View>
       </Pressable>
-      <View style={{ padding: 19, gap: 10 }}>
+      <View
+        style={{
+          padding: SPACE[20],
+          gap: SPACE[12],
+          flex: directoryWide ? 1 : undefined,
+          minWidth: 0,
+        }}
+      >
         <Pressable
           onPress={() => router.push(`/circle/${circle.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`Open ${circle.name}`}
           style={{
-            alignSelf: "flex-start",
+            width: "100%",
+            minWidth: 0,
             justifyContent: "center",
             minHeight: 44,
           }}
         >
-          <T
-            numberOfLines={2}
-            ellipsizeMode="tail"
-            style={{ fontWeight: "800", fontSize: 20, letterSpacing: -0.5 }}
-          >
+          <T variant="sectionTitle" style={{ width: "100%", minWidth: 0 }}>
             {circle.name}
           </T>
         </Pressable>
-        <T
-          style={{ color: C.muted, fontSize: 14, lineHeight: 22 }}
-          numberOfLines={2}
-        >
+        <T variant="body" style={{ color: C.muted }} numberOfLines={2}>
           {circle.description}
         </T>
-        <View style={[s.between, { alignItems: "flex-start", marginTop: 6 }]}>
+        <View
+          style={[s.between, { alignItems: "center", marginTop: SPACE[6] }]}
+        >
           <View
-            style={[s.row, { flex: 1, minWidth: 0, gap: 5, paddingRight: 10 }]}
+            style={[
+              s.row,
+              { flex: 1, minWidth: 0, gap: SPACE[6], paddingRight: SPACE[10] },
+            ]}
           >
             <Icon name="people-outline" size={15} color={C.muted} />
             <T
               numberOfLines={2}
-              style={{ flex: 1, color: C.muted, fontSize: 12, lineHeight: 18 }}
+              variant="meta"
+              style={{ flex: 1, color: C.muted }}
             >
               {countLabel(circle.memberCount, "member")} · {circle.privacy}
             </T>
@@ -239,7 +267,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
                 : requestJoin()
             }
             style={{
-              paddingHorizontal: 12,
+              paddingHorizontal: SPACE[12],
               borderRadius: 9,
             }}
           />
@@ -247,7 +275,8 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
         {joinError?.scope === circleScope && (
           <T
             accessibilityRole="alert"
-            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
+            variant="meta"
+            style={{ color: C.secondary }}
           >
             {joinError.message} Try again when you’re ready.
           </T>
