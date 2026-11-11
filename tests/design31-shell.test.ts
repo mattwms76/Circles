@@ -72,6 +72,8 @@ vi.mock("react", async (importOriginal) => {
 });
 
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  Appearance: { getColorScheme: () => "light" },
   Pressable: "Pressable",
   ScrollView: "ScrollView",
   StyleSheet: { create: <T>(value: T) => value },

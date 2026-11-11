@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  Appearance: { getColorScheme: () => "light" },
   ActivityIndicator: "ActivityIndicator",
   Pressable: "Pressable",
   Text: "Text",
