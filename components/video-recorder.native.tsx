@@ -1,3 +1,4 @@
+import { SPACE, TYPE } from "../lib/ui-scales";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -682,11 +683,10 @@ export function VideoRecorder({
         </View>
       )}
 
-      {(lifecycle.phase === "finalizing" ||
-        lifecycle.phase === "preparing") && (
+      {lifecycle.phase === "preparing" && (
         <View style={styles.finalizing} accessibilityRole="progressbar">
           <ActivityIndicator color={C.coral} />
-          <T style={{ fontWeight: "700" }}>Finishing your video…</T>
+          <T variant="bodyStrong">Preparing your preview…</T>
           <T style={styles.subtle}>
             Checking the local MP4 before the preview opens.
           </T>
@@ -694,11 +694,13 @@ export function VideoRecorder({
       )}
 
       {lifecycle.phase === "preview" && previewDraft && (
-        <RecordedVideoPreview
-          uri={previewDraft.localUri}
-          onRetake={retake}
-          onUse={useDraft}
-        />
+        <View style={styles.previewInset}>
+          <RecordedVideoPreview
+            uri={previewDraft.localUri}
+            onRetake={retake}
+            onUse={useDraft}
+          />
+        </View>
       )}
 
       {lifecycle.phase === "transferred" && (
@@ -729,7 +731,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
   },
-  subtle: { color: C.secondary, fontSize: 12, lineHeight: 18 },
+  previewInset: { padding: SPACE[16] },
+  subtle: { color: C.secondary, ...TYPE.meta },
   infoPanel: { alignItems: "center", gap: 12, padding: 22 },
   infoIcon: {
     alignItems: "center",
@@ -766,7 +769,7 @@ const styles = StyleSheet.create({
   durationChoice: {
     alignItems: "center",
     backgroundColor: C.paper,
-    borderColor: C.border,
+    borderColor: C.controlBorder,
     borderRadius: 22,
     borderWidth: 1,
     justifyContent: "center",
@@ -775,13 +778,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   durationChoiceSelected: { backgroundColor: C.ink, borderColor: C.ink },
-  durationChoiceText: { color: C.secondary, fontSize: 13, fontWeight: "700" },
-  durationChoiceTextSelected: { color: "#fff" },
+  durationChoiceText: { color: C.secondary, ...TYPE.bodyStrong },
+  durationChoiceTextSelected: { color: C.onInk },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.74 },
   cameraShell: {
     aspectRatio: 9 / 16,
-    backgroundColor: C.ink,
+    backgroundColor: "#0a0a0a", // Fixed camera black is independent of the app theme.
     maxHeight: 500,
     minHeight: 300,
     overflow: "hidden",
@@ -797,6 +800,7 @@ const styles = StyleSheet.create({
     right: 10,
     top: 10,
   },
+  // Camera overlays intentionally use fixed white on black scrims in either theme.
   durationBadge: {
     backgroundColor: "rgba(0,0,0,0.56)",
     borderRadius: 14,
@@ -854,7 +858,7 @@ const styles = StyleSheet.create({
   timerText: { color: "#fff", fontSize: 13, fontWeight: "800" },
   stopButton: {
     alignItems: "center",
-    backgroundColor: "#fff",
+    backgroundColor: C.paper,
     borderRadius: 28,
     flexDirection: "row",
     gap: 9,
@@ -871,5 +875,5 @@ const styles = StyleSheet.create({
     width: 16,
   },
   stopButtonText: { color: C.ink, fontWeight: "800" },
-  finalizing: { alignItems: "center", gap: 9, padding: 28 },
+  finalizing: { alignItems: "center", gap: SPACE[12], padding: SPACE[24] },
 });

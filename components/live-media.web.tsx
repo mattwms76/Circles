@@ -24,6 +24,8 @@ import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
 import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
 import { StatusMessage } from "./status-message";
+import { C } from "../lib/circles-theme";
+import { SPACE, TYPE } from "../lib/ui-scales";
 import {
   liveHostLeaseFromJoin,
   liveMediaStatusPresentation,
@@ -36,6 +38,8 @@ export type LiveMediaProps = {
   streamId: number;
   host: boolean;
   currentUserId: number | null;
+  /** Route owns the detailed error announcement and recovery action. */
+  errorRecoveryInRoute?: boolean;
   onError?: (message: string) => void;
   /** Hosts receive their owned join generation; viewers receive no argument. */
   onReady?: (generation?: number) => void;
@@ -146,6 +150,7 @@ export default function LiveMedia({
   host,
   currentUserId,
   onError,
+  errorRecoveryInRoute = false,
   onReady,
   onHostLease,
   onMediaPhaseChange,
@@ -165,7 +170,10 @@ export default function LiveMedia({
   const [status, setStatus] = useState(
     host ? "Preparing camera…" : "Joining live stream…",
   );
-  const statusPresentation = liveMediaStatusPresentation(status);
+  const statusPresentation = liveMediaStatusPresentation(
+    status,
+    errorRecoveryInRoute,
+  );
 
   useEffect(() => {
     callbackRef.current = {
@@ -1139,7 +1147,7 @@ export default function LiveMedia({
           width: "100%",
           aspectRatio: "16 / 9",
           overflow: "hidden",
-          background: "#0a0a0a",
+          background: "#0a0a0a", // Fixed video black is independent of the app theme.
           borderRadius: 12,
         }}
       >
@@ -1161,7 +1169,7 @@ export default function LiveMedia({
             ref={remoteVideoRef}
             autoPlay
             playsInline
-            controls
+            controls={status === "Live"}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         )}
@@ -1172,7 +1180,7 @@ export default function LiveMedia({
               inset: 0,
               display: "grid",
               placeItems: "center",
-              padding: 16,
+              padding: SPACE[16],
               pointerEvents: "none",
             }}
           >
@@ -1180,17 +1188,18 @@ export default function LiveMedia({
               style={{
                 maxWidth: "100%",
                 borderRadius: 12,
-                padding: "10px 14px",
+                padding: `${SPACE[10]}px ${SPACE[14]}px`,
                 backgroundColor: statusPresentation.backplateColor,
               }}
             >
               <StatusMessage
                 message={statusPresentation.message}
+                announce={
+                  !(errorRecoveryInRoute && statusPresentation.tone === "error")
+                }
                 tone={statusPresentation.tone}
                 style={{
-                  fontSize: 14,
-                  fontWeight: "600",
-                  lineHeight: 20,
+                  ...TYPE.label,
                   textAlign: "center",
                 }}
               />
@@ -1200,10 +1209,9 @@ export default function LiveMedia({
       </div>
       <div
         style={{
-          padding: "10px 14px 12px",
-          color: "#F9F8F5",
-          fontSize: 12,
-          lineHeight: "18px",
+          padding: `${SPACE[10]}px ${SPACE[14]}px ${SPACE[12]}px`,
+          color: C.secondary,
+          ...TYPE.meta,
         }}
       >
         Some networks need a TURN relay for reliable video.
