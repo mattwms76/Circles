@@ -1,48 +1,49 @@
-export const UI_ACCESSIBLE_COLORS = {
-  /** Normal secondary copy/icons on the app's warm paper, sage and soft surfaces. */
-  secondary: "#4D5948",
-  /** Accessible coral-family action fill; decorative brand coral remains separate. */
-  action: "#A53728",
-  actionPressed: "#7D2B21",
-  actionDisabled: "#7D2B21",
-  actionText: "#FFFFFF",
-} as const;
+import { CIRCLES_PALETTES, type CirclesPalette } from "./circles-palette";
+/** Legacy light-only raw values for deterministic checks. App styles must use C. */
+export const UI_ACCESSIBLE_COLORS = CIRCLES_PALETTES.light;
 
 export type ButtonVisualTokens = {
   backgroundColor: string;
   foregroundColor: string;
   borderColor?: string;
+  borderWidth: number;
 };
 
 /**
  * Shared Button colors deliberately avoid group opacity: alpha compositing a loading
  * action against paper would weaken its white spinner/text contrast.
  */
-export function buttonVisualTokens(input: {
-  secondary: boolean;
-  disabled: boolean;
-  loading: boolean;
-  pressed: boolean;
-}): ButtonVisualTokens {
-  const inactive = input.disabled || input.loading;
+export function buttonVisualTokens(
+  input: {
+    secondary: boolean;
+    disabled: boolean;
+    loading: boolean;
+    pressed: boolean;
+  },
+  palette: CirclesPalette = CIRCLES_PALETTES.light,
+): ButtonVisualTokens {
+  if (input.disabled && !input.loading) {
+    return {
+      backgroundColor: palette.actionDisabled,
+      foregroundColor: palette.secondary,
+      borderColor: palette.controlBorder,
+      borderWidth: 1,
+    };
+  }
   if (input.secondary) {
     return {
-      backgroundColor: inactive
-        ? "#E9EEE5"
-        : input.pressed
-          ? "#E9EEE5"
-          : "#FFFFFF",
-      foregroundColor: UI_ACCESSIBLE_COLORS.secondary,
-      borderColor: "#E8E9E2",
+      backgroundColor:
+        input.pressed && !input.loading ? palette.sage : palette.paper,
+      foregroundColor: palette.secondary,
+      borderColor: palette.controlBorder,
+      borderWidth: 1,
     };
   }
   return {
-    backgroundColor: inactive
-      ? UI_ACCESSIBLE_COLORS.actionDisabled
-      : input.pressed
-        ? UI_ACCESSIBLE_COLORS.actionPressed
-        : UI_ACCESSIBLE_COLORS.action,
-    foregroundColor: UI_ACCESSIBLE_COLORS.actionText,
+    backgroundColor:
+      input.pressed && !input.loading ? palette.actionPressed : palette.action,
+    foregroundColor: palette.actionText,
+    borderWidth: 0,
   };
 }
 

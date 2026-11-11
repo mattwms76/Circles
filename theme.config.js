@@ -1,13 +1,65 @@
-/** @type {const} */
-const themeColors = {
-  primary: { light: "#ED604A", dark: "#ED604A" },
-  background: { light: "#F9F8F5", dark: "#F9F8F5" },
-  surface: { light: "#FFFFFF", dark: "#FFFFFF" },
-  foreground: { light: "#242825", dark: "#242825" },
-  muted: { light: "#888B84", dark: "#888B84" },
-  border: { light: "#E8E9E2", dark: "#E8E9E2" },
-  success: { light: "#718569", dark: "#718569" },
-  warning: { light: "#B89952", dark: "#B89952" },
-  error: { light: "#ED604A", dark: "#ED604A" },
+/** The single semantic palette source. global.css is a tested generated snapshot. */
+const CIRCLES_PALETTES = {
+  light: {
+    bg: "#F9F8F5",
+    paper: "#FFFFFF",
+    surface: "#FFFFFF",
+    ink: "#242825",
+    secondary: "#4D5948",
+    muted: "#4D5948",
+    border: "#E8E9E2",
+    controlBorder: "#808A7A",
+    coral: "#ED604A",
+    action: "#A53728",
+    actionPressed: "#7D2B21",
+    actionDisabled: "#E9EEE5",
+    actionText: "#FFFFFF",
+    soft: "#FFF0EB",
+    sage: "#E9EEE5",
+    green: "#718569",
+    onInk: "#FFFFFF",
+    warning: "#795D24",
+  },
+  dark: {
+    bg: "#171C18",
+    paper: "#242B25",
+    surface: "#242B25",
+    ink: "#F3F5EE",
+    secondary: "#BBC5B5",
+    muted: "#BBC5B5",
+    border: "#3E493F",
+    controlBorder: "#8E9D88",
+    coral: "#FF9E88",
+    action: "#F38B75",
+    actionPressed: "#E67B65",
+    actionDisabled: "#2C382D",
+    actionText: "#242825",
+    soft: "#382723",
+    sage: "#2C382D",
+    green: "#AAC39E",
+    onInk: "#171C18",
+    warning: "#E9C77D",
+  },
 };
-module.exports = { themeColors };
+const THEME_TOKEN_MAP = {
+  primary: "coral",
+  background: "bg",
+  surface: "paper",
+  foreground: "ink",
+  muted: "secondary",
+  border: "border",
+  controlBorder: "controlBorder",
+  success: "green",
+  warning: "warning",
+  error: "action",
+};
+const themeColors = Object.fromEntries(
+  Object.entries(THEME_TOKEN_MAP).map(([name, token]) => [
+    name,
+    {
+      light: CIRCLES_PALETTES.light[token],
+      dark: CIRCLES_PALETTES.dark[token],
+    },
+  ]),
+);
+module.exports = { CIRCLES_PALETTES, THEME_TOKEN_MAP, themeColors };

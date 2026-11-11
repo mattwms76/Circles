@@ -2,12 +2,144 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Generated from theme.config.js; parity is enforced by foundation tests. */
+:root {
+  color-scheme: light;
+  --circles-bg: #f9f8f5;
+  --circles-paper: #ffffff;
+  --circles-surface: #ffffff;
+  --circles-ink: #242825;
+  --circles-secondary: #4d5948;
+  --circles-muted: #4d5948;
+  --circles-border: #e8e9e2;
+  --circles-control-border: #808a7a;
+  --circles-coral: #ed604a;
+  --circles-action: #a53728;
+  --circles-action-pressed: #7d2b21;
+  --circles-action-disabled: #e9eee5;
+  --circles-action-text: #ffffff;
+  --circles-soft: #fff0eb;
+  --circles-sage: #e9eee5;
+  --circles-green: #718569;
+  --circles-on-ink: #ffffff;
+  --circles-warning: #795d24;
+  --color-primary: var(--circles-coral);
+  --color-background: var(--circles-bg);
+  --color-surface: var(--circles-paper);
+  --color-foreground: var(--circles-ink);
+  --color-muted: var(--circles-secondary);
+  --color-border: var(--circles-border);
+  --color-controlBorder: var(--circles-control-border);
+  --color-success: var(--circles-green);
+  --color-warning: var(--circles-warning);
+  --color-error: var(--circles-action);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --circles-bg: #171c18;
+    --circles-paper: #242b25;
+    --circles-surface: #242b25;
+    --circles-ink: #f3f5ee;
+    --circles-secondary: #bbc5b5;
+    --circles-muted: #bbc5b5;
+    --circles-border: #3e493f;
+    --circles-control-border: #8e9d88;
+    --circles-coral: #ff9e88;
+    --circles-action: #f38b75;
+    --circles-action-pressed: #e67b65;
+    --circles-action-disabled: #2c382d;
+    --circles-action-text: #242825;
+    --circles-soft: #382723;
+    --circles-sage: #2c382d;
+    --circles-green: #aac39e;
+    --circles-on-ink: #171c18;
+    --circles-warning: #e9c77d;
+    --color-primary: var(--circles-coral);
+    --color-background: var(--circles-bg);
+    --color-surface: var(--circles-paper);
+    --color-foreground: var(--circles-ink);
+    --color-muted: var(--circles-secondary);
+    --color-border: var(--circles-border);
+    --color-controlBorder: var(--circles-control-border);
+    --color-success: var(--circles-green);
+    --color-warning: var(--circles-warning);
+    --color-error: var(--circles-action);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --circles-bg: #171c18;
+  --circles-paper: #242b25;
+  --circles-surface: #242b25;
+  --circles-ink: #f3f5ee;
+  --circles-secondary: #bbc5b5;
+  --circles-muted: #bbc5b5;
+  --circles-border: #3e493f;
+  --circles-control-border: #8e9d88;
+  --circles-coral: #ff9e88;
+  --circles-action: #f38b75;
+  --circles-action-pressed: #e67b65;
+  --circles-action-disabled: #2c382d;
+  --circles-action-text: #242825;
+  --circles-soft: #382723;
+  --circles-sage: #2c382d;
+  --circles-green: #aac39e;
+  --circles-on-ink: #171c18;
+  --circles-warning: #e9c77d;
+  --color-primary: var(--circles-coral);
+  --color-background: var(--circles-bg);
+  --color-surface: var(--circles-paper);
+  --color-foreground: var(--circles-ink);
+  --color-muted: var(--circles-secondary);
+  --color-border: var(--circles-border);
+  --color-controlBorder: var(--circles-control-border);
+  --color-success: var(--circles-green);
+  --color-warning: var(--circles-warning);
+  --color-error: var(--circles-action);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --circles-bg: #f9f8f5;
+  --circles-paper: #ffffff;
+  --circles-surface: #ffffff;
+  --circles-ink: #242825;
+  --circles-secondary: #4d5948;
+  --circles-muted: #4d5948;
+  --circles-border: #e8e9e2;
+  --circles-control-border: #808a7a;
+  --circles-coral: #ed604a;
+  --circles-action: #a53728;
+  --circles-action-pressed: #7d2b21;
+  --circles-action-disabled: #e9eee5;
+  --circles-action-text: #ffffff;
+  --circles-soft: #fff0eb;
+  --circles-sage: #e9eee5;
+  --circles-green: #718569;
+  --circles-on-ink: #ffffff;
+  --circles-warning: #795d24;
+  --color-primary: var(--circles-coral);
+  --color-background: var(--circles-bg);
+  --color-surface: var(--circles-paper);
+  --color-foreground: var(--circles-ink);
+  --color-muted: var(--circles-secondary);
+  --color-border: var(--circles-border);
+  --color-controlBorder: var(--circles-control-border);
+  --color-success: var(--circles-green);
+  --color-warning: var(--circles-warning);
+  --color-error: var(--circles-action);
+}
+html,
+body {
+  background-color: var(--circles-bg);
+  color: var(--circles-ink);
+}
+
 /* Keep wheel, touch and keyboard scrolling; hide only the browser chrome. */
 * {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
-
 *::-webkit-scrollbar {
   display: none;
   width: 0;

@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  Appearance: { getColorScheme: () => "light" },
   ActivityIndicator: "ActivityIndicator",
   Pressable: "Pressable",
   Text: "Text",
@@ -147,8 +149,8 @@ describe("live avatar visual contract", () => {
 
   it("keeps the small LIVE label on an accessible semantic fill rather than decorative coral", () => {
     const source = readFileSync("components/live-avatar-ring.tsx", "utf8");
-    expect(source).toContain("backgroundColor: UI_ACCESSIBLE_COLORS.action");
-    expect(source).toContain("color: UI_ACCESSIBLE_COLORS.actionText");
+    expect(source).toContain("backgroundColor: C.action");
+    expect(source).toContain("color: C.actionText");
     expect(
       contrastRatio(
         UI_ACCESSIBLE_COLORS.actionText,
