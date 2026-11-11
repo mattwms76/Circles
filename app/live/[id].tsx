@@ -1,3 +1,4 @@
+import { SPACE, TYPE } from "../../lib/ui-scales";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   Keyboard,
@@ -8,6 +9,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type TextStyle,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -464,7 +466,7 @@ function LiveSessionScreen({
             <>
               <View
                 style={{
-                  backgroundColor: "#20261F",
+                  backgroundColor: C.sage,
                   borderRadius: 19,
                   overflow: "hidden",
                 }}
@@ -477,15 +479,22 @@ function LiveSessionScreen({
                   onError={handleLiveMediaError}
                   onHostLease={handleLiveHostLease}
                   onMediaPhaseChange={handleLiveMediaPhaseChange}
+                  errorRecoveryInRoute
                 />
-                <View style={d28LiveStatusOverlayStyles.container}>
+                <View
+                  style={
+                    ready
+                      ? d28LiveStatusOverlayStyles.container
+                      : d28LiveStatusOverlayStyles.inlineContainer
+                  }
+                >
                   <View
                     style={[
                       d28LiveStatusOverlayStyles.badge,
                       {
-                        backgroundColor: ready ? C.action : C.secondary,
-                        paddingHorizontal: 9,
-                        paddingVertical: 5,
+                        backgroundColor: ready ? C.action : C.sage,
+                        paddingHorizontal: SPACE[10],
+                        paddingVertical: SPACE[6],
                         borderRadius: 6,
                       },
                     ]}
@@ -494,9 +503,8 @@ function LiveSessionScreen({
                       style={[
                         d28LiveStatusOverlayStyles.text,
                         {
-                          color: C.actionText,
-                          fontSize: 10,
-                          fontWeight: "700",
+                          color: ready ? C.actionText : C.secondary,
+                          ...TYPE.badge,
                         },
                       ]}
                     >
@@ -505,75 +513,79 @@ function LiveSessionScreen({
                   </View>
                 </View>
               </View>
-              {!!mediaError && (
+              {mediaState.phase === "error" && (
                 <View
                   style={{
                     backgroundColor: C.soft,
                     borderRadius: 12,
-                    padding: 15,
-                    marginTop: 15,
+                    padding: SPACE[16],
+                    marginTop: SPACE[16],
+                    gap: SPACE[12],
                   }}
                 >
                   <StatusMessage
-                    message={mediaError}
+                    message={
+                      mediaError ||
+                      "Live video is unavailable. Check your connection and rejoin."
+                    }
                     tone="error"
-                    announce={false}
-                    style={{ fontSize: 12 }}
+                    style={TYPE.body}
+                  />
+                  <Button
+                    title="Rejoin live video"
+                    secondary
+                    onPress={rejoinLiveMedia}
                   />
                 </View>
               )}
-              {mediaState.phase === "error" ? (
-                <Button
-                  title="Rejoin live video"
-                  secondary
-                  onPress={rejoinLiveMedia}
-                />
-              ) : null}
-              <View style={[s.row, { gap: 13, marginVertical: 20 }]}>
-                <UserAvatar
-                  uri={live.host.avatar}
-                  name={live.host.name}
-                  size={43}
-                  userId={live.host.id}
-                />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Heading
+              <View style={{ gap: SPACE[12], marginVertical: SPACE[20] }}>
+                <Heading
+                  variant="sectionTitle"
+                  style={{ width: "100%", minWidth: 0 }}
+                >
+                  {live.title}
+                </Heading>
+                <T
+                  variant="meta"
+                  style={[
+                    { color: C.secondary },
+                    Platform.OS === "web" &&
+                      ({ overflowWrap: "anywhere" } as TextStyle),
+                  ]}
+                >
+                  With {live.host.name}
+                </T>
+                <View style={[s.between, { gap: SPACE[12] }]}>
+                  <UserAvatar
+                    uri={live.host.avatar}
+                    name={live.host.name}
+                    size={43}
+                    userId={live.host.id}
+                  />
+                  <IconButton
+                    icon="heart"
+                    color={C.coral}
+                    size={28}
+                    onPress={sendLiveReaction}
+                    disabled={!participantReady || isLiveReactionSubmitting}
+                    loading={isLiveReactionSubmitting}
+                    label={
+                      !participantReady
+                        ? "Live reactions will be available after video connects"
+                        : isLiveReactionSubmitting
+                          ? "Sending live reaction"
+                          : "Send live reaction"
+                    }
                     style={{
-                      fontSize: 19,
-                      lineHeight: 24,
-                      fontWeight: "700",
-                      letterSpacing: -0.3,
+                      width: 44,
+                      height: 44,
+                      minWidth: 44,
+                      minHeight: 44,
+                      alignItems: "center",
+                      justifyContent: "center",
                     }}
-                  >
-                    {live.title}
-                  </Heading>
-                  <T style={{ color: C.secondary, fontSize: 12 }}>
-                    With {live.host.name}
-                  </T>
+                  />
                 </View>
-                <IconButton
-                  icon="heart"
-                  color={C.coral}
-                  size={28}
-                  onPress={sendLiveReaction}
-                  disabled={!participantReady || isLiveReactionSubmitting}
-                  loading={isLiveReactionSubmitting}
-                  label={
-                    !participantReady
-                      ? "Live reactions will be available after video connects"
-                      : isLiveReactionSubmitting
-                        ? "Sending live reaction"
-                        : "Send live reaction"
-                  }
-                  style={{
-                    width: 44,
-                    height: 44,
-                    minWidth: 44,
-                    minHeight: 44,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                />
               </View>
               {host && (
                 <Button
@@ -694,14 +706,15 @@ function LiveSessionScreen({
                       flex: 1,
                       minWidth: 0,
                       color: C.ink,
-                      fontSize: 14,
-                      lineHeight: 21,
+                      ...TYPE.body,
                       backgroundColor: C.bg,
+                      borderWidth: 1,
+                      borderColor: C.controlBorder,
                       borderRadius: 12,
                       minHeight: 48,
                       maxHeight: 126,
-                      paddingHorizontal: 12,
-                      paddingVertical: 12,
+                      paddingHorizontal: SPACE[12],
+                      paddingVertical: SPACE[12],
                       textAlignVertical: "top",
                     }}
                     onSubmitEditing={submitLiveChatMessage}
@@ -740,7 +753,8 @@ function LiveSessionScreen({
           <View
             style={{
               flex: 1,
-              backgroundColor: "#19201B88",
+              // Fixed black scrim dims underlying content in either theme.
+              backgroundColor: "rgba(0,0,0,0.54)",
               justifyContent: "center",
               alignItems: "center",
               paddingHorizontal: 25,

@@ -35,6 +35,8 @@ import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
 import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
 import { StatusMessage } from "./status-message";
+import { C } from "../lib/circles-theme";
+import { SPACE, TYPE } from "../lib/ui-scales";
 import {
   liveHostLeaseFromJoin,
   liveMediaStatusPresentation,
@@ -47,6 +49,8 @@ export type LiveMediaProps = {
   streamId: number;
   host: boolean;
   currentUserId: number | null;
+  /** Route owns the detailed error announcement and recovery action. */
+  errorRecoveryInRoute?: boolean;
   onError?: (message: string) => void;
   /** Hosts receive their owned join generation; viewers receive no argument. */
   onReady?: (generation?: number) => void;
@@ -325,6 +329,7 @@ export default function LiveMedia({
   host,
   currentUserId,
   onError,
+  errorRecoveryInRoute = false,
   onReady,
   onHostLease,
   onMediaPhaseChange,
@@ -352,7 +357,10 @@ export default function LiveMedia({
       ? "Live video needs a development or release build; Expo Go cannot load react-native-webrtc."
       : null;
   const displayedStatus = expoGoMessage ?? status;
-  const statusPresentation = liveMediaStatusPresentation(displayedStatus);
+  const statusPresentation = liveMediaStatusPresentation(
+    displayedStatus,
+    errorRecoveryInRoute,
+  );
 
   useEffect(() => {
     callbackRef.current = {
@@ -1347,6 +1355,9 @@ export default function LiveMedia({
             >
               <StatusMessage
                 message={statusPresentation.message}
+                announce={
+                  !(errorRecoveryInRoute && statusPresentation.tone === "error")
+                }
                 tone={statusPresentation.tone}
                 style={styles.status}
               />
@@ -1369,31 +1380,29 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     overflow: "hidden",
     borderRadius: 12,
-    backgroundColor: "#0a0a0a",
+    backgroundColor: "#0a0a0a", // Fixed video black is independent of the app theme.
   },
   video: { width: "100%", height: "100%" },
   overlay: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
-    padding: 16,
+    padding: SPACE[16],
   },
   statusBackplate: {
     maxWidth: "100%",
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: SPACE[14],
+    paddingVertical: SPACE[10],
   },
   status: {
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 20,
+    ...TYPE.label,
     textAlign: "center",
   },
   networkNote: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 12,
+    paddingHorizontal: SPACE[14],
+    paddingTop: SPACE[10],
+    paddingBottom: SPACE[12],
   },
-  networkNoteText: { color: "#F9F8F5", fontSize: 12, lineHeight: 18 },
+  networkNoteText: { color: C.secondary, ...TYPE.meta },
 });
