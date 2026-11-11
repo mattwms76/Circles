@@ -81,3 +81,11 @@ node scripts/check-env.mjs --mode runtime
 CI should use `--mode ci` before TypeScript/tests/build checks. That mode requires **no production secret, database, OAuth account, storage credential, or network call**; empty public configuration compiles with the app's local/default fallbacks. The focused environment tests likewise make no Manus OAuth, database, or network request.
 
 A plain CI build does **not** validate account OAuth or managed media. Those features require an **authorized Manus service deployment** with the canonical runtime environment and corresponding managed database/storage access.
+
+## Email/password authentication v1
+
+Supabase Auth is the password provider. Enable the server with `CIRCLES_EMAIL_AUTH_ENABLED=true`, the existing exact `SUPABASE_AUTH_URL`, and its server-only `SUPABASE_AUTH_PUBLISHABLE_KEY` (a publishable key, never a service-role key). See [email-auth-v1.md](email-auth-v1.md) for provider setup, custom SMTP requirements and release limitations.
+
+`CIRCLES_EMAIL_REDIRECT_ORIGIN` is optional and must be an exact HTTP(S) web origin with no path, trailing slash, query, fragment, credentials or normalization aliases. When present, it is the confirmation/reset link origin. Otherwise a web request uses its validated trusted `Origin`; a native request uses the single configured non-loopback trusted frontend origin, if unambiguous. With no unambiguous choice, the server omits `redirect_to` and Supabase uses its Site URL. Request `Host` and forwarded-host headers never select link destinations. Allow both `<origin>/account/confirmed` and `<origin>/account/reset` in Supabase Redirect URLs for production and Preview.
+
+Sign-up mirrors the existing first-user registration gate: an inactive optional platform-settings integration does not restrict registration; an active integration rejects closed registration with `REGISTRATION_CLOSED` (403), and missing, malformed or unavailable settings readers fail closed with `UNAVAILABLE` (503), before any password-provider call. Existing-user sign-in remains unchanged by that setting. Password update and all-device logout use a permanently revoked watermark row in the existing session table, requiring no DDL. Sessions retain the fixed 12-hour lifetime.

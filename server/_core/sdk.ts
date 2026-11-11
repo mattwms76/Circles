@@ -320,7 +320,12 @@ export class SDKServer {
    */
   async createSessionToken(
     openId: string,
-    options: { expiresInMs?: number; name?: string; userId?: number } = {},
+    options: {
+      expiresInMs?: number;
+      name?: string;
+      userId?: number;
+      authenticatedAt?: number;
+    } = {},
   ): Promise<string> {
     return this.signSession(
       {
@@ -335,9 +340,19 @@ export class SDKServer {
 
   async signSession(
     payload: SessionPayload,
-    options: { expiresInMs?: number } = {},
+    options: { expiresInMs?: number; authenticatedAt?: number } = {},
   ): Promise<string> {
     const issuedAt = Date.now();
+    const authenticatedAt = options.authenticatedAt ?? issuedAt;
+    if (
+      !Number.isFinite(authenticatedAt) ||
+      authenticatedAt > issuedAt ||
+      issuedAt - authenticatedAt > 120_000
+    ) {
+      throw new Error(
+        "Application session authentication time was not accepted",
+      );
+    }
     const requestedLifetime = options.expiresInMs ?? APPLICATION_SESSION_TTL_MS;
     if (!Number.isFinite(requestedLifetime) || requestedLifetime <= 0) {
       throw new Error("Application session lifetime must be positive");
@@ -388,6 +403,7 @@ export class SDKServer {
       sessionId,
       openId: payload.openId,
       appId: payload.appId,
+      createdAt: new Date(authenticatedAt),
       expiresAt: new Date(expirationSeconds * 1000),
     });
     return token;
@@ -549,6 +565,11 @@ export class SDKServer {
       const session = await this.verifyLogoutCredential(candidate);
       if (session) await this.sessionStore.revoke(session, new Date());
     }
+  }
+
+  /** Account-wide durable revocation always uses this server's current app id. */
+  async revokeAllSessions(openId: string): Promise<void> {
+    await this.sessionStore.revokeAll({ openId, appId: ENV.appId }, new Date());
   }
 
   async getUserInfoWithJwt(

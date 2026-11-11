@@ -553,6 +553,15 @@ function OwnProfileActions({
           }}
         />
         <Button
+          title="Account & security"
+          secondary
+          onPress={() => requireAuth(() => router.push("/account/security"))}
+          style={{
+            borderRadius: 9,
+            width: compactOwnProfileActions ? "100%" : undefined,
+          }}
+        />
+        <Button
           title="Connect email sign-in"
           secondary
           onPress={() => requireAuth(() => router.push("/account/email"))}

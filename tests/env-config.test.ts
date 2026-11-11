@@ -158,4 +158,27 @@ describe("environment configuration contract", () => {
       result.templateKeys,
     );
   });
+  it.each([
+    ["https://links.example.test", true],
+    ["http://localhost:8081", true],
+    ["https://links.example.test/", false],
+    ["https://links.example.test/path", false],
+    ["https://links.example.test?redirect=private", false],
+    ["https://links.example.test#fragment", false],
+    ["https://user:private@links.example.test", false],
+    [" https://links.example.test", false],
+    ["https://LINKS.example.test", false],
+    ["javascript:private", false],
+  ])("validates optional exact email redirect origin %s", (value, expected) => {
+    const result = validateEnvironment(
+      { CIRCLES_EMAIL_REDIRECT_ORIGIN: String(value) },
+      "ci",
+    );
+    expect(result.ok).toBe(expected);
+    expect(JSON.stringify(result.errors)).not.toContain(String(value));
+    if (!expected)
+      expect(result.errors).toContainEqual(
+        expect.objectContaining({ name: "CIRCLES_EMAIL_REDIRECT_ORIGIN" }),
+      );
+  });
 });

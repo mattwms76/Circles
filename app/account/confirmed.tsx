@@ -1,5 +1,4 @@
-import { useEffect } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { AppShell } from "@/components/app-shell";
 import {
   Button,
@@ -12,24 +11,38 @@ import {
 } from "@/components/circles-ui";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveD28008AuthPresentation } from "../../lib/d28-008-auth-presentation";
+import { useEmailLinkFragment } from "@/hooks/use-email-auth-recovery";
+import {
+  EmailDeliveryForm,
+  EmailRecoveryFrame,
+} from "@/components/email-recovery-form";
+import { StatusMessage } from "@/components/status-message";
 
 /** Email confirmation never treats a provider fragment as a Circles session. */
 export default function EmailConfirmationScreen() {
   const { authState, refresh, showLogin, user } = useCircles();
   const authPresentation = resolveD28008AuthPresentation(authState, !!user);
   const signedIn = authPresentation === "authenticated" && !!user;
+  const { fragment } = useEmailLinkFragment(false);
 
-  useEffect(() => {
-    if (
-      Platform.OS !== "web" ||
-      typeof window === "undefined" ||
-      !window.location.hash
-    )
-      return;
-    // A clean same-origin reload removes provider data from both the address and
-    // router state. Never log, store or authenticate a provider fragment here.
-    window.location.replace("/account/confirmed");
-  }, []);
+  if (fragment.hasProviderError)
+    return (
+      <AppShell scroll={false} sidebar={false}>
+        <EmailRecoveryFrame title="Email confirmation">
+          <StatusMessage
+            message="This confirmation link is invalid or has expired"
+            tone="error"
+          />
+          <T style={{ color: C.secondary }}>
+            Enter your email address to request a new confirmation link.
+          </T>
+          <EmailDeliveryForm kind="confirmation" />
+          {!signedIn && (
+            <Button title="Sign in to Circles" secondary onPress={showLogin} />
+          )}
+        </EmailRecoveryFrame>
+      </AppShell>
+    );
 
   return (
     <AppShell title="Email confirmation">

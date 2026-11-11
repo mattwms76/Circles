@@ -64,6 +64,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "BUILT_IN_FORGE_API_KEY",
     "BUILT_IN_FORGE_API_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
+    "CIRCLES_EMAIL_REDIRECT_ORIGIN",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
     "CIRCLES_TRUSTED_PROXY_CIDRS",
@@ -104,6 +105,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "BUILT_IN_FORGE_API_KEY",
     "BUILT_IN_FORGE_API_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
+    "CIRCLES_EMAIL_REDIRECT_ORIGIN",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
     "CIRCLES_TRUSTED_PROXY_CIDRS",
@@ -166,6 +168,7 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
 ]);
 
 const PUBLIC_URL_KEYS = new Set([
+  "CIRCLES_EMAIL_REDIRECT_ORIGIN",
   "API_BASE_URL",
   "API_ORIGIN",
   "EXPO_PACKAGER_PROXY_URL",
@@ -186,6 +189,7 @@ const PUBLIC_URL_KEYS = new Set([
 ]);
 
 const ORIGIN_ONLY_KEYS = new Set([
+  "CIRCLES_EMAIL_REDIRECT_ORIGIN",
   "API_BASE_URL",
   "API_ORIGIN",
   "EXPO_PACKAGER_PROXY_URL",
@@ -253,7 +257,12 @@ function validatePublicUrls(env) {
       }
       continue;
     }
-    if (!isSafeHttpUrl(value.trim(), ORIGIN_ONLY_KEYS.has(name))) {
+    if (
+      !isSafeHttpUrl(
+        name === "CIRCLES_EMAIL_REDIRECT_ORIGIN" ? value : value.trim(),
+        ORIGIN_ONLY_KEYS.has(name),
+      )
+    ) {
       errors.push(issue(name, "must be an HTTP(S) URL without credentials"));
     }
   }

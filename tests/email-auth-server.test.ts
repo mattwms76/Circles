@@ -73,7 +73,7 @@ function providerFetch() {
         user_metadata: { full_name: "Member" },
       });
     }
-    if (url.endsWith("/auth/v1/signup")) {
+    if (new URL(url).pathname === "/auth/v1/signup") {
       expect(init?.method).toBe("POST");
       return response({
         id: "must-not-reach-client",
@@ -86,6 +86,8 @@ function providerFetch() {
 
 function dependencies(overrides: Record<string, unknown> = {}) {
   const identityStore = {
+    findLinkedUserBySubject: vi.fn(async () => linked),
+    listSubjectsForUser: vi.fn(async () => [verified.subject]),
     isReady: vi.fn(async () => true),
     resolveForSignIn: vi.fn(async () => linked),
     linkToExistingUser: vi.fn(async () => linked),
@@ -96,6 +98,7 @@ function dependencies(overrides: Record<string, unknown> = {}) {
       openId: linked.openId,
       name: "Member",
     })),
+    revokeAllSessions: vi.fn(async () => undefined),
     createSessionToken: vi.fn(async () => "circles-durable-session-token"),
   };
   return {
@@ -206,6 +209,8 @@ describe("email/password REST server contract", () => {
 
   it("fails closed when the private mapping store is absent", async () => {
     const identityStore = {
+      findLinkedUserBySubject: vi.fn(async () => linked),
+      listSubjectsForUser: vi.fn(async () => [verified.subject]),
       isReady: vi.fn(async () => false),
       resolveForSignIn: vi.fn(),
       linkToExistingUser: vi.fn(),
@@ -228,6 +233,8 @@ describe("email/password REST server contract", () => {
   it("exports disabled-safe readiness helpers and caches the bounded provider settings probe", async () => {
     const fetchImpl = providerFetch();
     const identityStore = {
+      findLinkedUserBySubject: vi.fn(async () => linked),
+      listSubjectsForUser: vi.fn(async () => [verified.subject]),
       isReady: vi.fn(async () => true),
       resolveForSignIn: vi.fn(async () => linked),
       linkToExistingUser: vi.fn(async () => linked),
@@ -373,7 +380,7 @@ describe("email/password REST server contract", () => {
   it("keeps sign-up generic and confirmation-only even when the provider returns a duplicate-like error", async () => {
     const fetchImpl = providerFetch();
     fetchImpl.mockImplementation(async (input) => {
-      if (String(input).endsWith("/auth/v1/signup")) {
+      if (new URL(String(input)).pathname === "/auth/v1/signup") {
         return response(
           { message: "User already registered", id: "leak" },
           400,
@@ -405,6 +412,8 @@ describe("email/password REST server contract", () => {
 
   it("derives connect authority from sdk.authenticateRequest and refuses cross-account provider links", async () => {
     const identityStore = {
+      findLinkedUserBySubject: vi.fn(async () => linked),
+      listSubjectsForUser: vi.fn(async () => [verified.subject]),
       isReady: vi.fn(async () => true),
       resolveForSignIn: vi.fn(async () => linked),
       linkToExistingUser: vi.fn(async () => {

@@ -20,6 +20,9 @@ import { Button, C, IconButton, Input, T } from "@/components/circles-ui";
 import { StatusMessage } from "./status-message";
 import {
   connectEmailPassword,
+  EmailAuthClientError,
+  requestPasswordReset,
+  resendConfirmationEmail,
   readEmailAuthStatus,
   signInWithEmailPassword,
   signUpWithEmailPassword,
@@ -36,7 +39,14 @@ import {
   emailAuthInputError,
 } from "../lib/email-auth-feedback";
 
-type EmailFormMode = "signIn" | "signUp";
+import {
+  CONFIRMATION_REQUEST_MESSAGE,
+  PASSWORD_RESET_REQUEST_MESSAGE,
+  emailDeliveryInputError,
+} from "../lib/email-auth-recovery";
+import { useEmailResendCooldown } from "../hooks/use-email-auth-recovery";
+
+type EmailFormMode = "signIn" | "signUp" | "forgotPassword";
 
 export type EmailAuthFormPresentation = "embedded" | "standalone";
 
@@ -67,6 +77,7 @@ function dialogTitle(
   mode: EmailAuthDialogMode,
   formMode: EmailFormMode,
 ): string {
+  if (formMode === "forgotPassword") return "Reset your password";
   if (mode === "connect") {
     return formMode === "signUp"
       ? "Create email credentials"
@@ -79,6 +90,7 @@ function submitTitle(
   mode: EmailAuthDialogMode,
   formMode: EmailFormMode,
 ): string {
+  if (formMode === "forgotPassword") return "Send reset link";
   if (mode === "connect") {
     return formMode === "signUp"
       ? "Create email credentials"
@@ -215,6 +227,9 @@ function EmailAuthDialog({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [signUpConfirmed, setSignUpConfirmed] = useState(false);
+  const [resetRequested, setResetRequested] = useState(false);
+  const [confirmationNeeded, setConfirmationNeeded] = useState(false);
+  const [deliveryMessage, setDeliveryMessage] = useState<string | null>(null);
 
   const isCurrent = useCallback(
     (
@@ -294,6 +309,8 @@ function EmailAuthDialog({
     };
   }, [loadStatus, statusGuard]);
 
+  const cooldown = useEmailResendCooldown();
+
   const availability = resolveEmailAuthAvailability({
     checking: checkingStatus,
     status,
@@ -324,6 +341,9 @@ function EmailAuthDialog({
     setFormMode("signIn");
     setFormError(null);
     setSignUpConfirmed(false);
+    setResetRequested(false);
+    setConfirmationNeeded(false);
+    setDeliveryMessage(null);
   }, [clearPassword, hasPendingOperation]);
 
   const showSignUp = useCallback(() => {
@@ -332,6 +352,19 @@ function EmailAuthDialog({
     setFormMode("signUp");
     setFormError(null);
     setSignUpConfirmed(false);
+    setResetRequested(false);
+    setConfirmationNeeded(false);
+    setDeliveryMessage(null);
+  }, [clearPassword, hasPendingOperation]);
+
+  const showForgotPassword = useCallback(() => {
+    if (hasPendingOperation) return;
+    clearPassword();
+    setFormMode("forgotPassword");
+    setFormError(null);
+    setResetRequested(false);
+    setConfirmationNeeded(false);
+    setDeliveryMessage(null);
   }, [clearPassword, hasPendingOperation]);
 
   const close = useCallback(() => {
@@ -365,11 +398,15 @@ function EmailAuthDialog({
 
     const emailToSubmit = email.trim();
     const passwordToSubmit = passwordRef.current;
-    const inputError = emailAuthInputError(
-      emailToSubmit,
-      passwordToSubmit,
-      formMode === "signUp",
-    );
+    if (formMode === "forgotPassword" && !cooldown.canRequest()) return;
+    const inputError =
+      formMode === "forgotPassword"
+        ? emailDeliveryInputError(emailToSubmit)
+        : emailAuthInputError(
+            emailToSubmit,
+            passwordToSubmit,
+            formMode === "signUp",
+          );
     if (inputError) {
       setFormError(inputError);
       return;
@@ -387,6 +424,14 @@ function EmailAuthDialog({
     setSignUpConfirmed(false);
 
     try {
+      if (formMode === "forgotPassword") {
+        cooldown.markRequested();
+        await requestPasswordReset(emailToSubmit, requestOptions);
+        if (!isCurrent(submissionGuard, scope)) return;
+        setResetRequested(true);
+        setDeliveryMessage(PASSWORD_RESET_REQUEST_MESSAGE);
+        return;
+      }
       if (formMode === "signUp") {
         await signUpWithEmailPassword(
           emailToSubmit,
@@ -397,6 +442,7 @@ function EmailAuthDialog({
         clearPassword();
         setFormMode("signUp");
         setSignUpConfirmed(true);
+        cooldown.markRequested();
         return;
       }
 
@@ -426,6 +472,11 @@ function EmailAuthDialog({
       }
     } catch (error) {
       if (!isCurrent(submissionGuard, scope)) return;
+      if (
+        error instanceof EmailAuthClientError &&
+        error.code === "EMAIL_NOT_CONFIRMED"
+      )
+        setConfirmationNeeded(true);
       setFormError(emailAuthFormFailure(error, formMode === "signUp"));
     } finally {
       if (submissionFlightRef.current?.scope.sequence === scope.sequence) {
@@ -438,6 +489,7 @@ function EmailAuthDialog({
     }
   }, [
     clearPassword,
+    cooldown,
     email,
     formMode,
     isAvailable,
@@ -446,6 +498,54 @@ function EmailAuthDialog({
     onAuthenticated,
     submissionGuard,
   ]);
+
+  const resendConfirmation = useCallback(async () => {
+    if (submissionFlightRef.current || !cooldown.canRequest()) return;
+    const invalid = emailDeliveryInputError(email);
+    if (invalid) {
+      setFormError(invalid);
+      return;
+    }
+    const scope = submissionGuard.begin(mode);
+    const controller = new AbortController();
+    submissionFlightRef.current = { scope, controller };
+    setSubmitting(true);
+    setFormError(null);
+    cooldown.markRequested();
+    try {
+      await resendConfirmationEmail(email.trim(), {
+        signal: controller.signal,
+        isCurrent: () => isCurrent(submissionGuard, scope),
+      });
+      if (!isCurrent(submissionGuard, scope)) return;
+      setDeliveryMessage(CONFIRMATION_REQUEST_MESSAGE);
+    } catch (error) {
+      if (!isCurrent(submissionGuard, scope)) return;
+      setFormError(emailAuthFormFailure(error, false));
+    } finally {
+      if (submissionFlightRef.current?.scope.sequence === scope.sequence)
+        submissionFlightRef.current = null;
+      if (!isCurrent(submissionGuard, scope)) return;
+      clearPassword();
+      setSubmitting(false);
+      submissionGuard.clear(scope);
+    }
+  }, [clearPassword, cooldown, email, isCurrent, mode, submissionGuard]);
+
+  const resendControl = (
+    <Button
+      title={
+        cooldown.secondsRemaining
+          ? `Resend confirmation email (${cooldown.secondsRemaining}s)`
+          : "Resend confirmation email"
+      }
+      accessibilityLabel="Resend confirmation email"
+      secondary
+      disabled={submitting || cooldown.secondsRemaining > 0}
+      loading={submitting}
+      onPress={() => void resendConfirmation()}
+    />
+  );
 
   const confirmedSignUp = formMode === "signUp" && signUpConfirmed;
   const isStandalone = presentation === "standalone";
@@ -492,7 +592,9 @@ function EmailAuthDialog({
                   : "Use an email address you have already verified with Supabase."
                 : formMode === "signUp"
                   ? "Make your Circles account. We’ll email you a confirmation link."
-                  : "Use your email and password to continue to Circles."}
+                  : formMode === "forgotPassword"
+                    ? "We’ll email you a link to choose a new password."
+                    : "Use your email and password to continue to Circles."}
             </T>
           </View>
           {isStandalone && (
@@ -555,6 +657,11 @@ function EmailAuthDialog({
                 ? "If credentials can be created for this address, check your email to confirm them. Then return to this screen and verify the confirmed password to add email sign-in. Your Circles session remains signed in."
                 : "If an account can be created for this address, check your email to confirm it. Then return here to sign in."}
             </T>
+            {resendControl}
+            {deliveryMessage && (
+              <StatusMessage message={deliveryMessage} tone="success" />
+            )}
+            {formError && <StatusMessage message={formError} tone="error" />}
             <Button
               title={
                 mode === "connect"
@@ -599,35 +706,45 @@ function EmailAuthDialog({
               keyboardType="email-address"
               label="EMAIL ADDRESS"
               onChangeText={updateEmail}
-              onSubmitEditing={focusPassword}
+              onSubmitEditing={
+                formMode === "forgotPassword"
+                  ? () => void submit()
+                  : focusPassword
+              }
               placeholder="you@example.com"
-              returnKeyType="next"
+              returnKeyType={formMode === "forgotPassword" ? "done" : "next"}
               textContentType="emailAddress"
               value={email}
             />
-            <Input
-              accessibilityLabel="Password"
-              autoComplete={
-                formMode === "signUp" ? "new-password" : "current-password"
-              }
-              editable={!hasPendingOperation}
-              label="PASSWORD"
-              onChangeText={updatePassword}
-              onSubmitEditing={() => void submit()}
-              ref={passwordInputRef}
-              returnKeyType="done"
-              secureTextEntry
-              textContentType={
-                formMode === "signUp" ? "newPassword" : "password"
-              }
-              value={password}
-            />
+            {formMode !== "forgotPassword" && (
+              <Input
+                accessibilityLabel="Password"
+                autoComplete={
+                  formMode === "signUp" ? "new-password" : "current-password"
+                }
+                editable={!hasPendingOperation}
+                label="PASSWORD"
+                onChangeText={updatePassword}
+                onSubmitEditing={() => void submit()}
+                ref={passwordInputRef}
+                returnKeyType="done"
+                secureTextEntry
+                textContentType={
+                  formMode === "signUp" ? "newPassword" : "password"
+                }
+                value={password}
+              />
+            )}
             {formMode === "signUp" && (
               <T style={{ color: C.secondary, fontSize: 12 }}>
                 Use at least 8 characters. You’ll confirm your email before
                 signing in.
               </T>
             )}
+            {deliveryMessage && (
+              <StatusMessage message={deliveryMessage} tone="success" />
+            )}
+            {confirmationNeeded && resendControl}
             {formError && (
               <StatusMessage
                 message={formError}
@@ -636,12 +753,40 @@ function EmailAuthDialog({
               />
             )}
             <Button
-              title={submitting ? "Working…" : submitTitle(mode, formMode)}
+              title={
+                submitting
+                  ? "Working…"
+                  : formMode === "forgotPassword" && resetRequested
+                    ? cooldown.secondsRemaining
+                      ? `Resend reset link (${cooldown.secondsRemaining}s)`
+                      : "Resend reset link"
+                    : submitTitle(mode, formMode)
+              }
               accessibilityLabel={submitTitle(mode, formMode)}
-              disabled={!isAvailable}
+              disabled={
+                !isAvailable ||
+                (formMode === "forgotPassword" && cooldown.secondsRemaining > 0)
+              }
               loading={submitting}
               onPress={() => void submit()}
             />
+            {formMode === "signIn" && mode === "signIn" && (
+              <Button
+                title="Forgot password?"
+                accessibilityLabel="Forgot password?"
+                secondary
+                disabled={hasPendingOperation}
+                onPress={showForgotPassword}
+              />
+            )}
+            {formMode === "forgotPassword" && (
+              <Button
+                title="Back to sign in"
+                secondary
+                disabled={hasPendingOperation}
+                onPress={showSignIn}
+              />
+            )}
             {formMode === "signIn" && (
               <Pressable
                 accessibilityRole="button"
@@ -714,7 +859,7 @@ function EmailAuthDialog({
                 }}
               >
                 <T style={{ color: C.secondary, fontWeight: "700" }}>
-                  Connect existing Circles account
+                  Have an existing Circles account? Link it to email
                 </T>
               </Pressable>
             )}

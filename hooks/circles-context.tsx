@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -60,6 +61,14 @@ import {
   CirclesContext as Context,
   type NativeLoginCompletionResult,
 } from "./circles-context-core";
+
+import type { PasswordUpdateResult } from "../shared/email-auth-contract";
+import {
+  logoutEverywhereThenLocally,
+  PASSWORD_CHANGE_SUCCESS_MESSAGE,
+  SESSIONS_NOT_REVOKED_WARNING,
+} from "../lib/email-auth-recovery";
+
 export { useCircles } from "./circles-context-core";
 
 type GlobalNotice = {
@@ -163,6 +172,13 @@ export function CirclesProvider({
     : (auth.data ?? null);
   const observedActor = observedActorForAuth(authState, visibleUser);
   const [admittedActor, setAdmittedActor] = useState<ObservedActor>(undefined);
+  const [passwordResetResult, setPasswordResetResult] =
+    useState<PasswordUpdateResult | null>(null);
+  const currentAccountRef = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    currentAccountRef.current =
+      authState === "authenticated" ? (visibleUser?.id ?? null) : null;
+  }, [authState, visibleUser?.id]);
   const actorResetRequired = actorBoundaryResetRequired(
     admittedActor,
     observedActor,
@@ -267,76 +283,135 @@ export function CirclesProvider({
     void refetchAuth();
   }, [refetchAuth]);
 
-  const logout = useCallback(async () => {
-    // This is intentionally the first logout operation. It synchronously
-    // closes headers, browser cookies, and protected-media bearer admission
-    // before React pending state or email/OAuth draining can yield.
-    const credentialAdmissionAttempt =
-      Auth.beginIncompleteLogoutCredentialAdmission();
-    setLogin(false);
-    setLogoutPending(true);
-    try {
-      await logoutNativeSessionAfterEmailAuthDrain({
-        drainEmailAuthRequests: cancelAndDrainEmailAuthRequests,
-        // The helper runs only after the serialized drain and is recovery-only:
-        // normal Auth.getSessionToken remains denied by the global barrier.
-        getNativeBearer: Auth.getSessionTokenForIncompleteLogoutRecovery,
-        logoutAndPurge: async (nativeBearer) => {
-          // Api.logout receives this post-drain captured value rather than
-          // rereading local storage after purge has begun. Its cookie request
-          // remains the deliberate web revocation operation.
-          await logoutAndPurgeClientSession(
-            async () => {
-              if (!Auth.isIncompleteLogoutRemoteRevocationConfirmed()) {
-                await Api.logout(nativeBearer);
-                // Retain only a protected receipt after a received success; a
-                // lost acknowledgement keeps its proof for idempotent retry.
-                await Auth.confirmIncompleteLogoutRemoteRevocation();
-              }
-            },
-            queryClient,
-            {
-              clearLocalCredentials: Auth.clearLocalSessionCredentials,
-              clearPrivateImageCaches,
-              resetProtectedNavigation,
-            },
-            {
-              confirmPersisted: credentialAdmissionAttempt.confirmPersisted,
-              clearAfterConfirmedLogout: () =>
-                Auth.clearCredentialAdmissionAfterConfirmedLogout(
-                  credentialAdmissionAttempt,
-                ),
-            },
-          );
-          setLogoutRecovery(null);
-        },
-      });
-    } catch (error) {
-      const outcome = clientLogoutOutcomeFromError(error);
-      const recovery: ClientLogoutRecovery = outcome
-        ? describeClientLogoutOutcome(outcome)
-        : {
-            complete: false,
-            blocksAuthenticatedContinuation: true,
-            message:
-              "Secure sign-out stopped before cleanup could be confirmed. Retry secure sign-out before continuing.",
-            remoteStatus: "Remote session revocation could not be confirmed.",
-            localCredentialStatus:
-              "Local credential cleanup could not be confirmed.",
-            privateImageCacheStatus:
-              "Private image cache cleanup could not be confirmed.",
-            protectedNavigationStatus:
-              "Protected navigation reset could not be confirmed.",
-            credentialAdmissionStatus:
-              "Credential admission remains closed until secure sign-out recovery succeeds.",
-          };
-      setLogoutRecovery(recovery);
-      showNotice(recovery.message, "error");
-      throw error;
-    } finally {
-      setLogoutPending(false);
-    }
-  }, [queryClient, resetProtectedNavigation, showNotice]);
+  const runLogout = useCallback(
+    async (serverAlreadyRevoked = false) => {
+      // This is intentionally the first logout operation. It synchronously
+      // closes headers, browser cookies, and protected-media bearer admission
+      // before React pending state or email/OAuth draining can yield.
+      const credentialAdmissionAttempt =
+        Auth.beginIncompleteLogoutCredentialAdmission();
+      setLogin(false);
+      setLogoutPending(true);
+      try {
+        // Native can retain a credential-free durable receipt for the already
+        // confirmed revocation. Web still performs exact logout to clear HttpOnly
+        // cookies: reset completion alone does not promise cookie removal.
+        if (serverAlreadyRevoked && Platform.OS !== "web") {
+          await credentialAdmissionAttempt.confirmPersisted();
+          await Auth.confirmIncompleteLogoutRemoteRevocation();
+        }
+        await logoutNativeSessionAfterEmailAuthDrain({
+          drainEmailAuthRequests: cancelAndDrainEmailAuthRequests,
+          // The helper runs only after the serialized drain and is recovery-only:
+          // normal Auth.getSessionToken remains denied by the global barrier.
+          getNativeBearer: Auth.getSessionTokenForIncompleteLogoutRecovery,
+          logoutAndPurge: async (nativeBearer) => {
+            // Api.logout receives this post-drain captured value rather than
+            // rereading local storage after purge has begun. Its cookie request
+            // remains the deliberate web revocation operation.
+            await logoutAndPurgeClientSession(
+              async () => {
+                if (!Auth.isIncompleteLogoutRemoteRevocationConfirmed()) {
+                  await Api.logout(nativeBearer);
+                  // Retain only a protected receipt after a received success; a
+                  // lost acknowledgement keeps its proof for idempotent retry.
+                  await Auth.confirmIncompleteLogoutRemoteRevocation();
+                }
+              },
+              queryClient,
+              {
+                clearLocalCredentials: Auth.clearLocalSessionCredentials,
+                clearPrivateImageCaches,
+                resetProtectedNavigation,
+              },
+              {
+                confirmPersisted: credentialAdmissionAttempt.confirmPersisted,
+                clearAfterConfirmedLogout: () =>
+                  Auth.clearCredentialAdmissionAfterConfirmedLogout(
+                    credentialAdmissionAttempt,
+                  ),
+              },
+            );
+            setLogoutRecovery(null);
+          },
+        });
+      } catch (error) {
+        const outcome = clientLogoutOutcomeFromError(error);
+        const recovery: ClientLogoutRecovery = outcome
+          ? describeClientLogoutOutcome(outcome)
+          : {
+              complete: false,
+              blocksAuthenticatedContinuation: true,
+              message:
+                "Secure sign-out stopped before cleanup could be confirmed. Retry secure sign-out before continuing.",
+              remoteStatus: "Remote session revocation could not be confirmed.",
+              localCredentialStatus:
+                "Local credential cleanup could not be confirmed.",
+              privateImageCacheStatus:
+                "Private image cache cleanup could not be confirmed.",
+              protectedNavigationStatus:
+                "Protected navigation reset could not be confirmed.",
+              credentialAdmissionStatus:
+                "Credential admission remains closed until secure sign-out recovery succeeds.",
+            };
+        setLogoutRecovery(recovery);
+        showNotice(recovery.message, "error");
+        throw error;
+      } finally {
+        setLogoutPending(false);
+      }
+    },
+    [queryClient, resetProtectedNavigation, showNotice],
+  );
+
+  const logout = useCallback(() => runLogout(), [runLogout]);
+
+  const logoutEverywhere = useCallback(async () => {
+    const accountId = currentAccountRef.current;
+    if (!accountId)
+      throw new Error("Sign in before signing out of all devices.");
+    // The continuation belongs to the initiating account and credential
+    // generation. Polling can observe the revoked session as a guest before
+    // this acknowledgement arrives; that is the expected result of revocation,
+    // not a superseding account, so the durable local transition still runs.
+    // Skip only when another sign-out/credential change has taken over the
+    // generation or a different account is now signed in.
+    const credentialGeneration = credentialAdmission.getSnapshot().generation;
+    await logoutEverywhereThenLocally(
+      () => utils.client.auth.logoutAll.mutate(),
+      async () => {
+        const observedAccount = currentAccountRef.current;
+        const superseded =
+          credentialAdmission.getSnapshot().generation !==
+            credentialGeneration ||
+          (observedAccount !== null && observedAccount !== accountId);
+        if (superseded) return;
+        await runLogout(true);
+        showNotice(
+          "You’re signed out of all devices. Sign in again to continue.",
+          "success",
+        );
+      },
+    );
+  }, [runLogout, showNotice, utils]);
+
+  const signOutAfterPasswordUpdate = useCallback(
+    async (result: PasswordUpdateResult, flow: "reset" | "change") => {
+      if (flow === "reset") setPasswordResetResult(result);
+      await runLogout(result.sessionsRevoked);
+      if (flow === "reset") {
+        // The normal purge still resets protected navigation. Restore only this
+        // public success page afterwards; its receipt has no email/password/token.
+        router.replace("/account/reset");
+      } else {
+        showNotice(
+          `${PASSWORD_CHANGE_SUCCESS_MESSAGE}${result.sessionsRevoked ? "" : ` ${SESSIONS_NOT_REVOKED_WARNING}`}`,
+          result.sessionsRevoked ? "success" : "info",
+        );
+      }
+    },
+    [router, runLogout, showNotice, setPasswordResetResult],
+  );
 
   const completeNativeLoginWithResult = useCallback(async () => {
     const result = await confirmNativeLoginAfterEmailAuthDrain({
@@ -466,6 +541,10 @@ export function CirclesProvider({
           setLogin(true);
         },
         logout,
+        logoutEverywhere,
+        signOutAfterPasswordUpdate,
+        passwordResetResult,
+        clearPasswordResetResult: () => setPasswordResetResult(null),
         completeNativeLogin,
         completeNativeLoginWithResult,
       }}

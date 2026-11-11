@@ -11,6 +11,8 @@
     { "path": "/create", "title": "Create" },
     { "path": "/live", "title": "Live" },
     { "path": "/live/:id", "title": "Live session" },
+    { "path": "/account/reset", "title": "Reset password" },
+    { "path": "/account/security", "title": "Account security" },
     { "path": "/oauth/callback", "title": "Sign-in return" },
     { "path": "/dev/theme-lab", "title": "Theme lab" }
   ]
