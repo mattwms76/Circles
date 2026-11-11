@@ -755,21 +755,34 @@ function identityOnly(identity: VerifiedEmailIdentity): VerifiedEmailIdentity {
   };
 }
 
-async function assertEmailRegistrationsOpen(): Promise<void> {
-  // Mirror first-user allocation: inactive integration preserves legacy admission;
-  // active integration never defaults open when its optional reader is missing.
-  if (process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED !== "true") return;
-  const database = await getDb();
-  if (!database) throw emailError("UNAVAILABLE");
-  try {
-    await assertPlatformFeature(database, "registrationsOpen");
-  } catch (error) {
-    if (error instanceof TRPCError && error.code === "FORBIDDEN") {
-      throw emailError("REGISTRATION_CLOSED");
+type PlatformSettingsDatabase = Parameters<typeof assertPlatformFeature>[0];
+
+/**
+ * Email sign-up registration gate over an explicit database getter. Production
+ * uses the shared getDb; isolated drills pass their fixture database so they
+ * exercise this exact gate and the real platform-settings reader.
+ */
+export function createEmailRegistrationGate(
+  getDatabase: () => Promise<PlatformSettingsDatabase | null | undefined>,
+): () => Promise<void> {
+  return async () => {
+    // Mirror first-user allocation: inactive integration preserves legacy admission;
+    // active integration never defaults open when its optional reader is missing.
+    if (process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED !== "true") return;
+    const database = await getDatabase();
+    if (!database) throw emailError("UNAVAILABLE");
+    try {
+      await assertPlatformFeature(database, "registrationsOpen");
+    } catch (error) {
+      if (error instanceof TRPCError && error.code === "FORBIDDEN") {
+        throw emailError("REGISTRATION_CLOSED");
+      }
+      throw emailError("UNAVAILABLE");
     }
-    throw emailError("UNAVAILABLE");
-  }
+  };
 }
+
+const assertEmailRegistrationsOpen = createEmailRegistrationGate(getDb);
 
 /** Never derive link destinations from Host or any forwarding host header. */
 function emailRedirectOrigin(

@@ -43,6 +43,14 @@ MIGRATIONS = (
     "operations/migrations/0014_circles_email_identity.sql",
     "operations/migrations/0015_circles_publish_post_receipts.sql",
 )
+# MIGRATIONS is the shared 0000–0015 baseline: the DB-14 daily-health, current-receipt and
+# CBA-10 drills replay it and compare golden pre-0027 health definitions. This drill also
+# needs the SOC-03 inbox fields that the runtime readiness contract requires, so it applies
+# the pair separately. 0027 extends the 0013 daily-health definition, so it follows 0013.
+INBOX_SNAPSHOT_MIGRATIONS = (
+    "operations/migrations/0026_circles_inbox_snapshot.sql",
+    "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+)
 DB14_MIGRATION = "operations/remediation/db14_integrity_health.sql"
 EXPECTED_FOREIGN_KEYS = {
     "messages_conversationId_fkey",
@@ -136,6 +144,8 @@ def apply_migrations(connection: psycopg.Connection[dict[str, object]]) -> None:
         """
     )
     for relative_path in MIGRATIONS:
+        connection.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
+    for relative_path in INBOX_SNAPSHOT_MIGRATIONS:
         connection.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
     # This source-owned browser denial was rolled out separately from the 0000–0015 baseline.
     # It is fixture-only: runtime policy checks must validate the installed production shape, not
@@ -485,7 +495,7 @@ def main() -> int:
             {
                 "passed": True,
                 "postgres_major": 17,
-                "migrations_applied": len(MIGRATIONS),
+                "migrations_applied": len(MIGRATIONS) + len(INBOX_SNAPSHOT_MIGRATIONS),
                 "negative_cases": ["column", "index", "policy", "helper_acl", "prior_signature"],
                 "runtime_queries": [
                     "DATABASE_READINESS_SQL",
