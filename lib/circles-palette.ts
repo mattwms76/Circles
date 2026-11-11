@@ -1,4 +1,10 @@
-/** Typed adapter for the JS source; the legacy theme.config.d.ts remains untouched. */
+/** Typed adapter for the CommonJS theme source shared with Tailwind and Metro. */
+import {
+  CIRCLES_PALETTES as SOURCE_PALETTES,
+  THEME_TOKEN_MAP as SOURCE_TOKEN_MAP,
+  themeColors as SOURCE_THEME_COLORS,
+} from "../theme.config";
+
 export type CirclesScheme = "light" | "dark";
 export type CirclesColorToken =
   | "bg"
@@ -31,11 +37,15 @@ export type LegacyThemeToken =
   | "success"
   | "warning"
   | "error";
-const config = require("../theme.config") as {
-  CIRCLES_PALETTES: Record<CirclesScheme, CirclesPalette>;
-  THEME_TOKEN_MAP: Record<LegacyThemeToken, CirclesColorToken>;
-  themeColors: Record<LegacyThemeToken, Record<CirclesScheme, string>>;
-};
-export const CIRCLES_PALETTES = config.CIRCLES_PALETTES;
-export const THEME_TOKEN_MAP = config.THEME_TOKEN_MAP;
-export const themeColors = config.themeColors;
+export const CIRCLES_PALETTES = SOURCE_PALETTES as Record<
+  CirclesScheme,
+  CirclesPalette
+>;
+export const THEME_TOKEN_MAP = SOURCE_TOKEN_MAP as Record<
+  LegacyThemeToken,
+  CirclesColorToken
+>;
+export const themeColors = SOURCE_THEME_COLORS as unknown as Record<
+  LegacyThemeToken,
+  Record<CirclesScheme, string>
+>;
