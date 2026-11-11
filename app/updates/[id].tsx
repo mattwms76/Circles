@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { TYPE, SPACE } from "../../lib/ui-scales";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
@@ -148,18 +149,16 @@ export function ActivityDetail({
   }
 
   return (
-    <View style={{ gap: 16 }}>
+    <View style={{ gap: SPACE[16] }}>
       <View
         style={[
           s.between,
-          { gap: 12, flexWrap: "wrap", alignItems: "flex-start" },
+          { gap: SPACE[12], flexWrap: "wrap", alignItems: "flex-start" },
         ]}
       >
-        <View style={{ flex: 1, flexBasis: 180, minWidth: 0, gap: 4 }}>
-          <T style={s.eyebrow}>UPDATE</T>
-          <Heading style={{ fontSize: 21, fontWeight: "700" }}>
-            Here’s what’s new
-          </Heading>
+        <View style={{ flex: 1, flexBasis: 180, minWidth: 0, gap: SPACE[4] }}>
+          <T variant="eyebrow">UPDATE</T>
+          <Heading variant="sectionTitle">Here’s what’s new</Heading>
         </View>
         <Button
           title={marking ? "Marking…" : marked ? "Marked read" : "Mark as read"}
@@ -173,18 +172,19 @@ export function ActivityDetail({
       <StatusMessage
         message={outcome?.message}
         tone={outcome?.tone}
-        style={{ fontSize: 13, lineHeight: 19 }}
+        style={TYPE.body}
       />
       {resolved.type === "post" ? (
         <PostCard
+          embedded
           post={resolved.post}
           actionsAvailable={activityPostCardActionsAvailable(
             targetState.isAuthorityAvailable,
           )}
         />
       ) : (
-        <View style={[s.card, { padding: 20, gap: 13 }]}>
-          <View style={[s.row, { gap: 10 }]}>
+        <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
+          <View style={[s.row, { gap: SPACE[10], alignItems: "flex-start" }]}>
             <View
               accessible={false}
               style={{
@@ -199,10 +199,8 @@ export function ActivityDetail({
               <Icon name="ellipse-outline" color={C.secondary} size={22} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={{ fontSize: 17, fontWeight: "700" }}>
-                Your circle update
-              </T>
-              <T style={{ color: C.secondary, fontSize: 13 }}>
+              <T variant="cardTitle">Your circle update</T>
+              <T variant="body" style={{ color: C.secondary }}>
                 Open the circle to see what’s happening now.
               </T>
             </View>
@@ -241,7 +239,7 @@ export default function ActivityDetailScreen() {
           <StatusMessage
             message="We couldn’t confirm your sign-in. Try again."
             tone="error"
-            style={{ fontSize: 13, lineHeight: 19 }}
+            style={TYPE.body}
           />
           <Empty
             icon="alert-circle-outline"

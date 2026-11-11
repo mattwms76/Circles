@@ -7,7 +7,9 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type ViewStyle,
 } from "react-native";
+import { TYPE, SPACE } from "../lib/ui-scales";
 import { trpc } from "@/lib/trpc";
 import { PostCard } from "@/components/post-card";
 import {
@@ -51,6 +53,24 @@ import {
   s,
   T,
 } from "./circles-ui";
+
+/** Exact grouping follows the runtime locale; counts are never abbreviated. */
+export function formatModerationReportCount(
+  count: number,
+  locale?: string,
+): string {
+  return new Intl.NumberFormat(locale).format(count);
+}
+
+/** Measure each action container, including the more deeply padded confirmation. */
+export function moderationDecisionLayout(availableWidth: number): {
+  direction: "column" | "row";
+  button: ViewStyle;
+} {
+  return availableWidth < 430
+    ? { direction: "column", button: { width: "100%" } }
+    : { direction: "row", button: { flex: 1 } };
+}
 
 type ResolutionStatus = {
   message: string;
@@ -107,7 +127,8 @@ function CaseRow({
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
         <T style={styles.caseTitle}>
-          {item.reportCount} {item.reportCount === 1 ? "report" : "reports"}
+          {formatModerationReportCount(item.reportCount)}{" "}
+          {item.reportCount === 1 ? "report" : "reports"}
         </T>
         <T style={styles.caseDetail}>
           Last reported {ago(item.lastReportedAt)} · {statusLabel}
@@ -179,6 +200,10 @@ export function ModerationWorkspace({
   const [webRemoveConfirmation, setWebRemoveConfirmation] = useState(false);
   const [authorityLatch, setAuthorityLatch] =
     useState<ModerationAuthorityLatch | null>(null);
+  const [decisionWidth, setDecisionWidth] = useState(0);
+  const [confirmationWidth, setConfirmationWidth] = useState(0);
+  const decisionLayout = moderationDecisionLayout(decisionWidth);
+  const confirmationLayout = moderationDecisionLayout(confirmationWidth);
   const mounted = useRef(false);
   const mountedScope = useRef(scopeKey);
   const selectedCaseRef = useRef<number | null>(selectedCaseId);
@@ -626,7 +651,7 @@ export function ModerationWorkspace({
           <Icon name="arrow-back" size={18} color={C.green} />
           <T style={styles.backText}>Back to circle</T>
         </Pressable>
-        <T style={s.eyebrow}>CIRCLE CARE</T>
+        {selectedCaseId !== null ? <T variant="eyebrow">CIRCLE CARE</T> : null}
       </View>
 
       {authorityLocked ? (
@@ -689,7 +714,7 @@ export function ModerationWorkspace({
                 <T style={s.eyebrow}>REPORT CASE</T>
                 <Heading style={s.title}>Review reports</Heading>
                 <T style={styles.headingCopy}>
-                  {item.reportCount}{" "}
+                  {formatModerationReportCount(item.reportCount)}{" "}
                   {item.reportCount === 1 ? "report" : "reports"} · last
                   reported {ago(item.lastReportedAt)}
                 </T>
@@ -713,7 +738,7 @@ export function ModerationWorkspace({
                     >
                       Reported moment by {selected.post.author.name}
                     </T>
-                    <PostCard post={selected.post} />
+                    <PostCard post={selected.post} embedded />
                   </>
                 ) : (
                   <View style={styles.unavailableTarget}>
@@ -745,7 +770,7 @@ export function ModerationWorkspace({
                       <View key={reason.reason} style={styles.reasonRow}>
                         <T style={styles.reasonText}>{reason.reason}</T>
                         <T style={styles.reasonCount}>
-                          {reason.count}{" "}
+                          {formatModerationReportCount(reason.count)}{" "}
                           {reason.count === 1 ? "report" : "reports"}
                         </T>
                       </View>
@@ -781,7 +806,7 @@ export function ModerationWorkspace({
                   </View>
                 ) : blockedBySelf ? (
                   <View style={styles.blockedNotice}>
-                    <Icon name="person-outline" size={20} color="#B44335" />
+                    <Icon name="person-outline" size={20} color={C.action} />
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                       <T style={styles.blockedTitle}>
                         You can’t review your own moment.
@@ -815,7 +840,15 @@ export function ModerationWorkspace({
                     <T style={styles.noteCount}>
                       {moderationTextLength(note)}/{MODERATION_NOTE_MAX}
                     </T>
-                    <View style={styles.decisionActions}>
+                    <View
+                      onLayout={(event) =>
+                        setDecisionWidth(event.nativeEvent.layout.width)
+                      }
+                      style={[
+                        styles.decisionActions,
+                        { flexDirection: decisionLayout.direction },
+                      ]}
+                    >
                       <Button
                         title={
                           pendingDecision === "keep"
@@ -828,7 +861,7 @@ export function ModerationWorkspace({
                         disabled={controlsDisabled}
                         icon="checkmark-outline"
                         onPress={() => submitResolution("keep")}
-                        style={{ flex: 1 }}
+                        style={decisionLayout.button}
                       />
                       <Button
                         title={
@@ -841,7 +874,7 @@ export function ModerationWorkspace({
                         disabled={controlsDisabled}
                         icon="trash-outline"
                         onPress={requestRemoval}
-                        style={{ flex: 1 }}
+                        style={decisionLayout.button}
                       />
                     </View>
                     {webRemoveConfirmation ? (
@@ -858,18 +891,26 @@ export function ModerationWorkspace({
                           current moment from the circle. It does not confirm
                           provider-object erasure.
                         </T>
-                        <View style={styles.decisionActions}>
+                        <View
+                          onLayout={(event) =>
+                            setConfirmationWidth(event.nativeEvent.layout.width)
+                          }
+                          style={[
+                            styles.decisionActions,
+                            { flexDirection: confirmationLayout.direction },
+                          ]}
+                        >
                           <Button
                             title="Cancel"
                             secondary
                             onPress={() => setWebRemoveConfirmation(false)}
-                            style={{ flex: 1 }}
+                            style={confirmationLayout.button}
                           />
                           <Button
                             title="Confirm Remove"
                             icon="trash-outline"
                             onPress={() => submitResolution("remove")}
-                            style={{ flex: 1 }}
+                            style={confirmationLayout.button}
                           />
                         </View>
                       </View>
@@ -1040,11 +1081,11 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E2B7AD",
+    borderColor: C.border,
     borderRadius: 12,
-    backgroundColor: "#FFF8F5",
+    backgroundColor: C.soft,
   },
-  authorityNoticeTitle: { color: "#8A3428", fontSize: 15, fontWeight: "700" },
+  authorityNoticeTitle: { ...TYPE.bodyStrong, color: C.action },
   filters: { flexDirection: "row", gap: 8 },
   filter: {
     minHeight: 44,
@@ -1054,12 +1095,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: C.controlBorder,
     backgroundColor: C.paper,
   },
   filterSelected: { backgroundColor: C.ink, borderColor: C.ink },
   filterText: { color: C.muted, fontSize: 13, fontWeight: "700" },
-  filterTextSelected: { color: "#FFFFFF" },
+  filterTextSelected: { color: C.onInk },
   caseRow: {
     minHeight: 82,
     paddingHorizontal: 15,
@@ -1079,7 +1120,7 @@ const styles = StyleSheet.create({
   },
   caseTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700" },
   caseDetail: { color: C.muted, fontSize: 12, lineHeight: 18 },
-  section: { padding: 16, gap: 12 },
+  section: { padding: SPACE[16], gap: SPACE[12] },
   sectionTitle: { fontSize: 17, lineHeight: 23, fontWeight: "700" },
   reportedAuthor: {
     color: C.secondary,
@@ -1090,7 +1131,7 @@ const styles = StyleSheet.create({
   unavailableTarget: {
     padding: 14,
     borderRadius: 12,
-    backgroundColor: "#F4F4F0",
+    backgroundColor: C.sage,
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
@@ -1099,19 +1140,18 @@ const styles = StyleSheet.create({
   muted: { color: C.muted, fontSize: 13, lineHeight: 20 },
   reasonRow: {
     minHeight: 44,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+    paddingVertical: SPACE[8],
+    paddingHorizontal: SPACE[10],
     borderRadius: 10,
     backgroundColor: C.bg,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: SPACE[4],
   },
-  reasonText: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 19 },
+  reasonText: { ...TYPE.body, minWidth: 0, width: "100%" },
   reasonCount: {
+    ...TYPE.meta,
     color: C.secondary,
-    fontSize: 12,
-    lineHeight: 18,
     fontWeight: "700",
   },
   finalNotice: {
@@ -1137,15 +1177,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   blockedTitle: {
-    color: "#8A3428",
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
+    ...TYPE.bodyStrong,
+    color: C.action,
   },
   noteInput: {
     minHeight: 112,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: C.controlBorder,
     borderRadius: 12,
     backgroundColor: C.bg,
     color: C.ink,
@@ -1160,14 +1198,14 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     textAlign: "right",
   },
-  decisionActions: { flexDirection: "row", alignItems: "stretch", gap: 9 },
+  decisionActions: { alignItems: "stretch", gap: SPACE[10] },
   webConfirmation: {
-    gap: 10,
-    padding: 13,
+    gap: SPACE[10],
+    padding: SPACE[14],
     borderWidth: 1,
-    borderColor: "#E2B7AD",
+    borderColor: C.border,
     borderRadius: 12,
-    backgroundColor: "#FFF8F5",
+    backgroundColor: C.soft,
   },
   confirmationTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700" },
   history: { gap: 12 },

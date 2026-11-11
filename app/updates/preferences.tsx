@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
+import { SPACE } from "../../lib/ui-scales";
 import {
   ActivityOutcomeStatus,
   ActivityPreferencesPanel,
@@ -37,7 +38,7 @@ export default function ActivityPreferencesScreen() {
             onAction={showLogin}
           />
         ) : (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: SPACE[10] }}>
             <ActivityOutcomeStatus
               message={ACTIVITY_PREFERENCES_LOAD_ERROR}
               tone="error"
@@ -52,11 +53,13 @@ export default function ActivityPreferencesScreen() {
           </View>
         )
       ) : (
-        <View style={{ gap: 18 }}>
-          <View style={[s.between, { gap: 12 }]}>
-            <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-              <T style={s.eyebrow}>YOUR ACTIVITY</T>
-              <Heading style={s.title}>Update preferences</Heading>
+        <View style={{ gap: SPACE[16] }}>
+          <View
+            style={[s.between, { gap: SPACE[12], alignItems: "flex-start" }]}
+          >
+            <View style={{ flex: 1, minWidth: 0, gap: SPACE[6] }}>
+              <T variant="eyebrow">YOUR ACTIVITY</T>
+              <Heading variant="title">Update preferences</Heading>
             </View>
             <IconButton
               icon="close"
@@ -64,7 +67,7 @@ export default function ActivityPreferencesScreen() {
               onPress={() => router.replace("/updates")}
             />
           </View>
-          <T style={{ color: C.secondary, fontSize: 14, lineHeight: 21 }}>
+          <T variant="body" style={{ color: C.secondary }}>
             Make Updates fit the way you want to keep up with your circles.
           </T>
           <ActivityPreferencesPanel
