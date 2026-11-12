@@ -279,7 +279,7 @@ export function Button({
             flexDirection: "row",
             gap: 8,
             borderWidth: visual.borderWidth,
-            borderColor: visual.borderColor ?? C.controlBorder,
+            borderColor: visual.borderColor ?? C.border,
           },
           style,
           { minHeight: 48 },

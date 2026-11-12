@@ -4,7 +4,6 @@
  */
 export {
   Colors,
-  WebColors,
   Fonts,
   SchemeColors,
   ThemeColors,

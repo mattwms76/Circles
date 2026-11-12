@@ -2,56 +2,58 @@ import { createContext, useContext, useEffect, useMemo } from "react";
 import { Appearance, Platform, View } from "react-native";
 import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
-import {
-  getAppliedColorScheme,
-  NATIVE_COLOR_SCHEME,
-  setAppliedColorScheme,
-  useAppliedColorScheme,
-} from "./circles-theme";
 
 type ThemeContextValue = {
   colorScheme: ColorScheme;
-  /** Native requests are ignored until next launch; web supports a live system reset. */
+  /** Kept for existing callers; Circles always uses its original light scheme. */
   setColorScheme: (scheme: ColorScheme | "system") => void;
 };
+
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+const APPLIED_SCHEME: ColorScheme = "light";
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const colorScheme = useAppliedColorScheme();
   useEffect(() => {
-    const applied = getAppliedColorScheme();
-    nativewindColorScheme.set(applied);
+    nativewindColorScheme.set(APPLIED_SCHEME);
     if (Platform.OS !== "web") {
-      Appearance.setColorScheme(NATIVE_COLOR_SCHEME);
+      Appearance.setColorScheme?.(APPLIED_SCHEME);
       return;
     }
+    if (typeof document === "undefined") return;
     const root = document.documentElement;
-    if (!root.dataset.themeSource) root.dataset.themeSource = "system";
-    root.dataset.theme = applied;
-    root.classList.toggle("dark", applied === "dark");
-  }, [colorScheme]);
+    root.dataset.theme = APPLIED_SCHEME;
+    root.classList.remove("dark");
+    Object.entries(SchemeColors[APPLIED_SCHEME]).forEach(([token, value]) => {
+      root.style.setProperty(`--color-${token}`, value);
+    });
+  }, []);
+
   const themeVariables = useMemo(
     () =>
-      Platform.OS === "web"
-        ? undefined
-        : vars(
-            Object.fromEntries(
-              Object.entries(SchemeColors[colorScheme]).map(
-                ([token, value]) => [`color-${token}`, value],
-              ),
-            ),
-          ),
-    [colorScheme],
+      vars(
+        Object.fromEntries(
+          Object.entries(SchemeColors[APPLIED_SCHEME]).map(([token, value]) => [
+            `color-${token}`,
+            value,
+          ]),
+        ),
+      ),
+    [],
   );
-  const value = useMemo(
-    () => ({ colorScheme, setColorScheme: setAppliedColorScheme }),
-    [colorScheme],
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({ colorScheme: APPLIED_SCHEME, setColorScheme: () => {} }),
+    [],
   );
+
   return (
     <ThemeContext.Provider value={value}>
       <View style={[{ flex: 1 }, themeVariables]}>{children}</View>
     </ThemeContext.Provider>
   );
 }
+
 export function useThemeContext(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
   if (!ctx)

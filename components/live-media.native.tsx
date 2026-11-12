@@ -35,7 +35,6 @@ import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
 import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
 import { StatusMessage } from "./status-message";
-import { C } from "../lib/circles-theme";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import {
   liveHostLeaseFromJoin,
@@ -1404,5 +1403,5 @@ const styles = StyleSheet.create({
     paddingTop: SPACE[10],
     paddingBottom: SPACE[12],
   },
-  networkNoteText: { color: C.secondary, ...TYPE.meta },
+  networkNoteText: { color: "#F9F8F5", ...TYPE.meta },
 });

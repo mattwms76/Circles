@@ -93,7 +93,7 @@ export default function CirclesScreen() {
             overflow: "hidden",
             borderRadius: 19,
             minHeight: compactHero ? 96 : 174,
-            backgroundColor: C.sage,
+            backgroundColor: "#506744",
           }}
         >
           <Image
@@ -115,14 +115,14 @@ export default function CirclesScreen() {
                 paddingHorizontal: compactHero ? SPACE[10] : SPACE[14],
                 paddingVertical: compactHero ? SPACE[6] : SPACE[12],
                 borderRadius: 12,
-                backgroundColor: C[A26_CIRCLE_HERO_BACKPLATE_COLOR],
+                backgroundColor: A26_CIRCLE_HERO_BACKPLATE_COLOR,
               }}
             >
               {!compactHero && (
                 <T
                   variant="eyebrow"
                   style={{
-                    color: C.onInk,
+                    color: "#EEF6E9",
                   }}
                 >
                   LIFE IS BETTER TOGETHER

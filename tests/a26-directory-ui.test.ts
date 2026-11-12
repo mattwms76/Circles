@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CIRCLES_PALETTES } from "../lib/circles-palette";
 import {
   A26_CIRCLE_HERO_BACKPLATE_COLOR,
   getA26CurrentAvatar,
@@ -55,14 +54,13 @@ describe("A26 directory UI policies", () => {
   });
 
   it("A26-019 uses a fully opaque hero backplate with at least AA contrast for each hero foreground", () => {
-    for (const palette of Object.values(CIRCLES_PALETTES)) {
-      expect(palette[A26_CIRCLE_HERO_BACKPLATE_COLOR]).toMatch(
-        /^#[0-9A-F]{6}$/i,
-      );
-      expect(
-        contrastRatio(palette.onInk, palette[A26_CIRCLE_HERO_BACKPLATE_COLOR]),
-      ).toBeGreaterThanOrEqual(4.5);
-    }
+    expect(A26_CIRCLE_HERO_BACKPLATE_COLOR).toBe("#26351E");
+    expect(
+      contrastRatio("#FFFFFF", A26_CIRCLE_HERO_BACKPLATE_COLOR),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio("#EEF6E9", A26_CIRCLE_HERO_BACKPLATE_COLOR),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("A26-020 keeps loading, failure, successful empty, and populated moments rails distinct", () => {
