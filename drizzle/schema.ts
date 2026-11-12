@@ -1,11 +1,14 @@
 import {
+  foreignKey,
   check,
-  type AnyPgColumn,
+  type PgTableExtraConfigValue,
+  bigint,
   index,
   integer,
   jsonb,
   pgSchema,
   uniqueIndex,
+  unique,
   text,
   timestamp,
   varchar,
@@ -47,11 +50,17 @@ const updatedAt = (name = "updatedAt") =>
   timestamp(name, { withTimezone: true }).defaultNow().notNull();
 const generatedId = (name = "id") =>
   integer(name).generatedByDefaultAsIdentity().primaryKey();
+const inboxCreatedXid = () =>
+  bigint("inboxCreatedXid", { mode: "bigint" })
+    .default(sql`pg_catalog.pg_current_xact_id()::text::bigint`)
+    .notNull();
 
 /** Core user table backing the existing Manus OAuth flow. */
 export const users = circlesApp.table("users", {
   id: generatedId(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
+  openId: varchar("openId", { length: 64 })
+    .notNull()
+    .unique("users_openId_key"),
   name: text("name"),
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
@@ -68,9 +77,7 @@ export const profiles = circlesApp.table(
   "profiles",
   {
     id: generatedId(),
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: integer("userId").notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     handle: varchar("handle", { length: 48 }).notNull(),
     bio: text("bio").notNull(),
@@ -92,7 +99,12 @@ export const profiles = circlesApp.table(
     }),
   },
   (table) => [
-    uniqueIndex("profiles_user_id_unique").on(table.userId),
+    foreignKey({
+      name: "profiles_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("profiles_user_id_unique").on(table.userId),
     // MySQL's legacy unique varchar comparison was case-insensitive. Keep that
     // invariant in PostgreSQL while the service normalizes newly written handles.
     uniqueIndex("profiles_handle_ci_unique").on(sql`lower(${table.handle})`),
@@ -132,9 +144,7 @@ export const circles = circlesApp.table(
   "circles",
   {
     id: generatedId(),
-    ownerId: integer("ownerId")
-      .notNull()
-      .references(() => users.id, { onDelete: "restrict" }),
+    ownerId: integer("ownerId").notNull(),
     name: varchar("name", { length: 140 }).notNull(),
     description: text("description").notNull(),
     category: varchar("category", { length: 80 }).notNull(),
@@ -148,13 +158,20 @@ export const circles = circlesApp.table(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
-    // posts is declared below; retain an explicit column annotation to avoid Drizzle's recursive FK inference.
-    pinnedPostId: integer("pinnedPostId").references(
-      (): AnyPgColumn => posts.id,
-      { onDelete: "set null" },
-    ),
+    // The callback below is explicitly typed because the pinned-post FK is recursive.
+    pinnedPostId: integer("pinnedPostId"),
   },
-  (table) => [
+  (table): PgTableExtraConfigValue[] => [
+    foreignKey({
+      name: "circles_ownerId_fkey",
+      columns: [table.ownerId],
+      foreignColumns: [users.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "circles_home_pinned_post_id_fkey",
+      columns: [table.pinnedPostId],
+      foreignColumns: [posts.id],
+    }).onDelete("set null"),
     index("circles_category_idx").on(table.category),
     index("circles_owner_idx").on(table.ownerId),
   ],
@@ -164,21 +181,24 @@ export const memberships = circlesApp.table(
   "memberships",
   {
     id: generatedId(),
-    circleId: integer("circleId")
-      .notNull()
-      .references(() => circles.id, { onDelete: "cascade" }),
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    circleId: integer("circleId").notNull(),
+    userId: integer("userId").notNull(),
     role: membershipRole("role").notNull().default("member"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
-    uniqueIndex("memberships_circle_user_unique").on(
-      table.circleId,
-      table.userId,
-    ),
+    foreignKey({
+      name: "memberships_circleId_fkey",
+      columns: [table.circleId],
+      foreignColumns: [circles.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "memberships_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("memberships_circle_user_unique").on(table.circleId, table.userId),
     index("memberships_user_role_idx").on(table.userId, table.role),
   ],
 );
@@ -187,12 +207,8 @@ export const posts = circlesApp.table(
   "posts",
   {
     id: generatedId(),
-    authorId: integer("authorId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    circleId: integer("circleId").references(() => circles.id, {
-      onDelete: "cascade",
-    }),
+    authorId: integer("authorId").notNull(),
+    circleId: integer("circleId"),
     text: text("text").notNull(),
     media: varchar("media", { length: 2048 }),
     mediaType: mediaType("mediaType").notNull().default("text"),
@@ -200,6 +216,16 @@ export const posts = circlesApp.table(
     updatedAt: updatedAt(),
   },
   (table) => [
+    foreignKey({
+      name: "posts_authorId_fkey",
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "posts_circleId_fkey",
+      columns: [table.circleId],
+      foreignColumns: [circles.id],
+    }).onDelete("cascade"),
     index("posts_created_at_idx").on(table.createdAt),
     index("posts_circle_created_idx").on(table.circleId, table.createdAt),
     index("posts_author_created_idx").on(table.authorId, table.createdAt),
@@ -211,17 +237,23 @@ export const reactions = circlesApp.table(
   "reactions",
   {
     id: generatedId(),
-    postId: integer("postId")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    postId: integer("postId").notNull(),
+    userId: integer("userId").notNull(),
     type: reactionType("type").notNull().default("like"),
     createdAt: createdAt(),
   },
   (table) => [
-    uniqueIndex("reactions_post_user_unique").on(table.postId, table.userId),
+    foreignKey({
+      name: "reactions_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "reactions_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("reactions_post_user_unique").on(table.postId, table.userId),
     index("reactions_user_idx").on(table.userId),
   ],
 );
@@ -230,16 +262,22 @@ export const bookmarks = circlesApp.table(
   "bookmarks",
   {
     id: generatedId(),
-    postId: integer("postId")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    postId: integer("postId").notNull(),
+    userId: integer("userId").notNull(),
     createdAt: createdAt(),
   },
   (table) => [
-    uniqueIndex("bookmarks_post_user_unique").on(table.postId, table.userId),
+    foreignKey({
+      name: "bookmarks_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "bookmarks_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("bookmarks_post_user_unique").on(table.postId, table.userId),
     index("bookmarks_user_created_idx").on(table.userId, table.createdAt),
   ],
 );
@@ -248,17 +286,23 @@ export const comments = circlesApp.table(
   "comments",
   {
     id: generatedId(),
-    postId: integer("postId")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    authorId: integer("authorId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    postId: integer("postId").notNull(),
+    authorId: integer("authorId").notNull(),
     text: text("text").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
+    foreignKey({
+      name: "comments_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "comments_authorId_fkey",
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
     index("comments_post_created_idx").on(table.postId, table.createdAt),
   ],
 );
@@ -270,15 +314,20 @@ export const conversations = circlesApp.table(
     kind: conversationKind("kind").notNull(),
     /** Canonical “smallerUserId:largerUserId” key for a direct conversation. */
     directKey: varchar("directKey", { length: 64 }),
-    circleId: integer("circleId").references(() => circles.id, {
-      onDelete: "cascade",
-    }),
+    circleId: integer("circleId"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    /** Immutable insertion eligibility, independent of sequence allocation or updatedAt. */
+    inboxCreatedXid: inboxCreatedXid(),
   },
   (table) => [
-    uniqueIndex("conversations_direct_key_unique").on(table.directKey),
-    uniqueIndex("conversations_circle_id_unique").on(table.circleId),
+    foreignKey({
+      name: "conversations_circleId_fkey",
+      columns: [table.circleId],
+      foreignColumns: [circles.id],
+    }).onDelete("cascade"),
+    unique("conversations_direct_key_unique").on(table.directKey),
+    unique("conversations_circle_id_unique").on(table.circleId),
     index("conversations_kind_updated_idx").on(table.kind, table.updatedAt),
     check(
       "conversations_kind_target_check",
@@ -295,12 +344,8 @@ export const conversationParticipants = circlesApp.table(
   "conversationParticipants",
   {
     id: generatedId(),
-    conversationId: integer("conversationId")
-      .notNull()
-      .references(() => conversations.id, { onDelete: "cascade" }),
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    conversationId: integer("conversationId").notNull(),
+    userId: integer("userId").notNull(),
     /** Exact, monotonic message watermark delivered to this participant; timestamps are display-only. */
     lastReadMessageId: integer("lastReadMessageId").notNull().default(0),
     lastReadAt: timestamp("lastReadAt", { withTimezone: true }),
@@ -308,7 +353,17 @@ export const conversationParticipants = circlesApp.table(
     updatedAt: updatedAt(),
   },
   (table) => [
-    uniqueIndex("conversation_participants_conversation_user_unique").on(
+    foreignKey({
+      name: "conversationParticipants_conversationId_fkey",
+      columns: [table.conversationId],
+      foreignColumns: [conversations.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "conversationParticipants_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("conversation_participants_conversation_user_unique").on(
       table.conversationId,
       table.userId,
     ),
@@ -320,12 +375,8 @@ export const messages = circlesApp.table(
   "messages",
   {
     id: generatedId(),
-    conversationId: integer("conversationId")
-      .notNull()
-      .references(() => conversations.id, { onDelete: "cascade" }),
-    authorId: integer("authorId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    conversationId: integer("conversationId").notNull(),
+    authorId: integer("authorId").notNull(),
     text: text("text").notNull(),
     media: varchar("media", { length: 2048 }),
     createdAt: createdAt(),
@@ -334,8 +385,19 @@ export const messages = circlesApp.table(
      * clients and old rows during the staged mobile rollout.
      */
     clientMessageId: varchar("clientMessageId", { length: 96 }),
+    inboxCreatedXid: inboxCreatedXid(),
   },
   (table) => [
+    foreignKey({
+      name: "messages_conversationId_fkey",
+      columns: [table.conversationId],
+      foreignColumns: [conversations.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "messages_authorId_fkey",
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
     index("messages_conversation_created_idx").on(
       table.conversationId,
       table.createdAt,
@@ -358,16 +420,22 @@ export const follows = circlesApp.table(
   "follows",
   {
     id: generatedId(),
-    followerId: integer("followerId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    followingId: integer("followingId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    followerId: integer("followerId").notNull(),
+    followingId: integer("followingId").notNull(),
     createdAt: createdAt(),
   },
   (table) => [
-    uniqueIndex("follows_follower_following_unique").on(
+    foreignKey({
+      name: "follows_followerId_fkey",
+      columns: [table.followerId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "follows_followingId_fkey",
+      columns: [table.followingId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("follows_follower_following_unique").on(
       table.followerId,
       table.followingId,
     ),
@@ -383,21 +451,24 @@ export const reports = circlesApp.table(
   "reports",
   {
     id: generatedId(),
-    postId: integer("postId")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    reporterId: integer("reporterId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    postId: integer("postId").notNull(),
+    reporterId: integer("reporterId").notNull(),
     reason: varchar("reason", { length: 500 }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
-    uniqueIndex("reports_post_reporter_unique").on(
-      table.postId,
-      table.reporterId,
-    ),
+    foreignKey({
+      name: "reports_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "reports_reporterId_fkey",
+      columns: [table.reporterId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("reports_post_reporter_unique").on(table.postId, table.reporterId),
     index("reports_post_idx").on(table.postId),
   ],
 );
@@ -407,9 +478,7 @@ export const socialUploads = circlesApp.table(
   "socialUploads",
   {
     id: generatedId(),
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: integer("userId").notNull(),
     storageKey: varchar("storageKey", { length: 1024 }).notNull(),
     url: varchar("url", { length: 2048 }).notNull(),
     mimeType: varchar("mimeType", { length: 128 }).notNull(),
@@ -419,7 +488,12 @@ export const socialUploads = circlesApp.table(
     claimedAt: timestamp("claimedAt", { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex("social_uploads_storage_key_unique").on(table.storageKey),
+    foreignKey({
+      name: "socialUploads_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("social_uploads_storage_key_unique").on(table.storageKey),
     index("social_uploads_user_idx").on(table.userId),
   ],
 );

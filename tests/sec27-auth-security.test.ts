@@ -45,12 +45,14 @@ type StoredSession = {
   sessionId: string;
   openId: string;
   appId: string;
+  createdAt: Date;
   expiresAt: Date;
   revokedAt: Date | null;
 };
 
 function createMemorySessionStore() {
   const sessions = new Map<string, StoredSession>();
+  const watermarks = new Map<string, Date>();
   return {
     store: {
       async create(session: Omit<StoredSession, "revokedAt">) {
@@ -63,6 +65,8 @@ function createMemorySessionStore() {
         const stored = sessions.get(binding.sessionId);
         if (
           !stored ||
+          watermarks.get(`${binding.openId}\0${binding.appId}`)! >=
+            stored.createdAt ||
           stored.revokedAt !== null ||
           stored.expiresAt <= now ||
           stored.openId !== binding.openId ||
@@ -71,6 +75,19 @@ function createMemorySessionStore() {
           return null;
         }
         return { ...stored };
+      },
+      async revokeAll(account: { openId: string; appId: string }, when: Date) {
+        const key = `${account.openId}\0${account.appId}`;
+        const previous = watermarks.get(key);
+        watermarks.set(key, previous && previous > when ? previous : when);
+        for (const row of sessions.values()) {
+          if (
+            row.openId === account.openId &&
+            row.appId === account.appId &&
+            !row.revokedAt
+          )
+            row.revokedAt = when;
+        }
       },
       async revoke(
         binding: Pick<StoredSession, "sessionId" | "openId" | "appId">,
@@ -198,16 +215,18 @@ describe("SEC-011 OAuth numeric actor binding", () => {
 
   it("passes the observed positive numeric actor to every newly issued OAuth session", async () => {
     const issuer = { createSessionToken: vi.fn(async () => "issued-session") };
+    const authenticatedAt = Date.now();
     await expect(
       issueOAuthSessionForActor(
         issuer,
         { openId: "provider-subject-27", name: "Provider subject" },
         { id: 271, openId: "provider-subject-27" },
+        authenticatedAt,
       ),
     ).resolves.toBe("issued-session");
     expect(issuer.createSessionToken).toHaveBeenCalledWith(
       "provider-subject-27",
-      expect.objectContaining({ userId: 271 }),
+      expect.objectContaining({ userId: 271, authenticatedAt }),
     );
 
     await expect(
@@ -215,6 +234,7 @@ describe("SEC-011 OAuth numeric actor binding", () => {
         issuer,
         { openId: "provider-subject-27" },
         { id: 0, openId: "provider-subject-27" },
+        authenticatedAt,
       ),
     ).rejects.toThrow("OAuth identity did not map to a Circles actor");
   });

@@ -61,6 +61,30 @@ export function isLiveOfferEpoch(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value > 0;
 }
 
+/**
+ * Native and browser descriptions may expose their public protocol fields only
+ * through prototype getters. Never spread a description's private own fields
+ * into an epoch envelope or rely on an inherited toJSON surviving that spread.
+ */
+export function serializeLiveSessionDescription(value: unknown): {
+  type: "offer" | "answer";
+  sdp: string;
+} {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Invalid session description.");
+  }
+  const type: unknown = Reflect.get(value, "type");
+  const sdp: unknown = Reflect.get(value, "sdp");
+  if (
+    (type !== "offer" && type !== "answer") ||
+    typeof sdp !== "string" ||
+    !sdp
+  ) {
+    throw new Error("Invalid session description.");
+  }
+  return { type, sdp };
+}
+
 export function withLiveOfferEpoch<T extends object>(
   value: T,
   liveOfferEpoch: number,

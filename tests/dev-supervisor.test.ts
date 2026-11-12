@@ -142,8 +142,22 @@ async function closeHarness(value: {
   supervisor: DevSupervisor;
 }) {
   active.delete(value.supervisor);
-  await value.supervisor.stop("test_cleanup");
-  await rm(value.directory, { recursive: true, force: true });
+  // stop() deliberately refuses (returns false, still draining) while an owned
+  // child is mid-restart and its identity cannot be re-verified. That child's
+  // queued exit then still writes events/status, which raced the removal below
+  // (ENOTEMPTY on hosted CI). Wait for a confirmed stop before removing state.
+  let stopped = false;
+  for (let attempt = 0; attempt < 40 && !stopped; attempt += 1) {
+    stopped = Boolean(await value.supervisor.stop("test_cleanup"));
+    if (!stopped) await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  expect(stopped).toBe(true);
+  await rm(value.directory, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 20,
+  });
 }
 
 afterEach(async () => {
@@ -178,7 +192,9 @@ describe.sequential("development supervisor", () => {
     active.add(supervisor);
     try {
       await supervisor.start();
-      const firstPid = (await supervisor.status()).services[0].child?.pid;
+      // May be undefined (first child already crashed) or even the
+      // replacement on a slow host; it is only cross-checked below.
+      const observedPid = (await supervisor.status()).services[0].child?.pid;
       await waitFor(async () => {
         const status = await supervisor.status();
         return (
@@ -189,9 +205,16 @@ describe.sequential("development supervisor", () => {
       });
       const recovered = await supervisor.status();
       const replacementPid = recovered.services[0].child?.pid;
+      // The flaky first generation exits ~100 ms after listening and records
+      // its own PID first, which is the authoritative first-generation id.
+      const markerPid = /pid=(\d+)/.exec(await readFile(marker, "utf8"))?.[1];
+      const firstPid = markerPid === undefined ? undefined : Number(markerPid);
       expect(firstPid).toBeTypeOf("number");
       expect(replacementPid).toBeTypeOf("number");
       expect(replacementPid).not.toBe(firstPid);
+      if (observedPid !== undefined) {
+        expect([firstPid, replacementPid]).toContain(observedPid);
+      }
       expect(recovered.services[0].generation).toBeGreaterThanOrEqual(2);
       expect(path.dirname(evidenceDirectory)).toBe(directory);
       expect(path.relative(directory, evidenceDirectory)).toBe("evidence");

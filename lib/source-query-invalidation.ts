@@ -24,6 +24,7 @@ export type SourceQueryUtils = {
     profiles: InvalidationProcedure;
     profilesPage: InvalidationProcedure;
     conversations: InvalidationProcedure;
+    conversationsPage: InvalidationProcedure;
   };
   moderation: {
     list: InvalidationProcedure;
@@ -71,6 +72,7 @@ export async function invalidateProfileViews(
     utils.social.feed,
     utils.social.feedPage,
     utils.social.conversations,
+    utils.social.conversationsPage,
   ]);
 }
 
@@ -95,6 +97,7 @@ const SOCIAL_SOURCE_PROCEDURES = new Set([
   "comments",
   "commentsPage",
   "conversations",
+  "conversationsPage",
 ]);
 const CIRCLE_HOME_SOURCE_PROCEDURES = new Set(["get"]);
 const MODERATION_SOURCE_PROCEDURES = new Set(["list", "detail"]);
@@ -419,7 +422,10 @@ export function isCurrentSourceQueryForPath(
     case "messages":
       return (
         descriptor.router === "social" &&
-        descriptor.procedure === "conversations"
+        (descriptor.procedure === "conversations" ||
+          (descriptor.procedure === "conversationsPage" &&
+            hasCurrentViewerScope(descriptor.input, accountId) &&
+            descriptor.input?.cursor === undefined))
       );
     case "updates":
       if (

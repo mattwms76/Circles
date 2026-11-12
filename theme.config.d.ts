@@ -10,6 +10,9 @@ export const themeColors: {
   error: { light: string; dark: string };
 };
 
+/** Original light palette (dark mirrors light); typed precisely in lib/circles-palette.ts. */
+export const CIRCLES_PALETTES: Record<"light" | "dark", Record<string, string>>;
+
 declare const themeConfig: {
   themeColors: typeof themeColors;
 };

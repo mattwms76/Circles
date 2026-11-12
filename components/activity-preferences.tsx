@@ -2,6 +2,7 @@ import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { trpc } from "@/lib/trpc";
+import { TYPE, SPACE } from "../lib/ui-scales";
 import {
   activityScopeKey,
   isCurrentActivityPreferences,
@@ -49,7 +50,7 @@ function ActivityToggle({
         pressed && !disabled && styles.togglePressed,
       ]}
     >
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      <View style={{ flex: 1, minWidth: 0, gap: SPACE[4] }}>
         <T style={styles.toggleLabel}>{label}</T>
         <T style={styles.toggleDescription}>{description}</T>
       </View>
@@ -60,7 +61,7 @@ function ActivityToggle({
         {pending ? (
           <ActivityIndicator
             size="small"
-            color={value ? "#fff" : C.secondary}
+            color={value ? C.actionText : C.secondary}
           />
         ) : (
           <View style={[styles.knob, value ? styles.knobOn : styles.knobOff]} />
@@ -411,19 +412,19 @@ const styles = StyleSheet.create({
   toggle: {
     minHeight: 76,
     borderRadius: 15,
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    gap: 14,
+    paddingHorizontal: SPACE[16],
+    paddingVertical: SPACE[14],
+    gap: SPACE[14],
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: C.paper,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: C.controlBorder,
   },
   toggleDisabled: { opacity: 0.62 },
   togglePressed: { opacity: 0.72 },
-  toggleLabel: { fontSize: 14, fontWeight: "700" },
-  toggleDescription: { color: C.secondary, fontSize: 12, lineHeight: 18 },
+  toggleLabel: { ...TYPE.bodyStrong, fontSize: 16, lineHeight: 22 },
+  toggleDescription: { ...TYPE.body, color: C.secondary },
   track: {
     width: 48,
     height: 29,
@@ -434,7 +435,12 @@ const styles = StyleSheet.create({
   },
   trackOn: { backgroundColor: C.action, alignItems: "flex-end" },
   trackOff: { backgroundColor: C.sage, alignItems: "flex-start" },
-  knob: { width: 23, height: 23, borderRadius: 12, backgroundColor: "#fff" },
+  knob: {
+    width: 23,
+    height: 23,
+    borderRadius: 12,
+    backgroundColor: C.actionText,
+  },
   knobOn: {},
   knobOff: { backgroundColor: C.secondary },
   circlePanel: {

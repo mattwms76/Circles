@@ -1,10 +1,11 @@
 import {
+  foreignKey,
   check,
   index,
   integer,
   jsonb,
   timestamp,
-  uniqueIndex,
+  unique,
   varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -26,16 +27,10 @@ export const moderationCases = circlesApp.table(
   "moderationCases",
   {
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
-    circleId: integer("circleId")
-      .notNull()
-      .references(() => circles.id, { onDelete: "cascade" }),
-    postId: integer("postId").references(() => posts.id, {
-      onDelete: "set null",
-    }),
+    circleId: integer("circleId").notNull(),
+    postId: integer("postId"),
     sourcePostId: integer("sourcePostId").notNull(),
-    subjectUserId: integer("subjectUserId").references(() => users.id, {
-      onDelete: "set null",
-    }),
+    subjectUserId: integer("subjectUserId"),
     status: varchar("status", { length: 16 })
       .$type<ModerationStatus>()
       .notNull()
@@ -50,14 +45,29 @@ export const moderationCases = circlesApp.table(
     resolvedAt: timestamp("resolvedAt", { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex("moderation_cases_circle_source_post_unique").on(
+    foreignKey({
+      name: "moderationCases_circleId_fkey",
+      columns: [table.circleId],
+      foreignColumns: [circles.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "moderationCases_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "moderationCases_subjectUserId_fkey",
+      columns: [table.subjectUserId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    unique("moderation_cases_circle_source_post_unique").on(
       table.circleId,
       table.sourcePostId,
     ),
     index("moderation_cases_circle_status_id_idx").on(
       table.circleId,
       table.status,
-      table.id,
+      table.id.desc().nullsFirst(),
     ),
     index("moderation_cases_post_idx").on(table.postId),
     check(
@@ -84,12 +94,8 @@ export const moderationActions = circlesApp.table(
   "moderationActions",
   {
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
-    caseId: integer("caseId")
-      .notNull()
-      .references(() => moderationCases.id, { onDelete: "cascade" }),
-    reviewerId: integer("reviewerId").references(() => users.id, {
-      onDelete: "set null",
-    }),
+    caseId: integer("caseId").notNull(),
+    reviewerId: integer("reviewerId"),
     decision: varchar("decision", { length: 16 })
       .$type<ModerationDecision>()
       .notNull(),
@@ -97,8 +103,21 @@ export const moderationActions = circlesApp.table(
     createdAt: createdAt(),
   },
   (table) => [
-    uniqueIndex("moderation_actions_case_unique").on(table.caseId),
-    index("moderation_actions_case_id_desc_idx").on(table.caseId, table.id),
+    foreignKey({
+      name: "moderationActions_caseId_fkey",
+      columns: [table.caseId],
+      foreignColumns: [moderationCases.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "moderationActions_reviewerId_fkey",
+      columns: [table.reviewerId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    unique("moderation_actions_case_unique").on(table.caseId),
+    index("moderation_actions_case_id_desc_idx").on(
+      table.caseId,
+      table.id.desc().nullsFirst(),
+    ),
     index("moderation_actions_reviewer_idx").on(table.reviewerId),
     check(
       "moderation_actions_decision_check",

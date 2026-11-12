@@ -871,7 +871,10 @@ async function signalHighWaterMarkInTransaction(
   return latest?.id ?? 0;
 }
 
-/** Every retained signal is short lived; this runs under the already-held stream lock. */
+/**
+ * Negotiation work and disposable leave wakeups expire under the stream lock.
+ * Join markers do not: signal/relay require the exact current host/viewer join.
+ */
 async function purgeExpiredLiveSignalsInTransaction(
   tx: LiveTransaction,
   streamId: number,
@@ -887,6 +890,7 @@ async function purgeExpiredLiveSignalsInTransaction(
           eq(liveSignals.kind, "offer"),
           eq(liveSignals.kind, "answer"),
           eq(liveSignals.kind, "ice"),
+          eq(liveSignals.kind, "leave"),
         ),
       ),
     );
@@ -904,7 +908,12 @@ async function assertLiveSignalCapacityInTransaction(
       tx
         .select({ total: count() })
         .from(liveSignals)
-        .where(eq(liveSignals.streamId, input.streamId)),
+        .where(
+          and(
+            eq(liveSignals.streamId, input.streamId),
+            inArray(liveSignals.kind, ["offer", "answer", "ice"]),
+          ),
+        ),
       tx
         .select({ total: count() })
         .from(liveSignals)
@@ -912,6 +921,7 @@ async function assertLiveSignalCapacityInTransaction(
           and(
             eq(liveSignals.streamId, input.streamId),
             eq(liveSignals.fromId, input.participantId),
+            inArray(liveSignals.kind, ["offer", "answer", "ice"]),
           ),
         ),
       tx
@@ -922,6 +932,7 @@ async function assertLiveSignalCapacityInTransaction(
             eq(liveSignals.streamId, input.streamId),
             eq(liveSignals.fromId, input.participantId),
             gt(liveSignals.createdAt, recentCutoff),
+            inArray(liveSignals.kind, ["offer", "answer", "ice"]),
           ),
         ),
     ]);
@@ -1029,13 +1040,18 @@ async function hasDuplicateLiveIceInTransaction(
   return !!duplicate;
 }
 
-/** Remove only messages belonging to the media lifecycle that was superseded. */
+/**
+ * Remove messages belonging to the media lifecycle that was superseded.
+ * A successful leave also coalesces old disposable wakeups in this same purge;
+ * current join authority and generation-bound host restarts are never coalesced.
+ */
 async function purgeParticipantGenerationSignalsInTransaction(
   tx: LiveTransaction,
   input: {
     streamId: number;
     participantId: number;
     generation: number;
+    coalesceLeaveNotifications?: true;
   },
 ): Promise<void> {
   await tx
@@ -1052,6 +1068,9 @@ async function purgeParticipantGenerationSignalsInTransaction(
             eq(liveSignals.toId, input.participantId),
             eq(liveSignals.toGeneration, input.generation),
           ),
+          input.coalesceLeaveNotifications
+            ? eq(liveSignals.kind, "leave")
+            : undefined,
         ),
       ),
     );
@@ -1649,11 +1668,14 @@ export const liveRouter = router({
         }
 
         // Signals and the leave notification are coupled to the successful CAS,
-        // never merely to a stale pre-update viewer read.
+        // never merely to a stale pre-update viewer read. Hosts reconcile current
+        // peer authority before polling, so only the newest leave wakeup is
+        // needed: coalesce disposable leaves, never another viewer's join marker.
         await purgeParticipantGenerationSignalsInTransaction(tx, {
           streamId: stream.id,
           participantId: ctx.user.id,
           generation: input.generation,
+          coalesceLeaveNotifications: true,
         });
         if (
           hasActiveViewerLease(

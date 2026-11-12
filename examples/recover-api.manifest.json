@@ -87,6 +87,9 @@
     },
     "moderation.detail": {
       "input": {}
+    },
+    "auth.security": {
+      "input": {}
     }
   }
 }

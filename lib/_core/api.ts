@@ -2,6 +2,14 @@ import { Platform } from "react-native";
 import { getApiRequestUrl } from "@/constants/oauth";
 import * as Auth from "./auth";
 import { credentialAdmission } from "../sec27-credential-admission";
+import { isEmailAuthFailureCode } from "../email-auth-recovery";
+
+export class ApiFailureCodeError extends Error {
+  constructor(readonly code: string) {
+    super("The request failed.");
+    this.name = "ApiFailureCodeError";
+  }
+}
 
 async function dispatchApiCall<T>(
   endpoint: string,
@@ -55,11 +63,16 @@ async function dispatchApiCall<T>(
       const errorText = await response.text();
       console.error("[API] Error response received");
       let errorMessage = errorText;
+      let failureCode: unknown;
       try {
         const errorJson = JSON.parse(errorText);
         errorMessage = errorJson.error || errorJson.message || errorText;
+        failureCode = errorJson.code;
       } catch {
         // Not JSON, use text as is
+      }
+      if (isEmailAuthFailureCode(failureCode)) {
+        throw new ApiFailureCodeError(failureCode);
       }
       throw new Error(
         errorMessage || `API call failed: ${response.statusText}`,
@@ -126,7 +139,7 @@ export async function logout(nativeBearer?: string | null): Promise<void> {
       "Native session revocation cannot be confirmed without its recovery credential.",
     );
   }
-  await dispatchApiCall<void>(
+  const receipt = await dispatchApiCall<{ success?: unknown }>(
     "/api/auth/logout",
     {
       method: "POST",
@@ -136,6 +149,9 @@ export async function logout(nativeBearer?: string | null): Promise<void> {
     },
     true,
   );
+  if (receipt?.success !== true) {
+    throw new Error("Remote session revocation was not explicitly confirmed.");
+  }
 }
 
 // Get current authenticated user (web uses cookie-based auth)

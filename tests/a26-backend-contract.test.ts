@@ -76,8 +76,9 @@ describe("A26 backend repair contract", () => {
     expect(second.items).toEqual([1]);
   });
 
-  it("A26-038 accepts legacy undefined input but rejects a foreign viewer scope before database work", async () => {
-    expect(conversationsInput.safeParse(undefined).success).toBe(true);
+  it("A26-038 requires exact-thread input and rejects a foreign viewer scope before database work", async () => {
+    expect(conversationsInput.safeParse(undefined).success).toBe(false);
+    expect(conversationsInput.safeParse({}).success).toBe(false);
     expect(
       conversationsInput.safeParse({ conversationId: 42, viewerScope: 7 })
         .success,

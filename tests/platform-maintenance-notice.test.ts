@@ -6,7 +6,14 @@ const status = vi.hoisted(() => ({
   value: undefined as unknown,
   isError: false,
 }));
-vi.mock("react-native", () => ({ View: "View" }));
+vi.mock("react-native", () => ({
+  View: "View",
+  useWindowDimensions: () => ({ width: 390 }),
+}));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, left: 0, right: 0, bottom: 0 }),
+  SafeAreaInsetsContext: { Provider: "InsetsProvider" },
+}));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     platform: {
@@ -64,7 +71,9 @@ describe("informational maintenance presentation", () => {
   it("renders a polite non-modal notice only for verified active maintenance", () => {
     status.value = { integration: "active", feature_readiness: true, settings };
     const notice = PlatformMaintenanceNotice();
-    expect(notice?.props.accessibilityLiveRegion).toBe("polite");
+    const banner = notice?.props.children[0];
+    expect(banner.props.accessibilityLiveRegion).toBe("polite");
+    expect(banner.props.accessibilityRole).toBe("alert");
     expect(text(notice)).toContain("Circles is undergoing maintenance.");
     expect(text(notice)).toContain("Your current conversation stays open.");
     expect(notice?.props.children).not.toHaveProperty("navigation");

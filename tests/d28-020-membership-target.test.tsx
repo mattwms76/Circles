@@ -11,6 +11,11 @@ import {
 } from "../lib/d28-020-membership-target";
 import type { Circle } from "../shared/social";
 
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return { ...actual, useState: () => [0, vi.fn()] };
+});
+
 vi.mock("react-native", () => ({
   Pressable: "Pressable",
   View: "View",

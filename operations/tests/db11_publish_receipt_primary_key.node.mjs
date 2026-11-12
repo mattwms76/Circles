@@ -55,9 +55,16 @@ test("DB-11 never replaces the named unique constraint or tries to promote its o
 });
 
 test("DB-11 preserves legacy migration SQL while Drizzle reflects the captured surrogate receipt primary key", () => {
+  // The live catalog has `id` as a GENERATED ALWAYS identity at ordinal 6 with
+  // the named constraint post_publish_receipts_pkey PRIMARY KEY (id). Drizzle
+  // declares that exact named constraint in the table callback.
   assert.match(
     schema,
-    /id: bigint\("id", \{ mode: "bigint" \}\)\s*\.generatedAlwaysAsIdentity\(\)\s*\.primaryKey\(\)/,
+    /id: bigint\("id", \{ mode: "bigint" \}\)\s*\.generatedAlwaysAsIdentity\(\)\s*\.notNull\(\)/,
+  );
+  assert.match(
+    schema,
+    /primaryKey\(\{\s*name: "post_publish_receipts_pkey",\s*columns: \[table\.id\]\s*\}\)/,
   );
   assert.match(
     schema,

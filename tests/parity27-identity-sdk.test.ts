@@ -74,12 +74,14 @@ type StoredSession = {
   sessionId: string;
   openId: string;
   appId: string;
+  createdAt: Date;
   expiresAt: Date;
   revokedAt: Date | null;
 };
 
 function createMemorySessionStore() {
   const sessions = new Map<string, StoredSession>();
+  const watermarks = new Map<string, Date>();
   return {
     store: {
       async create(session: Omit<StoredSession, "revokedAt">) {
@@ -92,6 +94,8 @@ function createMemorySessionStore() {
         const stored = sessions.get(binding.sessionId);
         if (
           !stored ||
+          watermarks.get(`${binding.openId}\0${binding.appId}`)! >=
+            stored.createdAt ||
           stored.revokedAt !== null ||
           stored.expiresAt <= now ||
           stored.openId !== binding.openId ||
@@ -100,6 +104,19 @@ function createMemorySessionStore() {
           return null;
         }
         return { ...stored };
+      },
+      async revokeAll(account: { openId: string; appId: string }, when: Date) {
+        const key = `${account.openId}\0${account.appId}`;
+        const previous = watermarks.get(key);
+        watermarks.set(key, previous && previous > when ? previous : when);
+        for (const row of sessions.values()) {
+          if (
+            row.openId === account.openId &&
+            row.appId === account.appId &&
+            !row.revokedAt
+          )
+            row.revokedAt = when;
+        }
       },
       async revoke(
         binding: Pick<StoredSession, "sessionId" | "openId" | "appId">,

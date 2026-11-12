@@ -3,13 +3,22 @@ import * as Api from "@/lib/_core/api";
 import * as nativeAuth from "@/lib/_core/auth";
 import { EMAIL_SIGN_UP_MESSAGES } from "./email-auth-feedback";
 
-export type EmailAuthStatus = {
-  enabled: boolean;
-  ready: boolean;
-  emailEnabled: boolean;
-  googleEnabled: false;
-  confirmationRequired: true;
-};
+import {
+  EMAIL_AUTH_ROUTES,
+  type EmailAuthClientKind,
+  type EmailAuthFailureCode,
+  type EmailAuthStatus,
+  type EmailDeliveryRequestBody,
+  type EmailDeliveryRequestResult,
+  type PasswordChangeBody,
+  type PasswordResetCompleteBody,
+  type PasswordUpdateResult,
+} from "../shared/email-auth-contract";
+import {
+  EMAIL_AUTH_FAILURE_MESSAGES,
+  isEmailAuthFailureCode,
+} from "./email-auth-recovery";
+export type { EmailAuthStatus } from "../shared/email-auth-contract";
 
 type EmailAuthSuccess = {
   success: true;
@@ -32,7 +41,8 @@ export type EmailAuthClientErrorCode =
   | "email_auth_link_required"
   | "email_auth_session_unavailable"
   | "email_auth_sign_up_failed"
-  | keyof typeof EMAIL_SIGN_UP_MESSAGES;
+  | keyof typeof EMAIL_SIGN_UP_MESSAGES
+  | EmailAuthFailureCode;
 
 /**
  * This error deliberately contains only a bounded, user-safe category. The API
@@ -49,6 +59,7 @@ export class EmailAuthClientError extends Error {
 }
 
 export function emailAuthErrorMessage(code: EmailAuthClientErrorCode): string {
+  if (isEmailAuthFailureCode(code)) return EMAIL_AUTH_FAILURE_MESSAGES[code];
   if (Object.prototype.hasOwnProperty.call(EMAIL_SIGN_UP_MESSAGES, code)) {
     return EMAIL_SIGN_UP_MESSAGES[code as keyof typeof EMAIL_SIGN_UP_MESSAGES];
   }
@@ -68,7 +79,7 @@ export function emailAuthErrorMessage(code: EmailAuthClientErrorCode): string {
   }
 }
 
-export function emailAuthClientKind(): "web" | "native" {
+export function emailAuthClientKind(): EmailAuthClientKind {
   return Platform.OS === "web" ? "web" : "native";
 }
 
@@ -132,6 +143,8 @@ let requestGeneration = 0;
 let latestRequestGeneration = 0;
 const activeRequests = new Set<AbortController>();
 let nativeWriteTail: Promise<void> = Promise.resolve();
+// Transport bound only: password/email limits and resend policy stay shared.
+const EMAIL_AUTH_REQUEST_TIMEOUT_MS = 15_000;
 
 function beginEmailAuthRequest(
   options: EmailAuthRequestOptions = {},
@@ -140,6 +153,10 @@ function beginEmailAuthRequest(
   const generation = ++requestGeneration;
   latestRequestGeneration = generation;
   activeRequests.add(controller);
+  const timeout = setTimeout(
+    () => controller.abort(),
+    EMAIL_AUTH_REQUEST_TIMEOUT_MS,
+  );
 
   const abortFromCaller = () => controller.abort();
   if (options.signal?.aborted) {
@@ -166,6 +183,7 @@ function beginEmailAuthRequest(
       if (disposed) return;
       disposed = true;
       activeRequests.delete(controller);
+      clearTimeout(timeout);
       options.signal?.removeEventListener("abort", abortFromCaller);
     },
   };
@@ -211,7 +229,7 @@ export async function cancelAndDrainEmailAuthRequests(): Promise<void> {
 }
 
 async function postEmailCredentials(
-  endpoint: "/api/auth/email/sign-in" | "/api/auth/email/connect",
+  endpoint: typeof EMAIL_AUTH_ROUTES.signIn | typeof EMAIL_AUTH_ROUTES.connect,
   email: string,
   password: string,
   options: EmailAuthRequestOptions,
@@ -228,6 +246,8 @@ async function postEmailCredentials(
         signal: request.signal,
       });
     } catch (error) {
+      const code = readFailureCode(error);
+      if (code) throw new EmailAuthClientError(code);
       if (
         error instanceof Error &&
         error.message === "Email identity requires account linking"
@@ -259,7 +279,7 @@ export async function readEmailAuthStatus(): Promise<EmailAuthStatus> {
   let result: unknown;
 
   try {
-    result = await Api.apiCall<unknown>("/api/auth/email/status");
+    result = await Api.apiCall<unknown>(EMAIL_AUTH_ROUTES.status);
   } catch {
     throw new EmailAuthClientError("email_auth_status_unavailable");
   }
@@ -273,7 +293,7 @@ export async function signInWithEmailPassword(
   options: EmailAuthRequestOptions = {},
 ): Promise<void> {
   await postEmailCredentials(
-    "/api/auth/email/sign-in",
+    EMAIL_AUTH_ROUTES.signIn,
     email,
     password,
     options,
@@ -290,7 +310,7 @@ export async function signUpWithEmailPassword(
   try {
     let result: unknown;
     try {
-      result = await Api.apiCall<unknown>("/api/auth/email/sign-up", {
+      result = await Api.apiCall<unknown>(EMAIL_AUTH_ROUTES.signUp, {
         method: "POST",
         body: JSON.stringify({
           email,
@@ -300,6 +320,8 @@ export async function signUpWithEmailPassword(
         signal: request.signal,
       });
     } catch (error) {
+      const code = readFailureCode(error);
+      if (code) throw new EmailAuthClientError(code);
       const message = error instanceof Error ? error.message : "";
       if (message === "Use at least 8 characters for your password")
         throw new EmailAuthClientError("email_auth_weak_password");
@@ -322,9 +344,117 @@ export async function connectEmailPassword(
   options: EmailAuthRequestOptions = {},
 ): Promise<void> {
   await postEmailCredentials(
-    "/api/auth/email/connect",
+    EMAIL_AUTH_ROUTES.connect,
     email,
     password,
+    options,
+  );
+}
+
+function readFailureCode(error: unknown): EmailAuthFailureCode | null {
+  return isRecord(error) && isEmailAuthFailureCode(error.code)
+    ? error.code
+    : null;
+}
+
+async function postRecoveryRequest<T>(
+  endpoint: string,
+  body:
+    | EmailDeliveryRequestBody
+    | PasswordResetCompleteBody
+    | PasswordChangeBody,
+  readResult: (value: unknown) => T,
+  options: EmailAuthRequestOptions,
+): Promise<T> {
+  const request = beginEmailAuthRequest(options);
+  try {
+    let result: unknown;
+    try {
+      result = await Api.apiCall<unknown>(endpoint, {
+        method: "POST",
+        body: JSON.stringify(body),
+        signal: request.signal,
+      });
+    } catch (error) {
+      throw new EmailAuthClientError(readFailureCode(error) ?? "UNAVAILABLE");
+    }
+    if (!request.isCurrent())
+      throw new EmailAuthClientError("REQUEST_NOT_ACCEPTED");
+    return readResult(result);
+  } finally {
+    request.dispose();
+  }
+}
+
+function readDeliveryResult(value: unknown): EmailDeliveryRequestResult {
+  if (
+    !isRecord(value) ||
+    value.success !== true ||
+    value.delivery !== "requested"
+  )
+    throw new EmailAuthClientError("UNAVAILABLE");
+  return { success: true, delivery: "requested" };
+}
+
+function readPasswordUpdateResult(value: unknown): PasswordUpdateResult {
+  if (
+    !isRecord(value) ||
+    value.success !== true ||
+    value.signInRequired !== true ||
+    typeof value.sessionsRevoked !== "boolean"
+  )
+    throw new EmailAuthClientError("UNAVAILABLE");
+  return {
+    success: true,
+    signInRequired: true,
+    sessionsRevoked: value.sessionsRevoked,
+  };
+}
+
+export function resendConfirmationEmail(
+  email: string,
+  options: EmailAuthRequestOptions = {},
+): Promise<EmailDeliveryRequestResult> {
+  return postRecoveryRequest(
+    EMAIL_AUTH_ROUTES.resendConfirmation,
+    { email, client: emailAuthClientKind() },
+    readDeliveryResult,
+    options,
+  );
+}
+
+export function requestPasswordReset(
+  email: string,
+  options: EmailAuthRequestOptions = {},
+): Promise<EmailDeliveryRequestResult> {
+  return postRecoveryRequest(
+    EMAIL_AUTH_ROUTES.requestPasswordReset,
+    { email, client: emailAuthClientKind() },
+    readDeliveryResult,
+    options,
+  );
+}
+
+export function completePasswordReset(
+  input: Omit<PasswordResetCompleteBody, "client">,
+  options: EmailAuthRequestOptions = {},
+): Promise<PasswordUpdateResult> {
+  return postRecoveryRequest(
+    EMAIL_AUTH_ROUTES.completePasswordReset,
+    { ...input, client: emailAuthClientKind() },
+    readPasswordUpdateResult,
+    options,
+  );
+}
+
+export function changePassword(
+  input: Omit<PasswordChangeBody, "client">,
+  options: EmailAuthRequestOptions = {},
+): Promise<PasswordUpdateResult> {
+  return postRecoveryRequest(
+    EMAIL_AUTH_ROUTES.changePassword,
+    { ...input, client: emailAuthClientKind() },
+    readPasswordUpdateResult,
     options,
   );
 }

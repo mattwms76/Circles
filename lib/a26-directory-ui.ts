@@ -6,6 +6,22 @@ export type A26ProfileResponse = {
 export type A26MomentsRailState = "loading" | "error" | "empty" | "content";
 
 export const A26_CIRCLE_HERO_BACKPLATE_COLOR = "#26351E";
+export const HOME_MOMENT_TILE_WIDTH = 72;
+export const DIRECTORY_WIDE_MIN_WIDTH = 600;
+export const DIRECTORY_WIDE_COVER_WIDTH = 220;
+
+export function isDirectoryWideCard(width: number | null): boolean {
+  return (
+    width !== null &&
+    Number.isFinite(width) &&
+    width >= DIRECTORY_WIDE_MIN_WIDTH
+  );
+}
+
+export function shouldStackHomeIntro(width: number | null): boolean {
+  // Start stacked until the actual text budget is known, including safe-area gutters.
+  return width === null || !Number.isFinite(width) || width <= 360;
+}
 
 /**
  * A profile query for the signed-in actor must have an actor-specific cache

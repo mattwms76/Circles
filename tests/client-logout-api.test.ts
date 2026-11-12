@@ -21,7 +21,7 @@ describe("captured native logout bearer", () => {
       "fetch",
       vi.fn(
         async () =>
-          new Response("{}", {
+          new Response('{"success":true}', {
             status: 200,
             headers: { "content-type": "application/json" },
           }),

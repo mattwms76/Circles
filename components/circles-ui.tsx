@@ -13,29 +13,26 @@ import {
 import { Image } from "@/components/media-image";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle as SvgCircle } from "react-native-svg";
-import {
-  buttonVisualTokens,
-  UI_ACCESSIBLE_COLORS,
-} from "@/lib/ui-accessibility";
+import { buttonVisualTokens } from "@/lib/ui-accessibility";
 import { LiveAvatarRing } from "@/components/live-avatar-ring";
 
-export const C = {
-  bg: "#F9F8F5",
-  paper: "#FFFFFF",
-  ink: "#242825",
-  /** Accessible ordinary-copy default; decorative low-contrast colors stay explicit. */
-  muted: UI_ACCESSIBLE_COLORS.secondary,
-  secondary: UI_ACCESSIBLE_COLORS.secondary,
-  border: "#E8E9E2",
-  coral: "#ED604A",
-  action: UI_ACCESSIBLE_COLORS.action,
-  actionPressed: UI_ACCESSIBLE_COLORS.actionPressed,
-  actionDisabled: UI_ACCESSIBLE_COLORS.actionDisabled,
-  actionText: UI_ACCESSIBLE_COLORS.actionText,
-  soft: "#FFF0EB",
-  sage: "#E9EEE5",
-  green: "#718569",
-};
+import { C, useResolvedColorValue } from "../lib/circles-theme";
+import { TYPE, SPACE, textMetrics, type TypeRole } from "../lib/ui-scales";
+export { C, TYPE, SPACE };
+export {
+  CIRCLES_PALETTES,
+  resolveColor,
+  useResolvedColor,
+  resolveColorValue,
+  useResolvedColorValue,
+  useAppliedColorScheme,
+} from "../lib/circles-theme";
+export type {
+  CirclesColorToken,
+  CirclesPalette,
+  CirclesScheme,
+} from "../lib/circles-theme";
+export type { TypeRole } from "../lib/ui-scales";
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export function Icon({
   name,
@@ -48,17 +45,23 @@ export function Icon({
 }) {
   return <Ionicons name={name} size={size} color={color} />;
 }
-export function T({ style, ...props }: TextProps) {
-  const resolved = StyleSheet.flatten(style) || {};
-  const fontSize = Math.max(12, resolved.fontSize ?? 14);
-  const lineHeight = Math.max(
-    resolved.lineHeight ?? 21,
-    Math.ceil(fontSize * 1.35),
+export type TProps = TextProps & { variant?: TypeRole };
+export function T({ style, variant, ...props }: TProps) {
+  const role = variant ? TYPE[variant] : undefined;
+  const resolved = StyleSheet.flatten([role, style]) || {};
+  const { fontSize, lineHeight } = textMetrics(
+    resolved.fontSize,
+    resolved.lineHeight,
   );
   return (
     <Text
       {...props}
-      style={[{ color: C.ink, flexShrink: 1 }, style, { fontSize, lineHeight }]}
+      style={[
+        { color: C.ink, flexShrink: 1 },
+        role,
+        style,
+        { fontSize, lineHeight },
+      ]}
     />
   );
 }
@@ -66,7 +69,7 @@ export function T({ style, ...props }: TextProps) {
 export function Heading({
   level = 1,
   ...props
-}: TextProps & { level?: 1 | 2 | 3 }) {
+}: TProps & { level?: 1 | 2 | 3 }) {
   return (
     <T {...props} accessibilityRole="header" {...{ "aria-level": level }} />
   );
@@ -78,6 +81,7 @@ export function Logo({
   size?: number;
   color?: string;
 }) {
+  const strokeColor = useResolvedColorValue(color);
   return (
     <Svg width={size} height={size} viewBox="0 0 44 44">
       <SvgCircle
@@ -85,7 +89,7 @@ export function Logo({
         cy="17"
         r="11"
         fill="none"
-        stroke={color}
+        stroke={strokeColor}
         strokeWidth="4.2"
       />
       <SvgCircle
@@ -93,25 +97,40 @@ export function Logo({
         cy="28"
         r="11"
         fill="none"
-        stroke={color}
+        stroke={strokeColor}
         strokeWidth="4.2"
       />
     </Svg>
   );
 }
-export function Wordmark() {
+export function Wordmark({ compact = false }: { compact?: boolean } = {}) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-      <Logo />
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: compact ? SPACE[6] : SPACE[8],
+      }}
+    >
+      <Logo size={compact ? 28 : 35} />
       <T
         style={{
-          fontSize: 32,
-          lineHeight: 40,
+          fontSize: compact ? 24 : 32,
+          lineHeight: compact ? 33 : 40,
           letterSpacing: -1.7,
           fontWeight: "800",
         }}
       >
-        circles<T style={{ color: C.coral, fontSize: 34 }}>.</T>
+        circles
+        <T
+          style={{
+            color: C.coral,
+            fontSize: compact ? 26 : 34,
+            lineHeight: compact ? 36 : 46,
+          }}
+        >
+          .
+        </T>
       </T>
     </View>
   );
@@ -125,6 +144,8 @@ export type AvatarProps = {
   live?: boolean;
   /** Stops the decorative animation while the application is backgrounded. */
   livePulse?: boolean;
+  /** Identity wrapper supplies authoritative accessible live state. */
+  accessibilityLabel?: string;
 };
 
 function avatarFallback(name: string, size: number) {
@@ -159,9 +180,13 @@ export function Avatar({
   ring = false,
   live = false,
   livePulse = false,
+  accessibilityLabel,
 }: AvatarProps) {
   return (
     <View
+      accessible={!!accessibilityLabel}
+      accessibilityRole={accessibilityLabel ? "image" : undefined}
+      accessibilityLabel={accessibilityLabel}
       style={{
         width: size + (ring ? 8 : 0),
         height: size + (ring ? 8 : 0),
@@ -189,6 +214,7 @@ export function Avatar({
         live={live}
         animate={livePulse}
         inset={ring ? 4 : 0}
+        avatarSize={size}
       />
     </View>
   );
@@ -213,12 +239,15 @@ export function Button({
   style?: ViewStyle;
 }) {
   const isDisabled = disabled || loading;
-  const restingTokens = buttonVisualTokens({
-    secondary,
-    disabled,
-    loading,
-    pressed: false,
-  });
+  const restingTokens = buttonVisualTokens(
+    {
+      secondary,
+      disabled,
+      loading,
+      pressed: false,
+    },
+    C,
+  );
 
   return (
     <Pressable
@@ -230,12 +259,15 @@ export function Button({
         if (!isDisabled) onPress();
       }}
       style={({ pressed }) => {
-        const visual = buttonVisualTokens({
-          secondary,
-          disabled,
-          loading,
-          pressed,
-        });
+        const visual = buttonVisualTokens(
+          {
+            secondary,
+            disabled,
+            loading,
+            pressed,
+          },
+          C,
+        );
         return [
           {
             backgroundColor: visual.backgroundColor,
@@ -246,7 +278,7 @@ export function Button({
             justifyContent: "center",
             flexDirection: "row",
             gap: 8,
-            borderWidth: secondary ? 1 : 0,
+            borderWidth: visual.borderWidth,
             borderColor: visual.borderColor ?? C.border,
           },
           style,
@@ -262,7 +294,12 @@ export function Button({
             <Icon name={icon} size={18} color={restingTokens.foregroundColor} />
           )}
           <T
-            style={{ color: restingTokens.foregroundColor, fontWeight: "700" }}
+            variant="bodyStrong"
+            style={{
+              color: restingTokens.foregroundColor,
+              textAlign: "center",
+              flexShrink: 1,
+            }}
           >
             {title}
           </T>
@@ -361,7 +398,7 @@ export function Pill({
           borderRadius: 24,
           backgroundColor: selected ? C.ink : C.paper,
           borderWidth: 1,
-          borderColor: selected ? C.ink : C.border,
+          borderColor: selected ? C.ink : C.controlBorder,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
@@ -371,14 +408,14 @@ export function Pill({
       ]}
     >
       {icon && (
-        <Icon name={icon} size={15} color={selected ? "#fff" : C.secondary} />
+        <Icon name={icon} size={15} color={selected ? C.onInk : C.secondary} />
       )}
       <T
         style={{
           fontSize: 12,
           fontWeight: "600",
           lineHeight: 18,
-          color: selected ? "#fff" : C.secondary,
+          color: selected ? C.onInk : C.secondary,
         }}
       >
         {title}
@@ -443,7 +480,7 @@ export const Input = React.forwardRef<TextInput, InputProps>(function Input(
             backgroundColor: C.bg,
             padding: 14,
             borderWidth: 1,
-            borderColor: C.border,
+            borderColor: C.controlBorder,
             borderRadius: 12,
             color: C.ink,
             fontSize: 16,

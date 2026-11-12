@@ -27,6 +27,8 @@ type MembershipApprovalActivitySource = {
 /**
  * Activity preference writers take this same lock. It makes the eligibility read and
  * insertion atomic with a recipient's desired-state update without inventing a row.
+ * NO KEY UPDATE serializes writers but permits author/recipient FK KEY SHARE locks.
+ * UPDATE would deadlock reciprocal comments after each insert locks its own author.
  */
 export async function lockActivityRecipient(
   tx: CirclesTransaction,
@@ -37,7 +39,7 @@ export async function lockActivityRecipient(
     .from(users)
     .where(eq(users.id, recipientId))
     .limit(1)
-    .for("update");
+    .for("no key update");
   return rows.length === 1;
 }
 

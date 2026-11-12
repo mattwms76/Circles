@@ -180,6 +180,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "circleId",
     "createdAt",
     "updatedAt",
+    "inboxCreatedXid",
   ]),
   conversationParticipants: Object.freeze([
     "id",
@@ -198,6 +199,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "media",
     "createdAt",
     "clientMessageId",
+    "inboxCreatedXid",
   ]),
   follows: Object.freeze(["id", "followerId", "followingId", "createdAt"]),
   reports: Object.freeze([
@@ -455,6 +457,7 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "activityId", field: "id" },
   },
+  "auth.security": { expected: "account-security", requiresAuth: true },
   "auth.me": { expected: "authenticated-object", requiresAuth: true },
   "onboarding.introductionTarget": {
     expected: "object",
@@ -505,7 +508,17 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     expected: "paged-object",
     identifier: { source: "postId", field: "postId" },
   },
-  "social.conversations": { expected: "array", requiresAuth: true },
+  "social.conversations": {
+    expected: "array",
+    requiresAuth: true,
+    identifier: { source: "conversationId", field: "conversationId" },
+    exactIdentifierInput: true,
+  },
+  "social.conversationsPage": {
+    expected: "inbox-page",
+    requiresAuth: true,
+    input: { limit: 20 },
+  },
   "social.messages": {
     expected: "array",
     requiresAuth: true,
@@ -1113,6 +1126,28 @@ function manifestInputIsSecretFree(value) {
   );
 }
 
+function isInboxSnapshot(value) {
+  if (
+    typeof value !== "string" ||
+    value.length > 8192 ||
+    !/^\d{1,19}:\d{1,19}:(?:\d{1,19}(?:,\d{1,19})*)?$/.test(value)
+  )
+    return false;
+  const [lower, upper, active] = value.split(":");
+  const xmin = BigInt(lower);
+  const xmax = BigInt(upper);
+  if (xmin < 1n || xmin > xmax || xmax > 9223372036854775807n) return false;
+  const ids = active ? active.split(",") : [];
+  if (ids.length > 512) return false;
+  let previous = xmin - 1n;
+  return ids.every((id) => {
+    const xid = BigInt(id);
+    const valid = xid >= xmin && xid < xmax && xid > previous;
+    previous = xid;
+    return valid;
+  });
+}
+
 /** Loads optional input overrides for source-derived query routes only. */
 export function loadEndpointManifest(manifestPath, inventory, fsModule = fs) {
   if (!manifestPath) return {};
@@ -1644,6 +1679,78 @@ function expectedShape(value, expected, input) {
         (typeof cursor.createdAt === "string" &&
           cursor.createdAt.length <= 64 &&
           Number.isFinite(Date.parse(cursor.createdAt))))
+    );
+  }
+  if (expected === "inbox-page") {
+    const limit = input?.limit ?? 20;
+    if (
+      !plainObject(value) ||
+      !Object.keys(value).every(
+        (key) => key === "items" || key === "nextCursor",
+      ) ||
+      !Number.isSafeInteger(limit) ||
+      limit < 1 ||
+      limit > 50 ||
+      !Array.isArray(value.items) ||
+      value.items.length > limit ||
+      !value.items.every(
+        (item) =>
+          plainObject(item) &&
+          positiveInteger(item.id) &&
+          typeof item.name === "string" &&
+          typeof item.avatar === "string" &&
+          ["direct", "circle"].includes(item.kind) &&
+          (item.kind === "direct"
+            ? item.circleId === null
+            : positiveInteger(item.circleId)) &&
+          typeof item.lastMessage === "string" &&
+          typeof item.updatedAt === "string" &&
+          Number.isFinite(Date.parse(item.updatedAt)) &&
+          Number.isSafeInteger(item.unread) &&
+          item.unread >= 0,
+      )
+    )
+      return false;
+    if (value.nextCursor === null) return true;
+    const cursor = value.nextCursor;
+    return (
+      plainObject(cursor) &&
+      Object.keys(cursor).length === 6 &&
+      Object.keys(cursor).every((key) =>
+        [
+          "snapshot",
+          "messageCeiling",
+          "conversationCeiling",
+          "activityId",
+          "id",
+          "scope",
+        ].includes(key),
+      ) &&
+      [
+        cursor.messageCeiling,
+        cursor.conversationCeiling,
+        cursor.activityId,
+        cursor.id,
+      ].every((number) => Number.isSafeInteger(number) && number >= 0) &&
+      isInboxSnapshot(cursor.snapshot) &&
+      cursor.id > 0 &&
+      cursor.id <= cursor.conversationCeiling &&
+      cursor.activityId <= cursor.messageCeiling &&
+      typeof cursor.scope === "string" &&
+      /^[a-f0-9]{64}$/.test(cursor.scope)
+    );
+  }
+  if (expected === "account-security") {
+    return (
+      plainObject(value) &&
+      Object.keys(value).length === 5 &&
+      typeof value.emailSignInLinked === "boolean" &&
+      (value.accountEmail === null || typeof value.accountEmail === "string") &&
+      typeof value.canChangePassword === "boolean" &&
+      typeof value.emailAuthAvailable === "boolean" &&
+      value.canChangePassword ===
+        (value.emailAuthAvailable && value.emailSignInLinked) &&
+      value.sessionLifetimeHours === 12
     );
   }
   if (expected === "object") return plainObject(value);

@@ -250,13 +250,16 @@ describe("SEC-27 global credential admission", () => {
     const ordinaryRead = Auth.getSessionToken();
     await Promise.resolve();
     const attempt = Auth.beginIncompleteLogoutCredentialAdmission();
-    tokenRead.resolve("native-bearer-resolved-too-late");
+    const narrowProof = `h.${btoa(JSON.stringify({ tokenUse: "logout-only" }))}.s`;
+    tokenRead.resolve(
+      `h.${btoa(JSON.stringify({ logoutCredential: narrowProof }))}.s`,
+    );
 
     await expect(ordinaryRead).resolves.toBeNull();
     await expect(Auth.getSessionToken()).resolves.toBeNull();
     await expect(
       Auth.getSessionTokenForIncompleteLogoutRecovery(),
-    ).resolves.toBe("native-bearer-resolved-too-late");
+    ).resolves.toBe(narrowProof);
     await expect(
       Auth.setSessionToken("new-bearer-must-not-reset-admission"),
     ).rejects.toThrow("Secure sign-out recovery must finish");

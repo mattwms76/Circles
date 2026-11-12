@@ -1,9 +1,19 @@
 import { clearAcceptedSessionCookies } from "./_core/cookies";
 import { authorizeLogoutRequest } from "./_core/oauth";
+import {
+  EmailIdentityUnavailableError,
+  emailIdentityStore,
+} from "./_core/email-identity";
+import { getEmailAuthStatus } from "./_core/email-auth";
 import { sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
+import {
+  EMAIL_AUTH_SESSION_LIFETIME_HOURS,
+  type AccountSecurityStatus,
+  type LogoutAllResult,
+} from "../shared/email-auth-contract";
 import { socialRouter } from "./social-router";
 import { liveRouter } from "./live-router";
 import { onboardingRouter } from "./onboarding-router";
@@ -44,6 +54,55 @@ export const appRouter = router({
         clearAcceptedSessionCookies(ctx.req, ctx.res);
       }
     }),
+    security: protectedProcedure.query(
+      async ({ ctx }): Promise<AccountSecurityStatus> => {
+        // The identity store is optional while email sign-in is disabled or not
+        // ready (for example before the circles_identity migration is applied).
+        // Settle the lookup so that case degrades only the email details instead
+        // of failing the whole query.
+        const [status, lookup] = await Promise.all([
+          getEmailAuthStatus(),
+          emailIdentityStore.listSubjectsForUser(ctx.user.id).then(
+            (subjects) => ({ ok: true as const, subjects }),
+            (error: unknown) => ({ ok: false as const, error }),
+          ),
+        ]);
+        if (
+          !lookup.ok &&
+          // A ready integration must never report "not linked" from a failed
+          // lookup, and unexpected errors are never hidden.
+          (status.ready ||
+            !(lookup.error instanceof EmailIdentityUnavailableError))
+        )
+          throw lookup.error;
+        const linked = lookup.ok && lookup.subjects.length > 0;
+        return {
+          emailAuthAvailable: status.ready,
+          emailSignInLinked: linked,
+          accountEmail: ctx.user.email ?? null,
+          canChangePassword: status.ready && linked,
+          sessionLifetimeHours: EMAIL_AUTH_SESSION_LIFETIME_HOURS,
+        };
+      },
+    ),
+    logoutAll: protectedProcedure.mutation(
+      async ({ ctx }): Promise<LogoutAllResult> => {
+        try {
+          try {
+            await authorizeLogoutRequest(ctx.req);
+          } catch {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "Logout request was not accepted",
+            });
+          }
+          await sdk.revokeAllSessions(ctx.user.openId);
+          return { success: true };
+        } finally {
+          clearAcceptedSessionCookies(ctx.req, ctx.res);
+        }
+      },
+    ),
   }),
 });
 

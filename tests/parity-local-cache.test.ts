@@ -35,6 +35,7 @@ function makeSourceUtils(): InvalidationCalls {
         profiles: procedure("social.profiles"),
         profilesPage: procedure("social.profilesPage"),
         conversations: procedure("social.conversations"),
+        conversationsPage: procedure("social.conversationsPage"),
       },
       moderation: {
         list: procedure("moderation.list"),
@@ -65,6 +66,7 @@ describe("local cache parity invalidation helpers", () => {
     await invalidateProfileViews(profile.utils);
     expect(profile.calls.sort()).toEqual([
       "social.conversations",
+      "social.conversationsPage",
       "social.feed",
       "social.feedPage",
       "social.profile",
@@ -87,7 +89,11 @@ describe("local cache parity invalidation helpers", () => {
     const postCard = source("components/post-card.tsx");
 
     expect(profile).toContain("invalidateProfileViews(utils)");
-    expect(profile).toContain("requireAuth(() => saveOwnProfile(draft))");
+    expect(profile).toContain(
+      "requireAuth(() => saveOwnProfile(draft, submittedEditor))",
+    );
+    expect(profile).toContain("editorOwnership.capture(editSession)");
+    expect(profile).toContain("editorOwnership.isCurrent(submittedEditor)");
     expect(profile).toContain("await updateMutation.mutateAsync(draft)");
     expect(profile).toContain(
       "if (!profileUpdateScopeIsCurrent(scope)) return;",
@@ -159,7 +165,21 @@ describe("local cache parity invalidation helpers", () => {
     expect(sourceLifecycle).not.toContain("setSaveOptimism");
     expect(
       postCard.match(/isCurrentSource\(operationScope, operationPost\)/g),
-    ).toHaveLength(11);
+    ).toHaveLength(8);
+    // The other eight DTO-bound interaction guards remain intact. Comments
+    // instead own a mounted actor/post activation and exact submission token.
+    const commentHandler = postCard.slice(
+      postCard.indexOf("const submitComment ="),
+      postCard.indexOf("const report ="),
+    );
+    expect(commentHandler).not.toContain("isCurrentSource");
+    expect(commentHandler).toContain("commentSubmitter.run(scope");
+    expect(commentHandler).toContain(
+      "commentOperationInstance.isCurrent(scope)",
+    );
+    expect(commentHandler).toContain("current?.token === operation.token");
+    expect(commentHandler).toContain("invalidatePostFeeds(utils)");
+    expect(commentHandler).toContain("comments.refetch()");
   });
 });
 

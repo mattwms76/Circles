@@ -7,6 +7,11 @@ import { AppShell } from "@/components/app-shell";
 import { StatusMessage } from "@/components/status-message";
 import { conversationAccessibility } from "@/lib/batch2-message-accessibility";
 import { inboxMatchState, visibleUnreadCount } from "@/lib/a26-messaging-state";
+import { TYPE, SPACE } from "../../lib/ui-scales";
+import {
+  INBOX_PAGE_DEFAULT_LIMIT,
+  type InboxCursor,
+} from "../../shared/inbox-pagination";
 import {
   Heading,
   ago,
@@ -23,41 +28,68 @@ import {
 
 export default function MessagesScreen() {
   const router = useRouter();
-  const { authState, refresh, showLogin } = useCircles();
+  const { authState, user, refresh, showLogin } = useCircles();
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
-  const conversations = trpc.social.conversations.useQuery(undefined, {
-    enabled: authState === "authenticated",
-    refetchInterval: 3000,
-  });
+  const [paging, setPaging] = useState<{
+    scope: string;
+    cursors: InboxCursor[];
+  }>({ scope: "", cursors: [] });
+  const scope = JSON.stringify([
+    user?.id ?? null,
+    filter,
+    search.trim().toLowerCase(),
+  ]);
+  const cursors = paging.scope === scope ? paging.cursors : [];
+  const cursor = cursors.at(-1);
+  const conversations = trpc.social.conversationsPage.useQuery(
+    {
+      viewerScope: user?.id,
+      search: search.trim().slice(0, 120),
+      kind:
+        filter === "Circles"
+          ? "circle"
+          : filter === "Direct"
+            ? "direct"
+            : undefined,
+      limit: INBOX_PAGE_DEFAULT_LIMIT,
+      cursor,
+    },
+    {
+      enabled: authState === "authenticated" && !!user,
+      // Older pages retain their immutable boundary; only the newest visible page is live.
+      refetchInterval: cursor ? false : 3000,
+    },
+  );
   const items =
-    conversations.data?.filter(
-      (item) =>
-        item.name.toLowerCase().includes(search.toLowerCase()) &&
-        (filter === "All" ||
-          (filter === "Circles" && item.kind === "circle") ||
-          (filter === "Direct" && item.kind === "direct")),
-    ) || [];
+    authState === "authenticated" ? (conversations.data?.items ?? []) : [];
   const matchState = inboxMatchState({
-    conversationCount: conversations.data?.length ?? 0,
+    conversationCount: items.length,
     filteredCount: items.length,
     filter,
     search,
   });
+  const populatedInbox = authState === "authenticated" && items.length > 0;
   return (
     <AppShell>
-      <View style={{ gap: 19 }}>
+      <View style={{ gap: populatedInbox ? SPACE[12] : SPACE[20] }}>
         <View
           style={[
             s.between,
-            { alignItems: "flex-start", flexWrap: "wrap", gap: 12 },
+            { alignItems: "flex-start", flexWrap: "wrap", gap: SPACE[12] },
           ]}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={s.eyebrow}>KEEP THE CONVERSATION GOING</T>
-            <Heading style={[s.title, { marginTop: 7 }]}>
-              A little hello.
-            </Heading>
+            {populatedInbox ? (
+              <Heading variant="title">Messages</Heading>
+            ) : (
+              <>
+                <T variant="eyebrow">KEEP THE CONVERSATION GOING</T>
+                <Heading style={[s.title, { marginTop: SPACE[8] }]}>
+                  A little hello.
+                </Heading>
+              </>
+            )}
           </View>
           <IconButton
             icon="create-outline"
@@ -66,18 +98,20 @@ export default function MessagesScreen() {
             style={{ marginLeft: "auto" }}
           />
         </View>
-        <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-          The best connections happen one conversation at a time.
-        </T>
+        {!populatedInbox && (
+          <T variant="body" style={{ color: C.muted }}>
+            The best connections happen one conversation at a time.
+          </T>
+        )}
         <View
           style={[
             s.row,
             {
-              paddingHorizontal: 15,
-              gap: 8,
+              paddingHorizontal: SPACE[16],
+              gap: SPACE[8],
               backgroundColor: C.paper,
               borderWidth: 1,
-              borderColor: C.border,
+              borderColor: C.controlBorder,
               borderRadius: 13,
             },
           ]}
@@ -88,17 +122,18 @@ export default function MessagesScreen() {
             onChangeText={setSearch}
             placeholder="Find a conversation"
             accessibilityLabel="Search conversations"
+            maxLength={120}
             placeholderTextColor={C.muted}
             style={{
-              paddingVertical: 14,
+              ...TYPE.body,
+              paddingVertical: SPACE[14],
               flex: 1,
-              fontSize: 14,
-              lineHeight: 20,
+              minWidth: 0,
               color: C.ink,
             }}
           />
         </View>
-        <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
+        <View style={[s.row, { gap: SPACE[8], flexWrap: "wrap" }]}>
           {["All", "Direct", "Circles"].map((item) => (
             <Pill
               title={item}
@@ -109,7 +144,7 @@ export default function MessagesScreen() {
           ))}
         </View>
       </View>
-      <View style={{ marginTop: 22 }}>
+      <View style={{ marginTop: populatedInbox ? SPACE[12] : SPACE[24] }}>
         {authState === "checking" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 32 }}>
             <Loading />
@@ -163,6 +198,15 @@ export default function MessagesScreen() {
               }}
             />
           </View>
+        ) : cursor && items.length === 0 ? (
+          <Empty
+            headingLevel={2}
+            icon="chatbubble-ellipses-outline"
+            title="No accessible conversations on this page."
+            text="Conversations may have changed. Continue to an older page or return to the newest conversations."
+            action="Newest conversations"
+            onAction={() => setPaging({ scope, cursors: [] })}
+          />
         ) : matchState === "no-match" ? (
           <Empty
             headingLevel={2}
@@ -201,8 +245,8 @@ export default function MessagesScreen() {
                 style={[
                   s.row,
                   {
-                    paddingVertical: 19,
-                    gap: 14,
+                    paddingVertical: SPACE[14],
+                    gap: SPACE[14],
                     minHeight: 44,
                     borderBottomWidth: 1,
                     borderColor: C.border,
@@ -232,15 +276,19 @@ export default function MessagesScreen() {
                     </View>
                   )}
                 </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: SPACE[4] }}>
                   <T
+                    variant="bodyStrong"
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    style={{ fontSize: 14, fontWeight: "700" }}
                   >
                     {conversation.name}
                   </T>
-                  <T numberOfLines={1} style={{ fontSize: 12, color: C.muted }}>
+                  <T
+                    variant="meta"
+                    numberOfLines={1}
+                    style={{ color: C.muted }}
+                  >
                     {conversation.lastMessage || "No messages yet."}
                   </T>
                 </View>
@@ -249,29 +297,30 @@ export default function MessagesScreen() {
                     width: 44,
                     flexShrink: 0,
                     alignItems: "flex-end",
-                    gap: 8,
+                    gap: SPACE[8],
                   }}
                 >
-                  <T style={{ fontSize: 12, lineHeight: 18, color: C.muted }}>
+                  <T variant="meta" style={{ color: C.muted }}>
                     {ago(conversation.updatedAt)}
                   </T>
                   {conversation.unread > 0 && (
                     <View
                       style={{
                         backgroundColor: C.action,
-                        borderRadius: 10,
-                        minWidth: 19,
-                        height: 19,
+                        borderRadius: 11,
+                        minWidth: 22,
+                        height: 22,
+                        paddingHorizontal: SPACE[6],
                         alignItems: "center",
                         justifyContent: "center",
                       }}
                     >
                       <T
+                        variant="badge"
                         style={{
-                          fontSize: 10,
-                          lineHeight: 15,
+                          // Compact badge exception: 12/17 meets the T leading floor.
+                          lineHeight: 17,
                           color: C.actionText,
-                          fontWeight: "700",
                         }}
                       >
                         {unreadDisplay}
@@ -283,6 +332,29 @@ export default function MessagesScreen() {
             );
           })
         )}
+        {authState === "authenticated" &&
+          !conversations.error &&
+          (cursor || conversations.data?.nextCursor) && (
+            <View style={[s.row, { gap: 12, paddingVertical: 18 }]}>
+              {cursor && (
+                <Pill
+                  title="Previous page"
+                  onPress={() =>
+                    setPaging({ scope, cursors: cursors.slice(0, -1) })
+                  }
+                />
+              )}
+              {conversations.data?.nextCursor && (
+                <Pill
+                  title="Older conversations"
+                  onPress={() => {
+                    const next = conversations.data?.nextCursor;
+                    if (next) setPaging({ scope, cursors: [...cursors, next] });
+                  }}
+                />
+              )}
+            </View>
+          )}
       </View>
     </AppShell>
   );

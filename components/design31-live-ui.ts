@@ -1,4 +1,4 @@
-import { UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
+import { C } from "../lib/circles-theme";
 import type { StatusTone } from "../lib/status-announcement";
 
 export type LiveHostLease = Readonly<{
@@ -37,7 +37,7 @@ export type LiveMediaStatusPresentation = Readonly<{
  * A fully opaque surface keeps foreground status copy readable over arbitrary
  * camera or remote-video pixels. StatusMessage owns the matching foreground.
  */
-export const LIVE_MEDIA_STATUS_BACKPLATE = "#FFFFFF";
+export const LIVE_MEDIA_STATUS_BACKPLATE = C.paper;
 
 const LIVE_MEDIA_PROGRESS_STATUSES = new Set([
   "Preparing camera…",
@@ -130,6 +130,7 @@ export function currentLiveHostEndInput({
 
 export function liveMediaStatusPresentation(
   status: string,
+  errorRecoveryInRoute = false,
 ): LiveMediaStatusPresentation {
   const message = status === "Live" ? null : status;
   const tone: StatusTone =
@@ -138,12 +139,10 @@ export function liveMediaStatusPresentation(
       : "error";
 
   return {
-    message,
+    message:
+      errorRecoveryInRoute && tone === "error" ? "Video unavailable" : message,
     tone,
     backplateColor: LIVE_MEDIA_STATUS_BACKPLATE,
-    foregroundColor:
-      tone === "error"
-        ? UI_ACCESSIBLE_COLORS.action
-        : UI_ACCESSIBLE_COLORS.secondary,
+    foregroundColor: tone === "error" ? C.action : C.secondary,
   };
 }

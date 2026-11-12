@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Server } from "node:http";
-import { createApiServer } from "../server/_core/index";
+import {
+  API_EMAIL_AUTH_BODY_BYTES,
+  createApiServer,
+} from "../server/_core/index";
 
 let server: Server;
 let origin: string;
@@ -49,7 +52,9 @@ describe("full API email credential ingress", () => {
     {
       name: "oversized JSON",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: marker.repeat(200) }),
+      body: JSON.stringify({
+        password: marker.repeat(API_EMAIL_AUTH_BODY_BYTES),
+      }),
       status: 413,
     },
     {
