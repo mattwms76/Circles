@@ -126,7 +126,11 @@ describe("PostgresOAuthPendingStateStore", () => {
     const insert = executor.calls[0]!;
     expect(insert.text).toContain("WITH expired_candidates AS MATERIALIZED");
     expect(insert.text).toContain("LIMIT $9");
-    expect(insert.text).toContain("FOR UPDATE SKIP LOCKED");
+    // SELECT row locks require an UPDATE privilege that the OAuth role lacks.
+    // The disposable two-process PG17 drill covers actual concurrent cleanup.
+    expect(insert.text).not.toMatch(
+      /FOR\s+(?:NO\s+KEY\s+)?UPDATE|FOR\s+(?:KEY\s+)?SHARE/i,
+    );
     expect(insert.text).toContain(
       "DELETE FROM circles_auth.oauth_pending_states",
     );

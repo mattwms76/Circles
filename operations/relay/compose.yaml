@@ -1,0 +1,26 @@
+# Run from /opt/circles-relay after owner rendering. Linux host networking required.
+services:
+  coturn:
+    # Owner must set a reviewed current coturn image pinned by sha256 digest.
+    image: ${COTURN_IMAGE:?Set an approved digest-pinned coturn image}
+    network_mode: host
+    user: "105:108" # Replace with dedicated host turnserver UID:GID (id turnserver).
+    restart: unless-stopped
+    entrypoint: ["turnserver"]
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /run/coturn:uid=105,gid=108,mode=0700
+      - /tmp:mode=1777
+    volumes:
+      - /etc/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      # Mount directory, not individual files: renewal uses atomic renames.
+      - /etc/coturn/tls:/etc/coturn/tls:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    stop_grace_period: 15s
