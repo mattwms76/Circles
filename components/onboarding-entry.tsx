@@ -28,7 +28,7 @@ export function OnboardingEntry() {
         padding: SPACE[16],
         gap: SPACE[10],
         borderWidth: 1,
-        borderColor: C.border,
+        borderColor: "#D8E1D3",
       }}
     >
       <View
@@ -47,7 +47,7 @@ export function OnboardingEntry() {
         title="Continue optional setup"
         secondary
         onPress={() => router.push("/onboarding")}
-        style={{ alignSelf: "flex-start", borderColor: C.controlBorder }}
+        style={{ alignSelf: "flex-start", borderColor: "#BAC6B3" }}
       />
     </View>
   );

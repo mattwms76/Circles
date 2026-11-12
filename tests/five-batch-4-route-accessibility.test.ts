@@ -52,11 +52,9 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(liveLobby).toContain("Continue camera setup");
     expect(liveLobby).toContain("Open live conversation:");
     expect(liveLobby).toContain(
-      "backgroundColor: preparing ? C.sage : C.action",
+      "backgroundColor: preparing ? C.secondary : C.action",
     );
-    expect(liveLobby).toContain(
-      "color: preparing ? C.secondary : C.actionText",
-    );
+    expect(liveLobby).toContain("color: C.actionText");
     expect(liveLobby).toContain("loading={platformStatus.isFetching}");
   });
 

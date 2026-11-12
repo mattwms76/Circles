@@ -1146,18 +1146,13 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                     height: 44,
                     flexShrink: 0,
                     borderRadius: 15,
-                    backgroundColor: sendDisabled ? C.actionDisabled : C.action,
-                    borderWidth: sendDisabled ? 1 : 0,
-                    borderColor: C.controlBorder,
+                    backgroundColor: C.action,
                     alignItems: "center",
                     justifyContent: "center",
+                    opacity: sendDisabled ? 0.5 : 1,
                   }}
                 >
-                  <Icon
-                    name="arrow-up"
-                    color={sendDisabled ? C.secondary : C.actionText}
-                    size={22}
-                  />
+                  <Icon name="arrow-up" color={C.actionText} size={22} />
                 </Pressable>
               </View>
             )}

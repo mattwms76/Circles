@@ -24,7 +24,6 @@ import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
 import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
 import { StatusMessage } from "./status-message";
-import { C } from "../lib/circles-theme";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import {
   liveHostLeaseFromJoin,
@@ -1210,7 +1209,7 @@ export default function LiveMedia({
       <div
         style={{
           padding: `${SPACE[10]}px ${SPACE[14]}px ${SPACE[12]}px`,
-          color: C.secondary,
+          color: "#F9F8F5",
           ...TYPE.meta,
           // Raw HTML treats a numeric line-height as a font-size multiplier;
           // the shared React Native token is in points, so pin it to pixels.

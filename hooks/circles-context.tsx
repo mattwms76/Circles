@@ -596,8 +596,7 @@ export function CirclesProvider({
           <View
             style={{
               alignItems: "center",
-              // Fixed black modal scrim preserves sheet contrast in either scheme.
-              backgroundColor: "rgba(0,0,0,0.54)",
+              backgroundColor: "#19201B88",
               flex: 1,
               justifyContent: "center",
               paddingHorizontal: 20,
@@ -666,8 +665,7 @@ export function CirclesProvider({
         >
           <View
             style={{
-              // Fixed black modal scrim preserves sheet contrast in either scheme.
-              backgroundColor: "rgba(0,0,0,0.54)",
+              backgroundColor: "#19201B88",
               flex: 1,
             }}
           >
