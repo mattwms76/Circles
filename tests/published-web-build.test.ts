@@ -59,6 +59,13 @@ describe("published web build", () => {
     expect(readFileSync(path.join(root, ".gitignore"), "utf8")).toMatch(
       /^\/dist-web\/$/m,
     );
+    // Generated output must not fail `pnpm lint` / formatting after a local publish build.
+    expect(
+      readFileSync(path.join(root, "eslint.config.mjs"), "utf8"),
+    ).toContain('"dist-web/**"');
+    expect(readFileSync(path.join(root, ".prettierignore"), "utf8")).toMatch(
+      /^dist-web\/$/m,
+    );
     execFileSync("sh", ["-n", scriptPath]);
   });
 });

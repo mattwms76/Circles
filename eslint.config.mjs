@@ -8,8 +8,10 @@ export default defineConfig([
     // This is a stored Host MCP function body, not a JavaScript module. Its top-level
     // `return` is valid only when the Host evaluates the body.
     // Expo creates router declarations under .expo; they are generated, not source.
+    // scripts/build-published-web.sh writes the generated publish bundle to dist-web.
     ignores: [
       "dist/*",
+      "dist-web/**",
       ".expo/**",
       "artifacts/**",
       "scripts/design-audit-workflow.js",
