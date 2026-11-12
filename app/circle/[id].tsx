@@ -682,7 +682,7 @@ function CircleScreenInstance() {
                 position: "absolute",
                 left: 17,
                 top: 17,
-                backgroundColor: C.paper,
+                backgroundColor: "#FFFFFFE8",
                 paddingVertical: 6,
                 paddingHorizontal: 10,
                 borderRadius: 8,

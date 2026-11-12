@@ -5,8 +5,7 @@ export type A26ProfileResponse = {
 
 export type A26MomentsRailState = "loading" | "error" | "empty" | "content";
 
-/** Semantic opaque backplate token; pair with C.onInk in either scheme. */
-export const A26_CIRCLE_HERO_BACKPLATE_COLOR = "ink" as const;
+export const A26_CIRCLE_HERO_BACKPLATE_COLOR = "#26351E";
 export const HOME_MOMENT_TILE_WIDTH = 72;
 export const DIRECTORY_WIDE_MIN_WIDTH = 600;
 export const DIRECTORY_WIDE_COVER_WIDTH = 220;

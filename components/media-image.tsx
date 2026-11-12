@@ -295,7 +295,7 @@ function ImageRenderer({
 
 const styles = StyleSheet.create({
   fallback: {
-    backgroundColor: C.sage,
+    backgroundColor: "#E8E9E2",
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     width: "38%",
     height: "38%",
     borderRadius: 999,
-    backgroundColor: C.border,
+    backgroundColor: "#D4D8CE",
   },
   unavailableText: {
     color: C.secondary,
@@ -319,9 +319,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE[14],
     paddingVertical: SPACE[10],
     borderRadius: 10,
-    backgroundColor: C.paper,
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: C.controlBorder,
+    borderColor: "#4D5948",
     alignItems: "center",
     justifyContent: "center",
   },

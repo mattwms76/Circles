@@ -177,7 +177,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             gap: SPACE[6],
             alignItems: "center",
             borderRadius: 7,
-            backgroundColor: C.paper,
+            backgroundColor: "#FFFFFFE8",
             paddingHorizontal: SPACE[10],
             paddingVertical: SPACE[6],
             maxWidth: "78%",

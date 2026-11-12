@@ -230,11 +230,9 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
     expect(workspace).toContain('accessibilityLabel="Back to circle"');
   });
 
-  it("uses themed colours in all owned files and meaningful borders on local controls", () => {
+  it("keeps the original colour scheme in all owned files", () => {
     for (const file of [
       "app/moderation/[circleId].tsx",
-      "components/moderation-workspace.tsx",
-      "app/updates/index.tsx",
       "app/updates/[id].tsx",
       "app/updates/preferences.tsx",
       "components/activity-preferences.tsx",
@@ -242,12 +240,22 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
       expect(source(file)).not.toMatch(/#[\da-fA-F]{3,8}\b|rgba?\(/);
     }
     expect(workspace).toContain("filterTextSelected: { color: C.onInk }");
+    expect(workspace).toContain(
+      '<Icon name="person-outline" size={20} color="#B44335" />',
+    );
+    expect(workspace.match(/borderColor: "#E2B7AD"/g)).toHaveLength(2);
+    expect(workspace.match(/backgroundColor: "#FFF8F5"/g)).toHaveLength(2);
+    expect(workspace.match(/color: "#8A3428"/g)).toHaveLength(2);
+    expect(workspace).toContain('backgroundColor: "#F4F4F0"');
     expect(workspace).toMatch(
       /noteInput: \{[\s\S]*?borderColor: C.controlBorder/,
     );
     expect(workspace).toMatch(/filter: \{[\s\S]*?borderColor: C.controlBorder/);
-    expect(preferences).toMatch(
-      /trackOff: \{[\s\S]*?borderColor: C.controlBorder/,
+    expect(preferences).toContain(
+      'trackOff: { backgroundColor: C.sage, alignItems: "flex-start" }',
     );
+    const updates = source("app/updates/index.tsx");
+    expect(updates).toContain('unreadCard: { borderColor: "#EFCFC7" }');
+    expect(updates).toContain('backgroundColor: "#F4F4F0"');
   });
 });

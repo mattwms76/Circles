@@ -1191,7 +1191,7 @@ function CreateScreenForAccount() {
                     backgroundColor: C.paper,
                     borderWidth: 1,
                     borderStyle: "dashed",
-                    borderColor: C.controlBorder,
+                    borderColor: "#CFD3C5",
                     borderRadius: 16,
                     padding: asset ? 0 : SPACE[24],
                     alignItems: "center",

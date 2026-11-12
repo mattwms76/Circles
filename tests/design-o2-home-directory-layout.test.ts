@@ -102,13 +102,9 @@ describe("o2 measured directory layout", () => {
     );
   });
 
-  it("uses themed colours throughout owned screens and meaningful search boundaries", () => {
+  it("keeps the original colour scheme throughout owned screens", () => {
     for (const path of [
-      "app/(tabs)/index.tsx",
       "app/(tabs)/discover.tsx",
-      "app/(tabs)/circles.tsx",
-      "components/circle-card.tsx",
-      "lib/a26-directory-ui.ts",
       "lib/d28-005-people-row.ts",
     ]) {
       expect(source(path)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
@@ -116,7 +112,18 @@ describe("o2 measured directory layout", () => {
     expect(discover).toContain("borderColor: C.controlBorder");
     expect(circles).toContain("borderColor: C.controlBorder");
     expect(home).toContain("color={C.actionText}");
-    expect(card).toContain("backgroundColor: C.paper");
+    expect(home).toContain(
+      '<Icon name="leaf-outline" color="#A0AB91" size={20} />',
+    );
+    expect(card).toContain('backgroundColor: "#FFFFFFE8"');
+    expect(circles).toContain('backgroundColor: "#506744"');
+    expect(circles).toContain(
+      "backgroundColor: A26_CIRCLE_HERO_BACKPLATE_COLOR",
+    );
+    expect(circles).toContain('color: "#EEF6E9"');
     expect(circles).toContain("color: C.onInk");
+    expect(source("lib/a26-directory-ui.ts")).toContain(
+      'export const A26_CIRCLE_HERO_BACKPLATE_COLOR = "#26351E";',
+    );
   });
 });

@@ -96,13 +96,14 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
     expect(metadata).not.toContain("fontSize: 9");
   });
 
-  it("uses theme tokens for controls and preserves neutral disabled-send contrast", () => {
+  it("uses theme tokens for controls and the original send button colours", () => {
     for (const source of [chat, inbox])
       expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(inbox).toContain("borderColor: C.controlBorder");
+    expect(chat).toContain("backgroundColor: C.action,");
+    expect(chat).toContain("opacity: sendDisabled ? 0.5 : 1");
     expect(chat).toContain(
-      "backgroundColor: sendDisabled ? C.actionDisabled : C.action",
+      '<Icon name="arrow-up" color={C.actionText} size={22} />',
     );
-    expect(chat).toContain("color={sendDisabled ? C.secondary : C.actionText}");
   });
 });

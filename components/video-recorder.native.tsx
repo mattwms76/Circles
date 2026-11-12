@@ -784,7 +784,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.74 },
   cameraShell: {
     aspectRatio: 9 / 16,
-    backgroundColor: "#0a0a0a", // Fixed camera black is independent of the app theme.
+    backgroundColor: C.ink,
     maxHeight: 500,
     minHeight: 300,
     overflow: "hidden",

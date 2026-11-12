@@ -71,10 +71,13 @@ describe("o5 Create and Live design remediation", () => {
     expect(create).toContain("borderColor: selected ? C.ink : C.controlBorder");
     expect(create.match(/selected \? C.onInk : C.secondary/g)).toHaveLength(2);
     expect(create).toContain(
-      'borderStyle: "dashed",\n                    borderColor: C.controlBorder',
+      'borderStyle: "dashed",\n                    borderColor: "#CFD3C5"',
     );
     expect(native).toContain("durationChoiceTextSelected: { color: C.onInk }");
-    expect(detail).toContain("borderColor: C.controlBorder");
+    expect(detail).toMatch(
+      /maxHeight: 126,[\s\S]{0,200}textAlignVertical: "top"/,
+    );
+    expect(detail).not.toContain("borderColor: C.controlBorder");
   });
   it("keeps capture specifications native-only and web guidance inside the chooser", () => {
     expect(create).toContain('mode === "post" && Platform.OS !== "web"');

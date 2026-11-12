@@ -466,7 +466,7 @@ function LiveSessionScreen({
             <>
               <View
                 style={{
-                  backgroundColor: C.sage,
+                  backgroundColor: "#20261F",
                   borderRadius: 19,
                   overflow: "hidden",
                 }}
@@ -492,7 +492,7 @@ function LiveSessionScreen({
                     style={[
                       d28LiveStatusOverlayStyles.badge,
                       {
-                        backgroundColor: ready ? C.action : C.sage,
+                        backgroundColor: ready ? C.action : C.secondary,
                         paddingHorizontal: SPACE[10],
                         paddingVertical: SPACE[6],
                         borderRadius: 6,
@@ -503,7 +503,7 @@ function LiveSessionScreen({
                       style={[
                         d28LiveStatusOverlayStyles.text,
                         {
-                          color: ready ? C.actionText : C.secondary,
+                          color: C.actionText,
                           ...TYPE.badge,
                         },
                       ]}
@@ -714,8 +714,6 @@ function LiveSessionScreen({
                       color: C.ink,
                       ...TYPE.body,
                       backgroundColor: C.bg,
-                      borderWidth: 1,
-                      borderColor: C.controlBorder,
                       borderRadius: 12,
                       minHeight: 48,
                       maxHeight: 126,
@@ -759,8 +757,7 @@ function LiveSessionScreen({
           <View
             style={{
               flex: 1,
-              // Fixed black scrim dims underlying content in either theme.
-              backgroundColor: "rgba(0,0,0,0.54)",
+              backgroundColor: "#19201B88",
               justifyContent: "center",
               alignItems: "center",
               paddingHorizontal: 25,

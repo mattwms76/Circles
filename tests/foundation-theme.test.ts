@@ -1,116 +1,132 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { CIRCLES_PALETTES, THEME_TOKEN_MAP } from "../lib/circles-palette";
+import { CIRCLES_PALETTES } from "../lib/circles-palette";
 import { buttonVisualTokens, contrastRatio } from "../lib/ui-accessibility";
 import { TYPE, SPACE, textMetrics } from "../lib/ui-scales";
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
   Appearance: { getColorScheme: () => "dark" },
 }));
-const { C, circlesCssVariable, resolveColor, resolveColorValue } =
+const { C, getAppliedColorScheme, resolveColor, resolveColorValue } =
   await import("../lib/circles-theme");
+const ORIGINAL_PALETTE = {
+  bg: "#F9F8F5",
+  paper: "#FFFFFF",
+  surface: "#FFFFFF",
+  ink: "#242825",
+  secondary: "#4D5948",
+  muted: "#4D5948",
+  border: "#E8E9E2",
+  controlBorder: "#E8E9E2",
+  coral: "#ED604A",
+  action: "#A53728",
+  actionPressed: "#7D2B21",
+  actionDisabled: "#7D2B21",
+  actionText: "#FFFFFF",
+  soft: "#FFF0EB",
+  sage: "#E9EEE5",
+  green: "#718569",
+  onInk: "#FFFFFF",
+  warning: "#B89952",
+};
 const surfaces = ["bg", "paper", "soft", "sage"] as const;
-for (const scheme of ["light", "dark"] as const) {
-  const palette = CIRCLES_PALETTES[scheme];
-  describe(`${scheme} measured semantic contrast`, () => {
-    for (const text of [
-      "ink",
-      "secondary",
-      "muted",
-      "action",
-      "warning",
-    ] as const) {
-      for (const surface of surfaces) {
-        it(`${text} on ${surface} >= 4.5:1`, () =>
-          expect(
-            contrastRatio(palette[text], palette[surface]),
-          ).toBeGreaterThanOrEqual(4.5));
-      }
-    }
+describe("original Circles colour scheme", () => {
+  const palette = CIRCLES_PALETTES.light;
+  it("restores the exact original palette and keeps the app light-only", () => {
+    expect(palette).toEqual(ORIGINAL_PALETTE);
+    expect(CIRCLES_PALETTES.dark).toEqual(ORIGINAL_PALETTE);
+    expect(getAppliedColorScheme()).toBe("light");
+  });
+  for (const text of ["ink", "secondary", "muted", "action"] as const) {
     for (const surface of surfaces) {
-      it(`controlBorder against ${surface} >= 3:1`, () =>
+      it(`${text} on ${surface} >= 4.5:1`, () =>
         expect(
-          contrastRatio(palette.controlBorder, palette[surface]),
-        ).toBeGreaterThanOrEqual(3));
-    }
-    for (const fill of ["action", "actionPressed"] as const) {
-      it(`actionText on ${fill} >= 4.5:1`, () =>
-        expect(
-          contrastRatio(palette.actionText, palette[fill]),
+          contrastRatio(palette[text], palette[surface]),
         ).toBeGreaterThanOrEqual(4.5));
     }
-    it("onInk on ink >= 4.5:1", () =>
-      expect(contrastRatio(palette.onInk, palette.ink)).toBeGreaterThanOrEqual(
-        4.5,
-      ));
-    for (const secondary of [true, false]) {
-      it(`neutral disabled, strong loading and busy wins disabled (secondary=${secondary})`, () => {
-        const disabled = buttonVisualTokens(
-          { secondary, disabled: true, loading: false, pressed: true },
-          palette,
-        );
-        expect(disabled).toEqual({
-          backgroundColor: palette.actionDisabled,
-          foregroundColor: palette.secondary,
-          borderColor: palette.controlBorder,
-          borderWidth: 1,
-        });
-        expect(
-          contrastRatio(disabled.foregroundColor, disabled.backgroundColor),
-        ).toBeGreaterThanOrEqual(4.5);
-        const loading = buttonVisualTokens(
-          { secondary, disabled: true, loading: true, pressed: true },
-          palette,
-        );
-        expect(loading.backgroundColor).toBe(
-          secondary ? palette.paper : palette.action,
-        );
-        expect(
-          contrastRatio(loading.foregroundColor, loading.backgroundColor),
-        ).toBeGreaterThanOrEqual(4.5);
+  }
+  for (const fill of ["action", "actionPressed", "actionDisabled"] as const) {
+    it(`actionText on ${fill} >= 4.5:1`, () =>
+      expect(
+        contrastRatio(palette.actionText, palette[fill]),
+      ).toBeGreaterThanOrEqual(4.5));
+  }
+  it("onInk on ink >= 4.5:1", () =>
+    expect(contrastRatio(palette.onInk, palette.ink)).toBeGreaterThanOrEqual(
+      4.5,
+    ));
+  it("uses the original button fills for resting, pressed, disabled and loading states", () => {
+    const primary = (state: {
+      disabled?: boolean;
+      loading?: boolean;
+      pressed?: boolean;
+    }) =>
+      buttonVisualTokens({
+        secondary: false,
+        disabled: state.disabled ?? false,
+        loading: state.loading ?? false,
+        pressed: state.pressed ?? false,
+      });
+    expect(primary({}).backgroundColor).toBe("#A53728");
+    expect(primary({ pressed: true }).backgroundColor).toBe("#7D2B21");
+    expect(primary({ disabled: true }).backgroundColor).toBe("#7D2B21");
+    expect(primary({ loading: true }).backgroundColor).toBe("#7D2B21");
+    expect(primary({}).foregroundColor).toBe("#FFFFFF");
+    expect(primary({}).borderWidth).toBe(0);
+    for (const inactive of [
+      { disabled: true },
+      { loading: true },
+      { pressed: true },
+    ]) {
+      expect(
+        buttonVisualTokens({
+          secondary: true,
+          disabled: false,
+          loading: false,
+          pressed: false,
+          ...inactive,
+        }),
+      ).toEqual({
+        backgroundColor: "#E9EEE5",
+        foregroundColor: "#4D5948",
+        borderColor: "#E8E9E2",
+        borderWidth: 1,
       });
     }
+    expect(
+      buttonVisualTokens({
+        secondary: true,
+        disabled: false,
+        loading: false,
+        pressed: false,
+      }).backgroundColor,
+    ).toBe("#FFFFFF");
   });
-}
+});
 describe("foundation token, SSR and scale APIs", () => {
-  it("exposes every web colour as a stable CSS variable, not preference-dependent hex", () => {
+  it("uses the original palette as plain hex on web, ignoring a dark system preference", () => {
+    expect(C).toEqual(CIRCLES_PALETTES.light);
     for (const token of Object.keys(C) as (keyof typeof C)[]) {
-      expect(C[token]).toBe(`var(${circlesCssVariable(token)})`);
-      for (const scheme of ["light", "dark"] as const) {
-        expect(resolveColor(token, scheme)).toBe(
-          CIRCLES_PALETTES[scheme][token],
-        );
-        expect(resolveColorValue(C[token], scheme)).toBe(
-          CIRCLES_PALETTES[scheme][token],
-        );
-      }
+      expect(C[token]).toMatch(/^#[0-9A-F]{6}$/);
+      expect(resolveColor(token, "dark")).toBe(CIRCLES_PALETTES.light[token]);
+      expect(resolveColorValue(token, "light")).toBe(C[token]);
     }
     expect(resolveColorValue("#123456", "dark")).toBe("#123456");
   });
-  it("keeps the global CSS SSR snapshot in parity with the sole palette definition", () => {
+  it("restores the original light-only global CSS and app appearance", () => {
     const css = readFileSync("global.css", "utf8");
-    const blocks = [
-      ...css.matchAll(
-        /(:root(?:\[data-theme="(?:dark|light)"\])?)\s*\{([^}]+)\}/g,
-      ),
-    ];
-    expect(blocks).toHaveLength(4);
-    for (const [index, block] of blocks.entries()) {
-      const scheme = index === 1 || index === 2 ? "dark" : "light";
-      for (const [token, value] of Object.entries(CIRCLES_PALETTES[scheme])) {
-        expect(block[2].toLowerCase()).toContain(
-          `${circlesCssVariable(token as keyof typeof C)}: ${value};`.toLowerCase(),
-        );
-      }
-      for (const [name, token] of Object.entries(THEME_TOKEN_MAP))
-        expect(block[2]).toContain(
-          `--color-${name}: var(${circlesCssVariable(token)});`,
-        );
-    }
-    expect(css).toContain("@media (prefers-color-scheme: dark)");
-    expect(css).toContain("background-color: var(--circles-bg)");
+    expect(css).not.toContain("prefers-color-scheme");
+    expect(css).not.toContain("--circles-");
+    expect(css).not.toContain("data-theme");
+    expect(css).toContain("@tailwind base;");
     expect(readFileSync("app/_layout.tsx", "utf8")).toContain(
       'import "@/global.css"',
+    );
+    expect(readFileSync("app/_layout.tsx", "utf8")).toContain(
+      '<StatusBar style="dark" />',
+    );
+    expect(readFileSync("app.config.ts", "utf8")).toContain(
+      'userInterfaceStyle: "light"',
     );
   });
   it.each([

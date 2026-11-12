@@ -434,12 +434,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   trackOn: { backgroundColor: C.action, alignItems: "flex-end" },
-  trackOff: {
-    backgroundColor: C.sage,
-    borderWidth: 1,
-    borderColor: C.controlBorder,
-    alignItems: "flex-start",
-  },
+  trackOff: { backgroundColor: C.sage, alignItems: "flex-start" },
   knob: {
     width: 23,
     height: 23,
