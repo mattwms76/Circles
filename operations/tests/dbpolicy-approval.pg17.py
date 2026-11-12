@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -108,7 +109,10 @@ def fixture(db):
     health.apply(db, receipt.DAILY_WRAPPER_SQL)
     for name in ['0023_circles_ops_policy_health.sql', '0024_circles_live_chat_bounds.sql',
                  '0025_circles_media_upload_budget.sql', '0026_circles_inbox_snapshot.sql',
-                 '0027_circles_ops_inbox_snapshot_health.sql']:
+                 '0027_circles_ops_inbox_snapshot_health.sql',
+                 # Separately approved upload reclamation; applied first to prove the
+                 # dbpolicy payloads tolerate it (it only widens a circles_media CHECK).
+                 '0029_circles_upload_reclamation.sql']:
         apply(db, name)
     # Staged role is deliberately detached in the supplied current-state review.
     apply(db, '0017_circles_dedicated_app_login.sql')
@@ -259,6 +263,50 @@ def retention_checks(db, directory):
     db.execute('SELECT * FROM circles_retention.purge_security_state(false,100)')
     assert scalar(db,'SELECT count(*) FROM circles_app."applicationSessions" WHERE "sessionFingerprint"=%s',(format(5,'064x'),))==0
     record('30-day session/24-hour OAuth horizons preserve active/recent/held state and revoke-all cutoff markers until no future-valid cut-off session remains')
+
+
+def shipped_oauth_sql(name):
+    source = (ROOT / 'server/_core/oauth-pending-state.ts').read_text()
+    match = re.search(r'const ' + name + r' = `([^`]+)`;', source)
+    assert match, name
+    # Same positional parameters the API sends through node-postgres.
+    return re.sub(r'\$(\d+)', lambda m: '%(p' + m.group(1) + ')s', match.group(1))
+
+
+def shipped_oauth_checks(db):
+    """The API's own OAuth start/callback SQL, as the runtime role, under the 0030 guard."""
+    fp = lambda n: format(n, '064x')
+    db.execute("INSERT INTO circles_retention.holds(target,record_key,reason) VALUES('oauth',%s,'Synthetic hold')", (fp(303),))
+    for n, expired in ((301, '2 days'), (302, '1 hour'), (303, '2 days')):
+        db.execute('''INSERT INTO circles_auth.oauth_pending_states(state_fingerprint,flow_kind,flow_token_fingerprint,redirect_uri,nonce,created_at,expires_at)
+          VALUES(%s,'native',%s,'synthetic://return',%s,now()-interval '3 days',now()-%s::interval)''',
+          (fp(n), fp(n + 100), 'n' * 32, expired))
+    insert = shipped_oauth_sql('INSERT_PENDING_STATE_SQL')
+    consume = shipped_oauth_sql('CONSUME_WEB_PENDING_STATE_SQL')
+    assert 'FOR UPDATE' not in insert
+    params = {'p1': fp(310), 'p2': 'web', 'p3': fp(311), 'p4': None,
+              'p5': 'https://preview.invalid/api/oauth/callback', 'p6': 'w' * 32,
+              'p7': 'https://preview.invalid', 'p8': scalar(db, "SELECT now()+interval '10 minutes'"),
+              'p9': 32}
+    locking = insert.replace('LIMIT %(p9)s', 'LIMIT %(p9)s\n    FOR UPDATE SKIP LOCKED')
+    assert locking != insert
+    db.execute('SET ROLE circles_app_runtime')
+    try:
+        # Pre-fix form: a candidate row lock needs UPDATE, which the runtime role lacks.
+        refused(db, locking, params, state='42501')
+        db.execute(insert, params)
+        wrong = db.execute(consume, {'p1': fp(310), 'p2': fp(312)}).fetchall()
+        first = db.execute(consume, {'p1': fp(310), 'p2': fp(311)}).fetchall()
+        replay = db.execute(consume, {'p1': fp(310), 'p2': fp(311)}).fetchall()
+    finally:
+        db.execute('RESET ROLE')
+    assert wrong == [] and replay == [], (wrong, replay)
+    assert len(first) == 1 and first[0]['frontendOrigin'] == 'https://preview.invalid', first
+    remaining = {r['state_fingerprint'] for r in db.execute(
+        'SELECT state_fingerprint FROM circles_auth.oauth_pending_states WHERE state_fingerprint=ANY(%s)',
+        ([fp(n) for n in (301, 302, 303, 310)],)).fetchall()}
+    assert remaining == {fp(302), fp(303)}, remaining
+    record('shipped OAuth start/callback SQL runs as the runtime role under the retention guard without an UPDATE grant (the pre-fix row-locking form is refused with 42501); cleanup removes only unheld >24h-expired state and the callback stays single-use')
 
 
 def live_checks(db):
@@ -466,6 +514,7 @@ def main():
             routine_drift_checks(db)
             pin_checks(db)
             retention_checks(db,directory)
+            shipped_oauth_checks(db)
             live_checks(db)
             health.invoke_and_require(db,healthy=True,critical=True,policies=True)
             # Postflight drift refusals must not normalize an unknown policy/constraint/job.
