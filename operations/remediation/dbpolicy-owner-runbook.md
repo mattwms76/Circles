@@ -1,6 +1,6 @@
 # Database-policy owner runbook — prepared, not activated
 
-Scope: B29, B37, B33, B30 and B35. These payloads were rehearsed only on disposable PostgreSQL 17 with synthetic rows. No live database/provider was contacted, no runtime DSN was changed, and no deployment or push occurred. A migration-file presence or passing synthetic drill is **not** approval or proof of live activation.
+Scope: B29, B37, B33, B30 and B35. These payloads were rehearsed only on disposable PostgreSQL 17 with synthetic rows. No live database/provider was contacted, no runtime DSN was changed, and nothing was deployed. A migration-file presence or passing synthetic drill is **not** approval or proof of live activation.
 
 ## Required decisions and approvals
 
@@ -19,21 +19,23 @@ Product/legal/incident-response approval remains necessary for the exact horizon
 
 ## Offline reproduction
 
-Use Node 22.23.4, pnpm 9.12.0 and PostgreSQL 17. Do not install dependencies when `node_modules` already exists. Clear the environment for each command; include only the explicitly required local tool paths. For this rehearsal workspace:
+Use Node 22.23.4, pnpm 9.12.0 and PostgreSQL 17. Do not install dependencies when `node_modules` already exists. Clear the environment for each command; include only the explicitly required local tool paths:
 
 ```sh
-env -i HOME=/tmp USER=ubuntu \
-  PATH=/home/ubuntu/backlog-fix/results/deps/bin:/home/ubuntu/.nvm/versions/node/v22.23.4/bin:/usr/local/bin:/usr/bin:/bin \
+env -i HOME=/tmp \
+  PATH="/usr/lib/postgresql/17/bin:$(dirname "$(command -v node)"):/usr/bin:/bin" \
   /usr/bin/python3 -B operations/tests/dbpolicy-approval.pg17.py
 ```
 
-The drill accepts no target DSN, binds a fresh local PG17 cluster to loopback/random port, uses synthetic application rows, tests real SCRAM password authentication, and stops/removes its cluster and disposable credential files in `finally`. Its cron catalog/scheduler is a **synthetic adapter**, not a pg_cron worker. It does not prove provider pooler support, UTC worker execution or production retention performance. The metadata fixture records the SHA256 of the offline November catalog; exact columns, constraints, indexes, exported policy expressions, RLS flags and grants are compared, including closed constraint/index/policy inventories. Captured source bootstrap discrepancies are reconstructed only inside the disposable fixture, never fixed in a live database.
+The drill accepts no target DSN, binds a fresh local PG17 cluster to loopback/random port, uses synthetic application rows, tests real SCRAM password authentication, and stops/removes its cluster and disposable credential files in `finally`. Its cron catalog/scheduler is a **synthetic adapter**, not a pg_cron worker. It does not prove provider pooler support, UTC worker execution or production retention performance. The metadata fixture records the SHA256 of the offline November catalog; exact columns, constraints, indexes, exported policy expressions, RLS flags and grants are compared, including closed constraint/index/policy inventories. Captured source bootstrap discrepancies are reconstructed only inside the disposable fixture, never fixed in a live database. The fixture also applies the separately approved upload migration `0029` first, and one check runs the API's own OAuth start/callback SQL from `server/_core/oauth-pending-state.ts` as `circles_app_runtime` under the `0030` guard (the pre-fix row-locking cleanup is refused with 42501 because the runtime role has no UPDATE grant).
 
 ## Owner preflight, after separate authorization
 
 A trusted owner must capture fresh bounded **metadata-only** evidence and compare it with the reviewed snapshot. Preserve an encrypted backup/PITR recovery point and protected copies of affected ACLs/policies, FKs, role/membership state, routine definitions and the complete cron rows before applying anything. Do not export application rows to this task.
 
 Confirm all expected roles and schemas exist, the dedicated login is staged without unreviewed authority, and `circles_app_runtime` is NOLOGIN/NOINHERIT/nonprivileged with no parent memberships. Confirm the live pin FK is still validated and same-parent. Review unknown legacy grants/clients before revocation. Confirm real pg_cron is installed, `cron.timezone` is explicitly UTC/GMT/Etc/UTC, jobs 1–7 are the reviewed jobs and job 7 remains the active 03:15 UTC health job. `0030` refuses unknown/non-UTC timezone rather than silently changing it. Do not set a non-UTC cluster-wide cron timezone to UTC as an incidental migration side effect.
+
+**Backup scope must move with the schema.** The private `Circles-backups` restore validator pins the current reviewed catalog (exact schema, table, constraint, policy, trigger and routine inventories). Before applying any of `0028`, `0030`, `0031` or `0032` (or upload migration `0029`), prepare and review a matching backup-scope update for exactly the approved set — for example the new `circles_retention` schema and OAuth delete trigger, the seven `live_*_fkey` constraints, the legacy public policies and the widened upload state CHECK — and confirm a manual backup plus isolated restore against a rehearsal of that state. Otherwise every subsequent scheduled backup fails closed.
 
 All four migrations require a trusted connection whose `session_user` **and** `current_user` are `postgres`, with this exact setting in that same controlled session:
 

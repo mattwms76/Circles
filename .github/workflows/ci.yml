@@ -175,6 +175,11 @@ jobs:
           POSTGRES17_BIN: /usr/lib/postgresql/17/bin
         run: node --import tsx scripts/run-email-auth-http-e2e.mjs
 
+      - name: Run isolated multi-instance OAuth PostgreSQL 17 drill
+        env:
+          CIRCLES_OAUTH_LOCAL_PG17: "1"
+        run: pnpm exec vitest run tests/oauth-multi-instance-pg17.test.ts
+
       - name: Compile API
         run: pnpm build
 
