@@ -1,6 +1,9 @@
 import { clearAcceptedSessionCookies } from "./_core/cookies";
 import { authorizeLogoutRequest } from "./_core/oauth";
-import { emailIdentityStore } from "./_core/email-identity";
+import {
+  EmailIdentityUnavailableError,
+  emailIdentityStore,
+} from "./_core/email-identity";
 import { getEmailAuthStatus } from "./_core/email-auth";
 import { sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
@@ -53,11 +56,26 @@ export const appRouter = router({
     }),
     security: protectedProcedure.query(
       async ({ ctx }): Promise<AccountSecurityStatus> => {
-        const [status, subjects] = await Promise.all([
+        // The identity store is optional while email sign-in is disabled or not
+        // ready (for example before the circles_identity migration is applied).
+        // Settle the lookup so that case degrades only the email details instead
+        // of failing the whole query.
+        const [status, lookup] = await Promise.all([
           getEmailAuthStatus(),
-          emailIdentityStore.listSubjectsForUser(ctx.user.id),
+          emailIdentityStore.listSubjectsForUser(ctx.user.id).then(
+            (subjects) => ({ ok: true as const, subjects }),
+            (error: unknown) => ({ ok: false as const, error }),
+          ),
         ]);
-        const linked = subjects.length > 0;
+        if (
+          !lookup.ok &&
+          // A ready integration must never report "not linked" from a failed
+          // lookup, and unexpected errors are never hidden.
+          (status.ready ||
+            !(lookup.error instanceof EmailIdentityUnavailableError))
+        )
+          throw lookup.error;
+        const linked = lookup.ok && lookup.subjects.length > 0;
         return {
           emailAuthAvailable: status.ready,
           emailSignInLinked: linked,
