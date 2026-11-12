@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, useWindowDimensions, View } from "react-native";
 import { trpc } from "@/lib/trpc";
 import { createSingleFlightSubmitter } from "@/lib/single-flight-submit";
+import { SPACE, TYPE } from "../lib/ui-scales";
 import {
   boundCircleHomeRulesText,
   CIRCLE_HOME_RULE_MAX,
@@ -174,7 +175,7 @@ export function CircleHomePanel({
             </Heading>
           </View>
           {home.pinnedPost ? (
-            <PostCard post={home.pinnedPost} />
+            <PostCard post={home.pinnedPost} embedded />
           ) : (
             <View style={[s.card, { padding: 20 }]}>
               <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
@@ -219,6 +220,14 @@ export function CircleHomeEditor({
   onLoadMoreFeedItems,
   onClose,
 }: CircleHomeEditorProps) {
+  const { width, fontScale } = useWindowDimensions();
+  const stackFieldCounts = width <= 360 || fontScale >= 1.2;
+  const fieldHeaderStyle = {
+    flexDirection: stackFieldCounts ? "column" : "row",
+    alignItems: stackFieldCounts ? "flex-start" : "center",
+    justifyContent: "space-between",
+    gap: SPACE[8],
+  } as const;
   const utils = trpc.useUtils();
   const [welcomeMessage, setWelcomeMessage] = useState(
     () => home?.welcomeMessage ?? "",
@@ -379,20 +388,20 @@ export function CircleHomeEditor({
   if (isAuthorityAvailable && home && !home.canManage) return null;
 
   return (
-    <View style={[s.card, { padding: 16, gap: 17 }]}>
-      <View style={{ gap: 5 }}>
-        <T style={{ fontSize: 18, fontWeight: "700" }}>Edit Circle Home</T>
+    <View style={[s.card, { padding: SPACE[16], gap: SPACE[16] }]}>
+      <View style={{ gap: SPACE[4] }}>
+        <T variant="cardTitle">Edit Circle Home</T>
         <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
           These details appear to people who can view this circle’s Home.
         </T>
       </View>
 
-      <View style={{ gap: 7 }}>
-        <View style={s.between}>
-          <T style={{ fontSize: 12, fontWeight: "700", color: C.muted }}>
+      <View style={{ gap: SPACE[8] }}>
+        <View testID="circle-welcome-label-count" style={fieldHeaderStyle}>
+          <T variant="eyebrow" style={{ color: C.muted }}>
             WELCOME MESSAGE
           </T>
-          <T style={{ fontSize: 12, color: C.muted }}>
+          <T variant="meta" style={{ color: C.muted }}>
             {circleHomeTextLength(welcomeMessage)}/
             {CIRCLE_HOME_WELCOME_MAX.toLocaleString()}
           </T>
@@ -417,12 +426,18 @@ export function CircleHomeEditor({
         />
       </View>
 
-      <View style={{ gap: 7 }}>
-        <View style={[s.between, { gap: 8 }]}>
-          <T style={{ fontSize: 12, fontWeight: "700", color: C.muted }}>
+      <View style={{ gap: SPACE[8] }}>
+        <View testID="circle-rules-label-count" style={fieldHeaderStyle}>
+          <T variant="eyebrow" style={{ color: C.muted }}>
             RULES — ONE PER LINE
           </T>
-          <T style={{ fontSize: 12, color: C.muted, textAlign: "right" }}>
+          <T
+            variant="meta"
+            style={{
+              color: C.muted,
+              textAlign: stackFieldCounts ? "left" : "right",
+            }}
+          >
             {ruleMetrics.ruleCount}/{CIRCLE_HOME_RULES_MAX} rules ·{" "}
             {ruleMetrics.longestRuleLength}/{CIRCLE_HOME_RULE_MAX}
           </T>
@@ -508,7 +523,7 @@ export function CircleHomeEditor({
               <Heading level={2} style={s.eyebrow}>
                 CURRENTLY PINNED
               </Heading>
-              <PostCard post={home.pinnedPost} />
+              <PostCard post={home.pinnedPost} embedded />
               <Button
                 title={
                   desiredPostId === null && isSavingPin
@@ -538,7 +553,7 @@ export function CircleHomeEditor({
             {uniqueFeedItems.length ? (
               uniqueFeedItems.map((post) => (
                 <View key={post.id} style={{ gap: 7 }}>
-                  <PostCard post={post} />
+                  <PostCard post={post} embedded />
                   <Button
                     title={
                       desiredPostId === post.id && isSavingPin
@@ -600,14 +615,13 @@ export function CircleHomeEditor({
 const editorStyles = {
   input: {
     backgroundColor: C.bg,
-    borderColor: C.border,
+    borderColor: C.controlBorder,
     borderRadius: 12,
     borderWidth: 1,
     color: C.ink,
-    fontSize: 16,
-    lineHeight: 22,
+    ...TYPE.body,
     minHeight: 116,
-    padding: 14,
+    padding: SPACE[16],
   },
   error: { fontSize: 13, lineHeight: 20 },
   success: { fontSize: 13, lineHeight: 20 },

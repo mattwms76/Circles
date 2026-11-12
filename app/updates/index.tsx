@@ -2,6 +2,7 @@ import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import { TYPE, SPACE } from "../../lib/ui-scales";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import {
@@ -357,27 +358,29 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
   });
 
   return (
-    <View style={{ gap: 18 }}>
-      <View style={[s.between, { gap: 12, alignItems: "flex-start" }]}>
-        <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
-          <T style={s.eyebrow}>YOUR ACTIVITY</T>
-          <Heading style={s.title}>Updates</Heading>
-          <T style={styles.headingCopy}>
-            A quiet place for new moments around your circles.
-          </T>
+    <View style={{ gap: SPACE[16] }}>
+      <View style={{ gap: SPACE[6] }}>
+        <T variant="eyebrow">YOUR ACTIVITY</T>
+        <View style={[s.between, { gap: SPACE[12], alignItems: "flex-start" }]}>
+          <Heading variant="title" style={{ flex: 1, minWidth: 0 }}>
+            Updates
+          </Heading>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Update preferences"
+            onPress={() => router.push("/updates/preferences")}
+            style={({ pressed }) => [
+              styles.preferencesLink,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Icon name="options-outline" size={20} color={C.action} />
+            <T style={styles.preferencesLinkText}>Preferences</T>
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Update preferences"
-          onPress={() => router.push("/updates/preferences")}
-          style={({ pressed }) => [
-            styles.preferencesLink,
-            pressed && styles.pressed,
-          ]}
-        >
-          <Icon name="options-outline" size={20} color={C.action} />
-          <T style={styles.preferencesLinkText}>Preferences</T>
-        </Pressable>
+        <T style={styles.headingCopy}>
+          A quiet place for new moments around your circles.
+        </T>
       </View>
 
       <StatusMessage
@@ -513,7 +516,7 @@ export default function UpdatesScreen() {
 }
 
 const styles = StyleSheet.create({
-  headingCopy: { color: C.secondary, fontSize: 14, lineHeight: 21 },
+  headingCopy: { ...TYPE.body, color: C.secondary },
   preferencesLink: {
     minWidth: 44,
     minHeight: 44,
@@ -533,11 +536,11 @@ const styles = StyleSheet.create({
   readCard: { backgroundColor: C.paper },
   rowOpen: {
     minHeight: 79,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
+    paddingHorizontal: SPACE[16],
+    paddingVertical: SPACE[14],
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: SPACE[12],
   },
   kindIcon: {
     width: 39,
@@ -548,9 +551,9 @@ const styles = StyleSheet.create({
     backgroundColor: C.soft,
     flexShrink: 0,
   },
-  rowTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
-  rowDetail: { color: C.secondary, fontSize: 12, lineHeight: 18 },
-  rowTime: { color: C.secondary, fontSize: 11, lineHeight: 16 },
+  rowTitle: { ...TYPE.bodyStrong, fontSize: 16, lineHeight: 22 },
+  rowDetail: { ...TYPE.body, color: C.secondary },
+  rowTime: { ...TYPE.meta, color: C.secondary },
   unreadDot: {
     width: 8,
     height: 8,
@@ -561,18 +564,18 @@ const styles = StyleSheet.create({
   readButton: {
     minHeight: 44,
     borderTopWidth: 1,
-    borderTopColor: C.border,
-    paddingHorizontal: 15,
+    borderTopColor: C.controlBorder,
+    paddingHorizontal: SPACE[16],
     alignItems: "flex-start",
     justifyContent: "center",
   },
-  readButtonText: { color: C.action, fontSize: 12, fontWeight: "700" },
+  readButtonText: { ...TYPE.bodyStrong, color: C.action },
   unavailableCard: {
-    paddingHorizontal: 15,
-    paddingVertical: 16,
+    paddingHorizontal: SPACE[16],
+    paddingVertical: SPACE[16],
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: SPACE[12],
     backgroundColor: "#F4F4F0",
   },
   unavailableIcon: {
@@ -594,7 +597,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.soft,
   },
   endCopy: {
-    paddingVertical: 14,
+    paddingVertical: SPACE[14],
     color: C.secondary,
     textAlign: "center",
     fontSize: 12,

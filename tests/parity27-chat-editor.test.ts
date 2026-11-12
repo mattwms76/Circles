@@ -150,7 +150,14 @@ describe("parity27 chat-editor authority boundaries", () => {
     expect(profileScreen).toContain("profileUpdateInstance.isCurrent(scope)");
     expect(profileScreen).toContain("batch1OperationIdentityMatches(");
     expect(profileScreen).toContain(
-      "onSave={(draft) => requireAuth(() => saveOwnProfile(draft))}",
+      "const submittedEditor = editorOwnership.capture(editSession);",
+    );
+    expect(profileScreen).toContain("if (!submittedEditor) return;");
+    expect(profileScreen).toContain(
+      "requireAuth(() => saveOwnProfile(draft, submittedEditor));",
+    );
+    expect(profileScreen).toContain(
+      "editorOwnership.isCurrent(submittedEditor)",
     );
     expect(profileScreen).not.toContain("profileEditorScopeRef");
   });

@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import {
+  evaluateReleaseReadiness,
+  isProductionApiOrigin,
+} from "../scripts/check-release-readiness.mjs";
+
+const localOrigins = [
+  "https://127.0.0.0",
+  "https://127.0.0.1",
+  "https://127.0.0.2:3000",
+  "https://127.255.255.255",
+  "https://0.0.0.0",
+  "https://[::1]",
+  "https://[::1]:3000",
+  "https://[::]",
+  "https://[::]:3000",
+  "https://[::ffff:7f00:1]",
+  "https://[::ffff:7fff:ffff]",
+  "https://[::ffff:0:0]",
+  "https://[::7f00:2]",
+  "https://localhost",
+  "https://localhost.",
+  "https://a.localhost.",
+  "https://preview.manus.computer.",
+];
+const noncanonicalLocalOrigins = [
+  "https://127.1",
+  "https://2130706433",
+  "https://0x7f000002",
+  "https://0177.0.0.2",
+  "https://[0:0:0:0:0:0:0:1]",
+  "https://[0000:0000:0000:0000:0000:0000:0000:0000]",
+  "https://[::ffff:127.0.0.2]",
+  "https://[::ffff:0.0.0.0]",
+];
+function attestation(productionOrigin: string) {
+  // These are deliberately synthetic operator inputs claiming "real" evidence,
+  // testing only validator behavior, never actual release/device/provider proof.
+  const passed = { status: "passed", source: "real" };
+  return {
+    target: "store",
+    requiredPlatforms: ["ios", "android"],
+    manifest: {
+      appConfig: true,
+      scheme: true,
+      nativeIds: true,
+      easProfile: "store",
+      nativeWebRtc: { required: true, configPlugin: true },
+    },
+    api: {
+      dockerfile: true,
+      frozenLockfile: true,
+      buildWithoutRuntimeCredentials: true,
+      runsAsNonRoot: true,
+      port: 3000,
+      healthPath: "/api/ready",
+      productionOrigin,
+    },
+    requiredProviders: [
+      {
+        name: "turn-relay",
+        secrets: ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"],
+      },
+    ],
+    providers: {
+      "turn-relay": {
+        configured: true,
+        secrets: { TURN_SERVER_URLS: true, TURN_SHARED_SECRET: true },
+      },
+    },
+    evidence: {
+      apiContainer: passed,
+      apiHealth: passed,
+      liveRelay: passed,
+      claims: { signedBuild: true },
+      nativeBuilds: {
+        ios: { ...passed, signing: "signed" },
+        android: { ...passed, signing: "signed" },
+      },
+      devices: { ios: passed, android: passed },
+    },
+  };
+}
+
+describe("OPS-03 production origin and complete store gate", () => {
+  it.each([...localOrigins, ...noncanonicalLocalOrigins])(
+    "rejects local/unspecified or noncanonical origin %s",
+    (origin) => {
+      expect(isProductionApiOrigin(origin)).toBe(false);
+      const result = evaluateReleaseReadiness(attestation(origin));
+      expect(result.status).toBe("blocked");
+      expect(result.exitCode).toBe(1);
+      expect(result.checks.filter((item) => item.status !== "pass")).toEqual([
+        expect.objectContaining({
+          id: "api.production-origin",
+          status: "blocked",
+        }),
+      ]);
+    },
+  );
+  it("rejects sampled addresses throughout the entire IPv4 127/8 range", () => {
+    for (let octet = 0; octet < 256; octet += 1) {
+      expect(
+        isProductionApiOrigin(
+          `https://127.${octet}.${255 - octet}.${octet}:3000`,
+        ),
+      ).toBe(false);
+    }
+  });
+  it.each([
+    "https://api.circles.example",
+    "https://128.0.0.1",
+    "https://126.255.255.255",
+    "https://[2001:db8::1]:8443",
+    "https://[::ffff:8000:1]",
+  ])(
+    "preserves canonical non-loopback HTTPS syntax acceptance %s",
+    (origin) => {
+      expect(isProductionApiOrigin(origin)).toBe(true);
+      expect(evaluateReleaseReadiness(attestation(origin)).exitCode).toBe(0);
+    },
+  );
+  it.each([
+    "http://api.circles.example",
+    "https://api.circles.example/",
+    "https://user:password@api.circles.example",
+    "https://api.circles.example/path",
+    "https://preview.exp.direct",
+  ])("keeps existing origin restrictions %s", (origin) => {
+    expect(isProductionApiOrigin(origin)).toBe(false);
+  });
+  it("still rejects synthetic evidence and unsigned native build attestations", () => {
+    const input = attestation("https://api.circles.example");
+    input.evidence.apiHealth = { status: "passed", source: "synthetic" };
+    expect(evaluateReleaseReadiness(input).status).toBe("prerequisites");
+    input.evidence.nativeBuilds.ios.signing = "unsigned";
+    expect(evaluateReleaseReadiness(input).status).toBe("blocked");
+  });
+});

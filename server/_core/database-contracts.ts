@@ -104,12 +104,14 @@ export const DATABASE_READINESS_SQL = `
             ('conversations'::pg_catalog.name, 'kind'::pg_catalog.name, 'circles_app.conversation_kind'::pg_catalog.text, true),
             ('conversations'::pg_catalog.name, 'directKey'::pg_catalog.name, 'character varying(64)'::pg_catalog.text, false),
             ('conversations'::pg_catalog.name, 'circleId'::pg_catalog.name, 'integer'::pg_catalog.text, false),
+            ('conversations'::pg_catalog.name, 'inboxCreatedXid'::pg_catalog.name, 'bigint'::pg_catalog.text, true),
             ('conversationParticipants'::pg_catalog.name, 'conversationId'::pg_catalog.name, 'integer'::pg_catalog.text, true),
             ('conversationParticipants'::pg_catalog.name, 'userId'::pg_catalog.name, 'integer'::pg_catalog.text, true),
             ('conversationParticipants'::pg_catalog.name, 'lastReadMessageId'::pg_catalog.name, 'integer'::pg_catalog.text, true),
             ('messages'::pg_catalog.name, 'conversationId'::pg_catalog.name, 'integer'::pg_catalog.text, true),
             ('messages'::pg_catalog.name, 'authorId'::pg_catalog.name, 'integer'::pg_catalog.text, true),
             ('messages'::pg_catalog.name, 'text'::pg_catalog.name, 'text'::pg_catalog.text, true),
+            ('messages'::pg_catalog.name, 'inboxCreatedXid'::pg_catalog.name, 'bigint'::pg_catalog.text, true),
             ('messages'::pg_catalog.name, 'media'::pg_catalog.name, 'character varying(2048)'::pg_catalog.text, false)
         )
         SELECT 1

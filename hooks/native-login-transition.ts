@@ -205,9 +205,9 @@ export async function completeNativeLoginTransition<TUser>(
   await options.queryClient.cancelQueries();
   options.queryClient.clear();
 
-  // These are display-only caches. Neither is allowed to block server identity
-  // verification after a successful native OAuth exchange.
-  await Promise.allSettled([
+  // A new actor must not be admitted while old private images remain cached.
+  // Propagate failures to failed-confirmation cleanup instead of claiming login.
+  await Promise.all([
     options.clearCachedUser(),
     options.clearPrivateImageCaches(),
   ]);

@@ -65,6 +65,8 @@ const FIXTURE_MIGRATIONS = [
   "operations/migrations/0012_circles_moderation.sql",
   "operations/migrations/0013_circles_ops_moderation_health.sql",
   "operations/migrations/0014_circles_email_identity.sql",
+  "operations/migrations/0026_circles_inbox_snapshot.sql",
+  "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
 ];
 
 const subjects = {
@@ -354,7 +356,11 @@ function createMockProvider() {
         });
       }
 
-      if (url.pathname === "/auth/v1/signup" && url.search === "") {
+      if (url.pathname === "/auth/v1/signup") {
+        assert.equal(
+          url.searchParams.get("redirect_to"),
+          SYNTHETIC_WEB_ORIGIN + "/account/confirmed",
+        );
         assert.equal(init.method, "POST");
         calls.signup += 1;
         return jsonResponse({
@@ -619,8 +625,11 @@ async function runDrill() {
     const { DrizzleApplicationSessionStore, fingerprintApplicationSession } =
       sessionModule;
     const { SDKServer } = sdkModule;
-    const { registerEmailAuthRoutes, EMAIL_AUTH_JSON_BODY_LIMIT } =
-      emailAuthModule;
+    const {
+      registerEmailAuthRoutes,
+      createEmailRegistrationGate,
+      EMAIL_AUTH_JSON_BODY_LIMIT,
+    } = emailAuthModule;
     const { clearAcceptedSessionCookies } = cookieModule;
     const { eq } = drizzleOrm;
     const { users } = coreSchema;
@@ -659,6 +668,7 @@ async function runDrill() {
     // actor lookup/binding check against the real fixture Drizzle database.
     const fixtureSdkAdapter = {
       createSessionToken: sdkServer.createSessionToken.bind(sdkServer),
+      revokeAllSessions: sdkServer.revokeAllSessions.bind(sdkServer),
       async authenticateRequest(req) {
         const authorization = req.headers.authorization;
         const token =
@@ -708,6 +718,12 @@ async function runDrill() {
       identityStore,
       sdkServer: fixtureSdkAdapter,
       environment: fixtureEnvironment,
+      // The production gate reads the global getDb, which this drill never
+      // configures. Run the same gate and real platform-settings reader against
+      // the fixture database instead of skipping the registration check.
+      assertRegistrationsOpen: createEmailRegistrationGate(
+        async () => database,
+      ),
     });
     // This endpoint is intentionally fixture-only. It mirrors the production
     // logout mutation's real SDK revocation and production cookie-clearing helper;

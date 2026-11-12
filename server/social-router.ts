@@ -4,6 +4,11 @@ import sharp from "sharp";
 import { z } from "zod";
 import { isAllowedMediaAttachmentReference } from "../shared/media";
 import { inspectRecordedMp4 } from "../shared/recorded-video";
+import {
+  INBOX_PAGE_DEFAULT_LIMIT,
+  INBOX_PAGE_MAX_LIMIT,
+  isInboxSnapshot,
+} from "../shared/inbox-pagination";
 import type {
   Circle,
   Comment,
@@ -48,7 +53,6 @@ import {
   findProfile,
   getCircle,
   getPostPublicationStatus,
-  getProfile,
   joinCircle,
   leaveCircle,
   listCircles,
@@ -56,6 +60,7 @@ import {
   listComments,
   listCommentsPage,
   listConversations,
+  listConversationsPage,
   listMembers,
   listMembersPage,
   listMessages,
@@ -148,14 +153,33 @@ export const markReadInput = z.object({
   conversationId: id,
   throughMessageId: id,
 });
-export const conversationsInput = z
-  .object({
-    /** Optional exact thread metadata lookup; omitted input preserves the inbox array contract. */
-    conversationId: id.optional(),
-    /** Optional actor affinity check; request context remains the identity authority. */
-    viewerScope: id.optional(),
-  })
-  .optional();
+export const conversationsInput = z.object({
+  /** Legacy array shape is exact-thread only. Required input also fences typed callers. */
+  conversationId: id,
+  /** Optional actor affinity check; request context remains the identity authority. */
+  viewerScope: id.optional(),
+});
+export const conversationsPageInput = z.object({
+  viewerScope: id.optional(),
+  search: z.string().trim().max(120).optional(),
+  kind: z.enum(["direct", "circle"]).optional(),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(INBOX_PAGE_MAX_LIMIT)
+    .default(INBOX_PAGE_DEFAULT_LIMIT),
+  cursor: z
+    .object({
+      snapshot: z.string().refine(isInboxSnapshot),
+      messageCeiling: z.number().int().nonnegative(),
+      conversationCeiling: z.number().int().nonnegative(),
+      activityId: z.number().int().nonnegative(),
+      id,
+      scope: z.string().regex(/^[a-f0-9]{64}$/),
+    })
+    .optional(),
+});
 const ALLOWED_MIME_TYPES = [
   "image/jpeg",
   "image/png",
@@ -548,7 +572,7 @@ export const socialRouter = router({
           message: "Sign in to view your profile",
         });
       }
-      return getProfile(ctx.user.id);
+      return findProfile(ctx.user.id, ctx.user.id);
     }),
 
   updateProfile: protectedProcedure
@@ -748,7 +772,7 @@ export const socialRouter = router({
     .input(conversationsInput)
     .query(({ ctx, input }): Promise<Conversation[]> => {
       if (
-        input?.viewerScope !== undefined &&
+        input.viewerScope !== undefined &&
         input.viewerScope !== ctx.user.id
       ) {
         throw new TRPCError({
@@ -756,7 +780,18 @@ export const socialRouter = router({
           message: "You are not allowed to access these conversations",
         });
       }
-      return listConversations(ctx.user.id, input?.conversationId);
+      return listConversations(ctx.user.id, input.conversationId);
+    }),
+
+  conversationsPage: protectedProcedure
+    .input(conversationsPageInput)
+    .query(({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You are not allowed to access these conversations",
+        });
+      return listConversationsPage(ctx.user.id, input);
     }),
 
   openDirect: protectedProcedure
@@ -805,9 +840,19 @@ export const socialRouter = router({
     )
     .mutation(async ({ ctx, input }): Promise<{ url: string }> => {
       const cancellation = requestCancellation(ctx.req, ctx.res);
+      const assertNotCanceled = () => {
+        if (cancellation.signal.aborted) {
+          throw new TRPCError({
+            code: "CLIENT_CLOSED_REQUEST",
+            message: "Upload was canceled",
+          });
+        }
+      };
       try {
+        assertNotCanceled();
         const bytes = decodeBase64(input.base64);
         const db = await getDb().catch(() => null);
+        assertNotCanceled();
         if (!db) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
@@ -818,6 +863,7 @@ export const socialRouter = router({
           db,
           bytes.length,
         );
+        assertNotCanceled();
         if (input.recording) {
           if (input.mimeType !== "video/mp4") {
             throw new TRPCError({
@@ -841,8 +887,10 @@ export const socialRouter = router({
           }
         }
         const verified = await validateMediaUpload(bytes, input.mimeType);
+        assertNotCanceled();
         if (db && verified.bytes.length !== bytes.length) {
           await assertPlatformUploadSize(db, verified.bytes.length);
+          assertNotCanceled();
         }
         const extension =
           verified.mimeType === "image/jpeg"
@@ -864,6 +912,7 @@ export const socialRouter = router({
         const key = `social-encrypted/${ctx.user.id}/${randomUUID()}.${extension}.enc`;
         let reservation;
         try {
+          assertNotCanceled();
           reservation = await reserveSocialUploadBudget(db, {
             userId: ctx.user.id,
             storageKey: key,
@@ -884,6 +933,9 @@ export const socialRouter = router({
           }
           throw error;
         }
+        // Cancellation during a committed reservation retains its conservative charge.
+        // Never refund a possibly started/ambiguous provider PUT.
+        assertNotCanceled();
         const uploaded = await storagePut(
           reservation.storageKey,
           encrypted,

@@ -39,12 +39,17 @@ import {
   type Batch1OperationScope,
 } from "@/lib/batch1-mutation-feedback";
 import { ownProfileEditorScope } from "../lib/parity27-chat-editor-state";
+import {
+  createRemediation11ProfileEditorOwnership,
+  type Remediation11ProfileEditorSnapshot,
+} from "../lib/remediation11-profile-editor-ownership";
 import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppShell } from "./app-shell";
 import { PostCard } from "./post-card";
 import { StatusMessage } from "./status-message";
 import { UserAvatar } from "./user-avatar";
+import { SPACE } from "../lib/ui-scales";
 import { countLabel, countNoun } from "../lib/count-copy";
 import {
   Heading,
@@ -127,10 +132,11 @@ function ProfileEditModal({
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: editorOuterPadding,
-            paddingVertical: Math.max(16, topInset),
+            paddingVertical: Math.max(SPACE[16], topInset),
           }}
         >
           <ScrollView
+            testID="profile-editor-scroll"
             showsHorizontalScrollIndicator={false}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -139,17 +145,20 @@ function ProfileEditModal({
               width: "100%",
               maxWidth: 420,
               maxHeight: "100%",
+              flexGrow: 0,
+              flexShrink: 1,
+              minHeight: 0,
               backgroundColor: C.paper,
               borderRadius: 23,
             }}
             contentContainerStyle={{
-              padding: 20,
-              gap: 16,
-              paddingBottom: Math.max(20, bottomInset + 20),
+              padding: SPACE[20],
+              gap: SPACE[16],
+              paddingBottom: Math.max(SPACE[20], bottomInset + SPACE[20]),
             }}
           >
-            <View style={s.between}>
-              <Heading style={{ fontWeight: "700", fontSize: 20 }}>
+            <View style={[s.between, { gap: SPACE[12] }]}>
+              <Heading variant="sectionTitle" style={{ flex: 1, minWidth: 0 }}>
                 Make it you.
               </Heading>
               <IconButton
@@ -221,6 +230,8 @@ function ProfileFollowActions({
   requireAuth: (action: () => void) => void;
   notify: (message: string, tone?: StatusTone) => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stackActions = width <= 390 || fontScale >= 1.2;
   const router = useRouter();
   const utils = trpc.useUtils();
   const follow = trpc.social.follow.useMutation();
@@ -347,8 +358,13 @@ function ProfileFollowActions({
       : null;
 
   return (
-    <View style={{ gap: 8 }}>
-      <View style={[s.row, { gap: 9 }]}>
+    <View style={{ gap: SPACE[8] }}>
+      <View
+        style={{
+          flexDirection: stackActions ? "column" : "row",
+          gap: SPACE[8],
+        }}
+      >
         <Button
           title={
             followPending
@@ -364,7 +380,7 @@ function ProfileFollowActions({
           loading={followPending}
           disabled={followPending || directPending}
           onPress={requestFollow}
-          style={{ flex: 1 }}
+          style={{ flex: stackActions ? undefined : 1, minWidth: 0 }}
         />
         <Button
           title={directPending ? "Opening conversation…" : "Say hello"}
@@ -374,7 +390,7 @@ function ProfileFollowActions({
           loading={directPending}
           disabled={followPending || directPending}
           onPress={requestDirectMessage}
-          style={{ flex: 1 }}
+          style={{ flex: stackActions ? undefined : 1, minWidth: 0 }}
         />
       </View>
       {visibleFollowError && (
@@ -413,7 +429,11 @@ function OwnProfileActions({
 }) {
   const router = useRouter();
   const utils = trpc.useUtils();
-  const [editScope, setEditScope] = useState<string | null>(null);
+  const [editSession, setEditSession] =
+    useState<Remediation11ProfileEditorSnapshot | null>(null);
+  const [editorOwnership] = useState(() =>
+    createRemediation11ProfileEditorOwnership(),
+  );
   const [profileUpdateError, setProfileUpdateError] = useState<{
     scope: Batch1OperationScope;
     message: string;
@@ -441,6 +461,7 @@ function OwnProfileActions({
     profileUpdateScopeRef.current = scope;
 
     return () => {
+      editorOwnership.close();
       profileUpdateInstance.deactivate(scope);
       if (
         scope &&
@@ -449,15 +470,15 @@ function OwnProfileActions({
         profileUpdateScopeRef.current = null;
       }
     };
-  }, [profileUpdateIdentity, profileUpdateInstance]);
+  }, [editorOwnership, profileUpdateIdentity, profileUpdateInstance]);
 
-  function saveOwnProfile(draft: {
-    name: string;
-    handle: string;
-    bio: string;
-  }) {
+  function saveOwnProfile(
+    draft: { name: string; handle: string; bio: string },
+    submittedEditor: Remediation11ProfileEditorSnapshot,
+  ) {
     const scope = profileUpdateScopeRef.current;
     if (!scope || !profileUpdateScopeIsCurrent(scope)) return;
+    if (!editorOwnership.isCurrent(submittedEditor)) return;
 
     void profileUpdateGuard.run(scope, async () => {
       if (!profileUpdateScopeIsCurrent(scope)) return;
@@ -466,13 +487,19 @@ function OwnProfileActions({
       try {
         await updateMutation.mutateAsync(draft);
         if (!profileUpdateScopeIsCurrent(scope)) return;
-        setEditScope(null);
-        setProfileUpdateError(null);
+        // The server result refreshes this account's cache even if its original
+        // editor was closed or a newer local draft now owns the modal.
+        if (editorOwnership.isCurrent(submittedEditor)) {
+          editorOwnership.close(submittedEditor);
+          setEditSession(null);
+          setProfileUpdateError(null);
+        }
         refetchProfile();
         void invalidateProfileViews(utils);
         notify("Your profile feels a little more you.", "success");
       } catch (error) {
         if (!profileUpdateScopeIsCurrent(scope)) return;
+        if (!editorOwnership.isCurrent(submittedEditor)) return;
         setProfileUpdateError({
           scope,
           message: a26ProfileUpdateErrorMessage(error),
@@ -488,7 +515,7 @@ function OwnProfileActions({
     });
   }
 
-  const editorOpen = editScope === profileEditorScope;
+  const editorOpen = editSession?.scope === profileEditorScope;
   const profileUpdatePending =
     pendingProfileUpdateScope !== null &&
     batch1OperationIdentityMatches(
@@ -509,47 +536,76 @@ function OwnProfileActions({
       <View
         testID="profile-own-actions"
         style={{
-          marginTop: compactOwnProfileActions ? 12 : 36,
-          gap: 7,
-          alignItems: compactOwnProfileActions ? "stretch" : "flex-end",
-          width: compactOwnProfileActions ? "100%" : undefined,
+          marginBottom: SPACE[16],
+          gap: SPACE[16],
+          width: "100%",
           minWidth: 0,
         }}
       >
-        <Button
-          title="Edit profile"
-          secondary
-          onPress={() => {
-            setProfileUpdateError(null);
-            setEditScope(profileEditorScope);
-          }}
+        <View
           style={{
-            borderRadius: 9,
-            width: compactOwnProfileActions ? "100%" : undefined,
+            flexDirection: compactOwnProfileActions ? "column" : "row",
+            gap: SPACE[8],
           }}
-        />
-        <Button
-          title="Edit interests"
-          secondary
-          onPress={() => router.push("/onboarding?edit=1")}
-          style={{
-            borderRadius: 9,
-            width: compactOwnProfileActions ? "100%" : undefined,
-          }}
-        />
-        <Button
-          title="Connect email sign-in"
-          secondary
-          onPress={() => requireAuth(() => router.push("/account/email"))}
-          style={{
-            borderRadius: 9,
-            width: compactOwnProfileActions ? "100%" : undefined,
-          }}
-        />
+        >
+          <Button
+            title="Edit profile"
+            secondary
+            onPress={() => {
+              setProfileUpdateError(null);
+              setEditSession(editorOwnership.open(profileEditorScope));
+            }}
+            style={{
+              borderRadius: 9,
+              width: compactOwnProfileActions ? "100%" : 200,
+            }}
+          />
+          <Button
+            title="Edit interests"
+            secondary
+            onPress={() => router.push("/onboarding?edit=1")}
+            style={{
+              borderRadius: 9,
+              width: compactOwnProfileActions ? "100%" : 200,
+            }}
+          />
+        </View>
+        <View testID="profile-account-settings" style={{ gap: SPACE[8] }}>
+          <Heading level={2} variant="eyebrow" style={{ color: C.secondary }}>
+            ACCOUNT SETTINGS
+          </Heading>
+          <View
+            style={{
+              flexDirection: compactOwnProfileActions ? "column" : "row",
+              gap: SPACE[8],
+            }}
+          >
+            <Button
+              title="Account & security"
+              secondary
+              onPress={() =>
+                requireAuth(() => router.push("/account/security"))
+              }
+              style={{
+                borderRadius: 9,
+                width: compactOwnProfileActions ? "100%" : 200,
+              }}
+            />
+            <Button
+              title="Connect email sign-in"
+              secondary
+              onPress={() => requireAuth(() => router.push("/account/email"))}
+              style={{
+                borderRadius: 9,
+                width: compactOwnProfileActions ? "100%" : 200,
+              }}
+            />
+          </View>
+        </View>
       </View>
-      {editorOpen && (
+      {editorOpen && editSession && (
         <ProfileEditModal
-          key={profileEditorScope}
+          key={`${profileEditorScope}:${editSession.generation}`}
           profile={profile}
           editorOuterPadding={editorOuterPadding}
           topInset={topInset}
@@ -557,11 +613,19 @@ function OwnProfileActions({
           saving={profileUpdatePending}
           saveError={visibleProfileUpdateError}
           onClose={() => {
-            setEditScope(null);
+            editorOwnership.close(editSession);
+            setEditSession(null);
             setProfileUpdateError(null);
           }}
-          onSave={(draft) => requireAuth(() => saveOwnProfile(draft))}
-          onDraftChange={() => setProfileUpdateError(null)}
+          onSave={(draft) => {
+            const submittedEditor = editorOwnership.capture(editSession);
+            if (!submittedEditor) return;
+            requireAuth(() => saveOwnProfile(draft, submittedEditor));
+          }}
+          onDraftChange={() => {
+            editorOwnership.changeDraft(editSession);
+            setProfileUpdateError(null);
+          }}
         />
       )}
     </>
@@ -582,8 +646,8 @@ export default function ProfileScreen({
     useCircles();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
-  const editorOuterPadding = width <= 360 ? 16 : 24;
-  const compactOwnProfileActions = width <= 360 || fontScale >= 1.2;
+  const editorOuterPadding = width <= 360 ? SPACE[16] : SPACE[24];
+  const compactOwnProfileActions = width < 600 || fontScale >= 1.2;
   const own = !personId || personId === user?.id;
   const authPresentation = resolveD28008AuthPresentation(authState, !!user);
   const profile = trpc.social.profile.useQuery(
@@ -732,12 +796,9 @@ export default function ProfileScreen({
               s.between,
               {
                 marginTop: -37,
-                paddingHorizontal: 18,
-                gap: 12,
-                flexWrap: compactOwnProfileActions ? "wrap" : "nowrap",
-                alignItems: compactOwnProfileActions
-                  ? "flex-start"
-                  : "flex-end",
+                paddingHorizontal: SPACE[16],
+                gap: SPACE[12],
+                alignItems: "flex-start",
               },
             ]}
           >
@@ -751,28 +812,22 @@ export default function ProfileScreen({
                 userId={p.id}
               />
             </View>
-            {own && profileEditorScope && accountId !== null && (
-              <OwnProfileActions
-                key={profileEditorScope}
-                accountId={accountId}
-                profile={p}
-                profileEditorScope={profileEditorScope}
-                compactOwnProfileActions={compactOwnProfileActions}
-                editorOuterPadding={editorOuterPadding}
-                topInset={insets.top}
-                bottomInset={insets.bottom}
-                requireAuth={requireAuth}
-                notify={notify}
-                refetchProfile={() => void profile.refetch()}
-              />
-            )}
           </View>
-          <View style={{ paddingVertical: 16, gap: 10, minWidth: 0 }}>
-            <Heading testID="profile-name" style={[s.title, { flexShrink: 1 }]}>
+          <View
+            testID="profile-identity"
+            style={{ paddingVertical: SPACE[16], gap: SPACE[10], minWidth: 0 }}
+          >
+            <Heading
+              testID="profile-name"
+              variant={width < 600 ? "title" : "display"}
+              style={{ flexShrink: 1 }}
+            >
               {p.name}
             </Heading>
-            <T style={{ color: C.muted, fontSize: 12 }}>@{p.handle}</T>
-            <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
+            <T variant="meta" style={{ color: C.muted }}>
+              @{p.handle}
+            </T>
+            <T variant="body" style={{ color: C.muted }}>
               {p.bio || "A new face. A new connection."}
             </T>
             <View
@@ -823,6 +878,21 @@ export default function ProfileScreen({
               />
             )}
           </View>
+          {own && profileEditorScope && accountId !== null && (
+            <OwnProfileActions
+              key={profileEditorScope}
+              accountId={accountId}
+              profile={p}
+              profileEditorScope={profileEditorScope}
+              compactOwnProfileActions={compactOwnProfileActions}
+              editorOuterPadding={editorOuterPadding}
+              topInset={insets.top}
+              bottomInset={insets.bottom}
+              requireAuth={requireAuth}
+              notify={notify}
+              refetchProfile={() => void profile.refetch()}
+            />
+          )}
           <View style={[s.row, { gap: 9, marginBottom: 22, paddingTop: 8 }]}>
             <Pill
               title="Moments"

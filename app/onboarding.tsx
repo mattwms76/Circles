@@ -13,6 +13,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { SPACE } from "../lib/ui-scales";
 import { StatusMessage } from "@/components/status-message";
 import { useCircles } from "@/hooks/circles-context";
 import {
@@ -107,7 +108,7 @@ function AuthErrorScreen() {
   );
 }
 
-function InterestChooser({
+export function InterestChooser({
   selected,
   disabled,
   onToggle,
@@ -116,8 +117,16 @@ function InterestChooser({
   disabled: boolean;
   onToggle: (interest: InterestId) => void;
 }) {
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const columns = availableWidth >= 640 ? 2 : 1;
   return (
-    <View style={{ gap: 10 }}>
+    <View
+      testID="onboarding-interest-chooser"
+      onLayout={({ nativeEvent }) =>
+        setAvailableWidth(nativeEvent.layout.width)
+      }
+      style={{ gap: SPACE[12], flexDirection: "row", flexWrap: "wrap" }}
+    >
       {INTERESTS.map((interest) => {
         const checked = selected.includes(interest.id);
         const limitReached = !checked && selected.length >= MAX_INTERESTS;
@@ -125,7 +134,7 @@ function InterestChooser({
           <Pressable
             key={interest.id}
             accessibilityRole="checkbox"
-            accessibilityLabel={`${interest.label}, ${interest.category}`}
+            accessibilityLabel={interest.label}
             {...controlAccessibilityProps(
               { checked, disabled: disabled || limitReached },
               "checkbox",
@@ -133,16 +142,17 @@ function InterestChooser({
             disabled={disabled || limitReached}
             onPress={() => onToggle(interest.id)}
             style={({ pressed }) => ({
+              width: columns === 2 ? (availableWidth - SPACE[12]) / 2 : "100%",
               minHeight: 52,
               borderRadius: 14,
               borderWidth: 1,
-              borderColor: checked ? C.action : C.border,
+              borderColor: checked ? C.action : C.controlBorder,
               backgroundColor: checked ? C.soft : C.paper,
-              paddingHorizontal: 14,
-              paddingVertical: 10,
+              paddingHorizontal: SPACE[14],
+              paddingVertical: SPACE[10],
               flexDirection: "row",
               alignItems: "center",
-              gap: 12,
+              gap: SPACE[12],
               opacity: disabled || limitReached ? 0.52 : pressed ? 0.78 : 1,
             })}
           >
@@ -154,11 +164,13 @@ function InterestChooser({
                 alignItems: "center",
                 justifyContent: "center",
                 borderWidth: 1.5,
-                borderColor: checked ? C.action : C.border,
+                borderColor: checked ? C.action : C.controlBorder,
                 backgroundColor: checked ? C.action : C.paper,
               }}
             >
-              {checked && <Icon name="checkmark" size={16} color="#fff" />}
+              {checked && (
+                <Icon name="checkmark" size={16} color={C.actionText} />
+              )}
             </View>
             <Icon
               name={interest.icon}
@@ -166,10 +178,7 @@ function InterestChooser({
               size={20}
             />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T style={{ fontWeight: "700" }}>{interest.label}</T>
-              <T style={{ color: C.secondary, fontSize: 12 }}>
-                {interest.category}
-              </T>
+              <T variant="bodyStrong">{interest.label}</T>
             </View>
           </Pressable>
         );
@@ -195,14 +204,32 @@ export function RecommendationCard({
   disabled?: boolean;
   onJoin: () => void;
 }) {
+  const [headerWidth, setHeaderWidth] = useState(0);
+  const stackedHeader = headerWidth < 480;
   const canJoin = circle.privacy === "public" && !joined && !pending;
   return (
-    <View style={[s.card, { padding: 16, gap: 10 }]}>
-      <View style={[s.between, { gap: 12, alignItems: "flex-start" }]}>
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+    <View style={[s.card, { padding: SPACE[16], gap: SPACE[10] }]}>
+      <View
+        testID="onboarding-recommendation-header"
+        onLayout={({ nativeEvent }) => setHeaderWidth(nativeEvent.layout.width)}
+        style={{
+          flexDirection: stackedHeader ? "column" : "row",
+          gap: SPACE[12],
+          alignItems: "flex-start",
+        }}
+      >
+        <View
+          style={{
+            flex: stackedHeader ? undefined : 1,
+            width: stackedHeader ? "100%" : undefined,
+            minWidth: 0,
+            gap: SPACE[4],
+          }}
+        >
           <T
             accessibilityLabel={circle.name}
-            style={{ fontSize: 18, fontWeight: "800", flexShrink: 1 }}
+            variant="cardTitle"
+            style={{ flexShrink: 1 }}
           >
             {circle.name}
           </T>
@@ -216,24 +243,20 @@ export function RecommendationCard({
           style={{
             backgroundColor: C.sage,
             borderRadius: 8,
-            paddingHorizontal: 8,
-            paddingVertical: 5,
+            paddingHorizontal: SPACE[8],
+            paddingVertical: SPACE[6],
             alignSelf: "flex-start",
             flexShrink: 1,
             minWidth: 0,
-            maxWidth: "45%",
+            maxWidth: stackedHeader ? "100%" : "45%",
           }}
         >
           <T
             accessibilityLabel={`Category: ${circle.category}`}
             ellipsizeMode="tail"
             numberOfLines={2}
-            style={{
-              color: C.secondary,
-              flexShrink: 1,
-              fontSize: 11,
-              fontWeight: "700",
-            }}
+            variant="badge"
+            style={{ color: C.secondary, flexShrink: 1 }}
           >
             {circle.category}
           </T>
@@ -276,7 +299,7 @@ export function RecommendationCard({
         />
       )}
       {canJoin && (
-        <T style={{ color: C.secondary, fontSize: 11, lineHeight: 16 }}>
+        <T style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}>
           Joining is your choice. Nothing is joined automatically.
         </T>
       )}
@@ -676,12 +699,6 @@ function OnboardingWizard({
               There aren’t any suggestions to show right now. You can still
               browse every public circle.
             </T>
-            <Button
-              title="Browse all circles"
-              secondary
-              loading={controlsBusy}
-              onPress={() => void finishAndNavigate("circles")}
-            />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Try suggestions again"
@@ -726,7 +743,9 @@ function OnboardingWizard({
             title={
               joinedPublicCircles.length
                 ? "Next: optional introduction"
-                : "Explore circles"
+                : cards.length === 0 && recommendationsForAccount
+                  ? "Browse all circles"
+                  : "Explore circles"
             }
             loading={controlsBusy}
             onPress={() =>
@@ -819,7 +838,7 @@ function OnboardingWizard({
                 minHeight: 52,
                 borderRadius: 13,
                 borderWidth: 1,
-                borderColor: selectedCircleOption ? C.action : C.border,
+                borderColor: selectedCircleOption ? C.action : C.controlBorder,
                 backgroundColor: selectedCircleOption ? C.soft : C.paper,
                 paddingHorizontal: 14,
                 paddingVertical: 10,
@@ -847,15 +866,22 @@ function OnboardingWizard({
           );
         })}
       </View>
-      <Button
-        title="Open my editable introduction"
-        disabled={!introductionDestination || controlsBusy}
-        loading={controlsBusy}
-        onPress={() => {
-          if (!introductionDestination) return;
-          void finishAndNavigate("intro", introductionDestination);
-        }}
-      />
+      <View style={{ gap: SPACE[8] }}>
+        <Button
+          title="Open my editable introduction"
+          disabled={!introductionDestination || controlsBusy}
+          loading={controlsBusy}
+          onPress={() => {
+            if (!introductionDestination) return;
+            void finishAndNavigate("intro", introductionDestination);
+          }}
+        />
+        {!introductionDestination && (
+          <T variant="body" style={{ color: C.secondary }}>
+            Choose a circle above to continue.
+          </T>
+        )}
+      </View>
       <Button
         title="Not now — explore circles"
         secondary

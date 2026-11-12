@@ -23,7 +23,9 @@ beforeEach(() => {
     "fetch",
     vi.fn(
       async () =>
-        new Response("{}", { headers: { "content-type": "application/json" } }),
+        new Response('{"success":true}', {
+          headers: { "content-type": "application/json" },
+        }),
     ),
   );
 });

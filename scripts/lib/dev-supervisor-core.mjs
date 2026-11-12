@@ -519,7 +519,7 @@ export function createDefaultServices(projectDir = DEFAULT_PROJECT_DIR) {
       name: "api",
       port: 3000,
       command: path.join(projectDir, "node_modules", ".bin", "tsx"),
-      args: ["watch", "server/_core/index.ts"],
+      args: ["watch", "server/_core/local-dev.ts"],
       cwd: projectDir,
       probe: "http",
       readiness: true,

@@ -6,6 +6,7 @@ import {
   activityBadgeLabel,
   resolveActivityResponseUiState,
 } from "@/lib/activity-ui";
+import { SPACE, TYPE } from "../lib/ui-scales";
 import { C, Icon, T } from "./circles-ui";
 
 type ActivityBadgeProps = {
@@ -62,8 +63,10 @@ export function ActivityBadge({ viewerId, onPress }: ActivityBadgeProps) {
 
 const styles = StyleSheet.create({
   button: {
+    width: 44,
     minWidth: 44,
     minHeight: 44,
+    flexShrink: 0,
     borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
@@ -75,8 +78,8 @@ const styles = StyleSheet.create({
     right: 2,
     minWidth: 18,
     minHeight: 18,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    paddingHorizontal: SPACE[4],
+    paddingVertical: SPACE[2],
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
@@ -85,9 +88,7 @@ const styles = StyleSheet.create({
     borderColor: C.bg,
   },
   badgeText: {
-    color: "#fff",
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: "800",
+    color: C.actionText,
+    ...TYPE.badge,
   },
 });

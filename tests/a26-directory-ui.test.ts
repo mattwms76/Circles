@@ -54,6 +54,7 @@ describe("A26 directory UI policies", () => {
   });
 
   it("A26-019 uses a fully opaque hero backplate with at least AA contrast for each hero foreground", () => {
+    expect(A26_CIRCLE_HERO_BACKPLATE_COLOR).toBe("#26351E");
     expect(
       contrastRatio("#FFFFFF", A26_CIRCLE_HERO_BACKPLATE_COLOR),
     ).toBeGreaterThanOrEqual(4.5);

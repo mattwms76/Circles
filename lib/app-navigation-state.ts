@@ -43,7 +43,8 @@ export function resolveAppNavigationSection(
   if (
     matchesRoute(path, "/profile") ||
     matchesRoute(path, "/person") ||
-    matchesRoute(path, "/account/email")
+    matchesRoute(path, "/account/email") ||
+    matchesRoute(path, "/account/security")
   ) {
     return "profile";
   }

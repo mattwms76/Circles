@@ -322,6 +322,24 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
+vi.mock("@/hooks/use-email-auth-recovery", () => ({
+  useEmailLinkFragment: () => ({
+    fragment: {
+      captured: true,
+      accessToken: null,
+      type: null,
+      hasProviderError: false,
+    },
+  }),
+}));
+vi.mock("@/components/email-recovery-form", () => ({
+  EmailDeliveryForm: "EmailDeliveryForm",
+  EmailRecoveryFrame: "EmailRecoveryFrame",
+}));
+vi.mock("@/components/status-message", () => ({
+  StatusMessage: "StatusMessage",
+}));
+
 const { default: ProfileScreen } = await import("../components/profile-screen");
 const { default: EmailConfirmationScreen } =
   await import("../app/account/confirmed");

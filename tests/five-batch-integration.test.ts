@@ -18,6 +18,8 @@ vi.mock("expo-router", () => ({
 }));
 vi.mock("@/components/profile-screen", () => ({ default: "ProfileScreen" }));
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  Appearance: { getColorScheme: () => "light" },
   ActivityIndicator: "ActivityIndicator",
   Pressable: "Pressable",
   Text: "Text",

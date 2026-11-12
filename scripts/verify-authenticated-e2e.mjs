@@ -590,6 +590,7 @@ async function runReadOnlyChecks({ fixture, apiBaseUrl, fetchImpl }) {
       name: "dm.conversation.read",
       apiBaseUrl,
       procedure: "social.conversations",
+      input: { conversationId: directConversationId },
       account: member,
       results,
       dependencies: memberDependencies,

@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { SPACE } from "../../lib/ui-scales";
+import { Platform, Pressable, View, type TextStyle } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
 import { trpc } from "@/lib/trpc";
@@ -35,7 +36,7 @@ export default function LiveLobby() {
   return (
     <AppShell>
       <View style={{ gap: 17 }}>
-        <View style={s.between}>
+        <View style={[s.between, { flexWrap: "wrap", gap: SPACE[8] }]}>
           <T style={s.eyebrow}>IN THE MOMENT. TOGETHER.</T>
           <View
             style={[
@@ -57,7 +58,7 @@ export default function LiveLobby() {
                 borderRadius: 3,
               }}
             />
-            <T style={{ fontSize: 10, color: C.secondary, fontWeight: "700" }}>
+            <T variant="badge" style={{ color: C.secondary }}>
               LIVE
             </T>
           </View>
@@ -170,7 +171,7 @@ export default function LiveLobby() {
                   <T
                     style={{
                       color: C.actionText,
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: "700",
                     }}
                   >
@@ -179,25 +180,33 @@ export default function LiveLobby() {
                       : `LIVE · ${live.viewers} watching`}
                   </T>
                 </View>
-                <View style={[s.row, { padding: 17, gap: 12 }]}>
-                  <UserAvatar
-                    uri={live.host.avatar}
-                    name={live.host.name}
-                    size={39}
-                    userId={live.host.id}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Heading
-                      level={2}
-                      style={{ fontWeight: "700", fontSize: 15 }}
-                    >
-                      {live.title}
-                    </Heading>
-                    <T style={{ color: C.secondary, fontSize: 12 }}>
-                      {preparing ? "Continue camera setup" : live.host.name}
-                    </T>
+                <View style={{ padding: SPACE[16], gap: SPACE[12] }}>
+                  <Heading
+                    level={2}
+                    variant="cardTitle"
+                    style={{ width: "100%", minWidth: 0 }}
+                  >
+                    {live.title}
+                  </Heading>
+                  <T
+                    variant="meta"
+                    style={[
+                      { color: C.secondary },
+                      Platform.OS === "web" &&
+                        ({ overflowWrap: "anywhere" } as TextStyle),
+                    ]}
+                  >
+                    {preparing ? "Continue camera setup" : live.host.name}
+                  </T>
+                  <View style={[s.between, { gap: SPACE[12] }]}>
+                    <UserAvatar
+                      uri={live.host.avatar}
+                      name={live.host.name}
+                      size={39}
+                      userId={live.host.id}
+                    />
+                    <Icon name="arrow-forward" color={C.coral} size={20} />
                   </View>
-                  <Icon name="arrow-forward" color={C.coral} size={20} />
                 </View>
               </Pressable>
             );

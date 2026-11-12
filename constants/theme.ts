@@ -10,3 +10,9 @@ export {
   type ColorScheme,
   type ThemeColorPalette,
 } from "@/lib/_core/theme";
+export {
+  CIRCLES_PALETTES,
+  resolveColor,
+  useResolvedColor,
+} from "@/lib/circles-theme";
+export { TYPE, SPACE } from "@/lib/ui-scales";

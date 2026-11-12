@@ -64,7 +64,12 @@ export const liveViewers = circlesApp.table(
     generation: integer("generation").notNull().default(1),
     leftAt: timestamp("leftAt", { withTimezone: true }),
   },
-  (table) => [primaryKey({ columns: [table.streamId, table.userId] })],
+  (table) => [
+    primaryKey({
+      name: "liveViewers_pkey",
+      columns: [table.streamId, table.userId],
+    }),
+  ],
 );
 
 /** Authenticated, persisted WebRTC signaling messages. */
@@ -97,13 +102,13 @@ export const liveChat = circlesApp.table(
   (table) => [
     index("live_chat_stream_created_id_idx").on(
       table.streamId,
-      table.createdAt,
-      table.id,
+      table.createdAt.desc().nullsFirst(),
+      table.id.desc().nullsFirst(),
     ),
     index("live_chat_stream_user_created_idx").on(
       table.streamId,
       table.userId,
-      table.createdAt,
+      table.createdAt.desc().nullsFirst(),
     ),
   ],
 );

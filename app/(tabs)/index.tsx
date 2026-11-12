@@ -1,3 +1,5 @@
+import { SPACE } from "../../lib/ui-scales";
+import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -8,6 +10,8 @@ import {
   getA26LiveControlCopy,
   getA26MomentsRailState,
   getA26OwnProfileQueryInput,
+  HOME_MOMENT_TILE_WIDTH,
+  shouldStackHomeIntro,
 } from "../../lib/a26-directory-ui";
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
@@ -30,6 +34,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { user, requireAuth } = useCircles();
+  const [introWidth, setIntroWidth] = useState<number | null>(null);
+  const stackIntro = shouldStackHomeIntro(introWidth);
   const [filter, setFilter] = useState<
     "for-you" | "following" | "circles" | "saved"
   >("for-you");
@@ -68,10 +74,24 @@ export default function HomeScreen() {
   const ownAvatar = getA26CurrentAvatar(user?.id, myProfile.data);
   return (
     <AppShell>
-      <View style={{ gap: 6 }}>
-        <View style={s.between}>
-          <T style={s.eyebrow}>LESS SCROLLING. MORE BELONGING.</T>
-          <View style={[s.row, { gap: 5 }]}>
+      <View
+        onLayout={(event) => setIntroWidth(event.nativeEvent.layout.width)}
+        style={{ gap: SPACE[6] }}
+      >
+        <View
+          style={[
+            s.between,
+            {
+              flexDirection: stackIntro ? "column" : "row",
+              alignItems: stackIntro ? "flex-start" : "center",
+              gap: SPACE[8],
+            },
+          ]}
+        >
+          <T variant="eyebrow" style={{ color: C.secondary }}>
+            LESS SCROLLING. MORE BELONGING.
+          </T>
+          <View style={[s.row, { gap: SPACE[6], flexShrink: 0 }]}>
             <View
               style={{
                 width: 5,
@@ -80,7 +100,7 @@ export default function HomeScreen() {
                 backgroundColor: C.green,
               }}
             />
-            <T style={{ fontSize: 9, color: C.secondary }}>
+            <T variant="meta" style={{ color: C.secondary }}>
               Your daily connection
             </T>
           </View>
@@ -105,7 +125,7 @@ export default function HomeScreen() {
         accessibilityLabel="Moments from people you may know"
         accessibilityHint="Swipe sideways to browse more moments"
         style={{ marginTop: 23, marginBottom: 21 }}
-        contentContainerStyle={{ gap: 17, paddingRight: 20 }}
+        contentContainerStyle={{ gap: SPACE[16], paddingRight: SPACE[20] }}
       >
         <Pressable
           onPress={() => requireAuth(() => router.push("/create"))}
@@ -113,8 +133,9 @@ export default function HomeScreen() {
           accessibilityLabel="Create your moment"
           style={{
             alignItems: "center",
-            gap: 7,
-            minWidth: 54,
+            gap: SPACE[6],
+            width: HOME_MOMENT_TILE_WIDTH,
+            flexShrink: 0,
             minHeight: 75,
           }}
         >
@@ -140,15 +161,22 @@ export default function HomeScreen() {
                 justifyContent: "center",
               }}
             >
-              <Icon name="add" size={14} color="#fff" />
+              <Icon name="add" size={14} color={C.actionText} />
             </View>
           </View>
-          <T style={{ fontSize: 10, color: C.muted }}>Your moment</T>
+          <T
+            variant="meta"
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={{ width: "100%", textAlign: "center", color: C.muted }}
+          >
+            Your moment
+          </T>
         </Pressable>
         {momentsRailState === "loading" ? (
           <T
             testID="home-moments-loading"
-            style={{ color: C.secondary, fontSize: 11, lineHeight: 18 }}
+            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
           >
             Finding people to know…
           </T>
@@ -156,7 +184,7 @@ export default function HomeScreen() {
           <View testID="home-moments-error" style={{ gap: 7, minWidth: 190 }}>
             <T
               accessibilityRole="alert"
-              style={{ fontSize: 11, lineHeight: 17 }}
+              style={{ fontSize: 12, lineHeight: 18 }}
             >
               We couldn’t load people to know. Your moment tools are still
               available.
@@ -173,7 +201,7 @@ export default function HomeScreen() {
         ) : momentsRailState === "empty" ? (
           <T
             testID="home-moments-empty"
-            style={{ color: C.secondary, fontSize: 11, lineHeight: 18 }}
+            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
           >
             No new people to know right now.
           </T>
@@ -186,8 +214,9 @@ export default function HomeScreen() {
               accessibilityLabel={`Open profile for ${profile.name}`}
               style={{
                 alignItems: "center",
-                gap: 5,
-                minWidth: 50,
+                gap: SPACE[6],
+                width: HOME_MOMENT_TILE_WIDTH,
+                flexShrink: 0,
                 minHeight: 72,
               }}
             >
@@ -198,7 +227,12 @@ export default function HomeScreen() {
                 ring
                 userId={profile.id}
               />
-              <T style={{ fontSize: 10, color: C.ink }}>
+              <T
+                variant="meta"
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={{ width: "100%", textAlign: "center", color: C.ink }}
+              >
                 {profile.name.split(" ")[0]}
               </T>
             </Pressable>
@@ -337,14 +371,31 @@ export default function HomeScreen() {
           <View
             accessible
             accessibilityLabel="End of feed. Example community content. Your own story starts with sign-in."
-            style={{ alignItems: "center", paddingVertical: 14, gap: 5 }}
+            style={{
+              alignItems: "center",
+              paddingVertical: SPACE[14],
+              gap: SPACE[6],
+            }}
           >
             <Icon name="leaf-outline" color="#A0AB91" size={20} />
-            <T style={{ color: C.secondary, fontSize: 11 }}>
+            <T
+              variant="meta"
+              style={{ color: C.secondary, textAlign: "center" }}
+            >
               You’re all caught up. Go make a moment.
             </T>
-            <T style={{ color: C.secondary, fontSize: 9 }}>
-              Example community content · Your own story starts with sign-in.
+            <T
+              variant="caption"
+              style={{
+                color: C.secondary,
+                textAlign: "center",
+                width: "100%",
+                maxWidth: 330,
+              }}
+            >
+              {keepHyphenatedWordsTogether(
+                "Example community content · Your own story starts with sign-in.",
+              )}
             </T>
           </View>
         ))}

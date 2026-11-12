@@ -23,6 +23,11 @@ spec = importlib.util.spec_from_file_location(
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 
+INBOX_MIGRATIONS = (
+    "operations/migrations/0026_circles_inbox_snapshot.sql",
+    "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+)
+
 
 class RunnerSafety(unittest.TestCase):
     def simulate(self, *, stop_fails=False, partial_start=False, suite="circle-home"):
@@ -87,14 +92,14 @@ class RunnerSafety(unittest.TestCase):
         activity_run = next(argv for argv in processes if "vitest.mjs" in argv[1])
         self.assertEqual(activity_run[activity_run.index("--config") + 1], "e2e/activity.e2e.config.ts")
         with patch.object(Path, "is_file", return_value=True):
-            self.assertEqual(
-                runner.fixture_migrations("activity")[-4:-2],
-                runner.ACTIVITY_MIGRATIONS,
-            )
-            self.assertEqual(
-                runner.fixture_migrations("moderation")[-2:],
-                runner.MODERATION_MIGRATIONS,
-            )
+            for suite in ("circle-home", "activity", "moderation"):
+                self.assertEqual(
+                    runner.fixture_migrations(suite),
+                    runner.BASELINE_AND_FEATURE_MIGRATIONS
+                    + runner.ACTIVITY_MIGRATIONS
+                    + runner.MODERATION_MIGRATIONS
+                    + INBOX_MIGRATIONS,
+                )
 
         moderation_code, moderation_evidence, _moderation_calls, processes, moderation_remains = self.simulate(suite="moderation")
         self.assertEqual(moderation_code, 0)
@@ -111,6 +116,7 @@ class RunnerSafety(unittest.TestCase):
             "operations/migrations/0010_circles_activity_inbox.sql",
             "operations/migrations/0011_circles_ops_activity_health.sql",
             "operations/migrations/0012_circles_moderation.sql",
+            *INBOX_MIGRATIONS,
         }
 
         class FixtureRoot:
@@ -129,6 +135,14 @@ class RunnerSafety(unittest.TestCase):
             )
             with self.assertRaisesRegex(RuntimeError, "0012 and 0013"):
                 runner.fixture_migrations("moderation")
+            for missing in INBOX_MIGRATIONS:
+                available.remove(missing)
+                try:
+                    for suite in ("circle-home", "activity"):
+                        with self.assertRaisesRegex(RuntimeError, "Inbox fixtures require the complete schema/health pair"):
+                            runner.fixture_migrations(suite)
+                finally:
+                    available.add(missing)
 
     def test_stop_failure_cannot_report_success_or_remove_live_data(self):
         code, evidence, calls, _processes, remains = self.simulate(stop_fails=True)
