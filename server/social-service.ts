@@ -85,6 +85,7 @@ import {
 import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
 import { assertPlatformFeature } from "./platform-settings";
 import { getPostPublicationStatus as getDatabasePostPublicationStatus } from "./_core/database-contracts";
+import { hasMediaUploadAttachment } from "./media-upload-attachments";
 import {
   recordSocialUploadMetadata,
   type SocialUploadReservation,
@@ -1938,7 +1939,7 @@ async function assertMediaOwnership(
 }
 
 /** Marks an already locked managed upload as committed after its referencing write succeeds. */
-async function claimMediaOwnership(
+export async function claimMediaOwnership(
   db: SocialTransaction,
   upload: LockedManagedUpload | undefined,
 ): Promise<void> {
@@ -2075,51 +2076,13 @@ export async function discardUnusedUpload(
       .limit(1)
       .for("update");
     const upload = rows[0];
-    if (!upload || upload.url !== media)
-      socialError("NOT_FOUND", "Upload not found");
+    // Desired-state no-op for both missing and foreign uploads: retries succeed and callers
+    // cannot distinguish another account's upload from an already discarded/nonexistent one.
+    if (!upload || upload.url !== media) return;
     if (upload.claimedAt)
       socialError("CONFLICT", "A referenced upload cannot be discarded");
 
-    const [
-      profileReference,
-      circleReference,
-      postReference,
-      messageReference,
-      streamReference,
-    ] = await Promise.all([
-      tx
-        .select({ id: profiles.id })
-        .from(profiles)
-        .where(or(eq(profiles.avatar, media), eq(profiles.cover, media)))
-        .limit(1),
-      tx
-        .select({ id: circles.id })
-        .from(circles)
-        .where(eq(circles.image, media))
-        .limit(1),
-      tx
-        .select({ id: posts.id })
-        .from(posts)
-        .where(eq(posts.media, media))
-        .limit(1),
-      tx
-        .select({ id: messages.id })
-        .from(messages)
-        .where(eq(messages.media, media))
-        .limit(1),
-      tx
-        .select({ id: streams.id })
-        .from(streams)
-        .where(eq(streams.thumbnail, media))
-        .limit(1),
-    ]);
-    if (
-      profileReference.length ||
-      circleReference.length ||
-      postReference.length ||
-      messageReference.length ||
-      streamReference.length
-    ) {
+    if (await hasMediaUploadAttachment(tx, media)) {
       socialError("CONFLICT", "A referenced upload cannot be discarded");
     }
     await tx.delete(socialUploads).where(eq(socialUploads.id, upload.id));
