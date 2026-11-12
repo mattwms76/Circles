@@ -668,4 +668,33 @@ describe("email auth v1 security screen authority and controls", () => {
     );
     expect(mocks.signOutAfterPasswordUpdate).not.toHaveBeenCalled();
   });
+  it.each(["failed", "loading"] as const)(
+    "keeps account-wide logout available while the security details query is %s",
+    async (queryState) => {
+      mocks.user = { id: 7, name: "Member" };
+      mocks.authState = "authenticated";
+      mocks.query.data = undefined;
+      if (queryState === "failed") mocks.query.isError = true;
+      else mocks.query.isLoading = true;
+      mocks.query.refetch.mockReset();
+      let tree = mount(SecurityScreen);
+      if (queryState === "failed") {
+        expect(text(tree)).toContain("We couldn’t load account security.");
+        press(tree, "Try again");
+        expect(mocks.query.refetch).toHaveBeenCalledOnce();
+      } else {
+        expect(all(tree).some((child) => child.type === "Loading")).toBe(true);
+      }
+      expect(text(tree)).not.toContain("member@example.test");
+      expect(all(tree).filter((child) => child.type === "Input")).toHaveLength(
+        0,
+      );
+      press(tree, "Sign out of all devices");
+      tree = render(SecurityScreen);
+      press(tree, "Confirm sign out of all devices");
+      await settle();
+      expect(mocks.logoutEverywhere).toHaveBeenCalledOnce();
+      expect(text(render(SecurityScreen))).toContain("after 12 hours");
+    },
+  );
 });

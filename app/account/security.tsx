@@ -80,59 +80,67 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
   return (
     <AppShell sidebar={false} scroll={false}>
       <EmailRecoveryFrame title="Account & security">
-        {!authenticated || status.isLoading ? (
+        {!authenticated ? (
           <Loading />
-        ) : status.isError ? (
-          <Empty
-            title="We couldn’t load account security."
-            text="Check your connection and try again."
-            action="Try again"
-            onAction={() => void status.refetch()}
-          />
-        ) : !security ? (
-          <Empty
-            title="Account security is unavailable."
-            text="Refresh to load security for the account you’re signed into."
-            action="Try again"
-            onAction={() => void status.refetch()}
-          />
         ) : (
           <>
-            <View style={{ gap: 12 }}>
-              <Heading style={{ fontSize: 19, fontWeight: "700" }}>
-                Sign-in method
-              </Heading>
-              <T style={{ color: C.secondary }}>
-                {security.linked
-                  ? "Email sign-in is linked to your Circles account."
-                  : "Email sign-in is not linked to your Circles account."}
-              </T>
-              <T style={{ color: C.secondary }}>
-                {security.accountEmail || "No account email is stored."}
-              </T>
-              {security.showConnect && (
-                <Button
-                  title="Connect email sign-in"
-                  secondary
-                  onPress={() =>
-                    requireAuth(() => router.push("/account/email"))
-                  }
-                />
-              )}
-              {!status.data?.emailAuthAvailable && (
-                <T style={{ color: C.secondary }}>
-                  Email authentication is unavailable right now. Please try
-                  again later.
-                </T>
-              )}
-            </View>
-            {security.showChangePassword && (
-              <PasswordChangeForm
-                key={`password:${accountId}:${security.accountEmail}`}
-                accountEmail={security.accountEmail}
-                disabled={confirmLogout}
-                request={logoutRequest}
+            {/* Only the sign-in details depend on this query. Account-wide
+                logout below needs only the session, so it stays available. */}
+            {status.isLoading ? (
+              <Loading />
+            ) : status.isError ? (
+              <Empty
+                title="We couldn’t load account security."
+                text="Check your connection and try again. You can still sign out of all devices below."
+                action="Try again"
+                onAction={() => void status.refetch()}
               />
+            ) : !security ? (
+              <Empty
+                title="Account security is unavailable."
+                text="Refresh to load security for the account you’re signed into."
+                action="Try again"
+                onAction={() => void status.refetch()}
+              />
+            ) : (
+              <>
+                <View style={{ gap: 12 }}>
+                  <Heading style={{ fontSize: 19, fontWeight: "700" }}>
+                    Sign-in method
+                  </Heading>
+                  <T style={{ color: C.secondary }}>
+                    {security.linked
+                      ? "Email sign-in is linked to your Circles account."
+                      : "Email sign-in is not linked to your Circles account."}
+                  </T>
+                  <T style={{ color: C.secondary }}>
+                    {security.accountEmail || "No account email is stored."}
+                  </T>
+                  {security.showConnect && (
+                    <Button
+                      title="Connect email sign-in"
+                      secondary
+                      onPress={() =>
+                        requireAuth(() => router.push("/account/email"))
+                      }
+                    />
+                  )}
+                  {!status.data?.emailAuthAvailable && (
+                    <T style={{ color: C.secondary }}>
+                      Email authentication is unavailable right now. Please try
+                      again later.
+                    </T>
+                  )}
+                </View>
+                {security.showChangePassword && (
+                  <PasswordChangeForm
+                    key={`password:${accountId}:${security.accountEmail}`}
+                    accountEmail={security.accountEmail}
+                    disabled={confirmLogout}
+                    request={logoutRequest}
+                  />
+                )}
+              </>
             )}
             <View
               style={{
