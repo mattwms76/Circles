@@ -14,7 +14,8 @@ vi.mock("../server/db", async (importOriginal) => ({
 }));
 const { appRouter } = await import("../server/routers");
 const { sdk } = await import("../server/_core/sdk");
-const { emailIdentityStore } = await import("../server/_core/email-identity");
+const { emailIdentityStore, EmailIdentityUnavailableError } =
+  await import("../server/_core/email-identity");
 const emailAuth = await import("../server/_core/email-auth");
 const origin = "https://web.synthetic.invalid";
 const subject = "4a8b4821-a2bf-4a84-8dd7-e9f2723e5eb1";
@@ -181,6 +182,68 @@ describe("email auth v1 protected account procedures", () => {
       await call(await routerFixture({ ...user, email: null }), "/security"),
     ).toMatchObject({ status: 200, data: { accountEmail: null } });
   });
+  it("keeps security status available when email sign-in is disabled and the optional identity schema is absent", async () => {
+    // Real store and real status: CIRCLES_EMAIL_AUTH_ENABLED is "false" and the
+    // circles_identity schema does not exist (SQLSTATE 3F000).
+    database.execute.mockRejectedValue(
+      Object.assign(new Error('schema "circles_identity" does not exist'), {
+        code: "3F000",
+      }),
+    );
+    expect(await call(await routerFixture(), "/security")).toMatchObject({
+      status: 200,
+      data: {
+        emailSignInLinked: false,
+        accountEmail: user.email,
+        emailAuthAvailable: false,
+        canChangePassword: false,
+        sessionLifetimeHours: 12,
+      },
+    });
+    expect(database.execute).toHaveBeenCalledOnce();
+  });
+  it("degrades only the email details when enabled email sign-in is not ready and the store is unavailable", async () => {
+    vi.spyOn(emailIdentityStore, "listSubjectsForUser").mockRejectedValue(
+      new EmailIdentityUnavailableError(),
+    );
+    vi.spyOn(emailAuth, "getEmailAuthStatus").mockResolvedValue({
+      enabled: true,
+      ready: false,
+      emailEnabled: false,
+      googleEnabled: false,
+      confirmationRequired: true,
+    });
+    expect(await call(await routerFixture(), "/security")).toMatchObject({
+      status: 200,
+      data: {
+        emailSignInLinked: false,
+        emailAuthAvailable: false,
+        canChangePassword: false,
+      },
+    });
+  });
+  it.each([
+    ["ready email sign-in with an unavailable store", true, "unavailable"],
+    ["an unexpected lookup error", false, "unexpected"],
+  ] as const)(
+    "still fails the security query for %s",
+    async (_label, ready, failure) => {
+      vi.spyOn(emailIdentityStore, "listSubjectsForUser").mockRejectedValue(
+        failure === "unavailable"
+          ? new EmailIdentityUnavailableError()
+          : new Error("synthetic unexpected failure"),
+      );
+      vi.spyOn(emailAuth, "getEmailAuthStatus").mockResolvedValue({
+        enabled: ready,
+        ready,
+        emailEnabled: ready,
+        googleEnabled: false,
+        confirmationRequired: true,
+      });
+      // The fixture maps every procedure failure to 401.
+      expect((await call(await routerFixture(), "/security")).status).toBe(401);
+    },
+  );
   it("protects both account procedures against guests", async () => {
     const base = await routerFixture(null);
     expect((await call(base, "/security")).status).toBe(401);
