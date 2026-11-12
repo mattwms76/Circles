@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.65 },
   disabled: { opacity: 0.56 },
   rowCard: { overflow: "hidden" },
-  unreadCard: { borderColor: C.coral },
+  unreadCard: { borderColor: "#EFCFC7" },
   readCard: { backgroundColor: C.paper },
   rowOpen: {
     minHeight: 79,
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[12],
-    backgroundColor: C.sage,
+    backgroundColor: "#F4F4F0",
   },
   unavailableIcon: {
     width: 39,

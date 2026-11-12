@@ -1,14 +1,12 @@
 import { CIRCLES_PALETTES, type CirclesPalette } from "./circles-palette";
-/** Legacy light-only raw values for deterministic checks. App styles must use C. */
+/** Original raw values for deterministic checks. App styles use C. */
 export const UI_ACCESSIBLE_COLORS = CIRCLES_PALETTES.light;
-
 export type ButtonVisualTokens = {
   backgroundColor: string;
   foregroundColor: string;
   borderColor?: string;
   borderWidth: number;
 };
-
 /**
  * Shared Button colors deliberately avoid group opacity: alpha compositing a loading
  * action against paper would weaken its white spinner/text contrast.
@@ -22,31 +20,29 @@ export function buttonVisualTokens(
   },
   palette: CirclesPalette = CIRCLES_PALETTES.light,
 ): ButtonVisualTokens {
-  if (input.disabled && !input.loading) {
-    return {
-      backgroundColor: palette.actionDisabled,
-      foregroundColor: palette.secondary,
-      borderColor: palette.controlBorder,
-      borderWidth: 1,
-    };
-  }
+  const inactive = input.disabled || input.loading;
   if (input.secondary) {
     return {
-      backgroundColor:
-        input.pressed && !input.loading ? palette.sage : palette.paper,
+      backgroundColor: inactive
+        ? palette.sage
+        : input.pressed
+          ? palette.sage
+          : palette.paper,
       foregroundColor: palette.secondary,
-      borderColor: palette.controlBorder,
+      borderColor: palette.border,
       borderWidth: 1,
     };
   }
   return {
-    backgroundColor:
-      input.pressed && !input.loading ? palette.actionPressed : palette.action,
+    backgroundColor: inactive
+      ? palette.actionDisabled
+      : input.pressed
+        ? palette.actionPressed
+        : palette.action,
     foregroundColor: palette.actionText,
     borderWidth: 0,
   };
 }
-
 function channelToLinear(channel: number): number {
   const value = channel / 255;
   return value <= 0.04045

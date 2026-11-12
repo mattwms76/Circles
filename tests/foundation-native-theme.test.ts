@@ -5,31 +5,20 @@ vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   Appearance: { getColorScheme: () => appearance.scheme },
 }));
-vi.mock("react", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("react")>()),
-  useSyncExternalStore: (_subscribe: unknown, snapshot: () => string) =>
-    snapshot(),
-}));
 const theme = await import("../lib/circles-theme");
-describe("native session theme (mocked Appearance, not native-device rendering)", () => {
-  it("resolves dark synchronously at module evaluation", () => {
-    expect(theme.NATIVE_COLOR_SCHEME).toBe("dark");
-    expect(theme.C).toEqual(CIRCLES_PALETTES.dark);
-    expect(theme.C.bg).toBe("#171C18");
+describe("native theme keeps the original light scheme (mocked Appearance, not device rendering)", () => {
+  it("uses the light palette even when the system prefers dark", () => {
+    expect(theme.NATIVE_COLOR_SCHEME).toBe("light");
+    expect(theme.C).toEqual(CIRCLES_PALETTES.light);
+    expect(theme.C.bg).toBe("#F9F8F5");
+    expect(theme.getAppliedColorScheme()).toBe("light");
+    expect(theme.useAppliedColorScheme()).toBe("light");
   });
-  it("keeps module-level colours and scheme reporting stable after a system change", () => {
+  it("ignores scheme change requests and system changes", () => {
     appearance.scheme = "light";
-    expect(theme.C.ink).toBe(CIRCLES_PALETTES.dark.ink);
-    expect(theme.getAppliedColorScheme()).toBe("dark");
-    expect(theme.useAppliedColorScheme()).toBe("dark");
-  });
-  it("does not claim unsupported in-session native changes", () => {
-    theme.setAppliedColorScheme("light");
-    expect(theme.getAppliedColorScheme()).toBe("dark");
-  });
-  it("exposes explicit raw preview colours without mutating the applied palette", () => {
-    expect(theme.resolveColor("ink", "light")).toBe(CIRCLES_PALETTES.light.ink);
-    expect(theme.useResolvedColor("ink")).toBe(CIRCLES_PALETTES.dark.ink);
-    expect(theme.C).toEqual(CIRCLES_PALETTES.dark);
+    theme.setAppliedColorScheme("dark");
+    expect(theme.getAppliedColorScheme()).toBe("light");
+    expect(theme.C).toEqual(CIRCLES_PALETTES.light);
+    expect(theme.useResolvedColor("ink")).toBe("#242825");
   });
 });

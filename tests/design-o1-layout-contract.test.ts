@@ -72,10 +72,11 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     });
     expect(post).not.toContain("· {ago(comment.createdAt)}");
   });
-  it("uses a semantic control boundary for the flexible comment field", () => {
+  it("keeps the flexible comment field shrinkable with the original borderless fill", () => {
     const input = post.slice(post.indexOf('accessibilityLabel="Comment text"'));
     expect(input).toContain("minWidth: 0");
-    expect(input).toContain("borderColor: C.controlBorder");
+    expect(input).toContain("backgroundColor: C.bg");
+    expect(input.slice(0, input.indexOf("/>"))).not.toContain("borderWidth");
     expect(input).toContain("...TYPE.body");
   });
   it("moves sidebar actions below the full-width identity rather than shrinking targets", () => {
@@ -84,26 +85,33 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(shell).toContain('alignSelf: "flex-end"');
     expect(shell).toContain('variant="bodyStrong"');
   });
-  it("removes legacy palette literals from every owned visual file", () => {
+  it("keeps the original colour scheme in every owned visual file", () => {
     for (const path of [
-      "components/app-shell.tsx",
-      "components/post-card.tsx",
-      "components/media-image.tsx",
       "components/activity-badge.tsx",
       "components/platform-maintenance-notice.tsx",
       "app/(tabs)/_layout.tsx",
-      "hooks/circles-context.tsx",
     ]) {
       expect(source(path), path).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
-    expect(shell).toContain(
-      '<T variant="meta" style={{ color: C.secondary }}>',
-    );
+    expect(shell).toContain('<Logo size={17} color="#A8ADA1" />');
+    expect(shell).toContain('<T variant="meta" style={{ color: "#A3A79C" }}>');
+    expect(shell).toContain('backgroundColor: "#F1F2EB"');
+    expect(shell).toContain('borderColor: "#DCDDDA"');
+    expect(shell).toContain('backgroundColor: "#FAFCF7"');
+    expect(shell).toContain('borderColor: "#BAC6B3"');
     expect(source("components/activity-badge.tsx")).toContain(
       "color: C.actionText",
     );
-    expect(source("components/media-image.tsx")).toContain(
-      "borderColor: C.controlBorder",
-    );
+    const media = source("components/media-image.tsx");
+    expect(media).toContain('backgroundColor: "#E8E9E2"');
+    expect(media).toContain('backgroundColor: "#D4D8CE"');
+    expect(media).toContain('borderColor: "#4D5948"');
+    for (const path of [
+      "components/post-card.tsx",
+      "hooks/circles-context.tsx",
+    ]) {
+      expect(source(path), path).toContain('backgroundColor: "#19201B88"');
+      expect(source(path), path).not.toMatch(/rgba\(0,0,0/);
+    }
   });
 });

@@ -189,8 +189,8 @@ export function AppShell({
                 width: 370,
                 maxWidth: "100%",
                 borderWidth: 1,
-                borderColor: C.controlBorder,
-                backgroundColor: C.sage,
+                borderColor: C.border,
+                backgroundColor: "#F1F2EB",
                 borderRadius: 30,
                 paddingHorizontal: 17,
                 paddingVertical: 11,
@@ -208,7 +208,7 @@ export function AppShell({
                 style={{
                   marginLeft: "auto",
                   borderWidth: 1,
-                  borderColor: C.border,
+                  borderColor: "#DCDDDA",
                   borderRadius: 5,
                   paddingHorizontal: 5,
                 }}
@@ -429,8 +429,8 @@ export function AppShell({
                 Less scrolling. More belonging.
               </T>
               <View style={[s.row, { gap: 7 }]}>
-                <Logo size={17} color={C.secondary} />
-                <T variant="meta" style={{ color: C.secondary }}>
+                <Logo size={17} color="#A8ADA1" />
+                <T variant="meta" style={{ color: "#A3A79C" }}>
                   © 2026 Circles
                 </T>
               </View>
@@ -760,7 +760,7 @@ export function CommunitySidebar() {
         <View
           style={{
             alignSelf: "flex-start",
-            backgroundColor: C.paper,
+            backgroundColor: "#FAFCF7",
             borderRadius: 8,
             padding: 8,
           }}
@@ -787,7 +787,7 @@ export function CommunitySidebar() {
           onPress={() => requireAuth(() => router.push("/create?mode=circle"))}
           style={{
             backgroundColor: "transparent",
-            borderColor: C.controlBorder,
+            borderColor: "#BAC6B3",
             borderRadius: 10,
             paddingVertical: 10,
           }}

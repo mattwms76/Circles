@@ -73,12 +73,11 @@ describe("o3 Circle/profile responsive source contracts", () => {
     expect(profile).toContain("<KeyboardAvoidingView");
   });
 
-  it("converts owned theme literals and retains only a documented scheme-independent scrim", () => {
-    expect(circle).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+  it("keeps the original cover chip and modal scrim colours", () => {
     expect(home).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-    expect(profile).not.toMatch(/#[0-9a-fA-F]{3,8}/);
-    expect(profile).toContain("scheme-independent modal scrim");
-    expect(circle).toContain("backgroundColor: C.paper");
+    expect(circle.match(/#[0-9a-fA-F]{3,8}\b/g)).toEqual(["#FFFFFFE8"]);
+    expect(profile.match(/#[0-9a-fA-F]{3,8}\b/g)).toEqual(["#19201B88"]);
+    expect(profile).not.toMatch(/rgba\(/);
     expect(home).not.toContain("borderColor: C.border");
   });
 });

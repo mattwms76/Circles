@@ -377,7 +377,7 @@ export default function HomeScreen() {
               gap: SPACE[6],
             }}
           >
-            <Icon name="leaf-outline" color={C.secondary} size={20} />
+            <Icon name="leaf-outline" color="#A0AB91" size={20} />
             <T
               variant="meta"
               style={{ color: C.secondary, textAlign: "center" }}

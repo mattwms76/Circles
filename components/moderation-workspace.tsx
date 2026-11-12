@@ -806,7 +806,7 @@ export function ModerationWorkspace({
                   </View>
                 ) : blockedBySelf ? (
                   <View style={styles.blockedNotice}>
-                    <Icon name="person-outline" size={20} color={C.action} />
+                    <Icon name="person-outline" size={20} color="#B44335" />
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                       <T style={styles.blockedTitle}>
                         You can’t review your own moment.
@@ -1081,11 +1081,11 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 14,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: "#E2B7AD",
     borderRadius: 12,
-    backgroundColor: C.soft,
+    backgroundColor: "#FFF8F5",
   },
-  authorityNoticeTitle: { ...TYPE.bodyStrong, color: C.action },
+  authorityNoticeTitle: { ...TYPE.bodyStrong, color: "#8A3428" },
   filters: { flexDirection: "row", gap: 8 },
   filter: {
     minHeight: 44,
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   unavailableTarget: {
     padding: 14,
     borderRadius: 12,
-    backgroundColor: C.sage,
+    backgroundColor: "#F4F4F0",
     flexDirection: "row",
     alignItems: "center",
     gap: 11,
@@ -1178,7 +1178,7 @@ const styles = StyleSheet.create({
   },
   blockedTitle: {
     ...TYPE.bodyStrong,
-    color: C.action,
+    color: "#8A3428",
   },
   noteInput: {
     minHeight: 112,
@@ -1203,9 +1203,9 @@ const styles = StyleSheet.create({
     gap: SPACE[10],
     padding: SPACE[14],
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: "#E2B7AD",
     borderRadius: 12,
-    backgroundColor: C.soft,
+    backgroundColor: "#FFF8F5",
   },
   confirmationTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700" },
   history: { gap: 12 },

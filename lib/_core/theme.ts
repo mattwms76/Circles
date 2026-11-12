@@ -1,6 +1,6 @@
 import { Platform } from "react-native";
 
-import { themeColors, THEME_TOKEN_MAP } from "../circles-palette";
+import { themeColors } from "@/theme.config";
 
 export type ColorScheme = "light" | "dark";
 
@@ -38,10 +38,8 @@ type RuntimePalette = SchemePaletteItem & {
   border: string;
 };
 
-function buildRuntimePalette(
-  scheme: ColorScheme,
-  base = SchemeColors[scheme],
-): RuntimePalette {
+function buildRuntimePalette(scheme: ColorScheme): RuntimePalette {
+  const base = SchemeColors[scheme];
   return {
     ...base,
     text: base.foreground,
@@ -58,16 +56,6 @@ export const Colors = {
   light: buildRuntimePalette("light"),
   dark: buildRuntimePalette("dark"),
 } satisfies Record<ColorScheme, RuntimePalette>;
-/** Legacy style API on web: stable SSR markup, live CSS palette resolution. */
-export const WebColors = buildRuntimePalette(
-  "light",
-  Object.fromEntries(
-    Object.entries(THEME_TOKEN_MAP).map(([name, token]) => [
-      name,
-      `var(--circles-${token.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)})`,
-    ]),
-  ) as SchemePaletteItem,
-);
 
 export type ThemeColorPalette = (typeof Colors)[ColorScheme];
 

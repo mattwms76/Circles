@@ -889,8 +889,7 @@ export function PostCard({
           <View
             style={{
               flex: 1,
-              // Fixed black modal scrim dims either scheme without changing sheet contrast.
-              backgroundColor: "rgba(0,0,0,0.54)",
+              backgroundColor: "#19201B88",
               justifyContent: "flex-end",
               alignItems: "center",
             }}
@@ -1043,8 +1042,6 @@ export function PostCard({
                       paddingHorizontal: 12,
                       paddingVertical: 11,
                       backgroundColor: C.bg,
-                      borderWidth: 1,
-                      borderColor: C.controlBorder,
                       borderRadius: 12,
                       ...TYPE.body,
                       color: C.ink,
@@ -1085,8 +1082,7 @@ export function PostCard({
         <View
           style={{
             flex: 1,
-            // Fixed black modal scrim dims either scheme without changing sheet contrast.
-            backgroundColor: "rgba(0,0,0,0.54)",
+            backgroundColor: "#19201B88",
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: 30,

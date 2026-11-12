@@ -162,7 +162,7 @@ export default function LiveLobby() {
                     position: "absolute",
                     top: 13,
                     left: 13,
-                    backgroundColor: preparing ? C.sage : C.action,
+                    backgroundColor: preparing ? C.secondary : C.action,
                     paddingHorizontal: 9,
                     paddingVertical: 5,
                     borderRadius: 6,
@@ -170,7 +170,7 @@ export default function LiveLobby() {
                 >
                   <T
                     style={{
-                      color: preparing ? C.secondary : C.actionText,
+                      color: C.actionText,
                       fontSize: 12,
                       fontWeight: "700",
                     }}

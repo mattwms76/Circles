@@ -128,8 +128,7 @@ function ProfileEditModal({
         <View
           style={{
             flex: 1,
-            // Fixed translucent black is a scheme-independent modal scrim.
-            backgroundColor: "rgba(0,0,0,0.56)",
+            backgroundColor: "#19201B88",
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: editorOuterPadding,
