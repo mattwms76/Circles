@@ -56,6 +56,9 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
       "PUBLIC_URL",
     ]),
     productionLive: Object.freeze(["TURN_SERVER_URLS", "TURN_SHARED_SECRET"]),
+    // Owner-issued config-plane authority, never public or required for ordinary runtime/CI.
+    // Missing key or approved deletion plugin keeps reclamation charged and unavailable.
+    optionalServerSecrets: Object.freeze(["CIRCLES_STORAGE_OPERATOR_KEY"]),
   }),
   platformManaged: Object.freeze(["NODE_ENV", "PORT", "EXPO_OS"]),
   sourceNames: Object.freeze([
@@ -67,6 +70,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
+    "CIRCLES_STORAGE_OPERATOR_KEY",
     "CIRCLES_TRUSTED_PROXY_CIDRS",
     "DATABASE_URL",
     "SUPABASE_AUTH_URL",
@@ -108,6 +112,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
+    "CIRCLES_STORAGE_OPERATOR_KEY",
     "CIRCLES_TRUSTED_PROXY_CIDRS",
     "DATABASE_URL",
     "SUPABASE_AUTH_URL",

@@ -65,6 +65,18 @@ describe("environment configuration contract", () => {
     expect(result).toMatchObject({ ok: true, errors: [] });
   });
 
+  it("classifies storage deletion authority as an optional server-only secret", () => {
+    const name = "CIRCLES_STORAGE_OPERATOR_KEY";
+    expect(ENVIRONMENT_CONTRACT.runtime.optionalServerSecrets).toContain(name);
+    expect(ENVIRONMENT_CONTRACT.runtime.required).not.toContain(name);
+    expect(name).not.toMatch(/^(?:EXPO_PUBLIC_|VITE_)/);
+    expect(validateEnvironment({}, "ci").ok).toBe(true);
+    const secret = "synthetic-owner-issued-config-plane-secret";
+    const result = validateEnvironment({ [name]: secret }, "ci");
+    expect(result.ok).toBe(true);
+    expect(JSON.stringify(result)).not.toContain(secret);
+  });
+
   it("requires canonical runtime variables and never includes supplied values in errors", () => {
     const result = validateEnvironment(
       { MANUS_JWT_SECRET: "value-that-must-not-be-logged" },
