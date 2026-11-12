@@ -3,6 +3,7 @@ node_modules/
 .pnpm-store/
 .expo/
 dist/
+dist-web/
 artifacts/
 web-build/
 .cache/

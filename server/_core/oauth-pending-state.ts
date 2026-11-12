@@ -5,6 +5,11 @@ const NONCE_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 /**
  * Public OAuth-start requests may opportunistically clean expired rows, but
  * never a whole stale backlog. Dedicated retention remains admin-operated.
+ * Do not row-lock the candidate SELECT: PostgreSQL requires UPDATE privilege
+ * for SELECT FOR UPDATE, while this private store deliberately has only
+ * SELECT/INSERT/DELETE. Concurrent cleaners may select the same bounded rows;
+ * DELETE safely rechecks them after waiting. This affects cleanup contention,
+ * not the atomic single-use DELETE ... RETURNING callback authority below.
  */
 export const OAUTH_OPPORTUNISTIC_EXPIRY_CLEANUP_LIMIT = 32;
 
@@ -15,7 +20,6 @@ const INSERT_PENDING_STATE_SQL = `
     WHERE expires_at <= pg_catalog.clock_timestamp()
     ORDER BY expires_at ASC, state_fingerprint ASC
     LIMIT $9
-    FOR UPDATE SKIP LOCKED
   ),
   deleted_expired AS (
     DELETE FROM circles_auth.oauth_pending_states AS pending

@@ -22,6 +22,41 @@ import {
 const STORAGE_REQUEST_TIMEOUT_MS = 15_000;
 const MAX_PRESIGN_RESPONSE_BYTES = 64 * 1024;
 
+/** Supported config-plane implementation supplied by the deployment owner, never runtime PUT/GET. */
+export type StorageOperatorDelete = (input: {
+  storageKey: string;
+  operatorKey: string;
+  signal: AbortSignal;
+}) => Promise<{ deleted: true }>;
+
+/**
+ * No DELETE endpoint is inferred from runtime credentials. The injected implementation must use
+ * the approved config-plane API, honor cancellation, and idempotently confirm the exact key's
+ * physical absence (including an already-deleted object). An ambiguous response must throw.
+ */
+export function storageOperatorDeletion(
+  providerDelete?: StorageOperatorDelete,
+  operatorKey = process.env.CIRCLES_STORAGE_OPERATOR_KEY ?? "",
+): {
+  available: boolean;
+  deleteObject: (storageKey: string, signal: AbortSignal) => Promise<boolean>;
+} {
+  const key = operatorKey.trim();
+  return {
+    available: Boolean(key && providerDelete),
+    async deleteObject(storageKey, signal) {
+      if (!key || !providerDelete) return false;
+      if (signal.aborted) throw requestAborted(signal);
+      const confirmation = await providerDelete({
+        storageKey,
+        operatorKey: key,
+        signal,
+      });
+      return confirmation?.deleted === true;
+    },
+  };
+}
+
 export type StorageDnsAddress = {
   address: string;
   family: number;
