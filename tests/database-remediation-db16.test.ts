@@ -40,7 +40,11 @@ describe("DB-16 security-state retention contracts", () => {
       "ORDER BY expires_at ASC, state_fingerprint ASC",
     );
     expect(call.text).toContain("LIMIT $9");
-    expect(call.text).toContain("FOR UPDATE SKIP LOCKED");
+    // The private runtime store has no UPDATE grant: row-locking SELECT would
+    // fail with 42501 before every OAuth start, even with no expired rows.
+    expect(call.text).not.toMatch(
+      /FOR\s+(?:NO\s+KEY\s+)?UPDATE|FOR\s+(?:KEY\s+)?SHARE/i,
+    );
     expect(call.text).toContain(
       "DELETE FROM circles_auth.oauth_pending_states AS pending",
     );
