@@ -191,15 +191,22 @@ export type MediaUploadReconciliationCandidate = {
   url: string;
   objectBytes: number;
   putStartedAt: Date;
+  putStartedAtExact: string;
   classification:
     | "unknown_after_put_attempt"
     | "orphaned_after_put"
-    | "discarded_metadata";
+    | "discarded_metadata"
+    | "pending_metadata"
+    | "expired";
 };
 
 export type MediaUploadReconciliationPage = {
   candidates: MediaUploadReconciliationCandidate[];
-  nextCursor: { putStartedAt: Date; reservationId: string } | null;
+  nextCursor: {
+    putStartedAt: Date;
+    putStartedAtExact?: string;
+    reservationId: string;
+  } | null;
 };
 
 /**
@@ -211,10 +218,23 @@ export async function listMediaUploadReconciliationCandidates(
   options: {
     now?: Date;
     limit?: number;
-    cursor?: { putStartedAt: Date; reservationId: string };
+    cursor?: NonNullable<MediaUploadReconciliationPage["nextCursor"]>;
   } = {},
 ): Promise<MediaUploadReconciliationPage> {
   const now = options.now ?? new Date();
+  if (
+    !Number.isFinite(now.getTime()) ||
+    (options.limit !== undefined && !Number.isSafeInteger(options.limit)) ||
+    (options.cursor &&
+      (!Number.isFinite(options.cursor.putStartedAt.getTime()) ||
+        options.cursor.reservationId.length > 64 ||
+        (options.cursor.putStartedAtExact !== undefined &&
+          !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(
+            options.cursor.putStartedAtExact,
+          ))))
+  ) {
+    throw new MediaUploadBudgetUnavailableError();
+  }
   const cutoff = new Date(now.getTime() - MEDIA_UPLOAD_RECONCILIATION_AFTER_MS);
   const limit = Math.min(
     Math.max(1, options.limit ?? MAX_MEDIA_UPLOAD_RECONCILIATION_ROWS),
@@ -222,12 +242,9 @@ export async function listMediaUploadReconciliationCandidates(
   );
   const cursorClause = options.cursor
     ? or(
-        gt(socialUploadReservations.putStartedAt, options.cursor.putStartedAt),
+        sql`${socialUploadReservations.putStartedAt} > ${options.cursor.putStartedAtExact ?? options.cursor.putStartedAt.toISOString()}::timestamptz`,
         and(
-          eq(
-            socialUploadReservations.putStartedAt,
-            options.cursor.putStartedAt,
-          ),
+          sql`${socialUploadReservations.putStartedAt} = ${options.cursor.putStartedAtExact ?? options.cursor.putStartedAt.toISOString()}::timestamptz`,
           gt(
             socialUploadReservations.reservationId,
             options.cursor.reservationId,
@@ -246,6 +263,7 @@ export async function listMediaUploadReconciliationCandidates(
         objectBytes: socialUploadReservations.objectBytes,
         state: socialUploadReservations.state,
         putStartedAt: socialUploadReservations.putStartedAt,
+        putStartedAtExact: sql<string>`to_char(${socialUploadReservations.putStartedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         uploadMetadataId: socialUploads.id,
       })
       .from(socialUploadReservations)
@@ -256,13 +274,12 @@ export async function listMediaUploadReconciliationCandidates(
       .where(
         and(
           lt(socialUploadReservations.putStartedAt, cutoff),
+          isNull(socialUploads.claimedAt),
           or(
             eq(socialUploadReservations.state, "put_started"),
             eq(socialUploadReservations.state, "uploaded"),
-            and(
-              eq(socialUploadReservations.state, "recorded"),
-              isNull(socialUploads.id),
-            ),
+            eq(socialUploadReservations.state, "recorded"),
+            eq(socialUploadReservations.state, "expired"),
           ),
           cursorClause,
         ),
@@ -282,16 +299,22 @@ export async function listMediaUploadReconciliationCandidates(
         url: row.url,
         objectBytes: row.objectBytes,
         putStartedAt: row.putStartedAt,
+        putStartedAtExact: row.putStartedAtExact,
         classification:
           row.state === "put_started"
             ? "unknown_after_put_attempt"
             : row.state === "uploaded"
               ? "orphaned_after_put"
-              : "discarded_metadata",
+              : row.state === "expired"
+                ? "expired"
+                : row.uploadMetadataId === null
+                  ? "discarded_metadata"
+                  : "pending_metadata",
       })),
       nextCursor: continuation
         ? {
             putStartedAt: continuation.putStartedAt,
+            putStartedAtExact: continuation.putStartedAtExact,
             reservationId: continuation.reservationId,
           }
         : null,

@@ -2,11 +2,15 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as mediaBudgetSchema from "../drizzle/media-upload-budget-schema";
 import * as coreSchema from "../drizzle/schema";
 import type { CirclesDatabase } from "../server/db";
-import { MEDIA_UPLOAD_BUDGET_AUDIT_SQL } from "../server/media-upload-budget-contract";
+import {
+  MEDIA_UPLOAD_BUDGET_AUDIT_SQL,
+  isMediaUploadReclamationReady,
+} from "../server/media-upload-budget-contract";
+import { reconcileExpiredMediaUploads } from "../server/media-upload-reclamation";
 import {
   confirmSocialUploadPut,
   isMediaUploadBudgetReady,
@@ -20,7 +24,16 @@ import {
   createRuntimeRolePool,
   type RuntimeRolePool,
 } from "../server/runtime-role-pool";
-import { recordUpload } from "../server/social-service";
+import {
+  discardUnusedUpload,
+  recordUpload,
+  updateProfile,
+} from "../server/social-service";
+
+const dbFacade = vi.hoisted(() => ({ database: null as unknown }));
+vi.mock("../server/db", () => ({
+  getDb: () => Promise.resolve(dbFacade.database),
+}));
 
 const FIXTURE_USER_IDS = {
   concurrent: 1,
@@ -33,6 +46,8 @@ const LEGACY_STORAGE_KEY =
   "social-encrypted/3/33333333-3333-4333-8333-333333333333.jpg.enc";
 const LEGACY_URL = `/manus-storage/${LEGACY_STORAGE_KEY}`;
 const MIGRATION = "operations/migrations/0025_circles_media_upload_budget.sql";
+const RECLAMATION_MIGRATION =
+  "operations/migrations/0029_circles_upload_reclamation.sql";
 const API_ROLES = ["anon", "authenticated", "service_role"] as const;
 
 type FixtureTarget = { port: number; database: string; token: string };
@@ -163,6 +178,7 @@ beforeAll(async () => {
   database = drizzle(runtimePool, {
     schema: { ...coreSchema, ...mediaBudgetSchema },
   }) as unknown as CirclesDatabase;
+  dbFacade.database = database;
   const role = await runtimePool.query<{ current_user: string }>(
     "SELECT current_user",
   );
@@ -176,12 +192,58 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  vi.unstubAllEnvs();
   await Promise.all([runtimePool?.end(), adminPool?.end()]);
   runtimePool = null;
   adminPool = null;
   database = null;
   target = null;
 });
+
+async function abandonedUpload(
+  options: {
+    metadata?: boolean;
+    aged?: boolean;
+    state?: "put_started" | "uploaded";
+  } = {},
+) {
+  const reservation = await reserveSocialUploadBudget(
+    database!,
+    reservationInput(5, 136),
+  );
+  if (options.state !== "put_started")
+    await confirmSocialUploadPut(database!, reservation);
+  if (options.metadata)
+    await recordUpload(
+      5,
+      {
+        key: reservation.storageKey,
+        url: reservation.url,
+        mimeType: "image/jpeg",
+        bytes: 100,
+        reservation,
+      },
+      database!,
+    );
+  if (options.aged !== false)
+    await adminPool!.query(
+      `UPDATE circles_media."socialUploadReservations" SET "putStartedAt" = now() - interval '2 days' WHERE "reservationId" = $1`,
+      [reservation.reservationId],
+    );
+  return reservation;
+}
+
+async function lifecycleEvidence(reservationId: string) {
+  const result = await adminPool!.query(
+    `SELECT reservation.state, budget."reservedObjects", budget."reservedBytes"::text,
+       EXISTS (SELECT 1 FROM circles_app."socialUploads" AS upload WHERE upload."storageKey" = reservation."storageKey") AS metadata
+     FROM circles_media."socialUploadReservations" AS reservation
+     JOIN circles_media."socialUploadBudgets" AS budget ON budget."userId" = reservation."userId"
+     WHERE reservation."reservationId" = $1 LIMIT 1`,
+    [reservationId],
+  );
+  return result.rows[0];
+}
 
 describe.sequential(
   "CBA-06 durable private media upload budget PostgreSQL lifecycle",
@@ -405,6 +467,277 @@ describe.sequential(
       expect(retained.rows).toEqual([
         { reservedObjects: 1, reservedBytes: "136" },
       ]);
+    });
+
+    it("requires 0029 for reclamation and preserves legacy readiness, rows and API-role denials on replay", async () => {
+      expect(await isMediaUploadReclamationReady(database!)).toBe(false);
+      await expect(
+        reconcileExpiredMediaUploads(database!),
+      ).rejects.toBeInstanceOf(MediaUploadBudgetUnavailableError);
+      const before = await lifecycleEvidence("legacy-social-upload-1");
+      await adminPool!.query(readFileSync(RECLAMATION_MIGRATION, "utf8"));
+      await adminPool!.query(readFileSync(RECLAMATION_MIGRATION, "utf8"));
+      expect(await isMediaUploadReclamationReady(database!)).toBe(true);
+      expect(await isMediaUploadBudgetReady(database!)).toBe(true);
+      expect(await lifecycleEvidence("legacy-social-upload-1")).toEqual(before);
+      for (const role of API_ROLES) await expectApiRoleLedgerDenial(role);
+      await adminPool!.query(
+        `INSERT INTO circles_app.users(id, "openId", name) VALUES (5, 'cba06-reclamation', 'Synthetic reclamation')`,
+      );
+    });
+
+    it("makes owner retries and foreign/missing discard indistinguishable without foreign writes", async () => {
+      const reservation = await abandonedUpload({ metadata: true });
+      const before = await lifecycleEvidence(reservation.reservationId);
+      expect(await discardUnusedUpload(2, reservation.url)).toEqual({
+        success: true,
+      });
+      expect(await lifecycleEvidence(reservation.reservationId)).toEqual(
+        before,
+      );
+      expect(await discardUnusedUpload(5, reservation.url)).toEqual({
+        success: true,
+      });
+      expect(await discardUnusedUpload(5, reservation.url)).toEqual({
+        success: true,
+      });
+      expect(await lifecycleEvidence(reservation.reservationId)).toEqual({
+        ...before,
+        metadata: false,
+      });
+    });
+
+    it("expires pending and discarded metadata with no key but keeps every physical object and charge", async () => {
+      vi.stubEnv("CIRCLES_STORAGE_OPERATOR_KEY", "");
+      const pending = await abandonedUpload({ metadata: true });
+      const before = await lifecycleEvidence(pending.reservationId);
+      const providerDelete = vi.fn().mockResolvedValue({ deleted: true });
+      const page = await reconcileExpiredMediaUploads(database!, {
+        providerDelete,
+      });
+      expect(page.deletion).toBe("deletion_unavailable");
+      expect(
+        page.results.find((row) => row.reservationId === pending.reservationId)
+          ?.action,
+      ).toBe("deletion_unavailable");
+      expect(providerDelete).not.toHaveBeenCalled();
+      expect(await lifecycleEvidence(pending.reservationId)).toEqual({
+        ...before,
+        state: "expired",
+        metadata: false,
+      });
+    });
+
+    it("retries failed/ambiguous deletes and releases capacity exactly once after confirmed absence", async () => {
+      vi.stubEnv("CIRCLES_STORAGE_OPERATOR_KEY", "synthetic-fixture-operator");
+      const reservation = await abandonedUpload({ state: "put_started" });
+      const before = await lifecycleEvidence(reservation.reservationId);
+      const failed = await reconcileExpiredMediaUploads(database!, {
+        providerDelete: vi
+          .fn()
+          .mockRejectedValue(new Error("synthetic failure")),
+      });
+      expect(
+        failed.results.find(
+          (row) => row.reservationId === reservation.reservationId,
+        )?.action,
+      ).toBe("deletion_failed");
+      expect(await lifecycleEvidence(reservation.reservationId)).toEqual({
+        ...before,
+        state: "expired",
+      });
+      const providerDelete = vi.fn().mockResolvedValue({ deleted: true });
+      const completed = await reconcileExpiredMediaUploads(database!, {
+        providerDelete,
+      });
+      expect(
+        completed.results.find(
+          (row) => row.reservationId === reservation.reservationId,
+        )?.action,
+      ).toBe("deleted");
+      expect(await lifecycleEvidence(reservation.reservationId)).toMatchObject({
+        state: "deleted",
+        reservedObjects: 0,
+        reservedBytes: "0",
+        metadata: false,
+      });
+      const count = providerDelete.mock.calls.length;
+      await reconcileExpiredMediaUploads(database!, { providerDelete });
+      expect(providerDelete).toHaveBeenCalledTimes(count);
+      expect(await lifecycleEvidence(reservation.reservationId)).toMatchObject({
+        reservedObjects: 0,
+        reservedBytes: "0",
+      });
+    });
+
+    it("preserves recent uploads and enforces bounded pages including microsecond cursors", async () => {
+      const recent = await abandonedUpload({ metadata: true, aged: false });
+      const first = await abandonedUpload();
+      const second = await abandonedUpload();
+      await adminPool!.query(
+        `UPDATE circles_media."socialUploadReservations" SET "putStartedAt" = '2020-01-01T00:00:00.000123Z' WHERE "reservationId" IN ($1, $2)`,
+        [first.reservationId, second.reservationId],
+      );
+      const page1 = await listMediaUploadReconciliationCandidates(database!, {
+        limit: 1,
+      });
+      expect(page1.candidates).toHaveLength(1);
+      expect(page1.nextCursor?.putStartedAtExact).toBe(
+        "2020-01-01T00:00:00.000123Z",
+      );
+      const page2 = await listMediaUploadReconciliationCandidates(database!, {
+        limit: 1,
+        cursor: page1.nextCursor!,
+      });
+      expect(
+        new Set([
+          page1.candidates[0]!.reservationId,
+          page2.candidates[0]!.reservationId,
+        ]),
+      ).toEqual(new Set([first.reservationId, second.reservationId]));
+      const deletion = vi.fn().mockResolvedValue({ deleted: true });
+      const expired = await reconcileExpiredMediaUploads(database!, {
+        limit: 1,
+        providerDelete: deletion,
+      });
+      expect(expired.results).toHaveLength(1);
+      expect(expired.nextCursor).not.toBeNull();
+      expect(await lifecycleEvidence(recent.reservationId)).toMatchObject({
+        state: "recorded",
+        metadata: true,
+      });
+    });
+
+    it("refuses claimed and legacy referenced content before either discard or provider deletion", async () => {
+      const claimed = await abandonedUpload({ metadata: true });
+      await adminPool!.query(
+        `UPDATE circles_app."socialUploads" SET "claimedAt" = now() WHERE "storageKey" = $1`,
+        [claimed.storageKey],
+      );
+      await expect(discardUnusedUpload(5, claimed.url)).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+      const legacy = await abandonedUpload({ metadata: true });
+      await adminPool!.query(
+        `INSERT INTO circles_app.posts("authorId", text, media, "mediaType") VALUES (5, 'synthetic post', $1, 'photo')`,
+        [legacy.url],
+      );
+      await expect(discardUnusedUpload(5, legacy.url)).rejects.toMatchObject({
+        code: "CONFLICT",
+      });
+      const providerDelete = vi.fn().mockResolvedValue({ deleted: true });
+      const result = await reconcileExpiredMediaUploads(database!, {
+        providerDelete,
+      });
+      expect(
+        result.results.find((row) => row.reservationId === legacy.reservationId)
+          ?.action,
+      ).toBe("attached");
+      expect(
+        providerDelete.mock.calls.some(([input]) =>
+          [claimed.storageKey, legacy.storageKey].includes(input.storageKey),
+        ),
+      ).toBe(false);
+      expect(await lifecycleEvidence(claimed.reservationId)).toMatchObject({
+        state: "recorded",
+        metadata: true,
+      });
+      expect(await lifecycleEvidence(legacy.reservationId)).toMatchObject({
+        state: "recorded",
+        metadata: true,
+      });
+    });
+
+    it("serializes two reclaimers so only one delete/refund can occur", async () => {
+      const reservation = await abandonedUpload({ metadata: true });
+      const before = await lifecycleEvidence(reservation.reservationId);
+      const providerDelete = vi.fn().mockResolvedValue({ deleted: true });
+      await Promise.all([
+        reconcileExpiredMediaUploads(database!, { providerDelete }),
+        reconcileExpiredMediaUploads(database!, { providerDelete }),
+      ]);
+      expect(
+        providerDelete.mock.calls.filter(
+          ([input]) => input.storageKey === reservation.storageKey,
+        ),
+      ).toHaveLength(1);
+      expect(await lifecycleEvidence(reservation.reservationId)).toMatchObject({
+        state: "deleted",
+        reservedObjects: before.reservedObjects - 1,
+        reservedBytes: String(Number(before.reservedBytes) - 136),
+      });
+    });
+
+    it("blocks publication while deletion holds the metadata lock and rejects it after expiry commits", async () => {
+      const reservation = await abandonedUpload({ metadata: true });
+      let entered!: () => void;
+      const started = new Promise<void>((resolve) => {
+        entered = resolve;
+      });
+      let finish!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      const deletion = reconcileExpiredMediaUploads(database!, {
+        providerDelete: async ({ storageKey }) => {
+          if (storageKey === reservation.storageKey) {
+            entered();
+            await gate;
+          }
+          return { deleted: true };
+        },
+      });
+      await started;
+      const publication = updateProfile(5, {
+        name: "Synthetic reclamation",
+        handle: "synthetic-reclamation",
+        bio: "",
+        avatar: reservation.url,
+      });
+      const rejected = expect(publication).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+      finish();
+      await deletion;
+      await rejected;
+      expect(await lifecycleEvidence(reservation.reservationId)).toMatchObject({
+        state: "deleted",
+        metadata: false,
+      });
+    });
+
+    it("retains expired accounting after a bounded delete timeout and returns an actionable cursor", async () => {
+      const reservation = await abandonedUpload();
+      const before = await lifecycleEvidence(reservation.reservationId);
+      const providerDelete = vi.fn(
+        async ({
+          storageKey,
+          signal,
+        }: {
+          storageKey: string;
+          signal: AbortSignal;
+        }) => {
+          if (storageKey !== reservation.storageKey)
+            return { deleted: true as const };
+          await new Promise<void>((resolve) =>
+            signal.addEventListener("abort", () => resolve(), { once: true }),
+          );
+          throw new Error("synthetic abort");
+        },
+      );
+      const result = await reconcileExpiredMediaUploads(database!, {
+        maxDurationMs: 500,
+        providerDelete,
+      });
+      expect(
+        result.results.find(
+          (row) => row.reservationId === reservation.reservationId,
+        )?.action,
+      ).toBe("deletion_failed");
+      expect(await lifecycleEvidence(reservation.reservationId)).toEqual({
+        ...before,
+        state: "expired",
+      });
     });
 
     it("fails closed before a future PUT when an exact private-ledger constraint drifts", async () => {

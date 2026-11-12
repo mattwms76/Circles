@@ -3,12 +3,15 @@ import { withOperationDeadline } from "./_core/bounded-network";
 
 export const MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT =
   "cba06_circles_media_v1" as const;
+export const MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT =
+  "cba06_circles_media_reclamation_v2" as const;
 export const MEDIA_UPLOAD_BUDGET_UNAVAILABLE_VARIANT =
   "unavailable_or_drifted" as const;
 export const MEDIA_UPLOAD_BUDGET_READINESS_DEADLINE_MS = 5_000;
 
 type MediaUploadBudgetContractVariant =
   | typeof MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT
+  | typeof MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT
   | typeof MEDIA_UPLOAD_BUDGET_UNAVAILABLE_VARIANT;
 
 /** Catalog-only outcome; it intentionally contains no account, reservation, or storage-key data. */
@@ -246,7 +249,10 @@ export const MEDIA_UPLOAD_BUDGET_AUDIT_SQL = `
       SELECT 1 FROM pg_catalog.pg_constraint AS constraint_catalog
       WHERE constraint_catalog.conrelid = (SELECT oid FROM ledger_tables WHERE table_name = 'socialUploadReservations'::pg_catalog.name)
         AND constraint_catalog.conname = 'social_upload_reservations_state_check'::pg_catalog.name
-        AND pg_catalog.pg_get_expr(constraint_catalog.conbin, constraint_catalog.conrelid) = '((state)::text = ANY ((ARRAY[''put_started''::character varying, ''uploaded''::character varying, ''recorded''::character varying])::text[]))'::pg_catalog.text
+        AND pg_catalog.pg_get_expr(constraint_catalog.conbin, constraint_catalog.conrelid) IN (
+          '((state)::text = ANY ((ARRAY[''put_started''::character varying, ''uploaded''::character varying, ''recorded''::character varying])::text[]))'::pg_catalog.text,
+          '((state)::text = ANY ((ARRAY[''put_started''::character varying, ''uploaded''::character varying, ''recorded''::character varying, ''expired''::character varying, ''deleted''::character varying])::text[]))'::pg_catalog.text
+        )
     )
     AND NOT EXISTS (
       SELECT 1
@@ -293,7 +299,13 @@ export const MEDIA_UPLOAD_BUDGET_AUDIT_SQL = `
       FROM ledger_tables
       WHERE (SELECT pg_catalog.count(*) FROM pg_catalog.pg_policy WHERE polrelid = ledger_tables.oid) <> 1
     )
-  THEN '${MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT}'::pg_catalog.text
+  THEN CASE WHEN EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint AS constraint_catalog
+    WHERE constraint_catalog.conrelid = (SELECT oid FROM ledger_tables WHERE table_name = 'socialUploadReservations'::pg_catalog.name)
+      AND constraint_catalog.conname = 'social_upload_reservations_state_check'::pg_catalog.name
+      AND pg_catalog.pg_get_expr(constraint_catalog.conbin, constraint_catalog.conrelid) = '((state)::text = ANY ((ARRAY[''put_started''::character varying, ''uploaded''::character varying, ''recorded''::character varying, ''expired''::character varying, ''deleted''::character varying])::text[]))'::pg_catalog.text
+  ) THEN '${MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT}'::pg_catalog.text
+    ELSE '${MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT}'::pg_catalog.text END
   ELSE '${MEDIA_UPLOAD_BUDGET_UNAVAILABLE_VARIANT}'::pg_catalog.text END AS contract_variant
   LIMIT 1
 `;
@@ -305,8 +317,30 @@ export function mediaUploadBudgetStatusFromEvidence(
   evidence: MediaUploadBudgetContractEvidence | null,
 ): MediaUploadBudgetStatus {
   return {
-    ready: evidence?.contract_variant === MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT,
+    ready:
+      evidence?.contract_variant === MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT ||
+      evidence?.contract_variant === MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT,
   };
+}
+
+/** Expiry/accounting writes require the exact 0029 state domain, not merely legacy readiness. */
+export async function isMediaUploadReclamationReady(
+  database: CirclesDatabase,
+): Promise<boolean> {
+  try {
+    const result = await withOperationDeadline(
+      database.$client.query<MediaUploadBudgetContractEvidence>(
+        MEDIA_UPLOAD_BUDGET_AUDIT_SQL,
+      ),
+      MEDIA_UPLOAD_BUDGET_READINESS_DEADLINE_MS,
+    );
+    return (
+      result.rows[0]?.contract_variant ===
+      MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function inspectMediaUploadBudgetContract(
