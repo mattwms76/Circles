@@ -46,7 +46,6 @@ import {
   postPublishReceiptInsertProjection,
   postPublishReceipts,
 } from "../drizzle/post-publish-receipt-schema";
-import { streams } from "../drizzle/live-schema";
 import type {
   Circle,
   Comment,
