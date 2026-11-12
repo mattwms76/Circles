@@ -26,6 +26,20 @@ const bundleId =
 const timestamp = bundleId.split(".").pop()?.replace(/^t/, "") ?? "";
 const schemeFromBundleId = `manus${timestamp}`;
 
+// Published web hosting answers every page path with one root document, so the publish
+// build sets CIRCLES_WEB_OUTPUT=single. Preview and local development keep static output.
+const webOutputSetting = process.env.CIRCLES_WEB_OUTPUT;
+if (
+  webOutputSetting !== undefined &&
+  webOutputSetting !== "" &&
+  webOutputSetting !== "single" &&
+  webOutputSetting !== "static"
+) {
+  throw new Error('CIRCLES_WEB_OUTPUT must be "single" or "static" when set.');
+}
+const webOutput: "single" | "static" =
+  webOutputSetting === "single" ? "single" : "static";
+
 const env = {
   // App branding - update these values directly (do not use env vars)
   appName: "Circles",
@@ -102,7 +116,7 @@ const config: ExpoConfig = {
   },
   web: {
     bundler: "metro",
-    output: "static",
+    output: webOutput,
     favicon: "./assets/images/favicon.png",
   },
   plugins: [
