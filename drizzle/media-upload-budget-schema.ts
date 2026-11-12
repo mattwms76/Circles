@@ -51,7 +51,8 @@ export const socialUploadBudgets = circlesMedia.table(
 
 /**
  * One durable pre-PUT charge per provider object attempt. Rows are intentionally retained even
- * after upload authorization metadata is removed because this storage adapter has no delete API.
+ * after metadata removal. `expired` stays charged; `deleted` is a retained, released tombstone
+ * written only after an owner-key-gated provider confirms physical deletion.
  */
 export const socialUploadReservations = circlesMedia.table(
   "socialUploadReservations",
@@ -89,7 +90,7 @@ export const socialUploadReservations = circlesMedia.table(
     ),
     check(
       "social_upload_reservations_state_check",
-      sql`${table.state} IN ('put_started', 'uploaded', 'recorded')`,
+      sql`${table.state} IN ('put_started', 'uploaded', 'recorded', 'expired', 'deleted')`,
     ),
   ],
 );

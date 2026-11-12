@@ -46,6 +46,7 @@ import {
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import {
   assertCircleCoverImageOwnership,
+  claimMediaOwnership,
   getCircleContentAccessForProtectedRead,
   getDisplayProfileWithDb,
   getProfile,
@@ -1192,7 +1193,11 @@ export const liveRouter = router({
         assertCurrentLiveHostRole(circleAccess);
         // Live cards render this value to other viewers. Reuse the circle-cover policy so only a
         // canonical upload owned by this host or an explicit trusted starter image can persist.
-        await assertCircleCoverImageOwnership(tx, ctx.user.id, input.thumbnail);
+        const thumbnailUpload = await assertCircleCoverImageOwnership(
+          tx,
+          ctx.user.id,
+          input.thumbnail,
+        );
         const lease = await lockActiveHostLease(tx, ctx.user.id);
         const active = await reconcileActiveHostLease(
           tx,
@@ -1216,6 +1221,7 @@ export const liveRouter = router({
           })
           .returning();
         if (!created) throw new Error("Created live stream was not returned.");
+        if (thumbnailUpload) await claimMediaOwnership(tx, thumbnailUpload);
         await tx
           .update(activeHostLeases)
           .set({ streamId: created.id, lastHeartbeatAt: now })
