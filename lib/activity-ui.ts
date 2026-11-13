@@ -241,6 +241,33 @@ export function activityCopy(item: ActivityItem): {
     };
   }
 
+  if (item.kind === "moderation_post_removed") {
+    return {
+      title: "A moderator removed your post.",
+      detail: item.circleName
+        ? `In ${item.circleName}. Open to appeal.`
+        : "Open to appeal.",
+    };
+  }
+
+  if (item.kind === "moderation_appeal_received") {
+    return {
+      title: "An author appealed a removal.",
+      detail: item.circleName
+        ? `In ${item.circleName}. Open the moderation workspace to review.`
+        : "Open the moderation workspace to review.",
+    };
+  }
+
+  if (item.kind === "moderation_appeal_decided") {
+    return {
+      title: "Your appeal was decided.",
+      detail: item.circleName
+        ? `In ${item.circleName}. Open to see the outcome.`
+        : "Open to see the outcome.",
+    };
+  }
+
   return {
     title: item.circleName
       ? `Your request to join ${item.circleName} was approved.`

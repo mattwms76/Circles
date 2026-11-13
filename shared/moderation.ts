@@ -41,10 +41,33 @@ export type ModerationDetail = ModerationScope & {
   post: Post | null;
   reasons: ModerationReason[];
   history: ModerationAction[];
+  appeal: ModerationAppeal | null;
 };
 export type ModerationResolution = ModerationScope & {
   caseId: number;
   decision: ModerationDecision;
+  note: string;
+};
+export const MODERATION_APPEAL_REASON_MAX = 500;
+export const MODERATION_APPEAL_NOTE_MAX = 500;
+export type ModerationAppealStatus = "pending" | "upheld" | "overturned";
+export type ModerationAppealDecision = "uphold" | "overturn";
+export type ModerationAppeal = {
+  id: number;
+  caseId: number;
+  status: ModerationAppealStatus;
+  reason: string;
+  createdAt: string;
+  decidedAt: string | null;
+  decisionNote: string | null;
+};
+export type ModerationAppealInput = ModerationScope & {
+  caseId: number;
+  reason: string;
+};
+export type ModerationAppealDecisionInput = ModerationScope & {
+  caseId: number;
+  decision: ModerationAppealDecision;
   note: string;
 };
 

@@ -498,6 +498,58 @@ export const socialUploads = circlesApp.table(
   ],
 );
 
+/**
+ * Durable queue of storage objects whose owning content has been deleted. Rows are written in
+ * the same transaction as the content deletion; a separately authorized operator capability
+ * (see server/storage.ts storageOperatorDeletion) drains the queue and only a confirmed
+ * physical absence marks a row confirmed. Until then the object has no application route.
+ */
+export const mediaDeletionJobs = circlesApp.table(
+  "mediaDeletionJobs",
+  {
+    id: generatedId(),
+    storageKey: varchar("storageKey", { length: 1024 }).notNull(),
+    reason: varchar("reason", { length: 32 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("nextAttemptAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    createdAt: createdAt(),
+    confirmedAt: timestamp("confirmedAt", { withTimezone: true }),
+  },
+  (table) => [
+    unique("media_deletion_jobs_storage_key_unique").on(table.storageKey),
+    index("media_deletion_jobs_due_idx").on(table.status, table.nextAttemptAt),
+  ],
+);
+
+/**
+ * One row per registered device push token. Tokens are credentials: they are never returned
+ * to clients after registration, and a row is deleted when Expo reports the device as
+ * unregistered or the user signs the token out.
+ */
+export const devicePushTokens = circlesApp.table(
+  "devicePushTokens",
+  {
+    id: generatedId(),
+    userId: integer("userId").notNull(),
+    expoPushToken: varchar("expoPushToken", { length: 255 }).notNull(),
+    platform: varchar("platform", { length: 16 }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: "devicePushTokens_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("device_push_tokens_token_unique").on(table.expoPushToken),
+    index("device_push_tokens_user_idx").on(table.userId),
+  ],
+);
+
 /** Idempotency marker for the explicitly public, finite starter community seed. */
 export const socialSeedMarkers = circlesApp.table("socialSeedMarkers", {
   key: varchar("key", { length: 100 }).primaryKey(),

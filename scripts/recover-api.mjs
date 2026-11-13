@@ -35,6 +35,7 @@ export const SESSION_INDEXES = Object.freeze([
 export const REQUIRED_IDENTITY_SEQUENCES = Object.freeze({
   moderationCases: "moderationCases_id_seq",
   moderationActions: "moderationActions_id_seq",
+  moderationAppeals: "moderationAppeals_id_seq",
 
   activityItems: "activityItems_id_seq",
   users: "users_id_seq",
@@ -51,6 +52,8 @@ export const REQUIRED_IDENTITY_SEQUENCES = Object.freeze({
   follows: "follows_id_seq",
   reports: "reports_id_seq",
   socialUploads: "socialUploads_id_seq",
+  mediaDeletionJobs: "mediaDeletionJobs_id_seq",
+  devicePushTokens: "devicePushTokens_id_seq",
   streams: "streams_id_seq",
   liveSignals: "liveSignals_id_seq",
   liveChat: "liveChat_id_seq",
@@ -81,6 +84,17 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "decision",
     "note",
     "createdAt",
+  ]),
+  moderationAppeals: Object.freeze([
+    "id",
+    "caseId",
+    "authorId",
+    "reason",
+    "status",
+    "createdAt",
+    "decidedById",
+    "decidedAt",
+    "decisionNote",
   ]),
   activityItems: Object.freeze([
     "id",
@@ -220,6 +234,24 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "createdAt",
     "claimedAt",
   ]),
+  mediaDeletionJobs: Object.freeze([
+    "id",
+    "storageKey",
+    "reason",
+    "status",
+    "attempts",
+    "nextAttemptAt",
+    "createdAt",
+    "confirmedAt",
+  ]),
+  devicePushTokens: Object.freeze([
+    "id",
+    "userId",
+    "expoPushToken",
+    "platform",
+    "createdAt",
+    "updatedAt",
+  ]),
   socialSeedMarkers: Object.freeze(["key", "completedAt"]),
   _dataMigrations: Object.freeze([
     "key",
@@ -290,6 +322,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     name: "runtime_moderation_actions_policy",
     command: "*",
   }),
+  moderationAppeals: Object.freeze({
+    name: "runtime_moderation_appeals_policy",
+    command: "*",
+  }),
   activityItems: Object.freeze({
     name: "runtime_activity_items_policy",
     command: "*",
@@ -326,6 +362,14 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   reports: Object.freeze({ name: "runtime_reports_policy", command: "*" }),
   socialUploads: Object.freeze({
     name: "runtime_social_uploads_policy",
+    command: "*",
+  }),
+  mediaDeletionJobs: Object.freeze({
+    name: "runtime_media_deletion_jobs_policy",
+    command: "*",
+  }),
+  devicePushTokens: Object.freeze({
+    name: "runtime_device_push_tokens_policy",
     command: "*",
   }),
   socialSeedMarkers: Object.freeze({
