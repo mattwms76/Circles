@@ -8,6 +8,7 @@ import {
 } from "../server/social-service";
 import { conversationsInput, socialRouter } from "../server/social-router";
 import { liveRouter } from "../server/live-router";
+import { socialServiceSource } from "./helpers/social-source";
 
 const liveDeps = vi.hoisted(() => ({
   assertImageOwnership: vi.fn(),
@@ -102,7 +103,7 @@ describe("A26 backend repair contract", () => {
   });
 
   it("A26-001 finalizes circle previews and message-page reads under the established parent-circle lock", () => {
-    const source = readFileSync("server/social-service.ts", "utf8");
+    const source = socialServiceSource();
     expect(source).toContain("authorizedConversationOutputWithDb");
     expect(source).toContain("lockCircleForProtectedMutation: true");
     expect(source).toContain("return db.transaction(async (tx) => {");
@@ -113,10 +114,10 @@ describe("A26 backend repair contract", () => {
   });
 
   it("A26-006 excludes the current actor in the paged directory SQL predicate", () => {
-    const source = readFileSync("server/social-service.ts", "utf8");
+    const source = socialServiceSource();
     const page = source.slice(
       source.indexOf("export async function listProfilesPage("),
-      source.indexOf("async function assertCircleContentAccess("),
+      source.indexOf("export async function updateProfile("),
     );
     expect(page).toContain('candidate."userId" <> ${viewerId}::integer');
     expect(

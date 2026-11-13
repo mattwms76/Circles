@@ -8,6 +8,7 @@ import {
   getPostPublicationStatus,
   postPublicationStatusFromEvidence,
 } from "../server/_core/database-contracts";
+import { socialServiceSource } from "./helpers/social-source";
 
 vi.mock("../server/db", () => ({ getDb: vi.fn() }));
 
@@ -128,7 +129,7 @@ describe("DB-14 critical database contract", () => {
   });
 
   it("delegates the existing social publication seam to the exact DB-14 helper", () => {
-    const service = readFileSync("server/social-service.ts", "utf8");
+    const service = socialServiceSource();
     expect(service).toContain(
       "getPostPublicationStatus as getDatabasePostPublicationStatus",
     );

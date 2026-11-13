@@ -4,6 +4,7 @@ import {
   aggregateModerationReasons,
   recordModerationReport,
 } from "../server/moderation-events";
+import { socialServiceSource } from "./helpers/social-source";
 
 describe("moderation report aggregate events", () => {
   it("counts current one-per-reporter rows exactly, ranks at most twenty reasons, and has a deterministic tie order", () => {
@@ -85,7 +86,7 @@ describe("moderation report aggregate events", () => {
   });
 
   it("attaches the aggregate only after the established report upsert and leaves global reports on the legacy path", () => {
-    const social = readFileSync("server/social-service.ts", "utf8");
+    const social = socialServiceSource();
     const report = social.slice(
       social.indexOf("export async function reportPost"),
       social.indexOf("async function ensureConversationParticipant"),
