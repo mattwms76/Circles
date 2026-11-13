@@ -14,6 +14,7 @@ import {
 } from "./email-auth";
 import { EMAIL_AUTH_REQUEST_REJECTION } from "./email-auth-response";
 import { registerStorageProxy } from "./storageProxy";
+import { registerRealtimeRoutes } from "./realtime";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { createCorsMiddleware } from "./cors";
@@ -497,6 +498,7 @@ export function createApiServer() {
   app.use("/api", apiBodyParserFailure);
 
   registerStorageProxy(app);
+  registerRealtimeRoutes(app);
   registerOAuthRoutes(app);
   registerEmailAuthRoutes(app);
 

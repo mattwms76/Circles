@@ -352,6 +352,42 @@ const EXPECTED_FOREIGN_KEYS = [
     "set null",
     "no action",
   ],
+  [
+    "circles_app.devicePushTokens",
+    "devicePushTokens_userId_fkey",
+    ["userId"],
+    "circles_app.users",
+    ["id"],
+    "cascade",
+    "no action",
+  ],
+  [
+    "circles_app.moderationAppeals",
+    "moderationAppeals_caseId_fkey",
+    ["caseId"],
+    "circles_app.moderationCases",
+    ["id"],
+    "cascade",
+    "no action",
+  ],
+  [
+    "circles_app.moderationAppeals",
+    "moderationAppeals_authorId_fkey",
+    ["authorId"],
+    "circles_app.users",
+    ["id"],
+    "set null",
+    "no action",
+  ],
+  [
+    "circles_app.moderationAppeals",
+    "moderationAppeals_decidedById_fkey",
+    ["decidedById"],
+    "circles_app.users",
+    ["id"],
+    "set null",
+    "no action",
+  ],
 ] as const;
 
 const EXPECTED_UNIQUES = [
@@ -441,6 +477,24 @@ const EXPECTED_UNIQUES = [
     ["actorId", "operationId"],
     false,
   ],
+  [
+    "circles_app.devicePushTokens",
+    "device_push_tokens_token_unique",
+    ["expoPushToken"],
+    false,
+  ],
+  [
+    "circles_app.mediaDeletionJobs",
+    "media_deletion_jobs_storage_key_unique",
+    ["storageKey"],
+    false,
+  ],
+  [
+    "circles_app.moderationAppeals",
+    "moderation_appeals_case_unique",
+    ["caseId"],
+    false,
+  ],
 ] as const;
 
 const modules = [
@@ -501,13 +555,13 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 30 canonical tables, 205 columns, eight enums, 37 FKs, 30 PKs and 19 checks", () => {
-    expect(configs).toHaveLength(30);
-    expect(byName.size).toBe(30);
+  it("retains exactly 33 canonical tables, 228 columns, eight enums, 41 FKs, 33 PKs and 20 checks", () => {
+    expect(configs).toHaveLength(33);
+    expect(byName.size).toBe(33);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(205);
-    expect(actualForeignKeys()).toHaveLength(37);
+    ).toBe(228);
+    expect(actualForeignKeys()).toHaveLength(41);
     expect(
       configs.reduce(
         (total, config) =>
@@ -516,10 +570,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(30);
+    ).toBe(33);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(19);
+    ).toBe(20);
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {
@@ -545,17 +599,17 @@ describe("remediation11 source-only schema declaration alignment", () => {
       sortRows([...EXPECTED_FOREIGN_KEYS].map((row) => [...row])),
     );
     const names = actualForeignKeys().map((row) => `${row[0]}.${row[1]}`);
-    expect(new Set(names).size).toBe(37);
+    expect(new Set(names).size).toBe(41);
   });
 
   it("models the 13 standard indexes as named NULLS DISTINCT UNIQUE constraints without changing uniqueness", () => {
     expect(sortRows(actualUniques())).toEqual(
       sortRows([...EXPECTED_UNIQUES].map((row) => [...row])),
     );
-    expect(actualUniques()).toHaveLength(16);
+    expect(actualUniques()).toHaveLength(19);
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(34);
+    ).toBe(37);
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
+  MODERATION_APPEAL_NOTE_MAX,
+  MODERATION_APPEAL_REASON_MAX,
   MODERATION_NOTE_MAX,
   MODERATION_PAGE_MAX,
   moderationNote,
@@ -8,9 +10,11 @@ import {
 } from "../shared/moderation";
 import { protectedProcedure, router } from "./_core/trpc";
 import {
+  decideModerationAppeal,
   getModerationCaseDetail,
   listModerationCases,
   resolveModerationCase,
+  submitModerationAppeal,
 } from "./moderation-service";
 
 const id = z.number().int().positive().max(2_147_483_647);
@@ -34,6 +38,32 @@ export const moderationListInput = scope
 export const moderationDetailInput = scope.extend({ caseId: id }).strict();
 export const moderationResolveInput = scope
   .extend({ caseId: id, decision: z.enum(["keep", "remove"]), note })
+  .strict();
+const appealReason = z
+  .string()
+  .transform(moderationNote)
+  .refine(
+    (value) =>
+      value.length > 0 &&
+      moderationTextLength(value) <= MODERATION_APPEAL_REASON_MAX,
+    "Appeal reason is required and must be 500 characters or fewer",
+  );
+const appealNote = z
+  .string()
+  .transform(moderationNote)
+  .refine(
+    (value) => moderationTextLength(value) <= MODERATION_APPEAL_NOTE_MAX,
+    "Appeal decision note is too long",
+  );
+export const moderationAppealInput = scope
+  .extend({ caseId: id, reason: appealReason })
+  .strict();
+export const moderationAppealDecisionInput = scope
+  .extend({
+    caseId: id,
+    decision: z.enum(["uphold", "overturn"]),
+    note: appealNote,
+  })
   .strict();
 
 function assertViewerScope(viewerId: number, viewerScope: number): void {
@@ -64,5 +94,17 @@ export const moderationRouter = router({
     .mutation(({ ctx, input }) => {
       assertViewerScope(ctx.user.id, input.viewerScope);
       return resolveModerationCase(ctx.user.id, input);
+    }),
+  submitAppeal: protectedProcedure
+    .input(moderationAppealInput)
+    .mutation(({ ctx, input }) => {
+      assertViewerScope(ctx.user.id, input.viewerScope);
+      return submitModerationAppeal(ctx.user.id, input);
+    }),
+  decideAppeal: protectedProcedure
+    .input(moderationAppealDecisionInput)
+    .mutation(({ ctx, input }) => {
+      assertViewerScope(ctx.user.id, input.viewerScope);
+      return decideModerationAppeal(ctx.user.id, input);
     }),
 });

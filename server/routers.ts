@@ -20,11 +20,13 @@ import { onboardingRouter } from "./onboarding-router";
 import { circleHomeRouter } from "./circle-home-router";
 import { activityRouter } from "./activity-router";
 import { moderationRouter } from "./moderation-router";
+import { pushRouter } from "./push-router";
 import { platformRouter } from "./platform-router";
 
 export const appRouter = router({
   platform: platformRouter,
   moderation: moderationRouter,
+  push: pushRouter,
   activity: activityRouter,
   circleHome: circleHomeRouter,
   onboarding: onboardingRouter,

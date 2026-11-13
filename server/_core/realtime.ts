@@ -1,0 +1,46 @@
+import type { Express, Request, Response } from "express";
+import { publishRealtime, subscribeRealtime } from "../realtime-bus";
+import { sdk } from "./sdk";
+
+const HEARTBEAT_MS = 25_000;
+
+/**
+ * Server-sent events stream for signed-in clients. Authentication reuses the same
+ * request authentication as every other API route; the stream carries only
+ * change notifications ({type:"activity"} / {type:"message", conversationId}) —
+ * never content — and clients refetch through the ordinary authorized queries.
+ * Polling remains the fallback for clients that cannot stream.
+ */
+export function registerRealtimeRoutes(app: Express): void {
+  app.get("/api/realtime/events", async (req: Request, res: Response) => {
+    let userId: number;
+    try {
+      userId = (await sdk.authenticateRequest(req)).id;
+    } catch {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    res.write(": connected\n\n");
+
+    const unsubscribe = subscribeRealtime(userId, (event) => {
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    });
+    const heartbeat = setInterval(() => {
+      res.write(": heartbeat\n\n");
+    }, HEARTBEAT_MS);
+
+    req.on("close", () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+    });
+  });
+}
+
+export { publishRealtime };
