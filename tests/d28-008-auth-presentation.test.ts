@@ -254,6 +254,18 @@ vi.mock("@/shared/onboarding", () => ({ INTRODUCTION_DRAFT: "Welcome!" }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     live: { create: { useMutation: () => ({ mutateAsync: vi.fn() }) } },
+    stories: {
+      create: { useMutation: () => ({ mutateAsync: vi.fn() }) },
+      status: {
+        useQuery: () => ({
+          data: { ready: true },
+          isFetchedAfterMount: true,
+          isFetching: false,
+          isError: false,
+          refetch: vi.fn(),
+        }),
+      },
+    },
     onboarding: {
       introductionTarget: {
         useQuery: () => ({

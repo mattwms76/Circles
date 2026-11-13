@@ -89,6 +89,24 @@ import {
   shouldKeepPostPublishAttemptUnsettled,
 } from "@/lib/post-publish-attempt";
 import { postPublishErrorMessage } from "@/lib/post-publish-error";
+import {
+  createStoryPublishAttemptTracker,
+  isStoryCreateResultForViewer,
+  shouldKeepStoryPublishAttemptUnsettled,
+  storyPublicationIssue,
+  unsettledStoryPublishAttemptForViewer,
+} from "../lib/story-publish-attempt";
+import {
+  createStoryPublishLifecycle,
+  reduceStoryPublishLifecycle,
+  storyPublishLifecycleIsBusy,
+  storyPublishPreparationIsFenced,
+} from "../lib/story-publish-lifecycle";
+import {
+  STORIES_UNAVAILABLE_MESSAGE,
+  STORY_TEXT_MAX_CODE_POINTS,
+  storyTextCodePoints,
+} from "../shared/stories";
 
 type ComposerPublishSnapshot = {
   mode: CreateMode;
@@ -246,17 +264,17 @@ function CreateScreenForAccount() {
   const foreground = useForegroundState();
   const foregroundRef = useRef(foreground);
   const [postAttempt] = useState(() => createPostPublishAttemptTracker());
+  const [storyAttempt] = useState(() => createStoryPublishAttemptTracker());
   const [publishUncertain, setPublishUncertain] = useState(false);
-  const [publishStage, setPublishStage] = useState<
-    "uploading" | "publishing" | null
-  >(null);
+  const [publishLifecycle, setPublishLifecycle] = useState(
+    createStoryPublishLifecycle,
+  );
+  const publishStage = publishLifecycle.stage;
   const mountedRef = useRef(false);
   const scopeRef = useRef<Batch1OperationScope | null>(null);
   const [operationInstance] = useState(() => createBatch1OperationInstance());
   const [publishGuard] = useState(() => createBatch1OperationGuard());
   const [composerRevision, setComposerRevision] = useState(0);
-  const [pendingPublishScope, setPendingPublishScope] =
-    useState<Batch1OperationScope | null>(null);
   const [publishError, setPublishError] = useState<ComposerPublishError | null>(
     null,
   );
@@ -271,9 +289,13 @@ function CreateScreenForAccount() {
       ),
     [accountId, composerRevision, currentComposerResourceId, operationInstance],
   );
-  const isPublishing =
-    pendingPublishScope !== null &&
-    batch1OperationIdentityMatches(pendingPublishScope, composerIdentity);
+  const isPublishing = storyPublishLifecycleIsBusy(
+    publishLifecycle,
+    composerIdentity,
+  );
+  const canReconcileStory =
+    mode === "story" &&
+    unsettledStoryPublishAttemptForViewer(storyAttempt, accountId) !== null;
   const visiblePublishError =
     publishError &&
     batch1OperationIdentityMatches(publishError.scope, composerIdentity)
@@ -293,6 +315,19 @@ function CreateScreenForAccount() {
         operationInstance.deactivate(scope);
         if (scopeRef.current?.instanceId === scope?.instanceId) {
           scopeRef.current = null;
+        }
+        if (scope) {
+          // Clear focus-only feedback, not the immutable submitted attempt or
+          // a still-running preparation fence. A later focus can reconcile it.
+          setPublishLifecycle((current) =>
+            reduceStoryPublishLifecycle(current, { type: "blur", scope }),
+          );
+          setPublishError((current) =>
+            current &&
+            batch1OperationKey(current.scope) === batch1OperationKey(scope)
+              ? null
+              : current,
+          );
         }
         const owned = recordedDraftRef.current;
         recordedDraftRef.current = null;
@@ -320,20 +355,44 @@ function CreateScreenForAccount() {
     return () => subscription.remove();
   }, []);
 
-  const circles = trpc.social.circles.useQuery({});
+  const circles = trpc.social.circles.useQuery(
+    {},
+    {
+      enabled: authenticated,
+      staleTime: 0,
+      refetchOnMount: "always",
+      retry: false,
+    },
+  );
+  const visibleCircles =
+    mode === "story" &&
+    (!circles.isFetchedAfterMount || circles.isFetching || circles.isError)
+      ? undefined
+      : circles.data;
   const recipient = resolveCreateRecipient({
     circleId,
-    circles: circles.data,
-    isResolving: circles.isPending || circles.isFetching,
+    circles: visibleCircles,
+    isResolving:
+      circles.isPending ||
+      circles.isFetching ||
+      (mode === "story" && !circles.isFetchedAfterMount && !circles.isError),
     isError: circles.isError,
   });
   const recipientAllowsPublish =
     mode === "circle" || canPublishToCreateRecipient(recipient);
   const recipientCanRetry = canRetryCreateRecipient(recipient);
-  const profile = trpc.social.profile.useQuery({}, { enabled: authenticated });
+  const profile = trpc.social.profile.useQuery(
+    { id: user?.id },
+    { enabled: authenticated },
+  );
+  const currentProfile =
+    !profile.isError && profile.data?.id === user?.id
+      ? profile.data
+      : undefined;
   const utils = trpc.useUtils();
   const upload = trpc.social.upload.useMutation();
   const post = trpc.social.createPost.useMutation();
+  const story = trpc.stories.create.useMutation();
   const circle = trpc.social.createCircle.useMutation();
   const live = trpc.live.create.useMutation();
   const platformStatus = trpc.platform.status.useQuery(undefined, {
@@ -346,6 +405,21 @@ function CreateScreenForAccount() {
     retry: false,
     staleTime: 0,
   });
+  const storiesStatus = trpc.stories.status.useQuery(undefined, {
+    enabled: authenticated && mode === "story",
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+  const storyIssue =
+    mode === "story" && authenticated
+      ? storyPublicationIssue({
+          status: storiesStatus.data,
+          confirmed: storiesStatus.isFetchedAfterMount,
+          isFetching: storiesStatus.isFetching,
+          isError: storiesStatus.isError,
+        })
+      : null;
   const publicationIssue =
     mode === "post" && authenticated
       ? !publicationStatus.isFetchedAfterMount || publicationStatus.isFetching
@@ -375,7 +449,10 @@ function CreateScreenForAccount() {
   function draftEditingLocked(): boolean {
     const scope = scopeRef.current;
     return (
-      postAttempt.isUnsettled() || (!!scope && publishGuard.isActive(scope))
+      postAttempt.isUnsettled() ||
+      storyAttempt.isUnsettled() ||
+      (mode === "story" && publishGuard.isActiveForAccount(accountId)) ||
+      (!!scope && publishGuard.isActive(scope))
     );
   }
 
@@ -440,6 +517,7 @@ function CreateScreenForAccount() {
   }
 
   function clearSelectedMedia() {
+    if (postAttempt.isUnsettled() || storyAttempt.isUnsettled()) return;
     const owned = recordedDraftRef.current;
     recordedDraftRef.current = null;
     if (owned) void deleteRecordedVideo(owned.localUri).catch(() => undefined);
@@ -447,12 +525,13 @@ function CreateScreenForAccount() {
     setAsset(null);
     setReusableUpload(null);
     postAttempt.clear();
+    storyAttempt.clear();
   }
 
   function recordVideo() {
     if (
       !canEditDraft() ||
-      mode !== "post" ||
+      (mode !== "post" && mode !== "story") ||
       authState !== "authenticated" ||
       recorderScopeRef.current !== null
     )
@@ -460,7 +539,7 @@ function CreateScreenForAccount() {
     const scope = scopeRef.current;
     if (!scope || !foregroundRef.current || !publishScopeIsCurrent(scope))
       return;
-    const issue = platformCreationIssue(visiblePlatformStatus, "post", true);
+    const issue = platformCreationIssue(visiblePlatformStatus, mode, true);
     if (issue) {
       notify(issue, "error");
       return;
@@ -642,12 +721,17 @@ function CreateScreenForAccount() {
     snapshot: ComposerPublishSnapshot,
   ) {
     let postRequestStarted = false;
+    let storyRequestStarted = false;
+    const pendingStory =
+      snapshot.mode === "story"
+        ? unsettledStoryPublishAttemptForViewer(storyAttempt, scope.accountId)
+        : null;
     const validationError = validateComposerDraft({
       mode: snapshot.mode,
-      text: snapshot.text,
+      text: pendingStory?.text ?? snapshot.text,
       name: snapshot.name,
       category: snapshot.category,
-      hasMedia: !!snapshot.asset,
+      hasMedia: !!snapshot.asset || !!pendingStory?.media,
     });
     if (validationError) {
       if (publishScopeIsCurrent(scope)) {
@@ -670,14 +754,40 @@ function CreateScreenForAccount() {
       return;
     }
     try {
-      const currentStatus = await platformStatus.refetch();
-      if (!publishScopeIsCurrent(scope)) return;
-      const issue = platformCreationIssue(
-        currentStatus.isError ? undefined : currentStatus.data,
-        snapshot.mode,
-        !!snapshot.asset,
-      );
-      if (issue) throw new Error(issue);
+      if (snapshot.mode === "story" && scope.accountId === null)
+        throw new Error("Sign in to share your story.");
+      // Only a new publication needs readiness/upload/audience admission.
+      // A submitted retry sends the original matched payload to reconcile a
+      // receipt even after availability changes or circle membership is lost.
+      if (!pendingStory) {
+        const currentStatus = await platformStatus.refetch();
+        if (!publishScopeIsCurrent(scope)) return;
+        const issue = platformCreationIssue(
+          currentStatus.isError ? undefined : currentStatus.data,
+          snapshot.mode,
+          !!snapshot.asset,
+        );
+        if (issue) throw new Error(issue);
+      }
+      if (snapshot.mode === "story" && !pendingStory) {
+        const status = await storiesStatus.refetch();
+        if (!publishScopeIsCurrent(scope)) return;
+        if (status.isError || status.data?.ready !== true)
+          throw new Error(STORIES_UNAVAILABLE_MESSAGE);
+        if (snapshot.circleId !== undefined) {
+          const audience = await circles.refetch();
+          if (!publishScopeIsCurrent(scope)) return;
+          if (
+            audience.isError ||
+            !audience.data?.some(
+              (item) => item.id === snapshot.circleId && item.joined,
+            )
+          )
+            throw new Error(
+              "The selected circle is unavailable. Your draft and audience have been kept.",
+            );
+        }
+      }
       if (snapshot.mode === "post") {
         const status = await publicationStatus.refetch();
         if (!publishScopeIsCurrent(scope)) return;
@@ -687,10 +797,60 @@ function CreateScreenForAccount() {
           );
         }
       }
-      setPublishStage("uploading");
-      const media = await uploadAsset(snapshot, scope);
+      if (!pendingStory)
+        setPublishLifecycle((current) =>
+          reduceStoryPublishLifecycle(current, {
+            type: "stage",
+            scope,
+            stage: "uploading",
+          }),
+        );
+      // An ambiguous story already owns its immutable managed media URL. Retry
+      // cannot upload again, even if the upload query/cache later changes.
+      const media = pendingStory
+        ? pendingStory.media
+        : await uploadAsset(snapshot, scope);
       if (media === null || !publishScopeIsCurrent(scope)) return;
-      if (snapshot.mode === "post") {
+      if (snapshot.mode === "story") {
+        if (scope.accountId === null) return;
+        const attempt =
+          pendingStory ??
+          storyAttempt.prepare(
+            {
+              viewerScope: scope.accountId,
+              text: snapshot.text,
+              media,
+              mediaType: snapshot.asset
+                ? snapshot.asset.type === "video"
+                  ? "video"
+                  : "photo"
+                : "text",
+              circleId: snapshot.circleId,
+            },
+            () => Crypto.randomUUID(),
+          );
+        storyAttempt.markSubmitted();
+        setPublishUncertain(true);
+        setPublishLifecycle((current) =>
+          reduceStoryPublishLifecycle(current, { type: "submitted", scope }),
+        );
+        storyRequestStarted = true;
+        const result = await story.mutateAsync(attempt);
+        if (!publishScopeIsCurrent(scope)) return;
+        if (!isStoryCreateResultForViewer(result, scope.accountId))
+          throw new Error(
+            "Story publication could not be confirmed for this account.",
+          );
+        storyAttempt.clear();
+        setPublishUncertain(false);
+        clearSelectedMedia();
+        void utils.stories.rail.invalidate({ viewerScope: scope.accountId });
+        notify(
+          "Your story is shared. It disappears after 24 hours.",
+          "success",
+        );
+        router.replace(`/stories/${result.viewerId}?storyId=${result.storyId}`);
+      } else if (snapshot.mode === "post") {
         const attempt = postAttempt.prepare(
           {
             text: snapshot.text.trim(),
@@ -706,7 +866,13 @@ function CreateScreenForAccount() {
         );
         postAttempt.markSubmitted();
         setPublishUncertain(true);
-        setPublishStage("publishing");
+        setPublishLifecycle((current) =>
+          reduceStoryPublishLifecycle(current, {
+            type: "stage",
+            scope,
+            stage: "publishing",
+          }),
+        );
         postRequestStarted = true;
         await post.mutateAsync(attempt);
         if (!publishScopeIsCurrent(scope)) return;
@@ -742,16 +908,26 @@ function CreateScreenForAccount() {
       }
     } catch (error) {
       if (!publishScopeIsCurrent(scope)) return;
-      const uncertain = shouldKeepPostPublishAttemptUnsettled({
+      const postUncertain = shouldKeepPostPublishAttemptUnsettled({
         isPost: snapshot.mode === "post",
         hasUnsettledAttempt: postAttempt.isUnsettled(),
         postRequestStarted,
         error,
       });
-      if (!uncertain && postRequestStarted) postAttempt.reject();
+      const storyUncertain = shouldKeepStoryPublishAttemptUnsettled({
+        isStory: snapshot.mode === "story",
+        hasUnsettledAttempt: storyAttempt.isUnsettled(),
+        storyRequestStarted,
+        error,
+      });
+      const uncertain = postUncertain || storyUncertain;
+      if (!postUncertain && postRequestStarted) postAttempt.reject();
+      if (!storyUncertain && storyRequestStarted) storyAttempt.reject();
       setPublishUncertain(uncertain);
       const message = uncertain
-        ? "Publication hasn't been confirmed. Your draft is locked so Retry checks the same publication without creating another post."
+        ? snapshot.mode === "story"
+          ? "Story publication hasn’t been confirmed. Your draft is locked; Retry checks the same story without another upload or publication."
+          : "Publication hasn't been confirmed. Your draft is locked so Retry checks the same publication without creating another post."
         : postPublishErrorMessage(error);
       setPublishError({ scope, message });
       notify(message, "error");
@@ -759,11 +935,25 @@ function CreateScreenForAccount() {
   }
 
   function publish() {
-    if (!foregroundRef.current || !recipientAllowsPublish) return;
+    if (
+      !foregroundRef.current ||
+      (!recipientAllowsPublish && !canReconcileStory)
+    )
+      return;
 
     const startPublish = () => {
       const scope = scopeRef.current;
       if (!scope || !publishScopeIsCurrent(scope)) return;
+      // The per-activation guard alone does not fence a new focus while an old
+      // upload is pending. Only submitted immutable Story retries may overlap.
+      if (
+        storyPublishPreparationIsFenced({
+          isStory: mode === "story",
+          hasUnsettledAttempt: storyAttempt.isUnsettled(),
+          hasActiveOperation: publishGuard.isActiveForAccount(scope.accountId),
+        })
+      )
+        return;
       const snapshot: ComposerPublishSnapshot = {
         mode,
         text,
@@ -774,11 +964,17 @@ function CreateScreenForAccount() {
         asset,
         recordedDraft,
         reusableUpload,
-        liveThumbnail: profile.data?.avatar || photo.mountains,
+        liveThumbnail: currentProfile?.avatar || photo.mountains,
       };
 
       void publishGuard.run(scope, async () => {
-        setPendingPublishScope(scope);
+        setPublishLifecycle((current) =>
+          reduceStoryPublishLifecycle(current, {
+            type: "start",
+            scope,
+            fencePreparation: mode === "story" && !storyAttempt.isUnsettled(),
+          }),
+        );
         setPublishError((current) =>
           current &&
           batch1OperationKey(current.scope) === batch1OperationKey(scope)
@@ -788,12 +984,10 @@ function CreateScreenForAccount() {
         try {
           await publishAfterAuth(scope, snapshot);
         } finally {
-          if (!publishScopeIsCurrent(scope)) return;
-          setPublishStage(null);
-          setPendingPublishScope((current) =>
-            current && batch1OperationKey(current) === batch1OperationKey(scope)
-              ? null
-              : current,
+          // A stale operation may release only its own transient feedback/fence;
+          // it must not clear a later focus's pending stage or settled draft.
+          setPublishLifecycle((current) =>
+            reduceStoryPublishLifecycle(current, { type: "settle", scope }),
           );
         }
       });
@@ -819,7 +1013,9 @@ function CreateScreenForAccount() {
             ? "Create a circle"
             : mode === "live"
               ? "Start a live conversation"
-              : "Share a moment"
+              : mode === "story"
+                ? "Share a story"
+                : "Share a moment"
         }
       />
       <View style={{ borderBottomWidth: 1, borderColor: C.border }}>
@@ -875,14 +1071,29 @@ function CreateScreenForAccount() {
               ? "Bring your people together."
               : mode === "live"
                 ? "A moment, in real time."
-                : "What’s your world today?"}
+                : mode === "story"
+                  ? "A little of your day."
+                  : "What’s your world today?"}
           </Heading>
-          <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            accessibilityLabel="Creation modes"
+            accessibilityHint="Swipe sideways to choose Moment, Story, Circle, or Go live"
+            contentContainerStyle={{ gap: 8, paddingRight: 4 }}
+          >
             <ComposerPill
               title="Moment"
               icon="image-outline"
               selected={mode === "post"}
               onPress={() => selectMode("post")}
+              disabled={isDraftLocked}
+            />
+            <ComposerPill
+              title="Story"
+              icon="time-outline"
+              selected={mode === "story"}
+              onPress={() => selectMode("story")}
               disabled={isDraftLocked}
             />
             <ComposerPill
@@ -899,7 +1110,7 @@ function CreateScreenForAccount() {
               onPress={() => selectMode("live")}
               disabled={isDraftLocked}
             />
-          </View>
+          </ScrollView>
           {creationIssue && authenticated && (
             <View style={[s.card, { padding: 14, gap: 8 }]}>
               <StatusMessage message={creationIssue} tone="error" />
@@ -935,6 +1146,25 @@ function CreateScreenForAccount() {
               />
             </View>
           )}
+          {storyIssue && authenticated && (
+            <View style={[s.card, { padding: 14, gap: 8 }]}>
+              <StatusMessage
+                message={storyIssue}
+                tone={
+                  storiesStatus.isFetching || !storiesStatus.isFetchedAfterMount
+                    ? "info"
+                    : "error"
+                }
+                testID="create-stories-readiness"
+              />
+              <Button
+                title="Check Stories availability"
+                secondary
+                disabled={isPublishing || storiesStatus.isFetching}
+                onPress={() => void storiesStatus.refetch()}
+              />
+            </View>
+          )}
           {authPresentation === "checking" ? (
             <Loading />
           ) : authPresentation === "error" ? (
@@ -959,7 +1189,7 @@ function CreateScreenForAccount() {
             <>
               <View style={[s.row, { gap: 12 }]}>
                 <UserAvatar
-                  uri={profile.data?.avatar}
+                  uri={currentProfile?.avatar}
                   name={user.name || ""}
                   size={44}
                   userId={user.id}
@@ -969,14 +1199,14 @@ function CreateScreenForAccount() {
                     style={{ fontWeight: "700", flexShrink: 1 }}
                     numberOfLines={2}
                   >
-                    {profile.data?.name || user.name}
+                    {currentProfile?.name || user.name}
                   </T>
                   <T style={{ fontSize: 12, color: C.muted }}>
                     A little more you.
                   </T>
                 </View>
               </View>
-              {mode !== "post" && (
+              {(mode === "circle" || mode === "live") && (
                 <Input
                   value={name}
                   onChangeText={changeName}
@@ -1001,7 +1231,9 @@ function CreateScreenForAccount() {
                     ? "ABOUT YOUR CIRCLE"
                     : mode === "live"
                       ? "DESCRIPTION"
-                      : "YOUR MOMENT"
+                      : mode === "story"
+                        ? "YOUR STORY"
+                        : "YOUR MOMENT"
                 }
                 placeholder={
                   mode === "circle"
@@ -1011,6 +1243,30 @@ function CreateScreenForAccount() {
                 editable={!isDraftLocked}
                 {...controlAccessibilityProps({ disabled: isDraftLocked })}
               />
+              {mode === "story" && (
+                <View testID="create-story-details" style={{ gap: SPACE[6] }}>
+                  <T
+                    variant="meta"
+                    style={{
+                      color:
+                        storyTextCodePoints(text.trim()) >
+                        STORY_TEXT_MAX_CODE_POINTS
+                          ? C.coral
+                          : C.secondary,
+                    }}
+                  >
+                    {storyTextCodePoints(text.trim())} /{" "}
+                    {STORY_TEXT_MAX_CODE_POINTS} characters
+                  </T>
+                  <T variant="meta" style={{ color: C.secondary }}>
+                    Disappears after 24 hours
+                  </T>
+                  <T variant="caption" style={{ color: C.muted }}>
+                    Your story stops being visible after 24 hours. This does not
+                    promise deletion of the uploaded file.
+                  </T>
+                </View>
+              )}
               {mode === "circle" ? (
                 <>
                   <T style={s.eyebrow}>WHAT BRINGS YOU TOGETHER?</T>
@@ -1063,12 +1319,14 @@ function CreateScreenForAccount() {
                     contentContainerStyle={{ gap: 8 }}
                   >
                     <ComposerPill
-                      title="Everyone"
+                      title={
+                        mode === "story" ? "All signed-in people" : "Everyone"
+                      }
                       selected={!circleId}
                       onPress={() => changeCircleId(undefined)}
                       disabled={isDraftLocked}
                     />
-                    {circles.data
+                    {visibleCircles
                       ?.filter((item) => item.joined)
                       .map((item) => (
                         <ComposerPill
@@ -1080,9 +1338,18 @@ function CreateScreenForAccount() {
                         />
                       ))}
                   </ScrollView>
+                  {mode === "story" && recipient.kind === "everyone" && (
+                    <T variant="meta" style={{ color: C.secondary }}>
+                      Audience: all signed-in people. Guests cannot watch
+                      stories.
+                    </T>
+                  )}
                   {recipient.kind === "selected" && (
                     <T style={{ color: C.secondary, fontSize: 12 }}>
                       Selected circle: {recipient.name}.
+                      {mode === "story"
+                        ? " Only approved circle members can watch."
+                        : ""}
                     </T>
                   )}
                   {recipient.kind === "resolving" && (
@@ -1095,7 +1362,11 @@ function CreateScreenForAccount() {
                   {recipient.kind === "error" && (
                     <View style={{ gap: 10 }}>
                       <StatusMessage
-                        message="Couldn't load the selected circle. Retry or choose Everyone."
+                        message={
+                          mode === "story"
+                            ? "Couldn't load the selected circle. Retry or explicitly choose All signed-in people."
+                            : "Couldn't load the selected circle. Retry or choose Everyone."
+                        }
                         tone="error"
                         testID="create-recipient-status"
                       />
@@ -1111,29 +1382,34 @@ function CreateScreenForAccount() {
                   )}
                   {recipient.kind === "unavailable" && (
                     <StatusMessage
-                      message="Selected circle is unavailable. Choose Everyone or another circle."
+                      message={
+                        mode === "story"
+                          ? "Selected circle is unavailable. Choose All signed-in people or another approved circle; your selected audience has not changed."
+                          : "Selected circle is unavailable. Choose Everyone or another circle."
+                      }
                       tone="error"
                       testID="create-recipient-status"
                     />
                   )}
                 </>
               )}
-              {mode === "post" && Platform.OS !== "web" && (
-                <View style={{ gap: SPACE[10] }}>
-                  <Button
-                    title="Record video"
-                    icon="videocam-outline"
-                    secondary
-                    disabled={isDraftLocked || !!creationIssue || !foreground}
-                    onPress={recordVideo}
-                  />
-                  <T variant="meta" style={{ color: C.secondary }}>
-                    30s or 60s · 720p where supported · up to{" "}
-                    {Math.min(20, maxUploadMb)} MiB. Capture may stop sooner at
-                    the size limit.
-                  </T>
-                </View>
-              )}
+              {(mode === "post" || mode === "story") &&
+                Platform.OS !== "web" && (
+                  <View style={{ gap: SPACE[10] }}>
+                    <Button
+                      title="Record video"
+                      icon="videocam-outline"
+                      secondary
+                      disabled={isDraftLocked || !!creationIssue || !foreground}
+                      onPress={recordVideo}
+                    />
+                    <T variant="meta" style={{ color: C.secondary }}>
+                      30s or 60s · 720p where supported · up to{" "}
+                      {Math.min(20, maxUploadMb)} MiB. Capture may stop sooner
+                      at the size limit.
+                    </T>
+                  </View>
+                )}
               {mode !== "live" && asset?.type === "video" && (
                 <View style={[s.card, { padding: 14, gap: 12 }]}>
                   <RecordedVideoPreview
@@ -1220,14 +1496,15 @@ function CreateScreenForAccount() {
                           ? "a cover photo"
                           : "a photo or video"}
                       </T>
-                      {mode === "post" && Platform.OS === "web" && (
-                        <T
-                          variant="body"
-                          style={{ color: C.secondary, textAlign: "center" }}
-                        >
-                          Choose a photo or existing MP4.
-                        </T>
-                      )}
+                      {(mode === "post" || mode === "story") &&
+                        Platform.OS === "web" && (
+                          <T
+                            variant="body"
+                            style={{ color: C.secondary, textAlign: "center" }}
+                          >
+                            Choose a photo or existing MP4.
+                          </T>
+                        )}
                       <T
                         variant="meta"
                         style={{ color: C.muted, textAlign: "center" }}
@@ -1277,7 +1554,12 @@ function CreateScreenForAccount() {
                   <Button
                     title="Retry publication"
                     secondary
-                    disabled={isPublishing || !!publicationIssue}
+                    disabled={
+                      isPublishing ||
+                      !!publicationIssue ||
+                      (!canReconcileStory &&
+                        (!!storyIssue || !recipientAllowsPublish))
+                    }
                     onPress={publish}
                   />
                 </View>
@@ -1288,17 +1570,23 @@ function CreateScreenForAccount() {
                     ? publishUncertain
                       ? "Retry publication"
                       : "Publish your moment"
-                    : mode === "circle"
-                      ? "Create your circle"
-                      : "Start live session"
+                    : mode === "story"
+                      ? publishUncertain
+                        ? "Retry publication"
+                        : "Publish your story"
+                      : mode === "circle"
+                        ? "Create your circle"
+                        : "Start live session"
                 }
                 icon={mode === "live" ? "radio-outline" : "arrow-up-outline"}
                 loading={isPublishing}
                 disabled={
-                  !!creationIssue ||
                   !!publicationIssue ||
                   isPublishing ||
-                  !recipientAllowsPublish
+                  (!canReconcileStory &&
+                    (!!creationIssue ||
+                      !!storyIssue ||
+                      !recipientAllowsPublish))
                 }
                 onPress={publish}
               />
@@ -1306,7 +1594,9 @@ function CreateScreenForAccount() {
                 <StatusMessage
                   message={
                     publishStage === "publishing"
-                      ? "Publishing your moment…"
+                      ? mode === "story"
+                        ? "Publishing your story…"
+                        : "Publishing your moment…"
                       : "Preparing and uploading encrypted media…"
                   }
                   tone="info"

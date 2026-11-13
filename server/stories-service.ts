@@ -1,0 +1,637 @@
+import { createHash } from "node:crypto";
+import { TRPCError } from "@trpc/server";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import {
+  circles,
+  memberships,
+  profiles,
+  socialUploads,
+  users,
+} from "../drizzle/schema";
+import { socialUploadReservations } from "../drizzle/media-upload-budget-schema";
+import {
+  stories,
+  storiesInsertProjection,
+  storyViews,
+  storyViewsInsertProjection,
+} from "../drizzle/stories-schema";
+import { managedSocialMediaKeyFromUrl } from "../shared/media";
+import {
+  STORIES_UNAVAILABLE_MESSAGE,
+  STORY_AUTHOR_LIMIT,
+  type StoryAuthor,
+  type StoryCreateInput,
+  type StoryCreateResult,
+  type StoryGroup,
+  type StoryItem,
+  type StoryWriteResult,
+  type StoriesAuthorPage,
+  type StoriesCursor,
+  type StoriesRail,
+} from "../shared/stories";
+import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { isStoriesReady } from "./stories-readiness";
+import { isMediaUploadBudgetReady } from "./media-upload-budget";
+import { assertPlatformUploadSize } from "./platform-settings";
+import { claimMediaOwnership } from "./social-service";
+import {
+  assertStoriesViewerScope,
+  parseStoriesInput,
+  storyCreateInput,
+  storiesAuthorInput,
+  storiesRailInput,
+  storyWriteInput,
+} from "./stories-input";
+
+function fail(code: TRPCError["code"], message: string): never {
+  throw new TRPCError({ code, message });
+}
+async function requireStoriesDb(): Promise<CirclesDatabase> {
+  const db = await getDb();
+  if (!db || !(await isStoriesReady(db)))
+    fail("PRECONDITION_FAILED", STORIES_UNAVAILABLE_MESSAGE);
+  return db;
+}
+const approvedRoles = ["owner", "moderator", "member"] as const;
+const exactTime = (
+  column: SQL | typeof stories.createdAt | typeof stories.expiresAt,
+) =>
+  sql<string>`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+async function serverTime(
+  tx: CirclesDatabase | CirclesTransaction,
+): Promise<string> {
+  const result = await tx.execute(
+    sql`SELECT to_char(pg_catalog.clock_timestamp() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "serverTime" LIMIT 1`,
+  );
+  return String(result.rows[0]?.serverTime);
+}
+function activeStoryPredicate(): SQL {
+  return and(
+    isNull(stories.deletedAt),
+    sql`${stories.expiresAt} > pg_catalog.clock_timestamp()`,
+  )!;
+}
+/** Every circle story requires CURRENT approved membership, including publicly discoverable circles. */
+function visibleStoryPredicate(viewerId: number): SQL {
+  return sql`(${stories.circleId} IS NULL OR EXISTS (
+    SELECT 1 FROM ${memberships}
+    WHERE ${memberships.circleId} = ${stories.circleId}
+      AND ${memberships.userId} = ${viewerId}
+      AND ${memberships.role} IN ('owner', 'moderator', 'member') LIMIT 1
+  ))`;
+}
+async function displayAuthor(
+  tx: CirclesTransaction,
+  authorId: number,
+): Promise<StoryAuthor> {
+  const [row] = await tx
+    .select({
+      id: users.id,
+      userName: users.name,
+      profileName: profiles.name,
+      handle: profiles.handle,
+      avatar: profiles.avatar,
+    })
+    .from(users)
+    .leftJoin(profiles, eq(profiles.userId, users.id))
+    .where(eq(users.id, authorId))
+    .limit(1);
+  return {
+    id: authorId,
+    name: row?.profileName?.trim() || row?.userName?.trim() || "Circles member",
+    handle: row?.handle || `member-${authorId}`,
+    avatar: row?.avatar || null,
+  };
+}
+
+/** Ascending parent lock order matches circle membership mutations; membership is re-read afterward. */
+async function lockCandidateCircleParents(
+  tx: CirclesTransaction,
+  viewerId: number,
+  authorIds: number[],
+): Promise<number[]> {
+  if (!authorIds.length) return [];
+  const locked = await tx
+    .select({ id: circles.id })
+    .from(circles)
+    .where(
+      sql`EXISTS (
+    SELECT 1 FROM ${stories} WHERE ${stories.circleId} = ${circles.id}
+      AND ${inArray(stories.authorId, authorIds)} AND ${activeStoryPredicate()} LIMIT 1
+  ) AND EXISTS (
+    SELECT 1 FROM ${memberships} WHERE ${memberships.circleId} = ${circles.id}
+      AND ${memberships.userId} = ${viewerId}
+      AND ${memberships.role} IN ('owner', 'moderator', 'member') LIMIT 1
+  )`,
+    )
+    .orderBy(asc(circles.id))
+    .limit(authorIds.length * STORY_AUTHOR_LIMIT)
+    .for("share");
+  return locked.map((row) => row.id);
+}
+function lockedAudiencePredicate(circleIds: number[]): SQL {
+  return circleIds.length
+    ? sql`(${stories.circleId} IS NULL OR ${inArray(stories.circleId, circleIds)})`
+    : isNull(stories.circleId);
+}
+async function lockApprovedCircle(
+  tx: CirclesTransaction,
+  viewerId: number,
+  circleId: number,
+  mode: "share" | "update",
+): Promise<void> {
+  const [circle] = await tx
+    .select({ id: circles.id })
+    .from(circles)
+    .where(eq(circles.id, circleId))
+    .limit(1)
+    .for(mode);
+  const [membership] = await tx
+    .select({ role: memberships.role })
+    .from(memberships)
+    .where(
+      and(eq(memberships.circleId, circleId), eq(memberships.userId, viewerId)),
+    )
+    .limit(1);
+  if (
+    !circle ||
+    !membership ||
+    !approvedRoles.includes(membership.role as (typeof approvedRoles)[number])
+  ) {
+    fail("NOT_FOUND", "Story audience is unavailable");
+  }
+}
+
+type RailRow = {
+  authorId: number;
+  count: number;
+  watchedCount: number;
+  latestAt: string;
+};
+async function railRows(
+  tx: CirclesTransaction,
+  viewerId: number,
+  limit: number,
+  cursor?: StoriesCursor,
+  authorIds?: number[],
+  lockedCircleIds?: number[],
+): Promise<RailRow[]> {
+  const conditions = [activeStoryPredicate(), visibleStoryPredicate(viewerId)];
+  if (authorIds) conditions.push(inArray(stories.authorId, authorIds));
+  if (lockedCircleIds)
+    conditions.push(lockedAudiencePredicate(lockedCircleIds));
+  const keyset = cursor
+    ? sql`WHERE (grouped.latest_at, grouped.author_id) < (${cursor.latestAt}::timestamptz, ${cursor.authorId}::integer)`
+    : sql``;
+  const result = await tx.execute(sql`
+    WITH grouped AS (
+      SELECT ${stories.authorId} AS author_id,
+        count(*)::integer AS total,
+        count(${storyViews.storyId})::integer AS watched_count,
+        max(${stories.createdAt}) AS latest_at
+      FROM ${stories} LEFT JOIN ${storyViews}
+        ON ${storyViews.storyId} = ${stories.id} AND ${storyViews.viewerId} = ${viewerId}
+      WHERE ${and(...conditions)}
+      GROUP BY ${stories.authorId}
+    )
+    SELECT author_id AS "authorId", total AS "count", watched_count AS "watchedCount",
+      to_char(latest_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "latestAt"
+    FROM grouped ${keyset} ORDER BY latest_at DESC, author_id DESC LIMIT ${limit}
+  `);
+  return result.rows as RailRow[];
+}
+
+export type StoriesRailOptions = {
+  viewerScope?: number | null;
+  limit?: number;
+  cursor?: StoriesCursor;
+};
+export async function getStoriesRail(
+  viewerId: number | null,
+  options: StoriesRailOptions = {},
+): Promise<StoriesRail> {
+  const input = parseStoriesInput(storiesRailInput, options);
+  assertStoriesViewerScope(input.viewerScope, viewerId);
+  const db = await getDb();
+  const ready = db ? await isStoriesReady(db) : false;
+  if (!ready || !db)
+    return {
+      viewerId,
+      serverTime: new Date().toISOString(),
+      ready: false,
+      groups: [],
+      nextCursor: null,
+    };
+  // Guests receive only capability and server clock, never author identities or content.
+  if (viewerId === null)
+    return {
+      viewerId,
+      serverTime: await serverTime(db),
+      ready: true,
+      groups: [],
+      nextCursor: null,
+    };
+  return db.transaction(async (tx) => {
+    const candidates = await railRows(
+      tx,
+      viewerId,
+      input.limit + 1,
+      input.cursor,
+    );
+    const page = candidates.slice(0, input.limit);
+    const ids = page.map((row) => row.authorId);
+    const lockedCircleIds = await lockCandidateCircleParents(tx, viewerId, ids);
+    const current = ids.length
+      ? await railRows(
+          tx,
+          viewerId,
+          input.limit,
+          undefined,
+          ids,
+          lockedCircleIds,
+        )
+      : [];
+    const groups: StoryGroup[] = await Promise.all(
+      current.map(async (row) => ({
+        author: await displayAuthor(tx, row.authorId),
+        count: Number(row.count),
+        watchedCount: Number(row.watchedCount),
+        hasUnwatched: Number(row.watchedCount) < Number(row.count),
+        latestAt: row.latestAt,
+      })),
+    );
+    const last = page.at(-1);
+    // Advance past consumed candidates even if a revocation omitted them after the parent lock.
+    return {
+      viewerId,
+      serverTime: await serverTime(tx),
+      ready: true,
+      groups,
+      nextCursor:
+        candidates.length > input.limit && last
+          ? { latestAt: last.latestAt, authorId: last.authorId }
+          : null,
+    };
+  });
+}
+
+export async function getStoriesAuthor(
+  viewerId: number,
+  options: { viewerScope: number; authorId: number },
+): Promise<StoriesAuthorPage> {
+  const input = parseStoriesInput(storiesAuthorInput, options);
+  assertStoriesViewerScope(input.viewerScope, viewerId);
+  const db = await requireStoriesDb();
+  return db.transaction(async (tx) => {
+    const lockedCircleIds = await lockCandidateCircleParents(tx, viewerId, [
+      input.authorId,
+    ]);
+    const rows = await tx
+      .select({
+        id: stories.id,
+        authorId: stories.authorId,
+        circleId: stories.circleId,
+        text: stories.text,
+        media: stories.media,
+        mediaType: stories.mediaType,
+        createdAt: exactTime(stories.createdAt),
+        expiresAt: exactTime(stories.expiresAt),
+        watched: sql<boolean>`EXISTS (SELECT 1 FROM ${storyViews} WHERE ${storyViews.storyId} = ${stories.id} AND ${storyViews.viewerId} = ${viewerId} LIMIT 1)`,
+      })
+      .from(stories)
+      .where(
+        and(
+          eq(stories.authorId, input.authorId),
+          activeStoryPredicate(),
+          visibleStoryPredicate(viewerId),
+          lockedAudiencePredicate(lockedCircleIds),
+        ),
+      )
+      .orderBy(asc(stories.createdAt), asc(stories.id))
+      .limit(STORY_AUTHOR_LIMIT);
+    return {
+      viewerId,
+      serverTime: await serverTime(tx),
+      author: await displayAuthor(tx, input.authorId),
+      items: rows as StoryItem[],
+    };
+  });
+}
+
+/** Canonical content hash excludes viewer affinity/operation identity and never stores draft text twice. */
+export function storyPublicationPayloadHash(
+  input: Pick<StoryCreateInput, "text" | "media" | "mediaType" | "circleId">,
+): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        text: input.text.trim(),
+        media: input.media ?? null,
+        mediaType: input.mediaType,
+        circleId: input.circleId ?? null,
+      }),
+    )
+    .digest("hex");
+}
+async function lockStoryUpload(
+  tx: CirclesTransaction,
+  viewerId: number,
+  input: StoryCreateInput,
+) {
+  if (!input.media) return undefined;
+  const key = managedSocialMediaKeyFromUrl(input.media);
+  if (!key) fail("BAD_REQUEST", "Use a canonical managed upload");
+  const [upload] = await tx
+    .select({
+      id: socialUploads.id,
+      userId: socialUploads.userId,
+      storageKey: socialUploads.storageKey,
+      url: socialUploads.url,
+      mimeType: socialUploads.mimeType,
+      bytes: socialUploads.bytes,
+    })
+    .from(socialUploads)
+    .where(
+      and(
+        eq(socialUploads.userId, viewerId),
+        eq(socialUploads.storageKey, key),
+      ),
+    )
+    .limit(1)
+    .for("update");
+  if (
+    !upload ||
+    upload.userId !== viewerId ||
+    upload.storageKey !== key ||
+    upload.url !== input.media
+  ) {
+    fail("BAD_REQUEST", "Story upload is unavailable or incompatible");
+  }
+  if (
+    input.mediaType === "video"
+      ? upload.mimeType !== "video/mp4"
+      : !["image/jpeg", "image/png", "image/webp"].includes(upload.mimeType)
+  ) {
+    fail("BAD_REQUEST", "Story upload is unavailable or incompatible");
+  }
+  // Same ordering as reclamation: metadata lock first, then reservation lock. Never resurrect an expired/discarded object.
+  const [reservation] = await tx
+    .select({
+      userId: socialUploadReservations.userId,
+      storageKey: socialUploadReservations.storageKey,
+      url: socialUploadReservations.url,
+      state: socialUploadReservations.state,
+      metadataRecordedAt: socialUploadReservations.metadataRecordedAt,
+    })
+    .from(socialUploadReservations)
+    .where(eq(socialUploadReservations.storageKey, key))
+    .limit(1)
+    .for("update");
+  if (
+    !reservation ||
+    reservation.userId !== viewerId ||
+    reservation.storageKey !== key ||
+    reservation.url !== input.media ||
+    reservation.state !== "recorded" ||
+    !reservation.metadataRecordedAt
+  ) {
+    fail("BAD_REQUEST", "Story upload is unavailable or incompatible");
+  }
+  await assertPlatformUploadSize(tx, upload.bytes);
+  return upload;
+}
+
+/** Request facade supplies a read-only durable session recheck; direct trusted callers need none. */
+export type StoryBeforeWrite = (tx: CirclesTransaction) => Promise<void>;
+
+export async function createStory(
+  viewerId: number,
+  options: StoryCreateInput,
+  beforeWrite?: StoryBeforeWrite,
+): Promise<StoryCreateResult> {
+  const input = parseStoriesInput(storyCreateInput, options);
+  assertStoriesViewerScope(input.viewerScope, viewerId);
+  const db = await requireStoriesDb();
+  const payloadHash = storyPublicationPayloadHash(input);
+  // Receipt reconciliation does not republish or expose circle content. It requires the same
+  // author/session/payload, but not new audience or upload authority after a lost response.
+  const priorReceipt = await db.transaction(
+    async (tx): Promise<StoryCreateResult | null> => {
+      const [receipt] = await tx
+        .select({
+          id: stories.id,
+          payloadHash: stories.payloadHash,
+          expiresAt: exactTime(stories.expiresAt),
+        })
+        .from(stories)
+        .where(
+          and(
+            eq(stories.authorId, viewerId),
+            eq(stories.operationId, input.operationId),
+          ),
+        )
+        .limit(1);
+      if (!receipt) return null;
+      if (receipt.payloadHash !== payloadHash)
+        fail(
+          "CONFLICT",
+          "Publication identifier was used with different content",
+        );
+      await beforeWrite?.(tx);
+      return { viewerId, storyId: receipt.id, expiresAt: receipt.expiresAt };
+    },
+  );
+  if (priorReceipt) return priorReceipt;
+  // Check the optional ledger before entering a transaction; no undefined-relation error is caught in a tx.
+  const mediaReady = input.media ? await isMediaUploadBudgetReady(db) : true;
+  return db.transaction(async (tx) => {
+    // Established order: circle parent, then author serialization, then upload metadata/ledger.
+    if (input.circleId) {
+      try {
+        await lockApprovedCircle(tx, viewerId, input.circleId, "update");
+      } catch (error) {
+        if (!(error instanceof TRPCError) || error.code !== "NOT_FOUND")
+          throw error;
+        // A same-operation request can have committed while this caller waited for the
+        // parent lock and the author then lost membership. This is still a receipt, not
+        // authority to recreate the Story. Re-read after the lock before rejecting.
+        const [receipt] = await tx
+          .select({
+            id: stories.id,
+            payloadHash: stories.payloadHash,
+            expiresAt: exactTime(stories.expiresAt),
+          })
+          .from(stories)
+          .where(
+            and(
+              eq(stories.authorId, viewerId),
+              eq(stories.operationId, input.operationId),
+            ),
+          )
+          .limit(1);
+        if (!receipt) throw error;
+        if (receipt.payloadHash !== payloadHash)
+          fail(
+            "CONFLICT",
+            "Publication identifier was used with different content",
+          );
+        await beforeWrite?.(tx);
+        return { viewerId, storyId: receipt.id, expiresAt: receipt.expiresAt };
+      }
+    }
+    const [actor] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, viewerId))
+      .limit(1)
+      .for("update");
+    if (!actor) fail("UNAUTHORIZED", "Account is unavailable");
+    const [existing] = await tx
+      .select({
+        id: stories.id,
+        payloadHash: stories.payloadHash,
+        deletedAt: stories.deletedAt,
+        expiresAt: exactTime(stories.expiresAt),
+      })
+      .from(stories)
+      .where(
+        and(
+          eq(stories.authorId, viewerId),
+          eq(stories.operationId, input.operationId),
+        ),
+      )
+      .limit(1);
+    if (existing) {
+      if (existing.payloadHash !== payloadHash)
+        fail(
+          "CONFLICT",
+          "Publication identifier was used with different content",
+        );
+      // A tombstone/expired retry returns its original identity, never inserts or extends visibility.
+      await beforeWrite?.(tx);
+      return { viewerId, storyId: existing.id, expiresAt: existing.expiresAt };
+    }
+    // All publications count, including soft-deleted tombstones. Deleting does not reset the rolling budget.
+    const recent = await tx
+      .select({ id: stories.id })
+      .from(stories)
+      .where(
+        and(
+          eq(stories.authorId, viewerId),
+          sql`${stories.createdAt} > pg_catalog.clock_timestamp() - interval '24 hours'`,
+        ),
+      )
+      .limit(STORY_AUTHOR_LIMIT);
+    if (recent.length >= STORY_AUTHOR_LIMIT)
+      fail("TOO_MANY_REQUESTS", "You can publish up to 30 stories in 24 hours");
+    if (!mediaReady)
+      fail("PRECONDITION_FAILED", "Story upload verification is unavailable");
+    const upload = await lockStoryUpload(tx, viewerId, input);
+    const target = storiesInsertProjection();
+    await beforeWrite?.(tx);
+    // Restricted projection prevents Drizzle from enumerating id/time/deletedAt under INSERT column ACLs.
+    const [created] = await tx
+      .insert(target)
+      .values({
+        authorId: viewerId,
+        circleId: input.circleId ?? null,
+        operationId: input.operationId,
+        payloadHash,
+        text: input.text,
+        media: input.media ?? null,
+        mediaType: input.mediaType,
+      })
+      .returning({ id: stories.id, expiresAt: exactTime(stories.expiresAt) });
+    if (!created) fail("INTERNAL_SERVER_ERROR", "Unable to publish story");
+    await claimMediaOwnership(tx, upload);
+    return { viewerId, storyId: created.id, expiresAt: created.expiresAt };
+  });
+}
+
+export async function watchStory(
+  viewerId: number,
+  options: { viewerScope: number; storyId: number },
+  beforeWrite?: StoryBeforeWrite,
+): Promise<StoryWriteResult> {
+  const input = parseStoriesInput(storyWriteInput, options);
+  assertStoriesViewerScope(input.viewerScope, viewerId);
+  const db = await requireStoriesDb();
+  return db.transaction(async (tx) => {
+    const [candidate] = await tx
+      .select({ circleId: stories.circleId })
+      .from(stories)
+      .where(eq(stories.id, input.storyId))
+      .limit(1);
+    if (!candidate) fail("NOT_FOUND", "Story is unavailable");
+    if (candidate.circleId)
+      await lockApprovedCircle(tx, viewerId, candidate.circleId, "share");
+    const [story] = await tx
+      .select({ id: stories.id })
+      .from(stories)
+      .where(
+        and(
+          eq(stories.id, input.storyId),
+          activeStoryPredicate(),
+          visibleStoryPredicate(viewerId),
+        ),
+      )
+      .limit(1)
+      .for("share");
+    if (!story) fail("NOT_FOUND", "Story is unavailable");
+    await beforeWrite?.(tx);
+    // The SELECT publication clock is checked AGAIN at the actual watched-row insertion boundary.
+    const inserted = await tx.execute(sql`
+      INSERT INTO ${storyViewsInsertProjection()} ("storyId", "viewerId")
+      SELECT ${stories.id}, ${viewerId}::integer FROM ${stories}
+      WHERE ${stories.id} = ${input.storyId} AND ${activeStoryPredicate()} AND ${visibleStoryPredicate(viewerId)}
+      LIMIT 1 ON CONFLICT ("storyId", "viewerId") DO NOTHING
+      RETURNING "storyId"
+    `);
+    if (!inserted.rows.length) {
+      const [alreadyWatched] = await tx
+        .select({ storyId: storyViews.storyId })
+        .from(storyViews)
+        .where(
+          and(
+            eq(storyViews.storyId, input.storyId),
+            eq(storyViews.viewerId, viewerId),
+          ),
+        )
+        .limit(1);
+      if (!alreadyWatched) fail("NOT_FOUND", "Story is unavailable");
+    }
+    return { viewerId, storyId: input.storyId, success: true };
+  });
+}
+
+export async function deleteStory(
+  viewerId: number,
+  options: { viewerScope: number; storyId: number },
+  beforeWrite?: StoryBeforeWrite,
+): Promise<StoryWriteResult> {
+  const input = parseStoriesInput(storyWriteInput, options);
+  assertStoriesViewerScope(input.viewerScope, viewerId);
+  const db = await requireStoriesDb();
+  return db.transaction(async (tx) => {
+    const [story] = await tx
+      .select({ id: stories.id, deletedAt: stories.deletedAt })
+      .from(stories)
+      .where(and(eq(stories.id, input.storyId), eq(stories.authorId, viewerId)))
+      .limit(1)
+      .for("update");
+    if (!story) fail("NOT_FOUND", "Story is unavailable");
+    await beforeWrite?.(tx);
+    if (!story.deletedAt)
+      await tx
+        .update(stories)
+        .set({ deletedAt: sql`pg_catalog.clock_timestamp()` })
+        .where(
+          and(
+            eq(stories.id, input.storyId),
+            eq(stories.authorId, viewerId),
+            isNull(stories.deletedAt),
+          ),
+        );
+    return { viewerId, storyId: input.storyId, success: true };
+  });
+}

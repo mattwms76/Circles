@@ -20,6 +20,7 @@ import * as activitySchema from "../drizzle/activity-schema";
 import * as moderationSchema from "../drizzle/moderation-schema";
 import * as mediaSchema from "../drizzle/media-upload-budget-schema";
 import * as receiptSchema from "../drizzle/post-publish-receipt-schema";
+import * as storiesSchema from "../drizzle/stories-schema";
 import { RuntimeRolePool } from "../server/runtime-role-pool";
 import {
   DrizzleApplicationSessionStore,
@@ -42,6 +43,7 @@ const schema = {
   ...moderationSchema,
   ...mediaSchema,
   ...receiptSchema,
+  ...storiesSchema,
 };
 const account = { openId: "fixture-actor", appId: "fixture-app" };
 const now = Date.now();

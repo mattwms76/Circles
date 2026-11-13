@@ -24,6 +24,7 @@ import {
 import { previewLimiterIdentityFromRequest } from "./runtimeSecurity";
 import { sdk } from "./sdk";
 import { requestCancellation, RequestAbortedError } from "./bounded-network";
+import { loadActiveStoryMediaReferences } from "../story-media-references";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const HOST_LEASE_MS = 45_000;
@@ -328,6 +329,7 @@ export type MediaAuthorization = {
 type MediaReferenceState = {
   upload: { userId: number; mimeType: string; bytes: number } | null;
   publicReference: boolean;
+  authenticatedStoryReference: boolean;
   directConversationIds: number[];
   circleMembershipIds: number[];
 };
@@ -391,6 +393,7 @@ async function loadMediaReferenceState(
     return {
       upload: null,
       publicReference: false,
+      authenticatedStoryReference: false,
       directConversationIds: [],
       circleMembershipIds: [],
     };
@@ -403,6 +406,7 @@ async function loadMediaReferenceState(
     postRows,
     messageRows,
     rawStreams,
+    storyReferences,
   ] = await Promise.all([
     db
       .select({ id: profiles.id })
@@ -431,6 +435,7 @@ async function loadMediaReferenceState(
       })
       .from(streams)
       .where(eq(streams.thumbnail, mediaUrl)),
+    loadActiveStoryMediaReferences(db, mediaUrl),
   ]);
 
   const freshReadyStreams = rawStreams.filter(
@@ -494,6 +499,7 @@ async function loadMediaReferenceState(
 
   return {
     upload,
+    authenticatedStoryReference: storyReferences.global,
     // Profile/circle covers, global posts, public-circle posts, and fresh global/public streams
     // remain intentional discovery references. A deleted reference drops out of this exact read.
     publicReference:
@@ -514,6 +520,7 @@ async function loadMediaReferenceState(
       ...privatePostCircleIds,
       ...messageCircleIds,
       ...privateStreamCircleIds,
+      ...storyReferences.circleIds,
     ]),
   };
 }
@@ -525,7 +532,11 @@ async function unrestrictedMediaAuthorization(
 ): Promise<MediaAuthorization | null> {
   const metadata = safeUploadMetadata(state);
   if (!metadata || !state.upload) return null;
-  if (userId === state.upload.userId || state.publicReference) {
+  if (
+    userId === state.upload.userId ||
+    state.publicReference ||
+    (userId !== null && state.authenticatedStoryReference)
+  ) {
     return { ...metadata, requiresFinalMembershipRecheck: false };
   }
   if (!userId || !state.directConversationIds.length) return null;

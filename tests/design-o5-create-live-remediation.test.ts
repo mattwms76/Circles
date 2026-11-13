@@ -80,7 +80,9 @@ describe("o5 Create and Live design remediation", () => {
     expect(detail).not.toContain("borderColor: C.controlBorder");
   });
   it("keeps capture specifications native-only and web guidance inside the chooser", () => {
-    expect(create).toContain('mode === "post" && Platform.OS !== "web"');
+    expect(create).toMatch(
+      /\(mode === "post" \|\| mode === "story"\)\s*&&\s*Platform\.OS !== "web"/,
+    );
     expect(create).not.toContain(
       "Record a 30- or 60-second clip in the iOS or Android app.",
     );

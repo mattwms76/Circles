@@ -22,7 +22,13 @@ function discardFixture(rows: unknown[][]) {
     };
     return chain;
   });
-  const tx = { select, delete: remove };
+  const tx = {
+    select,
+    delete: remove,
+    execute: vi
+      .fn()
+      .mockResolvedValue({ rows: [{ ready: false, present: false }] }),
+  };
   mocks.getDb.mockResolvedValue({
     transaction: (run: (value: typeof tx) => Promise<void>) => run(tx),
   });

@@ -124,6 +124,13 @@ export default function RootLayout() {
                   <Stack.Screen name="updates/preferences" />
                   <Stack.Screen name="updates/[id]" />
                   <Stack.Screen name="moderation/[circleId]" />
+                  <Stack.Screen
+                    name="stories/[authorId]"
+                    options={{
+                      presentation: "fullScreenModal",
+                      animation: "fade",
+                    }}
+                  />
                 </Stack>
               </PlatformMaintenanceNotice>
               <StatusBar style="dark" />

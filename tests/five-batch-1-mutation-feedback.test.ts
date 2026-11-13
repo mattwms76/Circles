@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   batch1OperationIdentityMatches,
@@ -181,6 +182,38 @@ describe("Batch 1 Follow/Join/Create mutation feedback", () => {
     expect(create).toContain('pickerSnapshot.mode === "circle"');
     expect(create).toContain("pickerSnapshot.maxUploadMb");
     expect(create).not.toContain("accountIdRef.current =");
-    expect(create).not.toContain("publishGuard.isActiveForAccount(accountId)");
+    // Account-wide guards now fence a pending Story upload across focus changes.
+    // They are valid only in event-time helpers, never as render-time authority.
+    const file = ts.createSourceFile(
+      "app/create.tsx",
+      create,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TSX,
+    );
+    const owners: string[] = [];
+    function visit(node: ts.Node) {
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.getText(file) === "publishGuard.isActiveForAccount"
+      ) {
+        let parent: ts.Node | undefined = node.parent;
+        while (parent && !ts.isFunctionDeclaration(parent))
+          parent = parent.parent;
+        owners.push(
+          parent && ts.isFunctionDeclaration(parent)
+            ? (parent.name?.text ?? "anonymous")
+            : "render",
+        );
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(file);
+    expect(owners).toHaveLength(2);
+    expect(
+      owners.every(
+        (owner) => owner === "draftEditingLocked" || owner === "publish",
+      ),
+    ).toBe(true);
   });
 });

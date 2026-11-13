@@ -8,14 +8,12 @@ import { resolvePagedDisplayState } from "../../lib/a26-paged-display";
 import {
   getA26CurrentAvatar,
   getA26LiveControlCopy,
-  getA26MomentsRailState,
   getA26OwnProfileQueryInput,
-  HOME_MOMENT_TILE_WIDTH,
   shouldStackHomeIntro,
 } from "../../lib/a26-directory-ui";
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
-import { UserAvatar } from "@/components/user-avatar";
+import { StoriesRail } from "@/components/stories-rail";
 import {
   Heading,
   Button,
@@ -33,7 +31,9 @@ import { OnboardingEntry } from "@/components/onboarding-entry";
 export default function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { user, requireAuth } = useCircles();
+  const { user, authState, requireAuth } = useCircles();
+  const storyViewerId =
+    authState === "authenticated" ? (user?.id ?? null) : null;
   const [introWidth, setIntroWidth] = useState<number | null>(null);
   const stackIntro = shouldStackHomeIntro(introWidth);
   const [filter, setFilter] = useState<
@@ -45,7 +45,6 @@ export default function HomeScreen() {
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     },
   );
-  const profiles = trpc.social.profilesPage.useQuery({ limit: 6 });
   const ownProfileInput = getA26OwnProfileQueryInput(user?.id);
   const myProfile = trpc.social.profile.useQuery(ownProfileInput, {
     enabled: ownProfileInput !== undefined,
@@ -61,17 +60,15 @@ export default function HomeScreen() {
     isRefetchError: feed.isRefetchError,
     error: feed.error,
   });
-  const momentsRailState = getA26MomentsRailState({
-    isLoading: profiles.isLoading,
-    isError: profiles.isError,
-    itemCount: profiles.data?.items.length ?? 0,
-  });
   const liveControlCopy = getA26LiveControlCopy({
     count: lives.data?.length,
     isLoading: lives.isLoading,
     isError: lives.isError,
   });
-  const ownAvatar = getA26CurrentAvatar(user?.id, myProfile.data);
+  const ownAvatar = getA26CurrentAvatar(
+    storyViewerId ?? undefined,
+    myProfile.isError ? undefined : myProfile.data,
+  );
   return (
     <AppShell>
       <View
@@ -118,127 +115,16 @@ export default function HomeScreen() {
         </T>
       </View>
       <OnboardingEntry />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel="Moments from people you may know"
-        accessibilityHint="Swipe sideways to browse more moments"
-        style={{ marginTop: 23, marginBottom: 21 }}
-        contentContainerStyle={{ gap: SPACE[16], paddingRight: SPACE[20] }}
-      >
-        <Pressable
-          onPress={() => requireAuth(() => router.push("/create"))}
-          accessibilityRole="button"
-          accessibilityLabel="Create your moment"
-          style={{
-            alignItems: "center",
-            gap: SPACE[6],
-            width: HOME_MOMENT_TILE_WIDTH,
-            flexShrink: 0,
-            minHeight: 75,
-          }}
-        >
-          <View>
-            <UserAvatar
-              uri={ownAvatar}
-              name={user?.name || "You"}
-              size={54}
-              userId={user?.id}
-            />
-            <View
-              style={{
-                position: "absolute",
-                bottom: -1,
-                right: -1,
-                width: 20,
-                height: 20,
-                borderRadius: 10,
-                borderWidth: 2,
-                borderColor: C.bg,
-                backgroundColor: C.action,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Icon name="add" size={14} color={C.actionText} />
-            </View>
-          </View>
-          <T
-            variant="meta"
-            numberOfLines={1}
-            ellipsizeMode="tail"
-            style={{ width: "100%", textAlign: "center", color: C.muted }}
-          >
-            Your moment
-          </T>
-        </Pressable>
-        {momentsRailState === "loading" ? (
-          <T
-            testID="home-moments-loading"
-            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
-          >
-            Finding people to know…
-          </T>
-        ) : momentsRailState === "error" ? (
-          <View testID="home-moments-error" style={{ gap: 7, minWidth: 190 }}>
-            <T
-              accessibilityRole="alert"
-              style={{ fontSize: 12, lineHeight: 18 }}
-            >
-              We couldn’t load people to know. Your moment tools are still
-              available.
-            </T>
-            <Button
-              title="Try again"
-              secondary
-              onPress={() => {
-                void profiles.refetch();
-              }}
-              style={{ alignSelf: "flex-start", paddingHorizontal: 12 }}
-            />
-          </View>
-        ) : momentsRailState === "empty" ? (
-          <T
-            testID="home-moments-empty"
-            style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
-          >
-            No new people to know right now.
-          </T>
-        ) : (
-          profiles.data?.items.map((profile) => (
-            <Pressable
-              key={profile.id}
-              onPress={() => router.push(`/person/${profile.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={`Open profile for ${profile.name}`}
-              style={{
-                alignItems: "center",
-                gap: SPACE[6],
-                width: HOME_MOMENT_TILE_WIDTH,
-                flexShrink: 0,
-                minHeight: 72,
-              }}
-            >
-              <UserAvatar
-                uri={profile.avatar}
-                name={profile.name}
-                size={50}
-                ring
-                userId={profile.id}
-              />
-              <T
-                variant="meta"
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={{ width: "100%", textAlign: "center", color: C.ink }}
-              >
-                {profile.name.split(" ")[0]}
-              </T>
-            </Pressable>
-          ))
-        )}
-      </ScrollView>
+      <StoriesRail
+        key={storyViewerId ?? "guest"}
+        viewerId={storyViewerId}
+        ownName={storyViewerId === null ? "You" : user?.name || "You"}
+        ownAvatar={ownAvatar}
+        onAdd={() => requireAuth(() => router.push("/create?mode=story"))}
+        onAuthor={(authorId) =>
+          requireAuth(() => router.push(`/stories/${authorId}`))
+        }
+      />
       <View style={[s.divider, { marginBottom: 19 }]} />
       <ScrollView
         showsVerticalScrollIndicator={false}

@@ -2,6 +2,7 @@ import { eq, or } from "drizzle-orm";
 import { streams } from "../drizzle/live-schema";
 import { circles, messages, posts, profiles } from "../drizzle/schema";
 import type { CirclesTransaction } from "./db";
+import { hasStoryMediaAttachment } from "./story-media-references";
 
 /** Caller must hold the socialUploads row lock before inspecting references. */
 export async function hasMediaUploadAttachment(
@@ -35,5 +36,8 @@ export async function hasMediaUploadAttachment(
       .where(eq(streams.thumbnail, media))
       .limit(1),
   ]);
-  return references.some((rows) => rows.length > 0);
+  return (
+    references.some((rows) => rows.length > 0) ||
+    (await hasStoryMediaAttachment(transaction, media))
+  );
 }

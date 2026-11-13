@@ -41,7 +41,8 @@
     "test:e2e:activity": "/usr/bin/python3 scripts/run-circle-home-e2e.py --suite activity",
     "test:e2e:moderation": "/usr/bin/python3 scripts/run-circle-home-e2e.py --suite moderation",
     "test:e2e:post-publish": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite post-publish-idempotency",
-    "test:e2e:people-recommendations": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite people-recommendations"
+    "test:e2e:people-recommendations": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite people-recommendations",
+    "test:e2e:stories": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite stories"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "15.0.2",
