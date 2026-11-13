@@ -5,8 +5,9 @@ import {
   mapBoundedDateIdPage,
   SOCIAL_LEGACY_LIST_MAX_LIMIT,
 } from "../server/social-service";
+import { socialServiceSource } from "./helpers/social-source";
 
-const serviceSource = readFileSync("server/social-service.ts", "utf8");
+const serviceSource = socialServiceSource();
 const routerSource = readFileSync("server/social-router.ts", "utf8");
 
 function section(source: string, start: string, end: string): string {

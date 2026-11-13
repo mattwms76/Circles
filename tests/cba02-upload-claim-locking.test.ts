@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { socialServiceSource } from "./helpers/social-source";
 
-const source = readFileSync("server/social-service.ts", "utf8");
+const source = socialServiceSource();
 
 function section(start: string, end: string): string {
   const startIndex = source.indexOf(start);

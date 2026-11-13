@@ -13,6 +13,7 @@ import {
   escapePostSearchLikePattern,
   feedPage,
 } from "../server/social-service";
+import { socialServiceSource } from "./helpers/social-source";
 
 const dbMocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 vi.mock("../server/db", () => ({ getDb: dbMocks.getDb }));
@@ -209,10 +210,10 @@ describe("admin parity post search", () => {
       "100\\%\\_\\\\literal",
     );
 
-    const source = readFileSync("server/social-service.ts", "utf8");
+    const source = socialServiceSource();
     const pagedFeed = source.slice(
       source.indexOf("export async function feedPage"),
-      source.indexOf("async function assertMediaOwnership"),
+      source.indexOf("export async function listComments("),
     );
     expect(
       pagedFeed.indexOf("escapePostSearchLikePattern(search)"),

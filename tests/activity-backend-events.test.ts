@@ -4,6 +4,7 @@ import {
   recordCommentActivity,
   recordMembershipApprovalActivity,
 } from "../server/activity-events";
+import { socialServiceSource } from "./helpers/social-source";
 
 describe("activity source-event safety", () => {
   it("suppresses self events without touching the transaction", async () => {
@@ -28,7 +29,7 @@ describe("activity source-event safety", () => {
   });
 
   it("keeps event creation after actual social writes and preserves stable source IDs", () => {
-    const social = readFileSync("server/social-service.ts", "utf8");
+    const social = socialServiceSource();
     const comment = social.slice(
       social.indexOf("export async function createComment"),
       social.indexOf("export async function deletePost"),
