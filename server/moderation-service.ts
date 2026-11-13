@@ -2,10 +2,13 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import {
   moderationActions,
+  moderationAppeals,
   moderationCases,
 } from "../drizzle/moderation-schema";
 import { circles, memberships, profiles } from "../drizzle/schema";
 import {
+  MODERATION_APPEAL_NOTE_MAX,
+  MODERATION_APPEAL_REASON_MAX,
   MODERATION_HISTORY_MAX,
   MODERATION_NOTE_MAX,
   MODERATION_PAGE_DEFAULT,
@@ -13,6 +16,9 @@ import {
   moderationNote,
   moderationTextLength,
   type ModerationAction,
+  type ModerationAppeal,
+  type ModerationAppealDecisionInput,
+  type ModerationAppealInput,
   type ModerationCase,
   type ModerationDecision,
   type ModerationDetail,
@@ -26,6 +32,13 @@ import {
   deleteCirclePostForModeration,
   getModerationPostTarget,
 } from "./social-service";
+import {
+  recordModerationAppealDecidedActivity,
+  recordModerationAppealReceivedActivity,
+  recordModerationRemovalActivity,
+} from "./activity-events";
+import { publishRealtime } from "./realtime-bus";
+import { notifyUserPush } from "./push-notifications";
 
 type ModerationListInput = {
   circleId: number;
@@ -277,6 +290,11 @@ export async function getModerationCaseDetail(
       row.postId === null
         ? null
         : await getModerationPostTarget(tx, viewerId, row.postId, row.circleId);
+    const appealRows = await tx
+      .select()
+      .from(moderationAppeals)
+      .where(eq(moderationAppeals.caseId, row.id))
+      .limit(1);
     const history: ModerationAction[] = actionRows.map((action) => ({
       id: action.id,
       decision: action.decision as ModerationDecision,
@@ -300,6 +318,7 @@ export async function getModerationCaseDetail(
       post,
       reasons: [...row.reasons],
       history,
+      appeal: appealRows[0] ? mapAppeal(appealRows[0]) : null,
     };
   });
 }
@@ -315,6 +334,7 @@ export async function resolveModerationCase(
   assertViewerScope(viewerId, input?.viewerScope);
   const normalized = normalizeResolution(input);
   const db = await requireDb();
+  let removedSubjectId: number | null = null;
   await db.transaction(async (tx) => {
     await lockModeratorCircle(tx, viewerId, normalized.circleId);
     const row = await caseForCircleOrNotFound(
@@ -385,7 +405,229 @@ export async function resolveModerationCase(
           eq(moderationCases.circleId, normalized.circleId),
         ),
       );
+    if (normalized.decision === "remove" && row.subjectUserId !== null) {
+      removedSubjectId = row.subjectUserId;
+      // The author is told their post was removed (never who reported it or the
+      // moderator note), which is also their route into the appeal flow.
+      await recordModerationRemovalActivity(tx, {
+        recipientId: row.subjectUserId,
+        actorId: viewerId,
+        caseId: row.id,
+        circleId: normalized.circleId,
+      });
+    }
   });
+  if (removedSubjectId !== null) {
+    publishRealtime(removedSubjectId, { type: "activity" });
+    void notifyUserPush(removedSubjectId, {
+      title: "Post removed",
+      body: "A moderator removed your post. Open Updates to appeal.",
+      data: { kind: "moderation_post_removed" },
+    });
+  }
+  return { success: true };
+}
+
+type ModerationAppealRow = typeof moderationAppeals.$inferSelect;
+
+function mapAppeal(row: ModerationAppealRow): ModerationAppeal {
+  return {
+    id: row.id,
+    caseId: row.caseId,
+    status: row.status,
+    reason: row.reason,
+    createdAt: toIso(row.createdAt),
+    decidedAt: row.decidedAt ? toIso(row.decidedAt) : null,
+    decisionNote: row.decisionNote,
+  };
+}
+
+function appealText(value: unknown, field: string, max: number): string {
+  if (typeof value !== "string") {
+    moderationError("BAD_REQUEST", `${field} must be plain text`);
+  }
+  const text = moderationNote(value);
+  if (moderationTextLength(text) > max) {
+    moderationError("BAD_REQUEST", `${field} is too long`);
+  }
+  return text;
+}
+
+function normalizeAppeal(input: ModerationAppealInput): {
+  circleId: number;
+  caseId: number;
+  reason: string;
+} {
+  const { circleId, caseId } = normalizeDetail(input);
+  const reason = appealText(
+    input?.reason,
+    "Appeal reason",
+    MODERATION_APPEAL_REASON_MAX,
+  );
+  if (!reason) moderationError("BAD_REQUEST", "Appeal reason is required");
+  return { circleId, caseId, reason };
+}
+
+function normalizeAppealDecision(input: ModerationAppealDecisionInput): {
+  circleId: number;
+  caseId: number;
+  decision: "uphold" | "overturn";
+  note: string;
+} {
+  const { circleId, caseId } = normalizeDetail(input);
+  if (input?.decision !== "uphold" && input?.decision !== "overturn") {
+    moderationError("BAD_REQUEST", "Invalid appeal decision");
+  }
+  const note = appealText(
+    input?.note ?? "",
+    "Appeal decision note",
+    MODERATION_APPEAL_NOTE_MAX,
+  );
+  return { circleId, caseId, decision: input.decision, note };
+}
+
+async function appealForCase(
+  tx: CirclesTransaction,
+  caseId: number,
+  lock = false,
+): Promise<ModerationAppealRow | undefined> {
+  const query = tx
+    .select()
+    .from(moderationAppeals)
+    .where(eq(moderationAppeals.caseId, caseId))
+    .limit(1);
+  const rows = lock ? await query.for("update") : await query;
+  return rows[0];
+}
+
+/**
+ * The removed post's author may bring exactly one appeal. An overturn corrects the
+ * moderation record and notifies the author; it cannot restore the post, whose row
+ * and media were deleted by the removal itself (media objects may still be queued
+ * for physical deletion — see server/media-deletion.ts).
+ */
+export async function submitModerationAppeal(
+  viewerId: number,
+  input: ModerationAppealInput,
+): Promise<ModerationAppeal> {
+  assertViewerScope(viewerId, input?.viewerScope);
+  const normalized = normalizeAppeal(input);
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    const row = await caseForCircleOrNotFound(
+      tx,
+      normalized.circleId,
+      normalized.caseId,
+      true,
+    );
+    if (row.subjectUserId !== viewerId) {
+      moderationError(
+        "FORBIDDEN",
+        "Only the removed post's author can appeal this case",
+      );
+    }
+    if (row.status !== "removed") {
+      moderationError("CONFLICT", "Only a removed post can be appealed");
+    }
+    const existing = await appealForCase(tx, row.id);
+    if (existing) {
+      if (existing.reason === normalized.reason) return mapAppeal(existing);
+      moderationError(
+        "CONFLICT",
+        "This case already has an appeal; it cannot be replaced",
+      );
+    }
+    const inserted = await tx
+      .insert(moderationAppeals)
+      .values({ caseId: row.id, authorId: viewerId, reason: normalized.reason })
+      .returning();
+    if (!inserted[0]) {
+      moderationError("INTERNAL_SERVER_ERROR", "Unable to record the appeal");
+    }
+    await recordModerationAppealReceivedActivity(tx, {
+      actorId: viewerId,
+      caseId: row.id,
+      circleId: normalized.circleId,
+    });
+    return mapAppeal(inserted[0]);
+  });
+}
+
+/**
+ * A current owner/moderator who is not the author decides the appeal. Exact retries
+ * converge; a different outcome or note is rejected rather than rewriting history.
+ * With no eligible reviewer the appeal stays pending, mirroring the v1 case rule.
+ */
+export async function decideModerationAppeal(
+  viewerId: number,
+  input: ModerationAppealDecisionInput,
+): Promise<{ success: true }> {
+  assertViewerScope(viewerId, input?.viewerScope);
+  const normalized = normalizeAppealDecision(input);
+  const db = await requireDb();
+  let decidedAuthorId: number | null = null;
+  let decidedOutcome: "upheld" | "overturned" | null = null;
+  await db.transaction(async (tx) => {
+    await lockModeratorCircle(tx, viewerId, normalized.circleId);
+    const row = await caseForCircleOrNotFound(
+      tx,
+      normalized.circleId,
+      normalized.caseId,
+      true,
+    );
+    if (row.subjectUserId === viewerId) {
+      moderationError(
+        "FORBIDDEN",
+        "You cannot decide an appeal about your own post",
+      );
+    }
+    const appeal = await appealForCase(tx, row.id, true);
+    if (!appeal) moderationError("NOT_FOUND", "Moderation appeal not found");
+    const expectedStatus =
+      normalized.decision === "uphold" ? "upheld" : "overturned";
+    if (appeal.status !== "pending") {
+      if (
+        appeal.status === expectedStatus &&
+        (appeal.decisionNote ?? "") === normalized.note
+      ) {
+        return;
+      }
+      moderationError(
+        "CONFLICT",
+        "This appeal already has a different final decision",
+      );
+    }
+    await tx
+      .update(moderationAppeals)
+      .set({
+        status: expectedStatus,
+        decidedById: viewerId,
+        decidedAt: new Date(),
+        decisionNote: normalized.note || null,
+      })
+      .where(eq(moderationAppeals.id, appeal.id));
+    decidedAuthorId = appeal.authorId;
+    decidedOutcome = expectedStatus;
+    if (appeal.authorId !== null) {
+      await recordModerationAppealDecidedActivity(tx, {
+        recipientId: appeal.authorId,
+        actorId: viewerId,
+        caseId: row.id,
+        circleId: normalized.circleId,
+      });
+    }
+  });
+  if (decidedAuthorId !== null && decidedOutcome !== null) {
+    publishRealtime(decidedAuthorId, { type: "activity" });
+    void notifyUserPush(decidedAuthorId, {
+      title: "Appeal decided",
+      body:
+        decidedOutcome === "upheld"
+          ? "Your appeal was reviewed and the removal stands."
+          : "Your appeal was reviewed and the removal was overturned.",
+      data: { kind: "moderation_appeal_decided" },
+    });
+  }
   return { success: true };
 }
 
@@ -393,4 +635,6 @@ export const moderationInternals = {
   assertViewerScope,
   normalizeList,
   normalizeResolution,
+  normalizeAppeal,
+  normalizeAppealDecision,
 };

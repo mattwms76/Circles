@@ -125,3 +125,49 @@ export const moderationActions = circlesApp.table(
     ),
   ],
 );
+
+/**
+ * The single appeal a post's author may bring against a removal. One per case, decided by a
+ * current owner/moderator who is not the author. An overturn corrects the record and notifies
+ * the author; it does not restore the hard-deleted post (see moderation-service).
+ */
+export const moderationAppeals = circlesApp.table(
+  "moderationAppeals",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    caseId: integer("caseId").notNull(),
+    authorId: integer("authorId"),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    status: varchar("status", { length: 16 })
+      .$type<"pending" | "upheld" | "overturned">()
+      .notNull()
+      .default("pending"),
+    createdAt: createdAt(),
+    decidedById: integer("decidedById"),
+    decidedAt: timestamp("decidedAt", { withTimezone: true }),
+    decisionNote: varchar("decisionNote", { length: 500 }),
+  },
+  (table) => [
+    foreignKey({
+      name: "moderationAppeals_caseId_fkey",
+      columns: [table.caseId],
+      foreignColumns: [moderationCases.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "moderationAppeals_authorId_fkey",
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "moderationAppeals_decidedById_fkey",
+      columns: [table.decidedById],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    unique("moderation_appeals_case_unique").on(table.caseId),
+    index("moderation_appeals_status_idx").on(table.status),
+    check(
+      "moderation_appeals_status_check",
+      sql`${table.status} IN ('pending', 'upheld', 'overturned')`,
+    ),
+  ],
+);

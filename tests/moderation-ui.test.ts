@@ -56,6 +56,7 @@ const detail = (caseId: number, viewerScope = 7): ModerationDetail => ({
   post: null,
   reasons: [{ reason: "Spam", count: 2 }],
   history: [],
+  appeal: null,
 });
 
 describe("Moderation UI account and freshness contracts", () => {

@@ -94,6 +94,12 @@ import {
   recordMembershipApprovalActivity,
 } from "./activity-events";
 import { recordModerationReport } from "./moderation-events";
+import { publishRealtime } from "./realtime-bus";
+import { notifyUserPush } from "./push-notifications";
+import {
+  enqueueMediaDeletion,
+  type MediaDeletionReason,
+} from "./media-deletion";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 type ApprovedCircleRole = Exclude<CircleRole, "pending">;
@@ -2047,8 +2053,8 @@ export async function assertCircleCoverImageOwnership(
 
 /**
  * Removes only the authorization metadata for a caller's still-unclaimed upload. The encrypted
- * object remains opaque and no longer has an application route after this succeeds; physical
- * object deletion requires a separately authorized storage delete capability.
+ * object loses its application route when this succeeds, and a durable media-deletion job is
+ * queued in the same transaction so the operator capability can confirm physical deletion.
  */
 export async function discardUnusedUpload(
   userId: number,
@@ -2085,6 +2091,10 @@ export async function discardUnusedUpload(
       socialError("CONFLICT", "A referenced upload cannot be discarded");
     }
     await tx.delete(socialUploads).where(eq(socialUploads.id, upload.id));
+    await enqueueMediaDeletion(tx, {
+      storageKey: key,
+      reason: "upload_discarded",
+    });
   });
   return { success: true };
 }
@@ -2763,12 +2773,14 @@ export async function createComment(
 ): Promise<Comment> {
   const db = await requireDb();
   await ensureProfileWithDb(db, userId);
+  let postAuthorId: number | null = null;
   const row = await db.transaction(async (tx) => {
     const access = await assertPostAccessForProtectedMutation(
       tx,
       userId,
       postId,
     );
+    postAuthorId = access.post.authorId;
     const created = await tx
       .insert(comments)
       .values({ authorId: userId, postId, text: text.trim() })
@@ -2789,6 +2801,14 @@ export async function createComment(
     return row;
   });
   if (!row) socialError("INTERNAL_SERVER_ERROR", "Unable to create comment");
+  if (postAuthorId !== null && postAuthorId !== userId) {
+    publishRealtime(postAuthorId, { type: "activity" });
+    void notifyUserPush(postAuthorId, {
+      title: "New comment",
+      body: "Someone commented on your post.",
+      data: { kind: "comment_on_your_post" },
+    });
+  }
   return {
     id: row.id,
     author: await ensureProfileWithDb(db, userId),
@@ -2816,8 +2836,9 @@ export async function deletePost(
 async function deletePostWithAuthority(
   tx: SocialTransaction,
   userId: number,
-  post: { id: number; authorId: number },
+  post: { id: number; authorId: number; media?: string | null },
   role: CircleRole | null,
+  reason: MediaDeletionReason = "post_deleted",
 ): Promise<void> {
   if (post.authorId !== userId && !canModerateCircle(role)) {
     socialError(
@@ -2826,6 +2847,14 @@ async function deletePostWithAuthority(
     );
   }
   await tx.delete(posts).where(eq(posts.id, post.id));
+  // The row and its route are gone; physical object deletion is queued in this same
+  // transaction and confirmed later through the operator capability (server/media-deletion).
+  const storageKey = post.media
+    ? managedSocialMediaKeyFromUrl(post.media)
+    : null;
+  if (storageKey) {
+    await enqueueMediaDeletion(tx, { storageKey, reason });
+  }
 }
 
 /**
@@ -2855,13 +2884,14 @@ export async function deleteCirclePostForModeration(
       id: posts.id,
       authorId: posts.authorId,
       circleId: posts.circleId,
+      media: posts.media,
     })
     .from(posts)
     .where(and(eq(posts.id, postId), eq(posts.circleId, circleId)))
     .limit(1);
   const post = rows[0];
   if (!post || post.circleId !== circleId) return false;
-  await deletePostWithAuthority(tx, userId, post, role);
+  await deletePostWithAuthority(tx, userId, post, role, "moderation_removed");
   return true;
 }
 
@@ -3636,7 +3666,7 @@ export async function sendMessage(
     socialError("BAD_REQUEST", "Invalid client message ID");
   }
   const db = await requireDb();
-  const { row } = await db.transaction(async (tx) => {
+  const { row, createdNew } = await db.transaction(async (tx) => {
     await lockConversationForMessageMutation(tx, conversationId);
     await assertConversationAccess(tx, userId, conversationId, {
       ensureCircleParticipant: true,
@@ -3664,7 +3694,7 @@ export async function sendMessage(
             "A client message ID cannot be reused with different content",
           );
         }
-        return { row: existing[0] };
+        return { row: existing[0], createdNew: false };
       }
     }
     // The attachment check and ownership claim live with message insertion. A failed insert
@@ -3689,8 +3719,28 @@ export async function sendMessage(
       .update(conversations)
       .set({ updatedAt: new Date() })
       .where(eq(conversations.id, conversationId));
-    return { row: message };
+    return { row: message, createdNew: true };
   });
+  if (createdNew) {
+    // Realtime first (instant for connected clients), push for the rest. Both are
+    // best-effort enhancements; the message is already durably stored.
+    const others = await db
+      .select({ userId: conversationParticipants.userId })
+      .from(conversationParticipants)
+      .where(eq(conversationParticipants.conversationId, conversationId));
+    for (const other of others) {
+      if (other.userId === userId) continue;
+      publishRealtime(other.userId, {
+        type: "message",
+        conversationId,
+      });
+      void notifyUserPush(other.userId, {
+        title: "New message",
+        body: text ? text.slice(0, 120) : "You have a new message.",
+        data: { kind: "message", conversationId: String(conversationId) },
+      });
+    }
+  }
   return {
     id: row.id,
     conversationId,
