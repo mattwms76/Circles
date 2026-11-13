@@ -59,7 +59,7 @@ describe("moderation v2 wiring", () => {
     const router = read("server/moderation-router.ts");
     expect(router).toContain("submitAppeal");
     expect(router).toContain("decideAppeal");
-    const migration = read("operations/migrations/0034_moderation_appeals.sql");
+    const migration = read("operations/migrations/0035_moderation_appeals.sql");
     expect(migration).toContain("PREPARED ONLY");
     expect(migration).toContain('"moderationAppeals"');
     const workspace = read("components/moderation-workspace.tsx");

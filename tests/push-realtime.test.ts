@@ -127,7 +127,7 @@ describe("push and realtime wiring", () => {
     const social = read("server/social-service.ts");
     expect(social).toContain("publishRealtime(other.userId");
     expect(social).toContain("notifyUserPush(other.userId");
-    const migration = read("operations/migrations/0035_device_push_tokens.sql");
+    const migration = read("operations/migrations/0036_device_push_tokens.sql");
     expect(migration).toContain("PREPARED ONLY");
   });
 });

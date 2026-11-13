@@ -153,7 +153,7 @@ describe("media deletion enqueue and wiring", () => {
     expect(social).toContain('"moderation_removed"');
     expect(social).toContain('"upload_discarded"');
     const migration = read(
-      "operations/migrations/0033_media_deletion_jobs.sql",
+      "operations/migrations/0034_media_deletion_jobs.sql",
     );
     expect(migration).toContain("PREPARED ONLY");
     expect(migration).toContain('"mediaDeletionJobs"');
