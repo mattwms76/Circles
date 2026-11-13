@@ -1,0 +1,152 @@
+{
+  "format": "circles-stories-private-backup-scope-v1",
+  "version": 1,
+  "purpose": "Prepared source-only scope for Stories 0033; not proof of a current encrypted archive, provider continuity, or live activation.",
+  "activation": {
+    "source_prepared": true,
+    "candidate_migration_applied": false,
+    "live_backup_activation": "exact_owner_approval_and_matching_Circles_backups_catalog_restore_coverage_required",
+    "scheduler_or_provider_activation": false
+  },
+  "migration": {
+    "path": "operations/migrations/0033_circles_stories.sql",
+    "sha256": "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2",
+    "schema": "circles_stories",
+    "owner": "postgres",
+    "runtime_role": "circles_app_runtime",
+    "readiness_contract": "server/stories-readiness.ts",
+    "api_roles_denied": ["anon", "authenticated", "service_role"],
+    "public_access_denied": true,
+    "forced_rls": true,
+    "core_table_count_changed": false,
+    "existing_health_or_cron_changed": false
+  },
+  "relations": [
+    {
+      "name": "circles_stories.stories",
+      "columns": [
+        "id",
+        "authorId",
+        "circleId",
+        "operationId",
+        "payloadHash",
+        "text",
+        "media",
+        "mediaType",
+        "createdAt",
+        "expiresAt",
+        "deletedAt"
+      ],
+      "runtime_select": true,
+      "runtime_insert_columns": [
+        "authorId",
+        "circleId",
+        "operationId",
+        "payloadHash",
+        "text",
+        "media",
+        "mediaType"
+      ],
+      "runtime_update_columns": ["deletedAt"],
+      "runtime_delete": false,
+      "sequence": "circles_stories.stories_id_seq",
+      "sequence_runtime_privileges": ["USAGE"],
+      "unique_identity": ["authorId", "operationId"],
+      "foreign_keys_cascade": {
+        "authorId": "circles_app.users.id",
+        "circleId": "circles_app.circles.id"
+      },
+      "indexes": [
+        "stories_pkey",
+        "stories_author_operation_unique",
+        "stories_author_created_idx",
+        "stories_expires_idx",
+        "stories_media_idx",
+        "stories_circle_idx"
+      ],
+      "checks": [
+        "stories_operation_id_check",
+        "stories_payload_hash_check",
+        "stories_expiry_check",
+        "stories_text_check",
+        "stories_content_check",
+        "stories_media_check"
+      ],
+      "policies": [
+        "stories_runtime_select",
+        "stories_runtime_insert",
+        "stories_runtime_update"
+      ]
+    },
+    {
+      "name": "circles_stories.story_views",
+      "columns": ["storyId", "viewerId", "watchedAt"],
+      "runtime_select": true,
+      "runtime_insert_columns": ["storyId", "viewerId"],
+      "runtime_update_columns": [],
+      "runtime_delete": false,
+      "primary_key": ["storyId", "viewerId"],
+      "foreign_keys_cascade": {
+        "storyId": "circles_stories.stories.id",
+        "viewerId": "circles_app.users.id"
+      },
+      "indexes": ["story_views_pkey", "story_views_viewer_idx"],
+      "policies": ["story_views_runtime_select", "story_views_runtime_insert"]
+    }
+  ],
+  "expiry": {
+    "publication_clock": "database statement_timestamp()",
+    "lifetime_hours": 24,
+    "all_reads_watch_and_media_references_filter_current_visibility": true,
+    "view_or_retry_extends_expiry": false,
+    "physical_row_or_media_purge": "not_implemented_not_authorized",
+    "retained_rows": "expired_and_soft_deleted_publication_tombstones_plus_watched_records_until_separate_owner_approved_retention"
+  },
+  "encrypted_backup_scope": {
+    "archive_classification": "private_encrypted_database_archive_only",
+    "required_relations": [
+      "circles_stories.stories",
+      "circles_stories.story_views"
+    ],
+    "required_auxiliary_state": [
+      "identity_sequence",
+      "exact_columns_defaults_checks_keys_indexes",
+      "owner_acl_column_grants_default_acl_forced_rls_policies"
+    ],
+    "sensitive_fields": [
+      "account_ids",
+      "caption_content",
+      "managed_media_references",
+      "recipient_watched_state",
+      "operation_receipts"
+    ],
+    "forbidden_outputs": [
+      "public_dto",
+      "unencrypted_source_report",
+      "unencrypted_operator_log"
+    ],
+    "media_object_bytes": "separate_existing_encrypted_media_continuity_process",
+    "signing_and_encryption_keys": "separate_owner_controlled_scope_no_credentials_in_this_file"
+  },
+  "isolated_restore": {
+    "target": "runner_owned_disposable_postgresql_17",
+    "production_target": false,
+    "required_post_restore_checks": [
+      "exact_stories_readiness",
+      "24_hour_expiry_defaults_and_immutable_runtime_times",
+      "runtime_column_grants_only",
+      "public_and_api_roles_denied",
+      "author_circle_and_watched_foreign_keys",
+      "recipient_private_api_authorization",
+      "retries_never_recreate_expired_deleted_stories",
+      "encrypted_media_reference_continuity"
+    ],
+    "backup_repo_extension_status": "not_activated_existing_backups_main_does_not_include_this_schema"
+  },
+  "evidence_limits": {
+    "live_backup_verified": false,
+    "provider_object_continuity_verified": false,
+    "live_restore_verified": false,
+    "no_secrets_or_production_rows_embedded": true
+  }
+}

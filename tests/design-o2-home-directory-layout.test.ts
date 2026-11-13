@@ -15,6 +15,7 @@ const home = source("app/(tabs)/index.tsx");
 const discover = source("app/(tabs)/discover.tsx");
 const circles = source("app/(tabs)/circles.tsx");
 const card = source("components/circle-card.tsx");
+const storyRail = source("components/stories-rail.tsx");
 
 describe("o2 measured directory layout", () => {
   it("stacks the Home intro based on measured available width including initial unknown width", () => {
@@ -65,15 +66,17 @@ describe("o2 measured directory layout", () => {
     expect(title).toContain("minHeight: 44");
   });
 
-  it("keeps both moment tiles 72 points wide with intentional one-line labels and complete accessible identities", () => {
+  it("keeps extracted Stories tiles 72 points wide with intentional one-line labels and complete accessible identities", () => {
     expect(HOME_MOMENT_TILE_WIDTH).toBe(72);
-    expect(home.match(/width: HOME_MOMENT_TILE_WIDTH/g)).toHaveLength(2);
-    expect(home.match(/ellipsizeMode="tail"/g)).toHaveLength(2);
-    expect(home).toContain(
-      "accessibilityLabel={`Open profile for ${profile.name}`}",
+    expect(storyRail.match(/width: HOME_MOMENT_TILE_WIDTH/g)).toHaveLength(2);
+    expect(storyRail.match(/ellipsizeMode="tail"/g)).toHaveLength(2);
+    expect(storyRail).toContain("`${group.author.name}’s stories`");
+    expect(storyRail).toContain(
+      'viewerId === null ? "Sign in to add a story" : "Add story"',
     );
-    expect(home).toContain('accessibilityLabel="Create your moment"');
-    expect(home).toContain("flexShrink: 0");
+    expect(storyRail).toContain("flexShrink: 0");
+    expect(home).toContain("<StoriesRail");
+    expect(home).toContain("router.push(`/stories/${authorId}`)");
   });
 
   it("ranks fully wrapping Discover Live titles above 12/18 metadata", () => {
@@ -111,7 +114,7 @@ describe("o2 measured directory layout", () => {
     }
     expect(discover).toContain("borderColor: C.controlBorder");
     expect(circles).toContain("borderColor: C.controlBorder");
-    expect(home).toContain("color={C.actionText}");
+    expect(storyRail).toContain("color={C.actionText}");
     expect(home).toContain(
       '<Icon name="leaf-outline" color="#A0AB91" size={20} />',
     );

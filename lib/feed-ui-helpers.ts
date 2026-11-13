@@ -1,4 +1,14 @@
-export type CreateMode = "post" | "circle" | "live";
+import {
+  STORY_LIFETIME_MS,
+  STORY_TEXT_MAX_CODE_POINTS,
+  storyTextCodePoints,
+  isStoryActive,
+  type StoryGroup,
+  type StoriesAuthorPage,
+  type StoriesRail,
+} from "../shared/stories";
+
+export type CreateMode = "post" | "story" | "circle" | "live";
 
 export const UI_COLLECTION_PAGE_SIZE = 20;
 /**
@@ -25,7 +35,10 @@ export function resolveAuthGateState({
 }
 
 export function normalizeCreateMode(value: unknown): CreateMode {
-  return value === "circle" || value === "live" || value === "post"
+  return value === "circle" ||
+    value === "live" ||
+    value === "post" ||
+    value === "story"
     ? value
     : "post";
 }
@@ -67,6 +80,15 @@ export function validateComposerDraft({
 }): string | undefined {
   const trimmedText = text.trim();
   const trimmedName = name.trim();
+
+  if (mode === "story") {
+    if (!trimmedText && !hasMedia) return "Add a story or a few words first.";
+    if (trimmedText.includes("\u0000"))
+      return "Remove unsupported characters from your story.";
+    if (storyTextCodePoints(trimmedText) > STORY_TEXT_MAX_CODE_POINTS)
+      return "Keep your story within 2,000 characters.";
+    return undefined;
+  }
 
   if (mode === "post") {
     if (!trimmedText && !hasMedia) return "Add a moment or a few words first.";
@@ -150,5 +172,106 @@ export function getBoundedLoadedCollection<T>(
       : items.length >= sourceCap
         ? "continuation-unavailable"
         : "end",
+  };
+}
+
+/** A guest, failed read, old account response, or absent schema never reveals authors. */
+export function currentStoriesRailGroups({
+  pages,
+  viewerId,
+  confirmed,
+  isError,
+  nowMs,
+  dataUpdatedAt,
+}: {
+  pages: readonly StoriesRail[] | undefined;
+  viewerId: number | null;
+  confirmed: boolean;
+  isError: boolean;
+  nowMs: number;
+  dataUpdatedAt: number;
+}): StoryGroup[] {
+  if (
+    viewerId === null ||
+    !confirmed ||
+    isError ||
+    !pages?.length ||
+    !Number.isFinite(nowMs) ||
+    !Number.isFinite(dataUpdatedAt) ||
+    pages.some(
+      (page) =>
+        page.viewerId !== viewerId ||
+        !page.ready ||
+        !Number.isFinite(Date.parse(page.serverTime)),
+    )
+  )
+    return [];
+
+  // Use the freshest server clock across pages, then advance it locally so an
+  // idle rail does not keep a last story after its 24-hour visibility expires.
+  const serverNowMs =
+    Math.max(...pages.map((page) => Date.parse(page.serverTime))) +
+    Math.max(0, nowMs - dataUpdatedAt);
+  const seen = new Set<number>();
+  return pages
+    .flatMap((page) => page.groups)
+    .filter((group) => {
+      const latestAt = Date.parse(group.latestAt);
+      if (
+        seen.has(group.author.id) ||
+        group.count <= 0 ||
+        !Number.isFinite(latestAt) ||
+        latestAt > serverNowMs ||
+        latestAt + STORY_LIFETIME_MS <= serverNowMs
+      )
+        return false;
+      seen.add(group.author.id);
+      return true;
+    });
+}
+
+/** Own author content is separately bounded, so an older own story need not wait for rail pagination. */
+export function currentOwnStoryGroup({
+  page,
+  viewerId,
+  confirmed,
+  isError,
+  nowMs,
+  dataUpdatedAt,
+}: {
+  page: StoriesAuthorPage | undefined;
+  viewerId: number | null;
+  confirmed: boolean;
+  isError: boolean;
+  nowMs: number;
+  dataUpdatedAt: number;
+}): StoryGroup | undefined {
+  if (
+    !page ||
+    viewerId === null ||
+    !confirmed ||
+    isError ||
+    page.viewerId !== viewerId ||
+    page.author.id !== viewerId ||
+    !Number.isFinite(nowMs) ||
+    !Number.isFinite(dataUpdatedAt)
+  )
+    return undefined;
+  const serverNowMs =
+    Date.parse(page.serverTime) + Math.max(0, nowMs - dataUpdatedAt);
+  const items = page.items.filter(
+    (item) => item.authorId === viewerId && isStoryActive(item, serverNowMs),
+  );
+  if (!items.length) return undefined;
+  const latest = items.reduce((a, b) =>
+    Date.parse(a.createdAt) > Date.parse(b.createdAt) ? a : b,
+  );
+  const watchedCount = items.filter((item) => item.watched).length;
+  return {
+    author: page.author,
+    count: items.length,
+    watchedCount,
+    hasUnwatched: watchedCount < items.length,
+    latestAt: latest.createdAt,
   };
 }

@@ -8,13 +8,13 @@ export function platformCreationIssue(
   hasMedia = false,
 ): string | null {
   if (!status) {
-    return mode !== "post" || hasMedia
+    return (mode !== "post" && mode !== "story") || hasMedia
       ? "Checking creation availability. Please try again shortly."
       : null;
   }
   if (status.integration === "inactive") return null;
   if (!status.feature_readiness || !status.settings) {
-    return mode !== "post" || hasMedia
+    return (mode !== "post" && mode !== "story") || hasMedia
       ? "Creation settings are temporarily unavailable. Please try again."
       : null;
   }

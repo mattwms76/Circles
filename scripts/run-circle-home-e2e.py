@@ -72,6 +72,7 @@ SUITES = (
     "post-publish-idempotency",
     "people-recommendations",
     "cba03-social-pagination",
+    "stories",
 )
 
 
@@ -139,11 +140,16 @@ def fixture_migrations(suite: str) -> tuple[str, ...]:
     # Moderation mode is stricter above: it never silently tests a pre-feature fixture.
     if available_moderation == MODERATION_MIGRATIONS:
         migrations += MODERATION_MIGRATIONS
-    if suite == "post-publish-idempotency":
+    if suite in ("post-publish-idempotency", "stories"):
         # The receipt table and encrypted upload reserve-before-PUT ledger follow their prepared
         # migrations. Run them only for this fixture mode; callers cannot supply a config path,
         # DSN, or arbitrary migration. CBA-06's explicit absent-schema drill remains separate.
         migrations += POST_PUBLICATION_MIGRATIONS + MEDIA_UPLOAD_BUDGET_MIGRATIONS
+    if suite == "stories":
+        stories_migration = "operations/migrations/0033_circles_stories.sql"
+        if not PROJECT_ROOT.joinpath(stories_migration).is_file():
+            fail("Stories E2E requires the prepared private Stories migration")
+        migrations += (stories_migration,)
     if not all(
         PROJECT_ROOT.joinpath(path).is_file() for path in INBOX_SNAPSHOT_MIGRATIONS
     ):
@@ -167,6 +173,8 @@ def suite_config(suite: str) -> str:
         return "e2e/people-recommendations.e2e.config.ts"
     if suite == "cba03-social-pagination":
         return "e2e/cba03-social-pagination.e2e.config.ts"
+    if suite == "stories":
+        return "e2e/stories.e2e.config.ts"
     return "e2e/circle-home.e2e.config.ts"
 
 
@@ -406,7 +414,7 @@ def apply_fixture_schema(
             ).fetchone()
             if health != (True, None):
                 fail("paired feature operations health contract is unhealthy")
-        if suite == "post-publish-idempotency":
+        if suite in ("post-publish-idempotency", "stories"):
             # 0011/0013 intentionally verify the historical exact circles_app inventory. Apply
             # the prepared private ledger only after that catalog check and only in this fixture;
             # CBA-06 keeps its own explicit absent-schema fail-closed drill.

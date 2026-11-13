@@ -12,6 +12,7 @@ vi.mock("../components/screen-metadata", () => ({
 vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
+vi.mock("@/components/stories-rail", () => ({ StoriesRail: "StoriesRail" }));
 
 type SidebarCircle = {
   id: number;
@@ -390,25 +391,22 @@ describe("D26 Shell navigation and sidebar accessibility", () => {
     ).toHaveLength(0);
   });
 
-  it("names and sizes Home moment, person, and Live route targets", () => {
+  it("delegates Home Stories entry/author routes and keeps the Live target accessible", () => {
     const home = HomeScreen();
 
-    const createMoment = byAccessibilityLabel(home, "Create your moment");
-    expect(createMoment?.props.accessibilityRole).toBe("button");
-    // DS-17: both moment tiles are a fixed 72pt wide (never shrinking) so long names cannot stretch them.
-    expect(flattenedStyle(createMoment?.props.style)).toMatchObject({
-      width: 72,
-      flexShrink: 0,
-      minHeight: 75,
-    });
-
-    const person = byAccessibilityLabel(home, "Open profile for Ada Lovelace");
-    expect(person?.props.accessibilityRole).toBe("button");
-    expect(flattenedStyle(person?.props.style)).toMatchObject({
-      width: 72,
-      flexShrink: 0,
-      minHeight: 72,
-    });
+    // Tile size/ring/accessible names now belong to the extracted Stories rail, covered by
+    // stories-rail and design-o2 tests. This seam must route to Stories, no longer to profiles.
+    const rail = matchingElements(
+      home,
+      (element) => element.type === "StoriesRail",
+    )[0];
+    expect(rail).toBeDefined();
+    expect(typeof rail.props.onAdd).toBe("function");
+    expect(typeof rail.props.onAuthor).toBe("function");
+    (rail.props.onAdd as () => void)();
+    expect(runtime.push).toHaveBeenLastCalledWith("/create?mode=story");
+    (rail.props.onAuthor as (id: number) => void)(71);
+    expect(runtime.push).toHaveBeenLastCalledWith("/stories/71");
 
     const live = byAccessibilityLabel(home, "Open Live now, 0 live sessions");
     expect(live?.props.accessibilityRole).toBe("button");
