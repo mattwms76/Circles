@@ -1,0 +1,478 @@
+import { TRPCError } from "@trpc/server";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  or,
+  sql,
+  type SQL,
+  type SQLWrapper,
+} from "drizzle-orm";
+import { conversations, follows, messages, users } from "../drizzle/schema";
+import {
+  directMessageRequests,
+  userBlocks,
+  userMutes,
+} from "../drizzle/safety-schema";
+import type { Profile } from "../shared/social";
+import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import {
+  assertUserVisibleToViewer,
+  isUserVisibleToViewer,
+  viewerCanSeeUserSql,
+} from "./age-space";
+
+type Db = CirclesDatabase | CirclesTransaction;
+
+/** At most this many new message requests per sender in any rolling 24 hours. */
+export const MESSAGE_REQUESTS_PER_DAY = 20;
+export const MESSAGE_REQUEST_SENT_MESSAGE =
+  "Message request sent. You can chat once they accept.";
+
+function safetyError(code: TRPCError["code"], message: string): never {
+  throw new TRPCError({ code, message });
+}
+
+async function requireDb(): Promise<CirclesDatabase> {
+  const db = await getDb();
+  if (!db) safetyError("SERVICE_UNAVAILABLE", "Database is unavailable");
+  return db;
+}
+
+export async function isBlockedEitherWay(
+  db: Db,
+  a: number,
+  b: number,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: userBlocks.id })
+    .from(userBlocks)
+    .where(
+      or(
+        and(eq(userBlocks.blockerId, a), eq(userBlocks.blockedId, b)),
+        and(eq(userBlocks.blockerId, b), eq(userBlocks.blockedId, a)),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
+ * Blocking is idempotent. It removes follows in both directions and closes any message requests
+ * between the two people. Existing DMs disappear for both through the shared visibility rule.
+ */
+export async function blockUser(
+  userId: number,
+  targetUserId: number,
+): Promise<{ blocked: true }> {
+  if (userId === targetUserId)
+    safetyError("BAD_REQUEST", "You cannot block yourself");
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: userBlocks.id })
+      .from(userBlocks)
+      .where(
+        and(
+          eq(userBlocks.blockerId, userId),
+          eq(userBlocks.blockedId, targetUserId),
+        ),
+      )
+      .limit(1);
+    if (!existing.length) {
+      // You can only block someone in your own space, so block cannot be used to probe for
+      // accounts in the other space. Someone who already blocked you can still be blocked back,
+      // so the block survives if they later unblock.
+      if (!(await isBlockedEitherWay(tx, userId, targetUserId))) {
+        await assertUserVisibleToViewer(tx, userId, targetUserId);
+      }
+      await tx
+        .insert(userBlocks)
+        .values({ blockerId: userId, blockedId: targetUserId })
+        .onConflictDoNothing({
+          target: [userBlocks.blockerId, userBlocks.blockedId],
+        });
+    }
+    await tx
+      .delete(follows)
+      .where(
+        or(
+          and(
+            eq(follows.followerId, userId),
+            eq(follows.followingId, targetUserId),
+          ),
+          and(
+            eq(follows.followerId, targetUserId),
+            eq(follows.followingId, userId),
+          ),
+        ),
+      );
+    await tx
+      .update(directMessageRequests)
+      .set({ status: "declined", respondedAt: new Date() })
+      .where(
+        and(
+          eq(directMessageRequests.status, "pending"),
+          or(
+            and(
+              eq(directMessageRequests.senderId, userId),
+              eq(directMessageRequests.recipientId, targetUserId),
+            ),
+            and(
+              eq(directMessageRequests.senderId, targetUserId),
+              eq(directMessageRequests.recipientId, userId),
+            ),
+          ),
+        ),
+      );
+    return { blocked: true as const };
+  });
+}
+
+export async function unblockUser(
+  userId: number,
+  targetUserId: number,
+): Promise<{ blocked: false }> {
+  const db = await requireDb();
+  await db
+    .delete(userBlocks)
+    .where(
+      and(
+        eq(userBlocks.blockerId, userId),
+        eq(userBlocks.blockedId, targetUserId),
+      ),
+    );
+  return { blocked: false };
+}
+
+export type BlockedUser = { userId: number; name: string; blockedAt: string };
+
+/** The people this user has blocked (so they can unblock). Never shows who blocked *them*. */
+export async function listBlockedUsers(userId: number): Promise<BlockedUser[]> {
+  const db = await requireDb();
+  const rows = await db
+    .select({
+      userId: userBlocks.blockedId,
+      name: users.name,
+      createdAt: userBlocks.createdAt,
+    })
+    .from(userBlocks)
+    .innerJoin(users, eq(users.id, userBlocks.blockedId))
+    .where(eq(userBlocks.blockerId, userId))
+    .orderBy(desc(userBlocks.createdAt))
+    .limit(200);
+  return rows.map((row) => ({
+    userId: row.userId,
+    name: row.name?.trim() || "Circles member",
+    blockedAt: row.createdAt.toISOString(),
+  }));
+}
+
+async function followsUser(db: Db, followerId: number, followingId: number) {
+  const rows = await db
+    .select({ id: follows.id })
+    .from(follows)
+    .where(
+      and(
+        eq(follows.followerId, followerId),
+        eq(follows.followingId, followingId),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
+ * Consent rule for direct messages. Two people may DM when they follow each other, when either
+ * accepted a message request from the other, or (for threads that existed before this rule) when
+ * the other person has already written in their shared direct conversation.
+ */
+export async function hasDirectMessageConsent(
+  db: Db,
+  userId: number,
+  targetUserId: number,
+): Promise<boolean> {
+  const [forward, backward] = await Promise.all([
+    followsUser(db, userId, targetUserId),
+    followsUser(db, targetUserId, userId),
+  ]);
+  if (forward && backward) return true;
+  const accepted = await db
+    .select({ id: directMessageRequests.id })
+    .from(directMessageRequests)
+    .where(
+      and(
+        eq(directMessageRequests.status, "accepted"),
+        or(
+          and(
+            eq(directMessageRequests.senderId, userId),
+            eq(directMessageRequests.recipientId, targetUserId),
+          ),
+          and(
+            eq(directMessageRequests.senderId, targetUserId),
+            eq(directMessageRequests.recipientId, userId),
+          ),
+        ),
+      ),
+    )
+    .limit(1);
+  if (accepted.length) return true;
+  const directKey = [userId, targetUserId].sort((a, b) => a - b).join(":");
+  const replied = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+    .where(
+      and(
+        eq(conversations.kind, "direct"),
+        eq(conversations.directKey, directKey),
+        eq(messages.authorId, targetUserId),
+      ),
+    )
+    .limit(1);
+  return replied.length > 0;
+}
+
+/**
+ * Records (or quietly keeps) a pending request from `userId` to `targetUserId`. A declined request
+ * is not re-opened and the sender is not told it was declined.
+ */
+export async function recordMessageRequest(
+  userId: number,
+  targetUserId: number,
+): Promise<void> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const existing = await tx
+      .select({
+        id: directMessageRequests.id,
+        status: directMessageRequests.status,
+      })
+      .from(directMessageRequests)
+      .where(
+        and(
+          eq(directMessageRequests.senderId, userId),
+          eq(directMessageRequests.recipientId, targetUserId),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (existing[0]) return;
+    const recent = await tx
+      .select({ total: sql<number>`count(*)` })
+      .from(directMessageRequests)
+      .where(
+        and(
+          eq(directMessageRequests.senderId, userId),
+          gt(directMessageRequests.createdAt, sql`now() - interval '24 hours'`),
+        ),
+      );
+    if (Number(recent[0]?.total ?? 0) >= MESSAGE_REQUESTS_PER_DAY) {
+      safetyError(
+        "TOO_MANY_REQUESTS",
+        "You've sent a lot of message requests today. Try again tomorrow.",
+      );
+    }
+    await tx
+      .insert(directMessageRequests)
+      .values({ senderId: userId, recipientId: targetUserId })
+      .onConflictDoNothing({
+        target: [
+          directMessageRequests.senderId,
+          directMessageRequests.recipientId,
+        ],
+      });
+  });
+}
+
+export type MessageRequestItem = {
+  id: number;
+  from: Pick<Profile, "id" | "name">;
+  createdAt: string;
+};
+
+/** Incoming pending requests from people the viewer can currently see. */
+export async function listIncomingMessageRequests(
+  userId: number,
+): Promise<MessageRequestItem[]> {
+  const db = await requireDb();
+  const rows = await db
+    .select({
+      id: directMessageRequests.id,
+      senderId: directMessageRequests.senderId,
+      name: users.name,
+      createdAt: directMessageRequests.createdAt,
+    })
+    .from(directMessageRequests)
+    .innerJoin(users, eq(users.id, directMessageRequests.senderId))
+    .where(
+      and(
+        eq(directMessageRequests.recipientId, userId),
+        eq(directMessageRequests.status, "pending"),
+        viewerCanSeeUserSql(userId, directMessageRequests.senderId),
+      ),
+    )
+    .orderBy(desc(directMessageRequests.createdAt))
+    .limit(100);
+  return rows.map((row) => ({
+    id: row.id,
+    from: { id: row.senderId, name: row.name?.trim() || "Circles member" },
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+/** Only the recipient may answer; answering a request from someone now hidden is refused. */
+export async function respondToMessageRequest(
+  userId: number,
+  requestId: number,
+  accept: boolean,
+): Promise<{ status: "accepted" | "declined"; senderId: number }> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .select()
+      .from(directMessageRequests)
+      .where(
+        and(
+          eq(directMessageRequests.id, requestId),
+          eq(directMessageRequests.recipientId, userId),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    const request = rows[0];
+    if (!request) safetyError("NOT_FOUND", "Message request not found");
+    if (
+      accept &&
+      !(await isUserVisibleToViewer(tx, userId, request.senderId))
+    ) {
+      safetyError("NOT_FOUND", "Message request not found");
+    }
+    const status = accept ? "accepted" : "declined";
+    await tx
+      .update(directMessageRequests)
+      .set({ status, respondedAt: new Date() })
+      .where(eq(directMessageRequests.id, request.id));
+    return { status, senderId: request.senderId };
+  });
+}
+
+/** At most this many messages per sender in any rolling 60 seconds (all conversations). */
+export const MESSAGES_PER_MINUTE = 30;
+export const MESSAGE_RATE_LIMIT_MESSAGE =
+  "You're sending messages too quickly. Wait a moment and try again.";
+
+/** Per-user message rate limit. Counts what the sender has already stored, inside the send transaction. */
+export async function assertMessageRateLimit(
+  db: Db,
+  userId: number,
+): Promise<void> {
+  const rows = await db
+    .select({ total: sql<number>`count(*)` })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.authorId, userId),
+        gt(messages.createdAt, sql`now() - interval '60 seconds'`),
+      ),
+    );
+  if (Number(rows[0]?.total ?? 0) >= MESSAGES_PER_MINUTE) {
+    safetyError("TOO_MANY_REQUESTS", MESSAGE_RATE_LIMIT_MESSAGE);
+  }
+}
+
+/**
+ * Mute is one-way and silent. Muting needs the same visibility as following (same age space, not
+ * blocked); unmuting is always allowed.
+ */
+export async function muteUser(
+  userId: number,
+  targetUserId: number,
+): Promise<{ muted: true }> {
+  if (userId === targetUserId)
+    safetyError("BAD_REQUEST", "You cannot mute yourself");
+  const db = await requireDb();
+  await assertUserVisibleToViewer(db, userId, targetUserId);
+  await db
+    .insert(userMutes)
+    .values({ muterId: userId, mutedId: targetUserId })
+    .onConflictDoNothing({ target: [userMutes.muterId, userMutes.mutedId] });
+  return { muted: true };
+}
+
+export async function unmuteUser(
+  userId: number,
+  targetUserId: number,
+): Promise<{ muted: false }> {
+  const db = await requireDb();
+  await db
+    .delete(userMutes)
+    .where(
+      and(eq(userMutes.muterId, userId), eq(userMutes.mutedId, targetUserId)),
+    );
+  return { muted: false };
+}
+
+export type MutedUser = { userId: number; name: string; mutedAt: string };
+
+export async function listMutedUsers(userId: number): Promise<MutedUser[]> {
+  const db = await requireDb();
+  const rows = await db
+    .select({
+      userId: userMutes.mutedId,
+      name: users.name,
+      createdAt: userMutes.createdAt,
+    })
+    .from(userMutes)
+    .innerJoin(users, eq(users.id, userMutes.mutedId))
+    .where(eq(userMutes.muterId, userId))
+    .orderBy(desc(userMutes.createdAt))
+    .limit(200);
+  return rows.map((row) => ({
+    userId: row.userId,
+    name: row.name?.trim() || "Circles member",
+    mutedAt: row.createdAt.toISOString(),
+  }));
+}
+
+/** SQL predicate: `authorId` is NOT muted by `viewerId`. True for anonymous viewers. */
+export function notMutedByViewerSql(
+  viewerId: number | null,
+  authorId: SQLWrapper | SQL,
+): SQL {
+  if (viewerId === null) return sql`true`;
+  return sql`not exists (
+    select 1 from ${userMutes} as mute_pair
+    where mute_pair."muterId" = ${viewerId}::integer and mute_pair."mutedId" = ${authorId}
+  )`;
+}
+
+/**
+ * Which of `recipientIds` should be notified about something `senderId` wrote: they must still be
+ * able to see the sender (same space, no block) and must not have muted them.
+ */
+export async function filterNotifiableRecipients(
+  db: Db,
+  senderId: number,
+  recipientIds: number[],
+): Promise<number[]> {
+  if (!recipientIds.length) return [];
+  const muted = await db
+    .select({ muterId: userMutes.muterId })
+    .from(userMutes)
+    .where(
+      and(
+        eq(userMutes.mutedId, senderId),
+        inArray(userMutes.muterId, recipientIds),
+      ),
+    );
+  const mutedSet = new Set(muted.map((row) => row.muterId));
+  const allowed: number[] = [];
+  for (const id of recipientIds) {
+    if (mutedSet.has(id)) continue;
+    if (await isUserVisibleToViewer(db, id, senderId)) allowed.push(id);
+  }
+  return allowed;
+}

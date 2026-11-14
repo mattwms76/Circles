@@ -320,6 +320,17 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "verificationStatus",
     "declaredAt",
   ]),
+  // Phase 1 safety (migration 0034): blocking and first-contact message requests.
+  userBlocks: Object.freeze(["id", "blockerId", "blockedId", "createdAt"]),
+  userMutes: Object.freeze(["id", "muterId", "mutedId", "createdAt"]),
+  directMessageRequests: Object.freeze([
+    "id",
+    "senderId",
+    "recipientId",
+    "status",
+    "createdAt",
+    "respondedAt",
+  ]),
 });
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
@@ -411,6 +422,18 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   liveChat: Object.freeze({ name: "runtime_live_chat_policy", command: "*" }),
   userAgeRecords: Object.freeze({
     name: "runtime_user_age_records_policy",
+    command: "*",
+  }),
+  userBlocks: Object.freeze({
+    name: "runtime_user_blocks_policy",
+    command: "*",
+  }),
+  userMutes: Object.freeze({
+    name: "runtime_user_mutes_policy",
+    command: "*",
+  }),
+  directMessageRequests: Object.freeze({
+    name: "runtime_direct_message_requests_policy",
     command: "*",
   }),
 });
@@ -593,6 +616,9 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     expected: "publication-status",
     requiresAuth: true,
   },
+  "social.blockedUsers": { expected: "array", requiresAuth: true },
+  "social.messageRequests": { expected: "array", requiresAuth: true },
+  "social.mutedUsers": { expected: "array", requiresAuth: true },
   "live.list": { expected: "array" },
   "live.signals": {
     expected: "array",

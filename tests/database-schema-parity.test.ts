@@ -61,7 +61,12 @@ const EXPECTED_TABLE_EXPORTS = {
     ["moderationActions", "moderationActions"],
     ["moderationAppeals", "moderationAppeals"],
   ],
-  "drizzle/safety-schema.ts": [["userAgeRecords", "userAgeRecords"]],
+  "drizzle/safety-schema.ts": [
+    ["userAgeRecords", "userAgeRecords"],
+    ["userBlocks", "userBlocks"],
+    ["directMessageRequests", "directMessageRequests"],
+    ["userMutes", "userMutes"],
+  ],
 } as const;
 
 type SourceTable = {
@@ -107,7 +112,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(31);
+    expect(sourceTables).toHaveLength(34);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );
@@ -143,7 +148,7 @@ describe("current private database schema parity", () => {
       unsupported: [],
       classificationMismatch: [],
     });
-    expect(inventory.endpoints).toHaveLength(37);
+    expect(inventory.endpoints).toHaveLength(40);
     expect(documentedCount).toBe(String(inventory.endpoints.length));
   });
 });

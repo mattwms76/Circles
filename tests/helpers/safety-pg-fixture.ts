@@ -42,6 +42,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0010_circles_activity_inbox.sql",
   "operations/migrations/0026_circles_inbox_snapshot.sql",
   "operations/migrations/0037_circles_age_spaces.sql",
+  "operations/migrations/0038_circles_dm_safety.sql",
 ];
 
 async function freePort(): Promise<number> {

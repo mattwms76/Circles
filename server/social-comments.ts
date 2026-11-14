@@ -31,6 +31,7 @@ import type {
   CursorPage,
 } from "./social-core";
 import { assertUserVisibleToViewer, viewerCanSeeUserSql } from "./age-space";
+import { notMutedByViewerSql } from "./dm-safety-service";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,
@@ -79,6 +80,7 @@ export async function listCommentsPage(
     const clauses: SQL[] = [
       eq(comments.postId, postId),
       viewerCanSeeUserSql(userId, comments.authorId),
+      notMutedByViewerSql(userId, comments.authorId),
     ];
     if (options.cursor) {
       const cursorCreatedAt = options.cursor.createdAtExact

@@ -318,6 +318,11 @@ function fixture() {
       if (spec.includes("status-message"))
         return { StatusMessage: "StatusMessage" };
       if (spec.includes("user-avatar")) return { UserAvatar: "UserAvatar" };
+      if (spec.includes("safety-actions"))
+        return {
+          SafetyActions: "SafetyActions",
+          BlockedAndMutedPeople: "BlockedAndMutedPeople",
+        };
       if (spec.includes("app-shell")) return { AppShell: "AppShell" };
       if (spec === "@/lib/trpc") return { trpc };
       if (spec.includes("source-query-invalidation"))
