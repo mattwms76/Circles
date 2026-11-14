@@ -11,6 +11,7 @@ import {
   isNull,
   lt,
   or,
+  sql,
 } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -43,7 +44,14 @@ import {
   TurnConfigurationError,
   type TurnConfiguration,
 } from "./turn-config";
-import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
+import {
+  assertUserVisibleToViewer,
+  circleInViewerSpaceSql,
+  isCircleSpaceVisibleToViewer,
+  viewerCanSeeUserSql,
+} from "./age-space";
 import {
   assertCircleCoverImageOwnership,
   claimMediaOwnership,
@@ -369,12 +377,15 @@ async function lockLiveCircleAccess(
 ): Promise<LockedLiveCircleAccess | null> {
   if (circleId === null) return null;
   const [circle] = await tx
-    .select({ privacy: circles.privacy })
+    .select({ privacy: circles.privacy, space: circles.space })
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("update");
   if (!circle) notFound();
+  // Teen and Adult circles never admit people from the other space, live included.
+  if (!(await isCircleSpaceVisibleToViewer(tx, userId, circle.space)))
+    notFound();
   const [membership] = await tx
     .select({ role: memberships.role })
     .from(memberships)
@@ -402,6 +413,24 @@ function assertLockedLiveStreamCircle(
   expectedCircleId: number | null,
 ): void {
   if (stream.circleId !== expectedCircleId) notFound();
+}
+
+/**
+ * Viewers only ever reach hosts in their own age space. Hidden hosts look exactly like a missing
+ * stream so the other space cannot probe for them.
+ */
+async function assertLiveHostVisible(
+  tx: LiveTransaction,
+  viewerId: number,
+  stream: Stream,
+): Promise<void> {
+  if (stream.hostId === viewerId) return;
+  await assertUserVisibleToViewer(
+    tx,
+    viewerId,
+    stream.hostId,
+    "Live stream not found.",
+  );
 }
 
 function streamHasActiveHostLease(stream: Stream, now = Date.now()): boolean {
@@ -1109,7 +1138,16 @@ export const liveRouter = router({
       const search = input?.search;
       const now = Date.now();
       const readyOnly = input?.readyOnly === true;
-      const conditions = [eq(streams.status, "live")];
+      const conditions = [
+        eq(streams.status, "live"),
+        // Only hosts in the viewer's own age space, and only circles in that space.
+        viewerCanSeeUserSql(viewerId, streams.hostId),
+        sql`(${streams.circleId} is null or exists (
+          select 1 from ${circles}
+          where ${circles.id} = ${streams.circleId}
+            and ${circleInViewerSpaceSql(viewerId, circles.space)}
+        ))`,
+      ];
       if (search) conditions.push(ilike(streams.title, `%${search}%`));
       if (readyOnly) {
         // Keep the ready-avatar source bounded in SQL before its fixed list cap.
@@ -1161,7 +1199,7 @@ export const liveRouter = router({
       return visible;
     }),
 
-  create: protectedProcedure
+  create: spaceProcedure
     .input(
       z.object({
         title: z.string().trim().min(1).max(160),
@@ -1240,7 +1278,7 @@ export const liveRouter = router({
       return toLiveStream(db, stream);
     }),
 
-  end: protectedProcedure
+  end: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1256,7 +1294,7 @@ export const liveRouter = router({
       return { success: true } as const;
     }),
 
-  heartbeat: protectedProcedure
+  heartbeat: spaceProcedure
     .input(
       idInput.extend({
         ready: z.boolean().optional(),
@@ -1330,7 +1368,7 @@ export const liveRouter = router({
       return { success: true } as const;
     }),
 
-  join: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+  join: spaceProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     // Validate relay availability before this path can replace host/viewer
     // generations or insert a membership-presence row.
     const turnConfiguration = loadLiveTurnConfiguration();
@@ -1350,6 +1388,7 @@ export const liveRouter = router({
       // targets the newer host generation; it can never fall between them.
       const stream = await lockLiveStream(tx, input.streamId);
       assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+      await assertLiveHostVisible(tx, ctx.user.id, stream);
       if (stream.hostId === ctx.user.id) {
         assertCurrentLiveHostRole(circleAccess);
       }
@@ -1504,7 +1543,7 @@ export const liveRouter = router({
    * lifecycle with the same live/circle/lease/generation boundary used for
    * signaling, then returns only a fresh ephemeral relay credential.
    */
-  relay: protectedProcedure
+  relay: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
       const turnConfiguration = loadLiveTurnConfiguration();
@@ -1519,6 +1558,7 @@ export const liveRouter = router({
         );
         const stream = await lockLiveStream(tx, input.streamId);
         assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+        await assertLiveHostVisible(tx, ctx.user.id, stream);
         if (stream.hostId === ctx.user.id) {
           assertCurrentLiveHostRole(circleAccess);
         }
@@ -1572,7 +1612,7 @@ export const liveRouter = router({
    * membership and viewer-lease authority. The parent lock is acquired before
    * the stream lock, matching join/heartbeat/signal paths and member removal.
    */
-  peerAuthority: protectedProcedure
+  peerAuthority: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1587,6 +1627,7 @@ export const liveRouter = router({
         );
         const stream = await lockLiveStream(tx, input.streamId);
         assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+        await assertLiveHostVisible(tx, ctx.user.id, stream);
         if (stream.hostId !== ctx.user.id) {
           forbidden("Only the host can reconcile live media peers.");
         }
@@ -1612,7 +1653,7 @@ export const liveRouter = router({
       });
     }),
 
-  leave: protectedProcedure
+  leave: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1627,6 +1668,7 @@ export const liveRouter = router({
         );
         const stream = await lockLiveStream(tx, input.streamId);
         assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+        await assertLiveHostVisible(tx, ctx.user.id, stream);
         if (stream.status !== "live") notFound();
         if (stream.hostId === ctx.user.id) {
           assertCurrentLiveHostRole(circleAccess);
@@ -1702,7 +1744,7 @@ export const liveRouter = router({
       return { success: true } as const;
     }),
 
-  signals: protectedProcedure
+  signals: spaceProcedure
     .input(
       idInput.extend({
         generation: z.number().int().positive(),
@@ -1721,6 +1763,7 @@ export const liveRouter = router({
         );
         const stream = await lockLiveStream(tx, input.streamId);
         assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+        await assertLiveHostVisible(tx, ctx.user.id, stream);
         if (stream.hostId === ctx.user.id) {
           assertCurrentLiveHostRole(circleAccess);
         }
@@ -1777,7 +1820,7 @@ export const liveRouter = router({
       });
     }),
 
-  signal: protectedProcedure
+  signal: spaceProcedure
     .input(
       idInput.extend({
         toId: z.number().int().positive(),
@@ -1814,11 +1857,20 @@ export const liveRouter = router({
               );
         const stream = await lockLiveStream(tx, input.streamId);
         assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+        await assertLiveHostVisible(tx, ctx.user.id, stream);
         if (stream.hostId === ctx.user.id) {
           assertCurrentLiveHostRole(senderCircleAccess);
         }
         if (stream.hostId === input.toId) {
           assertCurrentLiveHostRole(recipientCircleAccess);
+        }
+        if (input.toId !== ctx.user.id) {
+          await assertUserVisibleToViewer(
+            tx,
+            ctx.user.id,
+            input.toId,
+            "Live stream not found.",
+          );
         }
         if (!streamIsReadyAndActive(stream)) notFound();
         const now = new Date();
@@ -1926,7 +1978,7 @@ export const liveRouter = router({
       return { success: true } as const;
     }),
 
-  chat: protectedProcedure.input(idInput).query(async ({ ctx, input }) => {
+  chat: spaceProcedure.input(idInput).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) unavailable();
     const accessibleStream = await getStreamOrThrow(input.streamId);
@@ -1938,6 +1990,7 @@ export const liveRouter = router({
       );
       const stream = await lockLiveStream(tx, input.streamId);
       assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+      await assertLiveHostVisible(tx, ctx.user.id, stream);
       if (stream.hostId === ctx.user.id) {
         assertCurrentLiveHostRole(circleAccess);
       }
@@ -1961,7 +2014,7 @@ export const liveRouter = router({
     });
   }),
 
-  sendChat: protectedProcedure
+  sendChat: spaceProcedure
     .input(idInput.extend({ text: z.string().trim().min(1).max(500) }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
@@ -1976,6 +2029,7 @@ export const liveRouter = router({
         );
         const stream = await lockLiveStream(tx, input.streamId);
         assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+        await assertLiveHostVisible(tx, ctx.user.id, stream);
         if (stream.hostId === ctx.user.id) {
           assertCurrentLiveHostRole(circleAccess);
         }
@@ -1997,7 +2051,7 @@ export const liveRouter = router({
       return { success: true } as const;
     }),
 
-  react: protectedProcedure.input(idInput).mutation(async ({ ctx, input }) => {
+  react: spaceProcedure.input(idInput).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) unavailable();
     const accessibleStream = await getStreamOrThrow(input.streamId);
@@ -2010,6 +2064,7 @@ export const liveRouter = router({
       );
       const stream = await lockLiveStream(tx, input.streamId);
       assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+      await assertLiveHostVisible(tx, ctx.user.id, stream);
       if (stream.hostId === ctx.user.id) {
         assertCurrentLiveHostRole(circleAccess);
       }

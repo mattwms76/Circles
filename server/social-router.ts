@@ -22,7 +22,8 @@ import {
   MESSAGE_PAGE_DEFAULT_LIMIT,
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import { requestCancellation } from "./_core/bounded-network";
 import { getDb } from "./db";
 import {
@@ -576,7 +577,7 @@ export const socialRouter = router({
       return findProfile(ctx.user.id, ctx.user.id);
     }),
 
-  updateProfile: protectedProcedure
+  updateProfile: spaceProcedure
     .input(
       z.object({
         name: z.string().trim().min(1).max(120),
@@ -597,13 +598,13 @@ export const socialRouter = router({
       ({ ctx, input }): Promise<Profile> => updateProfile(ctx.user.id, input),
     ),
 
-  follow: protectedProcedure
+  follow: spaceProcedure
     .input(z.object({ userId: id, following: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleFollow(ctx.user.id, input.userId, input.following),
     ),
 
-  createCircle: protectedProcedure
+  createCircle: spaceProcedure
     .input(
       z.object({
         name: z.string().trim().min(2).max(140),
@@ -618,15 +619,15 @@ export const socialRouter = router({
       ({ ctx, input }): Promise<Circle> => createCircle(ctx.user.id, input),
     ),
 
-  joinCircle: protectedProcedure
+  joinCircle: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => joinCircle(ctx.user.id, input.circleId)),
 
-  leaveCircle: protectedProcedure
+  leaveCircle: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => leaveCircle(ctx.user.id, input.circleId)),
 
-  setMembership: protectedProcedure
+  setMembership: spaceProcedure
     .input(z.object({ circleId: id, joined: z.boolean() }))
     .mutation(({ ctx, input }) =>
       setCircleMembership(ctx.user.id, input.circleId, input.joined),
@@ -673,7 +674,7 @@ export const socialRouter = router({
       };
     }),
 
-  setRole: protectedProcedure
+  setRole: spaceProcedure
     .input(
       z.object({
         circleId: id,
@@ -685,34 +686,34 @@ export const socialRouter = router({
       setMemberRole(ctx.user.id, input.circleId, input.userId, input.role),
     ),
 
-  removeMember: protectedProcedure
+  removeMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
       removeMember(ctx.user.id, input.circleId, input.userId),
     ),
 
-  approveMember: protectedProcedure
+  approveMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
       approveMember(ctx.user.id, input.circleId, input.userId),
     ),
 
-  createPost: protectedProcedure
+  createPost: spaceProcedure
     .input(createPostInput)
     .mutation(
       ({ ctx, input }): Promise<Post> => createPost(ctx.user.id, input),
     ),
 
   /** Catalog-only preflight for a composer that will send a retry-safe clientPublishId. */
-  publicationStatus: protectedProcedure.query(() => getPostPublicationStatus()),
+  publicationStatus: spaceProcedure.query(() => getPostPublicationStatus()),
 
-  likePost: protectedProcedure
+  likePost: spaceProcedure
     .input(z.object({ postId: id, liked: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleLike(ctx.user.id, input.postId, input.liked),
     ),
 
-  savePost: protectedProcedure
+  savePost: spaceProcedure
     .input(z.object({ postId: id, saved: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleSave(ctx.user.id, input.postId, input.saved),
@@ -752,24 +753,24 @@ export const socialRouter = router({
       };
     }),
 
-  comment: protectedProcedure
+  comment: spaceProcedure
     .input(z.object({ postId: id, text: shortText }))
     .mutation(
       ({ ctx, input }): Promise<Comment> =>
         createComment(ctx.user.id, input.postId, input.text),
     ),
 
-  deletePost: protectedProcedure
+  deletePost: spaceProcedure
     .input(z.object({ postId: id }))
     .mutation(({ ctx, input }) => deletePost(ctx.user.id, input.postId)),
 
-  report: protectedProcedure
+  report: spaceProcedure
     .input(z.object({ postId: id, reason: z.string().trim().min(2).max(500) }))
     .mutation(({ ctx, input }) =>
       reportPost(ctx.user.id, input.postId, input.reason),
     ),
 
-  conversations: protectedProcedure
+  conversations: spaceProcedure
     .input(conversationsInput)
     .query(({ ctx, input }): Promise<Conversation[]> => {
       if (
@@ -784,7 +785,7 @@ export const socialRouter = router({
       return listConversations(ctx.user.id, input.conversationId);
     }),
 
-  conversationsPage: protectedProcedure
+  conversationsPage: spaceProcedure
     .input(conversationsPageInput)
     .query(({ ctx, input }) => {
       if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
@@ -795,15 +796,15 @@ export const socialRouter = router({
       return listConversationsPage(ctx.user.id, input);
     }),
 
-  openDirect: protectedProcedure
+  openDirect: spaceProcedure
     .input(z.object({ userId: id }))
     .mutation(({ ctx, input }) => openDirect(ctx.user.id, input.userId)),
 
-  openCircleChat: protectedProcedure
+  openCircleChat: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => openCircleChat(ctx.user.id, input.circleId)),
 
-  messages: protectedProcedure.input(messagesInput).query(
+  messages: spaceProcedure.input(messagesInput).query(
     ({ ctx, input }): Promise<Message[]> =>
       listMessages(ctx.user.id, input.conversationId, {
         cursor: input.cursor,
@@ -811,7 +812,7 @@ export const socialRouter = router({
       }),
   ),
 
-  sendMessage: protectedProcedure.input(sendMessageInput).mutation(
+  sendMessage: spaceProcedure.input(sendMessageInput).mutation(
     ({ ctx, input }): Promise<Message> =>
       sendMessage(ctx.user.id, input.conversationId, {
         text: input.text,
@@ -820,7 +821,7 @@ export const socialRouter = router({
       }),
   ),
 
-  markRead: protectedProcedure
+  markRead: spaceProcedure
     .input(markReadInput)
     .mutation(({ ctx, input }) =>
       markConversationRead(
@@ -830,7 +831,7 @@ export const socialRouter = router({
       ),
     ),
 
-  upload: protectedProcedure
+  upload: spaceProcedure
     .input(
       z.object({
         base64: z.string().max(MAX_BASE64_CHARACTERS),
@@ -983,7 +984,7 @@ export const socialRouter = router({
     }),
 
   /** Revokes an unused caller-owned upload so retries can reuse or explicitly abandon it safely. */
-  discardUpload: protectedProcedure
+  discardUpload: spaceProcedure
     .input(
       z.object({
         url: z
@@ -997,7 +998,7 @@ export const socialRouter = router({
     )
     .mutation(({ ctx, input }) => discardUnusedUpload(ctx.user.id, input.url)),
 
-  registerPushToken: protectedProcedure
+  registerPushToken: spaceProcedure
     .input(
       z
         .object({

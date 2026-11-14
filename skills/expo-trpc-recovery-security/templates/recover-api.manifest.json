@@ -56,6 +56,9 @@
     "onboarding.status": {
       "input": {}
     },
+    "onboarding.ageStatus": {
+      "input": {}
+    },
     "onboarding.recommendations": {
       "input": {
         "limit": 6

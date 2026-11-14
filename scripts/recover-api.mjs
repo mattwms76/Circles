@@ -158,6 +158,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "welcomeMessage",
     "rules",
     "pinnedPostId",
+    "space",
   ]),
   memberships: Object.freeze([
     "id",
@@ -309,6 +310,16 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "text",
     "createdAt",
   ]),
+  // Phase 1 safety (migration 0037). Readiness stays red until that migration is applied,
+  // which is intended: the age gate cannot run without it.
+  userAgeRecords: Object.freeze([
+    "userId",
+    "dateOfBirth",
+    "status",
+    "verificationMethod",
+    "verificationStatus",
+    "declaredAt",
+  ]),
 });
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
@@ -398,6 +409,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     command: "*",
   }),
   liveChat: Object.freeze({ name: "runtime_live_chat_policy", command: "*" }),
+  userAgeRecords: Object.freeze({
+    name: "runtime_user_age_records_policy",
+    command: "*",
+  }),
 });
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
@@ -514,9 +529,11 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
   },
   "circleHome.prompt": {
     expected: "circle-prompt-object",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
   "onboarding.status": { expected: "object", requiresAuth: true },
+  "onboarding.ageStatus": { expected: "object", requiresAuth: true },
   "onboarding.recommendations": {
     expected: "object",
     requiresAuth: true,
@@ -1046,7 +1063,7 @@ export function validateRefreshConfiguration(
 function extractProcedureBlocks(sourceText, namespace, indent) {
   const spaces = " ".repeat(indent);
   const startPattern = new RegExp(
-    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|adminProcedure)(?=\\.|\\s)`,
+    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|spaceProcedure|adminProcedure)(?=\\.|\\s)`,
     "gm",
   );
   const starts = [...sourceText.matchAll(startPattern)];

@@ -7,6 +7,7 @@ import * as liveSchema from "../drizzle/live-schema";
 import * as moderationSchema from "../drizzle/moderation-schema";
 import * as coreSchema from "../drizzle/schema";
 import * as sessionSchema from "../drizzle/session-schema";
+import * as safetySchema from "../drizzle/safety-schema";
 import {
   deriveEndpointInventory,
   REQUIRED_APPLICATION_COLUMNS,
@@ -18,6 +19,7 @@ const SOURCE_MODULES = [
   { file: "drizzle/session-schema.ts", exports: sessionSchema },
   { file: "drizzle/activity-schema.ts", exports: activitySchema },
   { file: "drizzle/moderation-schema.ts", exports: moderationSchema },
+  { file: "drizzle/safety-schema.ts", exports: safetySchema },
 ] as const;
 
 const EXPECTED_TABLE_EXPORTS = {
@@ -59,6 +61,7 @@ const EXPECTED_TABLE_EXPORTS = {
     ["moderationActions", "moderationActions"],
     ["moderationAppeals", "moderationAppeals"],
   ],
+  "drizzle/safety-schema.ts": [["userAgeRecords", "userAgeRecords"]],
 } as const;
 
 type SourceTable = {
@@ -104,7 +107,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(30);
+    expect(sourceTables).toHaveLength(31);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );
@@ -118,7 +121,7 @@ describe("current private database schema parity", () => {
     ).toEqual(REQUIRED_APPLICATION_COLUMNS);
   });
 
-  it("keeps the offline Drizzle artifact list aligned to all five source modules", () => {
+  it("keeps the offline Drizzle artifact list aligned to all six source modules", () => {
     expect(drizzleConfig.schema).toEqual(
       SOURCE_MODULES.map(({ file }) => `./${file}`),
     );
@@ -140,7 +143,7 @@ describe("current private database schema parity", () => {
       unsupported: [],
       classificationMismatch: [],
     });
-    expect(inventory.endpoints).toHaveLength(36);
+    expect(inventory.endpoints).toHaveLength(37);
     expect(documentedCount).toBe(String(inventory.endpoints.length));
   });
 });

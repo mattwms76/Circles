@@ -9,7 +9,8 @@ import {
   circleHomeTextLength,
   type CircleHome,
 } from "../shared/circle-home";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import {
   getCircleHome,
   getCirclePrompt,
@@ -96,27 +97,25 @@ export const circleHomeRouter = router({
       return getCircleHome(viewerId, input.circleId);
     }),
 
-  update: protectedProcedure
+  update: spaceProcedure
     .input(circleHomeUpdateInput)
     .mutation(({ ctx, input }) => {
       assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
       return updateCircleHome(ctx.user.id, input);
     }),
 
-  pin: protectedProcedure
-    .input(circleHomePinInput)
-    .mutation(({ ctx, input }) => {
-      assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
-      return setCirclePinnedPost(ctx.user.id, input);
-    }),
+  pin: spaceProcedure.input(circleHomePinInput).mutation(({ ctx, input }) => {
+    assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
+    return setCirclePinnedPost(ctx.user.id, input);
+  }),
 
-  prompt: publicProcedure.input(circleHomeGetInput).query(({ ctx, input }) => {
+  prompt: spaceProcedure.input(circleHomeGetInput).query(({ ctx, input }) => {
     const viewerId = ctx.user?.id ?? null;
     assertCircleHomeViewerScope(input.viewerScope, viewerId);
     return getCirclePrompt(viewerId, input.circleId);
   }),
 
-  setPrompt: protectedProcedure
+  setPrompt: spaceProcedure
     .input(
       z
         .object({

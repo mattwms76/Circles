@@ -83,9 +83,9 @@ describe("CBA-04 live chat admission contract", () => {
   });
 
   it("takes the established stream lock and rechecks participation before each bounded insert", () => {
-    const chatStart = liveRouterSource.indexOf("sendChat: protectedProcedure");
+    const chatStart = liveRouterSource.indexOf("sendChat: spaceProcedure");
     const reactStart = liveRouterSource.indexOf(
-      "react: protectedProcedure",
+      "react: spaceProcedure",
       chatStart,
     );
     const chat = liveRouterSource.slice(chatStart, reactStart);

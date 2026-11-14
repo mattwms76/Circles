@@ -1,11 +1,12 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, isNull, lte, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, lt, or, sql } from "drizzle-orm";
 import {
   activityCirclePreferences,
   activityItems,
   activityPreferences,
 } from "../drizzle/activity-schema";
 import { circles, memberships, posts, profiles } from "../drizzle/schema";
+import { viewerCanSeeUserSql } from "./age-space";
 import {
   moderationAppeals,
   moderationCases,
@@ -333,7 +334,14 @@ export async function listActivity(
   assertViewerScope(viewerId, input);
   const { limit, beforeId } = normalizeList(input);
   const db = await requireDb();
-  const clauses = [eq(activityItems.recipientId, viewerId)];
+  const clauses = [
+    eq(activityItems.recipientId, viewerId),
+    // Activity from people outside the viewer's age space (or hidden from them) never shows.
+    or(
+      isNull(activityItems.actorId),
+      viewerCanSeeUserSql(viewerId, activityItems.actorId),
+    )!,
+  ];
   if (beforeId !== undefined) clauses.push(lt(activityItems.id, beforeId));
   const rows = await db
     .select()

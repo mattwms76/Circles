@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../server/_core/context";
 import { socialRouter } from "../server/social-router";
 import {
@@ -8,6 +8,11 @@ import {
   requiresNativeMediaAuthorization,
   resolveMediaUrlForRenderer,
 } from "../shared/media";
+
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const canonicalKey =
   "social-encrypted/17/123e4567-e89b-42d3-a456-426614174000.jpg.enc";

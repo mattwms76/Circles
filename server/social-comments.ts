@@ -30,6 +30,7 @@ import type {
   CircleDateIdCursor,
   CursorPage,
 } from "./social-core";
+import { assertUserVisibleToViewer, viewerCanSeeUserSql } from "./age-space";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,
@@ -37,6 +38,7 @@ export async function assertPostAccessForProtectedRead(
   postId: number,
 ) {
   const post = await postRowOrThrow(tx, postId);
+  await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }
@@ -74,7 +76,10 @@ export async function listCommentsPage(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     await assertPostAccessForProtectedRead(tx, userId, postId);
-    const clauses: SQL[] = [eq(comments.postId, postId)];
+    const clauses: SQL[] = [
+      eq(comments.postId, postId),
+      viewerCanSeeUserSql(userId, comments.authorId),
+    ];
     if (options.cursor) {
       const cursorCreatedAt = options.cursor.createdAtExact
         ? sql`${options.cursor.createdAtExact}::timestamptz`

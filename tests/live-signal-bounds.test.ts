@@ -61,9 +61,9 @@ describe("LIV-BOUNDS-001 locked audience and signal quotas", () => {
   });
 
   it("takes the stream row lock before counting audience or signal capacity", () => {
-    const joinStart = liveRouterSource.indexOf("join: protectedProcedure");
+    const joinStart = liveRouterSource.indexOf("join: spaceProcedure");
     const leaveStart = liveRouterSource.indexOf(
-      "leave: protectedProcedure",
+      "leave: spaceProcedure",
       joinStart,
     );
     const join = liveRouterSource.slice(joinStart, leaveStart);
@@ -74,9 +74,9 @@ describe("LIV-BOUNDS-001 locked audience and signal quotas", () => {
       join.indexOf("activeViewerTotal"),
     );
 
-    const signalStart = liveRouterSource.indexOf("signal: protectedProcedure");
+    const signalStart = liveRouterSource.indexOf("signal: spaceProcedure");
     const chatStart = liveRouterSource.indexOf(
-      "chat: protectedProcedure",
+      "chat: spaceProcedure",
       signalStart,
     );
     const signal = liveRouterSource.slice(signalStart, chatStart);

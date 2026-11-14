@@ -35,6 +35,7 @@ import {
   socialPageLimit,
 } from "./social-core";
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
+import { circleInViewerSpaceSql, viewerCanSeeUserSql } from "./age-space";
 
 type FeedFilter = "for-you" | "following" | "circles" | "saved";
 
@@ -219,13 +220,17 @@ function visibleFeedPostCondition(viewerId: number | null): SQL {
             and ${memberships.userId} = ${viewerId}
             and ${memberships.role} in ('owner', 'moderator', 'member')
         )`;
-  return or(
-    isNull(posts.circleId),
-    sql`exists (
-      select 1 from ${circles}
-      where ${circles.id} = ${posts.circleId}
-        and (${circles.privacy} = 'public' or ${approvedMembership})
-    )`,
+  return and(
+    viewerCanSeeUserSql(viewerId, posts.authorId),
+    or(
+      isNull(posts.circleId),
+      sql`exists (
+        select 1 from ${circles}
+        where ${circles.id} = ${posts.circleId}
+          and ${circleInViewerSpaceSql(viewerId, circles.space)}
+          and (${circles.privacy} = 'public' or ${approvedMembership})
+      )`,
+    ),
   )!;
 }
 
@@ -241,6 +246,7 @@ export async function feed(
 
   if (circleId) clauses.push(eq(posts.circleId, circleId));
   if (authorId) clauses.push(eq(posts.authorId, authorId));
+  clauses.push(visibleFeedPostCondition(viewerId));
 
   if (filter === "following") {
     if (!viewerId) return [];

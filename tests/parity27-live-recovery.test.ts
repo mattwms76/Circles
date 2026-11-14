@@ -142,8 +142,8 @@ describe("PARITY27-LIVE parent-circle admission boundary", () => {
     expect(accessHelper).toContain(".from(memberships)");
 
     const create = handlerSource(
-      "create: protectedProcedure",
-      "end: protectedProcedure",
+      "create: spaceProcedure",
+      "end: spaceProcedure",
     );
     expect(create.indexOf("lockLiveCircleAccess")).toBeLessThan(
       create.indexOf("lockActiveHostLease"),
@@ -166,13 +166,13 @@ describe("PARITY27-LIVE parent-circle admission boundary", () => {
     }
 
     for (const [start, end] of [
-      ["heartbeat: protectedProcedure", "join: protectedProcedure"],
-      ["join: protectedProcedure", "relay: protectedProcedure"],
-      ["relay: protectedProcedure", "leave: protectedProcedure"],
-      ["leave: protectedProcedure", "signals: protectedProcedure"],
-      ["signals: protectedProcedure", "signal: protectedProcedure"],
-      ["chat: protectedProcedure", "sendChat: protectedProcedure"],
-      ["sendChat: protectedProcedure", "react: protectedProcedure"],
+      ["heartbeat: spaceProcedure", "join: spaceProcedure"],
+      ["join: spaceProcedure", "relay: spaceProcedure"],
+      ["relay: spaceProcedure", "leave: spaceProcedure"],
+      ["leave: spaceProcedure", "signals: spaceProcedure"],
+      ["signals: spaceProcedure", "signal: spaceProcedure"],
+      ["chat: spaceProcedure", "sendChat: spaceProcedure"],
+      ["sendChat: spaceProcedure", "react: spaceProcedure"],
     ] as const) {
       const handler = handlerSource(start, end);
       expect(handler.indexOf("lockLiveCircleAccess")).toBeGreaterThan(-1);
@@ -183,8 +183,8 @@ describe("PARITY27-LIVE parent-circle admission boundary", () => {
     }
 
     const signal = handlerSource(
-      "signal: protectedProcedure",
-      "chat: protectedProcedure",
+      "signal: spaceProcedure",
+      "chat: spaceProcedure",
     );
     expect(signal).toContain("const senderCircleAccess");
     expect(signal).toContain("const recipientCircleAccess");

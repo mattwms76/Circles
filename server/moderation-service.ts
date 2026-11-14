@@ -6,6 +6,7 @@ import {
   moderationCases,
 } from "../drizzle/moderation-schema";
 import { circles, memberships, profiles } from "../drizzle/schema";
+import { assertCircleInViewerSpace } from "./age-space";
 import {
   MODERATION_APPEAL_NOTE_MAX,
   MODERATION_APPEAL_REASON_MAX,
@@ -94,12 +95,14 @@ async function lockModeratorCircle(
   circleId: number,
 ): Promise<void> {
   const circlesRows = await tx
-    .select({ id: circles.id })
+    .select({ id: circles.id, space: circles.space })
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("update");
   if (!circlesRows[0]) moderationError("NOT_FOUND", "Circle not found");
+  // A moderator who has moved to the other age space keeps no authority over this circle.
+  await assertCircleInViewerSpace(tx, viewerId, circlesRows[0]);
 
   const roleRows = await tx
     .select({ role: memberships.role })

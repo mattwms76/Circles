@@ -62,6 +62,12 @@ import {
 import type { Database, SocialTransaction } from "./social-core";
 import { claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+  circleInViewerSpaceSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
 
 type ConversationMutationTransaction = CirclesTransaction;
 
@@ -119,6 +125,34 @@ async function lockConversationForMessageMutation(
     socialError("CONFLICT", "Conversation changed; try again");
 }
 
+/**
+ * A direct conversation stays usable only while every other participant is visible to the viewer
+ * (same age space; later also not blocked and not suspended).
+ */
+async function assertDirectCounterpartsVisible(
+  db: Database | SocialTransaction,
+  userId: number,
+  conversationId: number,
+): Promise<void> {
+  const others = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        ne(conversationParticipants.userId, userId),
+      ),
+    );
+  for (const other of others) {
+    await assertUserVisibleToViewer(
+      db,
+      userId,
+      other.userId,
+      "Conversation not found",
+    );
+  }
+}
+
 async function assertConversationAccess(
   db: Database | SocialTransaction,
   userId: number,
@@ -146,6 +180,7 @@ async function assertConversationAccess(
         "FORBIDDEN",
         "You are not a participant in this conversation",
       );
+    await assertDirectCounterpartsVisible(db, userId, conversationId);
     return conversation;
   }
 
@@ -171,6 +206,17 @@ async function assertConversationAccess(
           )
         ).role
       : await membershipRoleWithDb(db, userId, conversation.circleId);
+  if (
+    !options.lockCircleForProtectedMutation &&
+    !options.lockCircleForProtectedRead
+  ) {
+    await assertCircleInViewerSpace(
+      db,
+      userId,
+      await circleRowOrThrow(db, conversation.circleId),
+      "Conversation not found",
+    );
+  }
   if (!isApprovedCircleRole(role)) {
     socialError(
       "FORBIDDEN",
@@ -308,11 +354,20 @@ function inboxAccessPredicate(userId: number): SQL {
       select 1 from ${conversationParticipants}
       where ${conversationParticipants.conversationId} = ${conversations.id}
         and ${conversationParticipants.userId} = ${userId}
+    ) and not exists (
+      select 1 from ${conversationParticipants} as other_participant
+      where other_participant."conversationId" = ${conversations.id}
+        and other_participant."userId" <> ${userId}
+        and not ${viewerCanSeeUserSql(userId, sql`other_participant."userId"`)}
     )) or (${conversations.kind} = 'circle' and exists (
       select 1 from ${memberships}
       where ${memberships.circleId} = ${conversations.circleId}
         and ${memberships.userId} = ${userId}
         and ${memberships.role} in ('owner', 'moderator', 'member')
+    ) and exists (
+      select 1 from ${circles}
+      where ${circles.id} = ${conversations.circleId}
+        and ${circleInViewerSpaceSql(userId, circles.space)}
     ))
   )`;
 }
@@ -480,6 +535,7 @@ export async function openDirect(
     .where(eq(users.id, targetUserId))
     .limit(1);
   if (!target.length) socialError("NOT_FOUND", "Profile not found");
+  await assertUserVisibleToViewer(db, userId, targetUserId);
   await Promise.all([
     ensureProfileWithDb(db, userId),
     ensureProfileWithDb(db, targetUserId),
@@ -729,12 +785,11 @@ export async function listMessages(
       .select()
       .from(messages)
       .where(
-        options.cursor
-          ? and(
-              eq(messages.conversationId, conversationId),
-              lt(messages.id, options.cursor),
-            )
-          : eq(messages.conversationId, conversationId),
+        and(
+          eq(messages.conversationId, conversationId),
+          options.cursor ? lt(messages.id, options.cursor) : undefined,
+          viewerCanSeeUserSql(userId, messages.authorId),
+        ),
       )
       .orderBy(desc(messages.id))
       .limit(pageLimit);
