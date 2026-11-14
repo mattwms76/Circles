@@ -40,6 +40,7 @@ import {
 } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
+import { restoreCircleModerationRemoval } from "./content-removal";
 
 type ModerationListInput = {
   circleId: number;
@@ -611,6 +612,10 @@ export async function decideModerationAppeal(
       .where(eq(moderationAppeals.id, appeal.id));
     decidedAuthorId = appeal.authorId;
     decidedOutcome = expectedStatus;
+    if (expectedStatus === "overturned" && row.postId !== null) {
+      // The removal was a soft delete, so overturning it brings the post back.
+      await restoreCircleModerationRemoval(tx, row.postId);
+    }
     if (appeal.authorId !== null) {
       await recordModerationAppealDecidedActivity(tx, {
         recipientId: appeal.authorId,

@@ -20,6 +20,7 @@ import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import {
   circles,
+  comments,
   conversationParticipants,
   conversations,
   memberships,
@@ -60,18 +61,22 @@ import {
   assertMediaOwnership,
 } from "./social-core";
 import type { Database, SocialTransaction } from "./social-core";
-import { claimMediaOwnership } from "./social-posts";
+import { assertPostAccess, claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
   circleInViewerSpaceSql,
+  isTakenDown,
+  isUserVisibleToViewer,
+  notTakenDownSql,
   viewerCanSeeUserSql,
 } from "./age-space";
 import {
   assertMessageRateLimit,
   filterNotifiableRecipients,
   hasDirectMessageConsent,
+  isBlockedEitherWay,
   MESSAGE_REQUEST_SENT_MESSAGE,
   recordMessageRequest,
 } from "./dm-safety-service";
@@ -273,7 +278,13 @@ async function conversationOutputWithDb(
     db
       .select({ text: messages.text, media: messages.media })
       .from(messages)
-      .where(eq(messages.conversationId, conversation.id))
+      .where(
+        and(
+          eq(messages.conversationId, conversation.id),
+          viewerCanSeeUserSql(userId, messages.authorId),
+          notTakenDownSql("message", messages.id),
+        ),
+      )
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(1),
     db
@@ -296,6 +307,8 @@ async function conversationOutputWithDb(
   const unreadWhere = [
     eq(messages.conversationId, conversation.id),
     ne(messages.authorId, userId),
+    viewerCanSeeUserSql(userId, messages.authorId),
+    notTakenDownSql("message", messages.id),
   ];
   unreadWhere.push(gt(messages.id, currentParticipant?.lastReadMessageId ?? 0));
   const unreadRows = await db
@@ -830,6 +843,7 @@ export async function listMessages(
           eq(messages.conversationId, conversationId),
           options.cursor ? lt(messages.id, options.cursor) : undefined,
           viewerCanSeeUserSql(userId, messages.authorId),
+          notTakenDownSql("message", messages.id),
         ),
       )
       .orderBy(desc(messages.id))
@@ -1043,4 +1057,94 @@ export async function markConversationRead(
     }
   });
   return { success: true };
+}
+
+/**
+ * Checks the reporter may see what they are reporting and returns who is responsible for it.
+ * Hidden or missing targets are NOT_FOUND. People can report someone they have blocked (or who
+ * blocked them), and a participant can report a message in their own conversation even after
+ * the other person blocked them, so blocking never gets in the way of reporting.
+ */
+export async function reportableTargetSubject(
+  userId: number,
+  targetType: "post" | "comment" | "message" | "user",
+  targetId: number,
+): Promise<number> {
+  const db = await requireDb();
+  if (targetType === "post") {
+    const { post } = await assertPostAccess(db, userId, targetId);
+    return post.authorId;
+  }
+  if (targetType === "comment") {
+    const rows = await db
+      .select({ postId: comments.postId, authorId: comments.authorId })
+      .from(comments)
+      .where(eq(comments.id, targetId))
+      .limit(1);
+    const comment = rows[0];
+    if (!comment || (await isTakenDown(db, "comment", targetId))) {
+      socialError("NOT_FOUND", "Comment not found");
+    }
+    await assertPostAccess(db, userId, comment.postId);
+    await assertReportableUser(
+      db,
+      userId,
+      comment.authorId,
+      "Comment not found",
+    );
+    return comment.authorId;
+  }
+  if (targetType === "message") {
+    const rows = await db
+      .select({
+        conversationId: messages.conversationId,
+        authorId: messages.authorId,
+        kind: conversations.kind,
+      })
+      .from(messages)
+      .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+      .where(eq(messages.id, targetId))
+      .limit(1);
+    const message = rows[0];
+    if (!message || (await isTakenDown(db, "message", targetId))) {
+      socialError("NOT_FOUND", "Message not found");
+    }
+    if (message.kind === "direct") {
+      const participant = await db
+        .select({ userId: conversationParticipants.userId })
+        .from(conversationParticipants)
+        .where(
+          and(
+            eq(conversationParticipants.conversationId, message.conversationId),
+            eq(conversationParticipants.userId, userId),
+          ),
+        )
+        .limit(1);
+      if (!participant[0]) socialError("NOT_FOUND", "Message not found");
+    } else {
+      await assertConversationAccess(db, userId, message.conversationId);
+      await assertReportableUser(
+        db,
+        userId,
+        message.authorId,
+        "Message not found",
+      );
+    }
+    return message.authorId;
+  }
+  await assertReportableUser(db, userId, targetId, "Profile not found");
+  return targetId;
+}
+
+async function assertReportableUser(
+  db: Database,
+  userId: number,
+  targetUserId: number,
+  message: string,
+): Promise<void> {
+  if (userId === targetUserId)
+    socialError("BAD_REQUEST", "You cannot report yourself");
+  if (await isUserVisibleToViewer(db, userId, targetUserId)) return;
+  if (await isBlockedEitherWay(db, userId, targetUserId)) return;
+  socialError("NOT_FOUND", message);
 }

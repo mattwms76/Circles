@@ -1,6 +1,12 @@
 import { TRPCError } from "@trpc/server";
-import { eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { userAgeRecords, userBlocks } from "../drizzle/safety-schema";
+import { and, eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import {
+  accountSuspensions,
+  contentTakedowns,
+  userAgeRecords,
+  userBlocks,
+  type TakedownTargetType,
+} from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { ADULT_AGE, MINIMUM_ACCOUNT_AGE, type AgeBand } from "../shared/age";
 
@@ -40,12 +46,17 @@ export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
     from ${userAgeRecords} as viewer_age
     where viewer_age."userId" = ${viewerId}::integer
       and ${eligibleAgeRecord("viewer_age")}
+      and not exists (
+        select 1 from ${accountSuspensions} as viewer_suspension
+        where viewer_suspension."userId" = ${viewerId}::integer
+      )
   )`;
 }
 
 /**
- * True when `userId` belongs to the same age space as the viewer and neither has blocked the
- * other. Anonymous viewers and anyone without an eligible age record see nobody (fail closed).
+ * True when `userId` belongs to the same age space as the viewer, neither has blocked the other
+ * and `userId` is not suspended. Anonymous viewers, suspended viewers and anyone without an
+ * eligible age record see nobody (fail closed).
  * This is the one predicate every people-, post-, comment-, message- and live-reading query uses.
  */
 export function viewerCanSeeUserSql(
@@ -64,7 +75,51 @@ export function viewerCanSeeUserSql(
     from ${userBlocks} as block_pair
     where (block_pair."blockerId" = ${viewerId}::integer and block_pair."blockedId" = ${userId})
        or (block_pair."blockerId" = ${userId} and block_pair."blockedId" = ${viewerId}::integer)
+  ) and not exists (
+    select 1 from ${accountSuspensions} as target_suspension
+    where target_suspension."userId" = ${userId}
   ))`;
+}
+
+/** True unless a platform admin has taken this content down. Applies to everyone, authors too. */
+export function notTakenDownSql(
+  targetType: TakedownTargetType,
+  targetId: SQLWrapper | SQL,
+): SQL {
+  return sql`not exists (
+    select 1 from ${contentTakedowns} as takedown
+    where takedown."targetType" = ${targetType} and takedown."targetId" = ${targetId}
+  )`;
+}
+
+export async function isTakenDown(
+  db: Db,
+  targetType: TakedownTargetType,
+  targetId: number,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: contentTakedowns.id })
+    .from(contentTakedowns)
+    .where(
+      and(
+        eq(contentTakedowns.targetType, targetType),
+        eq(contentTakedowns.targetId, targetId),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+export async function isAccountSuspended(
+  db: Db,
+  userId: number,
+): Promise<boolean> {
+  const rows = await db
+    .select({ userId: accountSuspensions.userId })
+    .from(accountSuspensions)
+    .where(eq(accountSuspensions.userId, userId))
+    .limit(1);
+  return rows.length > 0;
 }
 
 /** True when a circle belongs to the viewer's space. Circles without a space are never visible. */

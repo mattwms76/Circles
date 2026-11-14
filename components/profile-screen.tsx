@@ -54,6 +54,7 @@ import {
   BlockedAndMutedPeople,
   SafetyActions,
 } from "@/components/safety-actions";
+import { ReportButton } from "@/components/report-controls";
 import { countLabel, countNoun } from "../lib/count-copy";
 import {
   Heading,
@@ -893,7 +894,13 @@ export default function ProfileScreen({
                 onChanged={(change) => {
                   if (change === "blocked") onBack?.();
                 }}
-              />
+              >
+                <ReportButton
+                  targetType="user"
+                  targetId={p.id}
+                  targetLabel={p.name}
+                />
+              </SafetyActions>
             )}
             {!own && (
               <ProfileFollowActions

@@ -66,6 +66,10 @@ const EXPECTED_TABLE_EXPORTS = {
     ["userBlocks", "userBlocks"],
     ["directMessageRequests", "directMessageRequests"],
     ["userMutes", "userMutes"],
+    ["safetyReports", "safetyReports"],
+    ["contentTakedowns", "contentTakedowns"],
+    ["accountSuspensions", "accountSuspensions"],
+    ["safetyAdminActions", "safetyAdminActions"],
   ],
 } as const;
 
@@ -112,7 +116,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(34);
+    expect(sourceTables).toHaveLength(38);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );

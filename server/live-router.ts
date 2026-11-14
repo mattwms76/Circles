@@ -51,6 +51,8 @@ import {
   circleInViewerSpaceSql,
   isCircleSpaceVisibleToViewer,
   viewerCanSeeUserSql,
+  isTakenDown,
+  notTakenDownSql,
 } from "./age-space";
 import {
   assertCircleCoverImageOwnership,
@@ -424,6 +426,13 @@ async function assertLiveHostVisible(
   viewerId: number,
   stream: Stream,
 ): Promise<void> {
+  // A stream taken down by a platform admin is gone for everyone, its host included.
+  if (await isTakenDown(tx, "live_stream", stream.id)) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Live stream not found.",
+    });
+  }
   if (stream.hostId === viewerId) return;
   await assertUserVisibleToViewer(
     tx,
@@ -1142,6 +1151,7 @@ export const liveRouter = router({
         eq(streams.status, "live"),
         // Only hosts in the viewer's own age space, and only circles in that space.
         viewerCanSeeUserSql(viewerId, streams.hostId),
+        notTakenDownSql("live_stream", streams.id),
         sql`(${streams.circleId} is null or exists (
           select 1 from ${circles}
           where ${circles.id} = ${streams.circleId}
@@ -2004,7 +2014,13 @@ export const liveRouter = router({
           createdAt: liveChat.createdAt,
         })
         .from(liveChat)
-        .where(eq(liveChat.streamId, stream.id))
+        .where(
+          and(
+            eq(liveChat.streamId, stream.id),
+            // Blocked and suspended people's chat lines are hidden from this viewer.
+            viewerCanSeeUserSql(ctx.user.id, liveChat.userId),
+          ),
+        )
         .orderBy(desc(liveChat.createdAt), desc(liveChat.id))
         .limit(MAX_LIVE_CHAT_POLL_BATCH);
 

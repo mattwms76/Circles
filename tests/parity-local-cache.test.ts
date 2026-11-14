@@ -111,7 +111,7 @@ describe("local cache parity invalidation helpers", () => {
     expect(postCard.match(/invalidateModerationViews\(utils\)/g)).toHaveLength(
       2,
     );
-    expect(postCard).toContain("post.circleId !== null");
+    expect(postCard).toContain("post.author.id");
     expect(postCard).toContain("const operationPost = post;");
     const removeHandler = postCard.slice(
       postCard.indexOf("const removePost ="),

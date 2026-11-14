@@ -30,7 +30,11 @@ import type {
   CircleDateIdCursor,
   CursorPage,
 } from "./social-core";
-import { assertUserVisibleToViewer, viewerCanSeeUserSql } from "./age-space";
+import {
+  assertUserVisibleToViewer,
+  notTakenDownSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
 import { notMutedByViewerSql } from "./dm-safety-service";
 
 export async function assertPostAccessForProtectedRead(
@@ -80,6 +84,7 @@ export async function listCommentsPage(
     const clauses: SQL[] = [
       eq(comments.postId, postId),
       viewerCanSeeUserSql(userId, comments.authorId),
+      notTakenDownSql("comment", comments.id),
       notMutedByViewerSql(userId, comments.authorId),
     ];
     if (options.cursor) {

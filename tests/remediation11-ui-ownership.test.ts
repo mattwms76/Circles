@@ -318,6 +318,11 @@ function fixture() {
       if (spec.includes("status-message"))
         return { StatusMessage: "StatusMessage" };
       if (spec.includes("user-avatar")) return { UserAvatar: "UserAvatar" };
+      if (spec.includes("report-controls"))
+        return {
+          ReportButton: "ReportButton",
+          ContentActions: "ContentActions",
+        };
       if (spec.includes("safety-actions"))
         return {
           SafetyActions: "SafetyActions",

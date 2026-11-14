@@ -331,6 +331,45 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "createdAt",
     "respondedAt",
   ]),
+  // Phase 1 safety (migration 0035): platform reports, takedowns and suspensions.
+  safetyReports: Object.freeze([
+    "id",
+    "reporterId",
+    "targetType",
+    "targetId",
+    "subjectUserId",
+    "reason",
+    "status",
+    "createdAt",
+    "updatedAt",
+    "reviewedBy",
+    "reviewedAt",
+    "resolutionNote",
+  ]),
+  contentTakedowns: Object.freeze([
+    "id",
+    "targetType",
+    "targetId",
+    "reason",
+    "takenDownBy",
+    "createdAt",
+  ]),
+  accountSuspensions: Object.freeze([
+    "userId",
+    "reason",
+    "suspendedBy",
+    "createdAt",
+  ]),
+  safetyAdminActions: Object.freeze([
+    "id",
+    "adminId",
+    "action",
+    "targetType",
+    "targetId",
+    "reportId",
+    "note",
+    "createdAt",
+  ]),
 });
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
@@ -436,6 +475,22 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     name: "runtime_direct_message_requests_policy",
     command: "*",
   }),
+  safetyReports: Object.freeze({
+    name: "runtime_safety_reports_policy",
+    command: "*",
+  }),
+  contentTakedowns: Object.freeze({
+    name: "runtime_content_takedowns_policy",
+    command: "*",
+  }),
+  accountSuspensions: Object.freeze({
+    name: "runtime_account_suspensions_policy",
+    command: "*",
+  }),
+  safetyAdminActions: Object.freeze({
+    name: "runtime_safety_admin_actions_policy",
+    command: "*",
+  }),
 });
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
@@ -487,6 +542,8 @@ const SAFE_RUNTIME_KEYS = new Set([
 ]);
 
 const ALLOWED_SERVICE_NAME = "circles-api";
+// server/safety-router.ts is intentionally absent: apart from the `report` mutation it is
+// admin-only, and recovery probes run as an ordinary user.
 const SOURCE_ROUTERS = Object.freeze([
   { file: "server/platform-router.ts", namespace: "platform", indent: 2 },
   { file: "server/moderation-router.ts", namespace: "moderation", indent: 2 },

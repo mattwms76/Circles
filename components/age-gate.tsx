@@ -3,6 +3,7 @@ import { ScrollView, View } from "react-native";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import {
+  ACCOUNT_SUSPENDED_MESSAGE,
   AGE_BAND_LABELS,
   assessDateOfBirth,
   UNDER_MINIMUM_AGE_MESSAGE,
@@ -25,6 +26,7 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
   if (status.isLoading) return <Loading />;
   if (status.data?.state === "accepted") return <>{children}</>;
   if (status.data?.state === "refused") return <AgeRefusedScreen />;
+  if (status.data?.state === "suspended") return <SuspendedScreen />;
   if (status.data?.state === "pending_verification")
     return <AgePendingScreen />;
   if (status.error) {
@@ -69,6 +71,16 @@ function AgeRefusedScreen() {
     <AgeShell title="Circles isn't available yet">
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {UNDER_MINIMUM_AGE_MESSAGE}
+      </T>
+    </AgeShell>
+  );
+}
+
+function SuspendedScreen() {
+  return (
+    <AgeShell title="Account suspended">
+      <T style={{ color: C.secondary, lineHeight: 21 }}>
+        {ACCOUNT_SUSPENDED_MESSAGE}
       </T>
     </AgeShell>
   );

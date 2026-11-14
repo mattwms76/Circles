@@ -30,6 +30,10 @@ const fixture = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/components/report-controls", () => ({
+  ReportButton: () => null,
+  ContentActions: () => null,
+}));
 vi.mock("@/components/safety-actions", () => ({
   SafetyActions: () => null,
   BlockedAndMutedPeople: () => null,

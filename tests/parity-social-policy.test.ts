@@ -19,12 +19,16 @@ const mocks = vi.hoisted(() => ({
   encryptSocialMedia: vi.fn((bytes: Buffer) => bytes),
   getDb: vi.fn(),
   recordModerationReport: vi.fn(),
+  upsertSafetyReport: vi.fn(),
   recordUpload: vi.fn(),
   storagePut: vi.fn(),
   validateMp4Upload: vi.fn(),
 }));
 
 vi.mock("../server/db", () => ({ getDb: mocks.getDb }));
+vi.mock("../server/safety-reports", () => ({
+  upsertSafetyReport: mocks.upsertSafetyReport,
+}));
 vi.mock("../server/platform-settings", () => ({
   assertPlatformFeature: mocks.assertPlatformFeature,
   assertPlatformUploadSize: mocks.assertPlatformUploadSize,
@@ -298,13 +302,24 @@ describe("admin parity social policy", () => {
     expect(mocks.recordUpload).not.toHaveBeenCalled();
   });
 
-  it("keeps circle reports actionable while rejecting global report targets before all writes", async () => {
+  it("keeps circle reports with circle moderation and sends global reports to the platform safety queue", async () => {
     const global = reportFixture({ id: 61, authorId: 8, circleId: null });
     mocks.getDb.mockResolvedValue(global.db);
 
-    await expect(reportPost(12, 61, "Spam")).rejects.toMatchObject({
-      code: "FORBIDDEN",
+    // Phase 1 item 3: global posts have no circle moderators, so they go to the platform queue
+    // (real behaviour covered in tests/phase1-platform-safety.test.ts), never to circle cases.
+    await expect(reportPost(12, 61, "Spam")).resolves.toEqual({
+      success: true,
     });
+    expect(mocks.upsertSafetyReport).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({
+        reporterId: 12,
+        targetType: "post",
+        targetId: 61,
+        subjectUserId: 8,
+      }),
+    );
     expect(global.reportWrites).toEqual([]);
     expect(global.insert).not.toHaveBeenCalled();
     expect(mocks.recordModerationReport).not.toHaveBeenCalled();

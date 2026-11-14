@@ -112,9 +112,13 @@ export function assessDateOfBirth(
   return { kind: "band", band, age };
 }
 
+export const ACCOUNT_SUSPENDED_MESSAGE =
+  "This account has been suspended for breaking the Circles rules.";
+
 /** Public, client-safe status. It never includes the date of birth itself. */
 export type AgeStatus =
   | { state: "required" }
   | { state: "pending_verification" }
   | { state: "refused" }
+  | { state: "suspended" }
   | { state: "accepted"; band: AgeBand };

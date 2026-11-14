@@ -31,6 +31,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
 import { SafetyActions } from "@/components/safety-actions";
+import { ContentActions, ReportButton } from "@/components/report-controls";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import {
   ago,
@@ -740,7 +741,13 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                 onChanged={(change) => {
                   if (change === "blocked") router.replace("/messages");
                 }}
-              />
+              >
+                <ReportButton
+                  targetType="user"
+                  targetId={authorizedConversation.otherUserId}
+                  targetLabel={authorizedConversation.name}
+                />
+              </SafetyActions>
             </View>
           )}
         {identityExpanded && (
@@ -1032,6 +1039,12 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
                           </T>
                         )}
                       </View>
+                      <ContentActions
+                        targetType="message"
+                        targetId={message.id}
+                        own={own}
+                        onRemoved={() => void messages.refetch()}
+                      />
                       <View style={[s.row, { gap: SPACE[6] }]}>
                         <T variant="meta" style={{ color: C.muted }}>
                           {ago(message.createdAt)}

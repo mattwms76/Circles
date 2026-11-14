@@ -60,6 +60,8 @@ import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
 } from "./age-space";
+import { upsertSafetyReport } from "./safety-reports";
+import { softDeleteContent } from "./content-removal";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
@@ -129,7 +131,7 @@ async function assertCircleContentAccess(
   return { circle, role };
 }
 
-async function assertPostAccess(
+export async function assertPostAccess(
   db: Database | SocialTransaction,
   userId: number | null,
   postId: number,
@@ -600,7 +602,14 @@ export async function deleteCirclePostForModeration(
     .limit(1);
   const post = rows[0];
   if (!post || post.circleId !== circleId) return false;
-  await deletePostWithAuthority(tx, userId, post, role, "moderation_removed");
+  // Soft delete: the post and its media stay as evidence (reports, appeals, lawful requests) and
+  // every read path hides it. An overturned appeal restores it.
+  await softDeleteContent(tx, {
+    targetType: "post",
+    targetId: post.id,
+    removedBy: userId,
+    reason: "circle_moderation",
+  });
   return true;
 }
 
@@ -617,10 +626,15 @@ export async function reportPost(
       postId,
     );
     if (post.circleId === null) {
-      socialError(
-        "FORBIDDEN",
-        "Only circle posts can be reported through circle moderation",
-      );
+      // Global posts have no circle moderators; they go to the platform safety queue.
+      await upsertSafetyReport(tx, {
+        reporterId: userId,
+        targetType: "post",
+        targetId: post.id,
+        subjectUserId: post.authorId,
+        reason,
+      });
+      return;
     }
     await tx
       .insert(reports)

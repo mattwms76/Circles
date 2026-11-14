@@ -52,6 +52,7 @@ import {
 } from "./circles-ui";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import type { TextStyle } from "react-native";
+import { ContentActions } from "@/components/report-controls";
 
 // Web min-content sizing must allow unbroken identities to wrap; native Text wraps naturally.
 const identityTextStyle: TextStyle = {
@@ -993,6 +994,14 @@ export function PostCard({
                           <T variant="body" style={identityTextStyle}>
                             {comment.text}
                           </T>
+                          {!!user && (
+                            <ContentActions
+                              targetType="comment"
+                              targetId={comment.id}
+                              own={user.id === comment.author.id}
+                              onRemoved={() => void comments.refetch()}
+                            />
+                          )}
                         </View>
                       </View>
                     ))}
@@ -1125,7 +1134,7 @@ export function PostCard({
               >
                 Keep your circle kind.
               </Heading>
-              {post.circleId !== null && (
+              {user?.id !== post.author.id && (
                 <Button
                   title="Report inappropriate content"
                   icon="flag-outline"
