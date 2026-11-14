@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -67,8 +75,12 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_app.comments ("postId","authorId",text) values (301,${B},'B on C'),(301,${C},'C on C')`,
       );
-      await expect(caller(A).mute({ userId: B })).resolves.toEqual({ muted: true });
-      await expect(caller(A).mute({ userId: B })).resolves.toEqual({ muted: true });
+      await expect(caller(A).mute({ userId: B })).resolves.toEqual({
+        muted: true,
+      });
+      await expect(caller(A).mute({ userId: B })).resolves.toEqual({
+        muted: true,
+      });
       const feed = await caller(A).feedPage({ filter: "for-you" });
       expect(feed.items.map((p) => p.author.id)).not.toContain(B);
       expect(feed.items.map((p) => p.author.id)).toContain(C);
@@ -107,7 +119,10 @@ describe.skipIf(!hasSafetyPostgres)(
         });
       }
       await expect(
-        caller(A).sendMessage({ conversationId: thread.id, text: "one too many" }),
+        caller(A).sendMessage({
+          conversationId: thread.id,
+          text: "one too many",
+        }),
       ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
       // The limit is per sender: the other person can still reply.
       await expect(

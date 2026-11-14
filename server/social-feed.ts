@@ -35,7 +35,11 @@ import {
   socialPageLimit,
 } from "./social-core";
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
-import { circleInViewerSpaceSql, viewerCanSeeUserSql } from "./age-space";
+import {
+  circleInViewerSpaceSql,
+  notTakenDownSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
 import { notMutedByViewerSql } from "./dm-safety-service";
 
 type FeedFilter = "for-you" | "following" | "circles" | "saved";
@@ -223,6 +227,7 @@ function visibleFeedPostCondition(viewerId: number | null): SQL {
         )`;
   return and(
     viewerCanSeeUserSql(viewerId, posts.authorId),
+    notTakenDownSql("post", posts.id),
     or(
       isNull(posts.circleId),
       sql`exists (

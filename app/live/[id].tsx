@@ -52,6 +52,7 @@ import {
   type LiveHostLease,
 } from "@/components/design31-live-ui";
 import LiveMedia from "@/components/live-media";
+import { ReportButton } from "@/components/report-controls";
 
 function RetryableLiveError({
   title,
@@ -590,6 +591,13 @@ function LiveSessionScreen({
                   />
                 </View>
               </View>
+              {!host && !!user && (
+                <ReportButton
+                  targetType="live_stream"
+                  targetId={live.id}
+                  targetLabel={`${live.host.name}'s live stream`}
+                />
+              )}
               {host && (
                 <Button
                   title={hostExitActionTitle}

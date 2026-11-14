@@ -69,6 +69,10 @@ const scenario = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/components/report-controls", () => ({
+  ReportButton: () => null,
+  ContentActions: () => null,
+}));
 vi.mock("@/components/safety-actions", () => ({
   SafetyActions: () => null,
   BlockedAndMutedPeople: () => null,
@@ -676,7 +680,7 @@ describe("D26 media and messaging behavior", () => {
     expect(stateHarness.updates).toEqual([]);
     expect(
       findAll(sheet, "Button").map((button) => button.props.title),
-    ).toEqual(["Close"]);
+    ).toEqual(["Report inappropriate content", "Close"]);
 
     scenario.user = { id: 7, name: "Avery" };
     scenario.report.isPending = false;
@@ -688,6 +692,6 @@ describe("D26 media and messaging behavior", () => {
     );
     expect(
       findAll(ownerMenu, "Button").map((button) => button.props.title),
-    ).toEqual(["Report inappropriate content", "Remove my moment", "Close"]);
+    ).toEqual(["Remove my moment", "Close"]);
   });
 });

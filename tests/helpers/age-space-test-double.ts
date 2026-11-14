@@ -19,3 +19,6 @@ export const isUserVisibleToViewer = async () => true;
 export const assertUserVisibleToViewer = async () => undefined;
 export const isCircleSpaceVisibleToViewer = async () => true;
 export const assertCircleInViewerSpace = async () => undefined;
+export const notTakenDownSql = (): SQL => sql`true`;
+export const isTakenDown = async () => false;
+export const isAccountSuspended = async () => false;

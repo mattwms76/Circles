@@ -165,3 +165,173 @@ export const userMutes = circlesApp.table(
 
 export type UserBlock = typeof userBlocks.$inferSelect;
 export type DirectMessageRequest = typeof directMessageRequests.$inferSelect;
+
+/** What a platform safety report or takedown can point at. */
+export const SAFETY_TARGET_TYPES = [
+  "post",
+  "comment",
+  "message",
+  "user",
+  "live_stream",
+] as const;
+export type SafetyTargetType = (typeof SAFETY_TARGET_TYPES)[number];
+export const TAKEDOWN_TARGET_TYPES = [
+  "post",
+  "comment",
+  "message",
+  "live_stream",
+] as const;
+export type TakedownTargetType = (typeof TAKEDOWN_TARGET_TYPES)[number];
+
+/**
+ * Platform safety queue. One row per reporter and target; reporting again updates the reason.
+ * Reviewed only by platform admins (users.role = 'admin'), never by circle moderators.
+ */
+export const safetyReports = circlesApp.table(
+  "safetyReports",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    reporterId: integer("reporterId").notNull(),
+    targetType: varchar("targetType", { length: 16 })
+      .$type<SafetyTargetType>()
+      .notNull(),
+    targetId: integer("targetId").notNull(),
+    /** The person responsible for the reported content (the user themself for user reports). */
+    subjectUserId: integer("subjectUserId").notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    /** `open`, `actioned` or `dismissed`. */
+    status: varchar("status", { length: 12 }).notNull().default("open"),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updatedAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    reviewedBy: integer("reviewedBy"),
+    reviewedAt: timestamp("reviewedAt", { withTimezone: true }),
+    resolutionNote: varchar("resolutionNote", { length: 500 }),
+  },
+  (table) => [
+    foreignKey({
+      name: "safetyReports_reporterId_fkey",
+      columns: [table.reporterId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "safetyReports_subjectUserId_fkey",
+      columns: [table.subjectUserId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "safetyReports_reviewedBy_fkey",
+      columns: [table.reviewedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    unique("safety_reports_reporter_target_unique").on(
+      table.reporterId,
+      table.targetType,
+      table.targetId,
+    ),
+    index("safety_reports_status_created_idx").on(table.status, table.createdAt),
+    index("safety_reports_target_idx").on(table.targetType, table.targetId),
+    check(
+      "safety_reports_target_type_check",
+      sql`${table.targetType} IN ('post', 'comment', 'message', 'user', 'live_stream')`,
+    ),
+    check(
+      "safety_reports_status_check",
+      sql`${table.status} IN ('open', 'actioned', 'dismissed')`,
+    ),
+  ],
+);
+
+/**
+ * Admin takedowns. The content row is kept (evidence for appeals and law-enforcement requests)
+ * but every read path filters it out, for everyone including its author.
+ */
+export const contentTakedowns = circlesApp.table(
+  "contentTakedowns",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    targetType: varchar("targetType", { length: 16 })
+      .$type<TakedownTargetType>()
+      .notNull(),
+    targetId: integer("targetId").notNull(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    takenDownBy: integer("takenDownBy"),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "contentTakedowns_takenDownBy_fkey",
+      columns: [table.takenDownBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    unique("content_takedowns_target_unique").on(table.targetType, table.targetId),
+    check(
+      "content_takedowns_target_type_check",
+      sql`${table.targetType} IN ('post', 'comment', 'message', 'live_stream')`,
+    ),
+  ],
+);
+
+/** A suspended account cannot use any social feature and is hidden from everyone. */
+export const accountSuspensions = circlesApp.table(
+  "accountSuspensions",
+  {
+    userId: integer("userId").primaryKey(),
+    reason: varchar("reason", { length: 500 }).notNull(),
+    suspendedBy: integer("suspendedBy"),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "accountSuspensions_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "accountSuspensions_suspendedBy_fkey",
+      columns: [table.suspendedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+  ],
+);
+
+/** Append-only record of every platform admin safety action. */
+export const safetyAdminActions = circlesApp.table(
+  "safetyAdminActions",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    adminId: integer("adminId"),
+    /** `dismiss`, `takedown`, `restore`, `suspend` or `unsuspend`. */
+    action: varchar("action", { length: 16 }).notNull(),
+    targetType: varchar("targetType", { length: 16 }).notNull(),
+    targetId: integer("targetId").notNull(),
+    reportId: integer("reportId"),
+    note: varchar("note", { length: 500 }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "safetyAdminActions_adminId_fkey",
+      columns: [table.adminId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    index("safety_admin_actions_target_idx").on(table.targetType, table.targetId),
+    check(
+      "safety_admin_actions_action_check",
+      sql`${table.action} IN ('dismiss', 'takedown', 'restore', 'suspend', 'unsuspend')`,
+    ),
+  ],
+);
+
+export type SafetyReport = typeof safetyReports.$inferSelect;
+export type ContentTakedown = typeof contentTakedowns.$inferSelect;
+export type AccountSuspension = typeof accountSuspensions.$inferSelect;

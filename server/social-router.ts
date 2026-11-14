@@ -24,6 +24,7 @@ import {
 } from "../shared/message-pagination";
 import { publicProcedure, router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
+import { deleteComment, deleteMessage } from "./content-removal";
 import { requestCancellation } from "./_core/bounded-network";
 import { getDb } from "./db";
 import {
@@ -426,6 +427,15 @@ export const commentsPageInput = z.object({
 });
 
 export const socialRouter = router({
+  /** Soft delete: authors (and circle moderators) remove comments; the row is kept as evidence. */
+  deleteComment: spaceProcedure
+    .input(z.object({ commentId: id }))
+    .mutation(({ ctx, input }) => deleteComment(ctx.user.id, input.commentId)),
+
+  deleteMessage: spaceProcedure
+    .input(z.object({ messageId: id }))
+    .mutation(({ ctx, input }) => deleteMessage(ctx.user.id, input.messageId)),
+
   /** Hide someone everywhere and stop DMs, requests and follows both ways. */
   block: spaceProcedure
     .input(z.object({ userId: id }))

@@ -51,3 +51,40 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 - Migration: `operations/migrations/0038_circles_dm_safety.sql` (after 0037).
 - Not done here: app screens for block / unblock / message requests. The server procedures are
   ready; until the UI ships, a refused DM shows the server message.
+
+## 3. Platform reporting, takedowns and suspensions
+
+- **Reporting** (`safety.report`): any member can report a global post, a comment, a direct or
+  circle-chat message, a person, or a live stream. The existing post report button
+  (`social.report`) now files global posts here too; circle posts still go to that circle's
+  moderators as before. Reporters must be able to see what they report (`NOT_FOUND` otherwise),
+  but blocking never stops reporting: you can report someone you blocked, and a DM in your own
+  thread. Re-reporting the same thing updates the reason. At most 30 new reports per person per
+  24 hours.
+- **Admin queue** (`safety.adminQueue`, `adminResolve`, `adminTakedown`, `adminRestore`,
+  `adminSuspend`, `adminUnsuspend`): platform admins only (`users.role = 'admin'`), checked on
+  the server by `adminProcedure`. Resolving a report closes every open report on the same target.
+  Every action is written to `safetyAdminActions`, which the app can only append to.
+- **Takedown** keeps the row as evidence but filters it out of every read for everyone, the
+  author included: feed and post pages, comments and comment counts, messages and inbox
+  previews, live list and every live stream call. Taking down a live stream ends it at once.
+  `adminRestore` reverses a takedown (a stream stays ended).
+- **Suspension** is enforced in `spaceProcedure`, so a suspended account gets `FORBIDDEN` on every
+  social call, and sees an "Account suspended" screen. Suspended people are also hidden from
+  everyone through the shared visibility rule, and their live streams are ended. Admins cannot
+  suspend themselves or another admin (an operator must demote first).
+- Also fixed while here: live chat and inbox previews now hide blocked/suspended authors.
+- Product decisions: no admin web screen yet (the procedures are ready for one); reported people
+  are not told who reported them; there is no automatic action on report counts.
+- Promoting an admin is an operator action: `update circles_app.users set role = 'admin' where id = …`.
+- The admin-only `safety` router is deliberately left out of `scripts/recover-api.mjs`
+  `SOURCE_ROUTERS`, because recovery probes run as an ordinary user.
+- Migration: `operations/migrations/0039_circles_platform_safety.sql` (after 0038).
+
+## Reporting and removal (outcome 3)
+
+- Report buttons: posts (circle and global), comments, direct and circle-chat messages, people (profile and chat header) and live streams. One reason list (`shared/safety-reasons.ts`), one server path (`safety.report` / `social.report`) into the platform safety queue. Reporters are anonymous to the reported person and cannot report what they cannot see.
+- Authors delete their own comments (`social.deleteComment`) and messages (`social.deleteMessage`). Circle owners/moderators can remove comments and circle-chat messages in their circle.
+- Every removal is a soft delete: a `contentTakedowns` row hides the item everywhere (author included) while the content row, media and report stay as evidence. Reasons: `author_deleted`, `moderator_removed`, `circle_moderation`, or an admin takedown. An overturned circle-moderation appeal removes only the `circle_moderation` row, so it restores the post without undoing an admin takedown.
+- Admins act through `safety.admin*` (admin role only), every action is written to the append-only `safetyAdminActions` log.
+- Known limit: an author can still hard-delete their own *post* (existing behaviour); reports already filed stay in the queue.

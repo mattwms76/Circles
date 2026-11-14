@@ -15,6 +15,10 @@ const runtime = vi.hoisted(() => ({
   setters: [] as ReturnType<typeof vi.fn>[],
 }));
 
+vi.mock("@/components/report-controls", () => ({
+  ReportButton: () => null,
+  ContentActions: () => null,
+}));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
@@ -270,7 +274,7 @@ describe("D28-007 Moment options short-height containment", () => {
         (scroll as Element).props.children as ReactNode,
         "Button",
       ).map((button) => button.props.title),
-    ).toEqual(["Report inappropriate content", "Remove my moment", "Close"]);
+    ).toEqual(["Remove my moment", "Close"]);
   });
 
   it("retains the existing busy guard for both dismissal paths", () => {

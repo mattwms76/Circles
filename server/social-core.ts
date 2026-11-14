@@ -34,6 +34,8 @@ import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
   isCircleSpaceVisibleToViewer,
+  isTakenDown,
+  notTakenDownSql,
   viewerCanSeeUserSql,
 } from "./age-space";
 
@@ -278,6 +280,10 @@ export async function postRowOrThrow(
     .where(eq(posts.id, postId))
     .limit(1);
   if (!rows[0]) socialError("NOT_FOUND", "Post not found");
+  // Taken-down posts are gone for everyone, including their author.
+  if (await isTakenDown(db, "post", postId)) {
+    socialError("NOT_FOUND", "Post not found");
+  }
   return rows[0];
 }
 
@@ -475,6 +481,7 @@ export async function postOutputWithDb(
           and(
             eq(comments.postId, post.id),
             viewerCanSeeUserSql(viewerId, comments.authorId),
+            notTakenDownSql("comment", comments.id),
           ),
         ),
       viewerId

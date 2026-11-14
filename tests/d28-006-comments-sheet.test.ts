@@ -20,6 +20,10 @@ const runtime = vi.hoisted(() => ({
   stateValues: [] as unknown[],
 }));
 
+vi.mock("@/components/report-controls", () => ({
+  ReportButton: () => null,
+  ContentActions: () => null,
+}));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
