@@ -152,6 +152,9 @@ function mockTrpcFetch(calls: MockCall[]) {
       "social.conversationsPage",
       "social.messages",
       "social.publicationStatus",
+      "social.blockedUsers",
+      "social.messageRequests",
+      "social.mutedUsers",
       "live.signals",
       "live.relay",
       "live.peerAuthority",
@@ -311,11 +314,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(37);
+    expect(report.inventory.declaredQueries).toBe(40);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 37,
+      completedPositiveQueries: 40,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -1000,7 +1003,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(37);
+    expect(report.inventory.declaredQueries).toBe(40);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1033,7 +1036,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(37);
+    expect(report.inventory.declaredQueries).toBe(40);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });

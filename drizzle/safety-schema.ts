@@ -2,8 +2,10 @@ import {
   check,
   date,
   foreignKey,
+  index,
   integer,
   timestamp,
+  unique,
   varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -53,3 +55,113 @@ export const userAgeRecords = circlesApp.table(
 );
 
 export type UserAgeRecord = typeof userAgeRecords.$inferSelect;
+
+/**
+ * A block hides both people from each other everywhere (directory, feed, comments, members, DMs,
+ * live) and stops DMs, message requests and follows in both directions.
+ */
+export const userBlocks = circlesApp.table(
+  "userBlocks",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    blockerId: integer("blockerId").notNull(),
+    blockedId: integer("blockedId").notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "userBlocks_blockerId_fkey",
+      columns: [table.blockerId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "userBlocks_blockedId_fkey",
+      columns: [table.blockedId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("user_blocks_pair_unique").on(table.blockerId, table.blockedId),
+    index("user_blocks_blocked_idx").on(table.blockedId),
+    check("user_blocks_not_self_check", sql`${table.blockerId} <> ${table.blockedId}`),
+  ],
+);
+
+/**
+ * First contact between two people who do not follow each other needs the recipient's consent.
+ * A request carries no message text, so nothing unmoderated reaches the recipient before consent.
+ */
+export const directMessageRequests = circlesApp.table(
+  "directMessageRequests",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    senderId: integer("senderId").notNull(),
+    recipientId: integer("recipientId").notNull(),
+    /** `pending`, `accepted` or `declined`. */
+    status: varchar("status", { length: 16 }).notNull().default("pending"),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    respondedAt: timestamp("respondedAt", { withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      name: "directMessageRequests_senderId_fkey",
+      columns: [table.senderId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "directMessageRequests_recipientId_fkey",
+      columns: [table.recipientId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("direct_message_requests_pair_unique").on(table.senderId, table.recipientId),
+    index("direct_message_requests_recipient_status_idx").on(
+      table.recipientId,
+      table.status,
+    ),
+    check(
+      "direct_message_requests_status_check",
+      sql`${table.status} IN ('pending', 'accepted', 'declined')`,
+    ),
+    check(
+      "direct_message_requests_not_self_check",
+      sql`${table.senderId} <> ${table.recipientId}`,
+    ),
+  ],
+);
+
+/**
+ * A mute is one-way and silent: the muted person is not told. Their posts and comments stop
+ * appearing in the muter's feeds and comment lists, and their messages no longer notify the muter.
+ * Unlike a block it does not stop them messaging, following or seeing the muter.
+ */
+export const userMutes = circlesApp.table(
+  "userMutes",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    muterId: integer("muterId").notNull(),
+    mutedId: integer("mutedId").notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "userMutes_muterId_fkey",
+      columns: [table.muterId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "userMutes_mutedId_fkey",
+      columns: [table.mutedId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("user_mutes_pair_unique").on(table.muterId, table.mutedId),
+    index("user_mutes_muted_idx").on(table.mutedId),
+    check("user_mutes_not_self_check", sql`${table.muterId} <> ${table.mutedId}`),
+  ],
+);
+
+export type UserBlock = typeof userBlocks.$inferSelect;
+export type DirectMessageRequest = typeof directMessageRequests.$inferSelect;

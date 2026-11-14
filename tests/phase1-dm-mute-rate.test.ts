@@ -1,0 +1,118 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  hasSafetyPostgres,
+  startSafetyPostgres,
+} from "./helpers/safety-pg-fixture";
+
+const seam = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
+
+const { confirmAge } = await import("../server/age-service");
+const { socialRouter } = await import("../server/social-router");
+const { MESSAGES_PER_MINUTE } = await import("../server/dm-safety-service");
+
+function dobYearsAgo(years: number, now = new Date()): string {
+  return new Date(
+    Date.UTC(now.getUTCFullYear() - years, now.getUTCMonth(), now.getUTCDate()),
+  )
+    .toISOString()
+    .slice(0, 10);
+}
+
+describe.skipIf(!hasSafetyPostgres)(
+  "Mute and per-user message rate limit against real PostgreSQL",
+  () => {
+    let fixture: Awaited<ReturnType<typeof startSafetyPostgres>>;
+    const caller = (id: number) =>
+      socialRouter.createCaller({
+        user: { id } as never,
+        req: {} as never,
+        res: {} as never,
+      });
+    const A = 1;
+    const B = 2;
+    const C = 3;
+    const TEEN = 4;
+    const q = (text: string, values: unknown[] = []) =>
+      fixture.pool.query(text, values);
+
+    beforeAll(async () => {
+      fixture = await startSafetyPostgres();
+      seam.db = fixture.db;
+    }, 120_000);
+    afterAll(async () => {
+      seam.db = null;
+      await fixture?.stop();
+    }, 30_000);
+    beforeEach(async () => {
+      await q("truncate circles_app.users restart identity cascade");
+      await q(
+        `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Person '||i from generate_series(1,4) i`,
+      );
+      await q(
+        `insert into circles_app.profiles ("userId",name,handle,bio,avatar) select i,'Person '||i,'person'||i,'','' from generate_series(1,4) i`,
+      );
+      for (const adult of [A, B, C]) await confirmAge(adult, dobYearsAgo(30));
+      await confirmAge(TEEN, dobYearsAgo(16));
+      // A and B follow each other, so they may DM.
+      await q(
+        `insert into circles_app.follows ("followerId","followingId") values (1,2),(2,1)`,
+      );
+    }, 60_000);
+
+    it("mute hides the person from the muter's feed and comments only, silently", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (300,${B},'from B'),(301,${C},'from C')`,
+      );
+      await q(
+        `insert into circles_app.comments ("postId","authorId",text) values (301,${B},'B on C'),(301,${C},'C on C')`,
+      );
+      await expect(caller(A).mute({ userId: B })).resolves.toEqual({ muted: true });
+      await expect(caller(A).mute({ userId: B })).resolves.toEqual({ muted: true });
+      const feed = await caller(A).feedPage({ filter: "for-you" });
+      expect(feed.items.map((p) => p.author.id)).not.toContain(B);
+      expect(feed.items.map((p) => p.author.id)).toContain(C);
+      const comments = await caller(A).comments({ postId: 301 });
+      expect(comments.map((c) => c.author.id)).toEqual([C]);
+      // B is not told and still sees A; the mute is one-way.
+      const bFeed = await caller(B).feedPage({ filter: "for-you" });
+      expect(bFeed.items.map((p) => p.author.id)).toContain(C);
+      await expect(caller(B).profile({ id: A })).resolves.not.toBeNull();
+      expect(await caller(B).mutedUsers()).toEqual([]);
+      // The muted person's own profile posts stay reachable.
+      const own = await caller(A).feedPage({ filter: "for-you", authorId: B });
+      expect(own.items.map((p) => p.author.id)).toContain(B);
+      expect((await caller(A).mutedUsers()).map((m) => m.userId)).toEqual([B]);
+      await caller(A).unmute({ userId: B });
+      expect(await caller(A).mutedUsers()).toEqual([]);
+      const after = await caller(A).feedPage({ filter: "for-you" });
+      expect(after.items.map((p) => p.author.id)).toContain(B);
+    });
+
+    it("cannot mute yourself or someone in the other age space", async () => {
+      await expect(caller(A).mute({ userId: A })).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+      });
+      await expect(caller(A).mute({ userId: TEEN })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+    });
+
+    it("limits how many messages one person can send per minute", async () => {
+      const thread = await caller(A).openDirect({ userId: B });
+      for (let i = 0; i < MESSAGES_PER_MINUTE; i += 1) {
+        await caller(A).sendMessage({
+          conversationId: thread.id,
+          text: `m${i}`,
+        });
+      }
+      await expect(
+        caller(A).sendMessage({ conversationId: thread.id, text: "one too many" }),
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      // The limit is per sender: the other person can still reply.
+      await expect(
+        caller(B).sendMessage({ conversationId: thread.id, text: "reply" }),
+      ).resolves.toMatchObject({ text: "reply" });
+    });
+  },
+);

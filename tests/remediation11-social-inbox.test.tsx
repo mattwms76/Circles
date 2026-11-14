@@ -20,6 +20,9 @@ const scene = vi.hoisted(() => ({
   push: vi.fn(),
   refetch: vi.fn(),
 }));
+vi.mock("@/components/message-requests", () => ({
+  MessageRequests: () => null,
+}));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useState<T>(initial: T) {

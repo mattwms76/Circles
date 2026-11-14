@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { userAgeRecords } from "../drizzle/safety-schema";
+import { userAgeRecords, userBlocks } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { ADULT_AGE, MINIMUM_ACCOUNT_AGE, type AgeBand } from "../shared/age";
 
@@ -44,22 +44,27 @@ export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
 }
 
 /**
- * True when `userId` belongs to the same age space as the viewer. Anonymous viewers and anyone
- * without an eligible age record see nobody (fail closed). This is the one predicate every
- * people-, post-, comment-, message- and live-reading query uses.
+ * True when `userId` belongs to the same age space as the viewer and neither has blocked the
+ * other. Anonymous viewers and anyone without an eligible age record see nobody (fail closed).
+ * This is the one predicate every people-, post-, comment-, message- and live-reading query uses.
  */
 export function viewerCanSeeUserSql(
   viewerId: number | null,
   userId: SQLWrapper | SQL,
 ): SQL {
   if (viewerId === null) return sql`false`;
-  return sql`exists (
+  return sql`(exists (
     select 1
     from ${userAgeRecords} as target_age
     where target_age."userId" = ${userId}
       and ${eligibleAgeRecord("target_age")}
       and ${ageBandOfAlias("target_age")} = ${viewerAgeBandSql(viewerId)}
-  )`;
+  ) and not exists (
+    select 1
+    from ${userBlocks} as block_pair
+    where (block_pair."blockerId" = ${viewerId}::integer and block_pair."blockedId" = ${userId})
+       or (block_pair."blockerId" = ${userId} and block_pair."blockedId" = ${viewerId}::integer)
+  ))`;
 }
 
 /** True when a circle belongs to the viewer's space. Circles without a space are never visible. */

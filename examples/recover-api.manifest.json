@@ -15,6 +15,15 @@
     "social.publicationStatus": {
       "input": {}
     },
+    "social.blockedUsers": {
+      "input": {}
+    },
+    "social.messageRequests": {
+      "input": {}
+    },
+    "social.mutedUsers": {
+      "input": {}
+    },
     "live.list": {
       "input": {}
     },

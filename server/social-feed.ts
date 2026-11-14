@@ -36,6 +36,7 @@ import {
 } from "./social-core";
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
 import { circleInViewerSpaceSql, viewerCanSeeUserSql } from "./age-space";
+import { notMutedByViewerSql } from "./dm-safety-service";
 
 type FeedFilter = "for-you" | "following" | "circles" | "saved";
 
@@ -246,6 +247,8 @@ export async function feed(
 
   if (circleId) clauses.push(eq(posts.circleId, circleId));
   if (authorId) clauses.push(eq(posts.authorId, authorId));
+  // Muted people drop out of feeds, but stay reachable on their own profile.
+  if (!authorId) clauses.push(notMutedByViewerSql(viewerId, posts.authorId));
   clauses.push(visibleFeedPostCondition(viewerId));
 
   if (filter === "following") {
@@ -361,6 +364,7 @@ export async function feedPage(
   const clauses: SQL[] = [];
   if (circleId) clauses.push(eq(posts.circleId, circleId));
   if (authorId) clauses.push(eq(posts.authorId, authorId));
+  if (!authorId) clauses.push(notMutedByViewerSql(viewerId, posts.authorId));
   const search = options.search?.trim();
   if (search) {
     clauses.push(ilike(posts.text, `%${escapePostSearchLikePattern(search)}%`));

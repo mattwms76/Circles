@@ -30,6 +30,11 @@ const fixture = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("@/components/safety-actions", () => ({
+  SafetyActions: () => null,
+  BlockedAndMutedPeople: () => null,
+  confirmAction: async () => true,
+}));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {

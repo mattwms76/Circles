@@ -50,6 +50,10 @@ import { PostCard } from "./post-card";
 import { StatusMessage } from "./status-message";
 import { UserAvatar } from "./user-avatar";
 import { SPACE } from "../lib/ui-scales";
+import {
+  BlockedAndMutedPeople,
+  SafetyActions,
+} from "@/components/safety-actions";
 import { countLabel, countNoun } from "../lib/count-copy";
 import {
   Heading,
@@ -217,6 +221,16 @@ type FollowTarget = {
   isFollowing?: boolean;
 };
 
+function isMessageRequestSent(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof (error as { message: unknown }).message === "string" &&
+    (error as { message: string }).message.startsWith("Message request sent")
+  );
+}
+
 function ProfileFollowActions({
   accountId,
   target,
@@ -284,11 +298,15 @@ function ProfileFollowActions({
           router.push(
             `/chat/${result.id}?name=${encodeURIComponent(target.name || "Conversation")}`,
           );
-        } catch {
+        } catch (error) {
           if (!followScopeIsCurrent(scope)) return;
+          // First contact with someone who does not follow you back becomes a message request.
+          const requestSent = isMessageRequestSent(error);
           notify(
-            "We couldn’t open a conversation. Check your connection and try again.",
-            "error",
+            requestSent
+              ? "Message request sent. You can chat once they accept."
+              : "We couldn’t open a conversation. Check your connection and try again.",
+            requestSent ? "info" : "error",
           );
         } finally {
           if (!followScopeIsCurrent(scope)) return;
@@ -867,6 +885,16 @@ export default function ProfileScreen({
                 </View>
               ))}
             </View>
+            {!own && accountId !== null && (
+              <SafetyActions
+                key={`safety:${accountId}:${profileResourceId ?? "none"}`}
+                targetUserId={p.id}
+                targetName={p.name}
+                onChanged={(change) => {
+                  if (change === "blocked") onBack?.();
+                }}
+              />
+            )}
             {!own && (
               <ProfileFollowActions
                 key={`${accountId ?? "anonymous"}:${profileResourceId ?? "none"}`}
@@ -893,6 +921,7 @@ export default function ProfileScreen({
               refetchProfile={() => void profile.refetch()}
             />
           )}
+          {own && <BlockedAndMutedPeople />}
           <View style={[s.row, { gap: 9, marginBottom: 22, paddingTop: 8 }]}>
             <Pill
               title="Moments"

@@ -30,6 +30,7 @@ import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
+import { SafetyActions } from "@/components/safety-actions";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import {
   ago,
@@ -723,6 +724,25 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
             <Icon name="chatbubbles-outline" color={C.green} size={23} />
           )}
         </View>
+        {authorizedConversation?.kind === "direct" &&
+          authorizedConversation.otherUserId != null && (
+            <View
+              style={{
+                paddingHorizontal: compactThread ? SPACE[14] : SPACE[20],
+                paddingVertical: SPACE[8],
+                borderBottomWidth: 1,
+                borderColor: C.border,
+              }}
+            >
+              <SafetyActions
+                targetUserId={authorizedConversation.otherUserId}
+                targetName={authorizedConversation.name}
+                onChanged={(change) => {
+                  if (change === "blocked") router.replace("/messages");
+                }}
+              />
+            </View>
+          )}
         {identityExpanded && (
           <ScrollView
             style={{ maxHeight: 160, flexGrow: 0, flexShrink: 1 }}

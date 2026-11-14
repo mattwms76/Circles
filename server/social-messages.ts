@@ -68,6 +68,13 @@ import {
   circleInViewerSpaceSql,
   viewerCanSeeUserSql,
 } from "./age-space";
+import {
+  assertMessageRateLimit,
+  filterNotifiableRecipients,
+  hasDirectMessageConsent,
+  MESSAGE_REQUEST_SENT_MESSAGE,
+  recordMessageRequest,
+} from "./dm-safety-service";
 
 type ConversationMutationTransaction = CirclesTransaction;
 
@@ -150,6 +157,33 @@ async function assertDirectCounterpartsVisible(
       other.userId,
       "Conversation not found",
     );
+  }
+}
+
+/** Sending in a direct thread needs consent with every other participant (see dm-safety-service). */
+async function assertDirectMessageConsent(
+  db: Database | SocialTransaction,
+  userId: number,
+  conversationId: number,
+): Promise<void> {
+  const conversation = await conversationRowOrThrow(db, conversationId);
+  if (conversation.kind !== "direct") return;
+  const others = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        ne(conversationParticipants.userId, userId),
+      ),
+    );
+  for (const other of others) {
+    if (!(await hasDirectMessageConsent(db, userId, other.userId))) {
+      socialError(
+        "FORBIDDEN",
+        "You can message them once they accept your message request.",
+      );
+    }
   }
 }
 
@@ -309,6 +343,7 @@ async function conversationOutputWithDb(
     avatar: other?.avatar ?? DEFAULT_AVATAR,
     kind: "direct",
     circleId: null,
+    otherUserId: otherParticipant?.userId ?? null,
     lastMessage: messagePreview(lastRows[0]),
     updatedAt: toIso(conversation.updatedAt),
     unread: countValue(unreadRows[0]?.total),
@@ -535,7 +570,13 @@ export async function openDirect(
     .where(eq(users.id, targetUserId))
     .limit(1);
   if (!target.length) socialError("NOT_FOUND", "Profile not found");
+  // Same space and no block in either direction.
   await assertUserVisibleToViewer(db, userId, targetUserId);
+  // First contact needs consent: mutual follow, an accepted request, or an existing reply.
+  if (!(await hasDirectMessageConsent(db, userId, targetUserId))) {
+    await recordMessageRequest(userId, targetUserId);
+    socialError("FORBIDDEN", MESSAGE_REQUEST_SENT_MESSAGE);
+  }
   await Promise.all([
     ensureProfileWithDb(db, userId),
     ensureProfileWithDb(db, targetUserId),
@@ -842,6 +883,7 @@ export async function sendMessage(
       ensureCircleParticipant: true,
       lockCircleForProtectedMutation: true,
     });
+    await assertDirectMessageConsent(tx, userId, conversationId);
     if (clientMessageId) {
       const existing = await tx
         .select()
@@ -869,6 +911,8 @@ export async function sendMessage(
     }
     // The attachment check and ownership claim live with message insertion. A failed insert
     // cannot consume an upload, and a nonce retry rejects changed payload before new media work.
+    // A retried message (same client id) returned above; only new messages count.
+    await assertMessageRateLimit(tx, userId);
     const upload = await assertMediaOwnership(tx, userId, media);
     const created = await tx
       .insert(messages)
@@ -898,8 +942,16 @@ export async function sendMessage(
       .select({ userId: conversationParticipants.userId })
       .from(conversationParticipants)
       .where(eq(conversationParticipants.conversationId, conversationId));
+    // Nobody is notified who has muted the sender, blocked them, or is in the other age space.
+    const notifiable = new Set(
+      await filterNotifiableRecipients(
+        db,
+        userId,
+        others.map((other) => other.userId).filter((id) => id !== userId),
+      ),
+    );
     for (const other of others) {
-      if (other.userId === userId) continue;
+      if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
         type: "message",
         conversationId,

@@ -43,6 +43,16 @@ import {
 import { storagePut } from "./storage";
 import { registerDevicePushToken } from "./device-push";
 import {
+  blockUser,
+  listBlockedUsers,
+  listMutedUsers,
+  muteUser,
+  unmuteUser,
+  listIncomingMessageRequests,
+  respondToMessageRequest,
+  unblockUser,
+} from "./dm-safety-service";
+import {
   approveMember,
   createCircle,
   createComment,
@@ -416,6 +426,48 @@ export const commentsPageInput = z.object({
 });
 
 export const socialRouter = router({
+  /** Hide someone everywhere and stop DMs, requests and follows both ways. */
+  block: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => blockUser(ctx.user.id, input.userId)),
+
+  unblock: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => unblockUser(ctx.user.id, input.userId)),
+
+  /** Silent, one-way: hides their posts and comments from you and stops their message alerts. */
+  mute: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => muteUser(ctx.user.id, input.userId)),
+
+  unmute: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => unmuteUser(ctx.user.id, input.userId)),
+
+  mutedUsers: spaceProcedure.query(({ ctx }) => listMutedUsers(ctx.user.id)),
+
+  blockedUsers: spaceProcedure.query(({ ctx }) =>
+    listBlockedUsers(ctx.user.id),
+  ),
+
+  /** Pending first-contact requests waiting for this user's answer. */
+  messageRequests: spaceProcedure.query(({ ctx }) =>
+    listIncomingMessageRequests(ctx.user.id),
+  ),
+
+  respondMessageRequest: spaceProcedure
+    .input(z.object({ requestId: id, accept: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const result = await respondToMessageRequest(
+        ctx.user.id,
+        input.requestId,
+        input.accept,
+      );
+      if (result.status !== "accepted") return { status: result.status };
+      const conversation = await openDirect(ctx.user.id, result.senderId);
+      return { status: result.status, conversationId: conversation.id };
+    }),
+
   feed: publicProcedure
     .input(
       z.object({

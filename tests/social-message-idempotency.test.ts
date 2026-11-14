@@ -14,6 +14,10 @@ import { sendMessage } from "../server/social-service";
 // the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
 vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
 vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+vi.mock(
+  "../server/dm-safety-service",
+  () => import("./helpers/dm-safety-test-double"),
+);
 
 const messageDbMock = vi.hoisted(() => ({ getDb: vi.fn() }));
 vi.mock("../server/db", () => ({ getDb: messageDbMock.getDb }));
