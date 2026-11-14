@@ -15,6 +15,11 @@ import {
 } from "../server/social-service";
 import { socialServiceSource } from "./helpers/social-source";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const dbMocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 vi.mock("../server/db", () => ({ getDb: dbMocks.getDb }));
 

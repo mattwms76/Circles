@@ -25,6 +25,11 @@ import type {
   CursorPage,
 } from "./social-core";
 import { claimMediaOwnership } from "./social-posts";
+import {
+  assertUserVisibleToViewer,
+  isUserVisibleToViewer,
+  viewerCanSeeUserSql,
+} from "./age-space";
 
 function isPostgresUniqueViolation(error: unknown): boolean {
   return (
@@ -62,12 +67,15 @@ export async function listProfiles(
     .select({ userId: profiles.userId })
     .from(profiles)
     .where(
-      term
-        ? or(
-            ilike(profiles.name, `%${term}%`),
-            ilike(profiles.handle, `%${term}%`),
-          )
-        : undefined,
+      and(
+        viewerCanSeeUserSql(viewerId, profiles.userId),
+        term
+          ? or(
+              ilike(profiles.name, `%${term}%`),
+              ilike(profiles.handle, `%${term}%`),
+            )
+          : undefined,
+      ),
     )
     .orderBy(asc(profiles.name))
     .limit(100);
@@ -82,6 +90,12 @@ export async function findProfile(
   viewerId: number | null,
 ): Promise<Profile | null> {
   const db = await requireDb();
+  // Exact-id profile reads obey the same Teen/Adult separation as the directory.
+  if (
+    viewerId !== userId &&
+    !(await isUserVisibleToViewer(db, viewerId, userId))
+  )
+    return null;
   return findProfileWithDb(db, userId, viewerId);
 }
 
@@ -120,6 +134,7 @@ export async function listProfilesPage(
           ) AS already_followed
         FROM ${profiles} AS candidate
         WHERE (${viewerId}::integer IS NULL OR candidate."userId" <> ${viewerId}::integer)
+          AND ${viewerCanSeeUserSql(viewerId, sql`candidate."userId"`)}
           AND (
             ${searchNeedle}::text IS NULL
             OR candidate.name ILIKE ${searchNeedle}::text
@@ -315,6 +330,9 @@ export async function toggleFollow(
     .where(eq(users.id, targetUserId))
     .limit(1);
   if (!target.length) socialError("NOT_FOUND", "Profile not found");
+  // Unfollowing is always allowed; following needs the same age space.
+  if (desiredFollowing !== false)
+    await assertUserVisibleToViewer(db, userId, targetUserId);
 
   return db.transaction(async (tx) => {
     const existing = await tx

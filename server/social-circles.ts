@@ -72,6 +72,12 @@ import {
   readCirclePrompt,
   writeCirclePrompt,
 } from "./circle-prompt";
+import {
+  assertCircleInViewerSpace,
+  circleInViewerSpaceSql,
+  viewerAgeBand,
+  viewerCanSeeUserSql,
+} from "./age-space";
 
 function normalizeCircleHomeId(value: unknown): number {
   if (
@@ -156,6 +162,7 @@ async function circleOutputWithDb(
   viewerId: number | null = null,
 ): Promise<Circle> {
   const circle = await circleRowOrThrow(db, circleId);
+  await assertCircleInViewerSpace(db, viewerId, circle);
   const [membershipRole, memberCount] = await Promise.all([
     membershipRoleWithDb(db, viewerId, circle.id),
     db
@@ -199,6 +206,7 @@ export async function listCircles(
   }
   if (filters.category?.trim())
     clauses.push(ilike(circles.category, filters.category.trim()));
+  clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   const rows = await db
     .select()
     .from(circles)
@@ -243,6 +251,7 @@ export async function listCirclesPage(
   if (filters.category?.trim()) {
     clauses.push(ilike(circles.category, filters.category.trim()));
   }
+  clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   if (filters.joinedOnly) {
     // `viewerId` comes only from the request context. A pending application remains a
     // discoverable private-circle teaser in the unfiltered directory, but is not a joined circle.
@@ -484,6 +493,9 @@ export async function createCircle(
   const db = await requireDb();
   const circleId = await db.transaction(async (tx) => {
     await assertPlatformFeature(tx, "circleCreationEnabled");
+    const space = await viewerAgeBand(tx, userId);
+    if (!space)
+      socialError("PRECONDITION_FAILED", "Confirm your date of birth first");
     await ensureProfileWithDb(tx, userId);
     const upload = await assertCircleCoverImageOwnership(
       tx,
@@ -500,6 +512,7 @@ export async function createCircle(
         privacy: input.privacy,
         image: input.image?.trim() || "",
         color: input.color?.trim() || "#ED604A",
+        space,
       })
       .returning({ id: circles.id });
     const id = created[0]?.id;
@@ -535,6 +548,7 @@ export async function setCircleMembership(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, userId, circle);
     const role = await membershipRoleWithDb(tx, userId, circleId);
     if (desiredJoined) {
       if (!role) {
@@ -618,7 +632,10 @@ export async function listMembersPage(
         "You must be an approved member to access this private circle",
       );
     }
-    const clauses: SQL[] = [eq(memberships.circleId, circleId)];
+    const clauses: SQL[] = [
+      eq(memberships.circleId, circleId),
+      viewerCanSeeUserSql(userId, memberships.userId),
+    ];
     if (!canViewPendingMembers(viewerRole)) {
       clauses.push(ne(memberships.role, "pending"));
     }

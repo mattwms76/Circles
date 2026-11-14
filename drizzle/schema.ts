@@ -160,6 +160,12 @@ export const circles = circlesApp.table(
       .default(sql`'[]'::jsonb`),
     // The callback below is explicitly typed because the pinned-post FK is recursive.
     pinnedPostId: integer("pinnedPostId"),
+    /**
+     * Teen or Adult Space, fixed from the creator's age band when the circle is created.
+     * Null for circles created before age spaces existed; those stay hidden until their owner
+     * confirms their age (see server/age-service.ts).
+     */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table): PgTableExtraConfigValue[] => [
     foreignKey({
@@ -174,6 +180,11 @@ export const circles = circlesApp.table(
     }).onDelete("set null"),
     index("circles_category_idx").on(table.category),
     index("circles_owner_idx").on(table.ownerId),
+    index("circles_space_idx").on(table.space),
+    check(
+      "circles_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
   ],
 );
 

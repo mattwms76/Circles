@@ -1,0 +1,161 @@
+import { TRPCError } from "@trpc/server";
+import { eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { userAgeRecords } from "../drizzle/safety-schema";
+import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { ADULT_AGE, MINIMUM_ACCOUNT_AGE, type AgeBand } from "../shared/age";
+
+type Db = CirclesDatabase | CirclesTransaction;
+
+/**
+ * The SQL twin of `ageBandForAge(completedYears(...))` in shared/age.ts. Bands are derived on every
+ * read from the stored date of birth, so nobody needs to run a job when a teen turns 18.
+ * `current_date` is evaluated in the database session time zone (UTC on Supabase).
+ */
+export function ageBandSql(dateOfBirth: SQLWrapper | SQL): SQL<AgeBand | null> {
+  return sql<AgeBand | null>`(case
+    when ${dateOfBirth} is null then null
+    when ${dateOfBirth} <= (current_date - make_interval(years => ${sql.raw(String(ADULT_AGE))}))::date then 'adult'
+    when ${dateOfBirth} <= (current_date - make_interval(years => ${sql.raw(String(MINIMUM_ACCOUNT_AGE))}))::date then 'teen'
+    else null
+  end)`;
+}
+
+/** Age records that grant social access: accepted, and either self-declared or verified. */
+function eligibleAgeRecord(alias: string): SQL {
+  const a = sql.raw(alias);
+  return sql`${a}."status" = 'accepted'
+    and ${a}."verificationStatus" in ('self_declared', 'verified')
+    and ${a}."dateOfBirth" is not null`;
+}
+
+function ageBandOfAlias(alias: string): SQL {
+  return ageBandSql(sql.raw(`${alias}."dateOfBirth"`));
+}
+
+/** The viewer's current band as a scalar subquery (null when they have no eligible record). */
+export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
+  if (viewerId === null) return sql<AgeBand | null>`null::text`;
+  return sql<AgeBand | null>`(
+    select ${ageBandOfAlias("viewer_age")}
+    from ${userAgeRecords} as viewer_age
+    where viewer_age."userId" = ${viewerId}::integer
+      and ${eligibleAgeRecord("viewer_age")}
+  )`;
+}
+
+/**
+ * True when `userId` belongs to the same age space as the viewer. Anonymous viewers and anyone
+ * without an eligible age record see nobody (fail closed). This is the one predicate every
+ * people-, post-, comment-, message- and live-reading query uses.
+ */
+export function viewerCanSeeUserSql(
+  viewerId: number | null,
+  userId: SQLWrapper | SQL,
+): SQL {
+  if (viewerId === null) return sql`false`;
+  return sql`exists (
+    select 1
+    from ${userAgeRecords} as target_age
+    where target_age."userId" = ${userId}
+      and ${eligibleAgeRecord("target_age")}
+      and ${ageBandOfAlias("target_age")} = ${viewerAgeBandSql(viewerId)}
+  )`;
+}
+
+/** True when a circle belongs to the viewer's space. Circles without a space are never visible. */
+export function circleInViewerSpaceSql(
+  viewerId: number | null,
+  circleSpace: SQLWrapper | SQL,
+): SQL {
+  if (viewerId === null) return sql`false`;
+  return sql`(${circleSpace} is not null and ${circleSpace} = ${viewerAgeBandSql(viewerId)})`;
+}
+
+export type ViewerAgeState = {
+  status: "required" | "pending_verification" | "refused" | "accepted";
+  band: AgeBand | null;
+};
+
+/** Reads the viewer's age state with the band derived in SQL (same clock as every filter). */
+export async function readViewerAgeState(
+  db: Db,
+  userId: number,
+): Promise<ViewerAgeState> {
+  const rows = await db
+    .select({
+      status: userAgeRecords.status,
+      verificationStatus: userAgeRecords.verificationStatus,
+      band: ageBandSql(userAgeRecords.dateOfBirth),
+    })
+    .from(userAgeRecords)
+    .where(eq(userAgeRecords.userId, userId))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return { status: "required", band: null };
+  if (row.status !== "accepted") return { status: "refused", band: null };
+  if (row.verificationStatus === "pending") {
+    return { status: "pending_verification", band: null };
+  }
+  // A stored date of birth that no longer yields a band can only mean bad data; fail closed.
+  if (row.band !== "teen" && row.band !== "adult") {
+    return { status: "refused", band: null };
+  }
+  return { status: "accepted", band: row.band };
+}
+
+export async function viewerAgeBand(
+  db: Db,
+  userId: number,
+): Promise<AgeBand | null> {
+  return (await readViewerAgeState(db, userId)).band;
+}
+
+function hidden(message: string): never {
+  // NOT_FOUND rather than FORBIDDEN: a person in the other space must not learn the target exists.
+  throw new TRPCError({ code: "NOT_FOUND", message });
+}
+
+/** Single-target check used by writes (follow, DM, live join) and exact-id reads. */
+export async function isUserVisibleToViewer(
+  db: Db,
+  viewerId: number | null,
+  targetUserId: number,
+): Promise<boolean> {
+  if (viewerId === null) return false;
+  const rows = await db.execute(
+    sql`select ${viewerCanSeeUserSql(viewerId, sql`${targetUserId}::integer`)} as visible`,
+  );
+  return (rows.rows[0] as { visible?: boolean } | undefined)?.visible === true;
+}
+
+export async function assertUserVisibleToViewer(
+  db: Db,
+  viewerId: number | null,
+  targetUserId: number,
+  message = "Profile not found",
+): Promise<void> {
+  if (viewerId !== null && viewerId === targetUserId) return;
+  if (!(await isUserVisibleToViewer(db, viewerId, targetUserId)))
+    hidden(message);
+}
+
+export async function isCircleSpaceVisibleToViewer(
+  db: Db,
+  viewerId: number | null,
+  circleSpace: string | null,
+): Promise<boolean> {
+  if (viewerId === null || circleSpace === null) return false;
+  const band = await viewerAgeBand(db, viewerId);
+  return band !== null && band === circleSpace;
+}
+
+export async function assertCircleInViewerSpace(
+  db: Db,
+  viewerId: number | null,
+  circle: { space: string | null },
+  message = "Circle not found",
+): Promise<void> {
+  if (!(await isCircleSpaceVisibleToViewer(db, viewerId, circle.space))) {
+    hidden(message);
+  }
+}

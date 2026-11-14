@@ -1,4 +1,5 @@
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import {
   createStory,
   deleteStory,
@@ -29,34 +30,26 @@ export const storiesRouter = router({
     assertStoriesViewerScope(input.viewerScope, viewerId);
     return getStoriesRail(viewerId, input);
   }),
-  author: protectedProcedure
-    .input(storiesAuthorInput)
-    .query(({ ctx, input }) => {
-      assertStoriesViewerScope(input.viewerScope, ctx.user.id);
-      return getStoriesAuthor(ctx.user.id, input);
-    }),
-  create: protectedProcedure
-    .input(storyCreateInput)
-    .mutation(({ ctx, input }) => {
-      assertStoriesViewerScope(input.viewerScope, ctx.user.id);
-      return createStory(ctx.user.id, input, (tx) =>
-        recheckStoriesRequestSession(tx, ctx),
-      );
-    }),
-  watch: protectedProcedure
-    .input(storyWriteInput)
-    .mutation(({ ctx, input }) => {
-      assertStoriesViewerScope(input.viewerScope, ctx.user.id);
-      return watchStory(ctx.user.id, input, (tx) =>
-        recheckStoriesRequestSession(tx, ctx),
-      );
-    }),
-  delete: protectedProcedure
-    .input(storyWriteInput)
-    .mutation(({ ctx, input }) => {
-      assertStoriesViewerScope(input.viewerScope, ctx.user.id);
-      return deleteStory(ctx.user.id, input, (tx) =>
-        recheckStoriesRequestSession(tx, ctx),
-      );
-    }),
+  author: spaceProcedure.input(storiesAuthorInput).query(({ ctx, input }) => {
+    assertStoriesViewerScope(input.viewerScope, ctx.user.id);
+    return getStoriesAuthor(ctx.user.id, input);
+  }),
+  create: spaceProcedure.input(storyCreateInput).mutation(({ ctx, input }) => {
+    assertStoriesViewerScope(input.viewerScope, ctx.user.id);
+    return createStory(ctx.user.id, input, (tx) =>
+      recheckStoriesRequestSession(tx, ctx),
+    );
+  }),
+  watch: spaceProcedure.input(storyWriteInput).mutation(({ ctx, input }) => {
+    assertStoriesViewerScope(input.viewerScope, ctx.user.id);
+    return watchStory(ctx.user.id, input, (tx) =>
+      recheckStoriesRequestSession(tx, ctx),
+    );
+  }),
+  delete: spaceProcedure.input(storyWriteInput).mutation(({ ctx, input }) => {
+    assertStoriesViewerScope(input.viewerScope, ctx.user.id);
+    return deleteStory(ctx.user.id, input, (tx) =>
+      recheckStoriesRequestSession(tx, ctx),
+    );
+  }),
 });

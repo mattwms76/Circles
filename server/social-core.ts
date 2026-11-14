@@ -30,6 +30,12 @@ import {
 } from "../drizzle/schema";
 import type { Post, Profile } from "../shared/social";
 import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+  isCircleSpaceVisibleToViewer,
+  viewerCanSeeUserSql,
+} from "./age-space";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 
@@ -232,6 +238,7 @@ export async function lockCircleAccessForProtectedMutation(
   circleId: number,
 ) {
   const circle = await lockCircleForProtectedMutation(tx, circleId);
+  await assertCircleInViewerSpace(tx, userId, circle);
   const role = await membershipRoleWithDb(tx, userId, circleId);
   return { circle, role };
 }
@@ -242,6 +249,7 @@ export async function lockCircleAccessForProtectedRead(
   circleId: number,
 ) {
   const circle = await lockCircleForProtectedRead(tx, circleId);
+  await assertCircleInViewerSpace(tx, userId, circle);
   const role = await membershipRoleWithDb(tx, userId, circleId);
   return { circle, role };
 }
@@ -346,6 +354,8 @@ export async function canAccessCircle(
     .where(eq(circles.id, circleId))
     .limit(1);
   if (!circle[0]) return false;
+  if (!(await isCircleSpaceVisibleToViewer(db, userId, circle[0].space)))
+    return false;
   const role = await membershipRoleWithDb(db, userId, circleId);
   return canReadCircleContent(circle[0].privacy, role);
 }
@@ -411,6 +421,7 @@ export async function assertPostAccessForProtectedMutation(
   postId: number,
 ) {
   const post = await postRowOrThrow(tx, postId);
+  await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }
@@ -434,6 +445,13 @@ export async function postOutputWithDb(
   viewerId: number | null,
 ): Promise<Post> {
   const post = await postRowOrThrow(db, postId);
+  // Every Post DTO passes through here, so it is the last line of Teen/Adult separation.
+  await assertUserVisibleToViewer(
+    db,
+    viewerId,
+    post.authorId,
+    "Post not found",
+  );
   const circle = post.circleId
     ? await db
         .select()
@@ -441,6 +459,8 @@ export async function postOutputWithDb(
         .where(eq(circles.id, post.circleId))
         .limit(1)
     : [];
+  if (circle[0])
+    await assertCircleInViewerSpace(db, viewerId, circle[0], "Post not found");
   const [author, likesResult, commentsResult, likedRows, savedRows] =
     await Promise.all([
       displayProfileWithDb(db, post.authorId, viewerId),
@@ -451,7 +471,12 @@ export async function postOutputWithDb(
       db
         .select({ total: sql<number>`count(*)` })
         .from(comments)
-        .where(eq(comments.postId, post.id)),
+        .where(
+          and(
+            eq(comments.postId, post.id),
+            viewerCanSeeUserSql(viewerId, comments.authorId),
+          ),
+        ),
       viewerId
         ? db
             .select({ id: reactions.id })

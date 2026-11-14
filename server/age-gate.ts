@@ -1,0 +1,38 @@
+import { TRPCError } from "@trpc/server";
+import {
+  AGE_STEP_REQUIRED_MESSAGE,
+  UNDER_MINIMUM_AGE_MESSAGE,
+} from "../shared/age";
+import { protectedProcedure } from "./_core/trpc";
+import { getDb } from "./db";
+import { readViewerAgeState } from "./age-space";
+
+/**
+ * Every social read and write goes through this procedure. It requires a signed-in user whose
+ * age step is complete (accepted and self-declared or verified) and adds their current age band
+ * to the context. Existing accounts without a date of birth are stopped here until they finish
+ * the age step, so they get no social access in the meantime.
+ */
+export const spaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  const db = await getDb();
+  if (!db) {
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "The service is temporarily unavailable.",
+    });
+  }
+  const state = await readViewerAgeState(db, ctx.user.id);
+  if (state.status === "refused") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: UNDER_MINIMUM_AGE_MESSAGE,
+    });
+  }
+  if (state.status !== "accepted" || !state.band) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: AGE_STEP_REQUIRED_MESSAGE,
+    });
+  }
+  return next({ ctx: { ...ctx, user: ctx.user, ageBand: state.band } });
+});

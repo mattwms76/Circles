@@ -144,6 +144,8 @@ function mockTrpcFetch(calls: MockCall[]) {
       "auth.me",
       "auth.security",
       "onboarding.status",
+      "onboarding.ageStatus",
+      "circleHome.prompt",
       "onboarding.introductionTarget",
       "onboarding.recommendations",
       "social.conversations",
@@ -240,32 +242,39 @@ function mockTrpcFetch(calls: MockCall[]) {
                   canManage: false,
                   updatedAt: "2026-10-23T10:00:00Z",
                 }
-              : route === "onboarding.status"
-                ? {
-                    userId: 1,
-                    interests: [],
-                    step: "interests",
-                    completedAt: null,
-                  }
-                : route === "onboarding.introductionTarget"
-                  ? { userId: 1, circleId: 11, eligible: false }
-                  : route === "onboarding.recommendations"
-                    ? { userId: 1, interests: [], items: [], basis: "explore" }
-                    : route === "system.health"
-                      ? { ok: true }
-                      : route.endsWith("Page")
-                        ? route === "social.conversationsPage"
-                          ? { items: [], nextCursor: null }
-                          : { items: [], nextCursor: null, hasMore: false }
-                        : route === "live.relay"
-                          ? { ice: null }
-                          : route === "live.peerAuthority"
-                            ? { viewers: [] }
-                            : ["social.circle", "social.profile"].includes(
-                                  route,
-                                )
-                              ? { id: 1 }
-                              : [];
+              : route === "onboarding.ageStatus"
+                ? { state: "accepted", band: "adult" }
+                : route === "onboarding.status"
+                  ? {
+                      userId: 1,
+                      interests: [],
+                      step: "interests",
+                      completedAt: null,
+                    }
+                  : route === "onboarding.introductionTarget"
+                    ? { userId: 1, circleId: 11, eligible: false }
+                    : route === "onboarding.recommendations"
+                      ? {
+                          userId: 1,
+                          interests: [],
+                          items: [],
+                          basis: "explore",
+                        }
+                      : route === "system.health"
+                        ? { ok: true }
+                        : route.endsWith("Page")
+                          ? route === "social.conversationsPage"
+                            ? { items: [], nextCursor: null }
+                            : { items: [], nextCursor: null, hasMore: false }
+                          : route === "live.relay"
+                            ? { ice: null }
+                            : route === "live.peerAuthority"
+                              ? { viewers: [] }
+                              : ["social.circle", "social.profile"].includes(
+                                    route,
+                                  )
+                                ? { id: 1 }
+                                : [];
     return new Response(JSON.stringify({ result: { data: { json: value } } }), {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -302,11 +311,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(36);
+    expect(report.inventory.declaredQueries).toBe(37);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 36,
+      completedPositiveQueries: 37,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -991,7 +1000,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(36);
+    expect(report.inventory.declaredQueries).toBe(37);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1024,7 +1033,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(36);
+    expect(report.inventory.declaredQueries).toBe(37);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });

@@ -102,7 +102,7 @@ describe("CBA-01 authoritative WebRTC peer eviction", () => {
       );
     }
 
-    expect(routerSource).toContain("peerAuthority: protectedProcedure");
+    expect(routerSource).toContain("peerAuthority: spaceProcedure");
     expect(routerSource).toContain("currentLivePeerAuthority({");
     expect(routerSource).toContain(
       "fromGeneration: liveSignals.fromGeneration",

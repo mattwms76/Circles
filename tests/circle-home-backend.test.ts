@@ -20,6 +20,11 @@ import {
   circleHomeUpdateInput,
 } from "../server/circle-home-router";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const circleHomeDbMocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 const circleHomeServiceMocks = vi.hoisted(() => ({
   getCircleHome: vi.fn(),
@@ -573,10 +578,12 @@ describe("Circle Home additive storage contract", () => {
     const columns = getTableConfig(circles).columns.map(
       (column) => column.name,
     );
-    expect(columns.slice(-3)).toEqual([
+    // Phase 1 safety appends `space` (migration 0033) after the three Circle Home columns.
+    expect(columns.slice(-4)).toEqual([
       "welcomeMessage",
       "rules",
       "pinnedPostId",
+      "space",
     ]);
     const migration = readFileSync(
       resolve(

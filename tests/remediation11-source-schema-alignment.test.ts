@@ -555,12 +555,12 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 33 canonical tables, 228 columns, eight enums, 41 FKs, 33 PKs and 20 checks", () => {
+  it("retains exactly 33 canonical tables, 229 columns, eight enums, 41 FKs, 33 PKs and 21 checks", () => {
     expect(configs).toHaveLength(33);
     expect(byName.size).toBe(33);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(228);
+    ).toBe(229);
     expect(actualForeignKeys()).toHaveLength(41);
     expect(
       configs.reduce(
@@ -573,7 +573,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     ).toBe(33);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(20);
+    ).toBe(21);
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {
@@ -609,7 +609,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     expect(actualUniques()).toHaveLength(19);
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(37);
+    ).toBe(38);
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

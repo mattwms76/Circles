@@ -10,6 +10,11 @@ import { conversationsInput, socialRouter } from "../server/social-router";
 import { liveRouter } from "../server/live-router";
 import { socialServiceSource } from "./helpers/social-source";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const liveDeps = vi.hoisted(() => ({
   assertImageOwnership: vi.fn(),
   assertPlatformFeature: vi.fn(),

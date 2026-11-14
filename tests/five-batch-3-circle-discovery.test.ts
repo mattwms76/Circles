@@ -10,6 +10,11 @@ import {
   isCurrentBatch3AccountResourceScope,
 } from "../lib/batch3-account-resource-scope";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const dbMock = vi.hoisted(() => ({ getDb: vi.fn() }));
 
 vi.mock("../server/db", () => ({ getDb: dbMock.getDb }));

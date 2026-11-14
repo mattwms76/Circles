@@ -56,6 +56,10 @@ import type {
   CircleRole,
   LockedManagedUpload,
 } from "./social-core";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+} from "./age-space";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
@@ -114,6 +118,7 @@ async function assertCircleContentAccess(
   circleId: number,
 ) {
   const circle = await circleRowOrThrow(db, circleId);
+  await assertCircleInViewerSpace(db, userId, circle);
   const role = await membershipRoleWithDb(db, userId, circleId);
   if (!canReadCircleContent(circle.privacy, role)) {
     socialError(
@@ -130,6 +135,7 @@ async function assertPostAccess(
   postId: number,
 ) {
   const post = await postRowOrThrow(db, postId);
+  await assertUserVisibleToViewer(db, userId, post.authorId, "Post not found");
   if (!post.circleId)
     return { post, circle: null, role: null as CircleRole | null };
   const { circle, role } = await assertCircleContentAccess(

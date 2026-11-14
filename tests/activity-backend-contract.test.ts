@@ -3,6 +3,11 @@ import type { TrpcContext } from "../server/_core/context";
 import { activityRouter } from "../server/activity-router";
 import { activityInternals } from "../server/activity-service";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   getActivityPostTarget: vi.fn(),
