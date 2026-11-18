@@ -245,6 +245,12 @@ exports.runScenario = async function runScenario(mode) {
       useUtils: () => utils,
     },
   };
+  modules["../lib/push-registration"] = {
+    registerForPushNotifications: async () => null,
+  };
+  modules["../lib/realtime-client"] = {
+    connectRealtime: () => ({ close: () => {} }),
+  };
   const qc = {
     cancelQueries: async () => {},
     clear() {},

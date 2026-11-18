@@ -6,6 +6,9 @@ export const ACTIVITY_PAGE_MAX = 40;
 export const ACTIVITY_KINDS = [
   "comment_on_your_post",
   "membership_approved",
+  "moderation_post_removed",
+  "moderation_appeal_received",
+  "moderation_appeal_decided",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 export type ActivityCursor = { beforeId: number };
@@ -40,6 +43,13 @@ export type ActivityTarget = {
   target:
     | { type: "post"; post: Post }
     | { type: "circle"; circleId: number }
+    | {
+        type: "moderation";
+        caseId: number;
+        circleId: number;
+        canAppeal: boolean;
+        appealStatus: "pending" | "upheld" | "overturned" | null;
+      }
     | null;
 };
 export type ActivityWriteResult = { viewerId: number; success: true };

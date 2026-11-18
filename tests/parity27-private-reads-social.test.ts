@@ -5,6 +5,7 @@ import { socialRouter } from "../server/social-router";
 import { getCircleHome, listMembersPage } from "../server/social-service";
 import { activityItems } from "../drizzle/activity-schema";
 import { circles, follows, memberships, profiles } from "../drizzle/schema";
+import { socialServiceSource } from "./helpers/social-source";
 
 const dbMocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 vi.mock("../server/db", () => ({ getDb: dbMocks.getDb }));
@@ -241,7 +242,7 @@ describe("parity27 private-read serialization", () => {
   });
 
   it("keeps every named private DTO mapper behind a parent-lock projection helper", () => {
-    const social = readFileSync("server/social-service.ts", "utf8");
+    const social = socialServiceSource();
     const activity = readFileSync("server/activity-service.ts", "utf8");
     for (const name of ["feed", "feedPage"]) {
       const start = social.indexOf(`export async function ${name}`);

@@ -1,0 +1,635 @@
+/**
+ * Split from server/social-service.ts (13 Nov 2026 refactor).
+ * social-service.ts remains the public entry point and re-exports this
+ * module's public API; behaviour is unchanged.
+ */
+import { and, eq, isNull } from "drizzle-orm";
+import { enqueueMediaDeletion, type MediaDeletionReason } from "./media-deletion";
+import { createHash } from "node:crypto";
+import { TRPCError } from "@trpc/server";
+import { managedSocialMediaKeyFromUrl, managedSocialMediaUrlForKey } from "../shared/media";
+import { bookmarks, posts, reactions, reports, socialUploads } from "../drizzle/schema";
+import { postPublishReceiptInsertProjection, postPublishReceipts } from "../drizzle/post-publish-receipt-schema";
+import type { Post } from "../shared/social";
+import { getPostPublicationStatus as getDatabasePostPublicationStatus } from "./_core/database-contracts";
+import { hasMediaUploadAttachment } from "./media-upload-attachments";
+import { recordSocialUploadMetadata, type SocialUploadReservation } from "./media-upload-budget";
+import { recordModerationReport } from "./moderation-events";
+import { circleRowOrThrow } from "./social-circles";
+import { socialError, canReadCircleContent, membershipRoleWithDb, postRowOrThrow, requireDb, lockCircleAccessForProtectedRead, postOutputWithDb, assertMediaOwnership, isApprovedCircleRole, lockCircleAccessForProtectedMutation, ensureProfileWithDb, assertPostAccessForProtectedMutation, canModerateCircle, SOCIAL_MEDIA_FRAME_OVERHEAD } from "./social-core";
+import type { Database, SocialTransaction, CircleRole, LockedManagedUpload } from "./social-core";
+
+const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
+
+export type PostPublishInput = {
+  text: string;
+  media?: string;
+  mediaType: "text" | "photo" | "video";
+  circleId?: number;
+  /** Optional during rollout; supplied IDs make a publication attempt durable and exact. */
+  clientPublishId?: string;
+};
+
+export function postPublicationPayloadHash(
+  input: Pick<PostPublishInput, "text" | "media" | "mediaType" | "circleId">,
+): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        text: input.text.trim(),
+        media: input.media?.trim() || null,
+        mediaType: input.mediaType,
+        circleId: input.circleId ?? null,
+      }),
+    )
+    .digest("hex");
+}
+
+function assertPostPublishOperationId(value: string | undefined): void {
+  if (value === undefined) return;
+  if (!POST_PUBLISH_OPERATION_ID.test(value)) {
+    socialError("BAD_REQUEST", "Invalid publication operation identifier");
+  }
+}
+
+function isMissingPostPublishReceiptSchema(error: unknown): boolean {
+  let current: unknown = error;
+  // Drizzle preserves PostgreSQL's SQLSTATE on a driver error nested in `cause`.
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (typeof current !== "object" || current === null) return false;
+    const value = current as { code?: unknown; cause?: unknown };
+    if (value.code === "42P01" || value.code === "3F000") return true;
+    current = value.cause;
+  }
+  return false;
+}
+
+export type PostPublicationStatus = { ready: boolean };
+
+export async function getPostPublicationStatus(): Promise<PostPublicationStatus> {
+  return getDatabasePostPublicationStatus();
+}
+
+async function assertCircleContentAccess(
+  db: Database | SocialTransaction,
+  userId: number | null,
+  circleId: number,
+) {
+  const circle = await circleRowOrThrow(db, circleId);
+  const role = await membershipRoleWithDb(db, userId, circleId);
+  if (!canReadCircleContent(circle.privacy, role)) {
+    socialError(
+      "FORBIDDEN",
+      "You must be an approved member to access this private circle",
+    );
+  }
+  return { circle, role };
+}
+
+async function assertPostAccess(
+  db: Database | SocialTransaction,
+  userId: number | null,
+  postId: number,
+) {
+  const post = await postRowOrThrow(db, postId);
+  if (!post.circleId)
+    return { post, circle: null, role: null as CircleRole | null };
+  const { circle, role } = await assertCircleContentAccess(
+    db,
+    userId,
+    post.circleId,
+  );
+  return { post, circle, role };
+}
+
+export async function getActivityPostTarget(
+  viewerId: number,
+  postId: number,
+  expectedCircleId: number | null,
+): Promise<Post | null> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    try {
+      if (expectedCircleId === null) {
+        const rows = await tx
+          .select({ id: posts.id, circleId: posts.circleId })
+          .from(posts)
+          .where(and(eq(posts.id, postId), isNull(posts.circleId)))
+          .limit(1);
+        if (!rows[0] || rows[0].circleId !== null) return null;
+        return await postOutputWithDb(tx, postId, viewerId);
+      }
+
+      // Lock the expected parent before the protected target lookup. This keeps a former
+      // circle item from being projected after the removal transaction commits.
+      const { circle, role } = await lockCircleAccessForProtectedRead(
+        tx,
+        viewerId,
+        expectedCircleId,
+      );
+      if (!canReadCircleContent(circle.privacy, role)) return null;
+      const rows = await tx
+        .select({ id: posts.id, circleId: posts.circleId })
+        .from(posts)
+        .where(and(eq(posts.id, postId), eq(posts.circleId, expectedCircleId)))
+        .limit(1);
+      if (!rows[0] || rows[0].circleId !== expectedCircleId) return null;
+      return await postOutputWithDb(tx, postId, viewerId);
+    } catch (error) {
+      // A deletion/revocation may win after the verified lookup. Do not sanitize operational errors.
+      if (
+        error instanceof TRPCError &&
+        (error.code === "NOT_FOUND" || error.code === "FORBIDDEN")
+      ) {
+        return null;
+      }
+      throw error;
+    }
+  });
+}
+
+export async function getModerationPostTarget(
+  tx: SocialTransaction,
+  viewerId: number,
+  postId: number,
+  expectedCircleId: number,
+): Promise<Post | null> {
+  const rows = await tx
+    .select({ id: posts.id, circleId: posts.circleId })
+    .from(posts)
+    .where(and(eq(posts.id, postId), eq(posts.circleId, expectedCircleId)))
+    .limit(1);
+  if (!rows[0] || rows[0].circleId !== expectedCircleId) return null;
+  try {
+    await assertPostAccess(tx, viewerId, postId);
+    return await postOutputWithDb(tx, postId, viewerId);
+  } catch (error) {
+    if (
+      error instanceof TRPCError &&
+      (error.code === "NOT_FOUND" || error.code === "FORBIDDEN")
+    ) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export async function claimMediaOwnership(
+  db: SocialTransaction,
+  upload: LockedManagedUpload | undefined,
+): Promise<void> {
+  if (!upload) return;
+  const claimed = await db
+    .update(socialUploads)
+    .set({ claimedAt: new Date() })
+    .where(
+      and(
+        eq(socialUploads.id, upload.id),
+        eq(socialUploads.storageKey, upload.storageKey),
+        eq(socialUploads.url, upload.url),
+      ),
+    )
+    .returning({ id: socialUploads.id });
+  if (!claimed[0]) {
+    socialError("INTERNAL_SERVER_ERROR", "Unable to claim uploaded media");
+  }
+}
+
+const POST_PHOTO_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+
+async function assertPostMediaTypeOwnership(
+  db: SocialTransaction,
+  userId: number,
+  media: string | undefined,
+  mediaType: PostPublishInput["mediaType"],
+): Promise<LockedManagedUpload | undefined> {
+  if (!media) {
+    if (mediaType !== "text") {
+      socialError("BAD_REQUEST", "Photo and video posts need media");
+    }
+    return;
+  }
+  if (mediaType === "text") {
+    socialError("BAD_REQUEST", "Text posts cannot include media");
+  }
+  const upload = await assertMediaOwnership(db, userId, media);
+  if (!upload) {
+    if (mediaType !== "photo") {
+      socialError(
+        "BAD_REQUEST",
+        "Starter media can only be attached as a photo",
+      );
+    }
+    return;
+  }
+  const expectedMime =
+    mediaType === "video"
+      ? upload.mimeType === "video/mp4"
+      : POST_PHOTO_MIME_TYPES.has(upload.mimeType);
+  if (!expectedMime) {
+    socialError(
+      "BAD_REQUEST",
+      mediaType === "video"
+        ? "Video posts require an MP4 upload"
+        : "Photo posts require a JPEG, PNG, or WEBP upload",
+    );
+  }
+  return upload;
+}
+
+async function claimPostMediaOwnership(
+  db: SocialTransaction,
+  upload: LockedManagedUpload | undefined,
+): Promise<void> {
+  await claimMediaOwnership(db, upload);
+}
+
+export async function discardUnusedUpload(
+  userId: number,
+  media: string,
+): Promise<{ success: true }> {
+  const key = managedSocialMediaKeyFromUrl(media);
+  if (!key)
+    socialError("BAD_REQUEST", "Upload must be a canonical managed media URL");
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({
+        id: socialUploads.id,
+        url: socialUploads.url,
+        claimedAt: socialUploads.claimedAt,
+      })
+      .from(socialUploads)
+      .where(
+        and(
+          eq(socialUploads.userId, userId),
+          eq(socialUploads.storageKey, key),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    const upload = rows[0];
+    // Desired-state no-op for both missing and foreign uploads: retries succeed and callers
+    // cannot distinguish another account's upload from an already discarded/nonexistent one.
+    if (!upload || upload.url !== media) return;
+    if (upload.claimedAt)
+      socialError("CONFLICT", "A referenced upload cannot be discarded");
+
+    if (await hasMediaUploadAttachment(tx, media)) {
+      socialError("CONFLICT", "A referenced upload cannot be discarded");
+    }
+    await tx.delete(socialUploads).where(eq(socialUploads.id, upload.id));
+    await enqueueMediaDeletion(tx, {
+      storageKey: key,
+      reason: "upload_discarded",
+    });
+  });
+  return { success: true };
+}
+
+export async function createPost(
+  userId: number,
+  input: PostPublishInput,
+): Promise<Post> {
+  const db = await requireDb();
+  assertPostPublishOperationId(input.clientPublishId);
+  const normalized = {
+    text: input.text.trim(),
+    media: input.media?.trim() || undefined,
+    mediaType: input.mediaType,
+    circleId: input.circleId,
+    clientPublishId: input.clientPublishId,
+  };
+  const payloadHash = normalized.clientPublishId
+    ? postPublicationPayloadHash(normalized)
+    : null;
+  await ensureProfileWithDb(db, userId);
+  let postId: number;
+  try {
+    postId = await db.transaction(async (tx) => {
+      // Preserve the established circle-parent lock before all membership and publication writes.
+      if (normalized.circleId) {
+        const { role } = await lockCircleAccessForProtectedMutation(
+          tx,
+          userId,
+          normalized.circleId,
+        );
+        if (!isApprovedCircleRole(role)) {
+          socialError(
+            "FORBIDDEN",
+            "Only approved members may post to this circle",
+          );
+        }
+      }
+      const upload = await assertPostMediaTypeOwnership(
+        tx,
+        userId,
+        normalized.media,
+        normalized.mediaType,
+      );
+
+      if (normalized.clientPublishId && payloadHash) {
+        // The unique insert is the transaction-scoped operation claim. A competing request waits
+        // for this transaction, then resolves the one durable receipt instead of creating a post.
+        const receiptInsert = postPublishReceiptInsertProjection();
+        const claimedReceipt = await tx
+          .insert(receiptInsert)
+          .values({
+            actorId: userId,
+            operationId: normalized.clientPublishId,
+            payloadHash,
+          })
+          .onConflictDoNothing({
+            target: [
+              postPublishReceipts.actorId,
+              postPublishReceipts.operationId,
+            ],
+          })
+          .returning({ postId: receiptInsert.postId });
+
+        if (!claimedReceipt[0]) {
+          const existingReceipts = await tx
+            .select({
+              payloadHash: postPublishReceipts.payloadHash,
+              postId: postPublishReceipts.postId,
+            })
+            .from(postPublishReceipts)
+            .where(
+              and(
+                eq(postPublishReceipts.actorId, userId),
+                eq(postPublishReceipts.operationId, normalized.clientPublishId),
+              ),
+            )
+            .limit(1)
+            .for("update");
+          const existing = existingReceipts[0];
+          if (!existing) {
+            socialError(
+              "INTERNAL_SERVER_ERROR",
+              "Publication receipt could not be resolved",
+            );
+          }
+          if (existing.payloadHash !== payloadHash) {
+            socialError(
+              "CONFLICT",
+              "Publication operation identifier was already used with different content",
+            );
+          }
+          if (existing.postId === null) {
+            socialError(
+              "CONFLICT",
+              "The original publication was deleted and cannot be recreated",
+            );
+          }
+          return existing.postId;
+        }
+      }
+
+      const created = await tx
+        .insert(posts)
+        .values({
+          authorId: userId,
+          circleId: normalized.circleId ?? null,
+          text: normalized.text,
+          media: normalized.media ?? null,
+          mediaType: normalized.mediaType,
+        })
+        .returning({ id: posts.id });
+      const id = created[0]?.id;
+      if (!id) socialError("INTERNAL_SERVER_ERROR", "Unable to create post");
+      await claimPostMediaOwnership(tx, upload);
+      if (normalized.clientPublishId) {
+        await tx
+          .update(postPublishReceipts)
+          .set({ postId: id })
+          .where(
+            and(
+              eq(postPublishReceipts.actorId, userId),
+              eq(postPublishReceipts.operationId, normalized.clientPublishId),
+            ),
+          );
+      }
+      return id;
+    });
+  } catch (error) {
+    if (
+      normalized.clientPublishId &&
+      isMissingPostPublishReceiptSchema(error)
+    ) {
+      socialError(
+        "PRECONDITION_FAILED",
+        "Retry-safe publishing is temporarily unavailable",
+      );
+    }
+    throw error;
+  }
+  if (!postId) socialError("INTERNAL_SERVER_ERROR", "Unable to create post");
+  return postOutputWithDb(db, postId, userId);
+}
+
+export async function toggleLike(
+  userId: number,
+  postId: number,
+  desiredLiked?: boolean,
+): Promise<{ liked: boolean }> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    await assertPostAccessForProtectedMutation(tx, userId, postId);
+    const existing = await tx
+      .select({ id: reactions.id })
+      .from(reactions)
+      .where(and(eq(reactions.postId, postId), eq(reactions.userId, userId)))
+      .limit(1);
+    const liked = desiredLiked ?? !existing.length;
+    if (!liked) {
+      await tx
+        .delete(reactions)
+        .where(and(eq(reactions.postId, postId), eq(reactions.userId, userId)));
+      return { liked: false };
+    }
+    await tx
+      .insert(reactions)
+      .values({ postId, userId, type: "like" })
+      .onConflictDoNothing({ target: [reactions.postId, reactions.userId] });
+    return { liked: true };
+  });
+}
+
+export async function toggleSave(
+  userId: number,
+  postId: number,
+  desiredSaved?: boolean,
+): Promise<{ saved: boolean }> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    await assertPostAccessForProtectedMutation(tx, userId, postId);
+    const existing = await tx
+      .select({ id: bookmarks.id })
+      .from(bookmarks)
+      .where(and(eq(bookmarks.postId, postId), eq(bookmarks.userId, userId)))
+      .limit(1);
+    const saved = desiredSaved ?? !existing.length;
+    if (!saved) {
+      await tx
+        .delete(bookmarks)
+        .where(and(eq(bookmarks.postId, postId), eq(bookmarks.userId, userId)));
+      return { saved: false };
+    }
+    await tx
+      .insert(bookmarks)
+      .values({ postId, userId })
+      .onConflictDoNothing({ target: [bookmarks.postId, bookmarks.userId] });
+    return { saved: true };
+  });
+}
+
+export async function deletePost(
+  userId: number,
+  postId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const { post, role } = await assertPostAccessForProtectedMutation(
+      tx,
+      userId,
+      postId,
+    );
+    await deletePostWithAuthority(tx, userId, post, role);
+  });
+  return { success: true };
+}
+
+async function deletePostWithAuthority(
+  tx: SocialTransaction,
+  userId: number,
+  post: { id: number; authorId: number; media?: string | null },
+  role: CircleRole | null,
+  reason: MediaDeletionReason = "post_deleted",
+): Promise<void> {
+  if (post.authorId !== userId && !canModerateCircle(role)) {
+    socialError(
+      "FORBIDDEN",
+      "Only the author or a circle moderator can delete this post",
+    );
+  }
+  await tx.delete(posts).where(eq(posts.id, post.id));
+  // The row and its route are gone; physical object deletion is queued in this same
+  // transaction and confirmed later through the operator capability (server/media-deletion).
+  const storageKey = post.media
+    ? managedSocialMediaKeyFromUrl(post.media)
+    : null;
+  if (storageKey) {
+    await enqueueMediaDeletion(tx, { storageKey, reason });
+  }
+}
+
+export async function deleteCirclePostForModeration(
+  tx: SocialTransaction,
+  userId: number,
+  circleId: number,
+  postId: number,
+): Promise<boolean> {
+  const { role } = await lockCircleAccessForProtectedMutation(
+    tx,
+    userId,
+    circleId,
+  );
+  if (!canModerateCircle(role)) {
+    socialError(
+      "FORBIDDEN",
+      "Only a current circle owner or moderator may remove reported posts",
+    );
+  }
+  const rows = await tx
+    .select({
+      id: posts.id,
+      authorId: posts.authorId,
+      circleId: posts.circleId,
+      media: posts.media,
+    })
+    .from(posts)
+    .where(and(eq(posts.id, postId), eq(posts.circleId, circleId)))
+    .limit(1);
+  const post = rows[0];
+  if (!post || post.circleId !== circleId) return false;
+  await deletePostWithAuthority(tx, userId, post, role, "moderation_removed");
+  return true;
+}
+
+export async function reportPost(
+  userId: number,
+  postId: number,
+  reason: string,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const { post } = await assertPostAccessForProtectedMutation(
+      tx,
+      userId,
+      postId,
+    );
+    if (post.circleId === null) {
+      socialError(
+        "FORBIDDEN",
+        "Only circle posts can be reported through circle moderation",
+      );
+    }
+    await tx
+      .insert(reports)
+      .values({ postId, reporterId: userId, reason: reason.trim() })
+      .onConflictDoUpdate({
+        target: [reports.postId, reports.reporterId],
+        set: { reason: reason.trim(), updatedAt: new Date() },
+      });
+    await recordModerationReport(tx, {
+      circleId: post.circleId,
+      postId: post.id,
+      subjectUserId: post.authorId,
+    });
+  });
+  return { success: true };
+}
+
+export async function recordUpload(
+  userId: number,
+  upload: {
+    key: string;
+    url: string;
+    mimeType: string;
+    bytes: number;
+    reservation: SocialUploadReservation;
+  },
+  database?: Database,
+): Promise<{ url: string }> {
+  const db = database ?? (await requireDb());
+  const url = managedSocialMediaUrlForKey(upload.key);
+  if (
+    !url ||
+    upload.url !== url ||
+    upload.reservation.userId !== userId ||
+    upload.reservation.storageKey !== upload.key ||
+    upload.reservation.url !== url ||
+    upload.reservation.objectBytes !==
+      upload.bytes + SOCIAL_MEDIA_FRAME_OVERHEAD
+  ) {
+    socialError(
+      "INTERNAL_SERVER_ERROR",
+      "Upload did not produce a canonical managed media URL",
+    );
+  }
+  await db.transaction(async (transaction) => {
+    await transaction.insert(socialUploads).values({
+      userId,
+      storageKey: upload.key,
+      url,
+      mimeType: upload.mimeType,
+      bytes: upload.bytes,
+    });
+    await recordSocialUploadMetadata(transaction, upload.reservation);
+  });
+  return { url };
+}

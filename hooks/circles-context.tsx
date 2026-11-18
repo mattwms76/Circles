@@ -47,6 +47,8 @@ import {
   logoutNativeSessionAfterEmailAuthDrain,
 } from "@/hooks/native-login-transition";
 import { rootFeedbackNoticeBottom } from "../lib/a26-auth-layout";
+import { registerForPushNotifications } from "../lib/push-registration";
+import { connectRealtime } from "../lib/realtime-client";
 import { resolveProtectedActionRequest } from "../lib/a26-auth-protected-action";
 import { resolveAuthGateState } from "@/lib/feed-ui-helpers";
 import {
@@ -200,6 +202,30 @@ export function CirclesProvider({
     windowWidth,
     insets,
   });
+  const pushRegisteredFor = useRef<number | null>(null);
+  useEffect(() => {
+    if (authState !== "authenticated" || !visibleUser?.id) return;
+    const userId = visibleUser.id;
+    if (pushRegisteredFor.current !== userId) {
+      pushRegisteredFor.current = userId;
+      void registerForPushNotifications((input) =>
+        utils.client.push.register.mutate(input),
+      );
+    }
+    if (Platform.OS !== "web") return;
+    // Realtime stream (web): refetch the affected lists the moment the server
+    // reports a change. Polling stays on as the fallback everywhere.
+    const connection = connectRealtime((event) => {
+      if (event.type === "message") {
+        void utils.social.conversations.invalidate();
+      } else {
+        void utils.activity.list.invalidate();
+        void utils.activity.unreadCount.invalidate();
+      }
+    });
+    return () => connection.close();
+  }, [authState, visibleUser?.id, utils]);
+
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 4000);

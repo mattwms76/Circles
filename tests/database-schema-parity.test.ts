@@ -36,6 +36,8 @@ const EXPECTED_TABLE_EXPORTS = {
     ["follows", "follows"],
     ["reports", "reports"],
     ["socialUploads", "socialUploads"],
+    ["mediaDeletionJobs", "mediaDeletionJobs"],
+    ["devicePushTokens", "devicePushTokens"],
     ["socialSeedMarkers", "socialSeedMarkers"],
     ["dataMigrations", "_dataMigrations"],
   ],
@@ -55,6 +57,7 @@ const EXPECTED_TABLE_EXPORTS = {
   "drizzle/moderation-schema.ts": [
     ["moderationCases", "moderationCases"],
     ["moderationActions", "moderationActions"],
+    ["moderationAppeals", "moderationAppeals"],
   ],
 } as const;
 
@@ -101,7 +104,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(27);
+    expect(sourceTables).toHaveLength(30);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );

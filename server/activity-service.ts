@@ -7,6 +7,10 @@ import {
 } from "../drizzle/activity-schema";
 import { circles, memberships, posts, profiles } from "../drizzle/schema";
 import {
+  moderationAppeals,
+  moderationCases,
+} from "../drizzle/moderation-schema";
+import {
   ACTIVITY_ID_MAX,
   ACTIVITY_PAGE_DEFAULT,
   ACTIVITY_PAGE_MAX,
@@ -249,6 +253,23 @@ async function itemAvailability(
     if (item.circleId === null) return { available: true, circleName: null };
     return { available: true, circleName };
   }
+  if (
+    item.kind === "moderation_post_removed" ||
+    item.kind === "moderation_appeal_received" ||
+    item.kind === "moderation_appeal_decided"
+  ) {
+    // Safety notices stay available while the circle exists; the case may be
+    // resolved and the post already deleted, so neither gates availability.
+    if (item.circleId === null) return { available: false, circleName: null };
+    const circleRows = await db
+      .select({ name: circles.name })
+      .from(circles)
+      .where(eq(circles.id, item.circleId))
+      .limit(1);
+    return circleRows[0]
+      ? { available: true, circleName: circleRows[0].name }
+      : { available: false, circleName: null };
+  }
   if (item.kind === "membership_approved" && item.circleId !== null) {
     const circleName = await activeCircleName(db, recipientId, item.circleId);
     return circleName === null
@@ -265,7 +286,12 @@ async function mapItem(
 ): Promise<ActivityItem> {
   const target = await itemAvailability(db, recipientId, row);
   let actorName: string | null = null;
-  if (target.available && row.actorId !== null) {
+  // Moderation notices never name the moderator or the appealing author.
+  if (
+    target.available &&
+    row.actorId !== null &&
+    !row.kind.startsWith("moderation_")
+  ) {
     const actor = await db
       .select({ name: profiles.name })
       .from(profiles)
@@ -384,6 +410,43 @@ export async function resolveActivityTarget(
       viewerId,
       activityId: id,
       target: post ? { type: "post", post } : null,
+    };
+  }
+  if (
+    (item.kind === "moderation_post_removed" ||
+      item.kind === "moderation_appeal_received" ||
+      item.kind === "moderation_appeal_decided") &&
+    item.circleId !== null
+  ) {
+    const caseRows = await db
+      .select()
+      .from(moderationCases)
+      .where(eq(moderationCases.id, item.sourceId))
+      .limit(1);
+    const modCase = caseRows[0];
+    if (!modCase || modCase.circleId !== item.circleId) {
+      return { viewerId, activityId: id, target: null };
+    }
+    const appealRows = await db
+      .select()
+      .from(moderationAppeals)
+      .where(eq(moderationAppeals.caseId, modCase.id))
+      .limit(1);
+    const appeal = appealRows[0];
+    return {
+      viewerId,
+      activityId: id,
+      target: {
+        type: "moderation" as const,
+        caseId: modCase.id,
+        circleId: item.circleId,
+        canAppeal:
+          item.kind === "moderation_post_removed" &&
+          modCase.status === "removed" &&
+          modCase.subjectUserId === viewerId &&
+          !appeal,
+        appealStatus: appeal ? appeal.status : null,
+      },
     };
   }
   if (item.kind === "membership_approved" && item.circleId !== null) {
