@@ -22,14 +22,11 @@ import {
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import * as coreSchema from "../drizzle/schema";
-import * as liveSchema from "../drizzle/live-schema";
-import * as sessionSchema from "../drizzle/session-schema";
 import type { User } from "../drizzle/schema";
 import type { TrpcContext } from "../server/_core/context";
 import { router } from "../server/_core/trpc";
 import { registerStorageProxy } from "../server/_core/storageProxy";
-import type { CirclesDatabase } from "../server/db";
+import { databaseSchema, type CirclesDatabase } from "../server/db";
 import {
   createRuntimeRolePool,
   type RuntimeRolePool,
@@ -89,7 +86,6 @@ vi.mock("../server/storage", () => ({
   StorageOperationTimeoutError: storageMocks.StorageOperationTimeoutError,
 }));
 
-const databaseSchema = { ...coreSchema, ...liveSchema, ...sessionSchema };
 const securityHttpRouter = router({ social: socialRouter });
 
 type TrpcWireResult = {

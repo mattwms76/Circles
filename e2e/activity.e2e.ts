@@ -8,17 +8,13 @@ import {
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import * as activitySchema from "../drizzle/activity-schema";
-import * as coreSchema from "../drizzle/schema";
-import * as liveSchema from "../drizzle/live-schema";
-import * as sessionSchema from "../drizzle/session-schema";
 import type { User } from "../drizzle/schema";
 import type { ActivityItem, ActivityPage } from "../shared/activity";
 import type { TrpcContext } from "../server/_core/context";
 import { router } from "../server/_core/trpc";
 import { recordCommentActivity } from "../server/activity-events";
 import { activityRouter } from "../server/activity-router";
-import type { CirclesDatabase } from "../server/db";
+import { databaseSchema, type CirclesDatabase } from "../server/db";
 import {
   createRuntimeRolePool,
   type RuntimeRolePool,
@@ -39,12 +35,6 @@ vi.mock("../server/db", () => ({
   getDb: () => Promise.resolve(dbFacade.database),
 }));
 
-const databaseSchema = {
-  ...coreSchema,
-  ...liveSchema,
-  ...sessionSchema,
-  ...activitySchema,
-};
 const activityHttpRouter = router({
   activity: activityRouter,
   social: socialRouter,

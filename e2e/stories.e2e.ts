@@ -20,12 +20,9 @@ import {
   expect,
   vi,
 } from "vitest";
-import * as coreSchema from "../drizzle/schema";
-import * as storiesSchema from "../drizzle/stories-schema";
-import * as liveSchema from "../drizzle/live-schema";
 import type { User } from "../drizzle/schema";
 import type { TrpcContext } from "../server/_core/context";
-import type { CirclesDatabase } from "../server/db";
+import { databaseSchema, type CirclesDatabase } from "../server/db";
 import { router } from "../server/_core/trpc";
 import { storiesRouter } from "../server/stories-router";
 import {
@@ -216,7 +213,7 @@ beforeAll(async () => {
     lock_timeout: TIMEOUT,
   });
   db = drizzle(rolePool, {
-    schema: { ...coreSchema, ...liveSchema, ...storiesSchema },
+    schema: databaseSchema,
   }) as CirclesDatabase;
   facade.database = db;
   const app = express();

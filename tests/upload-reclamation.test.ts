@@ -27,7 +27,17 @@ function discardFixture(rows: unknown[][]) {
       onConflictDoNothing: vi.fn().mockResolvedValue(undefined),
     }),
   }));
-  const tx = { select, delete: remove, insert };
+  const tx = {
+    select,
+    delete: remove,
+    insert,
+    // Stories readiness probe: readiness false and schema absent, so the
+    // Stories readiness probe: readiness false and schema absent, so the
+    // optional story reference check is safely skipped.
+    execute: vi
+      .fn()
+      .mockResolvedValue({ rows: [{ ready: false, present: false }] }),
+  };
   mocks.getDb.mockResolvedValue({
     transaction: (run: (value: typeof tx) => Promise<void>) => run(tx),
   });

@@ -19,7 +19,7 @@ import {
 } from "./runtime-role-pool";
 import { assertPlatformFeature } from "./platform-settings";
 
-const databaseSchema = {
+export const databaseSchema = {
   ...coreSchema,
   ...liveSchema,
   ...sessionSchema,
