@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { TextInput, View } from "react-native";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
@@ -28,6 +28,113 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+
+function ModerationTargetCard({
+  viewerId,
+  target,
+  onChanged,
+}: {
+  viewerId: number;
+  target: {
+    caseId: number;
+    circleId: number;
+    canAppeal: boolean;
+    appealStatus: "pending" | "upheld" | "overturned" | null;
+  };
+  onChanged: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const submitAppeal = trpc.moderation.submitAppeal.useMutation();
+  const send = () => {
+    if (!reason.trim() || submitting) return;
+    setSubmitting(true);
+    setFailed(false);
+    submitAppeal.mutate(
+      {
+        circleId: target.circleId,
+        viewerScope: viewerId,
+        caseId: target.caseId,
+        reason,
+      },
+      {
+        onSuccess: () => {
+          setSubmitting(false);
+          onChanged();
+        },
+        onError: () => {
+          setSubmitting(false);
+          setFailed(true);
+        },
+      },
+    );
+  };
+  return (
+    <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
+      <View style={[s.row, { gap: SPACE[10], alignItems: "flex-start" }]}>
+        <View
+          accessible={false}
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: C.sage,
+          }}
+        >
+          <Icon name="shield-outline" color={C.secondary} size={22} />
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <T variant="cardTitle">Moderation update</T>
+          <T variant="body" style={{ color: C.secondary }}>
+            {target.appealStatus === "pending"
+              ? "Your appeal is with the circle’s moderators."
+              : target.appealStatus === "upheld"
+                ? "Your appeal was reviewed and the removal stands."
+                : target.appealStatus === "overturned"
+                  ? "Your appeal was reviewed and the removal was overturned on the record. The deleted post itself can’t be restored."
+                  : "A moderator removed your post from this circle. You can appeal once; another moderator reviews it."}
+          </T>
+        </View>
+      </View>
+      {target.canAppeal ? (
+        <>
+          <TextInput
+            accessibilityLabel="Why should this removal be reconsidered?"
+            value={reason}
+            onChangeText={setReason}
+            editable={!submitting}
+            multiline
+            placeholder="Why should this removal be reconsidered?"
+            placeholderTextColor={C.secondary}
+            style={{
+              borderWidth: 1,
+              borderColor: C.border,
+              borderRadius: 12,
+              padding: SPACE[12],
+              color: C.ink,
+              minHeight: 72,
+              textAlignVertical: "top",
+            }}
+          />
+          <Button
+            title={submitting ? "Sending appeal…" : "Appeal this removal"}
+            loading={submitting}
+            disabled={submitting || !reason.trim()}
+            onPress={send}
+          />
+          {failed ? (
+            <T variant="body" style={{ color: C.secondary }}>
+              We couldn’t send your appeal. Please try again.
+            </T>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
 
 export function ActivityDetail({
   viewerId,
@@ -174,7 +281,13 @@ export function ActivityDetail({
         tone={outcome?.tone}
         style={TYPE.body}
       />
-      {resolved.type === "post" ? (
+      {resolved.type === "moderation" ? (
+        <ModerationTargetCard
+          viewerId={viewerId}
+          target={resolved}
+          onChanged={() => void target.refetch()}
+        />
+      ) : resolved.type === "post" ? (
         <PostCard
           embedded
           post={resolved.post}
