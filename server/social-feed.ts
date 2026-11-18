@@ -3,13 +3,37 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, desc, eq, getTableColumns, ilike, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import { TRPCError } from "@trpc/server";
-import { bookmarks, circles, follows, memberships, posts } from "../drizzle/schema";
+import {
+  bookmarks,
+  circles,
+  follows,
+  memberships,
+  posts,
+} from "../drizzle/schema";
 import type { Post } from "../shared/social";
 import { assertPostAccessForProtectedRead } from "./social-comments";
-import { postOutputWithDb, requireDb, isApprovedCircleRole, membershipRoleWithDb, socialPageLimit } from "./social-core";
+import {
+  postOutputWithDb,
+  requireDb,
+  isApprovedCircleRole,
+  membershipRoleWithDb,
+  socialPageLimit,
+} from "./social-core";
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
 
 type FeedFilter = "for-you" | "following" | "circles" | "saved";

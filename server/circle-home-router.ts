@@ -110,13 +110,11 @@ export const circleHomeRouter = router({
       return setCirclePinnedPost(ctx.user.id, input);
     }),
 
-  prompt: publicProcedure
-    .input(circleHomeGetInput)
-    .query(({ ctx, input }) => {
-      const viewerId = ctx.user?.id ?? null;
-      assertCircleHomeViewerScope(input.viewerScope, viewerId);
-      return getCirclePrompt(viewerId, input.circleId);
-    }),
+  prompt: publicProcedure.input(circleHomeGetInput).query(({ ctx, input }) => {
+    const viewerId = ctx.user?.id ?? null;
+    assertCircleHomeViewerScope(input.viewerScope, viewerId);
+    return getCirclePrompt(viewerId, input.circleId);
+  }),
 
   setPrompt: protectedProcedure
     .input(

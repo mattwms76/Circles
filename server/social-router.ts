@@ -1008,11 +1008,7 @@ export const socialRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       try {
-        await registerDevicePushToken(
-          ctx.user.id,
-          input.token,
-          input.platform,
-        );
+        await registerDevicePushToken(ctx.user.id, input.token, input.platform);
       } catch (error) {
         const rejected =
           error instanceof Error &&

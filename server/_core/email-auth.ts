@@ -903,10 +903,10 @@ async function rejectProviderResponse(
   if (failure.code === "over_email_send_rate_limit")
     throw emailError("RATE_LIMITED");
   if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
-      // An address the provider rejects as undeliverable is the one client error
-      // named back to the form, without the provider's text.
-      if (failure.code === "email_address_invalid")
-        throw emailError("INVALID_EMAIL");
+  // An address the provider rejects as undeliverable is the one client error
+  // named back to the form, without the provider's text.
+  if (failure.code === "email_address_invalid")
+    throw emailError("INVALID_EMAIL");
   if (failure.code === "same_password") throw emailError("SAME_PASSWORD");
   if (failure.code === "reauthentication_needed")
     throw emailError("REQUEST_NOT_ACCEPTED");

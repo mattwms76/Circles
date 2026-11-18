@@ -3,18 +3,75 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, asc, desc, eq, getTableColumns, gt, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gt,
+  ilike,
+  inArray,
+  lt,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import { TRPCError } from "@trpc/server";
 import { circles, memberships, posts } from "../drizzle/schema";
 import type { Circle, Member, Post } from "../shared/social";
-import { CIRCLE_HOME_ID_MAX, CIRCLE_HOME_RULE_MAX, CIRCLE_HOME_RULES_MAX, CIRCLE_HOME_WELCOME_MAX, circleHomeRuleKey, circleHomeTextLength, type CircleHome, type CircleHomePinInput, type CircleHomeTextInput } from "../shared/circle-home";
+import {
+  CIRCLE_HOME_ID_MAX,
+  CIRCLE_HOME_RULE_MAX,
+  CIRCLE_HOME_RULES_MAX,
+  CIRCLE_HOME_WELCOME_MAX,
+  circleHomeRuleKey,
+  circleHomeTextLength,
+  type CircleHome,
+  type CircleHomePinInput,
+  type CircleHomeTextInput,
+} from "../shared/circle-home";
 import { assertPlatformFeature } from "./platform-settings";
 import { recordMembershipApprovalActivity } from "./activity-events";
-import { socialError, countValue, isApprovedCircleRole, membershipRoleWithDb, requireDb, socialPageLimit, toIso, canModerateCircle, canReadCircleContent, lockCircleAccessForProtectedRead, postOutputWithDb, lockCircleAccessForProtectedMutation, assertMediaOwnership, ensureProfileWithDb, lockCircleForProtectedMutation, SOCIAL_LEGACY_LIST_MAX_LIMIT, canViewPendingMembers, displayProfileWithDb, mapBoundedDateIdPage, canSetCircleRole, canRemoveCircleMember } from "./social-core";
-import type { Database, SocialTransaction, CircleDateIdCursor, CursorPage, LockedManagedUpload, CircleRole } from "./social-core";
+import {
+  socialError,
+  countValue,
+  isApprovedCircleRole,
+  membershipRoleWithDb,
+  requireDb,
+  socialPageLimit,
+  toIso,
+  canModerateCircle,
+  canReadCircleContent,
+  lockCircleAccessForProtectedRead,
+  postOutputWithDb,
+  lockCircleAccessForProtectedMutation,
+  assertMediaOwnership,
+  ensureProfileWithDb,
+  lockCircleForProtectedMutation,
+  SOCIAL_LEGACY_LIST_MAX_LIMIT,
+  canViewPendingMembers,
+  displayProfileWithDb,
+  mapBoundedDateIdPage,
+  canSetCircleRole,
+  canRemoveCircleMember,
+} from "./social-core";
+import type {
+  Database,
+  SocialTransaction,
+  CircleDateIdCursor,
+  CursorPage,
+  LockedManagedUpload,
+  CircleRole,
+} from "./social-core";
 import { claimMediaOwnership } from "./social-posts";
-import { normalizeCirclePrompt, readCirclePrompt, writeCirclePrompt } from "./circle-prompt";
+import {
+  normalizeCirclePrompt,
+  readCirclePrompt,
+  writeCirclePrompt,
+} from "./circle-prompt";
 
 function normalizeCircleHomeId(value: unknown): number {
   if (

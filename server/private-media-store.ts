@@ -18,7 +18,11 @@ export async function putPrivateMedia(
   key: string,
   data: Buffer,
 ): Promise<{ key: string; url: string }> {
-  if (!isPrivateMediaKey(key) || data.length < 1 || data.length > MAX_MEDIA_BYTES) {
+  if (
+    !isPrivateMediaKey(key) ||
+    data.length < 1 ||
+    data.length > MAX_MEDIA_BYTES
+  ) {
     throw new StorageOperationError("Storage upload could not be prepared");
   }
   const db = await getDb();

@@ -4,20 +4,58 @@
  * module's public API; behaviour is unchanged.
  */
 import { and, eq, isNull } from "drizzle-orm";
-import { enqueueMediaDeletion, type MediaDeletionReason } from "./media-deletion";
+import {
+  enqueueMediaDeletion,
+  type MediaDeletionReason,
+} from "./media-deletion";
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { managedSocialMediaKeyFromUrl, managedSocialMediaUrlForKey } from "../shared/media";
-import { bookmarks, posts, reactions, reports, socialUploads } from "../drizzle/schema";
-import { postPublishReceiptInsertProjection, postPublishReceipts } from "../drizzle/post-publish-receipt-schema";
+import {
+  managedSocialMediaKeyFromUrl,
+  managedSocialMediaUrlForKey,
+} from "../shared/media";
+import {
+  bookmarks,
+  posts,
+  reactions,
+  reports,
+  socialUploads,
+} from "../drizzle/schema";
+import {
+  postPublishReceiptInsertProjection,
+  postPublishReceipts,
+} from "../drizzle/post-publish-receipt-schema";
 import type { Post } from "../shared/social";
 import { getPostPublicationStatus as getDatabasePostPublicationStatus } from "./_core/database-contracts";
 import { hasMediaUploadAttachment } from "./media-upload-attachments";
-import { recordSocialUploadMetadata, type SocialUploadReservation } from "./media-upload-budget";
+import {
+  recordSocialUploadMetadata,
+  type SocialUploadReservation,
+} from "./media-upload-budget";
 import { recordModerationReport } from "./moderation-events";
 import { circleRowOrThrow } from "./social-circles";
-import { socialError, canReadCircleContent, membershipRoleWithDb, postRowOrThrow, requireDb, lockCircleAccessForProtectedRead, postOutputWithDb, assertMediaOwnership, isApprovedCircleRole, lockCircleAccessForProtectedMutation, ensureProfileWithDb, assertPostAccessForProtectedMutation, canModerateCircle, SOCIAL_MEDIA_FRAME_OVERHEAD } from "./social-core";
-import type { Database, SocialTransaction, CircleRole, LockedManagedUpload } from "./social-core";
+import {
+  socialError,
+  canReadCircleContent,
+  membershipRoleWithDb,
+  postRowOrThrow,
+  requireDb,
+  lockCircleAccessForProtectedRead,
+  postOutputWithDb,
+  assertMediaOwnership,
+  isApprovedCircleRole,
+  lockCircleAccessForProtectedMutation,
+  ensureProfileWithDb,
+  assertPostAccessForProtectedMutation,
+  canModerateCircle,
+  SOCIAL_MEDIA_FRAME_OVERHEAD,
+} from "./social-core";
+import type {
+  Database,
+  SocialTransaction,
+  CircleRole,
+  LockedManagedUpload,
+} from "./social-core";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 

@@ -10,8 +10,26 @@ import type { Comment } from "../shared/social";
 import { recordCommentActivity } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
-import { socialError, canReadCircleContent, lockCircleAccessForProtectedRead, postRowOrThrow, SOCIAL_LEGACY_LIST_MAX_LIMIT, requireDb, toIso, displayProfileWithDb, socialPageLimit, mapBoundedDateIdPage, ensureProfileWithDb, assertPostAccessForProtectedMutation } from "./social-core";
-import type { CircleRole, SocialTransaction, CircleDateIdCursor, CursorPage } from "./social-core";
+import {
+  socialError,
+  canReadCircleContent,
+  lockCircleAccessForProtectedRead,
+  postRowOrThrow,
+  SOCIAL_LEGACY_LIST_MAX_LIMIT,
+  requireDb,
+  toIso,
+  displayProfileWithDb,
+  socialPageLimit,
+  mapBoundedDateIdPage,
+  ensureProfileWithDb,
+  assertPostAccessForProtectedMutation,
+} from "./social-core";
+import type {
+  CircleRole,
+  SocialTransaction,
+  CircleDateIdCursor,
+  CursorPage,
+} from "./social-core";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,

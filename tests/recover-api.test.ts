@@ -231,39 +231,41 @@ function mockTrpcFetch(calls: MockCall[]) {
           : route === "circleHome.prompt"
             ? { circleId: 11, body: "", updatedAt: null, posts: [] }
             : route === "circleHome.get"
-            ? {
-                circleId: 11,
-                viewerId: authenticated ? 1 : null,
-                welcomeMessage: "",
-                rules: [],
-                pinnedPost: null,
-                canManage: false,
-                updatedAt: "2026-10-23T10:00:00Z",
-              }
-            : route === "onboarding.status"
               ? {
-                  userId: 1,
-                  interests: [],
-                  step: "interests",
-                  completedAt: null,
+                  circleId: 11,
+                  viewerId: authenticated ? 1 : null,
+                  welcomeMessage: "",
+                  rules: [],
+                  pinnedPost: null,
+                  canManage: false,
+                  updatedAt: "2026-10-23T10:00:00Z",
                 }
-              : route === "onboarding.introductionTarget"
-                ? { userId: 1, circleId: 11, eligible: false }
-                : route === "onboarding.recommendations"
-                  ? { userId: 1, interests: [], items: [], basis: "explore" }
-                  : route === "system.health"
-                    ? { ok: true }
-                    : route.endsWith("Page")
-                      ? route === "social.conversationsPage"
-                        ? { items: [], nextCursor: null }
-                        : { items: [], nextCursor: null, hasMore: false }
-                      : route === "live.relay"
-                        ? { ice: null }
-                        : route === "live.peerAuthority"
-                          ? { viewers: [] }
-                          : ["social.circle", "social.profile"].includes(route)
-                            ? { id: 1 }
-                            : [];
+              : route === "onboarding.status"
+                ? {
+                    userId: 1,
+                    interests: [],
+                    step: "interests",
+                    completedAt: null,
+                  }
+                : route === "onboarding.introductionTarget"
+                  ? { userId: 1, circleId: 11, eligible: false }
+                  : route === "onboarding.recommendations"
+                    ? { userId: 1, interests: [], items: [], basis: "explore" }
+                    : route === "system.health"
+                      ? { ok: true }
+                      : route.endsWith("Page")
+                        ? route === "social.conversationsPage"
+                          ? { items: [], nextCursor: null }
+                          : { items: [], nextCursor: null, hasMore: false }
+                        : route === "live.relay"
+                          ? { ice: null }
+                          : route === "live.peerAuthority"
+                            ? { viewers: [] }
+                            : ["social.circle", "social.profile"].includes(
+                                  route,
+                                )
+                              ? { id: 1 }
+                              : [];
     return new Response(JSON.stringify({ result: { data: { json: value } } }), {
       status: 200,
       headers: { "content-type": "application/json" },
