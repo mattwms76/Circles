@@ -25,6 +25,7 @@ export const EMAIL_AUTH_FAILURE_MESSAGES: Record<EmailAuthFailureCode, string> =
   {
     INVALID_CREDENTIALS:
       "Email or current password is incorrect. Please try again.",
+    INVALID_EMAIL: "Enter a valid email address.",
     EMAIL_NOT_CONFIRMED:
       "Confirm your email before signing in. You can request a new confirmation link below.",
     REQUEST_NOT_ACCEPTED:

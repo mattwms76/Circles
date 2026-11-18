@@ -228,6 +228,8 @@ function emailError(code: EmailAuthFailureCode): EmailAuthRouteError {
       );
     case "INVALID_CREDENTIALS":
       return new EmailAuthRouteError(401, code, "Invalid email or password");
+    case "INVALID_EMAIL":
+      return new EmailAuthRouteError(400, code, "Enter a valid email address.");
     case "REQUEST_NOT_ACCEPTED":
       return new EmailAuthRouteError(
         403,
@@ -701,6 +703,75 @@ async function authenticateSupabasePassword(
   };
 }
 
+function parseResetBody(body: unknown): { email: string; client: EmailClient } {
+  const object = exactBody(body, ["email", "client"]);
+  const email = object ? normalizeEmail(object.email) : null;
+  const client = object?.client;
+  if (!object || !email || (client !== "web" && client !== "native")) {
+    throw emailError("INVALID_CREDENTIALS");
+  }
+  return { email, client };
+}
+
+async function requestSupabasePasswordReset(
+  fetchImpl: FetchImplementation,
+  config: EmailAuthConfig,
+  email: string,
+): Promise<void> {
+  // The provider response is never returned. A missing account and a sent mail
+  // look the same to the caller, and no session or recovery token is minted here.
+  const response = await providerRequest(
+    fetchImpl,
+    config,
+    "/auth/v1/recover",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email }),
+    },
+  );
+  try {
+    if (response.status === 429) throw emailError("RATE_LIMITED");
+    if (response.status >= 500) throw new ProviderTransportError();
+  } finally {
+    if (response.body) await response.body.cancel().catch(() => undefined);
+  }
+}
+
+async function providerClientErrorCode(
+  response: Response,
+): Promise<string | null> {
+  if (!response.body) return null;
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total <= MAX_PROVIDER_RESPONSE_BYTES) {
+      const next = await reader.read();
+      if (next.done || !next.value) break;
+      total += next.value.byteLength;
+      if (total > MAX_PROVIDER_RESPONSE_BYTES) return null;
+      chunks.push(next.value);
+    }
+  } catch {
+    return null;
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const record = parsed as Record<string, unknown>;
+  const candidate = record.error_code ?? record.error;
+  return typeof candidate === "string" && /^[a-z0-9_]{1,64}$/.test(candidate)
+    ? candidate
+    : null;
+}
+
 async function requestSupabaseSignup(
   fetchImpl: FetchImplementation,
   config: EmailAuthConfig,
@@ -740,6 +811,14 @@ async function requestSupabaseSignup(
       )
         return;
       if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
+      // An address the provider rejects as undeliverable is the one client error
+      // named back to the form, without the provider's text.
+      if (failure.code === "email_address_invalid")
+        throw emailError("INVALID_EMAIL");
+      // An address the provider rejects as undeliverable is the one client error
+      // named back to the form, without the provider's text.
+      if (failure.code === "email_address_invalid")
+        throw emailError("INVALID_EMAIL");
       // Do not claim an email was sent when registration or delivery was rejected.
       throw emailError("UNAVAILABLE");
     },
@@ -859,6 +938,10 @@ async function rejectProviderResponse(
   if (failure.code === "over_email_send_rate_limit")
     throw emailError("RATE_LIMITED");
   if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
+      // An address the provider rejects as undeliverable is the one client error
+      // named back to the form, without the provider's text.
+      if (failure.code === "email_address_invalid")
+        throw emailError("INVALID_EMAIL");
   if (failure.code === "same_password") throw emailError("SAME_PASSWORD");
   if (failure.code === "reauthentication_needed")
     throw emailError("REQUEST_NOT_ACCEPTED");

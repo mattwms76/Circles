@@ -47,6 +47,7 @@ export type EmailAuthClientKind = "web" | "native";
 
 export type EmailAuthFailureCode =
   | "INVALID_CREDENTIALS"
+  | "INVALID_EMAIL"
   | "EMAIL_NOT_CONFIRMED"
   | "REQUEST_NOT_ACCEPTED"
   | "RATE_LIMITED"
