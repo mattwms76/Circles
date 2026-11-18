@@ -468,6 +468,10 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     expected: "circle-home-object",
     identifier: { source: "circleId", field: "circleId" },
   },
+  "circleHome.prompt": {
+    expected: "circle-prompt-object",
+    identifier: { source: "circleId", field: "circleId" },
+  },
   "onboarding.status": { expected: "object", requiresAuth: true },
   "onboarding.recommendations": {
     expected: "object",
@@ -1659,6 +1663,30 @@ function expectedShape(value, expected, input) {
         typeof post.text === "string" &&
         plainObject(post.author) &&
         positiveInteger(post.author.id))
+    );
+  }
+  if (expected === "circle-prompt-object") {
+    if (
+      !plainObject(value) ||
+      !positiveInteger(value.circleId) ||
+      typeof value.body !== "string" ||
+      Array.from(value.body).length > 180 ||
+      (value.updatedAt !== null &&
+        (typeof value.updatedAt !== "string" ||
+          value.updatedAt.length > 64 ||
+          !Number.isFinite(Date.parse(value.updatedAt)))) ||
+      !Array.isArray(value.posts) ||
+      value.posts.length > 8
+    )
+      return false;
+    return value.posts.every(
+      (post) =>
+        plainObject(post) &&
+        positiveInteger(post.id) &&
+        typeof post.text === "string" &&
+        typeof post.createdAt === "string" &&
+        post.createdAt.length <= 64 &&
+        Number.isFinite(Date.parse(post.createdAt)),
     );
   }
   if (expected === "paged-object") {

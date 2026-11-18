@@ -22,7 +22,6 @@ import { StatusMessage } from "./status-message";
 import {
   connectEmailPassword,
   EmailAuthClientError,
-  requestPasswordReset,
   resendConfirmationEmail,
   readEmailAuthStatus,
   requestPasswordReset,
@@ -484,7 +483,10 @@ function EmailAuthDialog({
       )
         setConfirmationNeeded(true);
       // An undeliverable sign-up address is named back to the form directly.
-      if (error.code === "email_auth_invalid_address") {
+      if (
+        error instanceof EmailAuthClientError &&
+        error.code === "email_auth_invalid_address"
+      ) {
         setFormError(error.message);
         return;
       }
@@ -801,24 +803,6 @@ function EmailAuthDialog({
                 disabled={hasPendingOperation}
                 onPress={showSignIn}
               />
-            )}
-            {formMode === "signIn" && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Send reset email"
-                accessibilityState={{ disabled: hasPendingOperation }}
-                disabled={hasPendingOperation}
-                onPress={() => void sendReset()}
-                style={{
-                  alignItems: "center",
-                  justifyContent: "center",
-                  minHeight: 44,
-                }}
-              >
-                <T style={{ color: C.secondary, fontWeight: "700" }}>
-                  Send reset email
-                </T>
-              </Pressable>
             )}
             {formMode === "signIn" && (
               <Pressable
