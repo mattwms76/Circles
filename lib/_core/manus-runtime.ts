@@ -11,13 +11,6 @@
 import { Platform } from "react-native";
 import type { Metrics } from "react-native-safe-area-context";
 
-// Debug lifecycle logging intentionally never includes caller-provided values.
-const DEBUG = true;
-const log = (_msg: string) => {
-  if (!DEBUG) return;
-  console.log("[ManusRuntime] lifecycle event");
-};
-
 type MessageType = "appDevServerReady";
 type SafeAreaInsets = {
   top: number;
@@ -62,7 +55,6 @@ function sendToParent(
     payload: { type, from: "content", to: "container", payload },
   };
   window.parent.postMessage(message, "*");
-  log(`Sent to parent: ${type}`);
 }
 
 let initialized = false;
@@ -100,9 +92,6 @@ function handleMessage(event: MessageEvent<unknown>): void {
       height: window.innerHeight,
     };
     safeAreaCallback({ insets, frame });
-    log(
-      `Received safe area insets from parent: top=${insets.top}, bottom=${insets.bottom}, left=${insets.left}, right=${insets.right}`,
-    );
   }
 }
 
@@ -128,7 +117,6 @@ export function initManusRuntime(): void {
   if (initialized) return;
   initialized = true;
 
-  log("initManusRuntime called");
   window.addEventListener("message", handleMessage);
   sendToParent("appDevServerReady", {});
 }

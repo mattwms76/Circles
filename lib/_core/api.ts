@@ -26,22 +26,17 @@ async function dispatchApiCall<T>(
   // - Web (including iframe): use cookie-based auth (browser handles automatically)
   //   Cookie is set on backend domain via POST /api/auth/session after receiving token via postMessage
   if (Platform.OS !== "web") {
-    console.log("[API] Native request prepared");
     if (!headers.has("Authorization")) {
       const sessionToken = await Auth.getSessionToken();
       if (sessionToken) {
         headers.set("Authorization", `Bearer ${sessionToken}`);
-        console.log("[API] Authorization header added");
       }
     }
-  } else {
-    console.log("[API] Web request prepared");
   }
 
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const url = getApiRequestUrl(cleanEndpoint);
   try {
-    console.log("[API] Making request...");
     const request: RequestInit = {
       ...options,
       headers,
@@ -58,7 +53,6 @@ async function dispatchApiCall<T>(
         : credentialAdmission.prepareRequest(request),
     );
 
-    console.log("[API] Response received");
     if (!response.ok) {
       const errorText = await response.text();
       console.error("[API] Error response received");
@@ -82,12 +76,10 @@ async function dispatchApiCall<T>(
     const contentType = response.headers.get("content-type");
     if (contentType && contentType.includes("application/json")) {
       const data = await response.json();
-      console.log("[API] JSON response received");
       return data as T;
     }
 
     const text = await response.text();
-    console.log("[API] Text response received");
     return (text ? JSON.parse(text) : {}) as T;
   } catch (error) {
     console.error("[API] Request failed");
@@ -111,16 +103,13 @@ export async function exchangeOAuthCode(
   code: string,
   state: string,
 ): Promise<{ sessionToken: string; user: any }> {
-  console.log("[API] exchangeOAuthCode called");
   // Use GET with query params
   const params = new URLSearchParams({ code, state });
   const endpoint = `/api/oauth/mobile?${params.toString()}`;
-  console.log("[API] Calling OAuth mobile endpoint");
   const result = await apiCall<{ app_session_id: string; user: any }>(endpoint);
 
   // Convert app_session_id to sessionToken for compatibility
   const sessionToken = result.app_session_id;
-  console.log("[API] OAuth exchange completed");
 
   return {
     sessionToken,
@@ -176,7 +165,6 @@ export async function getMe(): Promise<{
 // Called after receiving token via postMessage to get a proper Set-Cookie from the backend
 export async function establishSession(token: string): Promise<boolean> {
   try {
-    console.log("[API] establishSession: setting cookie on backend...");
     await Auth.initializeCredentialAdmission();
     const generation = credentialAdmission.getSnapshot().generation;
     if (!credentialAdmission.isGenerationAdmitted(generation)) return false;
@@ -199,7 +187,6 @@ export async function establishSession(token: string): Promise<boolean> {
       return false;
     }
 
-    console.log("[API] establishSession: cookie set successfully");
     return true;
   } catch {
     console.error("[API] establishSession error");
