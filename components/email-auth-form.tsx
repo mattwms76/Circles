@@ -25,6 +25,7 @@ import {
   requestPasswordReset,
   resendConfirmationEmail,
   readEmailAuthStatus,
+  requestPasswordReset,
   signInWithEmailPassword,
   signUpWithEmailPassword,
 } from "@/lib/email-auth-client";
@@ -228,6 +229,7 @@ function EmailAuthDialog({
   const [statusFailed, setStatusFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [signUpConfirmed, setSignUpConfirmed] = useState(false);
   const [resetRequested, setResetRequested] = useState(false);
   const [confirmationNeeded, setConfirmationNeeded] = useState(false);
@@ -325,6 +327,7 @@ function EmailAuthDialog({
   const updateEmail = useCallback((value: string) => {
     setEmail(value);
     setFormError(null);
+    setResetNotice(null);
   }, []);
 
   const updatePassword = useCallback((value: string) => {
@@ -423,6 +426,7 @@ function EmailAuthDialog({
     };
     setSubmitting(true);
     setFormError(null);
+    setResetNotice(null);
     setSignUpConfirmed(false);
 
     try {
@@ -479,6 +483,11 @@ function EmailAuthDialog({
         error.code === "EMAIL_NOT_CONFIRMED"
       )
         setConfirmationNeeded(true);
+      // An undeliverable sign-up address is named back to the form directly.
+      if (error.code === "email_auth_invalid_address") {
+        setFormError(error.message);
+        return;
+      }
       setFormError(emailAuthFormFailure(error, formMode === "signUp"));
     } finally {
       if (submissionFlightRef.current?.scope.sequence === scope.sequence) {
@@ -751,6 +760,13 @@ function EmailAuthDialog({
                 style={{ fontSize: 13 }}
               />
             )}
+            {resetNotice && (
+              <StatusMessage
+                message={resetNotice}
+                tone="success"
+                style={{ fontSize: 13 }}
+              />
+            )}
             <Button
               title={
                 submitting
@@ -785,6 +801,24 @@ function EmailAuthDialog({
                 disabled={hasPendingOperation}
                 onPress={showSignIn}
               />
+            )}
+            {formMode === "signIn" && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Send reset email"
+                accessibilityState={{ disabled: hasPendingOperation }}
+                disabled={hasPendingOperation}
+                onPress={() => void sendReset()}
+                style={{
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: 44,
+                }}
+              >
+                <T style={{ color: C.secondary, fontWeight: "700" }}>
+                  Send reset email
+                </T>
+              </Pressable>
             )}
             {formMode === "signIn" && (
               <Pressable

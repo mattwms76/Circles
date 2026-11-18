@@ -513,6 +513,9 @@ function LiveSessionScreen({
                   </View>
                 </View>
               </View>
+              <T style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
+                This room is direct. It holds the host and up to four viewers.
+              </T>
               {mediaState.phase === "error" && (
                 <View
                   style={{
