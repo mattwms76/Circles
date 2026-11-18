@@ -21,9 +21,7 @@ describe("member feature guards", () => {
   it("normalizes one circle prompt and rejects an overlong body", () => {
     expect(normalizeCirclePrompt("  hello \n circle  ")).toBe("hello circle");
     expect(normalizeCirclePrompt("   ")).toBe("");
-    expect(() => normalizeCirclePrompt("a".repeat(181))).toThrow(
-      /too long/,
-    );
+    expect(() => normalizeCirclePrompt("a".repeat(181))).toThrow(/too long/);
   });
 
   it("accepts only Expo push tokens", () => {

@@ -9,8 +9,21 @@ import { follows, profiles, users } from "../drizzle/schema";
 import type { Profile } from "../shared/social";
 import { INTEREST_IDS } from "../shared/onboarding";
 import { isGeneratedProfileHandle } from "../shared/inbox-pagination";
-import { requireDb, displayProfileWithDb, ensureProfileWithDb, findProfileWithDb, socialError, socialPageLimit, assertMediaOwnership } from "./social-core";
-import type { Database, SocialTransaction, IdCursor, CursorPage } from "./social-core";
+import {
+  requireDb,
+  displayProfileWithDb,
+  ensureProfileWithDb,
+  findProfileWithDb,
+  socialError,
+  socialPageLimit,
+  assertMediaOwnership,
+} from "./social-core";
+import type {
+  Database,
+  SocialTransaction,
+  IdCursor,
+  CursorPage,
+} from "./social-core";
 import { claimMediaOwnership } from "./social-posts";
 
 function isPostgresUniqueViolation(error: unknown): boolean {
@@ -21,7 +34,6 @@ function isPostgresUniqueViolation(error: unknown): boolean {
     (error as { code?: unknown }).code === "23505"
   );
 }
-
 
 export async function getDisplayProfile(userId: number): Promise<Profile> {
   const db = await requireDb();

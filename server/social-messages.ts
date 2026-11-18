@@ -3,18 +3,62 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, asc, desc, eq, gt, inArray, lt, ne, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  lt,
+  ne,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { circles, conversationParticipants, conversations, memberships, messages, profiles, users } from "../drizzle/schema";
+import {
+  circles,
+  conversationParticipants,
+  conversations,
+  memberships,
+  messages,
+  profiles,
+  users,
+} from "../drizzle/schema";
 import type { Conversation, Message } from "../shared/social";
-import { INBOX_PAGE_DEFAULT_LIMIT, INBOX_PAGE_MAX_LIMIT, INBOX_PROJECTION_CONCURRENCY, isInboxSnapshot, mapInboxBounded, type InboxPage, type InboxPageOptions } from "../shared/inbox-pagination";
-import { MESSAGE_PAGE_DEFAULT_LIMIT, MESSAGE_PAGE_MAX_LIMIT } from "../shared/message-pagination";
+import {
+  INBOX_PAGE_DEFAULT_LIMIT,
+  INBOX_PAGE_MAX_LIMIT,
+  INBOX_PROJECTION_CONCURRENCY,
+  isInboxSnapshot,
+  mapInboxBounded,
+  type InboxPage,
+  type InboxPageOptions,
+} from "../shared/inbox-pagination";
+import {
+  MESSAGE_PAGE_DEFAULT_LIMIT,
+  MESSAGE_PAGE_MAX_LIMIT,
+} from "../shared/message-pagination";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import { circleRowOrThrow } from "./social-circles";
-import { socialError, lockCircleForProtectedMutation, isApprovedCircleRole, membershipRoleWithDb, lockCircleAccessForProtectedMutation, lockCircleAccessForProtectedRead, DEFAULT_AVATAR, countValue, toIso, displayProfileWithDb, requireDb, ensureProfileWithDb, assertMediaOwnership } from "./social-core";
+import {
+  socialError,
+  lockCircleForProtectedMutation,
+  isApprovedCircleRole,
+  membershipRoleWithDb,
+  lockCircleAccessForProtectedMutation,
+  lockCircleAccessForProtectedRead,
+  DEFAULT_AVATAR,
+  countValue,
+  toIso,
+  displayProfileWithDb,
+  requireDb,
+  ensureProfileWithDb,
+  assertMediaOwnership,
+} from "./social-core";
 import type { Database, SocialTransaction } from "./social-core";
 import { claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";

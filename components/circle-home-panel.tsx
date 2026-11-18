@@ -637,12 +637,18 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [syncedBody, setSyncedBody] = useState<string | null>(null);
+  const [syncedEditing, setSyncedEditing] = useState(true);
   const body = prompt.data?.body ?? "";
   const posts = prompt.data?.posts ?? [];
 
-  useEffect(() => {
+  // Render-phase sync of the server prompt body into the editor draft while
+  // the section is not being edited; replaces a setState-in-effect.
+  if (syncedBody !== body || syncedEditing !== editing) {
+    setSyncedBody(body);
+    setSyncedEditing(editing);
     if (!editing) setDraft(body);
-  }, [body, editing]);
+  }
 
   if (!body && !home.canManage && !prompt.isLoading && !prompt.isError) {
     return null;
