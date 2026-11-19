@@ -6,6 +6,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
+import { expandComponents } from "./helpers/expand-components";
 
 const runtime = vi.hoisted(() => ({
   fetchNextPage: vi.fn(),
@@ -243,7 +244,7 @@ describe("CBA-03 PostCard comments cursor continuation", () => {
   });
 
   it("renders loaded cursor pages and exposes a continuation action instead of hiding comments", () => {
-    const card = PostCard({ post });
+    const card = expandComponents(PostCard({ post }));
     const commentSheet = findElements(card, "Modal").find(
       (element) =>
         element.props.accessibilityLabel === "Comments" &&

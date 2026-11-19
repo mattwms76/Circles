@@ -1,0 +1,162 @@
+import { useCallback } from "react";
+import { trpc } from "@/lib/trpc";
+import { compactPostActionCount } from "../../lib/post-card-action-rail";
+import { invalidatePostFeeds } from "@/lib/source-query-invalidation";
+import type { usePostCardBase } from "./use-post-card-base";
+import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
+
+export function usePostCardInteractions(
+  ctx: Pick<
+    ReturnType<typeof usePostCardBase>,
+    | "likeOptimism"
+    | "notify"
+    | "post"
+    | "requireAuth"
+    | "saveOptimism"
+    | "setLikeOptimism"
+    | "setSaveOptimism"
+    | "sourceScope"
+    | "utils"
+  > &
+    Pick<
+      ReturnType<typeof usePostCardCommentAccess>,
+      "actionsAvailable" | "isCurrentSource"
+    >,
+) {
+  const {
+    actionsAvailable,
+    isCurrentSource,
+    likeOptimism,
+    notify,
+    post,
+    requireAuth,
+    saveOptimism,
+    setLikeOptimism,
+    setSaveOptimism,
+    sourceScope,
+    utils,
+  } = ctx;
+  // A new DTO, account, or post identity structurally displaces obsolete interaction state.
+  const liked =
+    likeOptimism?.source === post && likeOptimism.scope === sourceScope
+      ? likeOptimism.value
+      : post.liked;
+  const saved =
+    saveOptimism?.source === post && saveOptimism.scope === sourceScope
+      ? saveOptimism.value
+      : post.saved;
+  const likeCount = post.likes + (liked !== post.liked ? (liked ? 1 : -1) : 0);
+  const compactLikeCount = compactPostActionCount(likeCount);
+  const compactCommentCount = compactPostActionCount(post.comments);
+  const like = trpc.social.likePost.useMutation();
+  const save = trpc.social.savePost.useMutation();
+  const toggleLike = useCallback(() => {
+    if (!actionsAvailable) return;
+    requireAuth(() => {
+      const operationScope = sourceScope;
+      const operationPost = post;
+      const nextLiked = !liked;
+      setLikeOptimism({
+        scope: operationScope,
+        source: operationPost,
+        value: nextLiked,
+      });
+      like.mutate(
+        { postId: post.id, liked: nextLiked },
+        {
+          onSuccess: (result) => {
+            if (!isCurrentSource(operationScope, operationPost)) return;
+            setLikeOptimism({
+              scope: operationScope,
+              source: operationPost,
+              value: result.liked,
+            });
+            void invalidatePostFeeds(utils);
+          },
+          onError: () => {
+            if (!isCurrentSource(operationScope, operationPost)) return;
+            setLikeOptimism(null);
+            notify(
+              nextLiked
+                ? "We couldn’t like this post. Try again."
+                : "We couldn’t remove your reaction. Try again.",
+              "error",
+            );
+          },
+        },
+      );
+    });
+  }, [
+    actionsAvailable,
+    isCurrentSource,
+    like,
+    liked,
+    notify,
+    post,
+    requireAuth,
+    sourceScope,
+    utils,
+    setLikeOptimism,
+  ]);
+  const toggleSave = useCallback(() => {
+    if (!actionsAvailable) return;
+    requireAuth(() => {
+      const operationScope = sourceScope;
+      const operationPost = post;
+      const nextSaved = !saved;
+      setSaveOptimism({
+        scope: operationScope,
+        source: operationPost,
+        value: nextSaved,
+      });
+      save.mutate(
+        { postId: post.id, saved: nextSaved },
+        {
+          onSuccess: (result) => {
+            if (!isCurrentSource(operationScope, operationPost)) return;
+            setSaveOptimism({
+              scope: operationScope,
+              source: operationPost,
+              value: result.saved,
+            });
+            notify(
+              result.saved
+                ? "Saved to your collection."
+                : "Removed from saved posts.",
+              "success",
+            );
+            void invalidatePostFeeds(utils);
+          },
+          onError: () => {
+            if (!isCurrentSource(operationScope, operationPost)) return;
+            setSaveOptimism(null);
+            notify("We couldn’t update your saved posts. Try again.", "error");
+          },
+        },
+      );
+    });
+  }, [
+    actionsAvailable,
+    isCurrentSource,
+    notify,
+    post,
+    requireAuth,
+    save,
+    saved,
+    sourceScope,
+    utils,
+    setSaveOptimism,
+  ]);
+
+  return {
+    compactCommentCount,
+    compactLikeCount,
+    like,
+    likeCount,
+    liked,
+    save,
+    saved,
+    toggleLike,
+    toggleSave,
+  };
+}

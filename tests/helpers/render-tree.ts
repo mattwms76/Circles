@@ -125,7 +125,7 @@ export function snapshotTree(renderer: ReactTestRenderer): string {
   // would be circular; otherwise they serialise as plain data.
   const summarised = (key: string, value: unknown) => {
     if (value && typeof value === "object" && "$$typeof" in value) {
-      const element = value as { type: unknown; props: unknown };
+      const element = value as unknown as { type: unknown; props: unknown };
       return {
         element:
           typeof element.type === "string" ? element.type : "[component]",

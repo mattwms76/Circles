@@ -7,11 +7,12 @@ import {
 } from "../lib/app-shell-layout";
 import { resolveAppNavigationSection } from "../lib/app-navigation-state";
 import { TYPE, SPACE } from "../lib/ui-scales";
+import { postCardSource } from "./helpers/post-card-source";
 
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const shell = source("components/app-shell.tsx");
-const post = source("components/post-card.tsx");
+const post = postCardSource();
 
 describe("o1 shared layout source contracts (not native rendering)", () => {
   it.each([
@@ -107,7 +108,7 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(media).toContain('backgroundColor: "#D4D8CE"');
     expect(media).toContain('borderColor: "#4D5948"');
     for (const path of [
-      "components/post-card.tsx",
+      "components/post-card/post-card-menu-modal.tsx",
       "hooks/circles-context.tsx",
     ]) {
       expect(source(path), path).toContain('backgroundColor: "#19201B88"');

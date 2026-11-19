@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
+import { postCardSource } from "./helpers/post-card-source";
 
 const home = readFileSync("app/(tabs)/index.tsx", "utf8");
 const liveLobby = readFileSync("app/live/index.tsx", "utf8");
 const liveScreen = readFileSync("app/live/[id].tsx", "utf8");
 const oauthCallback = readFileSync("app/oauth/callback.tsx", "utf8");
-const postCard = readFileSync("components/post-card.tsx", "utf8");
+const postCard = postCardSource();
 const statusMessage = readFileSync("components/status-message.tsx", "utf8");
 
 describe("Batch 4 route contrast, status, and media accessibility", () => {

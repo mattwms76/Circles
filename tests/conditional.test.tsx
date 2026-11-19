@@ -6,6 +6,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
+import { expandComponents } from "./helpers/expand-components";
 
 const runtime = vi.hoisted(() => ({
   reportPending: false,
@@ -212,7 +213,7 @@ function findElements(node: ReactNode, type: unknown): Element[] {
 
 function optionsModal(): Element {
   runtime.stateCursor = 0;
-  const card = PostCard({ post });
+  const card = expandComponents(PostCard({ post }));
   const modal = findElements(card, "Modal").find(
     (element) =>
       element.props.accessibilityLabel === "Moment options" &&

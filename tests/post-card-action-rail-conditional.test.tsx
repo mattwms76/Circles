@@ -7,6 +7,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { compactPostActionCount } from "../lib/post-card-action-rail";
 import type { Post } from "../shared/social";
+import { expandComponents } from "./helpers/expand-components";
 
 const runtime = vi.hoisted(() => ({
   stateCursor: 0,
@@ -235,7 +236,7 @@ describe("D28-021 compact PostCard action rail counts", () => {
   });
 
   it("keeps all four 44-point actions in one wrapping rail with exact accessible counts", () => {
-    const card = PostCard({ post }) as Element;
+    const card = expandComponents(PostCard({ post })) as Element;
     const rail = actionRail(card);
     const actions = Children.toArray(rail.props.children as ReactNode).filter(
       isValidElement,
