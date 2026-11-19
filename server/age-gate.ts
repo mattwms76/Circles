@@ -5,7 +5,7 @@ import {
   UNDER_MINIMUM_AGE_MESSAGE,
 } from "../shared/age";
 import { protectedProcedure } from "./_core/trpc";
-import { getDb } from "./db";
+import { requireDb } from "./require-db";
 import { readViewerAccess } from "./age-space";
 
 /**
@@ -15,13 +15,7 @@ import { readViewerAccess } from "./age-space";
  * the age step, so they get no social access in the meantime. Suspended accounts are refused.
  */
 export const spaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  const db = await getDb();
-  if (!db) {
-    throw new TRPCError({
-      code: "SERVICE_UNAVAILABLE",
-      message: "The service is temporarily unavailable.",
-    });
-  }
+  const db = await requireDb();
   // Suspension and age state come from one query; suspension is enforced here, server-side,
   // before any social read or write.
   const state = await readViewerAccess(db, ctx.user.id);

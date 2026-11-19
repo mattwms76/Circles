@@ -27,7 +27,7 @@ import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import { deleteComment, deleteMessage } from "./content-removal";
 import { requestCancellation } from "./_core/bounded-network";
-import { getDb } from "./db";
+import { requireDb } from "./require-db";
 import {
   assertPlatformUploadSize,
   assertPlatformUploadSizeWithLimit,
@@ -903,14 +903,8 @@ export const socialRouter = router({
       try {
         assertNotCanceled();
         const bytes = decodeBase64(input.base64);
-        const db = await getDb().catch(() => null);
+        const db = await requireDb();
         assertNotCanceled();
-        if (!db) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Database is unavailable",
-          });
-        }
         const effectiveMaxBytes = await assertPlatformUploadSizeWithLimit(
           db,
           bytes.length,

@@ -210,7 +210,7 @@ describe("admin parity social policy", () => {
         base64: bytes.toString("base64"),
         mimeType: "image/jpeg",
       }),
-    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
 
     expect(mocks.assertPlatformUploadSizeWithLimit).not.toHaveBeenCalled();
     expect(mocks.encryptSocialMedia).not.toHaveBeenCalled();

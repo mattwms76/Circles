@@ -17,7 +17,8 @@ import {
   userMutes,
 } from "../drizzle/safety-schema";
 import type { Profile } from "../shared/social";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import {
   assertUserVisibleToViewer,
   isUserVisibleToViewer,
@@ -33,12 +34,6 @@ export const MESSAGE_REQUEST_SENT_MESSAGE =
 
 function safetyError(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
-}
-
-async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db) safetyError("SERVICE_UNAVAILABLE", "Database is unavailable");
-  return db;
 }
 
 export async function isBlockedEitherWay(

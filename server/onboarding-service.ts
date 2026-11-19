@@ -13,7 +13,8 @@ import {
 } from "../shared/onboarding";
 import type { Circle } from "../shared/social";
 import { circles, memberships, profiles } from "../drizzle/schema";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import { getProfile } from "./social-service";
 import { circleInViewerSpaceSql } from "./age-space";
 
@@ -43,12 +44,6 @@ export type SaveOnboardingInput = {
 
 function onboardingError(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
-}
-
-async function requireDb(): Promise<Database> {
-  const db = await getDb();
-  if (!db) onboardingError("PRECONDITION_FAILED", "Database is unavailable");
-  return db;
 }
 
 function countValue(value: unknown): number {

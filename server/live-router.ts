@@ -37,7 +37,8 @@ import {
   isLiveCircleParticipantRole,
   type LivePeerAuthorityViewer,
 } from "../shared/live-peer-authority";
-import { getDb } from "./db";
+import type { CirclesDatabase } from "./db";
+import { requireDb } from "./require-db";
 import { assertPlatformFeature } from "./platform-settings";
 import {
   createTurnIceConfiguration,
@@ -103,7 +104,7 @@ const signalKind = z.enum(["offer", "answer", "ice"]);
 type SignalKind = z.infer<typeof signalKind>;
 type LiveSignalKind = SignalKind | "join" | "leave";
 type CircleMembershipRole = "owner" | "moderator" | "member" | "pending";
-type LiveDatabase = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+type LiveDatabase = CirclesDatabase;
 type LiveTransaction = Parameters<
   Parameters<LiveDatabase["transaction"]>[0]
 >[0];
@@ -333,8 +334,7 @@ export function signalPayloadIsValid(
 }
 
 async function getStreamOrThrow(streamId: number): Promise<Stream> {
-  const db = await getDb();
-  if (!db) unavailable();
+  const db = await requireDb();
   const [stream] = await db
     .select()
     .from(streams)
@@ -1142,8 +1142,7 @@ export const liveRouter = router({
         });
       }
 
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
 
       const search = input?.search;
       const now = Date.now();
@@ -1219,8 +1218,7 @@ export const liveRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }): Promise<LiveStream> => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       // Read the authoritative feature flag before TURN acquisition or any
       // stream/lease lifecycle work. In inactive mode this is a no-op.
       await assertPlatformFeature(db, "liveStreamingEnabled");
@@ -1292,8 +1290,7 @@ export const liveRouter = router({
   end: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const stream = await getStreamOrThrow(input.streamId);
       await endHostStreamAtomically(
         db,
@@ -1317,8 +1314,7 @@ export const liveRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const stream = await getStreamOrThrow(input.streamId);
       const now = new Date();
 
@@ -1383,8 +1379,7 @@ export const liveRouter = router({
     // Validate relay availability before this path can replace host/viewer
     // generations or insert a membership-presence row.
     const turnConfiguration = loadLiveTurnConfiguration();
-    const db = await getDb();
-    if (!db) unavailable();
+    const db = await requireDb();
     const accessibleStream = await getStreamOrThrow(input.streamId);
     const now = new Date();
 
@@ -1558,8 +1553,7 @@ export const liveRouter = router({
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
       const turnConfiguration = loadLiveTurnConfiguration();
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const accessibleStream = await getStreamOrThrow(input.streamId);
       return db.transaction(async (tx) => {
         const circleAccess = await lockLiveCircleAccess(
@@ -1626,8 +1620,7 @@ export const liveRouter = router({
   peerAuthority: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const accessibleStream = await getStreamOrThrow(input.streamId);
 
       return db.transaction(async (tx) => {
@@ -1667,8 +1660,7 @@ export const liveRouter = router({
   leave: spaceProcedure
     .input(idInput.extend({ generation: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const accessibleStream = await getStreamOrThrow(input.streamId);
 
       await db.transaction(async (tx) => {
@@ -1763,8 +1755,7 @@ export const liveRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const accessibleStream = await getStreamOrThrow(input.streamId);
       return db.transaction(async (tx) => {
         const circleAccess = await lockLiveCircleAccess(
@@ -1841,8 +1832,7 @@ export const liveRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       if (!signalPayloadIsValid(input.kind, input.payload)) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -1990,8 +1980,7 @@ export const liveRouter = router({
     }),
 
   chat: spaceProcedure.input(idInput).query(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) unavailable();
+    const db = await requireDb();
     const accessibleStream = await getStreamOrThrow(input.streamId);
     return db.transaction(async (tx) => {
       const circleAccess = await lockLiveCircleAccess(
@@ -2034,8 +2023,7 @@ export const liveRouter = router({
   sendChat: spaceProcedure
     .input(idInput.extend({ text: z.string().trim().min(1).max(500) }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) unavailable();
+      const db = await requireDb();
       const accessibleStream = await getStreamOrThrow(input.streamId);
       const profile = await getProfile(ctx.user.id);
       await db.transaction(async (tx) => {
@@ -2069,8 +2057,7 @@ export const liveRouter = router({
     }),
 
   react: spaceProcedure.input(idInput).mutation(async ({ ctx, input }) => {
-    const db = await getDb();
-    if (!db) unavailable();
+    const db = await requireDb();
     const accessibleStream = await getStreamOrThrow(input.streamId);
     const profile = await getProfile(ctx.user.id);
     await db.transaction(async (tx) => {

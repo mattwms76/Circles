@@ -28,7 +28,8 @@ import {
   type ModerationResolution,
   type ModerationStatus,
 } from "../shared/moderation";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import {
   deleteCirclePostForModeration,
   getModerationPostTarget,
@@ -77,16 +78,6 @@ function assertViewerScope(viewerId: number, viewerScope: unknown): void {
   if (viewerScope !== viewerId) {
     moderationError("CONFLICT", "Account changed. Please try again.");
   }
-}
-
-async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db)
-    moderationError(
-      "PRECONDITION_FAILED",
-      "Moderation workspace is unavailable",
-    );
-  return db;
 }
 
 /** Lock the exact parent before inspecting a case/post, matching social revocation authority. */
