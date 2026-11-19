@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 import { postCardSource } from "./helpers/post-card-source";
 
 const home = readFileSync("app/(tabs)/index.tsx", "utf8");
-const liveLobby = readFileSync("app/live/index.tsx", "utf8");
+const liveLobby = sourceWithDataHooks("app/live/index.tsx");
 const liveScreen = readFileSync("app/live/[id].tsx", "utf8");
 const oauthCallback = readFileSync("app/oauth/callback.tsx", "utf8");
 const postCard = postCardSource();
