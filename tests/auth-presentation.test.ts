@@ -369,6 +369,8 @@ const { default: EmailConfirmationScreen } =
   await import("../app/account/confirmed");
 const { default: CreateScreen } = await import("../app/create");
 
+import { expandComponents } from "./helpers/expand-components";
+
 type Element = ReactElement<Record<string, unknown>>;
 
 function elements(node: ReactNode): Element[] {
@@ -399,7 +401,7 @@ function renderCreateScreen(): ReactNode {
   ) {
     throw new Error("CreateScreen must retain its account-keyed boundary.");
   }
-  return (accountBoundary.type as () => ReactNode)();
+  return expandComponents((accountBoundary.type as () => ReactNode)());
 }
 
 function setAuth(authState: string) {

@@ -10,6 +10,7 @@ import { C, resolveColorValue } from "../lib/circles-theme";
 import { liveMediaStatusPresentation } from "../components/live-ui";
 import { contrastRatio } from "../lib/ui-accessibility";
 import { d28LiveStatusOverlayStyles } from "../lib/live-status-overlay";
+import { createScreenSource } from "./helpers/create-source";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
@@ -19,7 +20,7 @@ vi.mock("react-native", () => ({
 const source = (path: string) => readFileSync(path, "utf8");
 // The create screen and the composer pieces split out of it are one contract.
 const create = [
-  source("app/create.tsx"),
+  createScreenSource(),
   source("components/composer-pill.tsx"),
 ].join("\n");
 const detail = source("app/live/[id].tsx");
@@ -74,9 +75,7 @@ describe("o5 Create and Live design remediation", () => {
   it("uses theme-correct selected pills and meaningful composer boundaries", () => {
     expect(create).toContain("borderColor: selected ? C.ink : C.controlBorder");
     expect(create.match(/selected \? C.onInk : C.secondary/g)).toHaveLength(2);
-    expect(create).toContain(
-      'borderStyle: "dashed",\n                    borderColor: "#CFD3C5"',
-    );
+    expect(create).toMatch(/borderStyle: "dashed",\s+borderColor: "#CFD3C5"/);
     expect(native).toContain("durationChoiceTextSelected: { color: C.onInk }");
     expect(detail).toMatch(
       /maxHeight: 126,[\s\S]{0,200}textAlignVertical: "top"/,
@@ -90,9 +89,7 @@ describe("o5 Create and Live design remediation", () => {
     expect(create).not.toContain(
       "Record a 30- or 60-second clip in the iOS or Android app.",
     );
-    const upload = create.indexOf(
-      "accessibilityLabel={\n                    asset",
-    );
+    const upload = create.search(/accessibilityLabel=\{\s+asset/);
     expect(upload).toBeGreaterThan(-1);
     expect(create.indexOf("Choose a photo or existing MP4.")).toBeGreaterThan(
       upload,

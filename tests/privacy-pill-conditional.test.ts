@@ -4,9 +4,10 @@ import {
   d28014PrivacyPillControlStyle,
   d28014PrivacyPillLabelStyle,
 } from "../lib/privacy-pill";
+import { createScreenSource } from "./helpers/create-source";
 
-const createScreenSource = [
-  readFileSync(new URL("../app/create.tsx", import.meta.url), "utf8"),
+const createSource = [
+  createScreenSource(),
   readFileSync(
     new URL("../components/composer-pill.tsx", import.meta.url),
     "utf8",
@@ -25,16 +26,19 @@ describe("D28-014 Circle privacy-pill compact text policy", () => {
   });
 
   it("applies the layout contract to both privacy choices through the existing pill", () => {
-    expect(createScreenSource).toContain(
+    expect(createSource).toContain(
       "privacyPill && d28014PrivacyPillControlStyle",
     );
-    expect(createScreenSource).toContain(
+    expect(createSource).toContain(
       "privacyPill && d28014PrivacyPillLabelStyle",
     );
 
-    const privacySection = createScreenSource.slice(
-      createScreenSource.indexOf("<T style={s.eyebrow}>WHO CAN JOIN?</T>"),
-      createScreenSource.indexOf("              ) : (", 1000),
+    const start = createSource.indexOf(
+      "<T style={s.eyebrow}>WHO CAN JOIN?</T>",
+    );
+    const privacySection = createSource.slice(
+      start,
+      createSource.indexOf(") : (", start + 1000),
     );
     expect(privacySection).toContain('title="Public · anyone can join"');
     expect(privacySection).toContain('title="Private · approval needed"');

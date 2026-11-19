@@ -11,6 +11,7 @@ import {
   isCurrentA26CircleChatOperation,
   validateA26PickedComposerMedia,
 } from "../lib/circle-ui";
+import { createScreenSource } from "./helpers/create-source";
 
 const mountedCircleA = { scope: "7:circle:41", generation: 4 };
 
@@ -273,10 +274,7 @@ describe("A26-028 picker validation outcomes", () => {
   });
 
   it("keeps picker launch failure separate from successful-result validation in the Create route", () => {
-    const source = readFileSync(
-      new URL("../app/create.tsx", import.meta.url),
-      "utf8",
-    );
+    const source = createScreenSource();
     const pickerLaunch = source.indexOf(
       "result = await ImagePicker.launchImageLibraryAsync",
     );
