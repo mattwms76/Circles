@@ -20,7 +20,7 @@ import {
   SOCIAL_MEDIA_FRAME_OVERHEAD,
 } from "../social-service";
 import { isUserVisibleToViewer, notTakenDownSql } from "../age-space";
-import { previewLimiterIdentityFromRequest } from "./runtimeSecurity";
+import { clientLimiterIdentity } from "./client-identity";
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { requestCancellation, RequestAbortedError } from "./bounded-network";
@@ -302,12 +302,9 @@ export async function fetchBoundedEncryptedMedia(
 
 function mediaWorkClientKey(req: Request, userId: number | null): string {
   if (userId !== null) return `user:${userId}`;
-  const previewIdentity = previewLimiterIdentityFromRequest(req);
-  if (previewIdentity) return `preview:${previewIdentity}`;
-  // req.ip follows the deployment's Express trust-proxy setting. Do not accept a caller-supplied
-  // forwarding header here, because that would let public clients evade the byte budget. The only
-  // exception is the HMAC-authenticated, short-lived Preview identity verified above.
-  return `ip:${req.ip || req.socket.remoteAddress || "unknown"}`;
+  // See client-identity.ts: never a caller-supplied forwarding header, only the trusted-proxy
+  // address or the HMAC-authenticated Preview identity.
+  return clientLimiterIdentity(req);
 }
 
 function setMediaResponseHeaders(res: Response, mimeType: string) {

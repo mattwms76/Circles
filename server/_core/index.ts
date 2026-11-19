@@ -24,10 +24,8 @@ import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
 import { closePostgresPool } from "../db";
 import { withOperationDeadline } from "./bounded-network";
 import { assertCanonicalOAuthProviderConfiguration } from "./env";
-import {
-  configuredTrustedProxyPolicy,
-  previewLimiterIdentityFromRequest,
-} from "./runtimeSecurity";
+import { clientLimiterIdentity } from "./client-identity";
+import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
 
 export const SHUTDOWN_DRAIN_TIMEOUT_MS = 10_000;
 export const API_MAX_URI_BYTES = 8 * 1024;
@@ -238,9 +236,7 @@ function declaredBodyWithinLimit(req: Request, path: string): boolean {
 }
 
 function admissionIdentity(req: Request): string {
-  const previewIdentity = previewLimiterIdentityFromRequest(req);
-  if (previewIdentity) return `preview:${previewIdentity}`;
-  return `ip:${req.ip || req.socket.remoteAddress || "unknown"}`;
+  return clientLimiterIdentity(req);
 }
 
 function setRejectedRequestResponse(
