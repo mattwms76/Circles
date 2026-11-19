@@ -17,6 +17,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { registerRealtimeRoutes } from "./realtime";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { startMaintenanceScheduler } from "../maintenance-scheduler";
 import { createCorsMiddleware } from "./cors";
 import { clearLegacySessionCookie, isSecureRequest } from "./cookies";
 import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
@@ -538,6 +539,10 @@ export async function startServer() {
     });
   });
   installGracefulShutdown(server);
+  const maintenance = startMaintenanceScheduler();
+  if (maintenance) {
+    server.once("close", () => maintenance.stop());
+  }
   console.log("[api] server listening");
   return server;
 }

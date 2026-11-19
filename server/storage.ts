@@ -29,13 +29,26 @@ export type StorageOperatorDelete = (input: {
   signal: AbortSignal;
 }) => Promise<{ deleted: true }>;
 
+let registeredProviderDelete: StorageOperatorDelete | undefined;
+
+/**
+ * Deployment hook: the owner-approved physical-delete implementation (see
+ * docs/media-deletion-scheduler.md). Until one is registered AND
+ * CIRCLES_STORAGE_OPERATOR_KEY is set, deletion jobs stay queued and nothing calls the provider.
+ */
+export function registerStorageOperatorDelete(
+  providerDelete: StorageOperatorDelete | undefined,
+): void {
+  registeredProviderDelete = providerDelete;
+}
+
 /**
  * No DELETE endpoint is inferred from runtime credentials. The injected implementation must use
  * the approved config-plane API, honor cancellation, and idempotently confirm the exact key's
  * physical absence (including an already-deleted object). An ambiguous response must throw.
  */
 export function storageOperatorDeletion(
-  providerDelete?: StorageOperatorDelete,
+  providerDelete: StorageOperatorDelete | undefined = registeredProviderDelete,
   operatorKey = process.env.CIRCLES_STORAGE_OPERATOR_KEY ?? "",
 ): {
   available: boolean;
