@@ -9,6 +9,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { REPORT_TARGET_TYPES } from "../shared/safety-reasons";
 import { circlesApp, users } from "./schema";
 
 /**
@@ -83,7 +84,10 @@ export const userBlocks = circlesApp.table(
     }).onDelete("cascade"),
     unique("user_blocks_pair_unique").on(table.blockerId, table.blockedId),
     index("user_blocks_blocked_idx").on(table.blockedId),
-    check("user_blocks_not_self_check", sql`${table.blockerId} <> ${table.blockedId}`),
+    check(
+      "user_blocks_not_self_check",
+      sql`${table.blockerId} <> ${table.blockedId}`,
+    ),
   ],
 );
 
@@ -115,7 +119,10 @@ export const directMessageRequests = circlesApp.table(
       columns: [table.recipientId],
       foreignColumns: [users.id],
     }).onDelete("cascade"),
-    unique("direct_message_requests_pair_unique").on(table.senderId, table.recipientId),
+    unique("direct_message_requests_pair_unique").on(
+      table.senderId,
+      table.recipientId,
+    ),
     index("direct_message_requests_recipient_status_idx").on(
       table.recipientId,
       table.status,
@@ -159,7 +166,10 @@ export const userMutes = circlesApp.table(
     }).onDelete("cascade"),
     unique("user_mutes_pair_unique").on(table.muterId, table.mutedId),
     index("user_mutes_muted_idx").on(table.mutedId),
-    check("user_mutes_not_self_check", sql`${table.muterId} <> ${table.mutedId}`),
+    check(
+      "user_mutes_not_self_check",
+      sql`${table.muterId} <> ${table.mutedId}`,
+    ),
   ],
 );
 
@@ -167,13 +177,7 @@ export type UserBlock = typeof userBlocks.$inferSelect;
 export type DirectMessageRequest = typeof directMessageRequests.$inferSelect;
 
 /** What a platform safety report or takedown can point at. */
-export const SAFETY_TARGET_TYPES = [
-  "post",
-  "comment",
-  "message",
-  "user",
-  "live_stream",
-] as const;
+export const SAFETY_TARGET_TYPES = REPORT_TARGET_TYPES;
 export type SafetyTargetType = (typeof SAFETY_TARGET_TYPES)[number];
 export const TAKEDOWN_TARGET_TYPES = [
   "post",
@@ -233,7 +237,10 @@ export const safetyReports = circlesApp.table(
       table.targetType,
       table.targetId,
     ),
-    index("safety_reports_status_created_idx").on(table.status, table.createdAt),
+    index("safety_reports_status_created_idx").on(
+      table.status,
+      table.createdAt,
+    ),
     index("safety_reports_target_idx").on(table.targetType, table.targetId),
     check(
       "safety_reports_target_type_check",
@@ -270,7 +277,10 @@ export const contentTakedowns = circlesApp.table(
       columns: [table.takenDownBy],
       foreignColumns: [users.id],
     }).onDelete("set null"),
-    unique("content_takedowns_target_unique").on(table.targetType, table.targetId),
+    unique("content_takedowns_target_unique").on(
+      table.targetType,
+      table.targetId,
+    ),
     check(
       "content_takedowns_target_type_check",
       sql`${table.targetType} IN ('post', 'comment', 'message', 'live_stream')`,
@@ -325,7 +335,10 @@ export const safetyAdminActions = circlesApp.table(
       columns: [table.adminId],
       foreignColumns: [users.id],
     }).onDelete("set null"),
-    index("safety_admin_actions_target_idx").on(table.targetType, table.targetId),
+    index("safety_admin_actions_target_idx").on(
+      table.targetType,
+      table.targetId,
+    ),
     check(
       "safety_admin_actions_action_check",
       sql`${table.action} IN ('dismiss', 'takedown', 'restore', 'suspend', 'unsuspend')`,

@@ -3,6 +3,7 @@ import {
   SAFETY_TARGET_TYPES,
   TAKEDOWN_TARGET_TYPES,
 } from "../drizzle/safety-schema";
+import { REPORT_REASONS } from "../shared/safety-reasons";
 import { adminProcedure, router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import {
@@ -32,7 +33,8 @@ export const safetyRouter = router({
       z.object({
         targetType: z.enum(SAFETY_TARGET_TYPES),
         targetId: id,
-        reason,
+        // Members choose from the fixed list the app shows; free text is for admin actions only.
+        reason: z.enum(REPORT_REASONS),
       }),
     )
     .mutation(({ ctx, input }) =>
