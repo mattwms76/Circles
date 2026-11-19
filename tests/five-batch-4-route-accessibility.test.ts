@@ -4,9 +4,9 @@ import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 import { postCardSource } from "./helpers/post-card-source";
 
-const home = readFileSync("app/(tabs)/index.tsx", "utf8");
+const home = sourceWithDataHooks("app/(tabs)/index.tsx");
 const liveLobby = sourceWithDataHooks("app/live/index.tsx");
-const liveScreen = readFileSync("app/live/[id].tsx", "utf8");
+const liveScreen = sourceWithDataHooks("app/live/[id].tsx");
 const oauthCallback = readFileSync("app/oauth/callback.tsx", "utf8");
 const postCard = postCardSource();
 const statusMessage = readFileSync("components/status-message.tsx", "utf8");

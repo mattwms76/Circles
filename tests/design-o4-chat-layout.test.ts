@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { visibleUnreadCount } from "../lib/messaging-state";
 import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 // The chat screen and the parts split out of it are one contract.
 const chat = [
@@ -10,7 +11,7 @@ const chat = [
   readFileSync("components/chat-media-parts.tsx", "utf8"),
   readFileSync("components/chat-guard-recovery.tsx", "utf8"),
 ].join("\n");
-const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
+const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
 
 describe("o4 chat and inbox design contracts (source, not native rendering)", () => {
   it("bounds both the bubble and message text and wraps web tokens without hiding or truncating messages", () => {

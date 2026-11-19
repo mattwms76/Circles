@@ -7,8 +7,9 @@ import {
 } from "../lib/batch2-message-accessibility";
 import { contrastRatio } from "../lib/ui-accessibility";
 import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
+const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
 // The chat screen and the parts split out of it are one contract.
 const chat = [
   chatScreenSource(),

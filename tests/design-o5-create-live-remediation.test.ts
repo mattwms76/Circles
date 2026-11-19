@@ -11,6 +11,7 @@ import { liveMediaStatusPresentation } from "../components/live-ui";
 import { contrastRatio } from "../lib/ui-accessibility";
 import { d28LiveStatusOverlayStyles } from "../lib/live-status-overlay";
 import { createScreenSource } from "./helpers/create-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
@@ -23,7 +24,7 @@ const create = [
   createScreenSource(),
   source("components/composer-pill.tsx"),
 ].join("\n");
-const detail = source("app/live/[id].tsx");
+const detail = sourceWithDataHooks("app/live/[id].tsx");
 const native = source("components/video-recorder.native.tsx");
 function jsxElements(path: string, tag: string) {
   const file = ts.createSourceFile(
@@ -197,7 +198,7 @@ describe("o5 Create and Live design remediation", () => {
     expect(preview).not.toMatch(/padding(?:Horizontal)?:/);
   });
   it("uses the shared authoritative avatar consumer with no local microtype overrides", () => {
-    expect(source("app/live/index.tsx")).toContain("size={39}");
+    expect(sourceWithDataHooks("app/live/index.tsx")).toContain("size={39}");
     expect(detail).toContain("size={43}");
     for (const path of ["app/live/index.tsx", "app/live/[id].tsx"]) {
       expect(source(path)).toContain("<UserAvatar");

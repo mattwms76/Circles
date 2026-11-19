@@ -8,14 +8,15 @@ import {
 } from "../lib/directory-ui";
 import { d28005PeopleRowActionLayout } from "../lib/people-row";
 import { TYPE } from "../lib/ui-scales";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const home = source("app/(tabs)/index.tsx");
-const discover = source("app/(tabs)/discover.tsx");
-const circles = source("app/(tabs)/circles.tsx");
-const card = source("components/circle-card.tsx");
-const storyRail = source("components/stories-rail.tsx");
+const home = sourceWithDataHooks("app/(tabs)/index.tsx");
+const discover = sourceWithDataHooks("app/(tabs)/discover.tsx");
+const circles = sourceWithDataHooks("app/(tabs)/circles.tsx");
+const card = sourceWithDataHooks("components/circle-card.tsx");
+const storyRail = sourceWithDataHooks("components/stories-rail.tsx");
 
 describe("o2 measured directory layout", () => {
   it("stacks the Home intro based on measured available width including initial unknown width", () => {

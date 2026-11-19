@@ -4,7 +4,7 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "@/components/media-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { FOCUS_DISCOVER_SEARCH_EVENT } from "../../lib/search-shortcut";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { d28005PeopleRowActionLayout } from "../../lib/people-row";
 import {
@@ -39,6 +39,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { useDiscoverScreenInstanceData } from "../../hooks/server/use-discover-screen-instance-data";
 
 type ScopedFollowValues = { scope: string; values: Record<number, boolean> };
 type ScopedFollowPending = { scope: string; ids: Set<number> };
@@ -191,19 +192,8 @@ function DiscoverScreenInstance() {
       mountedScope.current,
       capturedScope,
     );
-  const people = trpc.social.profilesPage.useInfiniteQuery(
-    { search, limit: UI_COLLECTION_PAGE_SIZE },
-    { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
-  );
-  const circles = trpc.social.circlesPage.useInfiniteQuery(
-    { search, limit: UI_COLLECTION_PAGE_SIZE },
-    { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
-  );
-  const feed = trpc.social.feedPage.useInfiniteQuery(
-    { filter: "for-you", search, limit: UI_COLLECTION_PAGE_SIZE },
-    { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },
-  );
-  const lives = trpc.live.list.useQuery({ search });
+  const { people, circles, feed, lives, utils, follow } =
+    useDiscoverScreenInstanceData({ search });
   const changeSearch = (value: string) => {
     setSearch(value);
     setLivesVisibleCount(UI_COLLECTION_PAGE_SIZE);
@@ -238,8 +228,6 @@ function DiscoverScreenInstance() {
     isError: lives.isError,
     hasContent: !!lives.data?.length,
   });
-  const utils = trpc.useUtils();
-  const follow = trpc.social.follow.useMutation();
   const feedDisplayState = resolvePagedDisplayState({
     isLoading: feed.isLoading,
     isError: feed.isError,

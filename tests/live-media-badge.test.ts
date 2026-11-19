@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { d28LiveMediaBadgeLabel } from "../lib/live-media-badge";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const liveScreenSource = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
+const liveScreenSource = sourceWithDataHooks("app/live/[id].tsx");
 
 describe("D28-017 Live media badge", () => {
   it("uses truthful phase-specific copy while retaining the ready and connecting labels", () => {

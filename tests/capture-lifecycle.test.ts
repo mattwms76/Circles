@@ -4,6 +4,7 @@ import {
   createSec27CaptureLifecycle,
   type Sec27CaptureTerminalReason,
 } from "../components/capture-lifecycle";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const nativeAdapterSource = readFileSync(
   new URL("../components/live-media.native.tsx", import.meta.url),
@@ -13,10 +14,7 @@ const webAdapterSource = readFileSync(
   new URL("../components/live-media.web.tsx", import.meta.url),
   "utf8",
 );
-const liveRouteSource = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
+const liveRouteSource = sourceWithDataHooks("app/live/[id].tsx");
 
 type MockPlatform = {
   stopCapture: () => void;

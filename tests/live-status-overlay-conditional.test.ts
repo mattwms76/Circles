@@ -1,14 +1,11 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   D28_LIVE_STATUS_BADGE_MEDIA_INSET,
   d28LiveStatusOverlayStyles,
 } from "../lib/live-status-overlay";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const liveScreenSource = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
+const liveScreenSource = sourceWithDataHooks("app/live/[id].tsx");
 
 describe("D28-018 live viewer-status overlay width", () => {
   it("constrains the badge to both media insets and lets its backplate wrap", () => {

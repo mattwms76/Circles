@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { contrastRatio } from "../lib/ui-accessibility";
 import { postCardSource } from "./helpers/post-card-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const route = vi.hoisted(() => ({
   id: "12",
@@ -94,7 +94,7 @@ describe("five-batch cross-route integration (mocked native primitives, not devi
     );
     expect(post).toContain('maxWidth: "90%"');
     expect(post).toContain('ellipsizeMode="tail"');
-    const profile = readFileSync("components/profile-screen.tsx", "utf8");
+    const profile = sourceWithDataHooks("components/profile-screen.tsx");
     expect(profile).toContain('accessibilityLabel="Go back from this profile"');
     expect(profile).toContain("onPress={onBack}");
     expect(profile).toContain("mountedRef.current = true;");

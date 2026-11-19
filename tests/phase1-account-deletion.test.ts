@@ -12,6 +12,7 @@ import {
   hasSafetyPostgres,
   startSafetyPostgres,
 } from "./helpers/safety-pg-fixture";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
@@ -48,17 +49,16 @@ describe("account deletion and export wiring (static)", () => {
   });
 
   it("offers download and delete from the profile and the age screens, with a double confirmation", () => {
-    const controls = readFileSync(
+    const controls = sourceWithDataHooks(
       "components/account-data-controls.tsx",
-      "utf8",
     );
     expect(controls).toMatch(/account\.exportData/);
     expect(controls).toMatch(/account\.delete/);
     expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(2);
-    expect(readFileSync("components/profile-screen.tsx", "utf8")).toMatch(
+    expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
       /own && <AccountDataControls/,
     );
-    const gate = readFileSync("components/age-gate.tsx", "utf8");
+    const gate = sourceWithDataHooks("components/age-gate.tsx");
     expect(gate).toMatch(/accountData \? <AccountDataControls/);
     expect(gate).toMatch(/Sign in to Circles" accountData=\{false\}/);
   });

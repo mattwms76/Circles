@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { conversationAccessibility } from "../lib/batch2-message-accessibility";
 import {
@@ -11,8 +10,9 @@ import {
   visibleUnreadCount,
 } from "../lib/messaging-state";
 import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
+const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
 const chat = chatScreenSource();
 
 describe("A26 messaging state", () => {

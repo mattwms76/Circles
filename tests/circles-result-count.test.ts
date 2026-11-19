@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { countLabel } from "../lib/count-copy";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const circlesScreen = readFileSync("app/(tabs)/circles.tsx", "utf8");
+const circlesScreen = sourceWithDataHooks("app/(tabs)/circles.tsx");
 
 describe("D28-003 Circles result summary", () => {
   it("inflects the existing loaded circle count for zero, one, and multiple results", () => {

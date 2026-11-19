@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { openD28LiveLeaveDialog } from "../lib/live-leave-dialog";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const liveScreenSource = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
+const liveScreenSource = sourceWithDataHooks("app/live/[id].tsx");
 
 describe("D28-019 live leave confirmation keyboard dismissal", () => {
   it("dismisses the chat keyboard before opening the current host confirmation", () => {

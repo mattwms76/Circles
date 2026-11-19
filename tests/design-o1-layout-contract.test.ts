@@ -8,10 +8,11 @@ import {
 import { resolveAppNavigationSection } from "../lib/app-navigation-state";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { postCardSource } from "./helpers/post-card-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const shell = source("components/app-shell.tsx");
+const shell = sourceWithDataHooks("components/app-shell.tsx");
 const post = postCardSource();
 
 describe("o1 shared layout source contracts (not native rendering)", () => {
@@ -100,7 +101,7 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(shell).toContain('borderColor: "#DCDDDA"');
     expect(shell).toContain('backgroundColor: "#FAFCF7"');
     expect(shell).toContain('borderColor: "#BAC6B3"');
-    expect(source("components/activity-badge.tsx")).toContain(
+    expect(sourceWithDataHooks("components/activity-badge.tsx")).toContain(
       "color: C.actionText",
     );
     const media = source("components/media-image.tsx");

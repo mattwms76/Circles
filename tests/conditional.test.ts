@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const source = readFileSync(
-  new URL("../app/(tabs)/discover.tsx", import.meta.url),
-  "utf8",
-);
+const source = sourceWithDataHooks("app/(tabs)/discover.tsx");
 const sourceFile = ts.createSourceFile(
   "app/(tabs)/discover.tsx",
   source,

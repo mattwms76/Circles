@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   currentOwnStoryGroup,
@@ -10,6 +9,7 @@ import {
   type StoryGroup,
   type StoriesRail,
 } from "../shared/stories";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const serverTime = "2026-11-13T09:00:00.000Z";
 const nowMs = Date.parse(serverTime);
@@ -46,14 +46,8 @@ const project = (
     dataUpdatedAt: nowMs,
     ...overrides,
   });
-const source = readFileSync(
-  new URL("../components/stories-rail.tsx", import.meta.url),
-  "utf8",
-);
-const home = readFileSync(
-  new URL("../app/(tabs)/index.tsx", import.meta.url),
-  "utf8",
-);
+const source = sourceWithDataHooks("components/stories-rail.tsx");
+const home = sourceWithDataHooks("app/(tabs)/index.tsx");
 
 describe("Stories rail current-account and expiry projection", () => {
   it("uses only real current-viewer groups and preserves watched state", () => {

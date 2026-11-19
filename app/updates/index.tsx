@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { TYPE, SPACE } from "../../lib/ui-scales";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import {
   resolveActivityRouteGate,
@@ -31,6 +31,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { useActivityInboxData } from "../../hooks/server/use-activity-inbox-data";
 
 const ACTIVITY_LABEL_PART_MAX = 120;
 
@@ -171,26 +172,9 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
   const router = useRouter();
   const scope = useMemo(() => ({ viewerId }), [viewerId]);
   const scopeKey = activityScopeKey(scope);
-  const utils = trpc.useUtils();
-  const list = trpc.activity.list.useInfiniteQuery(
-    { viewerScope: viewerId, limit: 20 },
-    {
-      enabled: Number.isSafeInteger(viewerId) && viewerId > 0,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-    },
-  );
-  const unread = trpc.activity.unreadCount.useQuery(
-    { viewerScope: viewerId },
-    {
-      enabled: Number.isSafeInteger(viewerId) && viewerId > 0,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-    },
-  );
+  const { utils, list, unread, markRead, markAllRead } = useActivityInboxData({
+    viewerId,
+  });
   const listState = resolveActivityPagesUiState({
     pages: list.data?.pages,
     scope,
@@ -207,8 +191,6 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
     isFetchedAfterMount: unread.isFetchedAfterMount,
     isFetching: unread.isFetching,
   });
-  const markRead = trpc.activity.markRead.useMutation();
-  const markAllRead = trpc.activity.markAllRead.useMutation();
   const mounted = useRef(false);
   const mountedScope = useRef(scopeKey);
   const [pendingId, setPendingId] = useState<number | null>(null);
