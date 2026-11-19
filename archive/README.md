@@ -40,3 +40,15 @@ file back: `git mv archive/server/<file> server/_core/<file>`.
 `@react-native-async-storage/async-storage`, `expo-haptics`, `expo-web-browser`, `expo-symbols`,
 `expo-keep-awake` (still installed by `expo` itself), `concurrently`, `@types/cookie`. The lockfile was
 regenerated with `pnpm install --lockfile-only`.
+
+## docs/, outputs/, TODO — finished or dated material (moved with `git mv`, history intact)
+
+- `archive/outputs/` — 8.9 MB of design-audit and preview screenshots/HTML (was `outputs/`). Only
+  `plan.md` mentioned them, as evidence.
+- `archive/docs/TODO-full-20261119.md` — the complete 727-line TODO (approved outcomes, delivery
+  evidence, every batch). `TODO.md` now lists only the unchecked items plus the owner actions from
+  the 19 November code-smell fixes.
+- `archive/docs/*` — dated, finished reports and registers (design-fix rollouts, D28 repairs,
+  post-push recovery, security remediation register, shared parity, sprint roadmap, backlog
+  workstreams, design audits ...). Nothing in code or tests read them. Links inside older docs that
+  point at these files now need the `archive/docs/` prefix.
