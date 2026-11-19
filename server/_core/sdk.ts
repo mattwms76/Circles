@@ -663,7 +663,8 @@ export class SDKServer {
         user = await db.getUserByOpenId(session.openId);
       } catch (error) {
         console.error("[Auth] Failed to sync user from OAuth");
-        if (isAuthInfrastructureError(error)) throw new AuthInfrastructureError();
+        if (isAuthInfrastructureError(error))
+          throw new AuthInfrastructureError();
         throw ForbiddenError("Failed to sync user info");
       }
     }

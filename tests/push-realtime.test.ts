@@ -5,7 +5,7 @@ import {
   buildExpoPushMessages,
   invalidTokensFromTickets,
   isExpoPushToken,
-  sendExpCometsh,
+  sendExpoPush,
 } from "../server/push-notifications";
 import {
   publishRealtime,
@@ -21,7 +21,9 @@ const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
 describe("expo push tokens and payloads", () => {
   it("accepts only real Expo token shapes", () => {
     expect(isExpoPushToken("ExponentPushToken[abc-DEF_123]")).toBe(true);
-    expect(isExpoPushToken("ExpCometshToken[xyz]")).toBe(true);
+    expect(isExpoPushToken("ExpoPushToken[abc-DEF_123]")).toBe(true);
+    // The old, mistyped prefix is no longer accepted.
+    expect(isExpoPushToken("ExpCometshToken[abc-DEF_123]")).toBe(false);
     expect(isExpoPushToken("ExponentPushToken[]")).toBe(false);
     expect(isExpoPushToken("random-string")).toBe(false);
     expect(isExpoPushToken(42)).toBe(false);
@@ -56,7 +58,7 @@ describe("expo push tokens and payloads", () => {
   });
 
   it("sends through the injected fetch and summarizes tickets", async () => {
-    const summary = await sendExpCometsh(
+    const summary = await sendExpoPush(
       ["ExponentPushToken[a]"],
       { title: "T", body: "B" },
       async () => ({
@@ -68,7 +70,7 @@ describe("expo push tokens and payloads", () => {
   });
 
   it("never throws when the push service is unreachable", async () => {
-    const summary = await sendExpCometsh(
+    const summary = await sendExpoPush(
       ["ExponentPushToken[a]"],
       { title: "T", body: "B" },
       async () => {
