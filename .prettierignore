@@ -27,6 +27,8 @@ drizzle/meta/
 drizzle/postgres/meta/
 design-audit/
 skills/
+# Archived (retired) files are preserved verbatim, not reformatted.
+archive/
 
 # This Host-evaluated function body is not a standalone JavaScript module.
 scripts/design-audit-workflow.js
