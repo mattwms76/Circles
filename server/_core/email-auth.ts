@@ -5,17 +5,8 @@ import { assertPlatformFeature } from "../platform-settings";
 import {
   EMAIL_AUTH_ROUTES,
   EMAIL_AUTH_RETURN_PATHS,
-  EMAIL_AUTH_MIN_PASSWORD_LENGTH,
-  EMAIL_AUTH_MAX_PASSWORD_LENGTH,
-  EMAIL_AUTH_MAX_EMAIL_LENGTH,
-  EMAIL_AUTH_MAX_RESET_TOKEN_LENGTH,
-  type EmailAuthClientKind,
-  type EmailAuthFailureCode,
   type EmailAuthStatus,
-  type EmailDeliveryRequestBody,
   type EmailDeliveryRequestResult,
-  type PasswordResetCompleteBody,
-  type PasswordChangeBody,
   type PasswordUpdateResult,
 } from "../../shared/email-auth-contract";
 import type { Express, Request, Response as ExpressResponse } from "express";
@@ -24,7 +15,6 @@ import {
   EmailIdentityLinkRequiredError,
   EmailIdentityUnavailableError,
   emailIdentityStore,
-  type EmailIdentityStore,
   type LinkedEmailIdentity,
   type VerifiedEmailIdentity,
 } from "./email-identity";
@@ -33,11 +23,7 @@ import {
   setSessionCookie,
   clearAcceptedSessionCookies,
 } from "./cookies";
-import { isLoopbackApiHost, trustedFrontendWebOrigins } from "./cors";
-import {
-  configuredFrontendOrigins,
-  parseExactFrontendOrigin,
-} from "./frontend-origins";
+
 import { sdk } from "./sdk";
 import {
   EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
@@ -54,6 +40,59 @@ import {
   type EmailAuthAdmissionKeys,
   type EmailAuthThrottleLimits,
 } from "./email-auth-throttle";
+import {
+  AuthenticatedActor,
+  EmailAuthIdentityStore,
+  EmailAuthRouteDependencies,
+  EmailAuthSdk,
+  EmailAuthStatusDependencies,
+} from "./email-auth-types";
+
+import {
+  EmailAuthRouteError,
+  ProviderCredentialError,
+  ProviderTransportError,
+  emailError,
+} from "./email-auth-errors";
+import {
+  enforceBrowserOrNativeRequest,
+  normalizeEmail,
+  parseChangeBody,
+  parseCredentialBody,
+  parseDeliveryBody,
+  parseResetBody,
+  passwordFrom,
+} from "./email-auth-input";
+import {
+  authenticateSupabasePassword,
+  configuredEmailAuth,
+  emailRedirectOrigin,
+  logoutProviderGlobally,
+  providerEmailAvailability,
+  providerRedirectPath,
+  requestSupabaseDelivery,
+  requestSupabaseSignup,
+  requireProviderContinuation,
+  updateProviderPassword,
+  validateResetToken,
+} from "./email-auth-provider";
+
+// The constants and dependency types live in email-auth-types.ts; they stay
+// importable from here because routes, the server entry point and tests use them.
+export {
+  EMAIL_AUTH_JSON_BODY_LIMIT,
+  EMAIL_AUTH_SETTINGS_CACHE_TTL_MS,
+  EMAIL_AUTH_TIMEOUT_MS,
+  MAX_EMAIL_AUTH_BODY_BYTES,
+  MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  MAX_PROVIDER_RESPONSE_BYTES,
+  SUPABASE_AUTH_URL,
+} from "./email-auth-types";
+export type {
+  EmailAuthRouteDependencies,
+  EmailAuthStatusDependencies,
+} from "./email-auth-types";
 
 export {
   EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
@@ -70,532 +109,11 @@ export {
 };
 export type { EmailAuthStatus } from "../../shared/email-auth-contract";
 
-/** Exact deployment-owned Supabase Auth origin; no configurable host aliases exist. */
-export const SUPABASE_AUTH_URL = "https://vvclcsqletcxzoaayqzq.supabase.co";
-export const EMAIL_AUTH_TIMEOUT_MS = 8_000;
-export const EMAIL_AUTH_SETTINGS_CACHE_TTL_MS = 30_000;
-export const MAX_EMAIL_LENGTH = EMAIL_AUTH_MAX_EMAIL_LENGTH;
-export const MAX_PASSWORD_LENGTH = EMAIL_AUTH_MAX_PASSWORD_LENGTH;
-export const MAX_PROVIDER_RESPONSE_BYTES = 64 * 1_024;
-// Reset access tokens plus two bounded passwords fit within the small parser.
-export const MAX_EMAIL_AUTH_BODY_BYTES = 12 * 1_024;
-export const EMAIL_AUTH_JSON_BODY_LIMIT = "12kb";
-
-type EmailClient = EmailAuthClientKind;
-type FetchImplementation = (
-  input: RequestInfo | URL,
-  init?: RequestInit,
-) => Promise<Response>;
-
-type ProviderTokenResponse = {
-  access_token?: unknown;
-};
-
-type ProviderUserResponse = {
-  id?: unknown;
-  email?: unknown;
-  email_confirmed_at?: unknown;
-  user_metadata?: unknown;
-  identities?: unknown;
-};
-
-type ProviderSettingsResponse = {
-  external?: { email?: unknown };
-};
-
-type EmailAuthConfig = {
-  authUrl: string;
-  publishableKey: string;
-};
-
-class EmailAuthRouteError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: EmailAuthFailureCode,
-    readonly publicMessage: string,
-  ) {
-    super(publicMessage);
-    this.name = "EmailAuthRouteError";
-  }
-}
-
-class ProviderTransportError extends Error {
-  constructor() {
-    super("Provider transport unavailable");
-    this.name = "ProviderTransportError";
-  }
-}
-
-class ProviderCredentialError extends Error {
-  constructor() {
-    super("Provider credentials rejected");
-    this.name = "ProviderCredentialError";
-  }
-}
-
-type AuthenticatedActor = {
-  id: number;
-  openId: string;
-  name: string | null;
-  isCron?: boolean;
-};
-
-type EmailAuthSdk = {
-  authenticateRequest(request: Request): Promise<AuthenticatedActor>;
-  createSessionToken(
-    openId: string,
-    options?: {
-      expiresInMs?: number;
-      name?: string;
-      userId?: number;
-      authenticatedAt?: number;
-    },
-  ): Promise<string>;
-  revokeAllSessions(openId: string): Promise<void>;
-};
-
-type EmailAuthIdentityStore = Pick<
-  EmailIdentityStore,
-  | "isReady"
-  | "resolveForSignIn"
-  | "linkToExistingUser"
-  | "findLinkedUserBySubject"
-  | "listSubjectsForUser"
->;
-
-export type EmailAuthStatusDependencies = {
-  fetchImpl?: FetchImplementation;
-  identityStore?: EmailAuthIdentityStore;
-  now?: () => number;
-  environment?: NodeJS.ProcessEnv;
-  signal?: AbortSignal;
-};
-
-export type EmailAuthRouteDependencies = EmailAuthStatusDependencies & {
-  sdkServer?: EmailAuthSdk;
-  throttle?: EmailAuthAdmission;
-  assertRegistrationsOpen?: () => Promise<void>;
-};
-
-type ProviderAvailabilityCache = {
-  checkedAt: number;
-  available: boolean;
-};
-
-// Cache public /settings availability only in-process. The public key is never in
-// a cache value or response, and each fetch implementation has its own test seam.
-const providerAvailabilityCache = new Map<
-  FetchImplementation,
-  Map<string, ProviderAvailabilityCache>
->();
-
-function configuredEmailAuth(
-  environment: NodeJS.ProcessEnv = process.env,
-): EmailAuthConfig | null {
-  if (environment.CIRCLES_EMAIL_AUTH_ENABLED !== "true") return null;
-  const authUrl = environment.SUPABASE_AUTH_URL;
-  const publishableKey = environment.SUPABASE_AUTH_PUBLISHABLE_KEY;
-  // The path-free canonical project origin is intentionally exact. No env default
-  // exists for either URL or key, and a service-role/legacy JWT key is rejected.
-  if (
-    authUrl !== SUPABASE_AUTH_URL ||
-    typeof publishableKey !== "string" ||
-    !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(publishableKey)
-  ) {
-    return null;
-  }
-  return { authUrl, publishableKey };
-}
-
 /** Feature state alone; configuration/provider/storage readiness is checked separately. */
 export function isEmailAuthEnabled(
   environment: NodeJS.ProcessEnv = process.env,
 ): boolean {
   return environment.CIRCLES_EMAIL_AUTH_ENABLED === "true";
-}
-
-function emailError(code: EmailAuthFailureCode): EmailAuthRouteError {
-  switch (code) {
-    case "EMAIL_NOT_CONFIRMED":
-      return new EmailAuthRouteError(
-        403,
-        code,
-        "Confirm your email before signing in",
-      );
-    case "SAME_PASSWORD":
-      return new EmailAuthRouteError(400, code, "Choose a different password");
-    case "REGISTRATION_CLOSED":
-      return new EmailAuthRouteError(
-        403,
-        code,
-        "Registrations are currently closed",
-      );
-    case "RESET_LINK_INVALID":
-      return new EmailAuthRouteError(
-        401,
-        code,
-        "Password reset link is invalid or expired",
-      );
-    case "EMAIL_NOT_LINKED":
-      return new EmailAuthRouteError(
-        409,
-        code,
-        "Email sign-in is not linked to this account",
-      );
-    case "WEAK_PASSWORD":
-      return new EmailAuthRouteError(
-        400,
-        code,
-        "Use at least 8 characters for your password",
-      );
-    case "INVALID_CREDENTIALS":
-      return new EmailAuthRouteError(401, code, "Invalid email or password");
-    case "INVALID_EMAIL":
-      return new EmailAuthRouteError(400, code, "Enter a valid email address.");
-    case "REQUEST_NOT_ACCEPTED":
-      return new EmailAuthRouteError(
-        403,
-        code,
-        "Email authentication request was not accepted",
-      );
-    case "RATE_LIMITED":
-      return new EmailAuthRouteError(
-        429,
-        code,
-        "Too many email authentication attempts",
-      );
-    case "LINK_REQUIRED":
-      return new EmailAuthRouteError(
-        409,
-        code,
-        "Email identity requires account linking",
-      );
-    case "NOT_AUTHENTICATED":
-      return new EmailAuthRouteError(401, code, "Not authenticated");
-    case "UNAVAILABLE":
-      return new EmailAuthRouteError(
-        503,
-        code,
-        "Email authentication is temporarily unavailable",
-      );
-  }
-}
-
-function requestHeader(req: Request, name: string): string | undefined {
-  const value = req.headers[name.toLowerCase()];
-  return typeof value === "string" ? value : undefined;
-}
-
-function isAllowedEmailWebOrigin(req: Request, origin: string): boolean {
-  const exact = parseExactFrontendOrigin(origin);
-  if (!exact) return false;
-  if (trustedFrontendWebOrigins().has(exact)) return true;
-  return (
-    isLoopbackApiHost(req.hostname) && configuredFrontendOrigins().has(exact)
-  );
-}
-
-function enforceBrowserOrNativeRequest(
-  req: Request,
-  client: EmailClient,
-): void {
-  const origin = requestHeader(req, "origin");
-  const secFetchSite = requestHeader(req, "sec-fetch-site");
-  const secFetchMode = requestHeader(req, "sec-fetch-mode");
-  const secFetchDest = requestHeader(req, "sec-fetch-dest");
-
-  if (client === "native") {
-    // Browser requests cannot opt into the origin-less native path. Real native
-    // fetch has no Sec-Fetch metadata and must declare client:native explicitly.
-    if (origin || secFetchSite || secFetchMode || secFetchDest) {
-      throw emailError("REQUEST_NOT_ACCEPTED");
-    }
-    return;
-  }
-
-  if (!origin || !isAllowedEmailWebOrigin(req, origin)) {
-    throw emailError("REQUEST_NOT_ACCEPTED");
-  }
-  if (
-    secFetchSite &&
-    secFetchSite !== "same-origin" &&
-    secFetchSite !== "same-site"
-  ) {
-    throw emailError("REQUEST_NOT_ACCEPTED");
-  }
-}
-
-function normalizeEmail(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const email = value.trim().toLowerCase();
-  if (
-    email.length < 3 ||
-    email.length > MAX_EMAIL_LENGTH ||
-    /\s/.test(email) ||
-    !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
-  ) {
-    return null;
-  }
-  return email;
-}
-
-function passwordFrom(value: unknown): string | null {
-  // Passwords are intentionally not trimmed or normalized. Leading/trailing
-  // spaces are credentials, while length keeps body processing bounded.
-  if (
-    typeof value !== "string" ||
-    value.length < 1 ||
-    value.length > MAX_PASSWORD_LENGTH
-  ) {
-    return null;
-  }
-  return value;
-}
-
-function exactBody(
-  body: unknown,
-  keys: readonly string[],
-): Record<string, unknown> | null {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const object = body as Record<string, unknown>;
-  const received = Object.keys(object);
-  if (
-    received.length !== keys.length ||
-    received.some((key) => !keys.includes(key))
-  ) {
-    return null;
-  }
-  return object;
-}
-
-function parseCredentialBody(
-  body: unknown,
-  needsClient: boolean,
-): { email: string; password: string; client?: EmailClient } {
-  const object = exactBody(
-    body,
-    needsClient ? ["email", "password", "client"] : ["email", "password"],
-  );
-  const email = object ? normalizeEmail(object.email) : null;
-  const password = object ? passwordFrom(object.password) : null;
-  const client = object?.client;
-  if (
-    !object ||
-    !email ||
-    !password ||
-    (needsClient && client !== "web" && client !== "native")
-  ) {
-    throw emailError("INVALID_CREDENTIALS");
-  }
-  return {
-    email,
-    password,
-    ...(needsClient ? { client: client as EmailClient } : {}),
-  };
-}
-
-function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
-}
-
-function optionalDisplayName(value: unknown): string | null {
-  if (!value || typeof value !== "object") return null;
-  const fullName = (value as Record<string, unknown>).full_name;
-  if (typeof fullName !== "string") return null;
-  const name = fullName.trim();
-  return name.length > 0 && Array.from(name).length <= 120 ? name : null;
-}
-
-function hasConfirmedEmailIdentity(response: ProviderUserResponse): boolean {
-  if (
-    typeof response.email_confirmed_at !== "string" ||
-    !response.email_confirmed_at
-  ) {
-    return false;
-  }
-  // Current Supabase /user responses include identities. If it is returned, it
-  // must actually contain the email provider; older compatible responses still
-  // rely on password grant plus the confirmed-email timestamp.
-  if (response.identities === undefined) return true;
-  return (
-    Array.isArray(response.identities) &&
-    response.identities.some(
-      (identity) =>
-        identity &&
-        typeof identity === "object" &&
-        (identity as Record<string, unknown>).provider === "email",
-    )
-  );
-}
-
-function requireProviderContinuation(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new ProviderTransportError();
-}
-
-async function boundedJson(
-  response: Response,
-  signal: AbortSignal,
-  tolerateInvalidJson = false,
-): Promise<unknown> {
-  requireProviderContinuation(signal);
-  const declaredLength = response.headers.get("content-length");
-  if (declaredLength && Number(declaredLength) > MAX_PROVIDER_RESPONSE_BYTES) {
-    throw new ProviderTransportError();
-  }
-  const reader = response.body?.getReader();
-  if (!reader) throw new ProviderTransportError();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  // Fetch implementations may resolve headers before a stalled body and may not
-  // propagate abort to a custom stream. Cancel the actual reader as well.
-  const cancel = () => {
-    void reader.cancel().catch(() => undefined);
-  };
-  signal.addEventListener("abort", cancel, { once: true });
-  try {
-    requireProviderContinuation(signal);
-    while (true) {
-      const next = await reader.read();
-      requireProviderContinuation(signal);
-      if (next.done) break;
-      bytes += next.value.byteLength;
-      if (bytes > MAX_PROVIDER_RESPONSE_BYTES) {
-        throw new ProviderTransportError();
-      }
-      chunks.push(next.value);
-    }
-  } catch (error) {
-    if (error instanceof ProviderTransportError) throw error;
-    throw new ProviderTransportError();
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    reader.releaseLock();
-  }
-
-  try {
-    return JSON.parse(new TextDecoder().decode(Buffer.concat(chunks)));
-  } catch {
-    if (tolerateInvalidJson) return null;
-    throw new ProviderTransportError();
-  }
-}
-
-async function providerRequest<T>(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  path: string,
-  init: RequestInit,
-  consume: (response: Response, signal: AbortSignal) => Promise<T>,
-  callerSignal?: AbortSignal,
-): Promise<T> {
-  requireProviderContinuation(callerSignal);
-  const controller = new AbortController();
-  let response: Response | undefined;
-  let disposal: Promise<void> | undefined;
-  const dispose = (): Promise<void> => {
-    if (!response?.body) return Promise.resolve();
-    // boundedJson releases its reader before this runs. Disposal is covered by
-    // the same deadline, including providers whose cancellation never settles.
-    disposal ??= response.body.cancel().catch(() => undefined);
-    return disposal;
-  };
-  let rejectInterrupted!: (error: ProviderTransportError) => void;
-  const interrupted = new Promise<never>((_resolve, reject) => {
-    rejectInterrupted = reject;
-  });
-  const onAbort = () => {
-    rejectInterrupted(new ProviderTransportError());
-    void dispose();
-  };
-  const onCallerAbort = () => controller.abort();
-  controller.signal.addEventListener("abort", onAbort, { once: true });
-  callerSignal?.addEventListener("abort", onCallerAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(), EMAIL_AUTH_TIMEOUT_MS);
-  try {
-    const operation = Promise.resolve().then(async () => {
-      requireProviderContinuation(controller.signal);
-      response = await fetchImpl(new URL(path, config.authUrl), {
-        ...init,
-        redirect: "error",
-        signal: controller.signal,
-        headers: {
-          apikey: config.publishableKey,
-          ...(init.headers ?? {}),
-        },
-      });
-      try {
-        requireProviderContinuation(controller.signal);
-        return await consume(response, controller.signal);
-      } finally {
-        await dispose();
-      }
-    });
-    // The race also bounds non-cooperative fetch/cancel promises. Late response
-    // headers still enter the finally above and dispose rather than being leaked.
-    return await Promise.race([operation, interrupted]);
-  } catch (error) {
-    controller.abort();
-    if (
-      error instanceof ProviderCredentialError ||
-      error instanceof EmailAuthRouteError
-    ) {
-      throw error;
-    }
-    throw new ProviderTransportError();
-  } finally {
-    clearTimeout(timer);
-    controller.signal.removeEventListener("abort", onAbort);
-    callerSignal?.removeEventListener("abort", onCallerAbort);
-  }
-}
-
-async function providerEmailAvailability(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  now: number,
-  signal?: AbortSignal,
-): Promise<boolean> {
-  requireProviderContinuation(signal);
-  const fingerprint = `${config.authUrl}\u0000${config.publishableKey}`;
-  let entries = providerAvailabilityCache.get(fetchImpl);
-  if (!entries) {
-    entries = new Map();
-    providerAvailabilityCache.set(fetchImpl, entries);
-  }
-  const cached = entries.get(fingerprint);
-  if (cached && now - cached.checkedAt < EMAIL_AUTH_SETTINGS_CACHE_TTL_MS) {
-    return cached.available;
-  }
-
-  let available = false;
-  try {
-    // Public, safe availability probe only: no end-user credential, password,
-    // session, auth.users data, or provider token is supplied or returned.
-    available = await providerRequest(
-      fetchImpl,
-      config,
-      "/auth/v1/settings",
-      {
-        method: "GET",
-        headers: { accept: "application/json" },
-      },
-      async (response, requestSignal) => {
-        if (!response.ok) return false;
-        const settings = (await boundedJson(
-          response,
-          requestSignal,
-        )) as ProviderSettingsResponse;
-        return settings?.external?.email === true;
-      },
-      signal,
-    );
-  } catch {
-    available = false;
-  }
-  if (!signal?.aborted) entries.set(fingerprint, { checkedAt: now, available });
-  return available;
 }
 
 /** Checks only the private mapping table through the restricted runtime role. */
@@ -659,126 +177,6 @@ export async function getEmailAuthStatus(
   };
 }
 
-async function authenticateSupabasePassword(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  email: string,
-  password: string,
-  signal?: AbortSignal,
-): Promise<VerifiedEmailIdentity & { accessToken: string }> {
-  const token = await providerRequest(
-    fetchImpl,
-    config,
-    "/auth/v1/token?grant_type=password",
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    },
-    async (response, requestSignal) => {
-      if (!response.ok)
-        await rejectProviderResponse(response, requestSignal, "credentials");
-      return (await boundedJson(
-        response,
-        requestSignal,
-      )) as ProviderTokenResponse;
-    },
-    signal,
-  );
-  const accessToken = token?.access_token;
-  if (
-    typeof accessToken !== "string" ||
-    accessToken.length < 16 ||
-    accessToken.length > EMAIL_AUTH_MAX_RESET_TOKEN_LENGTH
-  ) {
-    throw new ProviderCredentialError();
-  }
-
-  const user = await providerRequest(
-    fetchImpl,
-    config,
-    "/auth/v1/user",
-    {
-      method: "GET",
-      headers: { authorization: `Bearer ${accessToken}` },
-    },
-    async (response, requestSignal) => {
-      if (!response.ok)
-        await rejectProviderResponse(response, requestSignal, "credentials");
-      return (await boundedJson(
-        response,
-        requestSignal,
-      )) as ProviderUserResponse;
-    },
-    signal,
-  );
-  const subject = typeof user?.id === "string" ? user.id.toLowerCase() : "";
-  const confirmedEmail = normalizeEmail(user?.email);
-  if (!isUuid(subject) || !confirmedEmail || !hasConfirmedEmailIdentity(user)) {
-    throw new ProviderCredentialError();
-  }
-  return {
-    accessToken,
-    subject,
-    email: confirmedEmail,
-    name: optionalDisplayName(user.user_metadata),
-  };
-}
-
-async function requestSupabaseSignup(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  email: string,
-  password: string,
-  signal?: AbortSignal,
-  redirectOrigin?: string,
-): Promise<void> {
-  // Successful registration remains confirmation-only. Provider credentials,
-  // identities and sessions are never returned to the caller.
-  if (password.length < EMAIL_AUTH_MIN_PASSWORD_LENGTH)
-    throw emailError("WEAK_PASSWORD");
-  await providerRequest(
-    fetchImpl,
-    config,
-    providerRedirectPath(
-      "/auth/v1/signup",
-      redirectOrigin,
-      EMAIL_AUTH_RETURN_PATHS.confirmed,
-    ),
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    },
-    async (response, requestSignal) => {
-      if (response.ok) return;
-      if (response.status === 429) throw emailError("RATE_LIMITED");
-      if (response.status >= 500) throw new ProviderTransportError();
-      const failure = await providerFailure(response, requestSignal);
-      if (failure.code === "over_email_send_rate_limit")
-        throw emailError("RATE_LIMITED");
-      if (
-        failure.code === "user_already_exists" ||
-        failure.code === "email_exists" ||
-        failure.message === "User already registered"
-      )
-        return;
-      if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
-      // An address the provider rejects as undeliverable is the one client error
-      // named back to the form, without the provider's text.
-      if (failure.code === "email_address_invalid")
-        throw emailError("INVALID_EMAIL");
-      // An address the provider rejects as undeliverable is the one client error
-      // named back to the form, without the provider's text.
-      if (failure.code === "email_address_invalid")
-        throw emailError("INVALID_EMAIL");
-      // Do not claim an email was sent when registration or delivery was rejected.
-      throw emailError("UNAVAILABLE");
-    },
-    signal,
-  );
-}
-
 function identityOnly(identity: VerifiedEmailIdentity): VerifiedEmailIdentity {
   return {
     subject: identity.subject,
@@ -815,284 +213,6 @@ export function createEmailRegistrationGate(
 }
 
 const assertEmailRegistrationsOpen = createEmailRegistrationGate(getDb);
-
-/** Never derive link destinations from Host or any forwarding host header. */
-function emailRedirectOrigin(
-  req: Request,
-  client: EmailClient,
-  environment: NodeJS.ProcessEnv,
-): string | undefined {
-  const configured = environment.CIRCLES_EMAIL_REDIRECT_ORIGIN;
-  if (configured) {
-    const exact = parseExactFrontendOrigin(configured);
-    if (!exact) throw emailError("UNAVAILABLE");
-    return exact;
-  }
-  if (client === "web") {
-    const origin = requestHeader(req, "origin");
-    if (origin && isAllowedEmailWebOrigin(req, origin)) return origin;
-    return undefined;
-  }
-  const candidates = [...configuredFrontendOrigins(environment)].filter(
-    (origin) => !isLoopbackApiHost(new URL(origin).hostname),
-  );
-  return candidates.length === 1 ? candidates[0] : undefined;
-}
-
-function providerRedirectPath(
-  path: string,
-  origin: string | undefined,
-  returnPath: string,
-): string {
-  return origin
-    ? `${path}?${new URLSearchParams({ redirect_to: origin + returnPath })}`
-    : path;
-}
-
-async function providerFailure(
-  response: Response,
-  signal: AbortSignal,
-  tolerateInvalidJson = false,
-): Promise<{ code: string; message: unknown }> {
-  if (!response.body) return { code: "", message: undefined };
-  const value = await boundedJson(response, signal, tolerateInvalidJson);
-  const object =
-    value && typeof value === "object" && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {};
-  return {
-    // Modern Supabase uses a numeric HTTP code and a distinct error_code.
-    code:
-      typeof object.error_code === "string"
-        ? object.error_code
-        : typeof object.code === "string"
-          ? object.code
-          : typeof object.error === "string"
-            ? object.error
-            : "",
-    message: object.msg ?? object.message ?? object.error_description,
-  };
-}
-
-async function rejectProviderResponse(
-  response: Response,
-  signal: AbortSignal,
-  context: "credentials" | "reset" | "update",
-): Promise<never> {
-  if (response.status === 429) throw emailError("RATE_LIMITED");
-  if (response.status >= 500) throw new ProviderTransportError();
-  if (
-    context === "reset" &&
-    (response.status === 401 || response.status === 403)
-  ) {
-    throw emailError("RESET_LINK_INVALID");
-  }
-  const failure = await providerFailure(response, signal);
-  if (failure.code === "over_email_send_rate_limit")
-    throw emailError("RATE_LIMITED");
-  if (failure.code === "weak_password") throw emailError("WEAK_PASSWORD");
-  // An address the provider rejects as undeliverable is the one client error
-  // named back to the form, without the provider's text.
-  if (failure.code === "email_address_invalid")
-    throw emailError("INVALID_EMAIL");
-  if (failure.code === "same_password") throw emailError("SAME_PASSWORD");
-  if (failure.code === "reauthentication_needed")
-    throw emailError("REQUEST_NOT_ACCEPTED");
-  if (context === "credentials") {
-    if (failure.code === "email_not_confirmed")
-      throw emailError("EMAIL_NOT_CONFIRMED");
-    throw new ProviderCredentialError();
-  }
-  throw emailError(
-    context === "reset" ? "RESET_LINK_INVALID" : "REQUEST_NOT_ACCEPTED",
-  );
-}
-
-function parseClient(value: unknown): EmailClient {
-  if (value !== "web" && value !== "native")
-    throw emailError("REQUEST_NOT_ACCEPTED");
-  return value;
-}
-function parseDeliveryBody(body: unknown): EmailDeliveryRequestBody {
-  const object = exactBody(body, ["email", "client"]);
-  const email = normalizeEmail(object?.email);
-  if (!object || !email) throw emailError("REQUEST_NOT_ACCEPTED");
-  return { email, client: parseClient(object.client) };
-}
-function requireNewPassword(value: unknown): string {
-  const password = passwordFrom(value);
-  if (!password || password.length < EMAIL_AUTH_MIN_PASSWORD_LENGTH)
-    throw emailError("WEAK_PASSWORD");
-  return password;
-}
-function parseResetBody(body: unknown): PasswordResetCompleteBody {
-  const object = exactBody(body, ["accessToken", "password", "client"]);
-  const accessToken = object?.accessToken;
-  if (
-    !object ||
-    typeof accessToken !== "string" ||
-    accessToken.length < 16 ||
-    accessToken.length > EMAIL_AUTH_MAX_RESET_TOKEN_LENGTH ||
-    /[\s\u0000-\u001f\u007f]/.test(accessToken)
-  ) {
-    throw emailError("RESET_LINK_INVALID");
-  }
-  return {
-    accessToken,
-    password: requireNewPassword(object.password),
-    client: parseClient(object.client),
-  };
-}
-function parseChangeBody(body: unknown): PasswordChangeBody {
-  const object = exactBody(body, [
-    "email",
-    "currentPassword",
-    "newPassword",
-    "client",
-  ]);
-  const email = normalizeEmail(object?.email);
-  const currentPassword = passwordFrom(object?.currentPassword);
-  if (!object || !email || !currentPassword)
-    throw emailError("INVALID_CREDENTIALS");
-  return {
-    email,
-    currentPassword,
-    newPassword: requireNewPassword(object.newPassword),
-    client: parseClient(object.client),
-  };
-}
-
-async function requestSupabaseDelivery(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  path: string,
-  email: string,
-  signup: boolean,
-  signal: AbortSignal,
-): Promise<void> {
-  await providerRequest(
-    fetchImpl,
-    config,
-    path,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(signup ? { type: "signup", email } : { email }),
-    },
-    async (response, requestSignal) => {
-      if (response.status === 429) throw emailError("RATE_LIMITED");
-      if (response.status >= 500) throw new ProviderTransportError();
-      if (!response.ok) {
-        const failure = await providerFailure(response, requestSignal, true);
-        if (failure.code === "over_email_send_rate_limit")
-          throw emailError("RATE_LIMITED");
-      }
-      // All remaining 2xx/4xx responses are deliberately indistinguishable.
-    },
-    signal,
-  );
-}
-
-async function validateResetToken(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  accessToken: string,
-  signal: AbortSignal,
-): Promise<VerifiedEmailIdentity> {
-  const user = await providerRequest(
-    fetchImpl,
-    config,
-    "/auth/v1/user",
-    {
-      method: "GET",
-      headers: { authorization: `Bearer ${accessToken}` },
-    },
-    async (response, requestSignal) => {
-      if (!response.ok)
-        await rejectProviderResponse(response, requestSignal, "reset");
-      return (await boundedJson(
-        response,
-        requestSignal,
-      )) as ProviderUserResponse;
-    },
-    signal,
-  );
-  const subject = typeof user?.id === "string" ? user.id.toLowerCase() : "";
-  const email = normalizeEmail(user?.email);
-  if (
-    !isUuid(subject) ||
-    !email ||
-    typeof user.email_confirmed_at !== "string" ||
-    !user.email_confirmed_at
-  )
-    throw emailError("RESET_LINK_INVALID");
-  return { subject, email, name: optionalDisplayName(user.user_metadata) };
-}
-
-async function updateProviderPassword(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  accessToken: string,
-  password: string,
-  signal: AbortSignal,
-  reset: boolean,
-): Promise<void> {
-  let updated = false;
-  try {
-    await providerRequest(
-      fetchImpl,
-      config,
-      "/auth/v1/user",
-      {
-        method: "PUT",
-        headers: {
-          authorization: `Bearer ${accessToken}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ password }),
-      },
-      async (response, requestSignal) => {
-        if (!response.ok)
-          await rejectProviderResponse(
-            response,
-            requestSignal,
-            reset ? "reset" : "update",
-          );
-        updated = true;
-      },
-      signal,
-    );
-  } catch (error) {
-    // Once a successful provider response acknowledged the irreversible update,
-    // a disposal timeout/disconnect must not stop the subsequent watermark write.
-    // A transport failure before acknowledgement remains a fail-closed failure.
-    if (!updated) throw error;
-  }
-}
-
-async function logoutProviderGlobally(
-  fetchImpl: FetchImplementation,
-  config: EmailAuthConfig,
-  accessToken: string,
-  signal: AbortSignal,
-): Promise<void> {
-  try {
-    await providerRequest(
-      fetchImpl,
-      config,
-      "/auth/v1/logout?scope=global",
-      {
-        method: "POST",
-        headers: { authorization: `Bearer ${accessToken}` },
-      },
-      async () => undefined,
-      signal,
-    );
-  } catch {
-    // Password update already committed. Never let a best-effort provider logout
-    // failure (or caller disconnect) prevent durable Circles revocation.
-  }
-}
 
 async function revokeUpdatedAccount(
   sdkServer: EmailAuthSdk,
