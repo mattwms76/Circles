@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { circles } from "../drizzle/schema";
 import { userAgeRecords } from "../drizzle/safety-schema";
@@ -10,6 +9,7 @@ import {
 import { requireDb } from "./require-db";
 import { readViewerAccess } from "./age-space";
 import { getAgeVerifier, type AgeVerifier } from "./age-verification";
+import { apiError } from "./api-error";
 
 export async function getAgeStatus(userId: number): Promise<AgeStatus> {
   const db = await requireDb();
@@ -35,7 +35,7 @@ export async function confirmAge(
 ): Promise<AgeStatus> {
   const assessment = assessDateOfBirth(dateOfBirth, options.now ?? new Date());
   if (assessment.kind === "invalid") {
-    throw new TRPCError({ code: "BAD_REQUEST", message: assessment.reason });
+    apiError("BAD_REQUEST", assessment.reason);
   }
   const db = await requireDb();
 
@@ -45,17 +45,13 @@ export async function confirmAge(
     .where(eq(userAgeRecords.userId, userId))
     .limit(1);
   if (existing[0]?.status === "refused_under_minimum") {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: UNDER_MINIMUM_AGE_MESSAGE,
-    });
+    apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
   }
   if (existing[0]) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message:
-        "Your date of birth is already confirmed. Contact support if it is wrong.",
-    });
+    apiError(
+      "CONFLICT",
+      "Your date of birth is already confirmed. Contact support if it is wrong.",
+    );
   }
 
   if (assessment.kind === "under_minimum") {
@@ -70,10 +66,7 @@ export async function confirmAge(
         verificationStatus: "self_declared",
       })
       .onConflictDoNothing({ target: userAgeRecords.userId });
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: UNDER_MINIMUM_AGE_MESSAGE,
-    });
+    apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
   }
 
   const verifier = options.verifier ?? getAgeVerifier();
@@ -84,7 +77,7 @@ export async function confirmAge(
     band: assessment.band,
   });
   if (outcome.status === "rejected") {
-    throw new TRPCError({ code: "FORBIDDEN", message: outcome.message });
+    apiError("FORBIDDEN", outcome.message);
   }
 
   await db.transaction(async (tx) => {
@@ -100,11 +93,10 @@ export async function confirmAge(
       .onConflictDoNothing({ target: userAgeRecords.userId })
       .returning({ userId: userAgeRecords.userId });
     if (!inserted.length) {
-      throw new TRPCError({
-        code: "CONFLICT",
-        message:
-          "Your date of birth is already confirmed. Contact support if it is wrong.",
-      });
+      apiError(
+        "CONFLICT",
+        "Your date of birth is already confirmed. Contact support if it is wrong.",
+      );
     }
     // Circles this person created before age spaces existed join their creator's space now.
     await tx

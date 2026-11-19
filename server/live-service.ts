@@ -56,6 +56,7 @@ import {
   HOST_LEASE_MS,
 } from "./live-limits";
 import { signalKind } from "./live-schemas";
+import { apiError } from "./api-error";
 
 /** What a live procedure needs from the request: the authenticated, age-gated viewer. */
 export type LiveContext = { user: { id: number } };
@@ -212,10 +213,7 @@ export function createLiveJoinSession(input: {
 }
 
 export function unavailable(): never {
-  throw new TRPCError({
-    code: "SERVICE_UNAVAILABLE",
-    message: "Live streaming is temporarily unavailable.",
-  });
+  apiError("SERVICE_UNAVAILABLE", "Live streaming is temporarily unavailable.");
 }
 
 /**
@@ -233,7 +231,7 @@ export function loadLiveTurnConfiguration(): TurnConfiguration | null {
 }
 
 export function notFound(): never {
-  throw new TRPCError({ code: "NOT_FOUND", message: "Live stream not found." });
+  apiError("NOT_FOUND", "Live stream not found.");
 }
 
 export function forbidden(
@@ -388,10 +386,7 @@ export async function assertLiveHostVisible(
 ): Promise<void> {
   // A stream taken down by a platform admin is gone for everyone, its host included.
   if (await isTakenDown(tx, "live_stream", stream.id)) {
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Live stream not found.",
-    });
+    apiError("NOT_FOUND", "Live stream not found.");
   }
   if (stream.hostId === viewerId) return;
   await assertUserVisibleToViewer(
@@ -635,27 +630,26 @@ export async function renewHostLeaseAtomically(
 
     const now = new Date();
     if (ready && setup) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "A host setup heartbeat cannot mark a stream ready.",
-      });
+      apiError(
+        "BAD_REQUEST",
+        "A host setup heartbeat cannot mark a stream ready.",
+      );
     }
     if (stream.readyAt === null && ready !== true) {
       if (setup !== true) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message:
-            "Live setup must send a provisional heartbeat before media is ready.",
-        });
+        apiError(
+          "CONFLICT",
+          "Live setup must send a provisional heartbeat before media is ready.",
+        );
       }
       if (
         now.getTime() - stream.createdAt.getTime() >=
         HOST_SETUP_DEADLINE_MS
       ) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: "Live camera setup timed out. Start a new live moment.",
-        });
+        apiError(
+          "CONFLICT",
+          "Live camera setup timed out. Start a new live moment.",
+        );
       }
     }
     const active = await reconcileActiveHostLease(tx, lease, hostId, now);
@@ -951,10 +945,10 @@ export async function assertLiveSignalCapacityInTransaction(
       recentParticipantSignals: Number(recentParticipantTotal?.total ?? 0),
     })
   ) {
-    throw new TRPCError({
-      code: "TOO_MANY_REQUESTS",
-      message: "Live signaling is busy. Please wait and retry.",
-    });
+    apiError(
+      "TOO_MANY_REQUESTS",
+      "Live signaling is busy. Please wait and retry.",
+    );
   }
 }
 
@@ -1009,10 +1003,7 @@ export async function assertLiveChatAdmissionInTransaction(
       recentParticipantRows: Number(recentParticipantRows[0]?.total ?? 0),
     })
   ) {
-    throw new TRPCError({
-      code: "TOO_MANY_REQUESTS",
-      message: "Live chat is busy. Please wait and retry.",
-    });
+    apiError("TOO_MANY_REQUESTS", "Live chat is busy. Please wait and retry.");
   }
 }
 

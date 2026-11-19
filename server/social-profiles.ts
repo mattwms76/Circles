@@ -14,7 +14,6 @@ import {
   displayProfileWithDb,
   ensureProfileWithDb,
   findProfileWithDb,
-  socialError,
   socialPageLimit,
   assertMediaOwnership,
 } from "./social-core";
@@ -30,6 +29,7 @@ import {
   isUserVisibleToViewer,
   viewerCanSeeUserSql,
 } from "./age-space";
+import { apiError } from "./api-error";
 
 function isPostgresUniqueViolation(error: unknown): boolean {
   return (
@@ -247,7 +247,7 @@ export async function listProfilesPage(
   );
   const rows = rankedResult.rows as RankedProfileRow[];
   if (!rows[0]?.cursorValid) {
-    socialError(
+    apiError(
       "BAD_REQUEST",
       "People recommendations changed. Refresh to continue.",
     );
@@ -279,17 +279,16 @@ export async function updateProfile(
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
-  if (!current[0])
-    socialError("INTERNAL_SERVER_ERROR", "Profile is unavailable");
+  if (!current[0]) apiError("INTERNAL_SERVER_ERROR", "Profile is unavailable");
 
   const handle = input.handle.trim().replace(/^@/, "").toLowerCase();
   if (!/^[a-z0-9_.-]{2,48}$/.test(handle))
-    socialError("BAD_REQUEST", "Invalid profile handle");
+    apiError("BAD_REQUEST", "Invalid profile handle");
   if (
     isGeneratedProfileHandle(handle) &&
     handle !== current[0].handle.toLowerCase()
   )
-    socialError("BAD_REQUEST", "The member- handle namespace is reserved");
+    apiError("BAD_REQUEST", "The member- handle namespace is reserved");
 
   try {
     await db.transaction(async (tx) => {
@@ -308,7 +307,7 @@ export async function updateProfile(
     });
   } catch (error) {
     if (isPostgresUniqueViolation(error)) {
-      socialError("CONFLICT", "That handle is already in use");
+      apiError("CONFLICT", "That handle is already in use");
     }
     throw error;
   }
@@ -322,14 +321,14 @@ export async function toggleFollow(
   desiredFollowing?: boolean,
 ): Promise<{ following: boolean }> {
   if (userId === targetUserId)
-    socialError("BAD_REQUEST", "You cannot follow yourself");
+    apiError("BAD_REQUEST", "You cannot follow yourself");
   const db = await requireDb();
   const target = await db
     .select({ id: users.id })
     .from(users)
     .where(eq(users.id, targetUserId))
     .limit(1);
-  if (!target.length) socialError("NOT_FOUND", "Profile not found");
+  if (!target.length) apiError("NOT_FOUND", "Profile not found");
   // Unfollowing is always allowed; following needs the same age space.
   if (desiredFollowing !== false)
     await assertUserVisibleToViewer(db, userId, targetUserId);
