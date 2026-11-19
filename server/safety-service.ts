@@ -10,7 +10,8 @@ import {
   type SafetyTargetType,
   type TakedownTargetType,
 } from "../drizzle/safety-schema";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import {
   isCircleSpaceVisibleToViewer,
   isTakenDown,
@@ -24,12 +25,6 @@ type Db = CirclesDatabase | CirclesTransaction;
 
 function fail(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
-}
-
-async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db) fail("SERVICE_UNAVAILABLE", "Database is unavailable");
-  return db;
 }
 
 async function liveStreamSubject(

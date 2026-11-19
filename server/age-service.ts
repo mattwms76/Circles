@@ -7,20 +7,9 @@ import {
   UNDER_MINIMUM_AGE_MESSAGE,
   type AgeStatus,
 } from "../shared/age";
-import { getDb, type CirclesDatabase } from "./db";
+import { requireDb } from "./require-db";
 import { readViewerAccess } from "./age-space";
 import { getAgeVerifier, type AgeVerifier } from "./age-verification";
-
-async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db) {
-    throw new TRPCError({
-      code: "SERVICE_UNAVAILABLE",
-      message: "Database is unavailable",
-    });
-  }
-  return db;
-}
 
 export async function getAgeStatus(userId: number): Promise<AgeStatus> {
   const db = await requireDb();

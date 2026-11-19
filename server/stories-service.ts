@@ -29,7 +29,8 @@ import {
   type StoriesCursor,
   type StoriesRail,
 } from "../shared/stories";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import {
   circleInViewerSpaceSql,
   isCircleSpaceVisibleToViewer,
@@ -52,8 +53,8 @@ function fail(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
 }
 async function requireStoriesDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db || !(await isStoriesReady(db)))
+  const db = await requireDb();
+  if (!(await isStoriesReady(db)))
     fail("PRECONDITION_FAILED", STORIES_UNAVAILABLE_MESSAGE);
   return db;
 }
@@ -222,9 +223,9 @@ export async function getStoriesRail(
 ): Promise<StoriesRail> {
   const input = parseStoriesInput(storiesRailInput, options);
   assertStoriesViewerScope(input.viewerScope, viewerId);
-  const db = await getDb();
-  const ready = db ? await isStoriesReady(db) : false;
-  if (!ready || !db)
+  const db = await requireDb();
+  const ready = await isStoriesReady(db);
+  if (!ready)
     return {
       viewerId,
       serverTime: new Date().toISOString(),

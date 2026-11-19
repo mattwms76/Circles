@@ -30,7 +30,8 @@ import {
 } from "../shared/activity";
 import { getActivityPostTarget } from "./social-service";
 import { lockActivityRecipient } from "./activity-events";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 
 const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
 type Database = CirclesDatabase | CirclesTransaction;
@@ -66,13 +67,6 @@ function assertViewerScope(
       "Activity response belongs to a different account",
     );
   }
-}
-
-async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db)
-    activityError("PRECONDITION_FAILED", "Activity inbox is unavailable");
-  return db;
 }
 
 function countToSafeInteger(value: unknown): number {

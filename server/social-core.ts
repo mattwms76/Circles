@@ -30,7 +30,8 @@ import {
   users,
 } from "../drizzle/schema";
 import type { Post, Profile } from "../shared/social";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
@@ -123,11 +124,7 @@ export function decryptSocialMedia(
   ]);
 }
 
-export async function requireDb(): Promise<Database> {
-  const db = await getDb();
-  if (!db) socialError("PRECONDITION_FAILED", "Database is unavailable");
-  return db;
-}
+export { requireDb };
 
 export function countValue(value: unknown): number {
   const count = Number(value ?? 0);
@@ -353,8 +350,7 @@ export async function canAccessCircle(
   userId: number | null,
   circleId: number,
 ): Promise<boolean> {
-  const db = await getDb();
-  if (!db) return false;
+  const db = await requireDb();
   const circle = await db
     .select()
     .from(circles)
