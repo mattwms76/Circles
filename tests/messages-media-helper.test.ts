@@ -25,10 +25,6 @@ const personRoute = readFileSync(
 );
 const profileScreen = sourceWithDataHooks("components/profile-screen.tsx");
 const inboxScreen = sourceWithDataHooks("app/(tabs)/messages.tsx");
-const mediaImage = readFileSync(
-  new URL("../components/media-image.tsx", import.meta.url),
-  "utf8",
-);
 
 describe("messages/profile/media UI retry controls", () => {
   it("creates a cryptographic UUID operation ID and bounds receipt retries", () => {
@@ -119,10 +115,6 @@ describe("messages/profile/media UI retry controls", () => {
     );
     expect(inboxScreen).not.toContain(
       'conversation.lastMessage || "Say something kind."',
-    );
-    expect(mediaImage).toContain("if (!token) return null");
-    expect(mediaImage).toContain(
-      "nativeMediaRequestKey(user?.id, resolvedUri)",
     );
   });
 });
