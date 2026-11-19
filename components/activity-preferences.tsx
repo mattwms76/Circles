@@ -1,7 +1,7 @@
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import { TYPE, SPACE } from "../lib/ui-scales";
 import {
   activityScopeKey,
@@ -12,6 +12,8 @@ import {
 import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/activity-repairs";
 import { StatusMessage } from "@/components/status-message";
 import { Heading, Button, C, Empty, T } from "./circles-ui";
+import { useCircleActivityPreferenceData } from "../hooks/server/use-circle-activity-preference-data";
+import { useActivityPreferencesPanelData } from "../hooks/server/use-activity-preferences-panel-data";
 
 type CategoryKey = "commentsEnabled" | "membershipApprovalsEnabled";
 type CategoryState = Record<CategoryKey, boolean>;
@@ -98,15 +100,9 @@ export function ActivityOutcomeStatus({
 export function ActivityPreferencesPanel({ viewerId }: { viewerId: number }) {
   const scope = { viewerId };
   const scopeKey = activityScopeKey(scope);
-  const preferences = trpc.activity.preferences.useQuery(
-    { viewerScope: viewerId },
-    {
-      enabled: Number.isSafeInteger(viewerId) && viewerId > 0,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-    },
-  );
+  const { preferences, updateCategories } = useActivityPreferencesPanelData({
+    viewerId,
+  });
   const state = resolveActivityResponseUiState({
     value: preferences.data,
     scope,
@@ -115,7 +111,6 @@ export function ActivityPreferencesPanel({ viewerId }: { viewerId: number }) {
     isFetchedAfterMount: preferences.isFetchedAfterMount,
     isFetching: preferences.isFetching,
   });
-  const updateCategories = trpc.activity.updateCategories.useMutation();
   const mounted = useRef(false);
   const mountedScope = useRef(scopeKey);
   const [desired, setDesired] = useState<CategoryState | null>(null);
@@ -272,19 +267,10 @@ export function CircleActivityPreference({
 }) {
   const scope = { viewerId };
   const scopeKey = `${activityScopeKey(scope)}:circle:${circleId}`;
-  const preferences = trpc.activity.preferences.useQuery(
-    { viewerScope: viewerId, circleId },
-    {
-      enabled:
-        Number.isSafeInteger(viewerId) &&
-        viewerId > 0 &&
-        Number.isSafeInteger(circleId) &&
-        circleId > 0,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-    },
-  );
+  const { preferences, setCircleMuted } = useCircleActivityPreferenceData({
+    viewerId,
+    circleId,
+  });
   const state = resolveActivityResponseUiState({
     value: preferences.data,
     scope,
@@ -295,7 +281,6 @@ export function CircleActivityPreference({
     isCurrent: (value, currentScope) =>
       isCurrentActivityPreferences(value, currentScope, circleId),
   });
-  const setCircleMuted = trpc.activity.setCircleMuted.useMutation();
   const mounted = useRef(false);
   const mountedScope = useRef(scopeKey);
   const [desiredMuted, setDesiredMuted] = useState<boolean | null>(null);

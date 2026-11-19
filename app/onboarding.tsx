@@ -30,7 +30,7 @@ import {
   canClearD28020MembershipTarget,
   type D28020MembershipTarget,
 } from "../lib/membership-target";
-import { trpc } from "@/lib/trpc";
+
 import {
   INTERESTS,
   MAX_INTERESTS,
@@ -38,8 +38,10 @@ import {
   type OnboardingStatus,
 } from "@/shared/onboarding";
 import type { Circle } from "@/shared/social";
+import { useOnboardingScreenData } from "../hooks/server/use-onboarding-screen-data";
+import { useOnboardingWizardData } from "../hooks/server/use-onboarding-wizard-data";
 
-type WizardScreen = "interests" | "circles" | "first-post";
+export type WizardScreen = "interests" | "circles" | "first-post";
 type FinishDestination = "circles" | "intro";
 type OnboardingStatusTone = "info" | "success" | "error";
 type OnboardingOutcome = {
@@ -341,10 +343,11 @@ function OnboardingWizard({
   currentAccountRef: React.MutableRefObject<number | null>;
 }) {
   const router = useRouter();
-  const utils = trpc.useUtils();
   const [screen, setScreen] = useState<WizardScreen>(() =>
     initialWizardScreen(status, editMode),
   );
+  const { utils, save, finish, membership, recommendations } =
+    useOnboardingWizardData({ accountId, currentAccountRef, screen });
   const [selected, setSelected] = useState<InterestId[]>(
     () => status.interests,
   );
@@ -360,34 +363,12 @@ function OnboardingWizard({
   const operationLock = useRef(false);
   const membershipTargetRef = useRef<D28020MembershipTarget | null>(null);
   const membershipMountedRef = useRef(false);
-  const save = trpc.onboarding.save.useMutation({
-    onSuccess: (saved) => {
-      if (
-        saved.userId !== accountId ||
-        !isCurrentOnboardingAccount(accountId, currentAccountRef.current)
-      )
-        return;
-      // Interest persistence remains successful even if a background reader
-      // cannot refresh; that reader owns its existing error/retry presentation.
-      void utils.social.profilesPage.invalidate().catch(() => undefined);
-    },
-  });
-  const finish = trpc.onboarding.finish.useMutation();
-  const membership = trpc.social.setMembership.useMutation();
   useEffect(() => {
     membershipMountedRef.current = true;
     return () => {
       membershipMountedRef.current = false;
     };
   }, []);
-  const recommendations = trpc.onboarding.recommendations.useQuery(
-    { limit: 6 },
-    {
-      enabled: screen === "circles" || screen === "first-post",
-      retry: 1,
-      staleTime: 0,
-    },
-  );
   const recommendationsForAccount =
     recommendations.data &&
     recommendations.data.userId === accountId &&
@@ -922,12 +903,7 @@ export default function OnboardingScreen() {
     currentAccountRef.current = currentAccountId;
   }, [currentAccountId]);
   const editMode = isEditMode(params.edit);
-  const status = trpc.onboarding.status.useQuery(undefined, {
-    enabled: authState === "authenticated" && !!user,
-    refetchOnMount: "always",
-    staleTime: 0,
-    retry: 1,
-  });
+  const { status } = useOnboardingScreenData({ authState, user });
   const currentStatus = hydrateOnboardingForAccount(status.data, user?.id);
 
   if (authLoading || authState === "checking") {
