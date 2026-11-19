@@ -1,3 +1,4 @@
+import { HOST_LEASE_MS, MAX_UPLOAD_BYTES } from "../../shared/limits";
 import type { Express, Request, Response } from "express";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
 import {
@@ -36,8 +37,6 @@ function privateMediaStoreActive(): boolean {
   return probe.privateMediaStoreActive?.() === true;
 }
 
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
-const HOST_LEASE_MS = 45_000;
 const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
 const ENCRYPTED_SOCIAL_KEY =
   /^social-encrypted\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4)\.enc$/;

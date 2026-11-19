@@ -1,3 +1,4 @@
+import { HOST_LEASE_MS } from "../shared/limits";
 import { TRPCError } from "@trpc/server";
 import {
   and,
@@ -78,7 +79,7 @@ export const MAX_LIVE_SIGNALS_PER_PARTICIPANT_PER_WINDOW = 48;
 /** Provisional setup heartbeats cannot keep an unready stream alive forever. */
 export const HOST_SETUP_DEADLINE_MS = 90_000;
 /** A crashed host disappears quickly without requiring a browser unload event. */
-export const HOST_LEASE_MS = 45_000;
+export { HOST_LEASE_MS };
 /** Viewer counts and signaling do not retain abandoned browser sessions. */
 export const VIEWER_LEASE_MS = 30_000;
 const idInput = z.object({ streamId: z.number().int().positive() });

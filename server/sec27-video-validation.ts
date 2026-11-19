@@ -1,14 +1,15 @@
 import { createRequire } from "node:module";
 import { Worker } from "node:worker_threads";
+import { MAX_UPLOAD_BYTES, MP4_PARSER_LIMITS } from "../shared/limits";
 
-export const MAX_MP4_UPLOAD_BYTES = 20 * 1024 * 1024;
+export const MAX_MP4_UPLOAD_BYTES = MAX_UPLOAD_BYTES;
 export const MAX_MP4_DURATION_SECONDS = 5 * 60;
 export const MAX_MP4_PIXELS = 16 * 1024 * 1024;
 
-const MAX_TOP_LEVEL_BOXES = 16;
-const MAX_MOOV_BYTES = 4 * 1024 * 1024;
-const MAX_TRACKS = 4;
-const MAX_TRACK_SAMPLES = 120_000;
+const MAX_TOP_LEVEL_BOXES = MP4_PARSER_LIMITS.maxTopLevelBoxes;
+const MAX_MOOV_BYTES = MP4_PARSER_LIMITS.maxMoovBytes;
+const MAX_TRACKS = MP4_PARSER_LIMITS.maxTracks;
+const MAX_TRACK_SAMPLES = MP4_PARSER_LIMITS.maxTrackSamples;
 const MP4_PARSE_TIMEOUT_MS = 1_500;
 // The production bundle lives in dist while direct production dependencies live beside it.
 // Resolve the reviewed CJS export relative to this emitted module and pass the exact result to
