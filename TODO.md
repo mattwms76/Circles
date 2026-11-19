@@ -137,6 +137,7 @@ Only unfinished items are kept here. The full history of approved outcomes, deli
 
 ## Owner actions from the code-smell fixes — 19 November 2026
 
-- [ ] Apply migrations in order, each with the owner approval setting and a backup first: `0041_circles_push_token_unification.sql`, `0042_circles_rate_limit_buckets.sql` (see `docs/phase1-safety.md`, `docs/rate-limits.md`). Until 0042 is applied sign-in and export limits count in memory per server instance (one logged warning).
+- [ ] Apply migrations in order, each with the owner approval setting and a backup first: `0041_circles_push_token_unification.sql`, `0042_circles_rate_limit_buckets.sql`, `0043_circles_activity_moderation_kinds.sql` (widens `activity_items_kind_check`; until it is applied every moderator post removal and appeal fails with a 500 because the code writes moderation activity kinds the old constraint rejects) (see `docs/phase1-safety.md`, `docs/rate-limits.md`). Until 0042 is applied sign-in and export limits count in memory per server instance (one logged warning).
+- [ ] Decide on a daily-health extension: `circles_ops.run_daily_migration_health()` (0011) pins exactly 27 `circles_app` tables, so once the later member-feature and Phase 1 tables exist it reports `drift_detected`. A health-extension migration is not written yet.
 - [ ] Choose and configure the provider-side media delete plus storage operator key that lets the media-deletion scheduler run (`docs/media-deletion-scheduler.md`); until then it is inert.
 - [ ] Configure `CIRCLES_TRUSTED_PROXY_CIDRS` if the API sits behind a proxy, otherwise every client shares one rate-limit identity (the server logs `client_identity.untrusted_forwarded_for`).
