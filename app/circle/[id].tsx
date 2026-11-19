@@ -1,3 +1,4 @@
+import { useCircleMutations } from "../../hooks/use-circle-mutations";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/media-image";
@@ -261,6 +262,8 @@ function CircleScreenInstance() {
     !membersDisplayState.isAuthorizationDenied &&
     !feedDisplayState.isAuthorizationDenied;
   const utils = trpc.useUtils();
+  const { membership, chat, role, remove, approve, deletePost } =
+    useCircleMutations();
   const refresh = () => {
     void circle.refetch();
     void members.refetch();
@@ -268,7 +271,6 @@ function CircleScreenInstance() {
     void utils.circleHome.get.invalidate({ circleId });
     void invalidateCircleDirectories(utils);
   };
-  const membership = trpc.social.setMembership.useMutation();
   const isMembershipPending = isPendingAccountResourceScope(
     pendingMembershipScope,
     circleActionScope,
@@ -322,7 +324,6 @@ function CircleScreenInstance() {
       );
     });
   };
-  const chat = trpc.social.openCircleChat.useMutation();
   const isChatPending = isPendingAccountResourceScope(
     pendingChatScope,
     circleActionScope,
@@ -380,10 +381,6 @@ function CircleScreenInstance() {
       },
     );
   };
-  const role = trpc.social.setRole.useMutation();
-  const remove = trpc.social.removeMember.useMutation();
-  const approve = trpc.social.approveMember.useMutation();
-  const deletePost = trpc.social.deletePost.useMutation();
   const beginManageAction = (
     action: CircleManageAction,
     targetKind: "member" | "post",

@@ -1,3 +1,4 @@
+import { useCreateData } from "../hooks/use-create-data";
 import { SPACE } from "../lib/ui-scales";
 import { ScreenMetadata } from "@/components/screen-metadata";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
@@ -144,15 +145,25 @@ function CreateScreenForAccount() {
   );
   const introductionRequested =
     params.intro === "1" && mode === "post" && !!circleId;
-  const introductionTarget = trpc.onboarding.introductionTarget.useQuery(
-    { circleId: circleId ?? 1 },
-    {
-      enabled: introductionRequested && authenticated,
-      staleTime: 0,
-      refetchOnMount: "always",
-      retry: false,
-    },
-  );
+  const {
+    introductionTarget,
+    circles,
+    profile,
+    upload,
+    post,
+    story,
+    circle,
+    live,
+    platformStatus,
+    publicationStatus,
+    storiesStatus,
+  } = useCreateData({
+    authenticated,
+    circleId,
+    introductionRequested,
+    mode,
+    userId: user?.id,
+  });
   const verifiedIntroduction = canPrefillIntroduction({
     requested: introductionRequested,
     accountId: authenticated ? user?.id : null,
@@ -276,15 +287,6 @@ function CreateScreenForAccount() {
     return () => subscription.remove();
   }, []);
 
-  const circles = trpc.social.circles.useQuery(
-    {},
-    {
-      enabled: authenticated,
-      staleTime: 0,
-      refetchOnMount: "always",
-      retry: false,
-    },
-  );
   const visibleCircles =
     mode === "story" &&
     (!circles.isFetchedAfterMount || circles.isFetching || circles.isError)
@@ -302,36 +304,11 @@ function CreateScreenForAccount() {
   const recipientAllowsPublish =
     mode === "circle" || canPublishToCreateRecipient(recipient);
   const recipientCanRetry = canRetryCreateRecipient(recipient);
-  const profile = trpc.social.profile.useQuery(
-    { id: user?.id },
-    { enabled: authenticated },
-  );
   const currentProfile =
     !profile.isError && profile.data?.id === user?.id
       ? profile.data
       : undefined;
   const utils = trpc.useUtils();
-  const upload = trpc.social.upload.useMutation();
-  const post = trpc.social.createPost.useMutation();
-  const story = trpc.stories.create.useMutation();
-  const circle = trpc.social.createCircle.useMutation();
-  const live = trpc.live.create.useMutation();
-  const platformStatus = trpc.platform.status.useQuery(undefined, {
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-  });
-  const publicationStatus = trpc.social.publicationStatus.useQuery(undefined, {
-    enabled: authenticated && mode === "post",
-    retry: false,
-    staleTime: 0,
-  });
-  const storiesStatus = trpc.stories.status.useQuery(undefined, {
-    enabled: authenticated && mode === "story",
-    retry: false,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
   const storyIssue =
     mode === "story" && authenticated
       ? storyPublicationIssue({
