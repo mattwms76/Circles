@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   canReleaseModerationAuthorityLatch,
@@ -114,20 +112,8 @@ describe("A26 moderation authority-loss latch", () => {
 });
 
 describe("A26 moderation source wiring", () => {
-  it("wires route-level auth retry and authority-loss action suppression to the helpers", () => {
+  it("wires authority-loss action suppression in the workspace to the helpers (route auth is covered by moderation-route.render.test.tsx)", () => {
     const workspace = moderationWorkspaceSource();
-    const route = readFileSync(
-      join(process.cwd(), "app/moderation/[circleId].tsx"),
-      "utf8",
-    );
-
-    expect(route).toContain("resolveModerationRouteAuthGate");
-    expect(route).toContain('if (authGate === "auth-error")');
-    expect(route).toContain('action="Try again"');
-    expect(route).toContain("onAction={refresh}");
-    expect(route.indexOf('authGate === "auth-error"')).toBeLessThan(
-      route.indexOf('authGate === "guest"'),
-    );
 
     expect(workspace).toContain(
       "isConfirmedModerationAuthorityLoss(queue.error)",
