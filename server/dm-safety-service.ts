@@ -22,6 +22,7 @@ import { requireDb } from "./require-db";
 import {
   assertUserVisibleToViewer,
   isUserVisibleToViewer,
+  viewersWhoCanSeeUser,
   viewerCanSeeUserSql,
 } from "./age-space";
 
@@ -464,10 +465,8 @@ export async function filterNotifiableRecipients(
       ),
     );
   const mutedSet = new Set(muted.map((row) => row.muterId));
-  const allowed: number[] = [];
-  for (const id of recipientIds) {
-    if (mutedSet.has(id)) continue;
-    if (await isUserVisibleToViewer(db, id, senderId)) allowed.push(id);
-  }
-  return allowed;
+  // One query for every remaining recipient instead of one per recipient.
+  const candidates = recipientIds.filter((id) => !mutedSet.has(id));
+  const visible = await viewersWhoCanSeeUser(db, candidates, senderId);
+  return candidates.filter((id) => visible.has(id));
 }

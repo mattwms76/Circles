@@ -222,6 +222,30 @@ export async function isUserVisibleToViewer(
   return (rows.rows[0] as { visible?: boolean } | undefined)?.visible === true;
 }
 
+/**
+ * Batch form of `isUserVisibleToViewer` for one target and many viewers, in a single round trip
+ * (used to decide who may be notified about something `targetUserId` wrote). Returns the ids of
+ * the viewers who can see the target; anyone not returned cannot.
+ */
+export async function viewersWhoCanSeeUser(
+  db: Db,
+  viewerIds: number[],
+  targetUserId: number,
+): Promise<Set<number>> {
+  const unique = [...new Set(viewerIds)];
+  if (!unique.length) return new Set();
+  const perViewer = unique.map(
+    (viewerId) =>
+      sql`select ${viewerId}::integer as "viewerId", ${viewerCanSeeUserSql(viewerId, sql`${targetUserId}::integer`)} as visible`,
+  );
+  const result = await db.execute(sql.join(perViewer, sql` union all `));
+  const visible = new Set<number>();
+  for (const row of result.rows as { viewerId: number; visible: boolean }[]) {
+    if (row.visible === true) visible.add(Number(row.viewerId));
+  }
+  return visible;
+}
+
 export async function assertUserVisibleToViewer(
   db: Db,
   viewerId: number | null,
