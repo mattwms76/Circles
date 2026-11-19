@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expandComponents } from "./helpers/expand-components";
 vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
@@ -252,6 +253,18 @@ type ElementLike = {
   type?: unknown;
 };
 
+// The workspace is a thin shell over a state hook and presentational views: expand the views so
+// assertions see the host tree, but keep the stateful/real children as elements.
+function renderWorkspace(props: Parameters<typeof ModerationWorkspace>[0]) {
+  return expandComponents(ModerationWorkspace(props), [
+    "AppealSection",
+    "CaseRow",
+    "PostCard",
+    "ReviewHistory",
+    "StatusMessage",
+  ]);
+}
+
 function resetRenderState(values: unknown[]) {
   runtime.effects.length = 0;
   runtime.platform = "web";
@@ -292,7 +305,7 @@ function moderationStatusElement(
   tone: "info" | "success" | "error",
 ) {
   resetRenderState(["open", 17, "", { message, tone }, null, false, null]);
-  const workspace = ModerationWorkspace({
+  const workspace = renderWorkspace({
     circleId: 42,
     viewerId: 7,
     onBack: vi.fn(),
@@ -304,7 +317,7 @@ function moderationStatusElement(
 
 function renderCurrentModerationWorkspace() {
   resetRenderState(["open", 17, "", null, null, false, null]);
-  const workspace = ModerationWorkspace({
+  const workspace = renderWorkspace({
     circleId: 42,
     viewerId: 7,
     onBack: vi.fn(),
@@ -513,7 +526,7 @@ describe("D26-07 local async feedback and D26-14 moderation author disclosure", 
       false,
       null,
     ]);
-    const renderedWorkspace = ModerationWorkspace({
+    const renderedWorkspace = renderWorkspace({
       circleId: 42,
       viewerId: 7,
       onBack: vi.fn(),

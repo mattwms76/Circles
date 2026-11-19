@@ -11,6 +11,7 @@ import {
 import { isCurrentModerationScope } from "../lib/moderation-ui";
 import { circleScreenSource } from "./helpers/circle-source";
 import { postCardSource } from "./helpers/post-card-source";
+import { moderationWorkspaceSource } from "./helpers/moderation-source";
 
 type InvalidationCalls = {
   calls: string[];
@@ -200,7 +201,7 @@ describe("moderation conflict and account scope lifecycle", () => {
   });
 
   it("refreshes matching moderation detail and queue before releasing conflict controls", () => {
-    const workspace = source("components/moderation-workspace.tsx");
+    const workspace = moderationWorkspaceSource();
     const refreshStart = workspace.indexOf("const refreshResolvedCase");
     const submitStart = workspace.indexOf("const submitResolution");
     const submitEnd = workspace.indexOf("const requestRemoval");

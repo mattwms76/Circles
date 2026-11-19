@@ -20,6 +20,7 @@ import {
   validateModerationNote,
 } from "../lib/moderation-ui";
 import { circleScreenSource } from "./helpers/circle-source";
+import { moderationWorkspaceSource } from "./helpers/moderation-source";
 
 const scope = { circleId: 42, viewerScope: 7 };
 
@@ -225,10 +226,7 @@ describe("Moderation UI account and freshness contracts", () => {
   });
 
   it("keeps the route, manager entry, queue/detail procedures, and cross-platform removal guard wired", () => {
-    const workspace = readFileSync(
-      join(process.cwd(), "components/moderation-workspace.tsx"),
-      "utf8",
-    );
+    const workspace = moderationWorkspaceSource();
     const route = readFileSync(
       join(process.cwd(), "app/moderation/[circleId].tsx"),
       "utf8",

@@ -28,11 +28,12 @@ export default defineConfig([
     },
   },
   {
-    // The Chat screen is split into sibling state hooks. The base hook owns the
-    // composition/receipt refs and its siblings mutate them (they are plain
-    // useRef handles, not props or state). The React compiler rule cannot see
-    // that the refs are hook-owned once they pass through the shared ctx.
-    files: ["hooks/chat-screen/**"],
+    // The Chat and Moderation screens are split into sibling state hooks. The
+    // base hook owns the operation/authority refs and its siblings mutate them
+    // (they are plain useRef handles, not props or state). The React compiler
+    // rule cannot see that the refs are hook-owned once they pass through the
+    // shared ctx.
+    files: ["hooks/chat-screen/**", "hooks/moderation-workspace/**"],
     rules: {
       "react-hooks/immutability": "off",
     },

@@ -6,6 +6,7 @@ import {
   createModerationAuthorityLatch,
   resolveModerationRouteAuthGate,
 } from "../lib/moderation-authority";
+import { moderationWorkspaceSource } from "./helpers/moderation-source";
 
 describe("A26 moderation auth gate", () => {
   it("makes an auth error win over retained identity, guest UI, and workspace mounting", () => {
@@ -114,10 +115,7 @@ describe("A26 moderation authority-loss latch", () => {
 
 describe("A26 moderation source wiring", () => {
   it("wires route-level auth retry and authority-loss action suppression to the helpers", () => {
-    const workspace = readFileSync(
-      join(process.cwd(), "components/moderation-workspace.tsx"),
-      "utf8",
-    );
+    const workspace = moderationWorkspaceSource();
     const route = readFileSync(
       join(process.cwd(), "app/moderation/[circleId].tsx"),
       "utf8",
