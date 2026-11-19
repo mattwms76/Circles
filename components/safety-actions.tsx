@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
+import { useBlockedAndMutedPeopleData } from "../hooks/server/use-blocked-and-muted-people-data";
+import { useSafetyActionsData } from "../hooks/server/use-safety-actions-data";
 
 /** Native alert on phones, window.confirm on the web preview. Resolves true when confirmed. */
 export function confirmAction(
@@ -50,13 +52,7 @@ export function SafetyActions({
   children?: React.ReactNode;
 }) {
   const { user, notify } = useCircles();
-  const utils = trpc.useUtils();
-  const muted = trpc.social.mutedUsers.useQuery(undefined, {
-    enabled: !!user,
-  });
-  const block = trpc.social.block.useMutation();
-  const mute = trpc.social.mute.useMutation();
-  const unmute = trpc.social.unmute.useMutation();
+  const { utils, muted, block, mute, unmute } = useSafetyActionsData({ user });
   const [busy, setBusy] = useState(false);
   const isMuted = (muted.data ?? []).some((m) => m.userId === targetUserId);
   const label = targetName || "this person";
@@ -132,15 +128,8 @@ export function SafetyActions({
 /** People the viewer has blocked or muted, with a way to undo each. */
 export function BlockedAndMutedPeople() {
   const { user, notify } = useCircles();
-  const utils = trpc.useUtils();
-  const blocked = trpc.social.blockedUsers.useQuery(undefined, {
-    enabled: !!user,
-  });
-  const muted = trpc.social.mutedUsers.useQuery(undefined, {
-    enabled: !!user,
-  });
-  const unblock = trpc.social.unblock.useMutation();
-  const unmute = trpc.social.unmute.useMutation();
+  const { utils, blocked, muted, unblock, unmute } =
+    useBlockedAndMutedPeopleData({ user });
   const blockedItems = blocked.data ?? [];
   const mutedItems = muted.data ?? [];
   if (!blockedItems.length && !mutedItems.length) return null;

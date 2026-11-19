@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { usePathname } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import {
   ACCOUNT_SUSPENDED_MESSAGE,
@@ -11,6 +11,8 @@ import {
 } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
 import { AccountDataControls } from "./account-data-controls";
+import { useAgeStepScreenData } from "../hooks/server/use-age-step-screen-data";
+import { useAgeGateData } from "../hooks/server/use-age-gate-data";
 
 /**
  * Mandatory age step. Signed-in people without a confirmed date of birth (new sign-ups and
@@ -30,10 +32,7 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
   const { user, authState, showLogin } = useCircles();
   const pathname = usePathname();
   const signedIn = authState === "authenticated" && !!user;
-  const status = trpc.onboarding.ageStatus.useQuery(undefined, {
-    enabled: signedIn,
-    staleTime: 60_000,
-  });
+  const { status } = useAgeGateData({ signedIn });
   if (authState === "guest" && !isSignedOutRoute(pathname)) {
     return <SignInRequiredScreen onSignIn={showLogin} />;
   }
@@ -131,17 +130,7 @@ function AgePendingScreen() {
 function AgeStepScreen({ onDone }: { onDone: () => void }) {
   const [value, setValue] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  const utils = trpc.useUtils();
-  const confirm = trpc.onboarding.confirmAge.useMutation({
-    onSuccess: async () => {
-      await utils.invalidate();
-      onDone();
-    },
-    onError: (error) => {
-      setMessage(error.message);
-      void utils.onboarding.ageStatus.invalidate();
-    },
-  });
+  const { confirm } = useAgeStepScreenData({ onDone, setMessage });
   const preview = value.length === 10 ? assessDateOfBirth(value) : null;
 
   function submit() {

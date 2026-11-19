@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
@@ -10,6 +10,8 @@ import {
   type ReportTargetType,
 } from "../shared/safety-reasons";
 import { SPACE } from "../lib/ui-scales";
+import { useContentActionsData } from "../hooks/server/use-content-actions-data";
+import { useReportButtonData } from "../hooks/server/use-report-button-data";
 
 /**
  * "Report" for a post, comment, message, person or live stream. Pressing it shows the reasons;
@@ -28,7 +30,7 @@ export function ReportButton({
   compact?: boolean;
 }) {
   const { notify, requireAuth } = useCircles();
-  const report = trpc.safety.report.useMutation();
+  const { report } = useReportButtonData();
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -109,8 +111,7 @@ export function ContentActions({
   onRemoved?: () => void;
 }) {
   const { notify } = useCircles();
-  const del = trpc.social.deleteComment.useMutation();
-  const delMessage = trpc.social.deleteMessage.useMutation();
+  const { del, delMessage } = useContentActionsData();
   const noun = targetType === "comment" ? "comment" : "message";
 
   async function remove() {

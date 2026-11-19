@@ -5,11 +5,12 @@ import {
 } from "@/lib/account-export";
 import { useState } from "react";
 import { Platform, Share, View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
 import { SPACE } from "../lib/ui-scales";
+import { useAccountDataControlsData } from "../hooks/server/use-account-data-controls-data";
 
 /** Hands the export to the person: a file download on the web, the share sheet on phones. */
 async function deliverExport(json: string): Promise<void> {
@@ -36,9 +37,7 @@ async function deliverExport(json: string): Promise<void> {
  */
 export function AccountDataControls() {
   const { notify, logout } = useCircles();
-  const exportData = trpc.account.exportData.useMutation();
-  const deleteAccount = trpc.account.delete.useMutation();
-  const utils = trpc.useUtils();
+  const { exportData, deleteAccount, utils } = useAccountDataControlsData();
   const [message, setMessage] = useState<string | null>(null);
 
   async function download() {
