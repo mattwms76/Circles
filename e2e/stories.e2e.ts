@@ -307,11 +307,16 @@ describe("Stories isolated HTTP and PG17", () => {
   });
   it("matches exact optional schema readiness and keeps guests content-free", async () => {
     expect(await isStoriesReady(db)).toBe(true);
-    expect(await client(null).stories.status.query()).toEqual({ ready: true });
+    // Phase 1: no anonymous reads, so readiness is read by a signed-in viewer and a guest
+    // gets no rail at all (not even an empty one).
+    expect(await client(1).stories.status.query()).toEqual({ ready: true });
     await publish();
-    const rail = await client(null).stories.rail.query({ viewerScope: null });
-    expect(rail.viewerId).toBeNull();
-    expect(rail.groups).toEqual([]);
+    await expect(client(null).stories.status.query()).rejects.toMatchObject({
+      data: { code: "UNAUTHORIZED" },
+    });
+    await expect(
+      client(null).stories.rail.query({ viewerScope: null }),
+    ).rejects.toMatchObject({ data: { code: "UNAUTHORIZED" } });
     await expect(
       client(null).stories.author.query({ viewerScope: 1, authorId: 1 }),
     ).rejects.toMatchObject({ data: { code: "UNAUTHORIZED" } });
@@ -689,7 +694,7 @@ describe("Stories isolated HTTP and PG17", () => {
       "ALTER TABLE circles_stories.stories ADD COLUMN unexpected integer",
     );
     try {
-      expect(await client(null).stories.status.query()).toEqual({
+      expect(await client(1).stories.status.query()).toEqual({
         ready: false,
       });
     } finally {

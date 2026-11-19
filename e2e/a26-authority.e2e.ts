@@ -638,6 +638,15 @@ async function seedA26MemberCursorFixture(): Promise<number[]> {
        FROM unnest($1::integer[]) AS seeded(id)`,
     [userIds],
   );
+  // Phase 1: members outside an accepted age record are not served, so each synthetic member
+  // gets the same accepted adult record the fixture gives every other account.
+  await adminPool!.query(
+    `INSERT INTO circles_app."userAgeRecords"
+       ("userId", "dateOfBirth", status, "verificationMethod", "verificationStatus")
+     SELECT id, DATE '1990-01-01', 'accepted', 'self_declared', 'self_declared'
+       FROM unnest($1::integer[]) AS seeded(id)`,
+    [userIds],
+  );
   await adminPool!.query(
     `INSERT INTO circles_app.memberships("circleId", "userId", role, "createdAt", "updatedAt")
      SELECT $1,
@@ -656,6 +665,10 @@ async function seedA26MemberCursorFixture(): Promise<number[]> {
 async function disposeA26MemberCursorFixture(userIds: number[]): Promise<void> {
   await adminPool!.query(
     'DELETE FROM circles_app.memberships WHERE "userId" = ANY($1::integer[])',
+    [userIds],
+  );
+  await adminPool!.query(
+    'DELETE FROM circles_app."userAgeRecords" WHERE "userId" = ANY($1::integer[])',
     [userIds],
   );
   await adminPool!.query(
@@ -821,6 +834,19 @@ beforeAll(async () => {
     lock_timeout: HTTP_TIMEOUT_MS,
     idle_in_transaction_session_timeout: HTTP_TIMEOUT_MS,
   });
+  // Phase 1: a first direct message needs consent (mutual follow, accepted request or reply).
+  // The fixture author (6) follows and is followed by the participants that open direct chats.
+  for (const [a, b] of [
+    [1, 6],
+    [6, 1],
+    [3, 6],
+    [6, 3],
+  ] as const) {
+    await adminPool.query(
+      'INSERT INTO circles_app.follows("followerId", "followingId") SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM circles_app.follows WHERE "followerId" = $1 AND "followingId" = $2)',
+      [a, b],
+    );
+  }
   const role = await runtimePool.query<{ current_user: string }>(
     "SELECT current_user",
   );
@@ -1150,7 +1176,12 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
         actorId,
       );
       for (const denied of [home, members]) {
-        expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+        // Phase 1: there are no anonymous reads, so a guest is unauthenticated, not forbidden.
+        expect(denied).toMatchObject(
+          actorId === null
+            ? { status: 401, errorCode: "UNAUTHORIZED" }
+            : { status: 403, errorCode: "FORBIDDEN" },
+        );
         expectPrivateTextAbsent(denied);
       }
     }
@@ -1168,20 +1199,19 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
 
     const directory = resultData<{
       items: Record<string, unknown>[];
-    }>(await trpc("social.circlesPage", { limit: 20 }, null));
+    }>(
+      // Phase 1: no anonymous reads, so the teaser is read as a signed-in non-member.
+      await trpc("social.circlesPage", { limit: 20 }, 5),
+    );
     const privateTeaser = directory.items.find((item) => item.id === CIRCLE_ID);
     expect(privateTeaser).toMatchObject({
       id: CIRCLE_ID,
       privacy: "private",
     });
-    for (const key of [
-      "joined",
-      "role",
-      "welcomeMessage",
-      "rules",
-      "pinnedPost",
-      "members",
-    ]) {
+    // A signed-in outsider now gets viewer-specific flags, which must say "not a member".
+    expect(privateTeaser).toMatchObject({ joined: false });
+    expect(privateTeaser?.role ?? null).toBeNull();
+    for (const key of ["welcomeMessage", "rules", "pinnedPost", "members"]) {
       expect(privateTeaser).not.toHaveProperty(key);
     }
   });
