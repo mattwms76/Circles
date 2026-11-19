@@ -1,3 +1,4 @@
+import { liveMediaSource } from "./helpers/live-media-source";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
@@ -10,18 +11,12 @@ import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const liveScreenSource = sourceWithDataHooks("app/live/[id].tsx");
 const liveLobbySource = sourceWithDataHooks("app/live/index.tsx");
-const webAdapterSource = readFileSync(
-  new URL("../components/live-media.web.tsx", import.meta.url),
-  "utf8",
-);
+const webAdapterSource = liveMediaSource("web");
 const sharedAdapterSource = readFileSync(
   new URL("../components/live-media-shared.ts", import.meta.url),
   "utf8",
 );
-const nativeAdapterSource = readFileSync(
-  new URL("../components/live-media.native.tsx", import.meta.url),
-  "utf8",
-);
+const nativeAdapterSource = liveMediaSource("native");
 
 describe("A26 Live media phase state", () => {
   it("gates participation until a current admitted generation has actual media readiness", () => {

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { liveMediaSource } from "./helpers/live-media-source";
+
 import { describe, expect, it } from "vitest";
 import {
   createA26LiveMediaState,
@@ -9,14 +10,8 @@ import { shouldPreserveLiveParticipantReadiness } from "../lib/live-media-recove
 import { terminateLiveTransportForError } from "../components/live-media-terminal";
 import { liveServerSource } from "./helpers/live-source";
 
-const webAdapterSource = readFileSync(
-  new URL("../components/live-media.web.tsx", import.meta.url),
-  "utf8",
-);
-const nativeAdapterSource = readFileSync(
-  new URL("../components/live-media.native.tsx", import.meta.url),
-  "utf8",
-);
+const webAdapterSource = liveMediaSource("web");
+const nativeAdapterSource = liveMediaSource("native");
 const liveRouterSource = liveServerSource();
 
 function viewerRestartSource(source: string): string {
