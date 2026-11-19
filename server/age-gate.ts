@@ -6,7 +6,7 @@ import {
 } from "../shared/age";
 import { protectedProcedure } from "./_core/trpc";
 import { getDb } from "./db";
-import { isAccountSuspended, readViewerAgeState } from "./age-space";
+import { readViewerAccess } from "./age-space";
 
 /**
  * Every social read and write goes through this procedure. It requires a signed-in user whose
@@ -22,14 +22,15 @@ export const spaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {
       message: "The service is temporarily unavailable.",
     });
   }
-  // Suspension is enforced here, server-side, before any social read or write.
-  if (await isAccountSuspended(db, ctx.user.id)) {
+  // Suspension and age state come from one query; suspension is enforced here, server-side,
+  // before any social read or write.
+  const state = await readViewerAccess(db, ctx.user.id);
+  if (state.suspended) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: ACCOUNT_SUSPENDED_MESSAGE,
     });
   }
-  const state = await readViewerAgeState(db, ctx.user.id);
   if (state.status === "refused") {
     throw new TRPCError({
       code: "FORBIDDEN",

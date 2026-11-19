@@ -136,6 +136,26 @@ export type ViewerAgeState = {
   band: AgeBand | null;
 };
 
+type AgeStateRow = {
+  status: string | null;
+  verificationStatus: string | null;
+  band: string | null;
+};
+
+/** Pure mapping from an age-record row to the viewer's state; fails closed on bad data. */
+export function ageStateFromRow(row: AgeStateRow | undefined): ViewerAgeState {
+  if (!row || row.status === null) return { status: "required", band: null };
+  if (row.status !== "accepted") return { status: "refused", band: null };
+  if (row.verificationStatus === "pending") {
+    return { status: "pending_verification", band: null };
+  }
+  // A stored date of birth that no longer yields a band can only mean bad data; fail closed.
+  if (row.band !== "teen" && row.band !== "adult") {
+    return { status: "refused", band: null };
+  }
+  return { status: "accepted", band: row.band };
+}
+
 /** Reads the viewer's age state with the band derived in SQL (same clock as every filter). */
 export async function readViewerAgeState(
   db: Db,
@@ -150,17 +170,31 @@ export async function readViewerAgeState(
     .from(userAgeRecords)
     .where(eq(userAgeRecords.userId, userId))
     .limit(1);
-  const row = rows[0];
-  if (!row) return { status: "required", band: null };
-  if (row.status !== "accepted") return { status: "refused", band: null };
-  if (row.verificationStatus === "pending") {
-    return { status: "pending_verification", band: null };
-  }
-  // A stored date of birth that no longer yields a band can only mean bad data; fail closed.
-  if (row.band !== "teen" && row.band !== "adult") {
-    return { status: "refused", band: null };
-  }
-  return { status: "accepted", band: row.band };
+  return ageStateFromRow(rows[0]);
+}
+
+/**
+ * Suspension and age state in ONE round trip. Every signed-in social request needs both before
+ * it can do anything, and they used to be two separate queries.
+ */
+export async function readViewerAccess(
+  db: Db,
+  userId: number,
+): Promise<ViewerAgeState & { suspended: boolean }> {
+  const result = await db.execute(sql`
+    select
+      exists (select 1 from ${accountSuspensions} as access_suspension
+              where access_suspension."userId" = ${userId}::integer) as suspended,
+      access_age."status" as "status",
+      access_age."verificationStatus" as "verificationStatus",
+      ${ageBandOfAlias("access_age")} as band
+    from (select ${userId}::integer as id) as access_user
+    left join ${userAgeRecords} as access_age on access_age."userId" = access_user.id
+  `);
+  const row = result.rows[0] as
+    | (AgeStateRow & { suspended: boolean })
+    | undefined;
+  return { ...ageStateFromRow(row), suspended: row?.suspended === true };
 }
 
 export async function viewerAgeBand(
