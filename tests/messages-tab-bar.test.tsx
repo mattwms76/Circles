@@ -1,3 +1,9 @@
+import {
+  Children,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { describe, expect, it, vi } from "vitest";
 
 const runtime = vi.hoisted(() => ({
@@ -39,7 +45,7 @@ vi.mock(
   async () => import("../lib/tab-presentation"),
 );
 
-const { TabBar } = await import("../app/(tabs)/_layout");
+const { default: TabLayout, TabBar } = await import("../app/(tabs)/_layout");
 
 const routes = ["index", "discover", "circles", "messages", "profile"].map(
   (name) => ({ key: `${name}-route`, name }),
@@ -55,5 +61,70 @@ describe("CBA-13 hidden Messages bottom-tab policy", () => {
     expect(routes).toHaveLength(5);
     expect(routes[3]).toMatchObject({ name: "messages" });
     expect(bar).toBeNull();
+  });
+});
+
+type El = ReactElement<Record<string, unknown>>;
+function collect(node: ReactNode, match: (el: El) => boolean): El[] {
+  const found: El[] = [];
+  for (const child of Children.toArray(node)) {
+    if (!isValidElement<Record<string, unknown>>(child)) continue;
+    if (match(child)) found.push(child);
+    found.push(...collect(child.props.children as ReactNode, match));
+  }
+  return found;
+}
+
+describe("bottom tab bar presentation", () => {
+  const render = (index: number) =>
+    TabBar({
+      state: { index, routes },
+      navigation: { navigate: vi.fn() },
+    }) as El;
+
+  it("offers exactly Home, Discover, Circles and You; Messages is not a tab", () => {
+    const tabs = collect(
+      render(0),
+      (el) => el.props.accessibilityRole === "tab",
+    );
+    expect(tabs.map((tab) => tab.props.accessibilityLabel)).toEqual([
+      "Home",
+      "Discover",
+      "Circles",
+      "Profile",
+    ]);
+  });
+
+  it("uses the compliant action colour for the selected tab and the secondary token for the rest, icons and labels alike", () => {
+    const tabs = collect(
+      render(1),
+      (el) => el.props.accessibilityRole === "tab",
+    );
+    const colours = tabs.map((tab) => {
+      const icon = collect(tab, (el) => el.type === "Icon")[0];
+      const label = collect(tab, (el) => el.type === "T")[0];
+      return [
+        icon.props.color,
+        (label?.props.style as { color: string } | undefined)?.color,
+      ];
+    });
+    expect(colours).toEqual([
+      ["#4D5948", "#4D5948"],
+      ["#A53728", "#A53728"],
+      ["#4D5948", "#4D5948"],
+      ["#4D5948", "#4D5948"],
+    ]);
+  });
+
+  it("keeps Messages out of the tab navigator's links", () => {
+    const layout = TabLayout() as El;
+    const screens = collect(layout, (el) => el.type === "Tabs.Screen");
+    const messages = screens.find((el) => el.props.name === "messages");
+    expect(messages?.props.options).toMatchObject({ href: null });
+    expect(
+      screens
+        .filter((el) => el.props.name !== "messages")
+        .map((el) => el.props.name),
+    ).toEqual(["index", "discover", "circles", "profile"]);
   });
 });
