@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import { useForegroundState } from "@/hooks/use-foreground-state";
 import {
   currentOwnStoryGroup,
   currentStoriesRailGroups,
 } from "../lib/feed-ui-helpers";
-import { STORY_RAIL_PAGE_SIZE } from "@/shared/stories";
+
 import { Button, C, Icon, T } from "./circles-ui";
 import { UserAvatar } from "./user-avatar";
 import { SPACE } from "../lib/ui-scales";
 import { HOME_MOMENT_TILE_WIDTH } from "../lib/directory-ui";
+import { useOwnStoriesFallback } from "../hooks/server/use-own-stories-fallback";
+import { useStoriesRailQuery } from "../hooks/server/use-stories-rail-query";
 
 export function StoriesRail({
   viewerId,
@@ -27,21 +29,7 @@ export function StoriesRail({
 }) {
   const foreground = useForegroundState();
   const [nowMs, setNowMs] = useState(Date.now);
-  const rail = trpc.stories.rail.useInfiniteQuery(
-    { viewerScope: viewerId, limit: STORY_RAIL_PAGE_SIZE },
-    {
-      enabled: viewerId !== null,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: "always",
-      refetchInterval: foreground ? 30_000 : false,
-      retry: false,
-      getNextPageParam: (lastPage) =>
-        lastPage.ready && lastPage.viewerId === viewerId
-          ? (lastPage.nextCursor ?? undefined)
-          : undefined,
-    },
-  );
+  const { rail } = useStoriesRailQuery({ viewerId, foreground });
   useEffect(() => {
     if (!foreground) return;
     const timer = setInterval(() => setNowMs(Date.now()), 1_000);
@@ -65,17 +53,12 @@ export function StoriesRail({
     dataUpdatedAt: rail.dataUpdatedAt,
   });
   const ownRailGroup = groups.find((group) => group.author.id === viewerId);
-  const ownStories = trpc.stories.author.useQuery(
-    { viewerScope: viewerId ?? 1, authorId: viewerId ?? 1 },
-    {
-      enabled: !!currentPages && !ownRailGroup && viewerId !== null,
-      staleTime: 0,
-      refetchOnMount: "always",
-      refetchOnWindowFocus: "always",
-      refetchInterval: foreground ? 30_000 : false,
-      retry: false,
-    },
-  );
+  const { ownStories } = useOwnStoriesFallback({
+    viewerId,
+    currentPages,
+    ownRailGroup,
+    foreground,
+  });
   const ownGroup =
     ownRailGroup ??
     (currentPages

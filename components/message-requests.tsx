@@ -1,9 +1,10 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
+import { useMessageRequestsData } from "../hooks/server/use-message-requests-data";
 
 /**
  * First-contact requests from people the viewer does not follow back. A request carries no
@@ -12,12 +13,10 @@ import { SPACE } from "../lib/ui-scales";
 export function MessageRequests() {
   const router = useRouter();
   const { authState, user, notify } = useCircles();
-  const utils = trpc.useUtils();
-  const requests = trpc.social.messageRequests.useQuery(undefined, {
-    enabled: authState === "authenticated" && !!user,
-    refetchInterval: 15000,
+  const { utils, requests, respond } = useMessageRequestsData({
+    authState,
+    user,
   });
-  const respond = trpc.social.respondMessageRequest.useMutation();
   const items = requests.data ?? [];
   if (!items.length) return null;
 

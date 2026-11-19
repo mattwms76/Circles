@@ -2,8 +2,6 @@ import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
-import { trpc } from "@/lib/trpc";
-
 import {
   type ModerationCase,
   type ModerationAction,
@@ -14,6 +12,7 @@ import { moderationDecisionLabel } from "@/lib/moderation-ui";
 import { Heading, ago, Button, C, Icon, s, T } from "./circles-ui";
 import { formatModerationReportCount } from "./moderation-format";
 import { styles } from "./moderation-workspace-styles";
+import { useAppealSectionData } from "../hooks/server/use-appeal-section-data";
 
 export type ResolutionStatus = {
   message: string;
@@ -100,7 +99,7 @@ export function AppealSection({
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<"uphold" | "overturn" | null>(null);
   const [failed, setFailed] = useState(false);
-  const decide = trpc.moderation.decideAppeal.useMutation();
+  const { decide } = useAppealSectionData();
   const decideNow = (decision: "uphold" | "overturn") => {
     setPending(decision);
     setFailed(false);

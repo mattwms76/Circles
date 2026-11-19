@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import {
   batch3AccountResourceScope,
@@ -20,6 +20,7 @@ import {
   DIRECTORY_WIDE_COVER_WIDTH,
   isDirectoryWideCard,
 } from "../lib/directory-ui";
+import { useCircleCardInstanceData } from "../hooks/server/use-circle-card-instance-data";
 
 type JoinError = { scope: string; message: string };
 
@@ -41,7 +42,7 @@ export function CircleCard({ circle }: { circle: Circle }) {
 function CircleCardInstance({ circle }: { circle: Circle }) {
   const router = useRouter();
   const { user, requireAuth, notify } = useCircles();
-  const utils = trpc.useUtils();
+  const { utils, join } = useCircleCardInstanceData();
   const circleScope = batch3AccountResourceScope(
     user?.id,
     `circle:${circle.id}`,
@@ -53,7 +54,6 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
   const [joinError, setJoinError] = useState<JoinError | null>(null);
   const [cardWidth, setCardWidth] = useState<number | null>(null);
   const directoryWide = isDirectoryWideCard(cardWidth);
-  const join = trpc.social.joinCircle.useMutation();
 
   useEffect(() => {
     if (!circleScope) {
