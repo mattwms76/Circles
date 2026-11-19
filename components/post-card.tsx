@@ -1,9 +1,5 @@
 import { controlAccessibilityProps } from "../lib/control-accessibility";
-import {
-  Image,
-  MediaPlaceholder,
-  useMediaSource,
-} from "@/components/media-image";
+import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -18,7 +14,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useVideoPlayer, VideoView } from "expo-video";
+
 import { trpc } from "@/lib/trpc";
 import type { Post } from "@/shared/social";
 import {
@@ -53,6 +49,7 @@ import {
 import { SPACE, TYPE } from "../lib/ui-scales";
 import type { TextStyle } from "react-native";
 import { ContentActions } from "@/components/report-controls";
+import { PostVideo } from "./post-video";
 
 // Web min-content sizing must allow unbroken identities to wrap; native Text wraps naturally.
 const identityTextStyle: TextStyle = {
@@ -60,89 +57,6 @@ const identityTextStyle: TextStyle = {
   maxWidth: "100%",
   ...(Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : {}),
 };
-
-function PostVideo({
-  uri,
-  accessibilityLabel,
-}: {
-  uri: string;
-  accessibilityLabel: string;
-}) {
-  const [retryAttempt, setRetryAttempt] = useState(0);
-  return (
-    <PostVideoSource
-      key={`${uri}:${retryAttempt}`}
-      uri={uri}
-      accessibilityLabel={accessibilityLabel}
-      onRetry={
-        retryAttempt === 0
-          ? () => setRetryAttempt((attempt) => attempt + 1)
-          : undefined
-      }
-    />
-  );
-}
-
-function PostVideoSource({
-  uri,
-  accessibilityLabel,
-  onRetry,
-}: {
-  uri: string;
-  accessibilityLabel: string;
-  onRetry?: () => void;
-}) {
-  const source = useMediaSource(uri);
-  const player = useVideoPlayer(source, (p) => {
-    p.loop = true;
-  });
-  const [failed, setFailed] = useState(() => player.status === "error");
-
-  useEffect(() => {
-    const subscription = player.addListener("statusChange", ({ status }) => {
-      if (status === "error") setFailed(true);
-    });
-    return () => subscription.remove();
-  }, [player]);
-
-  if (source === null) {
-    return (
-      <MediaPlaceholder
-        label={`${accessibilityLabel} loading`}
-        style={{ width: "100%", aspectRatio: 1.38 }}
-      />
-    );
-  }
-
-  if (failed) {
-    return (
-      <MediaPlaceholder
-        label="Video unavailable"
-        style={{ width: "100%", aspectRatio: 1.38 }}
-        retryLabel="Retry video"
-        onRetry={onRetry}
-      >
-        <StatusMessage
-          message="Video unavailable."
-          tone="error"
-          style={{ fontSize: 14, fontWeight: "700", textAlign: "center" }}
-        />
-      </MediaPlaceholder>
-    );
-  }
-
-  return (
-    <VideoView
-      player={player}
-      style={{ width: "100%", aspectRatio: 1.38 }}
-      nativeControls
-      contentFit="cover"
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={accessibilityLabel}
-    />
-  );
-}
 
 type ScopedInteractionOptimism = {
   scope: string;

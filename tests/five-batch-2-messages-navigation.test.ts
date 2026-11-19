@@ -8,7 +8,12 @@ import {
 import { contrastRatio } from "../lib/ui-accessibility";
 
 const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
+// The chat screen and the parts split out of it are one contract.
+const chat = [
+  readFileSync("app/chat/[id].tsx", "utf8"),
+  readFileSync("components/chat-media-parts.tsx", "utf8"),
+  readFileSync("components/chat-guard-recovery.tsx", "utf8"),
+].join("\n");
 const person = readFileSync("app/person/[id].tsx", "utf8");
 
 describe("Batch 2 messages and navigation accessibility", () => {
