@@ -264,6 +264,23 @@ describe("SEC-011 OAuth numeric actor binding", () => {
     await expect(sdk.authenticateRequest(bearerRequest(token))).rejects.toThrow(
       "Session actor binding is no longer valid",
     );
+    // A recent sign-in is not rewritten on every request (throttled refresh).
+    expect(state.upsertUser).not.toHaveBeenCalled();
+  });
+
+  it("refreshes a stale last-signed-in time at most once per interval", async () => {
+    const sessions = createMemorySessionStore();
+    const sdk = new SDKServer(undefined, sessions.store);
+    const openId = "provider-subject-stale-signin-27";
+    state.users.set(openId, {
+      ...syntheticUser(274, openId),
+      lastSignedIn: new Date(Date.now() - 60 * 60 * 1000),
+    });
+    const token = await sdk.createSessionToken(openId, {
+      name: "Provider subject",
+      userId: 274,
+    });
+    await sdk.authenticateRequest(bearerRequest(token));
     expect(state.upsertUser).toHaveBeenCalledTimes(1);
   });
 });

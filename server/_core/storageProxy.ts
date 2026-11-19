@@ -1,3 +1,4 @@
+import { SocialMediaEncryptionUnavailableError } from "../media-errors";
 import { HOST_LEASE_MS, MAX_UPLOAD_BYTES } from "../../shared/limits";
 import type { Express, Request, Response } from "express";
 import { and, asc, eq, inArray, or } from "drizzle-orm";
@@ -21,6 +22,7 @@ import {
 import { isUserVisibleToViewer, notTakenDownSql } from "../age-space";
 import { previewLimiterIdentityFromRequest } from "./runtimeSecurity";
 import { sdk } from "./sdk";
+import { isAuthInfrastructureError } from "./auth-errors";
 import { requestCancellation, RequestAbortedError } from "./bounded-network";
 import { loadActiveStoryMediaReferences } from "../story-media-references";
 
@@ -322,7 +324,9 @@ function setMediaResponseHeaders(res: Response, mimeType: string) {
 async function requester(req: Request): Promise<number | null> {
   try {
     return (await sdk.authenticateRequest(req)).id;
-  } catch {
+  } catch (error) {
+    // An authentication-infrastructure failure must not degrade to anonymous access.
+    if (isAuthInfrastructureError(error)) throw error;
     // Avatar/cover and public-post references are deliberately readable without a session.
     return null;
   }
@@ -829,8 +833,8 @@ async function sendDecryptedSocialMedia(req: Request, res: Response) {
     const status =
       error instanceof MediaFetchTimeoutError
         ? 504
-        : error instanceof Error &&
-            error.message === "Social media encryption is unavailable"
+        : isAuthInfrastructureError(error) ||
+            error instanceof SocialMediaEncryptionUnavailableError
           ? 503
           : 502;
     res

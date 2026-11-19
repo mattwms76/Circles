@@ -3,6 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
+import { SocialMediaEncryptionUnavailableError } from "./media-errors";
 import { and, eq, sql } from "drizzle-orm";
 
 import {
@@ -74,7 +75,7 @@ export function encryptSocialMedia(
   plaintext: Buffer,
   secret: string | undefined = process.env.MANUS_JWT_SECRET,
 ): Buffer {
-  if (!secret) throw new Error("Social media encryption is unavailable");
+  if (!secret) throw new SocialMediaEncryptionUnavailableError();
   const key = createHash("sha256")
     .update(secret)
     .update("circles-media-v1")
@@ -94,7 +95,7 @@ export function decryptSocialMedia(
   framed: Buffer,
   secret: string | undefined = process.env.MANUS_JWT_SECRET,
 ): Buffer {
-  if (!secret) throw new Error("Social media encryption is unavailable");
+  if (!secret) throw new SocialMediaEncryptionUnavailableError();
   if (
     framed.length < SOCIAL_MEDIA_FRAME_OVERHEAD ||
     !framed
