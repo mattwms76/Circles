@@ -10,9 +10,17 @@ import { deleteAccount, exportAccountData } from "./account-service";
  */
 export const accountRouter = router({
   /** A mutation, not a query, so it is never cached or re-fetched in the background. */
-  exportData: protectedProcedure.mutation(({ ctx }) =>
-    exportAccountData(ctx.user.id),
-  ),
+  exportData: protectedProcedure
+    .input(
+      z
+        .object({
+          section: z.string().min(1).max(60).optional(),
+          afterId: z.number().int().min(0).optional(),
+        })
+        .strict()
+        .optional(),
+    )
+    .mutation(({ ctx, input }) => exportAccountData(ctx.user.id, input ?? {})),
 
   delete: protectedProcedure
     .input(z.object({ confirm: z.literal("DELETE") }).strict())
