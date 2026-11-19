@@ -109,7 +109,8 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(media).toContain('borderColor: "#4D5948"');
     for (const path of [
       "components/post-card/post-card-menu-modal.tsx",
-      "hooks/circles-context.tsx",
+      "components/circles-provider/secure-sign-out-recovery-modal.tsx",
+      "components/circles-provider/circles-login-modal.tsx",
     ]) {
       expect(source(path), path).toContain('backgroundColor: "#19201B88"');
       expect(source(path), path).not.toMatch(/rgba\(0,0,0/);

@@ -40,6 +40,10 @@ exports.runScenario = async function runScenario(mode) {
         require(name) {
           if (name in overrides) return overrides[name];
           if (name in modules) return modules[name];
+          // Split provider files sit one directory deeper than hooks/circles-context.tsx.
+          if (name.startsWith("../../") && `../${name.slice(6)}` in modules) {
+            return modules[`../${name.slice(6)}`];
+          }
           throw new Error(`Unexpected import ${name} from ${rel}`);
         },
         console: silentConsole,
@@ -74,11 +78,13 @@ exports.runScenario = async function runScenario(mode) {
         this.cursor = 0;
         this.dirty = false;
         this.effects = [];
-        this.tree = Provider({
+        // The provider is a thin shell: state hooks, then one presentational view.
+        const shell = Provider({
           queryClient: qc,
           resetProtectedNavigation() {},
           children: "child",
         });
+        this.tree = shell.type(shell.props);
         if (!this.dirty) {
           for (const commit of this.effects) commit();
           if (!this.dirty) return this.tree;
@@ -94,21 +100,21 @@ exports.runScenario = async function runScenario(mode) {
     ...React,
     useState(initial) {
       let i = host.cursor++;
-      if (!host.slots[i])
+      if (!host.slots[i]) {
+        // As in React, the setter identity is stable across renders.
         host.slots[i] = {
           value: typeof initial === "function" ? initial() : initial,
+          set: (next) => {
+            const prior = host.slots[i].value;
+            const value = typeof next === "function" ? next(prior) : next;
+            if (!Object.is(prior, value)) {
+              host.slots[i].value = value;
+              host.dirty = true;
+            }
+          },
         };
-      return [
-        host.slots[i].value,
-        (next) => {
-          const prior = host.slots[i].value;
-          const value = typeof next === "function" ? next(prior) : next;
-          if (!Object.is(prior, value)) {
-            host.slots[i].value = value;
-            host.dirty = true;
-          }
-        },
-      ];
+      }
+      return [host.slots[i].value, host.slots[i].set];
     },
     useRef(initial) {
       const i = host.cursor++;
@@ -258,7 +264,70 @@ exports.runScenario = async function runScenario(mode) {
     removeQueries() {},
     getMutationCache: () => ({ clear() {} }),
   };
-  let Provider = load("hooks/circles-context.tsx").CirclesProvider;
+  modules["../circles-context-core"] = modules["./circles-context-core"];
+  modules["../../hooks/circles-context-core"] =
+    modules["./circles-context-core"];
+  // The provider is split into state hooks and views; load them in dependency order.
+  function loadProvider() {
+    const files = [
+      ["hooks/circles-provider/shared.ts", "./shared"],
+      ["hooks/circles-provider/use-circles-state.ts", "./use-circles-state"],
+      [
+        "hooks/circles-provider/use-circles-environment.ts",
+        "./use-circles-environment",
+      ],
+      [
+        "hooks/circles-provider/use-circles-logout-recovery.ts",
+        "./use-circles-logout-recovery",
+      ],
+      [
+        "hooks/circles-provider/use-circles-session.ts",
+        "./use-circles-session",
+      ],
+      [
+        "hooks/circles-provider/use-circles-notices.ts",
+        "./use-circles-notices",
+      ],
+      ["hooks/circles-provider/use-circles-live.ts", "./use-circles-live"],
+      [
+        "hooks/circles-provider/use-circles-actor-boundary.ts",
+        "./use-circles-actor-boundary",
+      ],
+      ["hooks/circles-provider/use-circles-logout.ts", "./use-circles-logout"],
+      [
+        "hooks/circles-provider/use-circles-account-actions.ts",
+        "./use-circles-account-actions",
+      ],
+      [
+        "hooks/circles-provider/use-circles-auth-gate.ts",
+        "./use-circles-auth-gate",
+      ],
+      [
+        "hooks/circles-provider/use-circles-provider.ts",
+        "./circles-provider/use-circles-provider",
+      ],
+      [
+        "components/circles-provider/circles-notice-overlay.tsx",
+        "./circles-notice-overlay",
+      ],
+      [
+        "components/circles-provider/secure-sign-out-recovery-modal.tsx",
+        "./secure-sign-out-recovery-modal",
+      ],
+      [
+        "components/circles-provider/circles-login-modal.tsx",
+        "./circles-login-modal",
+      ],
+      [
+        "components/circles-provider/circles-provider-view.tsx",
+        "../components/circles-provider/circles-provider-view",
+      ],
+    ];
+    for (const [rel, specifier] of files) modules[specifier] = load(rel);
+    modules["../../hooks/circles-provider/shared"] = modules["./shared"];
+    return load("hooks/circles-context.tsx").CirclesProvider;
+  }
+  let Provider = loadProvider();
   async function drain() {
     for (let i = 0; i < 80; i++) await Promise.resolve();
   }
@@ -338,7 +407,7 @@ exports.runScenario = async function runScenario(mode) {
     modules["./api"] = restartedApi;
     await restartedAuth.initializeCredentialAdmission();
     // Reload the provider against the fresh authority controller as on restart.
-    Provider = load("hooks/circles-context.tsx").CirclesProvider;
+    Provider = loadProvider();
     host.render();
     await drain();
     host.render();

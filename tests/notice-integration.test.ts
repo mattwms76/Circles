@@ -4,6 +4,7 @@ import { createScreenSource } from "./helpers/create-source";
 import { circleScreenSource } from "./helpers/circle-source";
 import { postCardSource } from "./helpers/post-card-source";
 import { chatScreenSource } from "./helpers/chat-source";
+import { circlesProviderSource } from "./helpers/provider-source";
 
 const native = vi.hoisted(() => ({
   platform: "ios",
@@ -56,7 +57,7 @@ function source(path: string) {
 }
 
 const contextCore = source("hooks/circles-context-core.ts");
-const contextProvider = source("hooks/circles-context.tsx");
+const contextProvider = circlesProviderSource();
 const liveRoute = source("app/live/[id].tsx");
 const unsupportedLiveMedia = source("components/live-media.tsx");
 const webLiveMedia = source("components/live-media.web.tsx");

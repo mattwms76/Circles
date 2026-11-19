@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expandComponents } from "./helpers/expand-components";
 
 type HookEffect = () => void | (() => void);
 type RefBox = { current: unknown };
@@ -313,6 +314,19 @@ beforeEach(() => {
   mocks.signUpWithEmailPassword.mockReset().mockResolvedValue(undefined);
 });
 
+// The provider is a thin shell over state hooks and presentational views: expand the views so
+// assertions see the host tree, keeping the real auth form as an element.
+function renderProviderTree() {
+  return expandComponents(
+    CirclesProvider({
+      children: null,
+      queryClient: {} as never,
+      resetProtectedNavigation: vi.fn(),
+    }),
+    ["EmailAuthForm"],
+  ) as ReactElement<ElementProps>;
+}
+
 describe("D26 auth-surface composition and keyboard behavior", () => {
   it("gives the guest provider one compact keyboard-safe dialog frame and close owner", () => {
     resetHooks({
@@ -320,11 +334,7 @@ describe("D26 auth-surface composition and keyboard behavior", () => {
       1: { message: "Please try again.", tone: "error" },
     });
 
-    const tree = CirclesProvider({
-      children: null,
-      queryClient: {} as never,
-      resetProtectedNavigation: vi.fn(),
-    }) as ReactElement<ElementProps>;
+    const tree = renderProviderTree();
 
     const modal = findOnly(tree, "Modal");
     expect(modal.props.visible).toBe(true);
@@ -378,11 +388,7 @@ describe("D26 auth-surface composition and keyboard behavior", () => {
       1: { message: "Please try again.", tone: "error" },
     });
 
-    const tree = CirclesProvider({
-      children: null,
-      queryClient: {} as never,
-      resetProtectedNavigation: vi.fn(),
-    }) as ReactElement<ElementProps>;
+    const tree = renderProviderTree();
 
     expect(findElements(tree, STATUS_MESSAGE)).toHaveLength(0);
   });
