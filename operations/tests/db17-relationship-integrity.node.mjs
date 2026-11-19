@@ -15,7 +15,18 @@ const migration = read(
   "operations/remediation/db17_relationship_integrity.sql",
 );
 const documentation = read("docs/database-remediation/DB-17.md");
-const circleHomeService = read("server/social-service.ts");
+// social-service.ts is only a barrel; the code lives in the domain modules.
+const circleHomeService = [
+  "social-circles",
+  "social-comments",
+  "social-core",
+  "social-feed",
+  "social-messages",
+  "social-posts",
+  "social-profiles",
+]
+  .map((name) => read(`server/${name}.ts`))
+  .join("\n");
 const liveRouter = [
   read("server/live-service.ts"),
   read("server/live-handlers.ts"),
