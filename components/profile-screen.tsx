@@ -9,15 +9,12 @@ import {
 } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import type { StatusTone } from "@/lib/status-announcement";
 import { resolvePagedDisplayState } from "@/lib/paged-display";
 import { resolveD28008AuthPresentation } from "../lib/auth-presentation";
-import {
-  getA26OwnProfileQueryInput,
-  isA26CurrentActorProfile,
-} from "@/lib/directory-ui";
+import { isA26CurrentActorProfile } from "@/lib/directory-ui";
 import {
   A26_PROFILE_BIO_MAX_LENGTH,
   A26_PROFILE_HANDLE_MAX_LENGTH,
@@ -70,6 +67,10 @@ import {
   s,
   T,
 } from "./circles-ui";
+import { useProfileFeed } from "../hooks/server/use-profile-feed";
+import { useProfileQuery } from "../hooks/server/use-profile-query";
+import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
+import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 
 function ProfileEditModal({
   profile,
@@ -249,9 +250,7 @@ function ProfileFollowActions({
   const { width, fontScale } = useWindowDimensions();
   const stackActions = width <= 390 || fontScale >= 1.2;
   const router = useRouter();
-  const utils = trpc.useUtils();
-  const follow = trpc.social.follow.useMutation();
-  const direct = trpc.social.openDirect.useMutation();
+  const { utils, follow, direct } = useProfileFollowActionsData();
   const mountedRef = useRef(false);
   const scopeRef = useRef<Batch1OperationScope | null>(null);
   const [operationInstance] = useState(() => createBatch1OperationInstance());
@@ -448,7 +447,7 @@ function OwnProfileActions({
   refetchProfile: () => void;
 }) {
   const router = useRouter();
-  const utils = trpc.useUtils();
+  const { utils, updateMutation } = useOwnProfileActionsData();
   const [editSession, setEditSession] =
     useState<Remediation11ProfileEditorSnapshot | null>(null);
   const [editorOwnership] = useState(() =>
@@ -470,7 +469,6 @@ function OwnProfileActions({
       profileUpdateInstance.createIdentity(accountId, `profile:${profile.id}`),
     [accountId, profile.id, profileUpdateInstance],
   );
-  const updateMutation = trpc.social.updateProfile.useMutation();
 
   function profileUpdateScopeIsCurrent(scope: Batch1OperationScope): boolean {
     return profileUpdateInstance.isCurrent(scope);
@@ -670,27 +668,14 @@ export default function ProfileScreen({
   const compactOwnProfileActions = width < 600 || fontScale >= 1.2;
   const own = !personId || personId === user?.id;
   const authPresentation = resolveD28008AuthPresentation(authState, !!user);
-  const profile = trpc.social.profile.useQuery(
-    personId ? { id: personId } : getA26OwnProfileQueryInput(user?.id),
-    { enabled: !invalidPersonRoute && (!!personId || !!user) },
-  );
+  const { profile } = useProfileQuery({ personId, user, invalidPersonRoute });
   const [tab, setTab] = useState<"Moments" | "Saved">("Moments");
   const p =
     !own ||
     (profile.data && isA26CurrentActorProfile(user?.id, profile.data.id))
       ? profile.data
       : undefined;
-  const feed = trpc.social.feedPage.useInfiniteQuery(
-    {
-      filter: own && tab === "Saved" ? "saved" : "for-you",
-      authorId: own && tab === "Saved" ? undefined : p?.id,
-      limit: 20,
-    },
-    {
-      enabled: !!p,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    },
-  );
+  const { feed } = useProfileFeed({ own, tab, p });
   const accountId = user?.id ?? null;
   const profileResourceId = p ? `profile:${p.id}` : null;
   const profileEditorScope = ownProfileEditorScope({

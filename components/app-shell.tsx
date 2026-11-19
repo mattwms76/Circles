@@ -8,7 +8,7 @@ import React, {
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import {
   getA26CurrentAvatar,
@@ -53,6 +53,9 @@ import { ScreenMetadata } from "./screen-metadata";
 import { routeTitle } from "../lib/route-title";
 import { searchShortcutLabel } from "../lib/search-shortcut";
 import { countNoun } from "../lib/count-copy";
+import { useCommunitySidebarData } from "../hooks/server/use-community-sidebar-data";
+import { useSidebarCircleRowData } from "../hooks/server/use-sidebar-circle-row-data";
+import { useAppShellData } from "../hooks/server/use-app-shell-data";
 
 export const navigation: {
   label: string;
@@ -130,9 +133,7 @@ export function AppShell({
     () => "Ctrl K",
   );
   const ownProfileInput = getA26OwnProfileQueryInput(user?.id);
-  const myProfile = trpc.social.profile.useQuery(ownProfileInput, {
-    enabled: ownProfileInput !== undefined,
-  });
+  const { myProfile } = useAppShellData({ ownProfileInput });
   const ownAvatar = getA26CurrentAvatar(user?.id, myProfile.data);
   return (
     <View
@@ -521,8 +522,7 @@ function SidebarCircleRow({
   requireAuth: (action: () => void) => void;
   notify: (message: string, tone?: StatusTone) => void;
 }) {
-  const utils = trpc.useUtils();
-  const join = trpc.social.joinCircle.useMutation();
+  const { utils, join } = useSidebarCircleRowData();
   const mountedRef = useRef(false);
   const scopeRef = useRef<Batch1OperationScope | null>(null);
   const [operationInstance] = useState(() => createBatch1OperationInstance());
@@ -677,7 +677,7 @@ function SidebarCircleRow({
 
 export function CommunitySidebar() {
   const router = useRouter();
-  const circles = trpc.social.circles.useQuery({});
+  const { circles } = useCommunitySidebarData();
   const { user, requireAuth, notify } = useCircles();
   const accountId = user?.id ?? null;
   const recommendedCircles = circles.data ?? [];

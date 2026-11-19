@@ -24,7 +24,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Image, useMediaSource } from "@/components/media-image";
 import { UserAvatar } from "@/components/user-avatar";
 import { useCircles } from "@/hooks/circles-context-core";
-import { trpc } from "@/lib/trpc";
+
 import { credentialAdmission } from "@/lib/credential-admission";
 import { C } from "@/lib/circles-theme";
 import {
@@ -44,11 +44,8 @@ import {
   survivingStoryId,
   type StoryClock,
 } from "../lib/stories-viewer";
-import {
-  STORY_RAIL_PAGE_SIZE,
-  type StoriesAuthorPage,
-  type StoryItem,
-} from "../shared/stories";
+import { type StoriesAuthorPage, type StoryItem } from "../shared/stories";
+import { useStoriesViewerData } from "../hooks/server/use-stories-viewer-data";
 
 function admissionKey() {
   const snapshot = credentialAdmission.getSnapshot();
@@ -232,7 +229,8 @@ function StoriesViewerInstance({
 }) {
   const router = useRouter();
   const navigation = useNavigation();
-  const utils = trpc.useUtils();
+  const { utils, status, enabled, author, rail, watch, remove } =
+    useStoriesViewerData({ viewerId, authorId });
   const mounted = useRef(false);
   const leaving = useRef(false);
   const needsResumeAuthorization = useRef(AppState.currentState !== "active");
@@ -241,32 +239,6 @@ function StoriesViewerInstance({
   );
   const [scopeError, setScopeError] = useState(false);
   const [navigating, setNavigating] = useState(false);
-  const status = trpc.stories.status.useQuery(undefined, {
-    refetchOnMount: "always",
-    retry: false,
-    staleTime: 0,
-  });
-  const enabled =
-    status.isFetchedAfterMount &&
-    !status.isError &&
-    !status.isFetching &&
-    status.data?.ready === true;
-  const author = trpc.stories.author.useQuery(
-    { viewerScope: viewerId, authorId },
-    { enabled, refetchOnMount: "always", retry: false, staleTime: 0 },
-  );
-  const rail = trpc.stories.rail.useInfiniteQuery(
-    { viewerScope: viewerId, limit: STORY_RAIL_PAGE_SIZE },
-    {
-      enabled,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-      getNextPageParam: (page) => page.nextCursor ?? undefined,
-    },
-  );
-  const watch = trpc.stories.watch.useMutation();
-  const remove = trpc.stories.delete.useMutation();
   useEffect(() => {
     mounted.current = true;
     return () => {
