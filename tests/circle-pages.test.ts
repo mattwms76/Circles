@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { resolveD28012CirclePageDisplayStates } from "../lib/circle-pages";
+import { circleScreenSource } from "./helpers/circle-source";
 
 const settledQuery = {
   isLoading: false,
@@ -181,10 +181,7 @@ describe("D28-012 Circle retained page display", () => {
   });
 
   it("wires each Circle surface to the scoped resolver and matching next-page or refresh retry", () => {
-    const source = readFileSync(
-      new URL("../app/circle/[id].tsx", import.meta.url),
-      "utf8",
-    );
+    const source = circleScreenSource();
 
     expect(source).toContain("resolveD28012CirclePageDisplayStates({");
     expect(source).toContain("isFetchNextPageError: feed.isFetchNextPageError");

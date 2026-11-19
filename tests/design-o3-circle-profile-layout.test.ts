@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { circleScreenSource } from "./helpers/circle-source";
 
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const circle = source("app/circle/[id].tsx");
+const circle = circleScreenSource();
 const home = source("components/circle-home-panel.tsx");
 const profile = source("components/profile-screen.tsx");
 

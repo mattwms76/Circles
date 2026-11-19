@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createScreenSource } from "./helpers/create-source";
+import { circleScreenSource } from "./helpers/circle-source";
 
 const native = vi.hoisted(() => ({
   platform: "ios",
@@ -66,7 +67,7 @@ const noticeProducerSources = [
   source("components/post-card.tsx"),
   createScreenSource(),
   source("app/chat/[id].tsx"),
-  source("app/circle/[id].tsx"),
+  circleScreenSource(),
   source("components/app-shell.tsx"),
   source("components/circle-card.tsx"),
   liveRoute,

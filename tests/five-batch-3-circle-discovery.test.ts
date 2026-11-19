@@ -9,6 +9,7 @@ import {
   batch3AccountResourceScope,
   isCurrentBatch3AccountResourceScope,
 } from "../lib/batch3-account-resource-scope";
+import { circleScreenSource } from "./helpers/circle-source";
 
 // Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
 // the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
@@ -21,7 +22,7 @@ vi.mock("../server/db", () => ({ getDb: dbMock.getDb }));
 
 const circlesScreen = readFileSync("app/(tabs)/circles.tsx", "utf8");
 const discoverScreen = readFileSync("app/(tabs)/discover.tsx", "utf8");
-const circleScreen = readFileSync("app/circle/[id].tsx", "utf8");
+const circleScreen = circleScreenSource();
 const circleCard = readFileSync("components/circle-card.tsx", "utf8");
 
 type SyntheticCircle = {

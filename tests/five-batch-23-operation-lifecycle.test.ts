@@ -10,6 +10,7 @@ import {
   isCurrentBatch3AccountResourceOperation,
   type Batch3AccountResourceOperation,
 } from "../lib/batch3-account-resource-scope";
+import { circleScreenSource } from "./helpers/circle-source";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -23,7 +24,7 @@ function deferred<T>() {
 
 const chat = readFileSync("app/chat/[id].tsx", "utf8");
 const discover = readFileSync("app/(tabs)/discover.tsx", "utf8");
-const circle = readFileSync("app/circle/[id].tsx", "utf8");
+const circle = circleScreenSource();
 const circleCard = readFileSync("components/circle-card.tsx", "utf8");
 
 describe("Batch 2/3 operation lifecycle integrity", () => {
