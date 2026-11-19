@@ -10,6 +10,10 @@ import {
 } from "../lib/live-ice";
 import { shouldPreserveLiveParticipantReadiness } from "../lib/live-media-recovery";
 import { terminateLiveTransportForError } from "../components/live-media-terminal";
+import {
+  createLiveMediaCore,
+  createLiveMediaState,
+} from "../components/live-media-core";
 import { hostGenerationFromRestartSignal } from "../shared/live-generation-restart";
 
 type Session = {
@@ -70,7 +74,7 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
       declarations.set(node.name.text, node.getText(ast));
     if (
       ts.isBinaryExpression(node) &&
-      node.left.getText(ast) === "heartbeatTimer" &&
+      node.left.getText(ast) === "s.heartbeatTimer" &&
       ts.isCallExpression(node.right) &&
       node.right.expression.getText(ast) === "setInterval" &&
       ts.isArrowFunction(node.right.arguments[0])
@@ -80,15 +84,7 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
     ts.forEachChild(node, visit);
   }
   visit(ast);
-  const names = [
-    "captureGenerationRequest",
-    "generationRequestIsCurrent",
-    "restartViewer",
-    "poll",
-    "refreshRelay",
-    "signalIce",
-    "handleSignal",
-  ];
+  const names = ["restartViewer", "poll", "signalIce", "handleSignal"];
   for (const name of names)
     if (!declarations.has(name))
       throw new Error(`Missing actual closure: ${name}`);
@@ -147,42 +143,83 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
       },
     },
   };
+  // The lifecycle functions (generation capture, relay refresh, terminal handling,
+  // phase reporting) live in the shared core and run here for real; only the
+  // adapter's own closures are lifted from the platform source.
+  const s = createLiveMediaState<unknown>();
+  Object.assign(s, {
+    generation: 7,
+    hostId: 10,
+    hostGeneration: 2,
+    cursor: 90,
+    viewerMediaReady: true,
+    relay: {
+      iceServers: [],
+      expiresAt: new Date(Date.now() + 300000).toISOString(),
+    },
+  });
+  const peer = {
+    pendingIce: [],
+    remoteOfferEpoch: null,
+    viewerGeneration: null,
+    connection: {
+      remoteDescription: null,
+      localDescription: null,
+      onicecandidate: null,
+      ontrack: null,
+      onconnectionstatechange: null,
+      close: () => {},
+      setConfiguration: () => {},
+      setRemoteDescription: async () => {},
+      createAnswer: () => answerGate.promise,
+      setLocalDescription: async (value: unknown) => {
+        peer.connection.localDescription = value as never;
+      },
+    },
+  };
+  const peersRef = { current: new Map<number, typeof peer>() };
+  const core = createLiveMediaCore<typeof peer, unknown>({
+    api: api as never,
+    callbackRef: {
+      current: {
+        onMediaPhaseChange: (change) => events.push(`phase:${change.phase}`),
+        onError: (message) => events.push(`terminal:${message}`),
+      },
+    },
+    host: false,
+    iceConfigurationFor: () => {
+      events.push("applyRelay");
+      return {};
+    },
+    peersRef,
+    s,
+    setStatus: (value) => events.push(`status:${value}`),
+    streamId: 41,
+  });
+  core.bindPlatform({
+    stopTransport: () => {},
+    sendHostOffer: async () => {},
+    hostPeer: async () => null,
+  });
   const code = `(function() {
-    let active = true, terminal = false, viewerRestarting = false, viewerGenerationUnavailable = false, polling = false;
-    let generationOperation = 0, generation = 7, hostId = 10, hostGeneration = 2, cursor = 90;
-    let viewerRecoveryAttempts = 0, viewerMediaReady = true, hostMediaReady = false;
-    let viewerRecoveryTimer, relayRefreshPromise = null, relayVersion = 0;
-    let relay = { iceServers: [], expiresAt: new Date(Date.now() + 300000).toISOString() };
     const host = false, streamId = 41, ownedHostGeneration = null;
     const MAX_VIEWER_REJOIN_ATTEMPTS = 2, VIEWER_REJOIN_BASE_DELAY_MS = 700;
     const remoteVideo = { srcObject: {} };
-    const peersRef = { current: new Map() };
-    const peer = { pendingIce: [], remoteOfferEpoch: null, connection: {
-      remoteDescription: null, localDescription: null,
-      setRemoteDescription: async () => {},
-      createAnswer: () => answerGate.promise,
-      setLocalDescription: async (value) => { peer.connection.localDescription = value; },
-    } };
     const viewerPeer = (id) => { peersRef.current.set(id, peer); return peer; };
-    const closePeer = (id) => { peersRef.current.delete(id); events.push('close:' + id); };
     const setStreamURL = () => {}, setStatus = (value) => events.push('status:' + value);
-    const emitMediaPhase = (phase) => events.push('phase:' + phase);
-    const applyRelayCredentials = async () => { relayVersion++; events.push('applyRelay'); };
-    const scheduleRelayRefresh = () => {};
-    const reconcileHostPeers = async () => {};
-    const requireGeneration = () => generation;
+    const { applyRelayCredentials, captureGenerationRequest, closePeer, emitMediaPhase,
+      generationRequestIsCurrent, reconcileHostPeers, refreshRelay, requireGeneration, terminate } = core;
+    const report = (error) => { events.push('report'); core.report(error); };
     const addQueuedIce = async () => {};
     const receiveIce = async () => events.push('receiveIce');
     const parseDescription = (payload) => JSON.parse(payload);
     const webRtc = { RTCSessionDescription: class { constructor(value) { Object.assign(this, value); } } };
-    const terminate = (state) => { terminal = true; active = false; events.push('terminal:' + state.message); };
-    const report = (error) => { events.push('report'); terminateLiveTransportForError(error, terminate); };
     ${names.map((name) => `const ${declarations.get(name)};`).join("\n")}
     const heartbeat = ${heartbeat};
     return { restartViewer, poll, heartbeat, refreshRelay, signalIce, handleSignal,
-      cancel: () => { active = false; events.push('cancel'); },
-      supersede: () => { generationOperation++; generation = 99; viewerRestarting = false; viewerGenerationUnavailable = false; },
-      state: () => ({ active, terminal, viewerRestarting, viewerGenerationUnavailable, generation, cursor }) };
+      cancel: () => { s.active = false; events.push('cancel'); },
+      supersede: () => { s.generationOperation++; s.generation = 99; s.viewerRestarting = false; s.viewerGenerationUnavailable = false; },
+      state: () => ({ active: s.active, terminal: s.terminal, viewerRestarting: s.viewerRestarting, viewerGenerationUnavailable: s.viewerGenerationUnavailable, generation: s.generation, cursor: s.cursor }) };
   })()`;
   const harness = vm.runInNewContext(
     ts.transpileModule(code, {
@@ -192,6 +229,10 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
       api,
       events,
       answerGate,
+      s,
+      core,
+      peer,
+      peersRef,
       planLiveViewerRecovery,
       terminateLiveTransportForError,
       shouldPreserveLiveParticipantReadiness,

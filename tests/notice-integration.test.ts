@@ -1,3 +1,4 @@
+import { liveMediaSource } from "./helpers/live-media-source";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createScreenSource } from "./helpers/create-source";
@@ -61,8 +62,8 @@ const contextCore = source("hooks/circles-context-core.ts");
 const contextProvider = circlesProviderSource();
 const liveRoute = sourceWithDataHooks("app/live/[id].tsx");
 const unsupportedLiveMedia = source("components/live-media.tsx");
-const webLiveMedia = source("components/live-media.web.tsx");
-const nativeLiveMedia = source("components/live-media.native.tsx");
+const webLiveMedia = liveMediaSource("web");
+const nativeLiveMedia = liveMediaSource("native");
 const sharedLiveMedia = source("components/live-media-shared.ts");
 
 const noticeProducerSources = [

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { liveMediaSource } from "./helpers/live-media-source";
+
 import { describe, expect, it } from "vitest";
 import {
   currentLivePeerAuthority,
@@ -7,14 +8,8 @@ import {
 import { liveHostPeerIdsToEvict } from "../lib/live-peer-authority";
 import { liveServerSource } from "./helpers/live-source";
 
-const webSource = readFileSync(
-  new URL("../components/live-media.web.tsx", import.meta.url),
-  "utf8",
-);
-const nativeSource = readFileSync(
-  new URL("../components/live-media.native.tsx", import.meta.url),
-  "utf8",
-);
+const webSource = liveMediaSource("web");
+const nativeSource = liveMediaSource("native");
 const routerSource = liveServerSource();
 
 const now = Date.UTC(2026, 9, 29, 12, 0, 0);
@@ -90,12 +85,12 @@ describe("CBA-01 authoritative WebRTC peer eviction", () => {
 
       const reconciliation = source.slice(
         source.indexOf("const reconcileHostPeers"),
-        source.indexOf("const handleSignal"),
+        source.indexOf("const endHostedStream"),
       );
       expect(reconciliation.indexOf("closePeer(viewerId)")).toBeGreaterThan(-1);
       expect(reconciliation.indexOf("closePeer(viewerId)")).toBeLessThan(
         reconciliation.indexOf(
-          "await hostPeer(viewer.userId, viewer.generation)",
+          "await platform().hostPeer(viewer.userId, viewer.generation)",
         ),
       );
     }

@@ -7,8 +7,9 @@ import {
   createLiveIceConfiguration,
   isLiveOfferEpoch,
   type LiveTurnCredentials,
-} from "@/lib/live-ice";
-import type { A26LiveMediaPhaseChange } from "@/lib/live-media-state";
+} from "../lib/live-ice";
+import type { A26LiveMediaPhaseChange } from "../lib/live-media-state";
+import type { LivePeerAuthorityViewer } from "../shared/live-peer-authority";
 import type { LiveHostLease } from "./live-ui";
 
 export type LiveMediaProps = {
@@ -119,3 +120,64 @@ export function parseCandidateFields(payload: string): {
     liveOfferEpoch?: number;
   };
 }
+
+/** The subset of the live tRPC client the transport uses. */
+export type LiveApi = {
+  live: {
+    join: {
+      mutate(input: { streamId: number }): Promise<{
+        hostId: number;
+        generation: number;
+        hostGeneration: number;
+        signalCursor: number;
+        ice: LiveTurnCredentials | null;
+      }>;
+    };
+    relay: {
+      query(input: { streamId: number; generation: number }): Promise<{
+        ice: LiveTurnCredentials | null;
+      }>;
+    };
+    peerAuthority: {
+      query(input: { streamId: number; generation: number }): Promise<{
+        viewers: LivePeerAuthorityViewer[];
+      }>;
+    };
+    leave: {
+      mutate(input: {
+        streamId: number;
+        generation: number;
+      }): Promise<{ success: true }>;
+    };
+    end: {
+      mutate(input: {
+        streamId: number;
+        generation: number;
+      }): Promise<{ success: true }>;
+    };
+    heartbeat: {
+      mutate(input: {
+        streamId: number;
+        ready?: boolean;
+        setup?: true;
+        generation: number;
+      }): Promise<{ success: true }>;
+    };
+    signals: {
+      query(input: {
+        streamId: number;
+        generation: number;
+        afterId?: number;
+      }): Promise<Signal[]>;
+    };
+    signal: {
+      mutate(input: {
+        streamId: number;
+        toId: number;
+        kind: "offer" | "answer" | "ice";
+        generation: number;
+        payload: string;
+      }): Promise<{ success: true }>;
+    };
+  };
+};
