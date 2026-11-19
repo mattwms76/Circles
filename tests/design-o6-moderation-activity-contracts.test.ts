@@ -70,7 +70,14 @@ const { formatModerationReportCount, moderationDecisionLayout } =
 const { ActivityRow } = await import("../app/updates/index");
 const source = (path: string) =>
   readFileSync(join(process.cwd(), path), "utf8");
-const workspace = source("components/moderation-workspace.tsx");
+// The workspace and the parts, styles and formatter split out of it are one contract.
+const workspace = [
+  "components/moderation-workspace.tsx",
+  "components/moderation-workspace-parts.tsx",
+  "components/moderation-workspace-styles.ts",
+]
+  .map(source)
+  .join("\n");
 const preferences = source("components/activity-preferences.tsx");
 const inbox = source("app/updates/index.tsx");
 

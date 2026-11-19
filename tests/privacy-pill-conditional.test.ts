@@ -5,10 +5,13 @@ import {
   d28014PrivacyPillLabelStyle,
 } from "../lib/privacy-pill";
 
-const createScreenSource = readFileSync(
-  new URL("../app/create.tsx", import.meta.url),
-  "utf8",
-);
+const createScreenSource = [
+  readFileSync(new URL("../app/create.tsx", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../components/composer-pill.tsx", import.meta.url),
+    "utf8",
+  ),
+].join("\n");
 
 describe("D28-014 Circle privacy-pill compact text policy", () => {
   it("bounds and shrinks only the privacy control while retaining the 44-point target", () => {

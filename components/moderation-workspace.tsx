@@ -4,29 +4,24 @@ import {
   Alert,
   Platform,
   Pressable,
-  StyleSheet,
   TextInput,
   View,
   type ViewStyle,
 } from "react-native";
-import { TYPE, SPACE } from "../lib/ui-scales";
+
 import { trpc } from "@/lib/trpc";
 import { PostCard } from "@/components/post-card";
 import {
   MODERATION_NOTE_MAX,
   MODERATION_PAGE_DEFAULT,
   moderationTextLength,
-  type ModerationCase,
   type ModerationDecision,
   type ModerationFilter,
-  type ModerationAction,
-  type ModerationAppeal,
 } from "@/shared/moderation";
 import {
   boundModerationNote,
   isConfirmedModerationAuthorityLoss,
   isCurrentModerationScope,
-  moderationDecisionLabel,
   moderationScopeKey,
   resolveModerationDetailUiState,
   resolveModerationPagesUiState,
@@ -54,14 +49,17 @@ import {
   s,
   T,
 } from "./circles-ui";
+import { styles } from "./moderation-workspace-styles";
+import {
+  AppealSection,
+  CaseRow,
+  ResolutionStatus,
+  ReviewHistory,
+  isModerationConflict,
+} from "./moderation-workspace-parts";
+import { formatModerationReportCount } from "./moderation-format";
 
-/** Exact grouping follows the runtime locale; counts are never abbreviated. */
-export function formatModerationReportCount(
-  count: number,
-  locale?: string,
-): string {
-  return new Intl.NumberFormat(locale).format(count);
-}
+export { formatModerationReportCount };
 
 /** Measure each action container, including the more deeply padded confirmation. */
 export function moderationDecisionLayout(availableWidth: number): {
@@ -71,208 +69,6 @@ export function moderationDecisionLayout(availableWidth: number): {
   return availableWidth < 430
     ? { direction: "column", button: { width: "100%" } }
     : { direction: "row", button: { flex: 1 } };
-}
-
-type ResolutionStatus = {
-  message: string;
-  tone: "info" | "success" | "error";
-};
-
-function isModerationConflict(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const data = (error as { data?: unknown }).data;
-  return (
-    !!data &&
-    typeof data === "object" &&
-    (data as { code?: unknown }).code === "CONFLICT"
-  );
-}
-
-function CaseRow({
-  item,
-  disabled,
-  onOpen,
-}: {
-  item: ModerationCase;
-  disabled: boolean;
-  onOpen: () => void;
-}) {
-  const isFinal = item.status !== "open";
-  const statusLabel = isFinal
-    ? item.status === "kept"
-      ? "Kept — final"
-      : "Removed — final"
-    : "Open";
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Open report case ${item.id}`}
-      accessibilityHint="Opens the current report details and review history."
-      {...controlAccessibilityProps({ disabled })}
-      disabled={disabled}
-      onPress={onOpen}
-      style={({ pressed }) => [
-        s.card,
-        styles.caseRow,
-        disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
-      ]}
-    >
-      <View style={styles.caseIcon} accessible={false}>
-        <Icon
-          name={isFinal ? "checkmark-circle-outline" : "flag-outline"}
-          size={21}
-          color={isFinal ? C.green : C.coral}
-        />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <T style={styles.caseTitle}>
-          {formatModerationReportCount(item.reportCount)}{" "}
-          {item.reportCount === 1 ? "report" : "reports"}
-        </T>
-        <T style={styles.caseDetail}>
-          Last reported {ago(item.lastReportedAt)} · {statusLabel}
-        </T>
-      </View>
-      <Icon name="chevron-forward" size={19} color={C.muted} />
-    </Pressable>
-  );
-}
-
-function AppealSection({
-  circleId,
-  viewerId,
-  caseId,
-  appeal,
-  selfReview,
-  onDecided,
-}: {
-  circleId: number;
-  viewerId: number;
-  caseId: number;
-  appeal: ModerationAppeal;
-  selfReview: boolean;
-  onDecided: () => void;
-}) {
-  const [note, setNote] = useState("");
-  const [pending, setPending] = useState<"uphold" | "overturn" | null>(null);
-  const [failed, setFailed] = useState(false);
-  const decide = trpc.moderation.decideAppeal.useMutation();
-  const decideNow = (decision: "uphold" | "overturn") => {
-    setPending(decision);
-    setFailed(false);
-    decide.mutate(
-      { circleId, viewerScope: viewerId, caseId, decision, note },
-      {
-        onSuccess: () => {
-          setPending(null);
-          onDecided();
-        },
-        onError: () => {
-          setPending(null);
-          setFailed(true);
-        },
-      },
-    );
-  };
-  return (
-    <View style={[s.card, styles.section]}>
-      <Heading level={2} style={styles.sectionTitle}>
-        Appeal
-      </Heading>
-      <T style={styles.muted}>
-        {appeal.status === "pending"
-          ? "The author appealed this removal."
-          : appeal.status === "upheld"
-            ? "This appeal was reviewed and the removal stands."
-            : "This appeal was reviewed and the removal was overturned on the record. The deleted post itself cannot be restored."}
-      </T>
-      <T style={styles.historyNote}>{appeal.reason}</T>
-      {appeal.decisionNote ? (
-        <T style={styles.muted}>Reviewer note: {appeal.decisionNote}</T>
-      ) : null}
-      {appeal.status === "pending" ? (
-        selfReview ? (
-          <T style={styles.muted}>
-            You can’t decide an appeal about your own post. Another current
-            owner or moderator can review it.
-          </T>
-        ) : (
-          <>
-            <TextInput
-              accessibilityLabel="Appeal decision note"
-              value={note}
-              onChangeText={setNote}
-              editable={!pending}
-              multiline
-              placeholder="Optional note for the appeal record"
-              placeholderTextColor={C.secondary}
-              style={[styles.noteInput, pending && styles.disabled]}
-            />
-            <View style={styles.decisionActions}>
-              <Button
-                title={pending === "uphold" ? "Upholding…" : "Uphold removal"}
-                accessibilityLabel="Uphold removal"
-                secondary
-                loading={pending === "uphold"}
-                disabled={!!pending}
-                onPress={() => decideNow("uphold")}
-              />
-              <Button
-                title={pending === "overturn" ? "Overturning…" : "Overturn"}
-                accessibilityLabel="Overturn removal"
-                loading={pending === "overturn"}
-                disabled={!!pending}
-                onPress={() => decideNow("overturn")}
-              />
-            </View>
-            {failed ? (
-              <T style={styles.muted}>
-                We couldn’t record that appeal decision. Please try again.
-              </T>
-            ) : null}
-          </>
-        )
-      ) : null}
-    </View>
-  );
-}
-
-function ReviewHistory({ actions }: { actions: ModerationAction[] }) {
-  if (actions.length === 0) {
-    return <T style={styles.muted}>No final decision has been recorded yet.</T>;
-  }
-
-  return (
-    <View style={styles.history}>
-      {actions.map((action) => (
-        <View key={action.id} style={styles.historyRow}>
-          <View style={styles.historyIcon} accessible={false}>
-            <Icon
-              name={
-                action.decision === "remove"
-                  ? "trash-outline"
-                  : "checkmark-outline"
-              }
-              size={16}
-              color={action.decision === "remove" ? C.coral : C.green}
-            />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <T style={styles.historyTitle}>
-              {moderationDecisionLabel(action.decision)} by{" "}
-              {action.reviewer?.name ?? "a former reviewer"}
-            </T>
-            <T style={styles.historyTime}>{ago(action.createdAt)}</T>
-            {action.note ? (
-              <T style={styles.historyNote}>{action.note}</T>
-            ) : null}
-          </View>
-        </View>
-      ))}
-    </View>
-  );
 }
 
 export function ModerationWorkspace({
@@ -1162,182 +958,3 @@ export function ModerationWorkspace({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { gap: 18 },
-  screenHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  backButton: {
-    minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  queueBack: {
-    minHeight: 44,
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  backText: { color: C.action, fontSize: 13, fontWeight: "700" },
-  headingCopy: { color: C.muted, fontSize: 14, lineHeight: 21 },
-  statusMessage: { fontSize: 13, lineHeight: 19 },
-  authorityNotice: {
-    gap: 8,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#E2B7AD",
-    borderRadius: 12,
-    backgroundColor: "#FFF8F5",
-  },
-  authorityNoticeTitle: { ...TYPE.bodyStrong, color: "#8A3428" },
-  filters: { flexDirection: "row", gap: 8 },
-  filter: {
-    minHeight: 44,
-    minWidth: 92,
-    paddingHorizontal: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: C.controlBorder,
-    backgroundColor: C.paper,
-  },
-  filterSelected: { backgroundColor: C.ink, borderColor: C.ink },
-  filterText: { color: C.muted, fontSize: 13, fontWeight: "700" },
-  filterTextSelected: { color: C.onInk },
-  caseRow: {
-    minHeight: 82,
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  caseIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: C.soft,
-    flexShrink: 0,
-  },
-  caseTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700" },
-  caseDetail: { color: C.muted, fontSize: 12, lineHeight: 18 },
-  section: { padding: SPACE[16], gap: SPACE[12] },
-  sectionTitle: { fontSize: 17, lineHeight: 23, fontWeight: "700" },
-  reportedAuthor: {
-    color: C.secondary,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
-  },
-  unavailableTarget: {
-    padding: 14,
-    borderRadius: 12,
-    backgroundColor: "#F4F4F0",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-  },
-  unavailableTitle: { fontSize: 14, lineHeight: 20, fontWeight: "700" },
-  muted: { color: C.muted, fontSize: 13, lineHeight: 20 },
-  reasonRow: {
-    minHeight: 44,
-    paddingVertical: SPACE[8],
-    paddingHorizontal: SPACE[10],
-    borderRadius: 10,
-    backgroundColor: C.bg,
-    flexDirection: "column",
-    alignItems: "flex-start",
-    gap: SPACE[4],
-  },
-  reasonText: { ...TYPE.body, minWidth: 0, width: "100%" },
-  reasonCount: {
-    ...TYPE.meta,
-    color: C.secondary,
-    fontWeight: "700",
-  },
-  finalNotice: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: C.sage,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-  },
-  finalTitle: {
-    color: C.secondary,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
-  },
-  blockedNotice: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: C.soft,
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-  },
-  blockedTitle: {
-    ...TYPE.bodyStrong,
-    color: "#8A3428",
-  },
-  noteInput: {
-    minHeight: 112,
-    borderWidth: 1,
-    borderColor: C.controlBorder,
-    borderRadius: 12,
-    backgroundColor: C.bg,
-    color: C.ink,
-    fontSize: 15,
-    lineHeight: 22,
-    padding: 13,
-    textAlignVertical: "top",
-  },
-  noteCount: {
-    color: C.muted,
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: "right",
-  },
-  decisionActions: { alignItems: "stretch", gap: SPACE[10] },
-  webConfirmation: {
-    gap: SPACE[10],
-    padding: SPACE[14],
-    borderWidth: 1,
-    borderColor: "#E2B7AD",
-    borderRadius: 12,
-    backgroundColor: "#FFF8F5",
-  },
-  confirmationTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700" },
-  history: { gap: 12 },
-  historyRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
-  historyIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: C.sage,
-    flexShrink: 0,
-  },
-  historyTitle: { fontSize: 13, lineHeight: 19, fontWeight: "700" },
-  historyTime: { color: C.muted, fontSize: 12, lineHeight: 18 },
-  historyNote: { color: C.muted, fontSize: 13, lineHeight: 19, marginTop: 2 },
-  endCopy: {
-    paddingVertical: 14,
-    color: C.muted,
-    textAlign: "center",
-    fontSize: 12,
-  },
-  disabled: { opacity: 0.56 },
-  pressed: { opacity: 0.7 },
-});

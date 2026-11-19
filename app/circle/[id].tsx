@@ -18,10 +18,7 @@ import {
   type CircleManagePendingAction,
 } from "@/lib/circle-layout";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
-import {
-  resolveD28012CirclePageDisplayStates,
-  type D28012CirclePageDisplayState,
-} from "@/lib/circle-pages";
+import { resolveD28012CirclePageDisplayStates } from "@/lib/circle-pages";
 import {
   createD28013ManagePostDisclosure,
   isCurrentD28013ManagePostDisclosure,
@@ -64,6 +61,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { CircleRetainedPageRecovery } from "../../components/circle-retained-page-recovery";
 
 type MembershipError = { scope: string; message: string };
 type CircleManageOutcome = {
@@ -71,44 +69,6 @@ type CircleManageOutcome = {
   message: string;
   tone: "success" | "error";
 };
-
-function CircleRetainedPageRecovery({
-  displayState,
-  itemName,
-  onRetryNextPage,
-  onRefresh,
-}: {
-  displayState: D28012CirclePageDisplayState;
-  itemName: string;
-  onRetryNextPage: () => void;
-  onRefresh: () => void;
-}) {
-  if (!displayState.showRetainedError || !displayState.retryMode) return null;
-
-  const isContinuationError = displayState.retryMode === "next";
-  return (
-    <View style={{ gap: 8, marginTop: 8 }}>
-      <StatusMessage
-        message={
-          isContinuationError
-            ? `We couldn’t load more ${itemName}. The ${itemName} already here are still available.`
-            : `We couldn’t refresh ${itemName}. The ${itemName} already here are still available.`
-        }
-        tone="error"
-      />
-      <Button
-        title={
-          isContinuationError
-            ? `Retry loading more ${itemName}`
-            : `Refresh ${itemName}`
-        }
-        secondary
-        onPress={isContinuationError ? onRetryNextPage : onRefresh}
-        style={{ alignSelf: "flex-start" }}
-      />
-    </View>
-  );
-}
 
 export default function CircleScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();

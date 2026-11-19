@@ -1,9 +1,5 @@
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
-import {
-  Image,
-  MediaPlaceholder,
-  useMediaSource,
-} from "@/components/media-image";
+import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
 import {
   useCallback,
@@ -11,7 +7,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import {
   KeyboardAvoidingView,
@@ -21,7 +16,6 @@ import {
   TextInput,
   useWindowDimensions,
   View,
-  type TextStyle,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -43,7 +37,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
-import { useVideoPlayer, VideoView } from "expo-video";
+
 import { assetBase64, supportedMime } from "@/lib/media";
 import {
   createMessageCompositionRetryId,
@@ -74,6 +68,8 @@ import {
   type ChatEditorAuthorityLatch,
 } from "../../lib/chat-editor-state";
 import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
+import { ChatVideo, webLongTextWrap } from "../../components/chat-media-parts";
+import { ChatGuardRecovery } from "../../components/chat-guard-recovery";
 
 type ReadReceiptState = {
   scope: string;
@@ -82,111 +78,6 @@ type ReadReceiptState = {
   failedAttempts: number;
   inFlight: boolean;
 };
-
-// Web long tokens must contribute a shrinkable min-content width. Native Text
-// retains its normal wrapping, without web CSS or message truncation.
-const webLongTextWrap: TextStyle =
-  Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : {};
-
-function ChatVideo({ uri, width }: { uri: string; width: number }) {
-  const [retryAttempt, setRetryAttempt] = useState(0);
-  return (
-    <ChatVideoSource
-      key={`${uri}:${retryAttempt}`}
-      uri={uri}
-      width={width}
-      onRetry={
-        retryAttempt === 0
-          ? () => setRetryAttempt((attempt) => attempt + 1)
-          : undefined
-      }
-    />
-  );
-}
-
-function ChatVideoSource({
-  uri,
-  width,
-  onRetry,
-}: {
-  uri: string;
-  width: number;
-  onRetry?: () => void;
-}) {
-  const source = useMediaSource(uri);
-  const player = useVideoPlayer(source);
-  const [failed, setFailed] = useState(() => player.status === "error");
-
-  useEffect(() => {
-    const subscription = player.addListener("statusChange", ({ status }) => {
-      if (status === "error") setFailed(true);
-    });
-    return () => subscription.remove();
-  }, [player]);
-
-  if (source === null) {
-    return (
-      <MediaPlaceholder
-        label="Video attachment loading"
-        style={{ width, aspectRatio: 1.38 }}
-      />
-    );
-  }
-
-  if (failed) {
-    return (
-      <MediaPlaceholder
-        label="Video unavailable"
-        style={{ width, aspectRatio: 1.38 }}
-        retryLabel="Retry video"
-        onRetry={onRetry}
-      >
-        <StatusMessage
-          message="Video unavailable."
-          tone="error"
-          style={{ fontSize: 12, fontWeight: "700", textAlign: "center" }}
-        />
-      </MediaPlaceholder>
-    );
-  }
-
-  return (
-    <VideoView
-      player={player}
-      accessible
-      accessibilityLabel="Video attachment"
-      style={{ width, aspectRatio: 1.38 }}
-      nativeControls
-      contentFit="contain"
-    />
-  );
-}
-
-function ChatGuardRecovery({
-  bottomInset,
-  children,
-}: {
-  bottomInset: number;
-  children: ReactNode;
-}) {
-  return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "center",
-        paddingTop: 24,
-        paddingHorizontal: 24,
-        paddingBottom: Math.max(24, bottomInset + 24),
-      }}
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      {children}
-    </ScrollView>
-  );
-}
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();

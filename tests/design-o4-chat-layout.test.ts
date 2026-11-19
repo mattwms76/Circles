@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { visibleUnreadCount } from "../lib/messaging-state";
 
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
+// The chat screen and the parts split out of it are one contract.
+const chat = [
+  readFileSync("app/chat/[id].tsx", "utf8"),
+  readFileSync("components/chat-media-parts.tsx", "utf8"),
+  readFileSync("components/chat-guard-recovery.tsx", "utf8"),
+].join("\n");
 const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
 
 describe("o4 chat and inbox design contracts (source, not native rendering)", () => {

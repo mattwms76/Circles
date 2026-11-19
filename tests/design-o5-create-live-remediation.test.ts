@@ -17,7 +17,11 @@ vi.mock("react-native", () => ({
 }));
 
 const source = (path: string) => readFileSync(path, "utf8");
-const create = source("app/create.tsx");
+// The create screen and the composer pieces split out of it are one contract.
+const create = [
+  source("app/create.tsx"),
+  source("components/composer-pill.tsx"),
+].join("\n");
 const detail = source("app/live/[id].tsx");
 const native = source("components/video-recorder.native.tsx");
 function jsxElements(path: string, tag: string) {

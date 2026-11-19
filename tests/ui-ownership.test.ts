@@ -339,6 +339,7 @@ function fixture() {
           invalidateProfileViews: profileInvalidation,
         };
       if (spec === "./post-card") return { PostCard: "PostCard" };
+      if (spec === "./post-video") return { PostVideo: "PostVideo" };
       const path = spec.startsWith("@/")
         ? resolve(root, spec.slice(2))
         : resolve(dirname(file), spec);
