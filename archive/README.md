@@ -23,3 +23,20 @@ Each section says what was moved, why, and where it came from.
 ## server/email-auth-unused-providerClientErrorCode.ts.txt
 
 The function `providerClientErrorCode` was removed from `server/_core/email-auth.ts` because nothing called it (it caused a lint warning). Kept here as text in case the auth provider's error codes are wanted later.
+
+## server/ — starter-template leftovers (moved with `git mv`, nothing imported them)
+
+- `server/llm.ts` (was `server/_core/llm.ts`), `server/imageGeneration.ts`, `server/dataApi.ts`,
+  `server/heartbeat.ts`: from the original app template. Searching the whole repo found no import
+  from running code.
+- `server/voiceTranscription.ts`: imported only by its own tests, which are archived with it in
+  `archive/tests/` (`voice-transcription-ssrf.test.ts`, `transcription-pinned-family.test.ts`, and the
+  `canonicalManagedStorageKey` test moved out of `tests/runtime-security.test.ts`).
+Archived code is excluded from tsconfig, eslint, prettier, metro, Docker, vitest and CI. To bring a
+file back: `git mv archive/server/<file> server/_core/<file>`.
+
+## Dependencies removed from package.json (verified no import, config-plugin or script use)
+
+`@react-native-async-storage/async-storage`, `expo-haptics`, `expo-web-browser`, `expo-symbols`,
+`expo-keep-awake` (still installed by `expo` itself), `concurrently`, `@types/cookie`. The lockfile was
+regenerated with `pnpm install --lockfile-only`.
