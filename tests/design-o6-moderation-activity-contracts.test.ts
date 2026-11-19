@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Children, isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
+import { moderationWorkspaceSource } from "./helpers/moderation-source";
 
 vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
@@ -72,12 +73,10 @@ const source = (path: string) =>
   readFileSync(join(process.cwd(), path), "utf8");
 // The workspace and the parts, styles and formatter split out of it are one contract.
 const workspace = [
-  "components/moderation-workspace.tsx",
-  "components/moderation-workspace-parts.tsx",
-  "components/moderation-workspace-styles.ts",
-]
-  .map(source)
-  .join("\n");
+  moderationWorkspaceSource(),
+  source("components/moderation-workspace-parts.tsx"),
+  source("components/moderation-workspace-styles.ts"),
+].join("\n");
 const preferences = source("components/activity-preferences.tsx");
 const inbox = source("app/updates/index.tsx");
 

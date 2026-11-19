@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_KINDS } from "../shared/activity";
 import { moderationInternals } from "../server/moderation-service";
+import { moderationWorkspaceSource } from "./helpers/moderation-source";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
@@ -62,7 +63,7 @@ describe("moderation v2 wiring", () => {
     const migration = read("operations/migrations/0035_moderation_appeals.sql");
     expect(migration).toContain("PREPARED ONLY");
     expect(migration).toContain('"moderationAppeals"');
-    const workspace = read("components/moderation-workspace.tsx");
+    const workspace = moderationWorkspaceSource();
     expect(workspace).toContain("AppealSection");
     const updatesDetail = read("app/updates/[id].tsx");
     expect(updatesDetail).toContain("ModerationTargetCard");
