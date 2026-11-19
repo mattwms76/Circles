@@ -19,6 +19,10 @@ const webAdapterSource = readFileSync(
   new URL("../components/live-media.web.tsx", import.meta.url),
   "utf8",
 );
+const sharedAdapterSource = readFileSync(
+  new URL("../components/live-media-shared.ts", import.meta.url),
+  "utf8",
+);
 const nativeAdapterSource = readFileSync(
   new URL("../components/live-media.native.tsx", import.meta.url),
   "utf8",
@@ -130,7 +134,8 @@ describe("A26 Live route and adapter wiring", () => {
 
   it("requires both platform adapters to emit admitted and recovery-ready phase changes", () => {
     for (const source of [webAdapterSource, nativeAdapterSource]) {
-      expect(source).toContain("onMediaPhaseChange?:");
+      expect(source).toContain("onMediaPhaseChange");
+      expect(sharedAdapterSource).toContain("onMediaPhaseChange?:");
       expect(source).toContain('emitMediaPhase("admitted")');
       expect(source).toContain('emitMediaPhase("joining")');
       expect(source).toContain('emitMediaPhase("ready")');
