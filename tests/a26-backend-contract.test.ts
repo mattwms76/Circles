@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { TRPCError } from "@trpc/server";
 import { describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../server/_core/context";

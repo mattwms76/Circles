@@ -704,40 +704,6 @@ async function authenticateSupabasePassword(
   };
 }
 
-async function providerClientErrorCode(
-  response: Response,
-): Promise<string | null> {
-  if (!response.body) return null;
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (total <= MAX_PROVIDER_RESPONSE_BYTES) {
-      const next = await reader.read();
-      if (next.done || !next.value) break;
-      total += next.value.byteLength;
-      if (total > MAX_PROVIDER_RESPONSE_BYTES) return null;
-      chunks.push(next.value);
-    }
-  } catch {
-    return null;
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch {
-    return null;
-  }
-  if (!parsed || typeof parsed !== "object") return null;
-  const record = parsed as Record<string, unknown>;
-  const candidate = record.error_code ?? record.error;
-  return typeof candidate === "string" && /^[a-z0-9_]{1,64}$/.test(candidate)
-    ? candidate
-    : null;
-}
-
 async function requestSupabaseSignup(
   fetchImpl: FetchImplementation,
   config: EmailAuthConfig,

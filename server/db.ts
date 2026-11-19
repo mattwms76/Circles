@@ -58,6 +58,7 @@ export {
 
 /** Historical name kept so existing imports and instanceof checks continue to work. */
 export const PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
+// eslint-disable-next-line @typescript-eslint/no-redeclare -- value + type alias of the same class
 export type PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
 
 /**

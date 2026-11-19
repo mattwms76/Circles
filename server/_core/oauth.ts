@@ -808,12 +808,10 @@ export function registerOAuthRoutes(app: Express) {
     } catch (error) {
       if (isAuthInfrastructureError(error)) {
         // Do not report "signed out" when sign-in simply could not be checked.
-        res
-          .status(503)
-          .json({
-            error: "Authentication is temporarily unavailable",
-            user: null,
-          });
+        res.status(503).json({
+          error: "Authentication is temporarily unavailable",
+          user: null,
+        });
         return;
       }
       res.status(401).json({ error: "Not authenticated", user: null });

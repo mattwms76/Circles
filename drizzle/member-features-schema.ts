@@ -1,10 +1,4 @@
-import {
-  customType,
-  integer,
-  primaryKey,
-  timestamp,
-  varchar,
-} from "drizzle-orm/pg-core";
+import { customType, integer, timestamp, varchar } from "drizzle-orm/pg-core";
 import { circles, posts, users } from "./schema";
 import { circlesPublish } from "./post-publish-receipt-schema";
 

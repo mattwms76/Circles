@@ -19,3 +19,7 @@ Each section says what was moved, why, and where it came from.
 - `components/push-registration.tsx` — registered the phone through `social.registerPushToken` (the
   old stack). Registration now happens once, in `hooks/circles-context.tsx`, through
   `push.register`; sign-out calls `push.unregister` first. Moved with the push unification.
+
+## server/email-auth-unused-providerClientErrorCode.ts.txt
+
+The function `providerClientErrorCode` was removed from `server/_core/email-auth.ts` because nothing called it (it caused a lint warning). Kept here as text in case the auth provider's error codes are wanted later.
