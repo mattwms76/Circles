@@ -46,7 +46,8 @@ const OWNED_VIDEO_URL = `/manus-storage/${OWNED_VIDEO_KEY}`;
  * authorization behavior is substituted. Actor headers below are test-only context injection.
  */
 const dbFacade = vi.hoisted(() => ({ database: null as unknown }));
-vi.mock("../server/db", () => ({
+vi.mock("../server/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/db")>()),
   getDb: () => Promise.resolve(dbFacade.database),
 }));
 

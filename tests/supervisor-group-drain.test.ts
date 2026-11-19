@@ -161,7 +161,12 @@ describe.sequential("CBA-07 verified supervisor group drain", () => {
       }
       const verifiedDescendantPid = descendantPid;
 
-      const descendant = await processIdentity(verifiedDescendantPid);
+      // The identity read can briefly lag the ready file on a loaded machine.
+      let descendant = await processIdentity(verifiedDescendantPid);
+      await waitFor(async () => {
+        descendant = await processIdentity(verifiedDescendantPid);
+        return descendant !== null && descendant !== undefined;
+      });
       expect(descendant?.pgrp).toBe(rootPid);
       expect(await processAlive(verifiedDescendantPid)).toBe(true);
 

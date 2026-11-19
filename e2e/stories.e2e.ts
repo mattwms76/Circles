@@ -46,7 +46,8 @@ const signing = vi.hoisted(() => ({
   key: "synthetic-stories-fixture-only-not-a-deployed-credential",
   appId: "stories-isolated-fixture",
 }));
-vi.mock("../server/db", () => ({
+vi.mock("../server/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/db")>()),
   getDb: () => Promise.resolve(facade.database),
 }));
 vi.mock("../server/_core/env", async (original) => ({
