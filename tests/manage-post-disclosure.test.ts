@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   createD28013ManagePostDisclosure,
   isCurrentD28013ManagePostDisclosure,
 } from "../lib/manage-post-disclosure";
+import { circleScreenSource } from "./helpers/circle-source";
 
 describe("D28-013 Manage post disclosure", () => {
   it("expands only the selected valid post in its captured account and Circle scope", () => {
@@ -60,10 +60,7 @@ describe("D28-013 Manage post disclosure", () => {
   });
 
   it("wires a named compact-to-full review control before the unchanged target-scoped removal action", () => {
-    const source = readFileSync(
-      new URL("../app/circle/[id].tsx", import.meta.url),
-      "utf8",
-    );
+    const source = circleScreenSource();
 
     expect(source).toContain('from "@/lib/manage-post-disclosure"');
     expect(source).toContain("createD28013ManagePostDisclosure(");

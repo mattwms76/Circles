@@ -19,6 +19,7 @@ import {
   uniqueModerationCases,
   validateModerationNote,
 } from "../lib/moderation-ui";
+import { circleScreenSource } from "./helpers/circle-source";
 
 const scope = { circleId: 42, viewerScope: 7 };
 
@@ -232,10 +233,7 @@ describe("Moderation UI account and freshness contracts", () => {
       join(process.cwd(), "app/moderation/[circleId].tsx"),
       "utf8",
     );
-    const circle = readFileSync(
-      join(process.cwd(), "app/circle/[id].tsx"),
-      "utf8",
-    );
+    const circle = circleScreenSource();
 
     expect(workspace).toContain("trpc.moderation.list.useInfiniteQuery");
     expect(workspace).toContain("trpc.moderation.detail.useQuery");

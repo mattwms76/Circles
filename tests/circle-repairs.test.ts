@@ -12,6 +12,7 @@ import {
   validateA26PickedComposerMedia,
 } from "../lib/circle-ui";
 import { createScreenSource } from "./helpers/create-source";
+import { circleScreenSource } from "./helpers/circle-source";
 
 const mountedCircleA = { scope: "7:circle:41", generation: 4 };
 
@@ -95,10 +96,7 @@ describe("A26-011 Circle Chat current-operation fence", () => {
   });
 
   it("wires the Circle detail control through the synchronous flight, current completion check, and disabled state", () => {
-    const source = readFileSync(
-      new URL("../app/circle/[id].tsx", import.meta.url),
-      "utf8",
-    );
+    const source = circleScreenSource();
 
     expect(source).toContain(
       "const chatFlight = useRef(createA26CircleChatSingleFlight())",
@@ -137,10 +135,7 @@ describe("A26-027 pending-request cancellation wording", () => {
   });
 
   it("wires the pending-request success path through its captured intent", () => {
-    const source = readFileSync(
-      new URL("../app/circle/[id].tsx", import.meta.url),
-      "utf8",
-    );
+    const source = circleScreenSource();
 
     expect(source).toContain(
       "const intent = a26MembershipIntent(joined, group?.role)",

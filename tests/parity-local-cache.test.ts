@@ -9,6 +9,7 @@ import {
   type SourceQueryUtils,
 } from "../lib/source-query-invalidation";
 import { isCurrentModerationScope } from "../lib/moderation-ui";
+import { circleScreenSource } from "./helpers/circle-source";
 
 type InvalidationCalls = {
   calls: string[];
@@ -85,7 +86,7 @@ describe("local cache parity invalidation helpers", () => {
   it("wires owned mutation handlers to the matching parity helpers", () => {
     const profile = source("components/profile-screen.tsx");
     const circleCard = source("components/circle-card.tsx");
-    const circleScreen = source("app/circle/[id].tsx");
+    const circleScreen = circleScreenSource();
     const postCard = source("components/post-card.tsx");
 
     expect(profile).toContain("invalidateProfileViews(utils)");
