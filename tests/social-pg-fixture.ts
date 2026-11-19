@@ -15,9 +15,12 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../drizzle/schema";
 import * as activitySchema from "../drizzle/activity-schema";
 
+// The cleanup test evaluates this file in a sandbox with no `process`, hence globalThis.
 // CI uses the system PostgreSQL 16; CIRCLES_SOCIAL_PG_BIN/_MAJOR let a developer point at another install.
-const BIN = process.env.CIRCLES_SOCIAL_PG_BIN ?? "/usr/lib/postgresql/16/bin";
-const EXPECTED_MAJOR = process.env.CIRCLES_SOCIAL_PG_MAJOR ?? "16";
+const BIN =
+  globalThis.process?.env?.CIRCLES_SOCIAL_PG_BIN ??
+  "/usr/lib/postgresql/16/bin";
+const EXPECTED_MAJOR = globalThis.process?.env?.CIRCLES_SOCIAL_PG_MAJOR ?? "16";
 export const hasPostgres16 = existsSync(join(BIN, "initdb"));
 export type SqlHook = (
   sql: string,

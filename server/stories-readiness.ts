@@ -2,7 +2,10 @@ import { sql } from "drizzle-orm";
 import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
 import type { StoriesStatus } from "../shared/stories";
 
-/** The sole admitted catalog contract is the parent-owned 0033 migration, not live-row sampling. */
+/**
+ * The sole admitted catalog contract is the parent-owned 0033 migration, not live-row sampling.
+ * The MAINTAIN privilege only exists from PostgreSQL 17; older servers are treated as not holding it.
+ */
 export const STORIES_READINESS_SQL = `
 WITH runtime AS (
   SELECT oid, rolcanlogin, rolinherit, rolsuper, rolbypassrls
@@ -113,7 +116,7 @@ SELECT COALESCE((
       OR (acl.grantee = (SELECT oid FROM runtime) AND acl.privilege_type <> 'SELECT')
   )
   AND NOT EXISTS (SELECT 1 FROM relations r CROSS JOIN (VALUES('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER'),('MAINTAIN')) p(priv)
-    WHERE pg_catalog.has_table_privilege((SELECT oid FROM runtime),r.oid,p.priv))
+    WHERE CASE WHEN p.priv = 'MAINTAIN' AND pg_catalog.current_setting('server_version_num')::pg_catalog.int4 < 170000 THEN false ELSE pg_catalog.has_table_privilege((SELECT oid FROM runtime), r.oid, p.priv) END)
   AND (SELECT count(*) FROM pg_catalog.pg_constraint c JOIN relations r ON c.conrelid=r.oid) = 13
   AND NOT EXISTS (
     SELECT 1 FROM expected_constraints e LEFT JOIN relations r ON r.relname=e.tbl
