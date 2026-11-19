@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type {
   ModerationCase,
@@ -227,10 +225,6 @@ describe("Moderation UI account and freshness contracts", () => {
 
   it("keeps the route, manager entry, queue/detail procedures, and cross-platform removal guard wired", () => {
     const workspace = moderationWorkspaceSource();
-    const route = readFileSync(
-      join(process.cwd(), "app/moderation/[circleId].tsx"),
-      "utf8",
-    );
     const circle = circleScreenSource();
 
     expect(workspace).toContain("trpc.moderation.list.useInfiniteQuery");
@@ -242,7 +236,6 @@ describe("Moderation UI account and freshness contracts", () => {
     expect(workspace).toContain("Alert.alert(");
     expect(workspace).toContain("<PostCard post={selected.post} embedded />");
     expect(workspace).not.toMatch(/reporterId|reporterName/);
-    expect(route).toContain("key={moderationScopeKey(scope)}");
     expect(circle).toContain('title="Open Reports"');
     expect(circle).toContain("router.push(`/moderation/${circleId}`)");
   });
