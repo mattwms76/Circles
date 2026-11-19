@@ -6,6 +6,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveD28008AuthPresentation } from "../lib/auth-presentation";
+import { expandComponents } from "./helpers/expand-components";
 
 const fixture = vi.hoisted(() => ({
   authState: "guest",
@@ -368,8 +369,6 @@ const { default: ProfileScreen } = await import("../components/profile-screen");
 const { default: EmailConfirmationScreen } =
   await import("../app/account/confirmed");
 const { default: CreateScreen } = await import("../app/create");
-
-import { expandComponents } from "./helpers/expand-components";
 
 type Element = ReactElement<Record<string, unknown>>;
 
