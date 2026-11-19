@@ -95,3 +95,20 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 - Media (`/api/media/*`, which serves avatars, covers, post, story and live media): nothing is served without a session. Anyone other than the uploader must also pass the same-space / no-block / not-suspended rule, and taken-down posts, messages and streams stop authorizing their media.
 - Still public, on purpose (no personal data): `auth.me` (returns null when signed out, needed to start sign-in), `auth.logout`, `platform.status` (maintenance flag), `system.health`, and the plain HTTP `/api/health`, `/api/ready` and OAuth/email sign-in endpoints. A test fails if any other public procedure appears.
 - Signed-out visitors see a sign-in screen; only `/oauth/*` and `/account/*` (email confirm/reset links) work signed out.
+
+## Account deletion and data export (outcome 5)
+
+- **Download my data** (`account.exportData`): one JSON file with the person's account, profile, date of birth, posts, comments, messages they sent, conversations, follows, blocks, mutes, saves, likes, memberships, circles they own, message requests, upload list, stories, notification preferences and reports they filed. Not included: other people's content, reports about them and admin notes, push tokens, session secrets, the media files themselves. Limited to 3 per hour per person.
+- **Delete my account** (`account.delete`, requires the word `DELETE`): in one transaction it hands every circle they own to the longest-standing moderator (else member) so `circles.ownerId ON DELETE RESTRICT` can never block it (a circle with nobody else is deleted), reassigns circle-prompt authorship, queues every stored upload, avatar and cover for physical deletion (`mediaDeletionJobs`, reason `account_deleted`), ends sessions, then deletes the user row. PostgreSQL cascades the rest (profile, posts, comments, messages, follows, blocks, mutes, saves, likes, memberships, stories, notifications, push tokens, sign-in links, age record).
+- Both are `protectedProcedure`, not `spaceProcedure`, so someone who has not finished the age step, or was refused as under 16, can still export and erase. The buttons are on your own profile and on the age screens.
+- **Safety holds**: an account that is suspended, or has an open safety report against it, cannot be deleted yet (it would destroy evidence); the person is told to contact support. They can still download their data.
+- **Evidence kept**: a report someone filed survives their deletion with `reporterId` set to null (migration 0040). Reports about a deleted person go with them once review is finished.
+- **Under-16s**: a declared under-16 is scrubbed (name, email, profile, content) but the bare user row and refusal stay, so signing up again with the same sign-in cannot enter a different birth date.
+- **Story purge**: `circles_stories.purge_expired_stories()` deletes stories (and views) 7 days after they expire and queues their media; scheduled daily through pg_cron when installed. Until now expired stories were only hidden.
+- Migration: `operations/migrations/0040_circles_account_deletion.sql` (after 0039; also needs 0033 and 0034).
+- Not covered: backups taken before a deletion keep that data until they age out; the media drain only deletes files once the operator deletion capability is configured (server/storage.ts).
+
+## Applying the Phase 1 migrations
+
+Generated, **not applied**. In order, as the `postgres` owner, each in its own session after `SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';`:
+`0037_circles_age_spaces.sql`, `0038_circles_dm_safety.sql`, `0039_circles_platform_safety.sql`, `0040_circles_account_deletion.sql`. Take a backup first. Deploy the server code only after all four are applied (the code needs the tables). After applying, make at least one account `role='admin'` for the safety queue and, if you want a different story retention than 7 days, edit the schedule in 0040 before running it.

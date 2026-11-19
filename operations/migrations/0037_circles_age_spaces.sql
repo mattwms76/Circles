@@ -1,5 +1,5 @@
 -- Phase 1 safety (14 Nov 2026), item 1: Teen Space / Adult Space age model.
--- STATUS: written, NOT applied. Apply only through the reviewed private PostgreSQL migration
+-- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply only through the reviewed private PostgreSQL migration
 -- process, after 0036. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does
@@ -17,6 +17,16 @@
 --   ALTER TABLE circles_app.circles DROP COLUMN IF EXISTS space;
 --   DROP TABLE IF EXISTS circles_app."userAgeRecords";
 BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+DO $owner_approval$
+BEGIN
+  IF session_user <> 'postgres' OR current_user <> 'postgres'
+    OR pg_catalog.current_setting('circles.dbpolicy_approval', true) IS DISTINCT FROM 'DBPOLICY_OWNER_APPROVED_V1' THEN
+    RAISE EXCEPTION 'Age spaces requires explicit postgres owner approval (SET circles.dbpolicy_approval = ''DBPOLICY_OWNER_APPROVED_V1'' in the same session)';
+  END IF;
+END
+$owner_approval$;
 
 SELECT pg_catalog.pg_advisory_xact_lock(
   pg_catalog.hashtextextended('circles_app.age_spaces_v1'::text, 0)

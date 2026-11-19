@@ -1,5 +1,5 @@
 -- Phase 1 safety (14 Nov 2026), item 3: platform reporting, takedowns and suspensions.
--- STATUS: written, NOT applied. Apply after 0038_circles_dm_safety.sql through the reviewed
+-- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply after 0038_circles_dm_safety.sql through the reviewed
 -- private PostgreSQL migration process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does
@@ -17,6 +17,16 @@
 --   DROP TABLE IF EXISTS circles_app."contentTakedowns";
 --   DROP TABLE IF EXISTS circles_app."safetyReports";
 BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+DO $owner_approval$
+BEGIN
+  IF session_user <> 'postgres' OR current_user <> 'postgres'
+    OR pg_catalog.current_setting('circles.dbpolicy_approval', true) IS DISTINCT FROM 'DBPOLICY_OWNER_APPROVED_V1' THEN
+    RAISE EXCEPTION 'Platform safety requires explicit postgres owner approval (SET circles.dbpolicy_approval = ''DBPOLICY_OWNER_APPROVED_V1'' in the same session)';
+  END IF;
+END
+$owner_approval$;
 
 SELECT pg_catalog.pg_advisory_xact_lock(
   pg_catalog.hashtextextended('circles_app.platform_safety_v1'::text, 0)

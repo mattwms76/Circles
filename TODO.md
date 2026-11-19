@@ -1,7 +1,7 @@
 # Circles — approved outcomes
 
 - [x] Cross-platform React Native mobile app for iOS and Android with onboarding, profiles, and social connections; preserve the fixed Expo starter and native identifiers. Deliver distinct Circles launcher, splash, adaptive, monochrome and favicon assets.
-- [x] Personalized home feed for discovering and engaging with posts from people and joined circles. Create photo, video, and text posts with captions, reactions, comments, sharing, and reporting. Public starter community content is viewable without login; all personal actions require a validated real account.
+- [x] Personalized home feed for discovering and engaging with posts from people and joined circles. Create photo, video, and text posts with captions, reactions, comments, sharing, and reporting. Since the Phase 1 safety work, everything (people, posts, circles, comments, live, media) requires a signed-in, age-checked account; nothing is viewable logged out.
 - [x] Create, discover, join, leave, and view circles with public or private membership options. Circle-specific feeds let members publish posts and interact with community content. Private circle content is restricted to approved members.
 - [x] Circle roles and governance: the creator is owner/admin, can appoint or remove moderators; owners and moderators can manage members and moderate content. Protect owner role and enforce permissions server-side.
 - [x] Real-time group chat for each circle, supporting ongoing conversations among approved members with persistent messages and near-real-time refresh.

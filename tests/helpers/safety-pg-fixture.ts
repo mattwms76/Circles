@@ -40,10 +40,16 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0006_circles_profile_onboarding.sql",
   "operations/migrations/0008_circles_home.sql",
   "operations/migrations/0010_circles_activity_inbox.sql",
+  "operations/migrations/0012_circles_moderation.sql",
+  "operations/migrations/0015_circles_publish_post_receipts.sql",
+  "operations/migrations/0017_member_features.sql",
   "operations/migrations/0026_circles_inbox_snapshot.sql",
+  "operations/migrations/0033_circles_stories.sql",
+  "operations/migrations/0034_media_deletion_jobs.sql",
   "operations/migrations/0037_circles_age_spaces.sql",
   "operations/migrations/0038_circles_dm_safety.sql",
   "operations/migrations/0039_circles_platform_safety.sql",
+  "operations/migrations/0040_circles_account_deletion.sql",
 ];
 
 async function freePort(): Promise<number> {
@@ -137,7 +143,11 @@ export async function startSafetyPostgres(
     await pool.query(
       "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
     );
-    for (const path of migrations) await pool.query(readFileSync(path, "utf8"));
+    // The disposable cluster stands in for the owner session that approves each migration.
+    const approval =
+      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n";
+    for (const path of migrations)
+      await pool.query(approval + readFileSync(path, "utf8"));
     const activePool = pool;
     // Application queries run as the restricted runtime role, exactly like production.
     const connect = async () => {

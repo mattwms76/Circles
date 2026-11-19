@@ -142,6 +142,9 @@ const runtime = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/components/account-data-controls", () => ({
+  AccountDataControls: () => null,
+}));
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,

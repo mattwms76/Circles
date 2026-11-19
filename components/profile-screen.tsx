@@ -55,6 +55,7 @@ import {
   SafetyActions,
 } from "@/components/safety-actions";
 import { ReportButton } from "@/components/report-controls";
+import { AccountDataControls } from "@/components/account-data-controls";
 import { countLabel, countNoun } from "../lib/count-copy";
 import {
   Heading,
@@ -929,6 +930,7 @@ export default function ProfileScreen({
             />
           )}
           {own && <BlockedAndMutedPeople />}
+          {own && <AccountDataControls />}
           <View style={[s.row, { gap: 9, marginBottom: 22, paddingTop: 8 }]}>
             <Pill
               title="Moments"

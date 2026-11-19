@@ -1,5 +1,5 @@
 -- Phase 1 safety (14 Nov 2026), item 2: blocking and direct-message requests.
--- STATUS: written, NOT applied. Apply after 0037_circles_age_spaces.sql through the reviewed
+-- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply after 0037_circles_age_spaces.sql through the reviewed
 -- private PostgreSQL migration process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does
@@ -16,6 +16,16 @@
 --   DROP TABLE IF EXISTS circles_app."userMutes";
 --   DROP INDEX IF EXISTS circles_app.messages_author_created_idx;
 BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+DO $owner_approval$
+BEGIN
+  IF session_user <> 'postgres' OR current_user <> 'postgres'
+    OR pg_catalog.current_setting('circles.dbpolicy_approval', true) IS DISTINCT FROM 'DBPOLICY_OWNER_APPROVED_V1' THEN
+    RAISE EXCEPTION 'DM safety requires explicit postgres owner approval (SET circles.dbpolicy_approval = ''DBPOLICY_OWNER_APPROVED_V1'' in the same session)';
+  END IF;
+END
+$owner_approval$;
 
 SELECT pg_catalog.pg_advisory_xact_lock(
   pg_catalog.hashtextextended('circles_app.dm_safety_v1'::text, 0)

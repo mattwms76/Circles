@@ -191,7 +191,8 @@ export const safetyReports = circlesApp.table(
   "safetyReports",
   {
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
-    reporterId: integer("reporterId").notNull(),
+    /** Null once the reporter has deleted their account; the report itself is kept. */
+    reporterId: integer("reporterId"),
     targetType: varchar("targetType", { length: 16 })
       .$type<SafetyTargetType>()
       .notNull(),
@@ -216,7 +217,7 @@ export const safetyReports = circlesApp.table(
       name: "safetyReports_reporterId_fkey",
       columns: [table.reporterId],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       name: "safetyReports_subjectUserId_fkey",
       columns: [table.subjectUserId],
