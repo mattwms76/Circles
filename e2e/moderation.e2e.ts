@@ -30,7 +30,8 @@ const FIXTURE_USERS = new Map<number, User>();
  * response values remain production code.
  */
 const dbFacade = vi.hoisted(() => ({ database: null as unknown }));
-vi.mock("../server/db", () => ({
+vi.mock("../server/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/db")>()),
   getDb: () => Promise.resolve(dbFacade.database),
 }));
 

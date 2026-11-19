@@ -334,21 +334,20 @@ describe.sequential("People recommendations isolated HTTP E2E", () => {
     }
   });
 
-  it("keeps guest, search, and public DTO behavior while hiding recommendation inputs", async () => {
-    const guest = page(await profilesPage({ limit: 50 }, null));
+  it("rejects guests (Phase 1: no anonymous reads) and keeps search and public DTO behavior while hiding recommendation inputs", async () => {
+    expect(await profilesPage({ limit: 50 }, null)).toMatchObject({
+      status: 401,
+      errorCode: "UNAUTHORIZED",
+    });
     const nameSearch = page(
-      await profilesPage({ search: "  lUmEn aTlAs  ", limit: 50 }, null),
+      await profilesPage({ search: "  lUmEn aTlAs  ", limit: 50 }, 1),
     );
     const handleSearch = page(
-      await profilesPage({ search: "  @mUsIc-dUp  ", limit: 50 }, null),
+      await profilesPage({ search: "  @mUsIc-dUp  ", limit: 50 }, 1),
     );
     const privateInterestSearch = page(
-      await profilesPage({ search: "technology", limit: 50 }, null),
+      await profilesPage({ search: "technology", limit: 50 }, 1),
     );
-    expect(ids(guest)).toEqual(
-      Array.from({ length: 15 }, (_, index) => index + 1),
-    );
-    expect(guest.items.every((item) => !("isFollowing" in item))).toBe(true);
     expect(ids(nameSearch)).toEqual([4]);
     expect(ids(handleSearch)).toEqual([13]);
     expect(ids(privateInterestSearch)).toEqual([]);

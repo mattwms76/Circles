@@ -72,7 +72,8 @@ const sdkFixture = vi.hoisted(() => ({
   ),
 }));
 
-vi.mock("../server/db", () => ({
+vi.mock("../server/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/db")>()),
   getDb: () => Promise.resolve(dbFacade.database),
 }));
 vi.mock("../server/_core/sdk", () => ({
