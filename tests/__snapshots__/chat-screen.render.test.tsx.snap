@@ -1,0 +1,3959 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Chat screen characterisation > acknowledges the newest delivered message as read 1`] = `
+[
+  [
+    {
+      "conversationId": 9,
+      "throughMessageId": 2,
+    },
+  ],
+]
+`;
+
+exports[`Chat screen characterisation > keeps the draft and a retry-safe identity when delivery is unconfirmed 1`] = `
+[
+  [
+    "We couldn’t confirm this message. Retry sends the same message, not a duplicate.",
+    "error",
+  ],
+]
+`;
+
+exports[`Chat screen characterisation > keeps the draft and a retry-safe identity when delivery is unconfirmed 2`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Bo Lane",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Bo Lane",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Bo Lane"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 20,
+       "paddingVertical": 8,
+       "borderBottomWidth": 1,
+       "borderColor": "#E8E9E2"
+      }
+     },
+     "children": [
+      {
+       "type": "SafetyActions",
+       "props": {
+        "targetUserId": 72,
+        "targetName": "Bo Lane",
+        "onChanged": "[fn]"
+       },
+       "children": [
+        {
+         "type": "ReportButton",
+         "props": {
+          "targetType": "user",
+          "targetId": 72,
+          "targetLabel": "Bo Lane"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "ref": {
+       "current": null
+      },
+      "style": {
+       "flex": 1
+      },
+      "onContentSizeChange": "[fn]",
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "padding": 22,
+       "gap": 20,
+       "flexGrow": 1
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "marginBottom": 15
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {}
+         },
+         "children": [
+          "GOOD CONVERSATIONS START WITH KINDNESS"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexShrink": 0,
+           "marginBottom": 24
+          }
+         },
+         "children": [
+          {
+           "type": "UserAvatar",
+           "props": {
+            "uri": null,
+            "name": "Bo Lane",
+            "size": 27,
+            "userId": 72
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-start",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": [
+             {
+              "color": "#4D5948",
+              "minWidth": 0,
+              "maxWidth": "100%"
+             },
+             {}
+            ]
+           },
+           "children": [
+            "Bo Lane"
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#FFFFFF",
+             "borderWidth": 1,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 17,
+             "borderBottomLeftRadius": 4,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "color": "#283126",
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Ari"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 1,
+            "own": false,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row-reverse",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-end",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#A53728",
+             "borderWidth": 0,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 4,
+             "borderBottomLeftRadius": 17,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Bo"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 2,
+            "own": true,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            },
+            {
+             "type": "Icon",
+             "props": {
+              "name": "checkmark-done",
+              "color": "#718569",
+              "size": 12
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "Seen"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": [
+      {
+       "type": "StatusMessage",
+       "props": {
+        "message": "Delivery is unconfirmed. Retry sends this same message and attachment without creating a new one.",
+        "tone": "error",
+        "style": {
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "padding": 14,
+        "paddingBottom": 14,
+        "borderTopWidth": 1,
+        "borderColor": "#E8E9E2",
+        "backgroundColor": "#F9F8F5"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "add-circle-outline",
+        "color": "#718569",
+        "onPress": "[fn]",
+        "label": "Attach photo or video",
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0
+        },
+        "disabled": true
+       },
+       "children": null
+      },
+      {
+       "type": "TextInput",
+       "props": {
+        "value": "Hello again",
+        "onChangeText": "[fn]",
+        "editable": false,
+        "maxLength": 10000,
+        "placeholder": "Say something kind…",
+        "accessibilityLabel": "Message text",
+        "placeholderTextColor": "#4D5948",
+        "onSubmitEditing": "[fn]",
+        "returnKeyType": "send",
+        "style": {
+         "fontSize": 14,
+         "lineHeight": 21,
+         "fontWeight": "400",
+         "flex": 1,
+         "minWidth": 0,
+         "borderWidth": 1,
+         "borderRadius": 24,
+         "paddingHorizontal": 16,
+         "paddingVertical": 10,
+         "backgroundColor": "#FFFFFF",
+         "minHeight": 44,
+         "color": "#283126"
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": false,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Retry message delivery",
+        "accessibilityState": {
+         "disabled": false,
+         "busy": false
+        },
+        "aria-disabled": false,
+        "aria-busy": false,
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0,
+         "borderRadius": 15,
+         "backgroundColor": "#A53728",
+         "alignItems": "center",
+         "justifyContent": "center",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "arrow-up",
+          "size": 22
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > offers older messages and loads them 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Bo Lane",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Bo Lane",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Bo Lane"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 20,
+       "paddingVertical": 8,
+       "borderBottomWidth": 1,
+       "borderColor": "#E8E9E2"
+      }
+     },
+     "children": [
+      {
+       "type": "SafetyActions",
+       "props": {
+        "targetUserId": 72,
+        "targetName": "Bo Lane",
+        "onChanged": "[fn]"
+       },
+       "children": [
+        {
+         "type": "ReportButton",
+         "props": {
+          "targetType": "user",
+          "targetId": 72,
+          "targetLabel": "Bo Lane"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "ref": {
+       "current": null
+      },
+      "style": {
+       "flex": 1
+      },
+      "onContentSizeChange": "[fn]",
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "padding": 22,
+       "gap": 20,
+       "flexGrow": 1
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "marginBottom": 15
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {}
+         },
+         "children": [
+          "GOOD CONVERSATIONS START WITH KINDNESS"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": false,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Load earlier messages",
+        "accessibilityState": {
+         "disabled": false,
+         "busy": false
+        },
+        "aria-disabled": false,
+        "aria-busy": false,
+        "style": {
+         "alignSelf": "center",
+         "minHeight": 44,
+         "paddingHorizontal": 12,
+         "justifyContent": "center",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "color": "#A53728",
+           "fontSize": 12,
+           "fontWeight": "700"
+          }
+         },
+         "children": [
+          "Load earlier messages"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexShrink": 0,
+           "marginBottom": 24
+          }
+         },
+         "children": [
+          {
+           "type": "UserAvatar",
+           "props": {
+            "uri": null,
+            "name": "Bo Lane",
+            "size": 27,
+            "userId": 72
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-start",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": [
+             {
+              "color": "#4D5948",
+              "minWidth": 0,
+              "maxWidth": "100%"
+             },
+             {}
+            ]
+           },
+           "children": [
+            "Bo Lane"
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#FFFFFF",
+             "borderWidth": 1,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 17,
+             "borderBottomLeftRadius": 4,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "color": "#283126",
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Ari"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 1,
+            "own": false,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row-reverse",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-end",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#A53728",
+             "borderWidth": 0,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 4,
+             "borderBottomLeftRadius": 17,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Bo"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 2,
+            "own": true,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            },
+            {
+             "type": "Icon",
+             "props": {
+              "name": "checkmark-done",
+              "color": "#718569",
+              "size": 12
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "Seen"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "padding": 14,
+        "paddingBottom": 14,
+        "borderTopWidth": 1,
+        "borderColor": "#E8E9E2",
+        "backgroundColor": "#F9F8F5"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "add-circle-outline",
+        "color": "#718569",
+        "onPress": "[fn]",
+        "label": "Attach photo or video",
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0
+        },
+        "disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "TextInput",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "editable": true,
+        "maxLength": 10000,
+        "placeholder": "Say something kind…",
+        "accessibilityLabel": "Message text",
+        "placeholderTextColor": "#4D5948",
+        "onSubmitEditing": "[fn]",
+        "returnKeyType": "send",
+        "style": {
+         "fontSize": 14,
+         "lineHeight": 21,
+         "fontWeight": "400",
+         "flex": 1,
+         "minWidth": 0,
+         "borderWidth": 1,
+         "borderRadius": 24,
+         "paddingHorizontal": 16,
+         "paddingVertical": 10,
+         "backgroundColor": "#FFFFFF",
+         "minHeight": 44,
+         "color": "#283126"
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": true,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Send message",
+        "accessibilityState": {
+         "disabled": true,
+         "busy": false
+        },
+        "aria-disabled": true,
+        "aria-busy": false,
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0,
+         "borderRadius": 15,
+         "backgroundColor": "#A53728",
+         "alignItems": "center",
+         "justifyContent": "center",
+         "opacity": 0.5
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "arrow-up",
+          "size": 22
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > offers retry when loading older messages fails 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Bo Lane",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Bo Lane",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Bo Lane"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 20,
+       "paddingVertical": 8,
+       "borderBottomWidth": 1,
+       "borderColor": "#E8E9E2"
+      }
+     },
+     "children": [
+      {
+       "type": "SafetyActions",
+       "props": {
+        "targetUserId": 72,
+        "targetName": "Bo Lane",
+        "onChanged": "[fn]"
+       },
+       "children": [
+        {
+         "type": "ReportButton",
+         "props": {
+          "targetType": "user",
+          "targetId": 72,
+          "targetLabel": "Bo Lane"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "ref": {
+       "current": null
+      },
+      "style": {
+       "flex": 1
+      },
+      "onContentSizeChange": "[fn]",
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "padding": 22,
+       "gap": 20,
+       "flexGrow": 1
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "marginBottom": 15
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {}
+         },
+         "children": [
+          "GOOD CONVERSATIONS START WITH KINDNESS"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": false,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Retry loading earlier messages",
+        "accessibilityState": {
+         "disabled": false,
+         "busy": false
+        },
+        "aria-disabled": false,
+        "aria-busy": false,
+        "style": {
+         "alignSelf": "center",
+         "minHeight": 44,
+         "paddingHorizontal": 12,
+         "justifyContent": "center",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "color": "#4D5948",
+           "fontSize": 12,
+           "fontWeight": "700"
+          }
+         },
+         "children": [
+          "Could not load earlier messages. Try again."
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexShrink": 0,
+           "marginBottom": 24
+          }
+         },
+         "children": [
+          {
+           "type": "UserAvatar",
+           "props": {
+            "uri": null,
+            "name": "Bo Lane",
+            "size": 27,
+            "userId": 72
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-start",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": [
+             {
+              "color": "#4D5948",
+              "minWidth": 0,
+              "maxWidth": "100%"
+             },
+             {}
+            ]
+           },
+           "children": [
+            "Bo Lane"
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#FFFFFF",
+             "borderWidth": 1,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 17,
+             "borderBottomLeftRadius": 4,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "color": "#283126",
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Ari"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 1,
+            "own": false,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row-reverse",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-end",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#A53728",
+             "borderWidth": 0,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 4,
+             "borderBottomLeftRadius": 17,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Bo"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 2,
+            "own": true,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            },
+            {
+             "type": "Icon",
+             "props": {
+              "name": "checkmark-done",
+              "color": "#718569",
+              "size": 12
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "Seen"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "padding": 14,
+        "paddingBottom": 14,
+        "borderTopWidth": 1,
+        "borderColor": "#E8E9E2",
+        "backgroundColor": "#F9F8F5"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "add-circle-outline",
+        "color": "#718569",
+        "onPress": "[fn]",
+        "label": "Attach photo or video",
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0
+        },
+        "disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "TextInput",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "editable": true,
+        "maxLength": 10000,
+        "placeholder": "Say something kind…",
+        "accessibilityLabel": "Message text",
+        "placeholderTextColor": "#4D5948",
+        "onSubmitEditing": "[fn]",
+        "returnKeyType": "send",
+        "style": {
+         "fontSize": 14,
+         "lineHeight": 21,
+         "fontWeight": "400",
+         "flex": 1,
+         "minWidth": 0,
+         "borderWidth": 1,
+         "borderRadius": 24,
+         "paddingHorizontal": 16,
+         "paddingVertical": 10,
+         "backgroundColor": "#FFFFFF",
+         "minHeight": 44,
+         "color": "#283126"
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": true,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Send message",
+        "accessibilityState": {
+         "disabled": true,
+         "busy": false
+        },
+        "aria-disabled": true,
+        "aria-busy": false,
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0,
+         "borderRadius": 15,
+         "backgroundColor": "#A53728",
+         "alignItems": "center",
+         "justifyContent": "center",
+         "opacity": 0.5
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "arrow-up",
+          "size": 22
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > rejects an over-long message without sending 1`] = `
+[
+  [
+    "Messages can be up to 10,000 characters. Edit your draft and try again.",
+    "error",
+  ],
+]
+`;
+
+exports[`Chat screen characterisation > renders an empty thread 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Bo Lane",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Bo Lane",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Bo Lane"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 20,
+       "paddingVertical": 8,
+       "borderBottomWidth": 1,
+       "borderColor": "#E8E9E2"
+      }
+     },
+     "children": [
+      {
+       "type": "SafetyActions",
+       "props": {
+        "targetUserId": 72,
+        "targetName": "Bo Lane",
+        "onChanged": "[fn]"
+       },
+       "children": [
+        {
+         "type": "ReportButton",
+         "props": {
+          "targetType": "user",
+          "targetId": 72,
+          "targetLabel": "Bo Lane"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "ref": {
+       "current": null
+      },
+      "style": {
+       "flex": 1
+      },
+      "onContentSizeChange": "[fn]",
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "padding": 22,
+       "gap": 20,
+       "flexGrow": 1
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "marginBottom": 15
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {}
+         },
+         "children": [
+          "GOOD CONVERSATIONS START WITH KINDNESS"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Empty",
+       "props": {
+        "headingLevel": 2,
+        "icon": "chatbubble-outline",
+        "title": "A hello goes a long way.",
+        "text": "You’re connected. Start the conversation."
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "padding": 14,
+        "paddingBottom": 14,
+        "borderTopWidth": 1,
+        "borderColor": "#E8E9E2",
+        "backgroundColor": "#F9F8F5"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "add-circle-outline",
+        "color": "#718569",
+        "onPress": "[fn]",
+        "label": "Attach photo or video",
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0
+        },
+        "disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "TextInput",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "editable": true,
+        "maxLength": 10000,
+        "placeholder": "Say something kind…",
+        "accessibilityLabel": "Message text",
+        "placeholderTextColor": "#4D5948",
+        "onSubmitEditing": "[fn]",
+        "returnKeyType": "send",
+        "style": {
+         "fontSize": 14,
+         "lineHeight": 21,
+         "fontWeight": "400",
+         "flex": 1,
+         "minWidth": 0,
+         "borderWidth": 1,
+         "borderRadius": 24,
+         "paddingHorizontal": 16,
+         "paddingVertical": 10,
+         "backgroundColor": "#FFFFFF",
+         "minHeight": 44,
+         "color": "#283126"
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": true,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Send message",
+        "accessibilityState": {
+         "disabled": true,
+         "busy": false
+        },
+        "aria-disabled": true,
+        "aria-busy": false,
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0,
+         "borderRadius": 15,
+         "backgroundColor": "#A53728",
+         "alignItems": "center",
+         "justifyContent": "center",
+         "opacity": 0.5
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "arrow-up",
+          "size": 22
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > renders the guard states for checking, error and guest > checking 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Your conversation",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Your conversation",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Your conversation"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "style": {
+       "flex": 1
+      },
+      "contentContainerStyle": {
+       "flexGrow": 1,
+       "justifyContent": "center",
+       "paddingTop": 24,
+       "paddingHorizontal": 24,
+       "paddingBottom": 24
+      },
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled"
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "gap": 12,
+         "paddingVertical": 32
+        }
+       },
+       "children": [
+        {
+         "type": "Loading",
+         "props": {},
+         "children": null
+        },
+        {
+         "type": "StatusMessage",
+         "props": {
+          "message": "Checking your sign-in…",
+          "tone": "info",
+          "style": {
+           "fontSize": 14,
+           "textAlign": "center"
+          }
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > renders the guard states for checking, error and guest > error 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Your conversation",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Your conversation",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Your conversation"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "style": {
+       "flex": 1
+      },
+      "contentContainerStyle": {
+       "flexGrow": 1,
+       "justifyContent": "center",
+       "paddingTop": 24,
+       "paddingHorizontal": 24,
+       "paddingBottom": 24
+      },
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled"
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 12
+        }
+       },
+       "children": [
+        {
+         "type": "StatusMessage",
+         "props": {
+          "message": "We couldn’t confirm your sign-in. Try again.",
+          "tone": "error",
+          "style": {
+           "fontSize": 14,
+           "textAlign": "center"
+          }
+         },
+         "children": null
+        },
+        {
+         "type": "Empty",
+         "props": {
+          "headingLevel": 2,
+          "icon": "cloud-offline-outline",
+          "title": "Your conversation is waiting.",
+          "text": "Check your connection, then try the sign-in check again.",
+          "action": "Try again",
+          "onAction": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > renders the guard states for checking, error and guest > guest 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Your conversation",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Your conversation",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Your conversation"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "style": {
+       "flex": 1
+      },
+      "contentContainerStyle": {
+       "flexGrow": 1,
+       "justifyContent": "center",
+       "paddingTop": 24,
+       "paddingHorizontal": 24,
+       "paddingBottom": 24
+      },
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled"
+     },
+     "children": [
+      {
+       "type": "Empty",
+       "props": {
+        "headingLevel": 2,
+        "title": "Your conversations are private.",
+        "text": "Sign in to open this conversation.",
+        "action": "Sign in",
+        "onAction": "[fn]"
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > renders the thread with both senders 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Show full conversation name: Bo Lane",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "aria-expanded": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Bo Lane",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Bo Lane"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Show full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-down",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 20,
+       "paddingVertical": 8,
+       "borderBottomWidth": 1,
+       "borderColor": "#E8E9E2"
+      }
+     },
+     "children": [
+      {
+       "type": "SafetyActions",
+       "props": {
+        "targetUserId": 72,
+        "targetName": "Bo Lane",
+        "onChanged": "[fn]"
+       },
+       "children": [
+        {
+         "type": "ReportButton",
+         "props": {
+          "targetType": "user",
+          "targetId": 72,
+          "targetLabel": "Bo Lane"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "ref": {
+       "current": null
+      },
+      "style": {
+       "flex": 1
+      },
+      "onContentSizeChange": "[fn]",
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "padding": 22,
+       "gap": 20,
+       "flexGrow": 1
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "marginBottom": 15
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {}
+         },
+         "children": [
+          "GOOD CONVERSATIONS START WITH KINDNESS"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexShrink": 0,
+           "marginBottom": 24
+          }
+         },
+         "children": [
+          {
+           "type": "UserAvatar",
+           "props": {
+            "uri": null,
+            "name": "Bo Lane",
+            "size": 27,
+            "userId": 72
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-start",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": [
+             {
+              "color": "#4D5948",
+              "minWidth": 0,
+              "maxWidth": "100%"
+             },
+             {}
+            ]
+           },
+           "children": [
+            "Bo Lane"
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#FFFFFF",
+             "borderWidth": 1,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 17,
+             "borderBottomLeftRadius": 4,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "color": "#283126",
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Ari"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 1,
+            "own": false,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row-reverse",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-end",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#A53728",
+             "borderWidth": 0,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 4,
+             "borderBottomLeftRadius": 17,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Bo"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 2,
+            "own": true,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            },
+            {
+             "type": "Icon",
+             "props": {
+              "name": "checkmark-done",
+              "color": "#718569",
+              "size": 12
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "Seen"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "padding": 14,
+        "paddingBottom": 14,
+        "borderTopWidth": 1,
+        "borderColor": "#E8E9E2",
+        "backgroundColor": "#F9F8F5"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "add-circle-outline",
+        "color": "#718569",
+        "onPress": "[fn]",
+        "label": "Attach photo or video",
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0
+        },
+        "disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "TextInput",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "editable": true,
+        "maxLength": 10000,
+        "placeholder": "Say something kind…",
+        "accessibilityLabel": "Message text",
+        "placeholderTextColor": "#4D5948",
+        "onSubmitEditing": "[fn]",
+        "returnKeyType": "send",
+        "style": {
+         "fontSize": 14,
+         "lineHeight": 21,
+         "fontWeight": "400",
+         "flex": 1,
+         "minWidth": 0,
+         "borderWidth": 1,
+         "borderRadius": 24,
+         "paddingHorizontal": 16,
+         "paddingVertical": 10,
+         "backgroundColor": "#FFFFFF",
+         "minHeight": 44,
+         "color": "#283126"
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": true,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Send message",
+        "accessibilityState": {
+         "disabled": true,
+         "busy": false
+        },
+        "aria-disabled": true,
+        "aria-busy": false,
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0,
+         "borderRadius": 15,
+         "backgroundColor": "#A53728",
+         "alignItems": "center",
+         "justifyContent": "center",
+         "opacity": 0.5
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "arrow-up",
+          "size": 22
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > shows an invalid-link state 1`] = `
+"{
+ "type": "AppShell",
+ "props": {},
+ "children": [
+  {
+   "type": "Empty",
+   "props": {
+    "icon": "chatbubble-ellipses-outline",
+    "title": "This conversation link is invalid.",
+    "text": "Open a conversation from your inbox instead.",
+    "action": "Back to inbox",
+    "onAction": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Chat screen characterisation > toggles the full conversation name 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "scroll": false,
+  "sidebar": false
+ },
+ "children": [
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "paddingHorizontal": 20,
+        "paddingVertical": 12,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "arrow-back",
+        "onPress": "[fn]",
+        "label": "Back to inbox"
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Hide full conversation name: Bo Lane",
+        "accessibilityState": {
+         "expanded": true
+        },
+        "aria-expanded": true,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1,
+         "minWidth": 0,
+         "minHeight": 44,
+         "gap": 4
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "cardTitle",
+          "accessibilityRole": "header",
+          "accessibilityLabel": "Bo Lane",
+          "aria-level": 1,
+          "numberOfLines": 2,
+          "ellipsizeMode": "tail",
+          "style": [
+           {
+            "maxWidth": "100%",
+            "minWidth": 0
+           },
+           {}
+          ]
+         },
+         "children": [
+          "Bo Lane"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Private conversation"
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "gap": 4
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": {
+             "color": "#A53728"
+            }
+           },
+           "children": [
+            "Hide full name"
+           ]
+          },
+          {
+           "type": "Icon",
+           "props": {
+            "name": "chevron-up",
+            "size": 12,
+            "color": "#A53728"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Icon",
+       "props": {
+        "name": "chatbubbles-outline",
+        "color": "#718569",
+        "size": 23
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 20,
+       "paddingVertical": 8,
+       "borderBottomWidth": 1,
+       "borderColor": "#E8E9E2"
+      }
+     },
+     "children": [
+      {
+       "type": "SafetyActions",
+       "props": {
+        "targetUserId": 72,
+        "targetName": "Bo Lane",
+        "onChanged": "[fn]"
+       },
+       "children": [
+        {
+         "type": "ReportButton",
+         "props": {
+          "targetType": "user",
+          "targetId": 72,
+          "targetLabel": "Bo Lane"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "style": {
+       "maxHeight": 160,
+       "flexGrow": 0,
+       "flexShrink": 1
+      },
+      "contentContainerStyle": {
+       "padding": 16,
+       "gap": 8
+      },
+      "keyboardShouldPersistTaps": "handled"
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "FULL CONVERSATION NAME"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "variant": "bodyStrong",
+        "style": [
+         {
+          "maxWidth": "100%",
+          "minWidth": 0
+         },
+         {}
+        ]
+       },
+       "children": [
+        "Bo Lane"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "ref": {
+       "current": null
+      },
+      "style": {
+       "flex": 1
+      },
+      "onContentSizeChange": "[fn]",
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "padding": 22,
+       "gap": 20,
+       "flexGrow": 1
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "alignItems": "center",
+         "marginBottom": 15
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {}
+         },
+         "children": [
+          "GOOD CONVERSATIONS START WITH KINDNESS"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexShrink": 0,
+           "marginBottom": 24
+          }
+         },
+         "children": [
+          {
+           "type": "UserAvatar",
+           "props": {
+            "uri": null,
+            "name": "Bo Lane",
+            "size": 27,
+            "userId": 72
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-start",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "variant": "meta",
+            "style": [
+             {
+              "color": "#4D5948",
+              "minWidth": 0,
+              "maxWidth": "100%"
+             },
+             {}
+            ]
+           },
+           "children": [
+            "Bo Lane"
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#FFFFFF",
+             "borderWidth": 1,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 17,
+             "borderBottomLeftRadius": 4,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "color": "#283126",
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Ari"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 1,
+            "own": false,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flexDirection": "row-reverse",
+         "alignItems": "flex-end",
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "maxWidth": "80%",
+           "minWidth": 0,
+           "flexShrink": 1,
+           "alignItems": "flex-end",
+           "gap": 6
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "backgroundColor": "#A53728",
+             "borderWidth": 0,
+             "borderColor": "#E8E9E2",
+             "borderRadius": 17,
+             "borderBottomRightRadius": 4,
+             "borderBottomLeftRadius": 17,
+             "minWidth": 0,
+             "maxWidth": "100%",
+             "flexShrink": 1,
+             "padding": 12,
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "body",
+              "style": [
+               {
+                "minWidth": 0,
+                "maxWidth": "100%",
+                "flexShrink": 1
+               },
+               {}
+              ]
+             },
+             "children": [
+              "Hi Bo"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "ContentActions",
+           "props": {
+            "targetType": "message",
+            "targetId": 2,
+            "own": true,
+            "onRemoved": "[fn]"
+           },
+           "children": null
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 6
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "1h ago"
+             ]
+            },
+            {
+             "type": "Icon",
+             "props": {
+              "name": "checkmark-done",
+              "color": "#718569",
+              "size": 12
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "meta",
+              "style": {
+               "color": "#4D5948"
+              }
+             },
+             "children": [
+              "Seen"
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "padding": 14,
+        "paddingBottom": 14,
+        "borderTopWidth": 1,
+        "borderColor": "#E8E9E2",
+        "backgroundColor": "#F9F8F5"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "add-circle-outline",
+        "color": "#718569",
+        "onPress": "[fn]",
+        "label": "Attach photo or video",
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0
+        },
+        "disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "TextInput",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "editable": true,
+        "maxLength": 10000,
+        "placeholder": "Say something kind…",
+        "accessibilityLabel": "Message text",
+        "placeholderTextColor": "#4D5948",
+        "onSubmitEditing": "[fn]",
+        "returnKeyType": "send",
+        "style": {
+         "fontSize": 14,
+         "lineHeight": 21,
+         "fontWeight": "400",
+         "flex": 1,
+         "minWidth": 0,
+         "borderWidth": 1,
+         "borderRadius": 24,
+         "paddingHorizontal": 16,
+         "paddingVertical": 10,
+         "backgroundColor": "#FFFFFF",
+         "minHeight": 44,
+         "color": "#283126"
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "disabled": true,
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Send message",
+        "accessibilityState": {
+         "disabled": true,
+         "busy": false
+        },
+        "aria-disabled": true,
+        "aria-busy": false,
+        "style": {
+         "width": 44,
+         "height": 44,
+         "flexShrink": 0,
+         "borderRadius": 15,
+         "backgroundColor": "#A53728",
+         "alignItems": "center",
+         "justifyContent": "center",
+         "opacity": 0.5
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "arrow-up",
+          "size": 22
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
