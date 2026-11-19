@@ -15,7 +15,9 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../drizzle/schema";
 import * as activitySchema from "../drizzle/activity-schema";
 
-const BIN = "/usr/lib/postgresql/16/bin";
+// CI uses the system PostgreSQL 16; CIRCLES_SOCIAL_PG_BIN/_MAJOR let a developer point at another install.
+const BIN = process.env.CIRCLES_SOCIAL_PG_BIN ?? "/usr/lib/postgresql/16/bin";
+const EXPECTED_MAJOR = process.env.CIRCLES_SOCIAL_PG_MAJOR ?? "16";
 export const hasPostgres16 = existsSync(join(BIN, "initdb"));
 export type SqlHook = (
   sql: string,
@@ -155,11 +157,14 @@ export async function startSocialPostgresFixture() {
     const version = (
       await pool.query("select current_setting('server_version') as version")
     ).rows[0].version as string;
-    if (!version.startsWith("16."))
-      throw new Error("Fixture is not PostgreSQL 16");
+    if (!version.startsWith(`${EXPECTED_MAJOR}.`))
+      throw new Error(`Fixture is not PostgreSQL ${EXPECTED_MAJOR}`);
     await pool.query(
       "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
     );
+    // The disposable cluster stands in for the owner session that approves each migration.
+    const approval =
+      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n";
     for (const path of [
       "drizzle/postgres/0000_circles_app.sql",
       "operations/migrations/0004_circles_app_integrity.sql",
@@ -167,8 +172,46 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0008_circles_home.sql",
       "operations/migrations/0010_circles_activity_inbox.sql",
       "operations/migrations/0026_circles_inbox_snapshot.sql",
+      // The age/suspension access check runs before every social query, so the
+      // age, safety and moderation tables it reads must exist too.
+      "operations/migrations/0012_circles_moderation.sql",
+      "operations/migrations/0015_circles_publish_post_receipts.sql",
+      "operations/migrations/0017_member_features.sql",
+      "operations/migrations/0033_circles_stories.sql",
+      "operations/migrations/0034_media_deletion_jobs.sql",
+      "operations/migrations/0035_moderation_appeals.sql",
+      "operations/migrations/0036_device_push_tokens.sql",
+      "operations/migrations/0037_circles_age_spaces.sql",
+      "operations/migrations/0038_circles_dm_safety.sql",
+      "operations/migrations/0039_circles_platform_safety.sql",
+      "operations/migrations/0040_circles_account_deletion.sql",
+      "operations/migrations/0041_circles_push_token_unification.sql",
+      "operations/migrations/0042_circles_rate_limit_buckets.sql",
     ])
-      await pool.query(readFileSync(path, "utf8"));
+      await pool.query(approval + readFileSync(path, "utf8"));
+    // These suites predate the age gate and insert bare users. Give every fixture
+    // user an accepted adult age record and every circle the adult space so the gate lets the social code run.
+    await pool.query(`
+      CREATE FUNCTION public.fixture_adult_age_record() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN
+        INSERT INTO circles_app."userAgeRecords"
+          ("userId","dateOfBirth",status,"verificationMethod","verificationStatus")
+        VALUES (NEW.id,'1990-01-01','accepted','self_declared','self_declared')
+        ON CONFLICT DO NOTHING;
+        RETURN NEW;
+      END
+      $fn$;
+      CREATE TRIGGER fixture_adult_age_record AFTER INSERT ON circles_app.users
+        FOR EACH ROW EXECUTE FUNCTION public.fixture_adult_age_record();
+      CREATE FUNCTION public.fixture_adult_space() RETURNS trigger LANGUAGE plpgsql AS $fn$
+      BEGIN
+        NEW.space := COALESCE(NEW.space, 'adult');
+        RETURN NEW;
+      END
+      $fn$;
+      CREATE TRIGGER fixture_adult_space BEFORE INSERT ON circles_app.circles
+        FOR EACH ROW EXECUTE FUNCTION public.fixture_adult_space();
+    `);
     const activePool = pool;
     let afterQuery: SqlHook = async () => undefined;
     const trace: string[] = [];

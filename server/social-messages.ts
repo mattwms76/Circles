@@ -137,6 +137,8 @@ async function lockConversationForMessageMutation(
     socialError("CONFLICT", "Conversation changed; try again");
 }
 
+const MAX_DIRECT_COUNTERPARTS = 8;
+
 /**
  * A direct conversation stays usable only while every other participant is visible to the viewer
  * (same age space; later also not blocked and not suspended).
@@ -154,7 +156,9 @@ async function assertDirectCounterpartsVisible(
         eq(conversationParticipants.conversationId, conversationId),
         ne(conversationParticipants.userId, userId),
       ),
-    );
+    )
+    // A direct thread has two people; the bound keeps a malformed row set from fanning out.
+    .limit(MAX_DIRECT_COUNTERPARTS);
   for (const other of others) {
     await assertUserVisibleToViewer(
       db,
@@ -181,7 +185,9 @@ async function assertDirectMessageConsent(
         eq(conversationParticipants.conversationId, conversationId),
         ne(conversationParticipants.userId, userId),
       ),
-    );
+    )
+    // A direct thread has two people; the bound keeps a malformed row set from fanning out.
+    .limit(MAX_DIRECT_COUNTERPARTS);
   for (const other of others) {
     if (!(await hasDirectMessageConsent(db, userId, other.userId))) {
       socialError(
