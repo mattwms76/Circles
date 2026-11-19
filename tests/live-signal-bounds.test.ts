@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   MAX_ICE_CANDIDATE_BYTES,
@@ -11,11 +10,9 @@ import {
   signalPayloadIsValid,
   wouldExceedLiveSignalQuota,
 } from "../server/live-router";
+import { liveServerSource } from "./helpers/live-source";
 
-const liveRouterSource = readFileSync(
-  new URL("../server/live-router.ts", import.meta.url),
-  "utf8",
-);
+const liveRouterSource = liveServerSource();
 
 function icePayload(input: Record<string, unknown>): string {
   return JSON.stringify({
@@ -61,9 +58,11 @@ describe("LIV-BOUNDS-001 locked audience and signal quotas", () => {
   });
 
   it("takes the stream row lock before counting audience or signal capacity", () => {
-    const joinStart = liveRouterSource.indexOf("join: spaceProcedure");
+    const joinStart = liveRouterSource.indexOf(
+      "export async function handleLiveJoin(",
+    );
     const leaveStart = liveRouterSource.indexOf(
-      "leave: spaceProcedure",
+      "export async function handleLiveLeave(",
       joinStart,
     );
     const join = liveRouterSource.slice(joinStart, leaveStart);
@@ -74,9 +73,11 @@ describe("LIV-BOUNDS-001 locked audience and signal quotas", () => {
       join.indexOf("activeViewerTotal"),
     );
 
-    const signalStart = liveRouterSource.indexOf("signal: spaceProcedure");
+    const signalStart = liveRouterSource.indexOf(
+      "export async function handleLiveSignal(",
+    );
     const chatStart = liveRouterSource.indexOf(
-      "chat: spaceProcedure",
+      "export async function handleLiveChat(",
       signalStart,
     );
     const signal = liveRouterSource.slice(signalStart, chatStart);

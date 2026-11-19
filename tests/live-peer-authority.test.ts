@@ -5,6 +5,7 @@ import {
   hasLivePeerAuthority,
 } from "../shared/live-peer-authority";
 import { liveHostPeerIdsToEvict } from "../lib/live-peer-authority";
+import { liveServerSource } from "./helpers/live-source";
 
 const webSource = readFileSync(
   new URL("../components/live-media.web.tsx", import.meta.url),
@@ -14,10 +15,7 @@ const nativeSource = readFileSync(
   new URL("../components/live-media.native.tsx", import.meta.url),
   "utf8",
 );
-const routerSource = readFileSync(
-  new URL("../server/live-router.ts", import.meta.url),
-  "utf8",
-);
+const routerSource = liveServerSource();
 
 const now = Date.UTC(2026, 9, 29, 12, 0, 0);
 const VIEWER_LEASE_MS = 30_000;
