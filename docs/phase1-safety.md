@@ -88,3 +88,10 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 - Every removal is a soft delete: a `contentTakedowns` row hides the item everywhere (author included) while the content row, media and report stay as evidence. Reasons: `author_deleted`, `moderator_removed`, `circle_moderation`, or an admin takedown. An overturned circle-moderation appeal removes only the `circle_moderation` row, so it restores the post without undoing an admin takedown.
 - Admins act through `safety.admin*` (admin role only), every action is written to the append-only `safetyAdminActions` log.
 - Known limit: an author can still hard-delete their own *post* (existing behaviour); reports already filed stay in the queue.
+
+## No anonymous reads (outcome 4)
+
+- Signed-in, age-checked, not-suspended accounts only (`spaceProcedure`): global feed, circle list and detail, public circle members, profiles and profile search, comments, live list, Circle Home, story rail/status. Teen profiles are therefore never visible to logged-out visitors, and the Teen/Adult filters keep them from adults.
+- Media (`/api/media/*`, which serves avatars, covers, post, story and live media): nothing is served without a session. Anyone other than the uploader must also pass the same-space / no-block / not-suspended rule, and taken-down posts, messages and streams stop authorizing their media.
+- Still public, on purpose (no personal data): `auth.me` (returns null when signed out, needed to start sign-in), `auth.logout`, `platform.status` (maintenance flag), `system.health`, and the plain HTTP `/api/health`, `/api/ready` and OAuth/email sign-in endpoints. A test fails if any other public procedure appears.
+- Signed-out visitors see a sign-in screen; only `/oauth/*` and `/account/*` (email confirm/reset links) work signed out.

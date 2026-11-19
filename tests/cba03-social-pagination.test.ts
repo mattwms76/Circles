@@ -117,6 +117,7 @@ describe("CBA-03 bounded member and comment pagination", () => {
     expect(commentsPage).toContain("gt(comments.createdAt, cursorCreatedAt)");
     expect(commentsPage).toContain("gt(comments.id, options.cursor.id)");
     expect(commentsPage).toContain("assertPostAccessForProtectedRead");
-    expect(routerSource).toContain("commentsPage: publicProcedure");
+    // Phase 1.6: comment reads are signed-in and age-space gated.
+    expect(routerSource).toContain("commentsPage: spaceProcedure");
   });
 });

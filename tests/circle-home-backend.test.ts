@@ -462,12 +462,10 @@ describe("Circle Home router and validation boundaries", () => {
       code: "CONFLICT",
       message: "Account changed. Please try again.",
     });
+    // Phase 1.6: Circle Home is a signed-in read, so a guest is refused before any scope check.
     await expect(
       guestCaller.get({ circleId: 1, viewerScope: 71 }),
-    ).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "Account changed. Please try again.",
-    });
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(
       signedCaller.update({
         circleId: 1,

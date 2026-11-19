@@ -17,6 +17,7 @@ import {
   decryptSocialMedia,
   SOCIAL_MEDIA_FRAME_OVERHEAD,
 } from "../social-service";
+import { isUserVisibleToViewer, notTakenDownSql } from "../age-space";
 import { previewLimiterIdentityFromRequest } from "./runtimeSecurity";
 import { sdk } from "./sdk";
 import { requestCancellation, RequestAbortedError } from "./bounded-network";
@@ -427,14 +428,20 @@ async function loadMediaReferenceState(
       .from(circles)
       .where(eq(circles.image, mediaUrl))
       .limit(1),
+    // Taken-down posts, messages and streams no longer authorize anyone but the uploader.
     db
       .select({ circleId: posts.circleId })
       .from(posts)
-      .where(eq(posts.media, mediaUrl)),
+      .where(and(eq(posts.media, mediaUrl), notTakenDownSql("post", posts.id))),
     db
       .select({ conversationId: messages.conversationId })
       .from(messages)
-      .where(eq(messages.media, mediaUrl)),
+      .where(
+        and(
+          eq(messages.media, mediaUrl),
+          notTakenDownSql("message", messages.id),
+        ),
+      ),
     db
       .select({
         circleId: streams.circleId,
@@ -443,7 +450,12 @@ async function loadMediaReferenceState(
         lastHeartbeatAt: streams.lastHeartbeatAt,
       })
       .from(streams)
-      .where(eq(streams.thumbnail, mediaUrl)),
+      .where(
+        and(
+          eq(streams.thumbnail, mediaUrl),
+          notTakenDownSql("live_stream", streams.id),
+        ),
+      ),
     loadActiveStoryMediaReferences(db, mediaUrl),
   ]);
 
@@ -579,7 +591,20 @@ async function withAuthorizedSocialMedia<T>(
   userId: number | null,
   project: (authorization: MediaAuthorization) => T,
 ): Promise<T | null> {
+  // Phase 1.6: media is never served to signed-out requests, including profile pictures,
+  // circle covers and public posts.
+  if (userId === null) return null;
   const initial = await loadMediaReferenceState(db, key);
+  // Anyone but the uploader must be able to see the uploader under the Teen/Adult space,
+  // blocking and suspension rules (the same predicate as every social read). The uploader of a
+  // storage key never changes, so this holds for the locked rechecks below as well.
+  if (
+    initial.upload &&
+    initial.upload.userId !== userId &&
+    !(await isUserVisibleToViewer(db, userId, initial.upload.userId))
+  ) {
+    return null;
+  }
   const initialUnrestricted = await unrestrictedMediaAuthorization(
     db,
     initial,
@@ -633,7 +658,7 @@ async function withAuthorizedSocialMedia<T>(
   });
 }
 
-async function isAuthorizedSocialMedia(
+export async function isAuthorizedSocialMedia(
   db: Database,
   key: string,
   userId: number | null,

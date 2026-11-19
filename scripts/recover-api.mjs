@@ -603,8 +603,10 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
+  // Phase 1.6: every people, post, circle and live read requires a signed-in, age-checked account.
   "circleHome.get": {
     expected: "circle-home-object",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
   "circleHome.prompt": {
@@ -619,38 +621,57 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     input: { limit: 6 },
   },
-  "social.feed": { expected: "array", input: { filter: "for-you" } },
+  "social.feed": {
+    expected: "array",
+    requiresAuth: true,
+    input: { filter: "for-you" },
+  },
   "social.feedPage": {
     expected: "paged-object",
+    requiresAuth: true,
     input: { filter: "for-you", limit: 20 },
   },
-  "social.circlesPage": { expected: "paged-object", input: { limit: 20 } },
-  "social.profilesPage": { expected: "paged-object", input: { limit: 20 } },
+  "social.circlesPage": {
+    expected: "paged-object",
+    requiresAuth: true,
+    input: { limit: 20 },
+  },
+  "social.profilesPage": {
+    expected: "paged-object",
+    requiresAuth: true,
+    input: { limit: 20 },
+  },
   "social.membersPage": {
     expected: "paged-object",
+    requiresAuth: true,
     input: { limit: 20 },
     identifier: { source: "circleId", field: "circleId" },
   },
-  "social.circles": { expected: "array", input: {} },
+  "social.circles": { expected: "array", requiresAuth: true, input: {} },
   "social.circle": {
     expected: "object",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "id" },
   },
-  "social.profiles": { expected: "array", input: {} },
+  "social.profiles": { expected: "array", requiresAuth: true, input: {} },
   "social.profile": {
     expected: "object-or-null",
+    requiresAuth: true,
     identifier: { source: "profileId", field: "id" },
   },
   "social.members": {
     expected: "array",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
   "social.comments": {
     expected: "array",
+    requiresAuth: true,
     identifier: { source: "postId", field: "postId" },
   },
   "social.commentsPage": {
     expected: "paged-object",
+    requiresAuth: true,
     identifier: { source: "postId", field: "postId" },
   },
   "social.conversations": {
@@ -676,7 +697,7 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
   "social.blockedUsers": { expected: "array", requiresAuth: true },
   "social.messageRequests": { expected: "array", requiresAuth: true },
   "social.mutedUsers": { expected: "array", requiresAuth: true },
-  "live.list": { expected: "array" },
+  "live.list": { expected: "array", requiresAuth: true },
   "live.signals": {
     expected: "array",
     requiresAuth: true,
@@ -1426,6 +1447,8 @@ function endpointInput(endpoint, ids, manifest) {
  */
 function hasActiveLiveContextAttestation(endpoint, input, auth) {
   if (!endpoint.name.startsWith("live.") || !endpoint.requiresAuth) return true;
+  // Discovery is signed-in since Phase 1.6 but is not tied to one stream or generation.
+  if (endpoint.name === "live.list") return true;
   const context = auth?.activeLiveContext;
   if (!plainObject(context) || !positiveInteger(context.streamId)) return false;
   if (!positiveInteger(context.generation)) return false;
@@ -1773,7 +1796,8 @@ function expectedShape(value, expected, input) {
       !fields.every((field) => field in value) ||
       !Object.keys(value).every((field) => fields.includes(field)) ||
       !positiveInteger(value.circleId) ||
-      !(value.viewerId === null || positiveInteger(value.viewerId)) ||
+      // Phase 1.6: Circle Home is signed-in only, so a guest (null) viewer is never valid.
+      !positiveInteger(value.viewerId) ||
       typeof value.welcomeMessage !== "string" ||
       Array.from(value.welcomeMessage).length > 2_000 ||
       !Array.isArray(value.rules) ||
@@ -1939,6 +1963,20 @@ function expectedShape(value, expected, input) {
   if (expected === "authenticated-object") return plainObject(value);
   if (expected === "health") return plainObject(value) && value.ok === true;
   return false;
+}
+
+function isTrpcUnauthorizedBody(text) {
+  try {
+    const parsed = JSON.parse(text);
+    return (
+      plainObject(parsed) &&
+      plainObject(parsed.error) &&
+      plainObject(parsed.error.data) &&
+      parsed.error.data.code === "UNAUTHORIZED"
+    );
+  } catch {
+    return false;
+  }
 }
 
 function isExpectedAnonymousDenial(status, text) {
@@ -2154,8 +2192,8 @@ function delay(milliseconds) {
 }
 
 /**
- * A finite post-restart readiness check using an actual public data query, not
- * only /api/health. This is intentionally separate from the source-derived final
+ * A finite post-restart readiness check using an actual tRPC data query, not
+ * only /api/health (since Phase 1.6 the anonymous answer is a tRPC UNAUTHORIZED error). This is intentionally separate from the source-derived final
  * inventory and cannot loop indefinitely.
  */
 export async function waitForApiReadiness({
@@ -2172,6 +2210,12 @@ export async function waitForApiReadiness({
     });
     const payload = response.ok ? trpcPayload(response.text) : null;
     if (payload?.ok && Array.isArray(payload.value)) {
+      return { ok: true, attempts: attempt };
+    }
+    // Phase 1.6: social.feed requires sign-in, so an anonymous probe gets the tRPC
+    // UNAUTHORIZED error from the running API. Only a real tRPC error body counts (a bare
+    // proxy 401 does not); database readiness is checked separately before restart.
+    if (isTrpcUnauthorizedBody(response.text)) {
       return { ok: true, attempts: attempt };
     }
     if (attempt < READINESS_ATTEMPTS) await sleep(READINESS_RETRY_DELAY_MS);

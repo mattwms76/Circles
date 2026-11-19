@@ -159,6 +159,21 @@ function mockTrpcFetch(calls: MockCall[]) {
       "live.relay",
       "live.peerAuthority",
       "live.chat",
+      // Phase 1.6: people, post, circle and live reads require sign-in.
+      "circleHome.get",
+      "social.feed",
+      "social.feedPage",
+      "social.circles",
+      "social.circlesPage",
+      "social.circle",
+      "social.profiles",
+      "social.profilesPage",
+      "social.profile",
+      "social.members",
+      "social.membersPage",
+      "social.comments",
+      "social.commentsPage",
+      "live.list",
     ].includes(route);
     if (protectedRoute && !authenticated && route !== "auth.me") {
       return new Response(

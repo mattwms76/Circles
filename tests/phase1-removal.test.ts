@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -10,9 +18,8 @@ vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
 const { confirmAge } = await import("../server/age-service");
 const { socialRouter } = await import("../server/social-router");
 const { safetyRouter } = await import("../server/safety-router");
-const { softDeleteContent, restoreCircleModerationRemoval } = await import(
-  "../server/content-removal"
-);
+const { softDeleteContent, restoreCircleModerationRemoval } =
+  await import("../server/content-removal");
 
 function dobYearsAgo(years: number): string {
   const now = new Date();
@@ -78,13 +85,18 @@ describe.skipIf(!hasSafetyPostgres)(
         expect(list.map((c) => c.id)).toEqual([601]);
       }
       expect(
-        (await q(`select count(*)::int n from circles_app.comments where id=600`))
-          .rows[0].n,
+        (
+          await q(
+            `select count(*)::int n from circles_app.comments where id=600`,
+          )
+        ).rows[0].n,
       ).toBe(1);
       const take = await q(
         `select reason, "takenDownBy" from circles_app."contentTakedowns" where "targetType"='comment' and "targetId"=600`,
       );
-      expect(take.rows).toEqual([{ reason: "author_deleted", takenDownBy: AUTHOR }]);
+      expect(take.rows).toEqual([
+        { reason: "author_deleted", takenDownBy: AUTHOR },
+      ]);
       // Deleting twice is refused, not repeated.
       await expect(
         social(AUTHOR).deleteComment({ commentId: 600 }),
@@ -139,7 +151,9 @@ describe.skipIf(!hasSafetyPostgres)(
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
       await social(AUTHOR).deleteMessage({ messageId: mine.id });
       for (const viewer of [AUTHOR, OTHER]) {
-        const msgs = await social(viewer).messages({ conversationId: thread.id });
+        const msgs = await social(viewer).messages({
+          conversationId: thread.id,
+        });
         expect(msgs.map((m) => m.text)).toEqual(["hello back"]);
       }
       expect(
@@ -170,8 +184,11 @@ describe.skipIf(!hasSafetyPostgres)(
       const feed = await social(AUTHOR).feedPage({ filter: "for-you" });
       expect(feed.items.map((p) => p.id)).toEqual([500]);
       expect(
-        (await q(`select count(*)::int n from circles_app.posts where id in (501,502)`))
-          .rows[0].n,
+        (
+          await q(
+            `select count(*)::int n from circles_app.posts where id in (501,502)`,
+          )
+        ).rows[0].n,
       ).toBe(2);
 
       await restoreCircleModerationRemoval(fixture.db as never, 501);
@@ -188,8 +205,11 @@ describe.skipIf(!hasSafetyPostgres)(
         reason: "abuse",
       });
       expect(
-        (await q(`select count(*)::int n from circles_app."contentTakedowns" where "targetId"=600`))
-          .rows[0].n,
+        (
+          await q(
+            `select count(*)::int n from circles_app."contentTakedowns" where "targetId"=600`,
+          )
+        ).rows[0].n,
       ).toBe(1);
     });
   },

@@ -1,4 +1,4 @@
-import { publicProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import {
   createStory,
@@ -24,9 +24,9 @@ export {
   storyWriteInput,
 } from "./stories-input";
 export const storiesRouter = router({
-  status: publicProcedure.query(() => getStoriesStatus()),
-  rail: publicProcedure.input(storiesRailInput).query(({ ctx, input }) => {
-    const viewerId = ctx.user?.id ?? null;
+  status: spaceProcedure.query(() => getStoriesStatus()),
+  rail: spaceProcedure.input(storiesRailInput).query(({ ctx, input }) => {
+    const viewerId = ctx.user.id;
     assertStoriesViewerScope(input.viewerScope, viewerId);
     return getStoriesRail(viewerId, input);
   }),
