@@ -11,8 +11,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import {
-  createLiveIceConfiguration,
-  isLiveOfferEpoch,
   LIVE_RELAY_REFRESH_SKEW_MS,
   liveRelayExpiryMs,
   liveRelayNeedsRefresh,
@@ -27,47 +25,28 @@ import {
 } from "@/lib/live-ice";
 import { shouldPreserveLiveParticipantReadiness } from "@/lib/live-media-recovery";
 import { createTRPCClient } from "@/lib/trpc";
-import type {
-  A26LiveMediaPhase,
-  A26LiveMediaPhaseChange,
-} from "@/lib/live-media-state";
+import type { A26LiveMediaPhase } from "@/lib/live-media-state";
 import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
 import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
 import { StatusMessage } from "./status-message";
 import { SPACE, TYPE } from "../lib/ui-scales";
-import {
-  liveHostLeaseFromJoin,
-  liveMediaStatusPresentation,
-  type LiveHostLease,
-} from "./live-ui";
+import { liveHostLeaseFromJoin, liveMediaStatusPresentation } from "./live-ui";
 import { terminateLiveTransportForError } from "./live-media-terminal";
 import { createSec27CaptureLifecycle } from "./capture-lifecycle";
 
-export type LiveMediaProps = {
-  streamId: number;
-  host: boolean;
-  currentUserId: number | null;
-  /** Route owns the detailed error announcement and recovery action. */
-  errorRecoveryInRoute?: boolean;
-  onError?: (message: string) => void;
-  /** Hosts receive their owned join generation; viewers receive no argument. */
-  onReady?: (generation?: number) => void;
-  /** Hosts receive only their current authenticated join lease before readiness. */
-  onHostLease?: (lease: LiveHostLease) => void;
-  /** Current adapter lifecycle transition; route state must reject stale generations. */
-  onMediaPhaseChange?: (change: A26LiveMediaPhaseChange) => void;
-};
-
-type SignalKind = "join" | "offer" | "answer" | "ice" | "leave";
-type Signal = {
-  id: number;
-  fromId: number;
-  toId: number | null;
-  kind: SignalKind;
-  fromGeneration: number;
-  payload: string;
-};
+import {
+  HOST_SETUP_CLIENT_DEADLINE_MS,
+  liveIceServerList,
+  MAX_VIEWER_REJOIN_ATTEMPTS,
+  messageFor,
+  parseCandidateFields,
+  parseDescriptionFields,
+  VIEWER_REJOIN_BASE_DELAY_MS,
+  type LiveMediaProps,
+  type Signal,
+} from "./live-media-shared";
+export type { LiveMediaProps } from "./live-media-shared";
 
 type LiveApi = {
   live: {
@@ -208,23 +187,7 @@ type PeerState = {
 function nativeIceConfiguration(
   relay: LiveTurnCredentials | null,
 ): NativeIceConfiguration {
-  const configuration = createLiveIceConfiguration(relay);
-  return {
-    iceServers: configuration.iceServers.map((server) => ({
-      urls: [...server.urls],
-      ...(server.username === undefined ? {} : { username: server.username }),
-      ...(server.credential === undefined
-        ? {}
-        : { credential: server.credential }),
-      ...(server.credentialType === undefined
-        ? {}
-        : { credentialType: server.credentialType }),
-    })),
-  };
-}
-
-function messageFor(_error: unknown): string {
-  return "We couldn’t connect to the live stream. Check your connection and try again.";
+  return { iceServers: liveIceServerList(relay) };
 }
 
 function isNativeWebRTC(value: unknown): value is NativeWebRTC {
@@ -247,10 +210,6 @@ type LifecycleCoordinator = {
   isCurrent: (token: symbol) => boolean;
   complete: (token: symbol) => void;
 };
-
-const MAX_VIEWER_REJOIN_ATTEMPTS = 2;
-const VIEWER_REJOIN_BASE_DELAY_MS = 700;
-const HOST_SETUP_CLIENT_DEADLINE_MS = 85_000;
 
 /**
  * Coordinates an asynchronous setup/teardown pair without reading a React ref
@@ -276,19 +235,7 @@ function parseDescription(
   payload: string,
   type: "offer" | "answer",
 ): EpochNativeDescription {
-  const value: unknown = JSON.parse(payload);
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Invalid session description.");
-  const description = value as Partial<EpochNativeDescription>;
-  if (description.type !== type || typeof description.sdp !== "string") {
-    throw new Error("Invalid session description.");
-  }
-  if (
-    description.liveOfferEpoch !== undefined &&
-    !isLiveOfferEpoch(description.liveOfferEpoch)
-  ) {
-    throw new Error("Invalid live offer epoch.");
-  }
+  const description = parseDescriptionFields(payload, type);
   return {
     type,
     sdp: description.sdp,
@@ -299,19 +246,7 @@ function parseDescription(
 }
 
 function parseCandidate(payload: string): EpochNativeCandidate {
-  const value: unknown = JSON.parse(payload);
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Invalid ICE candidate.");
-  const candidate = value as Partial<EpochNativeCandidate>;
-  if (typeof candidate.candidate !== "string" || !candidate.candidate) {
-    throw new Error("Invalid ICE candidate.");
-  }
-  if (
-    candidate.liveOfferEpoch !== undefined &&
-    !isLiveOfferEpoch(candidate.liveOfferEpoch)
-  ) {
-    throw new Error("Invalid live offer epoch.");
-  }
+  const candidate = parseCandidateFields(payload);
   return {
     candidate: candidate.candidate,
     sdpMid: candidate.sdpMid ?? null,

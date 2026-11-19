@@ -1,0 +1,121 @@
+/**
+ * Pieces of the live-video transport that are identical on web and native.
+ * Platform files (live-media.web.tsx / live-media.native.tsx) own the actual
+ * RTCPeerConnection handling; everything here is platform-neutral.
+ */
+import {
+  createLiveIceConfiguration,
+  isLiveOfferEpoch,
+  type LiveTurnCredentials,
+} from "@/lib/live-ice";
+import type { A26LiveMediaPhaseChange } from "@/lib/live-media-state";
+import type { LiveHostLease } from "./live-ui";
+
+export type LiveMediaProps = {
+  streamId: number;
+  host: boolean;
+  currentUserId: number | null;
+  /** Route owns the detailed error announcement and recovery action. */
+  errorRecoveryInRoute?: boolean;
+  onError?: (message: string) => void;
+  /** Hosts receive their owned join generation; viewers receive no argument. */
+  onReady?: (generation?: number) => void;
+  /** Hosts receive only their current authenticated join lease before readiness. */
+  onHostLease?: (lease: LiveHostLease) => void;
+  /** Current adapter lifecycle transition; route state must reject stale generations. */
+  onMediaPhaseChange?: (change: A26LiveMediaPhaseChange) => void;
+};
+
+export type SignalKind = "join" | "offer" | "answer" | "ice" | "leave";
+export type Signal = {
+  id: number;
+  fromId: number;
+  toId: number | null;
+  kind: SignalKind;
+  fromGeneration: number;
+  payload: string;
+};
+
+export const MAX_VIEWER_REJOIN_ATTEMPTS = 2;
+export const VIEWER_REJOIN_BASE_DELAY_MS = 700;
+// Must expire before the server's setup deadline; this is not a broadcast-ready lease.
+export const HOST_SETUP_CLIENT_DEADLINE_MS = 85_000;
+
+export function messageFor(_error: unknown): string {
+  return "We couldn’t connect to the live stream. Check your connection and try again.";
+}
+
+/** Mutable ICE server list for an RTCPeerConnection configuration. */
+export function liveIceServerList(relay: LiveTurnCredentials | null) {
+  const configuration = createLiveIceConfiguration(relay);
+  return configuration.iceServers.map((server) => ({
+    urls: [...server.urls],
+    ...(server.username === undefined ? {} : { username: server.username }),
+    ...(server.credential === undefined
+      ? {}
+      : { credential: server.credential }),
+    ...(server.credentialType === undefined
+      ? {}
+      : { credentialType: server.credentialType }),
+  }));
+}
+
+/** Validates a signalled session description and returns the parsed object. */
+export function parseDescriptionFields(
+  payload: string,
+  type: "offer" | "answer",
+): { type: "offer" | "answer"; sdp: string; liveOfferEpoch?: number } {
+  const value: unknown = JSON.parse(payload);
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Invalid session description.");
+  const description = value as {
+    type?: unknown;
+    sdp?: unknown;
+    liveOfferEpoch?: unknown;
+  };
+  if (description.type !== type || typeof description.sdp !== "string") {
+    throw new Error("Invalid session description.");
+  }
+  if (
+    description.liveOfferEpoch !== undefined &&
+    !isLiveOfferEpoch(description.liveOfferEpoch)
+  ) {
+    throw new Error("Invalid live offer epoch.");
+  }
+  return value as {
+    type: "offer" | "answer";
+    sdp: string;
+    liveOfferEpoch?: number;
+  };
+}
+
+/** Validates a signalled ICE candidate and returns the parsed object. */
+export function parseCandidateFields(payload: string): {
+  candidate: string;
+  sdpMid?: string | null;
+  sdpMLineIndex?: number | null;
+  liveOfferEpoch?: number;
+} {
+  const value: unknown = JSON.parse(payload);
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new Error("Invalid ICE candidate.");
+  const candidate = value as {
+    candidate?: unknown;
+    liveOfferEpoch?: unknown;
+  };
+  if (typeof candidate.candidate !== "string" || !candidate.candidate) {
+    throw new Error("Invalid ICE candidate.");
+  }
+  if (
+    candidate.liveOfferEpoch !== undefined &&
+    !isLiveOfferEpoch(candidate.liveOfferEpoch)
+  ) {
+    throw new Error("Invalid live offer epoch.");
+  }
+  return value as {
+    candidate: string;
+    sdpMid?: string | null;
+    sdpMLineIndex?: number | null;
+    liveOfferEpoch?: number;
+  };
+}

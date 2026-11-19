@@ -57,6 +57,7 @@ const liveRoute = source("app/live/[id].tsx");
 const unsupportedLiveMedia = source("components/live-media.tsx");
 const webLiveMedia = source("components/live-media.web.tsx");
 const nativeLiveMedia = source("components/live-media.native.tsx");
+const sharedLiveMedia = source("components/live-media-shared.ts");
 
 const noticeProducerSources = [
   source("app/(tabs)/discover.tsx"),
@@ -135,10 +136,9 @@ describe("D26-07 / D26-21 notice integration", () => {
     expect(noticeProducerSources.join("\n")).toContain('"error"');
     expect(webLiveMedia).not.toMatch(/error\.message/);
     expect(nativeLiveMedia).not.toMatch(/error\.message/);
-    expect(webLiveMedia).toContain(
-      "We couldn’t connect to the live stream. Check your connection and try again.",
-    );
-    expect(nativeLiveMedia).toContain(
+    expect(webLiveMedia).toContain("messageFor");
+    expect(nativeLiveMedia).toContain("messageFor");
+    expect(sharedLiveMedia).toContain(
       "We couldn’t connect to the live stream. Check your connection and try again.",
     );
   });
