@@ -115,6 +115,7 @@ describe.skipIf(!hasSafetyPostgres)(
     beforeEach(async () => {
       resetAccountExportLimiter();
       await q('truncate circles_app."applicationSessions"');
+      await q('truncate circles_app."rateLimitBuckets"');
       await q(
         'truncate circles_app.users, circles_app.streams, circles_app."mediaDeletionJobs" restart identity cascade',
       );

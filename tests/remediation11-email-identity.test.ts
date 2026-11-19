@@ -6,6 +6,7 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "../drizzle/schema";
+import { resetRateLimitsForTests } from "../server/rate-limit";
 
 const memory = vi.hoisted(() => {
   process.env.MANUS_PROJECT_ID = "remediation11-email-synthetic-app";
@@ -365,6 +366,7 @@ async function fixtureEvent<T>(promise: Promise<T>): Promise<T> {
 
 describe("AUTH-01 linked OAuth actor email entry", () => {
   beforeEach(() => {
+    resetRateLimitsForTests();
     memory.users.clear();
     memory.links.clear();
     memory.records.clear();

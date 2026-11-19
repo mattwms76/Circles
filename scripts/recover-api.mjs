@@ -245,6 +245,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "createdAt",
     "confirmedAt",
   ]),
+  rateLimitBuckets: Object.freeze(["bucketKey", "windowStartedAt", "attempts"]),
   devicePushTokens: Object.freeze([
     "id",
     "userId",
@@ -427,6 +428,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   mediaDeletionJobs: Object.freeze({
     name: "runtime_media_deletion_jobs_policy",
+    command: "*",
+  }),
+  rateLimitBuckets: Object.freeze({
+    name: "runtime_rate_limit_buckets_policy",
     command: "*",
   }),
   devicePushTokens: Object.freeze({

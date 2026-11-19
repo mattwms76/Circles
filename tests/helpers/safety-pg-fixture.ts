@@ -53,6 +53,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0039_circles_platform_safety.sql",
   "operations/migrations/0040_circles_account_deletion.sql",
   "operations/migrations/0041_circles_push_token_unification.sql",
+  "operations/migrations/0042_circles_rate_limit_buckets.sql",
 ];
 
 async function freePort(): Promise<number> {

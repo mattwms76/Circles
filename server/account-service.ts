@@ -21,6 +21,7 @@ import {
   userAgeRecords,
 } from "../drizzle/safety-schema";
 import { logWarning } from "./log";
+import { consumeRateLimit, resetRateLimitsForTests } from "./rate-limit";
 import { enqueueMediaDeletion } from "./media-deletion";
 import {
   EXPORT_PAGE_SIZE,
@@ -38,7 +39,9 @@ import type { CirclesTransaction } from "./db";
 export const ACCOUNT_EXPORT_VERSION = 2;
 /** Exporting scans every table the person appears in, so it is limited per person. */
 export const EXPORTS_PER_HOUR = 3;
-const exportTimes = new Map<number, number[]>();
+/** Continuation pages are cheap and bounded, but still limited per person. */
+export const EXPORT_PAGES_PER_HOUR = 600;
+const EXPORT_WINDOW_MS = 60 * 60 * 1000;
 
 function refuse(
   code: "PRECONDITION_FAILED" | "TOO_MANY_REQUESTS" | "NOT_FOUND",
@@ -47,42 +50,39 @@ function refuse(
   throw new TRPCError({ code, message });
 }
 
-/** Test hook: the limiter is process-local, so tests start from a clean slate. */
+/** Test hook: the in-memory fallback store is process-wide, so tests start from a clean slate. */
 export function resetAccountExportLimiter(): void {
-  exportTimes.clear();
-  exportPageTimes.clear();
+  resetRateLimitsForTests();
 }
 
-/** Continuation pages are cheap and bounded, but still limited per person. */
-export const EXPORT_PAGES_PER_HOUR = 600;
-const exportPageTimes = new Map<number, number[]>();
-
-function assertExportPageAllowed(userId: number, now = Date.now()): void {
-  const recent = (exportPageTimes.get(userId) ?? []).filter(
-    (at) => now - at < 60 * 60 * 1000,
-  );
-  if (recent.length >= EXPORT_PAGES_PER_HOUR) {
+async function assertExportPageAllowed(userId: number): Promise<void> {
+  const decision = await consumeRateLimit({
+    scope: "account-export-page",
+    key: String(userId),
+    limit: EXPORT_PAGES_PER_HOUR,
+    windowMs: EXPORT_WINDOW_MS,
+  });
+  if (!decision.allowed) {
     refuse(
       "TOO_MANY_REQUESTS",
       "Too many download requests. Try again in an hour.",
     );
   }
-  recent.push(now);
-  exportPageTimes.set(userId, recent);
 }
 
-function assertExportAllowed(userId: number, now = Date.now()): void {
-  const recent = (exportTimes.get(userId) ?? []).filter(
-    (at) => now - at < 60 * 60 * 1000,
-  );
-  if (recent.length >= EXPORTS_PER_HOUR) {
+async function assertExportAllowed(userId: number): Promise<void> {
+  const decision = await consumeRateLimit({
+    scope: "account-export",
+    key: String(userId),
+    limit: EXPORTS_PER_HOUR,
+    windowMs: EXPORT_WINDOW_MS,
+  });
+  if (!decision.allowed) {
     refuse(
       "TOO_MANY_REQUESTS",
       "You've downloaded your data a few times already. Try again in an hour.",
     );
   }
-  recent.push(now);
-  exportTimes.set(userId, recent);
 }
 
 /**
@@ -165,7 +165,7 @@ export async function exportAccountData(
   if (request.section !== undefined) {
     const target = findSection(request.section);
     if (!target) refuse("NOT_FOUND", "Unknown export section");
-    assertExportPageAllowed(userId);
+    await assertExportPageAllowed(userId);
     return db.transaction(async (tx) => {
       const result = await target.load(tx, userId, {
         afterId: request.afterId ?? null,
@@ -180,7 +180,7 @@ export async function exportAccountData(
     });
   }
 
-  assertExportAllowed(userId);
+  await assertExportAllowed(userId);
   return db.transaction(async (tx) => {
     const exported: Record<string, unknown> = {};
     const truncated: Record<string, number | null> = {};
