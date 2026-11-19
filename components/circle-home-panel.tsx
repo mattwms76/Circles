@@ -1,3 +1,4 @@
+import { CIRCLE_PROMPT_MAX } from "../shared/limits";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TextInput, useWindowDimensions, View } from "react-native";
 import { trpc } from "@/lib/trpc";
@@ -628,7 +629,6 @@ const editorStyles = {
   error: { fontSize: 13, lineHeight: 20 },
   success: { fontSize: 13, lineHeight: 20 },
 } as const;
-const CIRCLE_PROMPT_MAX = 180;
 
 function CirclePromptSection({ home }: { home: CircleHome }) {
   const utils = trpc.useUtils();

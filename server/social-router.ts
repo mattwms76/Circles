@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from "../shared/limits";
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -210,7 +211,6 @@ const mimeType = z
       message: "Only JPEG, PNG, WEBP, and MP4 uploads are allowed",
     },
   );
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_BASE64_CHARACTERS = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 4;
 const MAX_RASTER_PIXELS = 16 * 1024 * 1024;
 const MAX_RASTER_OUTPUT_BYTES = MAX_UPLOAD_BYTES;
