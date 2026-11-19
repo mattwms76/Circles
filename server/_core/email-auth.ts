@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isAuthInfrastructureError } from "./auth-errors";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
 import { assertPlatformFeature } from "../platform-settings";
@@ -1480,7 +1481,8 @@ export function registerEmailAuthRoutes(
       let actor: AuthenticatedActor;
       try {
         actor = await sdkServer.authenticateRequest(req);
-      } catch {
+      } catch (error) {
+        if (isAuthInfrastructureError(error)) throw emailError("UNAVAILABLE");
         throw emailError("NOT_AUTHENTICATED");
       }
       if (!Number.isSafeInteger(actor.id) || actor.id < 1 || actor.isCron) {
@@ -1648,7 +1650,8 @@ export function registerEmailAuthRoutes(
       let actor: AuthenticatedActor;
       try {
         actor = await sdkServer.authenticateRequest(req);
-      } catch {
+      } catch (error) {
+        if (isAuthInfrastructureError(error)) throw emailError("UNAVAILABLE");
         throw emailError("NOT_AUTHENTICATED");
       }
       if (!Number.isSafeInteger(actor.id) || actor.id < 1 || actor.isCron)

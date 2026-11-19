@@ -11,6 +11,11 @@ import * as postPublishReceiptSchema from "../drizzle/post-publish-receipt-schem
 import * as storiesSchema from "../drizzle/stories-schema";
 import * as memberFeaturesSchema from "../drizzle/member-features-schema";
 import { type InsertUser, users } from "../drizzle/schema";
+import {
+  DatabaseUnavailableError,
+  isDatabaseUnavailableError,
+  type DatabaseUnavailableReason,
+} from "./db-errors";
 import { ENV } from "./_core/env";
 import { getPostgresConnectionOptions } from "./_core/postgres-config.mjs";
 import {
@@ -42,12 +47,21 @@ export type CirclesTransaction = Parameters<
 let pool: RuntimeRolePool | null = null;
 let database: CirclesDatabase | null = null;
 
-/** Database errors are intentionally generic so connection material cannot reach API logs or clients. */
-export class PostgreSqlDatabaseUnavailableError extends Error {
-  constructor() {
-    super("PostgreSQL database is unavailable");
-    this.name = "PostgreSqlDatabaseUnavailableError";
-  }
+export {
+  DatabaseUnavailableError,
+  isDatabaseUnavailableError,
+  type DatabaseUnavailableReason,
+};
+
+/** Historical name kept so existing imports and instanceof checks continue to work. */
+export const PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
+export type PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
+
+let lastUnavailableReason: DatabaseUnavailableReason | null = null;
+
+/** Reason the last `getDb()` attempt failed, or null when the database is configured. */
+export function getDatabaseUnavailableReason(): DatabaseUnavailableReason | null {
+  return lastUnavailableReason;
 }
 
 /**
@@ -64,10 +78,28 @@ export async function getDb(): Promise<CirclesDatabase | null> {
     const runtimeDatabase = drizzle(runtimePool, { schema: databaseSchema });
     pool = runtimePool;
     database = runtimeDatabase;
+    lastUnavailableReason = null;
     return database;
   } catch {
+    // The reason is recorded (category only) so callers and health checks can say why.
+    lastUnavailableReason = "configuration_invalid";
     return null;
   }
+}
+
+/**
+ * Preferred accessor: returns the database or throws the one typed
+ * `DatabaseUnavailableError`, which the tRPC layer maps to a 503. New code should use this
+ * instead of `getDb()` + a hand-written null branch.
+ */
+export async function requireDb(): Promise<CirclesDatabase> {
+  const db = await getDb();
+  if (!db) {
+    throw new DatabaseUnavailableError(
+      lastUnavailableReason ?? "configuration_invalid",
+    );
+  }
+  return db;
 }
 
 /**
@@ -175,8 +207,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     throw new Error("User openId is required for upsert");
   }
 
-  const db = await getDb();
-  if (!db) throw new PostgreSqlDatabaseUnavailableError();
+  const db = await requireDb();
 
   try {
     await db.transaction(async (transaction) => {
@@ -186,13 +217,12 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     // Feature-reader failures and explicitly disabled registrations are already
     // safe public tRPC errors; do not turn them into an opaque database error.
     if (error instanceof TRPCError) throw error;
-    throw new PostgreSqlDatabaseUnavailableError();
+    throw new DatabaseUnavailableError("query_failed");
   }
 }
 
 export async function getUserByOpenId(openId: string) {
-  const db = await getDb();
-  if (!db) return undefined;
+  const db = await requireDb();
 
   try {
     const result = await db
@@ -202,7 +232,7 @@ export async function getUserByOpenId(openId: string) {
       .limit(1);
     return result[0];
   } catch {
-    throw new PostgreSqlDatabaseUnavailableError();
+    throw new DatabaseUnavailableError("query_failed");
   }
 }
 

@@ -247,7 +247,10 @@ describe("IR-02 real signed legacy logout transition with actual loopback route 
       "recovery must finish",
     );
     seam.failStore = true;
-    await expect(sdk.verifySession(legacy)).resolves.toBeNull();
+    // An unreachable session store is an infrastructure failure, not "signed out".
+    await expect(sdk.verifySession(legacy)).rejects.toMatchObject({
+      name: "AuthInfrastructureError",
+    });
     seam.failStore = false;
     offline = false;
     await logout(modules);

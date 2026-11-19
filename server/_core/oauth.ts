@@ -24,6 +24,7 @@ import {
   type ConsumedWebOAuthPendingState,
 } from "./oauth-pending-state";
 import { sdk } from "./sdk";
+import { isAuthInfrastructureError } from "./auth-errors";
 
 const OAUTH_STATE_COOKIE = "manus_oauth_state";
 const OAUTH_CONTINUATION_COOKIE = "manus_oauth_continuation";
@@ -804,7 +805,14 @@ export function registerOAuthRoutes(app: Express) {
     try {
       const user = await sdk.authenticateRequest(req);
       res.json({ user: buildUserResponse(user) });
-    } catch {
+    } catch (error) {
+      if (isAuthInfrastructureError(error)) {
+        // Do not report "signed out" when sign-in simply could not be checked.
+        res
+          .status(503)
+          .json({ error: "Authentication is temporarily unavailable", user: null });
+        return;
+      }
       res.status(401).json({ error: "Not authenticated", user: null });
     }
   });

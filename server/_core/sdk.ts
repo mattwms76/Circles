@@ -10,6 +10,12 @@ import type { Request } from "express";
 import { SignJWT, compactVerify, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
+import { logWarning, errorKind } from "../log";
+import {
+  AuthInfrastructureError,
+  isAuthInfrastructureError,
+} from "./auth-errors";
+import { LAST_SIGNED_IN_REFRESH_MS } from "../../shared/limits";
 import {
   applicationSessionStore,
   type ApplicationSessionBinding,
@@ -488,10 +494,11 @@ export class SDKServer {
         ...(session.userId !== undefined ? { userId: session.userId } : {}),
       };
     } catch {
-      // Database errors and a missing pre-cutover table are authentication
-      // failures; SDK/OAuth fallback must never restore JWT-only authority.
+      // A database error or a missing pre-cutover table must never restore JWT-only
+      // authority, and must not look like "signed out" either: surface it as an
+      // infrastructure failure so callers answer 503 instead of anonymous.
       console.warn("[Auth] Persistent session validation unavailable");
-      return null;
+      throw new AuthInfrastructureError();
     }
   }
 
@@ -654,8 +661,9 @@ export class SDKServer {
           lastSignedIn: signedInAt,
         });
         user = await db.getUserByOpenId(session.openId);
-      } catch {
+      } catch (error) {
         console.error("[Auth] Failed to sync user from OAuth");
+        if (isAuthInfrastructureError(error)) throw new AuthInfrastructureError();
         throw ForbiddenError("Failed to sync user info");
       }
     }
@@ -664,10 +672,23 @@ export class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
+    // Refresh "last signed in" at most once per interval instead of writing on every
+    // request: it is a display/analytics value, and the write used to be one of four
+    // database round trips in front of every authenticated call.
+    const lastSeen = user.lastSignedIn?.getTime() ?? 0;
+    if (signedInAt.getTime() - lastSeen >= LAST_SIGNED_IN_REFRESH_MS) {
+      try {
+        await db.upsertUser({
+          openId: user.openId,
+          lastSignedIn: signedInAt,
+        });
+      } catch (error) {
+        // The identity is already established; a missed refresh must not fail the request.
+        logWarning("auth.last_signed_in_refresh_failed", {
+          kind: errorKind(error),
+        });
+      }
+    }
 
     return user;
   }
