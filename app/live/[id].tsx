@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { trpc } from "@/lib/trpc";
+
 import { createSingleFlightSubmitter } from "@/lib/single-flight-submit";
 import {
   createA26LiveMediaState,
@@ -53,6 +53,8 @@ import {
 } from "@/components/live-ui";
 import LiveMedia from "@/components/live-media";
 import { ReportButton } from "@/components/report-controls";
+import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
+import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
 
 function RetryableLiveError({
   title,
@@ -136,7 +138,7 @@ function LiveSessionScreen({
   const [endConfirm, setEndConfirm] = useState(false);
   const { width, height } = useWindowDimensions();
   const wide = width >= 900;
-  const lives = trpc.live.list.useQuery({}, { refetchInterval: 4000 });
+  const { lives } = useLiveStreamList();
   const live = lives.data?.find((item) => item.id === streamId);
   const livesDisplayState = resolveFnd001QueryDisplayState({
     isLoading: lives.isLoading,
@@ -199,14 +201,12 @@ function LiveSessionScreen({
       ),
     [],
   );
-  const chat = trpc.live.chat.useQuery(
-    { streamId },
-    {
-      enabled: !!user && !!live && participantReady,
-      refetchInterval: 2000,
-      retry: false,
-    },
-  );
+  const { chat, send, react, end } = useLiveSessionActions({
+    streamId,
+    user,
+    live,
+    participantReady,
+  });
   const chatDisplayState = resolveFnd001QueryDisplayState({
     isLoading: chat.isLoading,
     isError: chat.isError,
@@ -252,7 +252,6 @@ function LiveSessionScreen({
   }, [refetchChat]);
   const livesRetrying = lives.isFetching && !lives.isLoading;
   const chatRetrying = chat.isFetching && !chat.isLoading;
-  const send = trpc.live.sendChat.useMutation();
   const submitLiveChatMessage = useCallback(() => {
     const message = text.trim();
     if (!participantReady || !message || liveChatSubmitter.isBusy) {
@@ -289,7 +288,6 @@ function LiveSessionScreen({
     streamId,
     text,
   ]);
-  const react = trpc.live.react.useMutation();
   const sendLiveReaction = useCallback(() => {
     if (!participantReady || liveReactionSubmitter.isBusy) return;
 
@@ -321,7 +319,6 @@ function LiveSessionScreen({
     refetchChat,
     streamId,
   ]);
-  const end = trpc.live.end.useMutation();
   const endLiveSession = useCallback(() => {
     if (hostGeneration === null) return;
 

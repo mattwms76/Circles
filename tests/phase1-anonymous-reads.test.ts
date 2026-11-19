@@ -12,6 +12,7 @@ import {
   hasSafetyPostgres,
   startSafetyPostgres,
 } from "./helpers/safety-pg-fixture";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 // Phase 1.6: no people, post, circle, live or media read is available without a signed-in,
 // age-checked account, and media follows the same Teen/Adult, block and suspension rules.
@@ -64,7 +65,7 @@ describe("signed-in only reads (static)", () => {
   });
 
   it("shows signed-out visitors a sign-in screen except on sign-in and account links", () => {
-    const gate = readFileSync("components/age-gate.tsx", "utf8");
+    const gate = sourceWithDataHooks("components/age-gate.tsx");
     expect(gate).toContain(
       'authState === "guest" && !isSignedOutRoute(pathname)',
     );

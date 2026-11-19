@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIVITY_KINDS } from "../shared/activity";
 import { moderationInternals } from "../server/moderation-service";
 import { moderationWorkspaceSource } from "./helpers/moderation-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
@@ -65,7 +66,7 @@ describe("moderation v2 wiring", () => {
     expect(migration).toContain('"moderationAppeals"');
     const workspace = moderationWorkspaceSource();
     expect(workspace).toContain("AppealSection");
-    const updatesDetail = read("app/updates/[id].tsx");
+    const updatesDetail = sourceWithDataHooks("app/updates/[id].tsx");
     expect(updatesDetail).toContain("ModerationTargetCard");
   });
 });

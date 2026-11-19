@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   A26_PROFILE_BIO_MAX_LENGTH,
@@ -14,10 +13,10 @@ import {
   validateA26ProfileDraft,
 } from "../lib/profile-draft";
 import { createStatusAnnouncementDedupe } from "../lib/status-announcement";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const profileScreenSource = readFileSync(
-  new URL("../components/profile-screen.tsx", import.meta.url),
-  "utf8",
+const profileScreenSource = sourceWithDataHooks(
+  "components/profile-screen.tsx",
 );
 
 describe("A26-017 profile Moments and Saved continuation", () => {

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ImagePickerAsset } from "expo-image-picker";
 import {
@@ -13,6 +12,7 @@ import {
 } from "../lib/circle-ui";
 import { createScreenSource } from "./helpers/create-source";
 import { circleScreenSource } from "./helpers/circle-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const mountedCircleA = { scope: "7:circle:41", generation: 4 };
 
@@ -182,10 +182,7 @@ describe("A26-016 first-post choice locking", () => {
   });
 
   it("wires disabled radio accessibility state, a synchronous handler guard, and a captured destination", () => {
-    const source = readFileSync(
-      new URL("../app/onboarding.tsx", import.meta.url),
-      "utf8",
-    );
+    const source = sourceWithDataHooks("app/onboarding.tsx");
 
     expect(source).toContain(
       "const introductionDestination = captureA26IntroductionCircleId(",

@@ -6,6 +6,7 @@ import {
 } from "react";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => string) =>
@@ -186,7 +187,7 @@ describe("actual shell elements with mock native primitives, not device/layout r
       );
       expect(header.flexWrap).toBe("wrap");
       expect(header.height).toBeUndefined();
-      expect(readFileSync("components/app-shell.tsx", "utf8")).not.toContain(
+      expect(sourceWithDataHooks("components/app-shell.tsx")).not.toContain(
         "allowFontScaling={false}",
       );
       expect(readFileSync("components/circles-ui.tsx", "utf8")).not.toContain(

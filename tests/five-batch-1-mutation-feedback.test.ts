@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
@@ -8,6 +7,7 @@ import {
   createBatch1OperationInstance,
 } from "../lib/batch1-mutation-feedback";
 import { createScreenSource } from "./helpers/create-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 function deferredTask<T = void>() {
   let resolve!: (value: T) => void;
@@ -25,8 +25,8 @@ function activateScope(accountId: number, resourceId: string, revision = 0) {
   return { instance, identity, scope };
 }
 
-const appShell = readFileSync("components/app-shell.tsx", "utf8");
-const profile = readFileSync("components/profile-screen.tsx", "utf8");
+const appShell = sourceWithDataHooks("components/app-shell.tsx");
+const profile = sourceWithDataHooks("components/profile-screen.tsx");
 const create = createScreenSource();
 
 describe("Batch 1 Follow/Join/Create mutation feedback", () => {

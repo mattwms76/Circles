@@ -4,6 +4,7 @@ import { Children, isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { moderationWorkspaceSource } from "./helpers/moderation-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
@@ -74,11 +75,11 @@ const source = (path: string) =>
 // The workspace and the parts, styles and formatter split out of it are one contract.
 const workspace = [
   moderationWorkspaceSource(),
-  source("components/moderation-workspace-parts.tsx"),
+  sourceWithDataHooks("components/moderation-workspace-parts.tsx"),
   source("components/moderation-workspace-styles.ts"),
 ].join("\n");
-const preferences = source("components/activity-preferences.tsx");
-const inbox = source("app/updates/index.tsx");
+const preferences = sourceWithDataHooks("components/activity-preferences.tsx");
+const inbox = sourceWithDataHooks("app/updates/index.tsx");
 
 function texts(node: ReactNode): Record<string, unknown>[] {
   return Children.toArray(node).flatMap((child) => {
@@ -219,7 +220,7 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
 
   it("passes embedded to both owned PostCard consumers without dropping authority props", () => {
     expect(workspace).toContain("<PostCard post={selected.post} embedded />");
-    const detail = source("app/updates/[id].tsx");
+    const detail = sourceWithDataHooks("app/updates/[id].tsx");
     expect(detail).toMatch(/<PostCard\s+embedded\s+post=\{resolved.post\}/);
     expect(detail).toContain(
       "actionsAvailable={activityPostCardActionsAvailable(",
@@ -260,7 +261,7 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
     expect(preferences).toContain(
       'trackOff: { backgroundColor: C.sage, alignItems: "flex-start" }',
     );
-    const updates = source("app/updates/index.tsx");
+    const updates = sourceWithDataHooks("app/updates/index.tsx");
     expect(updates).toContain('unreadCard: { borderColor: "#EFCFC7" }');
     expect(updates).toContain('backgroundColor: "#F4F4F0"');
   });

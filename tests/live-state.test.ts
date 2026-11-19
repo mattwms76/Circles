@@ -6,15 +6,10 @@ import {
   transitionA26LiveMediaState,
 } from "../lib/live-media-state";
 import { resolveA26LiveCreationAvailability } from "../lib/live-lobby-state";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const liveScreenSource = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
-const liveLobbySource = readFileSync(
-  new URL("../app/live/index.tsx", import.meta.url),
-  "utf8",
-);
+const liveScreenSource = sourceWithDataHooks("app/live/[id].tsx");
+const liveLobbySource = sourceWithDataHooks("app/live/index.tsx");
 const webAdapterSource = readFileSync(
   new URL("../components/live-media.web.tsx", import.meta.url),
   "utf8",

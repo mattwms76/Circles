@@ -5,6 +5,7 @@ import { circleScreenSource } from "./helpers/circle-source";
 import { postCardSource } from "./helpers/post-card-source";
 import { chatScreenSource } from "./helpers/chat-source";
 import { circlesProviderSource } from "./helpers/provider-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const native = vi.hoisted(() => ({
   platform: "ios",
@@ -58,21 +59,21 @@ function source(path: string) {
 
 const contextCore = source("hooks/circles-context-core.ts");
 const contextProvider = circlesProviderSource();
-const liveRoute = source("app/live/[id].tsx");
+const liveRoute = sourceWithDataHooks("app/live/[id].tsx");
 const unsupportedLiveMedia = source("components/live-media.tsx");
 const webLiveMedia = source("components/live-media.web.tsx");
 const nativeLiveMedia = source("components/live-media.native.tsx");
 const sharedLiveMedia = source("components/live-media-shared.ts");
 
 const noticeProducerSources = [
-  source("app/(tabs)/discover.tsx"),
-  source("components/profile-screen.tsx"),
+  sourceWithDataHooks("app/(tabs)/discover.tsx"),
+  sourceWithDataHooks("components/profile-screen.tsx"),
   postCardSource(),
   createScreenSource(),
   chatScreenSource(),
   circleScreenSource(),
-  source("components/app-shell.tsx"),
-  source("components/circle-card.tsx"),
+  sourceWithDataHooks("components/app-shell.tsx"),
+  sourceWithDataHooks("components/circle-card.tsx"),
   liveRoute,
 ];
 

@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { d28005PeopleRowActionLayout } from "../lib/people-row";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const source = readFileSync(
-  new URL("../app/(tabs)/discover.tsx", import.meta.url),
-  "utf8",
-);
+const source = sourceWithDataHooks("app/(tabs)/discover.tsx");
 
 describe("D28-005 compact enlarged-text People rows", () => {
   it("moves the action below identity at the measured compact card threshold", () => {

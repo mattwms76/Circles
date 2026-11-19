@@ -9,6 +9,7 @@ import {
   nativeMediaTokenForRequest,
 } from "../lib/media-cache";
 import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 vi.mock("expo-image", () => ({
   Image: {
@@ -22,14 +23,8 @@ const personRoute = readFileSync(
   new URL("../app/person/[id].tsx", import.meta.url),
   "utf8",
 );
-const profileScreen = readFileSync(
-  new URL("../components/profile-screen.tsx", import.meta.url),
-  "utf8",
-);
-const inboxScreen = readFileSync(
-  new URL("../app/(tabs)/messages.tsx", import.meta.url),
-  "utf8",
-);
+const profileScreen = sourceWithDataHooks("components/profile-screen.tsx");
+const inboxScreen = sourceWithDataHooks("app/(tabs)/messages.tsx");
 const mediaImage = readFileSync(
   new URL("../components/media-image.tsx", import.meta.url),
   "utf8",

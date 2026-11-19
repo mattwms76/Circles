@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createBatch1OperationInstance } from "../lib/batch1-mutation-feedback";
 import {
@@ -8,12 +7,10 @@ import {
   ownProfileEditorScope,
 } from "../lib/chat-editor-state";
 import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const chatScreen = chatScreenSource();
-const profileScreen = readFileSync(
-  new URL("../components/profile-screen.tsx", import.meta.url),
-  "utf8",
-);
+const profileScreen = sourceWithDataHooks("components/profile-screen.tsx");
 
 describe("parity27 chat-editor authority boundaries", () => {
   it("fails closed only for structured explicit authority denials", () => {
