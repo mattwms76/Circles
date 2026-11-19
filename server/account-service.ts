@@ -307,7 +307,10 @@ async function releaseOwnedCircles(
       .update(circlePrompts)
       .set({ updatedBy: next })
       .where(
-        and(eq(circlePrompts.circleId, id), eq(circlePrompts.updatedBy, userId)),
+        and(
+          eq(circlePrompts.circleId, id),
+          eq(circlePrompts.updatedBy, userId),
+        ),
       );
     transferred += 1;
   }
@@ -447,7 +450,9 @@ export async function deleteAccount(
           tx
             .select({ one: sql`1` })
             .from(conversationParticipants)
-            .where(eq(conversationParticipants.conversationId, conversations.id)),
+            .where(
+              eq(conversationParticipants.conversationId, conversations.id),
+            ),
         ),
       ),
     );

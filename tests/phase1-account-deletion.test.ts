@@ -20,9 +20,8 @@ const { confirmAge } = await import("../server/age-service");
 const { accountRouter } = await import("../server/account-router");
 const { safetyRouter } = await import("../server/safety-router");
 const { socialRouter } = await import("../server/social-router");
-const { resetAccountExportLimiter, EXPORTS_PER_HOUR } = await import(
-  "../server/account-service"
-);
+const { resetAccountExportLimiter, EXPORTS_PER_HOUR } =
+  await import("../server/account-service");
 
 function dobYearsAgo(years: number): string {
   const now = new Date();
@@ -49,7 +48,10 @@ describe("account deletion and export wiring (static)", () => {
   });
 
   it("offers download and delete from the profile and the age screens, with a double confirmation", () => {
-    const controls = readFileSync("components/account-data-controls.tsx", "utf8");
+    const controls = readFileSync(
+      "components/account-data-controls.tsx",
+      "utf8",
+    );
     expect(controls).toMatch(/account\.exportData/);
     expect(controls).toMatch(/account\.delete/);
     expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(2);
@@ -114,7 +116,7 @@ describe.skipIf(!hasSafetyPostgres)(
       resetAccountExportLimiter();
       await q('truncate circles_app."applicationSessions"');
       await q(
-        "truncate circles_app.users, circles_app.streams, circles_app.\"mediaDeletionJobs\" restart identity cascade",
+        'truncate circles_app.users, circles_app.streams, circles_app."mediaDeletionJobs" restart identity cascade',
       );
       await q(
         `insert into circles_app.users (id,"openId",name,email) select i,'synthetic-'||i,'Person '||i,'p'||i||'@example.test' from generate_series(1,9) i`,
@@ -161,13 +163,20 @@ describe.skipIf(!hasSafetyPostgres)(
       await seedLeaverContent();
       const data = await account(LEAVER).exportData();
       expect(data.exportVersion).toBe(1);
-      expect(data.account).toMatchObject({ id: LEAVER, email: "p1@example.test" });
+      expect(data.account).toMatchObject({
+        id: LEAVER,
+        email: "p1@example.test",
+      });
       expect(data.ageRecord?.dateOfBirth).toBe(dobYearsAgo(30));
-      expect(data.posts.map((p: { text: string }) => p.text)).toEqual(["leaver post"]);
+      expect(data.posts.map((p: { text: string }) => p.text)).toEqual([
+        "leaver post",
+      ]);
       expect(data.comments.map((c: { text: string }) => c.text)).toEqual([
         "leaver comment on friend",
       ]);
-      expect(data.messagesSent.map((m: { text: string }) => m.text)).toEqual(["leaver dm"]);
+      expect(data.messagesSent.map((m: { text: string }) => m.text)).toEqual([
+        "leaver dm",
+      ]);
       expect(data.blockedPeople).toHaveLength(1);
       expect(data.uploads).toHaveLength(1);
       expect(data.stories).toHaveLength(1);
@@ -197,7 +206,10 @@ describe.skipIf(!hasSafetyPostgres)(
     it("erases the account and everything hanging off it, and queues stored files for deletion", async () => {
       const threadId = await seedLeaverContent();
       const result = await account(LEAVER).delete({ confirm: "DELETE" });
-      expect(result).toMatchObject({ deleted: true, retainedAgeRefusal: false });
+      expect(result).toMatchObject({
+        deleted: true,
+        retainedAgeRefusal: false,
+      });
 
       for (const [table, where] of [
         ["circles_app.users", `id=${LEAVER}`],
@@ -205,22 +217,30 @@ describe.skipIf(!hasSafetyPostgres)(
         ["circles_app.posts", `"authorId"=${LEAVER}`],
         ["circles_app.comments", `"authorId"=${LEAVER}`],
         ["circles_app.messages", `"authorId"=${LEAVER}`],
-        ["circles_app.follows", `"followerId"=${LEAVER} or "followingId"=${LEAVER}`],
-        ["circles_app.\"userBlocks\"", `"blockerId"=${LEAVER}`],
-        ["circles_app.\"userAgeRecords\"", `"userId"=${LEAVER}`],
-        ["circles_app.\"socialUploads\"", `"userId"=${LEAVER}`],
+        [
+          "circles_app.follows",
+          `"followerId"=${LEAVER} or "followingId"=${LEAVER}`,
+        ],
+        ['circles_app."userBlocks"', `"blockerId"=${LEAVER}`],
+        ['circles_app."userAgeRecords"', `"userId"=${LEAVER}`],
+        ['circles_app."socialUploads"', `"userId"=${LEAVER}`],
         ["circles_stories.stories", `"authorId"=${LEAVER}`],
-        ["circles_app.\"applicationSessions\"", `"userOpenId"='synthetic-${LEAVER}'`],
+        [
+          'circles_app."applicationSessions"',
+          `"userOpenId"='synthetic-${LEAVER}'`,
+        ],
       ] as const) {
         expect(await count(table, where), `${table} should be empty`).toBe(0);
       }
       // Other people's own content survives; comments on the leaver's post go with the post.
       expect(await count("circles_app.posts", `id=701`)).toBe(1);
-      expect(await count("circles_app.comments", `text='friend comment on leaver'`)).toBe(0);
-      // The two-person thread has no participants left to show it to... only the friend remains.
       expect(
-        await count("circles_app.conversations", `id=${threadId}`),
-      ).toBe(1);
+        await count("circles_app.comments", `text='friend comment on leaver'`),
+      ).toBe(0);
+      // The two-person thread has no participants left to show it to... only the friend remains.
+      expect(await count("circles_app.conversations", `id=${threadId}`)).toBe(
+        1,
+      );
       const jobs = await q(
         `select "storageKey", reason from circles_app."mediaDeletionJobs"`,
       );
@@ -261,7 +281,10 @@ describe.skipIf(!hasSafetyPostgres)(
       );
 
       const result = await account(LEAVER).delete({ confirm: "DELETE" });
-      expect(result).toMatchObject({ circlesTransferred: 2, circlesDeleted: 1 });
+      expect(result).toMatchObject({
+        circlesTransferred: 2,
+        circlesDeleted: 1,
+      });
       const owners = await q(
         `select id,"ownerId" from circles_app.circles order by id`,
       );
@@ -314,7 +337,9 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(account(LEAVER).exportData()).resolves.toBeTruthy();
 
       await safety(ADMIN, "admin").adminUnsuspend({ userId: LEAVER });
-      await expect(account(LEAVER).delete({ confirm: "DELETE" })).resolves.toMatchObject({
+      await expect(
+        account(LEAVER).delete({ confirm: "DELETE" }),
+      ).resolves.toMatchObject({
         deleted: true,
       });
     });
@@ -353,11 +378,13 @@ describe.skipIf(!hasSafetyPostgres)(
       const shell = await q(
         `select name,email,"loginMethod" from circles_app.users where id=${KID}`,
       );
-      expect(shell.rows).toEqual([{ name: null, email: null, loginMethod: null }]);
+      expect(shell.rows).toEqual([
+        { name: null, email: null, loginMethod: null },
+      ]);
       expect(await count("circles_app.profiles", `"userId"=${KID}`)).toBe(0);
-      await expect(
-        confirmAge(KID, dobYearsAgo(30)),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(confirmAge(KID, dobYearsAgo(30))).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
     });
 
     it("purges stories seven days after they expire and queues their media, never touching newer ones", async () => {
@@ -377,7 +404,9 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_stories.story_views ("storyId","viewerId") select id,${MOD} from circles_stories.stories`,
       );
-      const purged = await q(`select circles_stories.purge_expired_stories() n`);
+      const purged = await q(
+        `select circles_stories.purge_expired_stories() n`,
+      );
       expect(purged.rows[0].n).toBe(1);
       const left = await q(`select text from circles_stories.stories`);
       expect(left.rows).toEqual([{ text: "recent" }]);
@@ -392,11 +421,14 @@ describe.skipIf(!hasSafetyPostgres)(
         },
       ]);
       // Re-running is a no-op.
-      expect((await q(`select circles_stories.purge_expired_stories() n`)).rows[0].n).toBe(0);
+      expect(
+        (await q(`select circles_stories.purge_expired_stories() n`)).rows[0].n,
+      ).toBe(0);
       // The application's runtime role cannot call it.
       await expect(
         fixture.db.execute(
-          (await import("drizzle-orm")).sql`select circles_stories.purge_expired_stories()`,
+          (await import("drizzle-orm"))
+            .sql`select circles_stories.purge_expired_stories()`,
         ),
       ).rejects.toBeTruthy();
     });
