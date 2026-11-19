@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { usePathname, useRootNavigationState, useRouter } from "expo-router";
 import { useCircles } from "@/hooks/circles-context-core";
-import { trpc } from "@/lib/trpc";
+
+import { useOnboardingNavigationData } from "../hooks/server/use-onboarding-navigation-data";
 
 /** Only the settled home route offers first-run onboarding; never hijack a deep link. */
 export function OnboardingNavigation() {
@@ -10,12 +11,7 @@ export function OnboardingNavigation() {
   const navigation = useRootNavigationState();
   const router = useRouter();
   const enabled = authState === "authenticated" && !!user && pathname === "/";
-  const status = trpc.onboarding.status.useQuery(undefined, {
-    enabled,
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-  });
+  const { status } = useOnboardingNavigationData({ enabled });
   useEffect(() => {
     if (
       !navigation?.key ||

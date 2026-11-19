@@ -1,13 +1,14 @@
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { d28022ValidatedUnreadCount } from "../lib/activity-badge-count";
 import { Pressable, StyleSheet, View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import {
   activityBadgeLabel,
   resolveActivityResponseUiState,
 } from "@/lib/activity-ui";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import { C, Icon, T } from "./circles-ui";
+import { useActivityBadgeData } from "../hooks/server/use-activity-badge-data";
 
 type ActivityBadgeProps = {
   viewerId: number;
@@ -19,15 +20,7 @@ type ActivityBadgeProps = {
  * endpoint as the inbox and never asks for Activity data for a guest account.
  */
 export function ActivityBadge({ viewerId, onPress }: ActivityBadgeProps) {
-  const unread = trpc.activity.unreadCount.useQuery(
-    { viewerScope: viewerId },
-    {
-      enabled: Number.isSafeInteger(viewerId) && viewerId > 0,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-    },
-  );
+  const { unread } = useActivityBadgeData({ viewerId });
   const state = resolveActivityResponseUiState({
     value: unread.data,
     scope: { viewerId },

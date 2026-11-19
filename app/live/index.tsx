@@ -2,7 +2,7 @@ import { SPACE } from "../../lib/ui-scales";
 import { Platform, Pressable, View, type TextStyle } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
@@ -17,16 +17,12 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { useLiveLobbyData } from "../../hooks/server/use-live-lobby-data";
 
 export default function LiveLobby() {
   const router = useRouter();
   const { requireAuth } = useCircles();
-  const lives = trpc.live.list.useQuery({}, { refetchInterval: 5000 });
-  const platformStatus = trpc.platform.status.useQuery(undefined, {
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-  });
+  const { lives, platformStatus } = useLiveLobbyData();
   const creationAvailability = resolveA26LiveCreationAvailability({
     isLoading: platformStatus.isLoading,
     isError: platformStatus.isError,
