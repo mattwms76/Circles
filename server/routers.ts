@@ -15,7 +15,7 @@ import {
 } from "./_core/trpc";
 import { errorKind, logWarning } from "./log";
 import { removeAllPushTokensForUser } from "./push-notifications";
-import { TRPCError } from "@trpc/server";
+
 import {
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
   type AccountSecurityStatus,
@@ -32,6 +32,7 @@ import { platformRouter } from "./platform-router";
 import { storiesRouter } from "./stories-router";
 import { safetyRouter } from "./safety-router";
 import { accountRouter } from "./account-router";
+import { apiError } from "./api-error";
 
 export const appRouter = router({
   stories: storiesRouter,
@@ -52,10 +53,7 @@ export const appRouter = router({
       // "Could not check" must not look like "signed out": the client keeps its error
       // state (and the person signed in) instead of dropping to the guest experience.
       if (!opts.ctx.user && opts.ctx.authUnavailable) {
-        throw new TRPCError({
-          code: "SERVICE_UNAVAILABLE",
-          message: SERVICE_UNAVAILABLE_MESSAGE,
-        });
+        apiError("SERVICE_UNAVAILABLE", SERVICE_UNAVAILABLE_MESSAGE);
       }
       return opts.ctx.user;
     }),
@@ -64,10 +62,7 @@ export const appRouter = router({
         try {
           await authorizeLogoutRequest(ctx.req);
         } catch {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Logout request was not accepted",
-          });
+          apiError("FORBIDDEN", "Logout request was not accepted");
         }
         await sdk.revokeRequestSessions(ctx.req);
         return {
@@ -116,10 +111,7 @@ export const appRouter = router({
           try {
             await authorizeLogoutRequest(ctx.req);
           } catch {
-            throw new TRPCError({
-              code: "FORBIDDEN",
-              message: "Logout request was not accepted",
-            });
+            apiError("FORBIDDEN", "Logout request was not accepted");
           }
           // Signing out everywhere also stops alerts reaching the person's devices. Token
           // removal runs first (the account is still identifiable) but is best-effort and

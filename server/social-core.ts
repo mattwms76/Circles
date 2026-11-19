@@ -12,7 +12,7 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
-import { TRPCError } from "@trpc/server";
+
 import {
   isTrustedStarterMediaUrl,
   managedSocialMediaKeyFromUrl,
@@ -40,6 +40,7 @@ import {
   notTakenDownSql,
   viewerCanSeeUserSql,
 } from "./age-space";
+import { apiError } from "./api-error";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 
@@ -67,10 +68,6 @@ export const SOCIAL_MEDIA_FRAME_OVERHEAD =
   MEDIA_ENCRYPTION_MAGIC.length +
   MEDIA_ENCRYPTION_IV_BYTES +
   MEDIA_ENCRYPTION_TAG_BYTES;
-
-export function socialError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
-}
 
 export function encryptSocialMedia(
   plaintext: Buffer,
@@ -214,7 +211,7 @@ export async function lockCircleForProtectedMutation(
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("update");
-  if (!rows[0]) socialError("NOT_FOUND", "Circle not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
   return rows[0];
 }
 
@@ -228,7 +225,7 @@ export async function lockCircleForProtectedRead(
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("share");
-  if (!rows[0]) socialError("NOT_FOUND", "Circle not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
   return rows[0];
 }
 
@@ -277,10 +274,10 @@ export async function postRowOrThrow(
     .from(posts)
     .where(eq(posts.id, postId))
     .limit(1);
-  if (!rows[0]) socialError("NOT_FOUND", "Post not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Post not found");
   // Taken-down posts are gone for everyone, including their author.
   if (await isTakenDown(db, "post", postId)) {
-    socialError("NOT_FOUND", "Post not found");
+    apiError("NOT_FOUND", "Post not found");
   }
   return rows[0];
 }
@@ -298,7 +295,7 @@ export async function ensureProfileWithDb(
     .where(eq(users.id, userId))
     .limit(1);
   const user = userRows[0];
-  if (!user) socialError("NOT_FOUND", "User not found");
+  if (!user) apiError("NOT_FOUND", "User not found");
 
   const name = user.name?.trim() || "Circles member";
   for (let attempt = 0; attempt < 16; attempt++) {
@@ -317,7 +314,7 @@ export async function ensureProfileWithDb(
     const profile = await findProfileWithDb(db, userId, userId);
     if (profile) return profile;
   }
-  socialError("CONFLICT", "Unable to allocate a profile handle; try again");
+  apiError("CONFLICT", "Unable to allocate a profile handle; try again");
 }
 
 export async function displayProfileWithDb(
@@ -434,7 +431,7 @@ export async function assertPostAccessForProtectedMutation(
     post.circleId,
   );
   if (!canReadCircleContent(circle.privacy, role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved member to access this private circle",
     );
@@ -539,7 +536,7 @@ export async function assertMediaOwnership(
   const key = managedSocialMediaKeyFromUrl(media);
   if (!key) {
     if (!isTrustedStarterMediaUrl(media)) {
-      socialError(
+      apiError(
         "BAD_REQUEST",
         "Media must be a canonical managed upload or an approved starter asset",
       );
@@ -561,12 +558,9 @@ export async function assertMediaOwnership(
     .for("update");
   const upload = owned[0];
   if (!upload)
-    socialError("FORBIDDEN", "You can only attach your own uploaded media");
+    apiError("FORBIDDEN", "You can only attach your own uploaded media");
   if (upload.storageKey !== key || upload.url !== media) {
-    socialError(
-      "FORBIDDEN",
-      "Media must match the recorded managed upload URL",
-    );
+    apiError("FORBIDDEN", "Media must match the recorded managed upload URL");
   }
   return upload;
 }

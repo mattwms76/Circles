@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   MODERATION_APPEAL_NOTE_MAX,
@@ -17,6 +16,7 @@ import {
   resolveModerationCase,
   submitModerationAppeal,
 } from "./moderation-service";
+import { apiError } from "./api-error";
 
 const id = z.number().int().positive().max(2_147_483_647);
 const scope = z.object({ circleId: id, viewerScope: id }).strict();
@@ -69,10 +69,7 @@ export const moderationAppealDecisionInput = scope
 
 function assertViewerScope(viewerId: number, viewerScope: number): void {
   if (viewerScope !== viewerId) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: "Account changed. Please try again.",
-    });
+    apiError("CONFLICT", "Account changed. Please try again.");
   }
 }
 

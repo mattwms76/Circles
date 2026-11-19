@@ -91,6 +91,7 @@ import {
   toggleSave,
   updateProfile,
 } from "./social-service";
+import { apiError } from "./api-error";
 
 const id = z.number().int().positive();
 const dateIdCursor = z.object({
@@ -275,30 +276,18 @@ function decodeBase64(base64: string): Buffer {
     value.length > MAX_BASE64_CHARACTERS ||
     value.length % 4 !== 0
   ) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid or oversized base64 upload",
-    });
+    apiError("BAD_REQUEST", "Invalid or oversized base64 upload");
   }
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(value)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid base64 upload",
-    });
+    apiError("BAD_REQUEST", "Invalid base64 upload");
   }
   const decoded = Buffer.from(value, "base64");
   if (!decoded.length || decoded.length > MAX_UPLOAD_BYTES) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Upload must be between 1 byte and 20 MB",
-    });
+    apiError("BAD_REQUEST", "Upload must be between 1 byte and 20 MB");
   }
   // Buffer accepts some malformed padded values, so require a canonical round trip as well.
   if (decoded.toString("base64") !== value) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid base64 upload",
-    });
+    apiError("BAD_REQUEST", "Invalid base64 upload");
   }
   return decoded;
 }
@@ -824,10 +813,10 @@ export const socialRouter = router({
         input.viewerScope !== undefined &&
         input.viewerScope !== ctx.user.id
       ) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You are not allowed to access these conversations",
-        });
+        apiError(
+          "FORBIDDEN",
+          "You are not allowed to access these conversations",
+        );
       }
       return listConversations(ctx.user.id, input.conversationId);
     }),
@@ -836,10 +825,10 @@ export const socialRouter = router({
     .input(conversationsPageInput)
     .query(({ ctx, input }) => {
       if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You are not allowed to access these conversations",
-        });
+        apiError(
+          "FORBIDDEN",
+          "You are not allowed to access these conversations",
+        );
       return listConversationsPage(ctx.user.id, input);
     }),
 
@@ -891,10 +880,7 @@ export const socialRouter = router({
       const cancellation = requestCancellation(ctx.req, ctx.res);
       const assertNotCanceled = () => {
         if (cancellation.signal.aborted) {
-          throw new TRPCError({
-            code: "CLIENT_CLOSED_REQUEST",
-            message: "Upload was canceled",
-          });
+          apiError("CLIENT_CLOSED_REQUEST", "Upload was canceled");
         }
       };
       try {
@@ -909,10 +895,10 @@ export const socialRouter = router({
         assertNotCanceled();
         if (input.recording) {
           if (input.mimeType !== "video/mp4") {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Recorded video uploads must use video/mp4",
-            });
+            apiError(
+              "BAD_REQUEST",
+              "Recorded video uploads must use video/mp4",
+            );
           }
           try {
             inspectRecordedMp4(bytes, {
@@ -920,13 +906,12 @@ export const socialRouter = router({
               maxBytes: effectiveMaxBytes,
             });
           } catch (error) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message:
-                error instanceof Error && error.message
-                  ? error.message
-                  : "Recorded video is invalid or unsupported",
-            });
+            apiError(
+              "BAD_REQUEST",
+              error instanceof Error && error.message
+                ? error.message
+                : "Recorded video is invalid or unsupported",
+            );
           }
         }
         const verified = await validateMediaUpload(bytes, input.mimeType);
@@ -947,10 +932,7 @@ export const socialRouter = router({
         try {
           encrypted = encryptSocialMedia(verified.bytes);
         } catch {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Secure media upload is unavailable",
-          });
+          apiError("PRECONDITION_FAILED", "Secure media upload is unavailable");
         }
         const key = `social-encrypted/${ctx.user.id}/${randomUUID()}.${extension}.enc`;
         let reservation;
@@ -963,16 +945,13 @@ export const socialRouter = router({
           });
         } catch (error) {
           if (error instanceof MediaUploadBudgetExhaustedError) {
-            throw new TRPCError({
-              code: "PRECONDITION_FAILED",
-              message: "Media upload budget is exhausted",
-            });
+            apiError("PRECONDITION_FAILED", "Media upload budget is exhausted");
           }
           if (error instanceof MediaUploadBudgetUnavailableError) {
-            throw new TRPCError({
-              code: "PRECONDITION_FAILED",
-              message: "Media upload lifecycle is unavailable",
-            });
+            apiError(
+              "PRECONDITION_FAILED",
+              "Media upload lifecycle is unavailable",
+            );
           }
           throw error;
         }
@@ -992,10 +971,10 @@ export const socialRouter = router({
           uploaded.key !== reservation.storageKey ||
           uploaded.url !== reservation.url
         ) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Storage upload did not produce the reserved object",
-          });
+          apiError(
+            "PRECONDITION_FAILED",
+            "Storage upload did not produce the reserved object",
+          );
         }
         try {
           await confirmSocialUploadPut(db, reservation);
@@ -1012,10 +991,10 @@ export const socialRouter = router({
           );
         } catch (error) {
           if (error instanceof MediaUploadBudgetUnavailableError) {
-            throw new TRPCError({
-              code: "PRECONDITION_FAILED",
-              message: "Media upload lifecycle is unavailable",
-            });
+            apiError(
+              "PRECONDITION_FAILED",
+              "Media upload lifecycle is unavailable",
+            );
           }
           throw error;
         }
@@ -1052,10 +1031,7 @@ export const socialRouter = router({
     // token table as `push.register`. The current app uses `push.register` only.
     .mutation(async ({ ctx, input }) => {
       if (!isExpoPushToken(input.token)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Push token was not accepted",
-        });
+        apiError("BAD_REQUEST", "Push token was not accepted");
       }
       // A database failure surfaces as the typed 503, never as a fake success.
       return registerDevicePushToken(ctx.user.id, input);

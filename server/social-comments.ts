@@ -11,7 +11,6 @@ import { recordCommentActivity } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import {
-  socialError,
   canReadCircleContent,
   lockCircleAccessForProtectedRead,
   postRowOrThrow,
@@ -36,6 +35,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { notMutedByViewerSql } from "./dm-safety-service";
+import { apiError } from "./api-error";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,
@@ -53,7 +53,7 @@ export async function assertPostAccessForProtectedRead(
     post.circleId,
   );
   if (!canReadCircleContent(circle.privacy, role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved member to access this private circle",
     );
@@ -147,7 +147,7 @@ export async function createComment(
         createdAt: comments.createdAt,
       });
     const row = created[0];
-    if (!row) socialError("INTERNAL_SERVER_ERROR", "Unable to create comment");
+    if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
     await recordCommentActivity(tx, {
       recipientId: access.post.authorId,
       actorId: userId,
@@ -157,7 +157,7 @@ export async function createComment(
     });
     return row;
   });
-  if (!row) socialError("INTERNAL_SERVER_ERROR", "Unable to create comment");
+  if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
   if (postAuthorId !== null && postAuthorId !== userId) {
     publishRealtime(postAuthorId, { type: "activity" });
     void notifyUserPush(postAuthorId, {

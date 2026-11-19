@@ -1,7 +1,7 @@
-import { TRPCError } from "@trpc/server";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { safetyReports, type SafetyTargetType } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { apiError } from "./api-error";
 
 type Db = CirclesDatabase | CirclesTransaction;
 
@@ -46,10 +46,10 @@ export async function upsertSafetyReport(
         ),
       );
     if (Number(recent[0]?.total ?? 0) >= SAFETY_REPORTS_PER_DAY) {
-      throw new TRPCError({
-        code: "TOO_MANY_REQUESTS",
-        message: "You've sent a lot of reports today. Try again tomorrow.",
-      });
+      apiError(
+        "TOO_MANY_REQUESTS",
+        "You've sent a lot of reports today. Try again tomorrow.",
+      );
     }
   }
   await db

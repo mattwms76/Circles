@@ -97,6 +97,9 @@ import {
   type LiveContext,
   type LiveSignalKind,
 } from "./live-service";
+import { apiError } from "./api-error";
+
+const LIVE_LIST_CONCURRENCY = 4;
 
 export async function handleLiveList(
   ctx: LiveContext,
@@ -104,10 +107,10 @@ export async function handleLiveList(
 ): Promise<LiveStream[]> {
   const viewerId = ctx.user.id;
   if (input?.viewerScope !== undefined && input.viewerScope !== viewerId) {
-    throw new TRPCError({
-      code: viewerId === null ? "UNAUTHORIZED" : "FORBIDDEN",
-      message: "You are not allowed to access live streams.",
-    });
+    apiError(
+      viewerId === null ? "UNAUTHORIZED" : "FORBIDDEN",
+      "You are not allowed to access live streams.",
+    );
   }
 
   const db = await requireDb();
@@ -144,7 +147,7 @@ export async function handleLiveList(
     .orderBy(desc(streams.createdAt))
     .limit(100);
 
-  const visible: LiveStream[] = [];
+  const eligible: typeof rows = [];
   const readyHostIds = new Set<number>();
   for (const stream of rows) {
     const availability = liveAvailability(stream, now);
@@ -165,14 +168,22 @@ export async function handleLiveList(
       if (readyHostIds.has(stream.hostId)) continue;
       readyHostIds.add(stream.hostId);
     }
-    const output = await currentLiveStreamOutput(
-      db,
-      stream,
-      viewerId,
-      readyOnly,
-      now,
+    eligible.push(stream);
+  }
+
+  // Each circle stream needs its own access transaction. Run them in small
+  // bounded batches (order preserved) instead of one round trip at a time,
+  // without letting a 100-row list monopolise the connection pool.
+  const visible: LiveStream[] = [];
+  for (let start = 0; start < eligible.length; start += LIVE_LIST_CONCURRENCY) {
+    const outputs = await Promise.all(
+      eligible
+        .slice(start, start + LIVE_LIST_CONCURRENCY)
+        .map((stream) =>
+          currentLiveStreamOutput(db, stream, viewerId, readyOnly, now),
+        ),
     );
-    if (output) visible.push(output);
+    for (const output of outputs) if (output) visible.push(output);
   }
   return visible;
 }
@@ -231,10 +242,10 @@ export async function handleLiveCreate(
   });
 
   if (!stream) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: "End your current live stream before starting another one.",
-    });
+    apiError(
+      "CONFLICT",
+      "End your current live stream before starting another one.",
+    );
   }
   // Profile creation belongs to the authenticated host action, never a public formatter.
   await getProfile(ctx.user.id);
@@ -281,10 +292,7 @@ export async function handleLiveHeartbeat(
   }
 
   if (input.ready !== undefined) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Only the host can mark a live stream ready.",
-    });
+    apiError("BAD_REQUEST", "Only the host can mark a live stream ready.");
   }
   const viewerGeneration = input.generation;
   await db.transaction(async (tx) => {
@@ -440,11 +448,10 @@ export async function handleLiveJoin(
           ),
         );
       if (isP2pAudienceAtCapacity(Number(activeViewerTotal?.total ?? 0))) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message:
-            "This live moment has reached its small direct audience limit. Please try again later.",
-        });
+        apiError(
+          "CONFLICT",
+          "This live moment has reached its small direct audience limit. Please try again later.",
+        );
       }
     }
     const generation = (existingViewer?.generation ?? 0) + 1;
@@ -538,10 +545,10 @@ export async function handleLiveRelay(
           .limit(1)
       )[0];
       if (!joinedCurrentHostGeneration) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: "The host media session restarted; waiting to rejoin.",
-        });
+        apiError(
+          "CONFLICT",
+          "The host media session restarted; waiting to rejoin.",
+        );
       }
     }
 
@@ -753,10 +760,7 @@ export async function handleLiveSignal(
 ) {
   const db = await requireDb();
   if (!signalPayloadIsValid(input.kind, input.payload)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid WebRTC signal payload.",
-    });
+    apiError("BAD_REQUEST", "Invalid WebRTC signal payload.");
   }
 
   const accessibleStream = await getStreamOrThrow(input.streamId);

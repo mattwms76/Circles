@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TRPCError } from "@trpc/server";
+
 import {
   CIRCLE_HOME_ID_MAX,
   CIRCLE_HOME_RULE_MAX,
@@ -18,6 +18,7 @@ import {
   setCirclePrompt,
   updateCircleHome,
 } from "./social-service";
+import { apiError } from "./api-error";
 
 const circleHomeId = z.number().int().positive().max(CIRCLE_HOME_ID_MAX);
 const circleHomeViewerScope = z.number().int().positive().nullable().optional();
@@ -39,10 +40,7 @@ function assertCircleHomeViewerScope(
   viewerId: number | null,
 ): void {
   if (viewerScope !== undefined && viewerScope !== viewerId) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: CIRCLE_HOME_ACCOUNT_CHANGED_MESSAGE,
-    });
+    apiError("CONFLICT", CIRCLE_HOME_ACCOUNT_CHANGED_MESSAGE);
   }
 }
 

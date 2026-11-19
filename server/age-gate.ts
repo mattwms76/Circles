@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import {
   ACCOUNT_SUSPENDED_MESSAGE,
   AGE_STEP_REQUIRED_MESSAGE,
@@ -7,6 +6,7 @@ import {
 import { protectedProcedure } from "./_core/trpc";
 import { requireDb } from "./require-db";
 import { readViewerAccess } from "./age-space";
+import { apiError } from "./api-error";
 
 /**
  * Every social read and write goes through this procedure. It requires a signed-in user whose
@@ -20,22 +20,13 @@ export const spaceProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   // before any social read or write.
   const state = await readViewerAccess(db, ctx.user.id);
   if (state.suspended) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: ACCOUNT_SUSPENDED_MESSAGE,
-    });
+    apiError("FORBIDDEN", ACCOUNT_SUSPENDED_MESSAGE);
   }
   if (state.status === "refused") {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: UNDER_MINIMUM_AGE_MESSAGE,
-    });
+    apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
   }
   if (state.status !== "accepted" || !state.band) {
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: AGE_STEP_REQUIRED_MESSAGE,
-    });
+    apiError("PRECONDITION_FAILED", AGE_STEP_REQUIRED_MESSAGE);
   }
   return next({ ctx: { ...ctx, user: ctx.user, ageBand: state.band } });
 });
