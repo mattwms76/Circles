@@ -47,7 +47,10 @@ import {
   logoutNativeSessionAfterEmailAuthDrain,
 } from "@/hooks/native-login-transition";
 import { rootFeedbackNoticeBottom } from "../lib/a26-auth-layout";
-import { registerForPushNotifications } from "../lib/push-registration";
+import {
+  registerForPushNotifications,
+  unregisterForPushNotifications,
+} from "../lib/push-registration";
 import { connectRealtime } from "../lib/realtime-client";
 import { resolveProtectedActionRequest } from "../lib/a26-auth-protected-action";
 import { resolveAuthGateState } from "@/lib/feed-ui-helpers";
@@ -314,6 +317,15 @@ export function CirclesProvider({
       // This is intentionally the first logout operation. It synchronously
       // closes headers, browser cookies, and protected-media bearer admission
       // before React pending state or email/OAuth draining can yield.
+      // Stop push alerts for this account on this phone while the session is still valid;
+      // afterwards the server could no longer tell whose token it is. Best effort and
+      // time-boxed: a failure here must never trap the person in a signed-in state.
+      if (!serverAlreadyRevoked) {
+        await unregisterForPushNotifications((input) =>
+          utils.client.push.unregister.mutate(input),
+        );
+      }
+      pushRegisteredFor.current = null;
       const credentialAdmissionAttempt =
         Auth.beginIncompleteLogoutCredentialAdmission();
       setLogin(false);
@@ -387,7 +399,7 @@ export function CirclesProvider({
         setLogoutPending(false);
       }
     },
-    [queryClient, resetProtectedNavigation, showNotice],
+    [queryClient, resetProtectedNavigation, showNotice, utils],
   );
 
   const logout = useCallback(() => runLogout(), [runLogout]);

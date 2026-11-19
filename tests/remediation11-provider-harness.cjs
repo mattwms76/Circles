@@ -247,6 +247,7 @@ exports.runScenario = async function runScenario(mode) {
   };
   modules["../lib/push-registration"] = {
     registerForPushNotifications: async () => null,
+    unregisterForPushNotifications: async () => true,
   };
   modules["../lib/realtime-client"] = {
     connectRealtime: () => ({ close: () => {} }),

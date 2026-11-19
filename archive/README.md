@@ -14,3 +14,8 @@ Each section says what was moved, why, and where it came from.
   `circles_app."devicePushTokens"`), which is now the only push stack. Moved by the
   code-smell audit remediation (Phase 1, finding 1). Its `notifyConversationParticipants`
   helper had no callers.
+
+## components/ — superseded push registration
+- `components/push-registration.tsx` — registered the phone through `social.registerPushToken` (the
+  old stack). Registration now happens once, in `hooks/circles-context.tsx`, through
+  `push.register`; sign-out calls `push.unregister` first. Moved with the push unification.

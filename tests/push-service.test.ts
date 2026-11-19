@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({
+  available: true,
+  inserted: [] as unknown[],
+  deleted: 0,
+  selectRows: [] as { expoPushToken: string }[],
+}));
+
+vi.mock("../server/db", async () => {
+  const db = {
+    insert: () => ({
+      values: (value: unknown) => ({
+        onConflictDoUpdate: async () => {
+          state.inserted.push(value);
+        },
+      }),
+    }),
+    delete: () => ({
+      where: async () => {
+        state.deleted += 1;
+      },
+    }),
+    select: () => ({
+      from: () => ({ where: async () => state.selectRows }),
+    }),
+  };
+  return {
+    getDb: async () => (state.available ? db : null),
+  };
+});
+
+import {
+  notifyUserPush,
+  registerDevicePushToken,
+  removeAllPushTokensForUser,
+  unregisterDevicePushToken,
+} from "../server/push-notifications";
+
+beforeEach(() => {
+  state.available = true;
+  state.inserted = [];
+  state.deleted = 0;
+  state.selectRows = [];
+  vi.restoreAllMocks();
+});
+
+describe("push token service fails honestly", () => {
+  it("registers and unregisters when the database is available", async () => {
+    await expect(
+      registerDevicePushToken(7, {
+        token: "ExponentPushToken[abcdefgh]",
+        platform: "ios",
+      }),
+    ).resolves.toEqual({ success: true });
+    expect(state.inserted).toHaveLength(1);
+    await expect(
+      unregisterDevicePushToken(7, "ExponentPushToken[abcdefgh]"),
+    ).resolves.toEqual({ success: true });
+    await removeAllPushTokensForUser(7);
+    expect(state.deleted).toBe(2);
+  });
+
+  it("rejects register, unregister and remove-all instead of reporting success when the database is down", async () => {
+    state.available = false;
+    await expect(
+      registerDevicePushToken(7, {
+        token: "ExponentPushToken[abcdefgh]",
+        platform: "ios",
+      }),
+    ).rejects.toMatchObject({ name: "DatabaseUnavailableError" });
+    await expect(
+      unregisterDevicePushToken(7, "ExponentPushToken[abcdefgh]"),
+    ).rejects.toMatchObject({ name: "DatabaseUnavailableError" });
+    await expect(removeAllPushTokensForUser(7)).rejects.toMatchObject({
+      name: "DatabaseUnavailableError",
+    });
+  });
+
+  it("logs a push failure category (never token or message text) and does not throw", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    state.available = false;
+    await expect(
+      notifyUserPush(7, { title: "t", body: "secret message text" }),
+    ).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = String(warn.mock.calls[0]?.[0]);
+    expect(line).toContain("push.notify_failed");
+    expect(line).not.toContain("secret message text");
+  });
+
+  it("logs a failed send batch without the token or message", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network down with ExponentPushToken[abcdefgh]");
+      }),
+    );
+    state.selectRows = [{ expoPushToken: "ExponentPushToken[abcdefgh]" }];
+    await notifyUserPush(7, { title: "t", body: "private preview" });
+    vi.unstubAllGlobals();
+    const lines = warn.mock.calls.map((call) => String(call[0])).join("\n");
+    expect(lines).toContain("push.send_failed");
+    expect(lines).not.toContain("ExponentPushToken");
+    expect(lines).not.toContain("private preview");
+  });
+});

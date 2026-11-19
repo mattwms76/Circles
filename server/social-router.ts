@@ -43,7 +43,7 @@ import {
   reserveSocialUploadBudget,
 } from "./media-upload-budget";
 import { storagePut } from "./storage";
-import { registerDevicePushToken } from "./device-push";
+import { isExpoPushToken, registerDevicePushToken } from "./push-notifications";
 import {
   blockUser,
   listBlockedUsers,
@@ -1057,20 +1057,16 @@ export const socialRouter = router({
         })
         .strict(),
     )
+    // Deprecated alias kept for app builds that still call it: it writes to the same single
+    // token table as `push.register`. The current app uses `push.register` only.
     .mutation(async ({ ctx, input }) => {
-      try {
-        await registerDevicePushToken(ctx.user.id, input.token, input.platform);
-      } catch (error) {
-        const rejected =
-          error instanceof Error &&
-          error.message === "Push token was not accepted";
+      if (!isExpoPushToken(input.token)) {
         throw new TRPCError({
-          code: rejected ? "BAD_REQUEST" : "INTERNAL_SERVER_ERROR",
-          message: rejected
-            ? "Push token was not accepted"
-            : "Push registration is unavailable",
+          code: "BAD_REQUEST",
+          message: "Push token was not accepted",
         });
       }
-      return { success: true as const };
+      // A database failure surfaces as the typed 503, never as a fake success.
+      return registerDevicePushToken(ctx.user.id, input);
     }),
 });

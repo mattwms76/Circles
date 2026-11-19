@@ -13,7 +13,9 @@ import * as memberFeaturesSchema from "../drizzle/member-features-schema";
 import { type InsertUser, users } from "../drizzle/schema";
 import {
   DatabaseUnavailableError,
+  getDatabaseUnavailableReason,
   isDatabaseUnavailableError,
+  recordDatabaseUnavailableReason,
   type DatabaseUnavailableReason,
 } from "./db-errors";
 import { ENV } from "./_core/env";
@@ -49,6 +51,7 @@ let database: CirclesDatabase | null = null;
 
 export {
   DatabaseUnavailableError,
+  getDatabaseUnavailableReason,
   isDatabaseUnavailableError,
   type DatabaseUnavailableReason,
 };
@@ -56,13 +59,6 @@ export {
 /** Historical name kept so existing imports and instanceof checks continue to work. */
 export const PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
 export type PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
-
-let lastUnavailableReason: DatabaseUnavailableReason | null = null;
-
-/** Reason the last `getDb()` attempt failed, or null when the database is configured. */
-export function getDatabaseUnavailableReason(): DatabaseUnavailableReason | null {
-  return lastUnavailableReason;
-}
 
 /**
  * Lazily creates the PostgreSQL-only application database. There is deliberately
@@ -78,28 +74,13 @@ export async function getDb(): Promise<CirclesDatabase | null> {
     const runtimeDatabase = drizzle(runtimePool, { schema: databaseSchema });
     pool = runtimePool;
     database = runtimeDatabase;
-    lastUnavailableReason = null;
+    recordDatabaseUnavailableReason(null);
     return database;
   } catch {
     // The reason is recorded (category only) so callers and health checks can say why.
-    lastUnavailableReason = "configuration_invalid";
+    recordDatabaseUnavailableReason("configuration_invalid");
     return null;
   }
-}
-
-/**
- * Preferred accessor: returns the database or throws the one typed
- * `DatabaseUnavailableError`, which the tRPC layer maps to a 503. New code should use this
- * instead of `getDb()` + a hand-written null branch.
- */
-export async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db) {
-    throw new DatabaseUnavailableError(
-      lastUnavailableReason ?? "configuration_invalid",
-    );
-  }
-  return db;
 }
 
 /**
@@ -207,7 +188,11 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     throw new Error("User openId is required for upsert");
   }
 
-  const db = await requireDb();
+  const db = await getDb();
+  if (!db)
+    throw new DatabaseUnavailableError(
+      getDatabaseUnavailableReason() ?? "configuration_invalid",
+    );
 
   try {
     await db.transaction(async (transaction) => {
@@ -222,7 +207,11 @@ export async function upsertUser(user: InsertUser): Promise<void> {
 }
 
 export async function getUserByOpenId(openId: string) {
-  const db = await requireDb();
+  const db = await getDb();
+  if (!db)
+    throw new DatabaseUnavailableError(
+      getDatabaseUnavailableReason() ?? "configuration_invalid",
+    );
 
   try {
     const result = await db

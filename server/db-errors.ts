@@ -28,3 +28,17 @@ export function isDatabaseUnavailableError(
 ): error is DatabaseUnavailableError {
   return error instanceof DatabaseUnavailableError;
 }
+
+let lastUnavailableReason: DatabaseUnavailableReason | null = null;
+
+/** Called by the database module whenever it learns why the database cannot be used. */
+export function recordDatabaseUnavailableReason(
+  reason: DatabaseUnavailableReason | null,
+): void {
+  lastUnavailableReason = reason;
+}
+
+/** Reason the last `getDb()` attempt failed, or null when the database is configured. */
+export function getDatabaseUnavailableReason(): DatabaseUnavailableReason | null {
+  return lastUnavailableReason;
+}
