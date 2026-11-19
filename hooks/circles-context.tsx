@@ -205,6 +205,11 @@ export function CirclesProvider({
     windowWidth,
     insets,
   });
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const pushRegisteredFor = useRef<number | null>(null);
   useEffect(() => {
     if (authState !== "authenticated" || !visibleUser?.id) return;
@@ -228,12 +233,6 @@ export function CirclesProvider({
     });
     return () => connection.close();
   }, [authState, visibleUser?.id, utils]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(null), 4000);
-    return () => clearTimeout(timer);
-  }, [notice]);
 
   useLayoutEffect(() => {
     if (observedActor === undefined) return;
@@ -549,6 +548,23 @@ export function CirclesProvider({
       showNotice,
     ],
   );
+  const showLogin = () => {
+    if (logoutBlocksAuthenticatedContinuation) {
+      showNotice(
+        logoutRecovery?.message ?? "Secure sign-out is still in progress.",
+        "error",
+      );
+      return;
+    }
+    if (authState === "error") {
+      showNotice(
+        "We couldn’t confirm your sign-in. Check your connection and try again.",
+        "error",
+      );
+      return;
+    }
+    setLogin(true);
+  };
   return (
     <Context.Provider
       value={{
@@ -560,24 +576,7 @@ export function CirclesProvider({
         requireAuth,
         notify: showNotice,
         refresh,
-        showLogin: () => {
-          if (logoutBlocksAuthenticatedContinuation) {
-            showNotice(
-              logoutRecovery?.message ??
-                "Secure sign-out is still in progress.",
-              "error",
-            );
-            return;
-          }
-          if (authState === "error") {
-            showNotice(
-              "We couldn’t confirm your sign-in. Check your connection and try again.",
-              "error",
-            );
-            return;
-          }
-          setLogin(true);
-        },
+        showLogin,
         logout,
         logoutEverywhere,
         signOutAfterPasswordUpdate,
