@@ -7,11 +7,9 @@ import {
   isExplicitChatEditorAuthorityError,
   ownProfileEditorScope,
 } from "../lib/chat-editor-state";
+import { chatScreenSource } from "./helpers/chat-source";
 
-const chatScreen = readFileSync(
-  new URL("../app/chat/[id].tsx", import.meta.url),
-  "utf8",
-);
+const chatScreen = chatScreenSource();
 const profileScreen = readFileSync(
   new URL("../components/profile-screen.tsx", import.meta.url),
   "utf8",
@@ -134,8 +132,9 @@ describe("parity27 chat-editor authority boundaries", () => {
     expect(chatScreen).toContain("clearLockedChatOperations();");
     expect(chatScreen).toContain("readReceipt.current = {");
     expect(chatScreen).toContain("activeCompositionOperation.current = null;");
-    expect(chatScreen).toContain(
-      "}, [chatAuthorityLocked, compositionScope]);",
+    // The split hooks also list the ctx-owned refs, so match the leading deps.
+    expect(chatScreen).toMatch(
+      /\}, \[\s*chatAuthorityLocked,\s*compositionScope,?[^\]]*\]\);/,
     );
     expect(chatScreen).toContain(
       "if (isExplicitChatEditorAuthorityError(error))",

@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expandComponents } from "./helpers/expand-components";
 
 const stateHarness = vi.hoisted(() => ({
   cursor: 0,
@@ -230,7 +231,7 @@ function renderFunctionElement(node: ReactNode): TreeElement {
 
 function renderChat(): TreeElement {
   stateHarness.reset();
-  return renderFunctionElement(ChatScreen());
+  return expandComponents(ChatScreen(), ["ChatGuardRecovery"]) as TreeElement;
 }
 
 function recoveryScroll(tree: ReactNode): TreeElement {

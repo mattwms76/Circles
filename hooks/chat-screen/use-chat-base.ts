@@ -1,0 +1,111 @@
+import { useRef, useState } from "react";
+import { ScrollView, useWindowDimensions } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { trpc } from "@/lib/trpc";
+import { useCircles } from "@/hooks/circles-context";
+import {
+  canSendMessage,
+  createMessageCompositionSingleFlight,
+  type MessageCompositionOperation,
+} from "@/lib/batch2-message-accessibility";
+import { authorizedConversationMetadata } from "@/lib/messaging-state";
+import { type ChatEditorAuthorityLatch } from "../../lib/chat-editor-state";
+import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
+import { ReadReceiptState } from "./shared";
+import type { ChatScreenInstanceProps } from "./shared";
+
+export function useChatBase(props: ChatScreenInstanceProps) {
+  const { conversationId } = props;
+  const router = useRouter();
+  const { authState, refresh, user, showLogin, notify } = useCircles();
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const compactThread = windowWidth - insets.left - insets.right <= 360;
+  const scroll = useRef<ScrollView>(null);
+  const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const readReceipt = useRef<ReadReceiptState>({
+    scope: "",
+    acknowledgedThrough: 0,
+    targetMessageId: 0,
+    failedAttempts: 0,
+    inFlight: false,
+  });
+  const compositionRetryId = useRef<string | null>(null);
+  const uploadedMediaUrl = useRef<string | null>(null);
+  const compositionRetryScope = useRef<string | null>(null);
+  const [text, setText] = useState("");
+  const [sendingMedia, setSendingMedia] = useState(false);
+  const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const compositionScope = `${user?.id ?? "guest"}:${conversationId}`;
+  const activeCompositionOperation = useRef<MessageCompositionOperation | null>(
+    null,
+  );
+  const compositionGeneration = useRef(0);
+  const sendFlight = useRef(createMessageCompositionSingleFlight());
+  const chatAuthorityLockScope = useRef<string | null>(null);
+  const [uncertainDeliveryOperation, setUncertainDeliveryOperation] =
+    useState<MessageCompositionOperation | null>(null);
+  const [chatAuthorityLatch, setChatAuthorityLatch] =
+    useState<ChatEditorAuthorityLatch | null>(null);
+  const [identityExpanded, setIdentityExpanded] = useState(false);
+  const deliveryUncertain = uncertainDeliveryOperation !== null;
+  const hasSendableMessage = canSendMessage(text, !!asset);
+  const canLoadProtectedChat = authState === "authenticated" && !!user;
+  const chatMediaWidth = d28_010ChatAttachmentWidth({
+    windowWidth,
+    leftInset: insets.left,
+    rightInset: insets.right,
+  });
+  const conversationMetadata = trpc.social.conversations.useQuery(
+    { conversationId, viewerScope: user?.id },
+    {
+      enabled: canLoadProtectedChat,
+      refetchInterval: 3000,
+    },
+  );
+  const authorizedConversation = canLoadProtectedChat
+    ? authorizedConversationMetadata(conversationMetadata.data, conversationId)
+    : null;
+
+  return {
+    activeCompositionOperation,
+    asset,
+    authState,
+    authorizedConversation,
+    canLoadProtectedChat,
+    chatAuthorityLatch,
+    chatAuthorityLockScope,
+    chatMediaWidth,
+    compactThread,
+    compositionGeneration,
+    compositionRetryId,
+    compositionRetryScope,
+    compositionScope,
+    conversationId,
+    conversationMetadata,
+    deliveryUncertain,
+    hasSendableMessage,
+    identityExpanded,
+    insets,
+    notify,
+    readReceipt,
+    receiptRetryTimer,
+    refresh,
+    router,
+    scroll,
+    sendFlight,
+    sendingMedia,
+    setAsset,
+    setChatAuthorityLatch,
+    setIdentityExpanded,
+    setSendingMedia,
+    setText,
+    setUncertainDeliveryOperation,
+    showLogin,
+    text,
+    uploadedMediaUrl,
+    user,
+  };
+}

@@ -27,4 +27,14 @@ export default defineConfig([
       "expo/no-dynamic-env-var": "off",
     },
   },
+  {
+    // The Chat screen is split into sibling state hooks. The base hook owns the
+    // composition/receipt refs and its siblings mutate them (they are plain
+    // useRef handles, not props or state). The React compiler rule cannot see
+    // that the refs are hook-owned once they pass through the shared ctx.
+    files: ["hooks/chat-screen/**"],
+    rules: {
+      "react-hooks/immutability": "off",
+    },
+  },
 ]);

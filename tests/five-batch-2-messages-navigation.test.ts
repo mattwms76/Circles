@@ -6,11 +6,12 @@ import {
   isCurrentMessageCompositionOperation,
 } from "../lib/batch2-message-accessibility";
 import { contrastRatio } from "../lib/ui-accessibility";
+import { chatScreenSource } from "./helpers/chat-source";
 
 const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
 // The chat screen and the parts split out of it are one contract.
 const chat = [
-  readFileSync("app/chat/[id].tsx", "utf8"),
+  chatScreenSource(),
   readFileSync("components/chat-media-parts.tsx", "utf8"),
   readFileSync("components/chat-guard-recovery.tsx", "utf8"),
 ].join("\n");

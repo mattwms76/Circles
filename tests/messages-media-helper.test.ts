@@ -8,6 +8,7 @@ import {
   nativeMediaRequestKey,
   nativeMediaTokenForRequest,
 } from "../lib/media-cache";
+import { chatScreenSource } from "./helpers/chat-source";
 
 vi.mock("expo-image", () => ({
   Image: {
@@ -16,10 +17,7 @@ vi.mock("expo-image", () => ({
   },
 }));
 
-const chatScreen = readFileSync(
-  new URL("../app/chat/[id].tsx", import.meta.url),
-  "utf8",
-);
+const chatScreen = chatScreenSource();
 const personRoute = readFileSync(
   new URL("../app/person/[id].tsx", import.meta.url),
   "utf8",

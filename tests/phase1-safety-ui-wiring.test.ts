@@ -1,12 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { chatScreenSource } from "./helpers/chat-source";
 
 const read = (file: string) => readFileSync(file, "utf8");
 
 describe("Phase 1 safety controls are reachable in the app", () => {
   it("offers block and mute on the profile screen and in direct chats", () => {
     expect(read("components/profile-screen.tsx")).toMatch(/<SafetyActions/);
-    expect(read("app/chat/[id].tsx")).toMatch(/<SafetyActions/);
+    expect(chatScreenSource()).toMatch(/<SafetyActions/);
     const actions = read("components/safety-actions.tsx");
     expect(actions).toMatch(/social\.block\.useMutation/);
     expect(actions).toMatch(/social\.mute\.useMutation/);
