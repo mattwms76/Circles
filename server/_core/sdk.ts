@@ -303,15 +303,13 @@ export class SDKServer {
     const data = await this.oauthService.getUserInfoByToken({
       accessToken,
     });
+    // The provider may also send a `platforms` list that the declared type omits.
+    const info: GetUserInfoResponse & { platforms?: unknown } = data;
     const loginMethod = this.deriveLoginMethod(
-      (data as any)?.platforms,
-      (data as any)?.platform ?? data.platform ?? null,
+      info.platforms,
+      info.platform ?? null,
     );
-    return {
-      ...(data as any),
-      platform: loginMethod,
-      loginMethod,
-    } as GetUserInfoResponse;
+    return { ...info, platform: loginMethod, loginMethod };
   }
 
   private getSessionSecret() {

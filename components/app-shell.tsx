@@ -6,7 +6,7 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
-import { usePathname, useRouter } from "expo-router";
+import { usePathname, useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
@@ -319,7 +319,7 @@ export function AppShell({
                 return (
                   <Pressable
                     key={item.path}
-                    onPress={() => router.push(item.path as any)}
+                    onPress={() => router.push(item.path as Href)}
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${item.label}`}
                     {...controlAccessibilityProps({ selected })}

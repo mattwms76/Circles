@@ -466,7 +466,7 @@ function buildUserResponse(
       },
 ) {
   return {
-    id: (user as any)?.id ?? null,
+    id: user && "id" in user ? user.id : null,
     openId: user?.openId ?? null,
     name: user?.name ?? null,
     email: user?.email ?? null,

@@ -89,6 +89,8 @@ async function assertExportAllowed(userId: number): Promise<void> {
  * Rows become plain JSON: dates as ISO text, bigint ids as text, and the internal ordering
  * column used by the inbox (`inboxCreatedXid`) left out.
  */
+// Returns `any` on purpose: this is a JSON round trip of rows whose shape the section registry
+// owns (and tests/account-export-coverage.test.ts checks), so callers index it freely.
 function jsonSafe(value: unknown): any {
   return JSON.parse(
     JSON.stringify(value, (key, item) =>
