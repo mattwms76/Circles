@@ -19,7 +19,7 @@ import { Pool } from "pg";
 const PROJECT_ROOT = resolve(new URL("..", import.meta.url).pathname);
 const NODE = process.execPath;
 const NODE_BIN = dirname(NODE);
-const PG_BIN = "/usr/lib/postgresql/17/bin";
+const PG_BIN = process.env.CIRCLES_PG17_BIN || "/usr/lib/postgresql/17/bin";
 const INITDB = `${PG_BIN}/initdb`;
 const PG_CTL = `${PG_BIN}/pg_ctl`;
 const VITEST = resolve(PROJECT_ROOT, "node_modules/vitest/vitest.mjs");
@@ -32,6 +32,50 @@ const MIGRATIONS = [
   "operations/migrations/0006_circles_profile_onboarding.sql",
   "operations/migrations/0026_circles_inbox_snapshot.sql",
 ];
+
+// Phase 1 safety schema (age spaces, DM safety, platform safety, account deletion, rate limits,
+// stories, media deletion jobs). Applied after the synthetic seed like a production rollout over
+// existing rows; every seeded account then gets an accepted adult age record in the adult space.
+const PHASE1_MIGRATIONS = [
+  "operations/migrations/0008_circles_home.sql",
+  "operations/migrations/0010_circles_activity_inbox.sql",
+  "operations/migrations/0012_circles_moderation.sql",
+  "operations/migrations/0015_circles_publish_post_receipts.sql",
+  "operations/migrations/0017_member_features.sql",
+  "operations/migrations/0033_circles_stories.sql",
+  "operations/migrations/0034_media_deletion_jobs.sql",
+  "operations/migrations/0035_moderation_appeals.sql",
+  "operations/migrations/0036_device_push_tokens.sql",
+  "operations/migrations/0037_circles_age_spaces.sql",
+  "operations/migrations/0038_circles_dm_safety.sql",
+  "operations/migrations/0039_circles_platform_safety.sql",
+  "operations/migrations/0040_circles_account_deletion.sql",
+  "operations/migrations/0041_circles_push_token_unification.sql",
+  "operations/migrations/0042_circles_rate_limit_buckets.sql",
+  "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+];
+
+async function applyPhase1Schema(database, fail, fixtureStepSetter) {
+  for (const migration of PHASE1_MIGRATIONS) {
+    fixtureStepSetter(
+      `apply_${migration.replaceAll("/", "_").replaceAll(".", "_")}`,
+    );
+    await database.query(
+      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'; " +
+        (await readFile(resolve(PROJECT_ROOT, migration), "utf8")),
+    );
+  }
+  await database.query(
+    `INSERT INTO circles_app."userAgeRecords"
+       ("userId", "dateOfBirth", status, "verificationMethod", "verificationStatus")
+     SELECT id, DATE '1990-01-01', 'accepted', 'self_declared', 'self_declared'
+       FROM circles_app.users
+     ON CONFLICT ("userId") DO NOTHING`,
+  );
+  await database.query(
+    "UPDATE circles_app.circles SET space = 'adult' WHERE space IS NULL",
+  );
+}
 
 function fail(message) {
   throw new Error(message);
@@ -138,6 +182,9 @@ async function applyFixtureSchema(port) {
          (2, 'cba06-metadata-failure', 'CBA-06 metadata failure'),
          (3, 'cba06-legacy', 'CBA-06 legacy')`,
     );
+    await applyPhase1Schema(database, fail, (step) => {
+      fixtureStep = step;
+    });
   } catch {
     fail(`CBA-06 fixture setup failed at ${fixtureStep}`);
   } finally {
