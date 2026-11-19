@@ -8,7 +8,7 @@ import {
   type AgeStatus,
 } from "../shared/age";
 import { getDb, type CirclesDatabase } from "./db";
-import { isAccountSuspended, readViewerAgeState } from "./age-space";
+import { readViewerAccess } from "./age-space";
 import { getAgeVerifier, type AgeVerifier } from "./age-verification";
 
 async function requireDb(): Promise<CirclesDatabase> {
@@ -24,8 +24,8 @@ async function requireDb(): Promise<CirclesDatabase> {
 
 export async function getAgeStatus(userId: number): Promise<AgeStatus> {
   const db = await requireDb();
-  if (await isAccountSuspended(db, userId)) return { state: "suspended" };
-  const state = await readViewerAgeState(db, userId);
+  const state = await readViewerAccess(db, userId);
+  if (state.suspended) return { state: "suspended" };
   if (state.status === "accepted" && state.band) {
     return { state: "accepted", band: state.band };
   }
