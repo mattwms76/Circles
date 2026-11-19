@@ -494,9 +494,7 @@ exports[`Create screen characterisation > keeps the draft locked and offers Retr
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -522,9 +520,7 @@ exports[`Create screen characterisation > keeps the draft locked and offers Retr
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -1134,9 +1130,7 @@ exports[`Create screen characterisation > publishes a text moment through the re
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -1162,9 +1156,7 @@ exports[`Create screen characterisation > publishes a text moment through the re
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -1684,9 +1676,7 @@ exports[`Create screen characterisation > publishing an empty moment surfaces va
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -1712,9 +1702,7 @@ exports[`Create screen characterisation > publishing an empty moment surfaces va
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -2303,9 +2291,7 @@ exports[`Create screen characterisation > renders the blocked state when durable
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -2331,9 +2317,7 @@ exports[`Create screen characterisation > renders the blocked state when durable
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -3192,9 +3176,7 @@ exports[`Create screen characterisation > renders the circle creator 1`] = `
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a cover photo"
+          "Add a cover photo"
          ]
         },
         {
@@ -3207,9 +3189,7 @@ exports[`Create screen characterisation > renders the circle creator 1`] = `
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -4253,9 +4233,7 @@ exports[`Create screen characterisation > renders the moment composer 1`] = `
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -4281,9 +4259,7 @@ exports[`Create screen characterisation > renders the moment composer 1`] = `
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -4804,9 +4780,7 @@ exports[`Create screen characterisation > renders the moment composer for a reta
         }
        },
        "children": [
-        "Selected circle: ",
-        "Night Hikers",
-        "."
+        "Selected circle: Night Hikers."
        ]
       },
       {
@@ -4852,9 +4826,7 @@ exports[`Create screen characterisation > renders the moment composer for a reta
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -4880,9 +4852,7 @@ exports[`Create screen characterisation > renders the moment composer for a reta
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -5321,11 +5291,7 @@ exports[`Create screen characterisation > renders the story composer 1`] = `
           }
          },
          "children": [
-          "0",
-          " /",
-          " ",
-          "2000",
-          " characters"
+          "0 / 2000 characters"
          ]
         },
         {
@@ -5465,9 +5431,7 @@ exports[`Create screen characterisation > renders the story composer 1`] = `
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -5493,9 +5457,7 @@ exports[`Create screen characterisation > renders the story composer 1`] = `
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -6372,9 +6334,7 @@ exports[`Create screen characterisation > switches composer mode from the segmen
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a cover photo"
+          "Add a cover photo"
          ]
         },
         {
@@ -6387,9 +6347,7 @@ exports[`Create screen characterisation > switches composer mode from the segmen
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
@@ -6909,9 +6867,7 @@ exports[`Create screen characterisation > typing a draft is reflected in the com
           }
          },
          "children": [
-          "Add",
-          " ",
-          "a photo or video"
+          "Add a photo or video"
          ]
         },
         {
@@ -6937,9 +6893,7 @@ exports[`Create screen characterisation > typing a draft is reflected in the com
           }
          },
          "children": [
-          "JPEG, PNG, WebP or MP4 · up to ",
-          "20",
-          " MiB"
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
          ]
         }
        ]
