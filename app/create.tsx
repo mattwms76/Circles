@@ -21,7 +21,7 @@ import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import { StatusMessage } from "@/components/status-message";
 import { assetBase64, supportedMime } from "@/lib/media";
-import { validateA26PickedComposerMedia } from "../lib/a26-circle-ui";
+import { validateA26PickedComposerMedia } from "../lib/circle-ui";
 import {
   batch1OperationIdentityMatches,
   batch1OperationKey,
@@ -42,14 +42,14 @@ import {
 import {
   d28014PrivacyPillControlStyle,
   d28014PrivacyPillLabelStyle,
-} from "../lib/d28-014-privacy-pill";
+} from "../lib/privacy-pill";
 import {
   canPublishToCreateRecipient,
   canRetryCreateRecipient,
   createRootSafeAreaInsets,
   resolveCreateRecipient,
-} from "@/lib/design31-create";
-import { resolveD28008AuthPresentation } from "../lib/d28-008-auth-presentation";
+} from "@/lib/create-layout";
+import { resolveD28008AuthPresentation } from "../lib/auth-presentation";
 import {
   Heading,
   Button,

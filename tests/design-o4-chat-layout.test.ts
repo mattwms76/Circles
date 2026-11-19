@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
-import { visibleUnreadCount } from "../lib/a26-messaging-state";
+import { visibleUnreadCount } from "../lib/messaging-state";
 
 const chat = readFileSync("app/chat/[id].tsx", "utf8");
 const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");

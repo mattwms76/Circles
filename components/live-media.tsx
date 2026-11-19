@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { createTRPCClient } from "@/lib/trpc";
-import type { A26LiveMediaPhaseChange } from "@/lib/a26-live-media-state";
-import type { LiveHostLease } from "./design31-live-ui";
+import type { A26LiveMediaPhaseChange } from "@/lib/live-media-state";
+import type { LiveHostLease } from "./live-ui";
 import { StatusMessage } from "./status-message";
 import { C } from "../lib/circles-theme";
 import { SPACE, TYPE } from "../lib/ui-scales";

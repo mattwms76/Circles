@@ -25,11 +25,11 @@ import {
 import {
   canChangeA26IntroductionCircle,
   captureA26IntroductionCircleId,
-} from "../lib/a26-circle-ui";
+} from "../lib/circle-ui";
 import {
   canClearD28020MembershipTarget,
   type D28020MembershipTarget,
-} from "../lib/d28-020-membership-target";
+} from "../lib/membership-target";
 import { trpc } from "@/lib/trpc";
 import {
   INTERESTS,

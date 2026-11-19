@@ -7,9 +7,9 @@ import {
   shouldMountRecorderCamera,
 } from "../lib/recording-lifecycle";
 import { C, resolveColorValue } from "../lib/circles-theme";
-import { liveMediaStatusPresentation } from "../components/design31-live-ui";
+import { liveMediaStatusPresentation } from "../components/live-ui";
 import { contrastRatio } from "../lib/ui-accessibility";
-import { d28LiveStatusOverlayStyles } from "../lib/d28-018-live-status-overlay";
+import { d28LiveStatusOverlayStyles } from "../lib/live-status-overlay";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },

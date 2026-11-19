@@ -37,7 +37,7 @@ import {
   canReleaseModerationAuthorityLatch,
   createModerationAuthorityLatch,
   type ModerationAuthorityLatch,
-} from "@/lib/a26-moderation-authority";
+} from "@/lib/moderation-authority";
 import {
   invalidateModerationViews,
   invalidatePostFeeds,

@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/user-avatar";
-import { resolveA26LiveCreationAvailability } from "@/lib/a26-live-lobby-state";
+import { resolveA26LiveCreationAvailability } from "@/lib/live-lobby-state";
 import {
   Heading,
   Button,

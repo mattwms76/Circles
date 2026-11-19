@@ -16,17 +16,17 @@ import {
   createCircleManageActionSingleFlight,
   type CircleManageAction,
   type CircleManagePendingAction,
-} from "@/lib/design31-circle";
+} from "@/lib/circle-layout";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import {
   resolveD28012CirclePageDisplayStates,
   type D28012CirclePageDisplayState,
-} from "@/lib/d28-012-circle-pages";
+} from "@/lib/circle-pages";
 import {
   createD28013ManagePostDisclosure,
   isCurrentD28013ManagePostDisclosure,
   type D28013ManagePostDisclosure,
-} from "@/lib/d28-013-manage-post-disclosure";
+} from "@/lib/manage-post-disclosure";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import { invalidateCircleDirectories } from "@/lib/source-query-invalidation";
 import {
@@ -35,7 +35,7 @@ import {
   captureA26CircleChatOperation,
   createA26CircleChatSingleFlight,
   isCurrentA26CircleChatOperation,
-} from "../../lib/a26-circle-ui";
+} from "../../lib/circle-ui";
 import { AppShell } from "@/components/app-shell";
 import {
   CircleHomeEditor,

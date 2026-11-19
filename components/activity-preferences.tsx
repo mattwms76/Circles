@@ -9,7 +9,7 @@ import {
   isCurrentActivityScope,
   resolveActivityResponseUiState,
 } from "@/lib/activity-ui";
-import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/a26-activity-repairs";
+import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/activity-repairs";
 import { StatusMessage } from "@/components/status-message";
 import { Heading, Button, C, Empty, T } from "./circles-ui";
 

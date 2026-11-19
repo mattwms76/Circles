@@ -64,8 +64,8 @@ vi.mock(
   async () => import("../lib/app-shell-layout"),
 );
 vi.mock(
-  "@/lib/d28-024-tab-presentation",
-  async () => import("../lib/d28-024-tab-presentation"),
+  "@/lib/tab-presentation",
+  async () => import("../lib/tab-presentation"),
 );
 vi.mock(
   "@/lib/app-navigation-state",

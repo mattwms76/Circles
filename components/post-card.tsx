@@ -29,10 +29,10 @@ import {
 import {
   createRemediation11CommentOperationInstance,
   isRemediation11CommentAuthorityDenial,
-} from "../lib/remediation11-comment-authority";
+} from "../lib/comment-authority";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
-import { compactPostActionCount } from "../lib/d28-021-post-card-action-rail";
+import { compactPostActionCount } from "../lib/post-card-action-rail";
 import {
   invalidateModerationViews,
   invalidatePostFeeds,

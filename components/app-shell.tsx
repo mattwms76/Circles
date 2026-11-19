@@ -13,7 +13,7 @@ import { useCircles } from "@/hooks/circles-context";
 import {
   getA26CurrentAvatar,
   getA26OwnProfileQueryInput,
-} from "../lib/a26-directory-ui";
+} from "../lib/directory-ui";
 import {
   appShellLayout,
   APP_SHELL_MAX_WIDTH,

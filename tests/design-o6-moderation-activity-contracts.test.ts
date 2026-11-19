@@ -23,16 +23,16 @@ vi.mock("@/components/status-message", () => ({
 vi.mock("@/shared/moderation", async () => import("../shared/moderation"));
 vi.mock("@/lib/moderation-ui", async () => import("../lib/moderation-ui"));
 vi.mock(
-  "@/lib/a26-moderation-authority",
-  async () => import("../lib/a26-moderation-authority"),
+  "@/lib/moderation-authority",
+  async () => import("../lib/moderation-authority"),
 );
 vi.mock(
   "@/lib/source-query-invalidation",
   async () => import("../lib/source-query-invalidation"),
 );
 vi.mock(
-  "@/lib/a26-activity-repairs",
-  async () => import("../lib/a26-activity-repairs"),
+  "@/lib/activity-repairs",
+  async () => import("../lib/activity-repairs"),
 );
 vi.mock("@/lib/activity-ui", async () => import("../lib/activity-ui"));
 vi.mock("../components/circles-ui", () => ({

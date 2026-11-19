@@ -19,7 +19,7 @@ import { countLabel } from "../lib/count-copy";
 import {
   DIRECTORY_WIDE_COVER_WIDTH,
   isDirectoryWideCard,
-} from "../lib/a26-directory-ui";
+} from "../lib/directory-ui";
 
 type JoinError = { scope: string; message: string };
 

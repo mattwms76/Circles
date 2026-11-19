@@ -1,5 +1,5 @@
 import { controlAccessibilityProps } from "../lib/control-accessibility";
-import { d28022ValidatedUnreadCount } from "../lib/d28-022-activity-badge-count";
+import { d28022ValidatedUnreadCount } from "../lib/activity-badge-count";
 import { Pressable, StyleSheet, View } from "react-native";
 import { trpc } from "@/lib/trpc";
 import {

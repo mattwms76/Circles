@@ -32,10 +32,7 @@ import {
   assertPlatformUploadSize,
   assertPlatformUploadSizeWithLimit,
 } from "./platform-settings";
-import {
-  Mp4ValidationError,
-  validateMp4Upload,
-} from "./sec27-video-validation";
+import { Mp4ValidationError, validateMp4Upload } from "./video-validation";
 import {
   confirmSocialUploadPut,
   MediaUploadBudgetExhaustedError,

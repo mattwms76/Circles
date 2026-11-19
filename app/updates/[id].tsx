@@ -9,7 +9,7 @@ import { useCircles } from "@/hooks/circles-context";
 import {
   activityPostCardActionsAvailable,
   resolveActivityRouteGate,
-} from "@/lib/a26-activity-repairs";
+} from "@/lib/activity-repairs";
 import {
   activityScopeKey,
   isCurrentActivityScope,
