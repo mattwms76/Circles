@@ -1,3 +1,8 @@
+import {
+  collectFullExport,
+  type ExportFirstPage,
+  type ExportSectionPage,
+} from "@/lib/account-export";
 import { useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { trpc } from "@/lib/trpc";
@@ -33,12 +38,20 @@ export function AccountDataControls() {
   const { notify, logout } = useCircles();
   const exportData = trpc.account.exportData.useMutation();
   const deleteAccount = trpc.account.delete.useMutation();
+  const utils = trpc.useUtils();
   const [message, setMessage] = useState<string | null>(null);
 
   async function download() {
     setMessage(null);
     try {
-      const data = await exportData.mutateAsync();
+      const first = await exportData.mutateAsync(undefined);
+      const data = await collectFullExport(
+        first as ExportFirstPage,
+        (input) =>
+          utils.client.account.exportData.mutate(
+            input,
+          ) as Promise<ExportSectionPage>,
+      );
       await deliverExport(JSON.stringify(data, null, 2));
       notify("Your data is ready.", "success");
     } catch (error) {

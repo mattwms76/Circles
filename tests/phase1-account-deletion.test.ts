@@ -20,7 +20,7 @@ const { confirmAge } = await import("../server/age-service");
 const { accountRouter } = await import("../server/account-router");
 const { safetyRouter } = await import("../server/safety-router");
 const { socialRouter } = await import("../server/social-router");
-const { resetAccountExportLimiter, EXPORTS_PER_HOUR } =
+const { resetAccountExportLimiter, EXPORTS_PER_HOUR, exportAccountData } =
   await import("../server/account-service");
 
 function dobYearsAgo(years: number): string {
@@ -162,7 +162,9 @@ describe.skipIf(!hasSafetyPostgres)(
     it("exports the person's own data and nothing about anyone else's content", async () => {
       await seedLeaverContent();
       const data = await account(LEAVER).exportData();
-      expect(data.exportVersion).toBe(1);
+      expect(data.exportVersion).toBe(2);
+      expect(data.pagination.truncated).toEqual({});
+      expect(data).not.toHaveProperty("unavailableSections");
       expect(data.account).toMatchObject({
         id: LEAVER,
         email: "p1@example.test",
@@ -184,6 +186,31 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(json).not.toContain("friend post");
       expect(json).not.toContain("friend comment on leaver");
       expect(json).not.toMatch(/"token"/);
+    });
+
+    it("pages large sections instead of loading everything, and the pages add up to every row", async () => {
+      await seedLeaverContent();
+      await q(
+        `insert into circles_app.posts ("authorId",text) select ${LEAVER}, 'bulk ' || g from generate_series(1,5) g`,
+      );
+      const first = await exportAccountData(LEAVER, {}, 2);
+      const cursor = first.pagination.truncated.posts;
+      expect(first.posts).toHaveLength(2);
+      expect(cursor).toEqual(expect.any(Number));
+      const seen = [...first.posts.map((p: { id: number }) => p.id)];
+      let after: number | null = cursor as number;
+      while (after !== null) {
+        const page = (await exportAccountData(
+          LEAVER,
+          { section: "posts", afterId: after },
+          2,
+        )) as { rows: { id: number }[]; nextAfterId: number | null };
+        seen.push(...page.rows.map((r) => r.id));
+        after = page.nextAfterId;
+      }
+      const total = await count("circles_app.posts", `"authorId"=${LEAVER}`);
+      expect(total).toBeGreaterThanOrEqual(6);
+      expect(new Set(seen).size).toBe(total);
     });
 
     it("limits how often data can be exported", async () => {

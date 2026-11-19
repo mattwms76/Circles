@@ -1,7 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, eq, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import {
-  bookmarks,
   circles,
   comments,
   conversationParticipants,
@@ -11,29 +10,32 @@ import {
   messages,
   posts,
   profiles,
-  reactions,
-  reports,
   socialUploads,
   users,
 } from "../drizzle/schema";
-import { activityPreferences } from "../drizzle/activity-schema";
 import { circlePrompts } from "../drizzle/member-features-schema";
 import { applicationSessions } from "../drizzle/session-schema";
 import {
   accountSuspensions,
-  directMessageRequests,
   safetyReports,
   userAgeRecords,
-  userBlocks,
-  userMutes,
 } from "../drizzle/safety-schema";
-import { stories, storyViews } from "../drizzle/stories-schema";
+import { logWarning } from "./log";
 import { enqueueMediaDeletion } from "./media-deletion";
+import {
+  EXPORT_PAGE_SIZE,
+  EXPORT_SECTIONS,
+  findSection,
+  type ExportSection,
+  type SectionResult,
+  NOT_INCLUDED_NOTES,
+} from "./account-data-registry";
 import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { requireDb } from "./social-core";
 import type { CirclesTransaction } from "./db";
 
-export const ACCOUNT_EXPORT_VERSION = 1;
+/** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
+export const ACCOUNT_EXPORT_VERSION = 2;
 /** Exporting scans every table the person appears in, so it is limited per person. */
 export const EXPORTS_PER_HOUR = 3;
 const exportTimes = new Map<number, number[]>();
@@ -48,6 +50,25 @@ function refuse(
 /** Test hook: the limiter is process-local, so tests start from a clean slate. */
 export function resetAccountExportLimiter(): void {
   exportTimes.clear();
+  exportPageTimes.clear();
+}
+
+/** Continuation pages are cheap and bounded, but still limited per person. */
+export const EXPORT_PAGES_PER_HOUR = 600;
+const exportPageTimes = new Map<number, number[]>();
+
+function assertExportPageAllowed(userId: number, now = Date.now()): void {
+  const recent = (exportPageTimes.get(userId) ?? []).filter(
+    (at) => now - at < 60 * 60 * 1000,
+  );
+  if (recent.length >= EXPORT_PAGES_PER_HOUR) {
+    refuse(
+      "TOO_MANY_REQUESTS",
+      "Too many download requests. Try again in an hour.",
+    );
+  }
+  recent.push(now);
+  exportPageTimes.set(userId, recent);
 }
 
 function assertExportAllowed(userId: number, now = Date.now()): void {
@@ -81,171 +102,112 @@ function jsonSafe(value: unknown): any {
 }
 
 /**
+ * PostgreSQL `undefined_table` / `undefined_column`: a section's migration has not been applied to
+ * this database (or the schema has drifted). Only these two codes skip a section.
+ */
+const MISSING_SCHEMA_CODES = new Set(["42P01", "42703"]);
+
+function pgErrorCode(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+/**
+ * Loads one section inside a savepoint so a missing optional table skips only that section
+ * (returns null) rather than aborting the whole export transaction. Any other failure is real.
+ */
+async function loadSectionSafely(
+  tx: CirclesTransaction,
+  entry: ExportSection,
+  userId: number,
+  pageSize: number,
+): Promise<SectionResult | null> {
+  try {
+    return await tx.transaction((savepoint) =>
+      entry.load(savepoint, userId, { afterId: null, limit: pageSize }),
+    );
+  } catch (error) {
+    const code = pgErrorCode(error);
+    if (code && MISSING_SCHEMA_CODES.has(code)) {
+      logWarning("account.export_section_unavailable", {
+        section: entry.key,
+        code,
+      });
+      return null;
+    }
+    throw error;
+  }
+}
+
+export type AccountExportRequest = { section?: string; afterId?: number };
+
+/**
  * Everything the app holds about one person, as plain JSON, for "Download my data".
  *
- * Included: account, profile, date of birth, posts, comments, messages they sent, conversations
- * they are in, follows, blocks, mutes, bookmarks, likes, circle memberships and circles they own,
- * message requests, upload records (not the files), stories and story views, notification
- * preferences and reports they filed.
- * Not included, deliberately: other people's content, reports about them and admin notes (safety
- * and third-party data), push tokens and session secrets.
+ * What is exported is decided by one registry (server/account-data-registry.ts): every table with
+ * a user column is either an export section or an explicit, reasoned exclusion, and a test fails
+ * when a new table is neither. Sections are read in pages of `EXPORT_PAGE_SIZE`; a section that has
+ * more rows is listed under `pagination.truncated` with the cursor to continue from, and the
+ * client fetches the rest with `{ section, afterId }` (see lib/account-export.ts).
  */
-export async function exportAccountData(userId: number) {
+export async function exportAccountData(
+  userId: number,
+  request: AccountExportRequest = {},
+  /** Rows per section per request. Tests lower it to exercise paging. */
+  pageSize: number = EXPORT_PAGE_SIZE,
+) {
   const db = await requireDb();
+  if (request.section !== undefined) {
+    const target = findSection(request.section);
+    if (!target) refuse("NOT_FOUND", "Unknown export section");
+    assertExportPageAllowed(userId);
+    return db.transaction(async (tx) => {
+      const result = await target.load(tx, userId, {
+        afterId: request.afterId ?? null,
+        limit: pageSize,
+      });
+      return jsonSafe({
+        exportVersion: ACCOUNT_EXPORT_VERSION,
+        section: target.key,
+        rows: result.rows,
+        nextAfterId: result.nextAfterId,
+      });
+    });
+  }
+
   assertExportAllowed(userId);
   return db.transaction(async (tx) => {
-    const account = (
-      await tx
-        .select({
-          id: users.id,
-          name: users.name,
-          email: users.email,
-          loginMethod: users.loginMethod,
-          role: users.role,
-          createdAt: users.createdAt,
-          lastSignedIn: users.lastSignedIn,
-        })
-        .from(users)
-        .where(eq(users.id, userId))
-        .limit(1)
-    )[0];
-    if (!account) refuse("NOT_FOUND", "Account not found");
-
-    const [
-      profile,
-      age,
-      suspension,
-      myPosts,
-      myComments,
-      myMessages,
-      myConversations,
-      following,
-      followers,
-      blocked,
-      muted,
-      saved,
-      likes,
-      myMemberships,
-      ownedCircles,
-      requestsSent,
-      requestsReceived,
-      uploads,
-      myStories,
-      viewedStories,
-      notificationPreferences,
-      reportsFiled,
-      legacyReportsFiled,
-    ] = await Promise.all([
-      tx.select().from(profiles).where(eq(profiles.userId, userId)),
-      tx
-        .select({
-          dateOfBirth: userAgeRecords.dateOfBirth,
-          status: userAgeRecords.status,
-          verificationStatus: userAgeRecords.verificationStatus,
-          declaredAt: userAgeRecords.declaredAt,
-        })
-        .from(userAgeRecords)
-        .where(eq(userAgeRecords.userId, userId)),
-      tx
-        .select({ createdAt: accountSuspensions.createdAt })
-        .from(accountSuspensions)
-        .where(eq(accountSuspensions.userId, userId)),
-      tx.select().from(posts).where(eq(posts.authorId, userId)),
-      tx.select().from(comments).where(eq(comments.authorId, userId)),
-      tx.select().from(messages).where(eq(messages.authorId, userId)),
-      tx
-        .select({
-          conversationId: conversationParticipants.conversationId,
-          kind: conversations.kind,
-          circleId: conversations.circleId,
-        })
-        .from(conversationParticipants)
-        .innerJoin(
-          conversations,
-          eq(conversations.id, conversationParticipants.conversationId),
-        )
-        .where(eq(conversationParticipants.userId, userId)),
-      tx
-        .select({ userId: follows.followingId, since: follows.createdAt })
-        .from(follows)
-        .where(eq(follows.followerId, userId)),
-      tx
-        .select({ userId: follows.followerId, since: follows.createdAt })
-        .from(follows)
-        .where(eq(follows.followingId, userId)),
-      tx.select().from(userBlocks).where(eq(userBlocks.blockerId, userId)),
-      tx.select().from(userMutes).where(eq(userMutes.muterId, userId)),
-      tx.select().from(bookmarks).where(eq(bookmarks.userId, userId)),
-      tx.select().from(reactions).where(eq(reactions.userId, userId)),
-      tx.select().from(memberships).where(eq(memberships.userId, userId)),
-      tx.select().from(circles).where(eq(circles.ownerId, userId)),
-      tx
-        .select()
-        .from(directMessageRequests)
-        .where(eq(directMessageRequests.senderId, userId)),
-      tx
-        .select()
-        .from(directMessageRequests)
-        .where(eq(directMessageRequests.recipientId, userId)),
-      tx
-        .select({
-          url: socialUploads.url,
-          mimeType: socialUploads.mimeType,
-          bytes: socialUploads.bytes,
-          createdAt: socialUploads.createdAt,
-        })
-        .from(socialUploads)
-        .where(eq(socialUploads.userId, userId)),
-      tx.select().from(stories).where(eq(stories.authorId, userId)),
-      tx.select().from(storyViews).where(eq(storyViews.viewerId, userId)),
-      tx
-        .select()
-        .from(activityPreferences)
-        .where(eq(activityPreferences.recipientId, userId)),
-      tx
-        .select({
-          targetType: safetyReports.targetType,
-          targetId: safetyReports.targetId,
-          reason: safetyReports.reason,
-          createdAt: safetyReports.createdAt,
-        })
-        .from(safetyReports)
-        .where(eq(safetyReports.reporterId, userId)),
-      tx.select().from(reports).where(eq(reports.reporterId, userId)),
-    ]);
-
+    const exported: Record<string, unknown> = {};
+    const truncated: Record<string, number | null> = {};
+    const unavailable: string[] = [];
+    for (const entry of EXPORT_SECTIONS) {
+      const result = await loadSectionSafely(tx, entry, userId, pageSize);
+      if (!result) {
+        // The section's table is not installed in this database (a migration that has not
+        // been applied yet). Say so instead of failing the whole download.
+        unavailable.push(entry.key);
+        continue;
+      }
+      if (entry.key === "account" && result.rows.length === 0) {
+        refuse("NOT_FOUND", "Account not found");
+      }
+      exported[entry.key] = entry.single
+        ? (result.rows[0] ?? null)
+        : result.rows;
+      if (result.truncated) truncated[entry.key] = result.nextAfterId;
+    }
     return jsonSafe({
       exportVersion: ACCOUNT_EXPORT_VERSION,
       generatedAt: new Date().toISOString(),
-      account,
-      profile: profile[0] ?? null,
-      ageRecord: age[0] ?? null,
-      suspended: suspension.length > 0,
-      posts: myPosts,
-      comments: myComments,
-      messagesSent: myMessages,
-      conversations: myConversations,
-      following,
-      followers,
-      blockedPeople: blocked,
-      mutedPeople: muted,
-      savedPosts: saved,
-      likes,
-      circleMemberships: myMemberships,
-      circlesOwned: ownedCircles,
-      messageRequestsSent: requestsSent,
-      messageRequestsReceived: requestsReceived,
-      uploads,
-      stories: myStories,
-      storiesViewed: viewedStories,
-      notificationPreferences,
-      reportsFiled: [...reportsFiled, ...legacyReportsFiled],
-      notIncluded: [
-        "Other people's posts, comments and messages",
-        "Reports about you and notes from our safety team",
-        "Push notification tokens and sign-in session secrets",
-        "The photo and video files themselves (the list of uploads is included)",
-      ],
+      ...exported,
+      pagination: { pageSize, truncated },
+      ...(unavailable.length ? { unavailableSections: unavailable } : {}),
+      notIncluded: [...NOT_INCLUDED_NOTES],
     });
   });
 }
