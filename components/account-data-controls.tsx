@@ -1,8 +1,4 @@
-import {
-  collectFullExport,
-  type ExportFirstPage,
-  type ExportSectionPage,
-} from "@/lib/account-export";
+import { collectFullExport, type ExportFirstPage } from "@/lib/account-export";
 import { useState } from "react";
 import { Platform, Share, View } from "react-native";
 
@@ -37,7 +33,8 @@ async function deliverExport(json: string): Promise<void> {
  */
 export function AccountDataControls() {
   const { notify, logout } = useCircles();
-  const { exportData, deleteAccount, utils } = useAccountDataControlsData();
+  const { exportData, deleteAccount, fetchExportSection } =
+    useAccountDataControlsData();
   const [message, setMessage] = useState<string | null>(null);
 
   async function download() {
@@ -46,10 +43,7 @@ export function AccountDataControls() {
       const first = await exportData.mutateAsync(undefined);
       const data = await collectFullExport(
         first as ExportFirstPage,
-        (input) =>
-          utils.client.account.exportData.mutate(
-            input,
-          ) as Promise<ExportSectionPage>,
+        fetchExportSection,
       );
       await deliverExport(JSON.stringify(data, null, 2));
       notify("Your data is ready.", "success");
