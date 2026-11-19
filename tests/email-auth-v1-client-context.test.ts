@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { isValidElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CirclesState } from "../hooks/circles-context-core";
+import { expandComponents } from "./helpers/expand-components";
 
 type HookEffect = () => void | (() => void);
 const hooks = vi.hoisted(() => ({
@@ -158,13 +159,15 @@ const { CirclesProvider } = await import("../hooks/circles-context");
 function renderProvider(queryClient: QueryClient) {
   hooks.cursor = 0;
   hooks.effects.length = 0;
-  const tree = CirclesProvider({
-    children: null,
-    queryClient,
-    resetProtectedNavigation: () => {
-      mocks.events.push("navigation");
-    },
-  });
+  const tree = expandComponents(
+    CirclesProvider({
+      children: null,
+      queryClient,
+      resetProtectedNavigation: () => {
+        mocks.events.push("navigation");
+      },
+    }),
+  );
   if (!isValidElement<{ value: CirclesState }>(tree))
     throw new Error("Expected context provider");
   for (const effect of hooks.effects) effect();
