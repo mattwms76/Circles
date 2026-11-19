@@ -88,10 +88,39 @@ export async function type(node: ReactTestInstance, value: string) {
   });
 }
 
+type JsonNode =
+  | string
+  | {
+      type: string;
+      props: Record<string, unknown>;
+      children: JsonNode[] | null;
+    };
+
+// Adjacent text children are merged: `Add{" "}photo` and `Add photo` render the
+// same text, and formatters are free to choose between them.
+function mergeText(node: JsonNode): JsonNode {
+  if (typeof node === "string") return node;
+  if (!node.children) return node;
+  const children: JsonNode[] = [];
+  for (const child of node.children.map(mergeText)) {
+    const previous = children[children.length - 1];
+    if (typeof child === "string" && typeof previous === "string") {
+      children[children.length - 1] = previous + child;
+    } else children.push(child);
+  }
+  return { ...node, children };
+}
+
 /** Stable serialisation of the host tree for characterisation snapshots. */
 export function snapshotTree(renderer: ReactTestRenderer): string {
+  const tree = renderer.toJSON() as JsonNode | JsonNode[] | null;
+  const normalised = Array.isArray(tree)
+    ? tree.map(mergeText)
+    : tree
+      ? mergeText(tree)
+      : tree;
   return JSON.stringify(
-    renderer.toJSON(),
+    normalised,
     (_key, value) => (typeof value === "function" ? "[fn]" : value),
     1,
   );
