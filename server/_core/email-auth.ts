@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
@@ -40,6 +39,35 @@ import {
   parseExactFrontendOrigin,
 } from "./frontend-origins";
 import { sdk } from "./sdk";
+import {
+  EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
+  EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
+  EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
+  EMAIL_AUTH_THROTTLE_LIMIT,
+  EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
+  EMAIL_AUTH_THROTTLE_WINDOW_MS,
+  EmailAuthThrottle,
+  SharedEmailAuthThrottle,
+  emailAdmissionKeys,
+  throttleKey,
+  type EmailAuthAdmission,
+  type EmailAuthAdmissionKeys,
+  type EmailAuthThrottleLimits,
+} from "./email-auth-throttle";
+
+export {
+  EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
+  EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
+  EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
+  EMAIL_AUTH_THROTTLE_LIMIT,
+  EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
+  EMAIL_AUTH_THROTTLE_WINDOW_MS,
+  EmailAuthThrottle,
+  SharedEmailAuthThrottle,
+  type EmailAuthAdmission,
+  type EmailAuthAdmissionKeys,
+  type EmailAuthThrottleLimits,
+};
 export type { EmailAuthStatus } from "../../shared/email-auth-contract";
 
 /** Exact deployment-owned Supabase Auth origin; no configurable host aliases exist. */
@@ -52,13 +80,6 @@ export const MAX_PROVIDER_RESPONSE_BYTES = 64 * 1_024;
 // Reset access tokens plus two bounded passwords fit within the small parser.
 export const MAX_EMAIL_AUTH_BODY_BYTES = 12 * 1_024;
 export const EMAIL_AUTH_JSON_BODY_LIMIT = "12kb";
-export const EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT = 8;
-export const EMAIL_AUTH_NETWORK_THROTTLE_LIMIT = 32;
-export const EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT = 256;
-/** Historical export retained for focused callers; it is the account budget. */
-export const EMAIL_AUTH_THROTTLE_LIMIT = EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT;
-export const EMAIL_AUTH_THROTTLE_WINDOW_MS = 60_000;
-export const EMAIL_AUTH_THROTTLE_MAX_ENTRIES = 4_096;
 
 type EmailClient = EmailAuthClientKind;
 type FetchImplementation = (
@@ -1086,153 +1107,6 @@ async function revokeUpdatedAccount(
   }
 }
 
-function clientAddress(req: Request): string {
-  const address = req.ip || req.socket.remoteAddress || "unknown";
-  return address.slice(0, 128);
-}
-
-export type EmailAuthAdmissionKeys = {
-  accountKey: string;
-  networkKey: string;
-};
-
-function digestAdmissionValue(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
-}
-
-function emailAdmissionKeys(
-  req: Request,
-  email: string,
-): EmailAuthAdmissionKeys {
-  return {
-    // Do not retain an email address or source address as a map key. Account
-    // and network budgets are intentionally independent so address rotation
-    // cannot bypass an account limit, and email rotation cannot bypass an
-    // abusive network limit.
-    accountKey: digestAdmissionValue(email),
-    networkKey: digestAdmissionValue(clientAddress(req)),
-  };
-}
-
-/** Legacy single-key helper retained for direct test callers. */
-function throttleKey(req: Request, email: string): string {
-  const keys = emailAdmissionKeys(req, email);
-  return `${keys.networkKey}:${keys.accountKey}`;
-}
-
-type ThrottleEntry = { startedAt: number; attempts: number };
-
-export type EmailAuthAdmission = {
-  checkAndRecordAdmission(keys: EmailAuthAdmissionKeys, now: number): boolean;
-};
-
-export type EmailAuthThrottleLimits = {
-  accountLimit: number;
-  networkLimit: number;
-  globalLimit: number;
-  maxEntries: number;
-};
-
-const defaultThrottleLimits: EmailAuthThrottleLimits = {
-  accountLimit: EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
-  networkLimit: EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
-  globalLimit: EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
-  maxEntries: EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
-};
-
-/**
- * Finite process-local admission control. It never evicts an active budget to
- * make room for a new key: capacity is a fail-closed rejection. This is a
- * defense-in-depth gate only; enabled multi-instance deployments still require
- * independently configured provider/edge and shared distributed controls.
- */
-export class EmailAuthThrottle {
-  private readonly accountEntries = new Map<string, ThrottleEntry>();
-  private readonly networkEntries = new Map<string, ThrottleEntry>();
-  private globalStartedAt = 0;
-  private globalAttempts = 0;
-  private readonly limits: EmailAuthThrottleLimits;
-
-  constructor(limits: Partial<EmailAuthThrottleLimits> = {}) {
-    this.limits = { ...defaultThrottleLimits, ...limits };
-  }
-
-  private pruneExpired(entries: Map<string, ThrottleEntry>, now: number): void {
-    for (const [storedKey, entry] of entries) {
-      if (now - entry.startedAt >= EMAIL_AUTH_THROTTLE_WINDOW_MS) {
-        entries.delete(storedKey);
-      }
-    }
-  }
-
-  private resetExpiredGlobalBudget(now: number): void {
-    if (
-      this.globalAttempts > 0 &&
-      now - this.globalStartedAt >= EMAIL_AUTH_THROTTLE_WINDOW_MS
-    ) {
-      this.globalStartedAt = 0;
-      this.globalAttempts = 0;
-    }
-  }
-
-  checkAndRecordAdmission(keys: EmailAuthAdmissionKeys, now: number): boolean {
-    if (
-      !Number.isFinite(now) ||
-      !keys.accountKey ||
-      !keys.networkKey ||
-      this.limits.accountLimit < 1 ||
-      this.limits.networkLimit < 1 ||
-      this.limits.globalLimit < 1 ||
-      this.limits.maxEntries < 1
-    ) {
-      return false;
-    }
-    this.pruneExpired(this.accountEntries, now);
-    this.pruneExpired(this.networkEntries, now);
-    this.resetExpiredGlobalBudget(now);
-
-    const account = this.accountEntries.get(keys.accountKey);
-    const network = this.networkEntries.get(keys.networkKey);
-    const requiresAccountEntry = !account;
-    const requiresNetworkEntry = !network;
-    if (
-      (account?.attempts ?? 0) >= this.limits.accountLimit ||
-      (network?.attempts ?? 0) >= this.limits.networkLimit ||
-      this.globalAttempts >= this.limits.globalLimit ||
-      (requiresAccountEntry &&
-        this.accountEntries.size >= this.limits.maxEntries) ||
-      (requiresNetworkEntry &&
-        this.networkEntries.size >= this.limits.maxEntries)
-    ) {
-      return false;
-    }
-
-    if (requiresAccountEntry) {
-      this.accountEntries.set(keys.accountKey, { startedAt: now, attempts: 0 });
-    }
-    if (requiresNetworkEntry) {
-      this.networkEntries.set(keys.networkKey, { startedAt: now, attempts: 0 });
-    }
-    this.accountEntries.get(keys.accountKey)!.attempts += 1;
-    this.networkEntries.get(keys.networkKey)!.attempts += 1;
-    if (this.globalAttempts === 0) this.globalStartedAt = now;
-    this.globalAttempts += 1;
-    return true;
-  }
-
-  /** Compatibility for callers that have only one test key. */
-  checkAndRecord(key: string, now: number): boolean {
-    return this.checkAndRecordAdmission(
-      { accountKey: key, networkKey: key },
-      now,
-    );
-  }
-
-  size(): number {
-    return Math.max(this.accountEntries.size, this.networkEntries.size);
-  }
-}
-
 function sendFailure(res: ExpressResponse, error: unknown): void {
   if (res.destroyed) return;
   const routeError =
@@ -1308,7 +1182,7 @@ export function registerEmailAuthRoutes(
   const identityStore = dependencies.identityStore ?? emailIdentityStore;
   const sdkServer = dependencies.sdkServer ?? sdk;
   const now = dependencies.now ?? Date.now;
-  const throttle = dependencies.throttle ?? new EmailAuthThrottle();
+  const throttle = dependencies.throttle ?? new SharedEmailAuthThrottle();
   const environment = dependencies.environment ?? process.env;
 
   app.get(EMAIL_AUTH_ROUTES.status, async (req, res) => {
@@ -1342,10 +1216,10 @@ export function registerEmailAuthRoutes(
         throw emailError("REQUEST_NOT_ACCEPTED");
       }
       if (
-        !throttle.checkAndRecordAdmission(
+        !(await throttle.checkAndRecordAdmission(
           emailAdmissionKeys(req, credentials.email),
           now(),
-        )
+        ))
       ) {
         throw emailError("RATE_LIMITED");
       }
@@ -1394,10 +1268,10 @@ export function registerEmailAuthRoutes(
       const credentials = parseCredentialBody(req.body, hasClient);
       enforceBrowserOrNativeRequest(req, credentials.client ?? "web");
       if (
-        !throttle.checkAndRecordAdmission(
+        !(await throttle.checkAndRecordAdmission(
           emailAdmissionKeys(req, credentials.email),
           now(),
-        )
+        ))
       ) {
         throw emailError("RATE_LIMITED");
       }
@@ -1434,10 +1308,10 @@ export function registerEmailAuthRoutes(
         throw emailError("REQUEST_NOT_ACCEPTED");
       }
       if (
-        !throttle.checkAndRecordAdmission(
+        !(await throttle.checkAndRecordAdmission(
           emailAdmissionKeys(req, credentials.email),
           now(),
-        )
+        ))
       ) {
         throw emailError("RATE_LIMITED");
       }
@@ -1514,10 +1388,10 @@ export function registerEmailAuthRoutes(
         const body = parseDeliveryBody(req.body);
         enforceBrowserOrNativeRequest(req, body.client);
         if (
-          !throttle.checkAndRecordAdmission(
+          !(await throttle.checkAndRecordAdmission(
             emailAdmissionKeys(req, body.email),
             now(),
-          )
+          ))
         )
           throw emailError("RATE_LIMITED");
         await requestSupabaseDelivery(
@@ -1555,10 +1429,10 @@ export function registerEmailAuthRoutes(
       const body = parseResetBody(req.body);
       enforceBrowserOrNativeRequest(req, body.client);
       if (
-        !throttle.checkAndRecordAdmission(
+        !(await throttle.checkAndRecordAdmission(
           emailAdmissionKeys(req, body.accessToken),
           now(),
-        )
+        ))
       )
         throw emailError("RATE_LIMITED");
       const verified = await validateResetToken(
@@ -1623,10 +1497,10 @@ export function registerEmailAuthRoutes(
       if (!Number.isSafeInteger(actor.id) || actor.id < 1 || actor.isCron)
         throw emailError("NOT_AUTHENTICATED");
       if (
-        !throttle.checkAndRecordAdmission(
+        !(await throttle.checkAndRecordAdmission(
           emailAdmissionKeys(req, `user:${actor.id}`),
           now(),
-        )
+        ))
       )
         throw emailError("RATE_LIMITED");
       const subjects = await identityStore.listSubjectsForUser(actor.id);
