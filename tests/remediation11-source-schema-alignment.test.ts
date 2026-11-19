@@ -555,12 +555,12 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 33 canonical tables, 229 columns, eight enums, 41 FKs, 33 PKs and 21 checks", () => {
-    expect(configs).toHaveLength(33);
-    expect(byName.size).toBe(33);
+  it("retains exactly 34 canonical tables, 232 columns, eight enums, 41 FKs, 34 PKs and 21 checks", () => {
+    expect(configs).toHaveLength(34);
+    expect(byName.size).toBe(34);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(229);
+    ).toBe(232);
     expect(actualForeignKeys()).toHaveLength(41);
     expect(
       configs.reduce(
@@ -570,7 +570,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(33);
+    ).toBe(34);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
     ).toBe(21);
@@ -609,7 +609,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     expect(actualUniques()).toHaveLength(19);
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(38);
+    ).toBe(39);
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

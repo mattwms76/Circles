@@ -536,6 +536,24 @@ export const mediaDeletionJobs = circlesApp.table(
 );
 
 /**
+ * Shared fixed-window counters for rate limits that protect people (sign-in, data export).
+ * One row per key; the window restarts in the same upsert that counts the attempt, so the count
+ * is exact across server instances and survives restarts. Keys never contain an email address or
+ * a network address in clear: callers pass digests.
+ */
+export const rateLimitBuckets = circlesApp.table(
+  "rateLimitBuckets",
+  {
+    bucketKey: varchar("bucketKey", { length: 200 }).primaryKey(),
+    windowStartedAt: timestamp("windowStartedAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (table) => [index("rate_limit_buckets_window_idx").on(table.windowStartedAt)],
+);
+
+/**
  * One row per registered device push token. Tokens are credentials: they are never returned
  * to clients after registration, and a row is deleted when Expo reports the device as
  * unregistered or the user signs the token out.
