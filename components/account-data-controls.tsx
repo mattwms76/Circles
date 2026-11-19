@@ -81,8 +81,7 @@ export function AccountDataControls() {
     <View style={{ gap: SPACE[8], marginTop: SPACE[12] }}>
       <T variant="bodyStrong">Your data</T>
       <T variant="meta" style={{ color: C.muted }}>
-        Download a copy of what Circles holds about you, or delete your
-        account.
+        Download a copy of what Circles holds about you, or delete your account.
       </T>
       <Button
         title="Download my data"
