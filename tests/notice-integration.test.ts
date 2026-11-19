@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createScreenSource } from "./helpers/create-source";
 import { circleScreenSource } from "./helpers/circle-source";
 import { postCardSource } from "./helpers/post-card-source";
+import { chatScreenSource } from "./helpers/chat-source";
 
 const native = vi.hoisted(() => ({
   platform: "ios",
@@ -67,7 +68,7 @@ const noticeProducerSources = [
   source("components/profile-screen.tsx"),
   postCardSource(),
   createScreenSource(),
-  source("app/chat/[id].tsx"),
+  chatScreenSource(),
   circleScreenSource(),
   source("components/app-shell.tsx"),
   source("components/circle-card.tsx"),

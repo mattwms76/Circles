@@ -11,6 +11,7 @@ import {
   type Batch3AccountResourceOperation,
 } from "../lib/batch3-account-resource-scope";
 import { circleScreenSource } from "./helpers/circle-source";
+import { chatScreenSource } from "./helpers/chat-source";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -22,7 +23,7 @@ function deferred<T>() {
   return { promise, reject, resolve };
 }
 
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
+const chat = chatScreenSource();
 const discover = readFileSync("app/(tabs)/discover.tsx", "utf8");
 const circle = circleScreenSource();
 const circleCard = readFileSync("components/circle-card.tsx", "utf8");

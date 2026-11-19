@@ -10,9 +10,10 @@ import {
   positiveSafeConversationId,
   visibleUnreadCount,
 } from "../lib/messaging-state";
+import { chatScreenSource } from "./helpers/chat-source";
 
 const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
+const chat = chatScreenSource();
 
 describe("A26 messaging state", () => {
   it("accepts only one positive safe-integer chat route ID", () => {

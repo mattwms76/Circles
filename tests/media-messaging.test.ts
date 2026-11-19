@@ -606,9 +606,9 @@ describe("D26 media and messaging behavior", () => {
       isLoading: false,
       refetch: vi.fn(),
     };
-    const chatInstance = renderFunctionElement(
+    const chatInstance = expandComponents(
       renderDirect(() => ChatScreen()),
-    );
+    ) as ReactElement<Record<string, unknown>>;
     const title = elementWithChild(chatInstance, "T", scenario.params.name);
     expect(title).toBeDefined();
     expect(title?.props.numberOfLines).toBe(2);

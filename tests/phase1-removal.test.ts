@@ -12,6 +12,7 @@ import {
   startSafetyPostgres,
 } from "./helpers/safety-pg-fixture";
 import { postCardSource } from "./helpers/post-card-source";
+import { chatScreenSource } from "./helpers/chat-source";
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
@@ -223,8 +224,8 @@ describe("report and delete controls (static wiring)", () => {
     expect(read("components/report-controls.tsx")).toMatch(/safety\.report/);
     expect(postCardSource()).toMatch(/targetType="comment"/);
     expect(postCardSource()).toMatch(/user\?\.id !== post\.author\.id/);
-    expect(read("app/chat/[id].tsx")).toMatch(/targetType="message"/);
-    expect(read("app/chat/[id].tsx")).toMatch(/targetType="user"/);
+    expect(chatScreenSource()).toMatch(/targetType="message"/);
+    expect(chatScreenSource()).toMatch(/targetType="user"/);
     expect(read("components/profile-screen.tsx")).toMatch(/targetType="user"/);
     expect(read("app/live/[id].tsx")).toMatch(/targetType="live_stream"/);
   });
