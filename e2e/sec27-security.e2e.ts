@@ -84,6 +84,8 @@ vi.mock("../server/storage", () => ({
   storageFetchSignedObject: storageMocks.storageFetchSignedObject,
   // socialRouter imports this production export but SEC006 does not invoke upload handling.
   storagePut: vi.fn(),
+  // The media route probes this export; false keeps the legacy storage seam this suite pins.
+  privateMediaStoreActive: () => false,
   StorageOperationTimeoutError: storageMocks.StorageOperationTimeoutError,
 }));
 
