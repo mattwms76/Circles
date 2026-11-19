@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { unregisterForPushNotifications } from "../lib/push-registration";
+
 const platform = vi.hoisted(() => ({ OS: "ios" as string }));
 vi.mock("react-native", () => ({ Platform: platform }));
 
@@ -21,8 +23,6 @@ vi.mock("expo-notifications", () => ({
     return { data: notifications.token };
   },
 }));
-
-import { unregisterForPushNotifications } from "../lib/push-registration";
 
 beforeEach(() => {
   platform.OS = "ios";

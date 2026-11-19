@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { appRouter } from "../server/routers";
+import { AGE_STEP_REQUIRED_MESSAGE } from "../shared/age";
+import { NOT_ADMIN_ERR_MSG } from "../shared/const";
+
 /**
  * Second line of defence for the Teen Space / Adult Space rule.
  *
@@ -32,10 +36,6 @@ const fake = vi.hoisted(() => ({
   } as unknown,
 }));
 vi.mock("../server/db", () => ({ getDb: async () => fake.db }));
-
-import { appRouter } from "../server/routers";
-import { AGE_STEP_REQUIRED_MESSAGE } from "../shared/age";
-import { NOT_ADMIN_ERR_MSG } from "../shared/const";
 
 /** Reviewed: callable without signing in. */
 const PUBLIC = new Set([
@@ -92,9 +92,12 @@ const paths = Object.keys(
 const baseContext = { req: { headers: {} }, res: {} } as never;
 
 describe("every procedure is classified by who may call it", () => {
-  const guest = appRouter.createCaller({ ...baseContext, user: null } as never);
+  const guest = appRouter.createCaller({
+    ...(baseContext as object),
+    user: null,
+  } as never);
   const person = appRouter.createCaller({
-    ...baseContext,
+    ...(baseContext as object),
     user: { id: 99, openId: "p", role: "user" },
   } as never);
 

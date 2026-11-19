@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
 
-const authenticateRequest = vi.hoisted(() => vi.fn());
-vi.mock("../server/_core/sdk", () => ({ sdk: { authenticateRequest } }));
-
 import { createContext } from "../server/_core/context";
 import { DatabaseUnavailableError } from "../server/db-errors";
 import { AuthInfrastructureError } from "../server/_core/auth-errors";
@@ -12,6 +9,9 @@ import {
   publicProcedure,
   router,
 } from "../server/_core/trpc";
+
+const authenticateRequest = vi.hoisted(() => vi.fn());
+vi.mock("../server/_core/sdk", () => ({ sdk: { authenticateRequest } }));
 
 const testRouter = router({
   open: publicProcedure.query(() => "ok"),

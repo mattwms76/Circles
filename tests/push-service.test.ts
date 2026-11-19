@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  notifyUserPush,
+  registerDevicePushToken,
+  removeAllPushTokensForUser,
+  unregisterDevicePushToken,
+} from "../server/push-notifications";
+
 const state = vi.hoisted(() => ({
   available: true,
   inserted: [] as unknown[],
@@ -29,13 +36,6 @@ vi.mock("../server/db", async () => {
     getDb: async () => (state.available ? db : null),
   };
 });
-
-import {
-  notifyUserPush,
-  registerDevicePushToken,
-  removeAllPushTokensForUser,
-  unregisterDevicePushToken,
-} from "../server/push-notifications";
 
 beforeEach(() => {
   state.available = true;
