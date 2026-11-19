@@ -4,6 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { expandComponents } from "./helpers/expand-components";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   canPublishToCreateRecipient,
@@ -291,7 +292,7 @@ function renderCreateScreen(): ReactNode {
   const renderAccountBoundary = accountBoundary.type as (
     props: Record<string, never>,
   ) => ReactNode;
-  return renderAccountBoundary({});
+  return expandComponents(renderAccountBoundary({}));
 }
 
 function findButton(node: ReactNode, title: string) {

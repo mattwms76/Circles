@@ -1,0 +1,96 @@
+import { useCreateData } from "../use-create-data";
+import { useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useCircles } from "@/hooks/circles-context";
+import {
+  normalizeCreateMode,
+  parsePositiveSafeId,
+  type CreateMode,
+} from "@/lib/feed-ui-helpers";
+import { resolveD28008AuthPresentation } from "../../lib/auth-presentation";
+
+export function useCreateBase() {
+  const params = useLocalSearchParams<{
+    mode?: string | string[];
+    circleId?: string | string[];
+    intro?: string | string[];
+  }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { user, authState, refresh, requireAuth, notify, showLogin } =
+    useCircles();
+  const authPresentation = resolveD28008AuthPresentation(authState, !!user);
+  const authenticated = authPresentation === "authenticated" && !!user;
+  const [mode, setMode] = useState<CreateMode>(() =>
+    normalizeCreateMode(params.mode),
+  );
+  const [draftText, setDraftText] = useState("");
+  const [textEdited, setTextEdited] = useState(false);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("Lifestyle");
+  const [privacy, setPrivacy] = useState<"public" | "private">("public");
+  const [circleId, setCircleId] = useState<number | undefined>(() =>
+    parsePositiveSafeId(params.circleId),
+  );
+  const introductionRequested =
+    params.intro === "1" && mode === "post" && !!circleId;
+  const {
+    introductionTarget,
+    circles,
+    profile,
+    upload,
+    post,
+    story,
+    circle,
+    live,
+    platformStatus,
+    publicationStatus,
+    storiesStatus,
+  } = useCreateData({
+    authenticated,
+    circleId,
+    introductionRequested,
+    mode,
+    userId: user?.id,
+  });
+
+  return {
+    authPresentation,
+    authState,
+    authenticated,
+    category,
+    circle,
+    circleId,
+    circles,
+    draftText,
+    insets,
+    introductionRequested,
+    introductionTarget,
+    live,
+    mode,
+    name,
+    notify,
+    platformStatus,
+    post,
+    privacy,
+    profile,
+    publicationStatus,
+    refresh,
+    requireAuth,
+    router,
+    setCategory,
+    setCircleId,
+    setDraftText,
+    setMode,
+    setName,
+    setPrivacy,
+    setTextEdited,
+    showLogin,
+    storiesStatus,
+    story,
+    textEdited,
+    upload,
+    user,
+  };
+}
