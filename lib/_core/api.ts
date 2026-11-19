@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { getApiRequestUrl } from "@/constants/oauth";
 import * as Auth from "./auth";
-import { credentialAdmission } from "../sec27-credential-admission";
+import { credentialAdmission } from "../credential-admission";
 import { isEmailAuthFailureCode } from "../email-auth-recovery";
 
 export class ApiFailureCodeError extends Error {

@@ -10,7 +10,7 @@ import { STORY_RAIL_PAGE_SIZE } from "@/shared/stories";
 import { Button, C, Icon, T } from "./circles-ui";
 import { UserAvatar } from "./user-avatar";
 import { SPACE } from "../lib/ui-scales";
-import { HOME_MOMENT_TILE_WIDTH } from "../lib/a26-directory-ui";
+import { HOME_MOMENT_TILE_WIDTH } from "../lib/directory-ui";
 
 export function StoriesRail({
   viewerId,

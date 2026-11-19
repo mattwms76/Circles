@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 import { trpc } from "@/lib/trpc";
-import { resolvePagedDisplayState } from "../../lib/a26-paged-display";
+import { resolvePagedDisplayState } from "../../lib/paged-display";
 import {
   getA26CurrentAvatar,
   getA26LiveControlCopy,
   getA26OwnProfileQueryInput,
   shouldStackHomeIntro,
-} from "../../lib/a26-directory-ui";
+} from "../../lib/directory-ui";
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
 import { StoriesRail } from "@/components/stories-rail";

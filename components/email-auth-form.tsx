@@ -34,7 +34,7 @@ import {
   type EmailAuthAsyncScope,
   type EmailAuthDialogMode,
 } from "@/lib/email-auth-ui";
-import type { CurrentAuthOperation } from "../lib/a26-auth-operation";
+import type { CurrentAuthOperation } from "../lib/auth-operation";
 import {
   emailAuthFormFailure,
   emailAuthInputError,

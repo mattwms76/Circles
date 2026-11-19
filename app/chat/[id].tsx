@@ -66,14 +66,14 @@ import {
   MAX_MESSAGE_TEXT_LENGTH,
   messageTextIsWithinLimit,
   positiveSafeConversationId,
-} from "@/lib/a26-messaging-state";
+} from "@/lib/messaging-state";
 import {
   canReleaseChatEditorAuthorityLatch,
   createChatEditorAuthorityLatch,
   isExplicitChatEditorAuthorityError,
   type ChatEditorAuthorityLatch,
-} from "../../lib/parity27-chat-editor-state";
-import { d28_010ChatAttachmentWidth } from "@/lib/d28-010-chat-media";
+} from "../../lib/chat-editor-state";
+import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
 
 type ReadReceiptState = {
   scope: string;

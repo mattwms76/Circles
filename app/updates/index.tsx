@@ -8,7 +8,7 @@ import { useCircles } from "@/hooks/circles-context";
 import {
   resolveActivityRouteGate,
   resolveActivityUnreadControls,
-} from "@/lib/a26-activity-repairs";
+} from "@/lib/activity-repairs";
 import { AppShell } from "@/components/app-shell";
 import { StatusMessage } from "@/components/status-message";
 import {

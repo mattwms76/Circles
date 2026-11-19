@@ -17,7 +17,7 @@ import {
 import * as ReactNative from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { trpc } from "@/lib/trpc";
-import { credentialAdmission } from "../lib/sec27-credential-admission";
+import { credentialAdmission } from "../lib/credential-admission";
 import {
   Heading,
   Button,
@@ -46,13 +46,13 @@ import {
   confirmNativeLoginAfterEmailAuthDrain,
   logoutNativeSessionAfterEmailAuthDrain,
 } from "@/hooks/native-login-transition";
-import { rootFeedbackNoticeBottom } from "../lib/a26-auth-layout";
+import { rootFeedbackNoticeBottom } from "../lib/auth-layout";
 import {
   registerForPushNotifications,
   unregisterForPushNotifications,
 } from "../lib/push-registration";
 import { connectRealtime } from "../lib/realtime-client";
-import { resolveProtectedActionRequest } from "../lib/a26-auth-protected-action";
+import { resolveProtectedActionRequest } from "../lib/auth-protected-action";
 import { resolveAuthGateState } from "@/lib/feed-ui-helpers";
 import {
   actorBoundaryKey,
@@ -60,7 +60,7 @@ import {
   observedActorForAuth,
   resetActorScopedClientState,
   type ObservedActor,
-} from "../lib/parity27-actor-boundary";
+} from "../lib/actor-boundary";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
   CirclesContext as Context,

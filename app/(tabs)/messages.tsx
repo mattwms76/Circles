@@ -7,7 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { StatusMessage } from "@/components/status-message";
 import { MessageRequests } from "@/components/message-requests";
 import { conversationAccessibility } from "@/lib/batch2-message-accessibility";
-import { inboxMatchState, visibleUnreadCount } from "@/lib/a26-messaging-state";
+import { inboxMatchState, visibleUnreadCount } from "@/lib/messaging-state";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import {
   INBOX_PAGE_DEFAULT_LIMIT,

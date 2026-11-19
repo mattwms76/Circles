@@ -35,7 +35,7 @@ vi.mock("../server/platform-settings", () => ({
   assertPlatformUploadSizeWithLimit: mocks.assertPlatformUploadSizeWithLimit,
 }));
 vi.mock("../server/storage", () => ({ storagePut: mocks.storagePut }));
-vi.mock("../server/sec27-video-validation", () => ({
+vi.mock("../server/video-validation", () => ({
   Mp4ValidationError: class Mp4ValidationError extends Error {},
   validateMp4Upload: mocks.validateMp4Upload,
 }));

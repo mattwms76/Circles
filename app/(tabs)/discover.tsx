@@ -6,15 +6,15 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { FOCUS_DISCOVER_SEARCH_EVENT } from "../../lib/search-shortcut";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
-import { d28005PeopleRowActionLayout } from "../../lib/d28-005-people-row";
+import { d28005PeopleRowActionLayout } from "../../lib/people-row";
 import {
   batch3AccountResourceScope,
   createBatch3AccountResourceSingleFlight,
   isCurrentBatch3AccountResourceOperation,
   type Batch3AccountResourceOperation,
 } from "@/lib/batch3-account-resource-scope";
-import { resolvePagedDisplayState } from "../../lib/a26-paged-display";
-import { isA26CurrentActorProfile } from "../../lib/a26-directory-ui";
+import { resolvePagedDisplayState } from "../../lib/paged-display";
+import { isA26CurrentActorProfile } from "../../lib/directory-ui";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import {

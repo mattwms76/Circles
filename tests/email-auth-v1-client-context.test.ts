@@ -96,7 +96,7 @@ vi.mock("@/lib/trpc", () => ({
     }),
   },
 }));
-vi.mock("../lib/sec27-credential-admission", () => ({
+vi.mock("../lib/credential-admission", () => ({
   credentialAdmission: {
     getSnapshot: () => ({
       hydrated: true,

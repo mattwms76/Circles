@@ -25,12 +25,12 @@ import {
   type LiveOfferEpoch,
   withLiveOfferEpoch,
 } from "@/lib/live-ice";
-import { shouldPreserveLiveParticipantReadiness } from "@/lib/parity27-live-media-recovery";
+import { shouldPreserveLiveParticipantReadiness } from "@/lib/live-media-recovery";
 import { createTRPCClient } from "@/lib/trpc";
 import type {
   A26LiveMediaPhase,
   A26LiveMediaPhaseChange,
-} from "@/lib/a26-live-media-state";
+} from "@/lib/live-media-state";
 import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
 import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
@@ -40,9 +40,9 @@ import {
   liveHostLeaseFromJoin,
   liveMediaStatusPresentation,
   type LiveHostLease,
-} from "./design31-live-ui";
+} from "./live-ui";
 import { terminateLiveTransportForError } from "./live-media-terminal";
-import { createSec27CaptureLifecycle } from "./sec27-capture-lifecycle";
+import { createSec27CaptureLifecycle } from "./capture-lifecycle";
 
 export type LiveMediaProps = {
   streamId: number;

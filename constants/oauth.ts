@@ -10,7 +10,7 @@ import {
   serializeNativeOAuthPendingFlow,
   type NativeOAuthPendingFlow,
   type OAuthContinuation,
-} from "../lib/a26-auth-oauth";
+} from "../lib/auth-oauth";
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<
   string,

@@ -20,10 +20,10 @@ import {
   isA26LiveParticipantReady,
   transitionA26LiveMediaState,
   type A26LiveMediaPhaseChange,
-} from "@/lib/a26-live-media-state";
-import { d28LiveMediaBadgeLabel } from "@/lib/d28-017-live-media-badge";
-import { d28LiveStatusOverlayStyles } from "@/lib/d28-018-live-status-overlay";
-import { openD28LiveLeaveDialog } from "@/lib/d28-019-live-leave-dialog";
+} from "@/lib/live-media-state";
+import { d28LiveMediaBadgeLabel } from "@/lib/live-media-badge";
+import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
+import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import {
@@ -50,7 +50,7 @@ import {
   acceptCurrentLiveHostLease,
   currentLiveHostEndInput,
   type LiveHostLease,
-} from "@/components/design31-live-ui";
+} from "@/components/live-ui";
 import LiveMedia from "@/components/live-media";
 import { ReportButton } from "@/components/report-controls";
 

@@ -12,12 +12,12 @@ import { useRouter } from "expo-router";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import type { StatusTone } from "@/lib/status-announcement";
-import { resolvePagedDisplayState } from "@/lib/a26-paged-display";
-import { resolveD28008AuthPresentation } from "../lib/d28-008-auth-presentation";
+import { resolvePagedDisplayState } from "@/lib/paged-display";
+import { resolveD28008AuthPresentation } from "../lib/auth-presentation";
 import {
   getA26OwnProfileQueryInput,
   isA26CurrentActorProfile,
-} from "@/lib/a26-directory-ui";
+} from "@/lib/directory-ui";
 import {
   A26_PROFILE_BIO_MAX_LENGTH,
   A26_PROFILE_HANDLE_MAX_LENGTH,
@@ -30,7 +30,7 @@ import {
   hasA26ProfileDraftErrors,
   normalizeA26ProfileDraft,
   validateA26ProfileDraft,
-} from "@/lib/a26-profile";
+} from "@/lib/profile-draft";
 import {
   batch1OperationIdentityMatches,
   batch1OperationKey,
@@ -38,11 +38,11 @@ import {
   createBatch1OperationInstance,
   type Batch1OperationScope,
 } from "@/lib/batch1-mutation-feedback";
-import { ownProfileEditorScope } from "../lib/parity27-chat-editor-state";
+import { ownProfileEditorScope } from "../lib/chat-editor-state";
 import {
   createRemediation11ProfileEditorOwnership,
   type Remediation11ProfileEditorSnapshot,
-} from "../lib/remediation11-profile-editor-ownership";
+} from "../lib/profile-editor-ownership";
 import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppShell } from "./app-shell";

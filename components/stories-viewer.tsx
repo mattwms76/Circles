@@ -25,7 +25,7 @@ import { Image, useMediaSource } from "@/components/media-image";
 import { UserAvatar } from "@/components/user-avatar";
 import { useCircles } from "@/hooks/circles-context-core";
 import { trpc } from "@/lib/trpc";
-import { credentialAdmission } from "@/lib/sec27-credential-admission";
+import { credentialAdmission } from "@/lib/credential-admission";
 import { C } from "@/lib/circles-theme";
 import {
   activeStoryItems,
