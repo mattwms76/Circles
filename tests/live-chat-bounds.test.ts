@@ -10,11 +10,9 @@ import {
   liveChatRateWindowMs,
   wouldExceedLiveChatAdmission,
 } from "../shared/live-chat-limits";
+import { liveServerSource } from "./helpers/live-source";
 
-const liveRouterSource = readFileSync(
-  new URL("../server/live-router.ts", import.meta.url),
-  "utf8",
-);
+const liveRouterSource = liveServerSource();
 const liveSchemaSource = readFileSync(
   new URL("../drizzle/live-schema.ts", import.meta.url),
   "utf8",
@@ -83,9 +81,11 @@ describe("CBA-04 live chat admission contract", () => {
   });
 
   it("takes the established stream lock and rechecks participation before each bounded insert", () => {
-    const chatStart = liveRouterSource.indexOf("sendChat: spaceProcedure");
+    const chatStart = liveRouterSource.indexOf(
+      "export async function handleLiveSendChat(",
+    );
     const reactStart = liveRouterSource.indexOf(
-      "react: spaceProcedure",
+      "export async function handleLiveReact(",
       chatStart,
     );
     const chat = liveRouterSource.slice(chatStart, reactStart);

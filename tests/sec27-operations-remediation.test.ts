@@ -76,7 +76,9 @@ describe("SEC27 operations remediation", () => {
       "Assert private Docker build-context exclusions",
     );
     expect(containerWorkflow).toContain("operations/recovery/**");
-    expect(containerWorkflow).toContain("tests/sec27-operations-remediation.test.ts");
+    expect(containerWorkflow).toContain(
+      "tests/sec27-operations-remediation.test.ts",
+    );
   });
 
   it("locks the applied initial operations migration while making atomic checksum transport future-only", () => {

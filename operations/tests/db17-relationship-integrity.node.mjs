@@ -16,7 +16,10 @@ const migration = read(
 );
 const documentation = read("docs/database-remediation/DB-17.md");
 const circleHomeService = read("server/social-service.ts");
-const liveRouter = read("server/live-router.ts");
+const liveRouter = [
+  read("server/live-service.ts"),
+  read("server/live-handlers.ts"),
+].join("\n");
 
 test("DB-17 adds an exact guarded same-Circle composite pin contract", () => {
   assert.match(

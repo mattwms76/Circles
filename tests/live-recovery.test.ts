@@ -7,6 +7,7 @@ import {
 } from "../lib/live-media-state";
 import { shouldPreserveLiveParticipantReadiness } from "../lib/live-media-recovery";
 import { terminateLiveTransportForError } from "../components/live-media-terminal";
+import { liveServerSource } from "./helpers/live-source";
 
 const webAdapterSource = readFileSync(
   new URL("../components/live-media.web.tsx", import.meta.url),
@@ -16,10 +17,7 @@ const nativeAdapterSource = readFileSync(
   new URL("../components/live-media.native.tsx", import.meta.url),
   "utf8",
 );
-const liveRouterSource = readFileSync(
-  new URL("../server/live-router.ts", import.meta.url),
-  "utf8",
-);
+const liveRouterSource = liveServerSource();
 
 function viewerRestartSource(source: string): string {
   const start = source.indexOf("const restartViewer = async");
@@ -142,8 +140,8 @@ describe("PARITY27-LIVE parent-circle admission boundary", () => {
     expect(accessHelper).toContain(".from(memberships)");
 
     const create = handlerSource(
-      "create: spaceProcedure",
-      "end: spaceProcedure",
+      "export async function handleLiveCreate(",
+      "export async function handleLiveEnd(",
     );
     expect(create.indexOf("lockLiveCircleAccess")).toBeLessThan(
       create.indexOf("lockActiveHostLease"),
@@ -166,13 +164,34 @@ describe("PARITY27-LIVE parent-circle admission boundary", () => {
     }
 
     for (const [start, end] of [
-      ["heartbeat: spaceProcedure", "join: spaceProcedure"],
-      ["join: spaceProcedure", "relay: spaceProcedure"],
-      ["relay: spaceProcedure", "leave: spaceProcedure"],
-      ["leave: spaceProcedure", "signals: spaceProcedure"],
-      ["signals: spaceProcedure", "signal: spaceProcedure"],
-      ["chat: spaceProcedure", "sendChat: spaceProcedure"],
-      ["sendChat: spaceProcedure", "react: spaceProcedure"],
+      [
+        "export async function handleLiveHeartbeat(",
+        "export async function handleLiveJoin(",
+      ],
+      [
+        "export async function handleLiveJoin(",
+        "export async function handleLiveRelay(",
+      ],
+      [
+        "export async function handleLiveRelay(",
+        "export async function handleLiveLeave(",
+      ],
+      [
+        "export async function handleLiveLeave(",
+        "export async function handleLiveSignals(",
+      ],
+      [
+        "export async function handleLiveSignals(",
+        "export async function handleLiveSignal(",
+      ],
+      [
+        "export async function handleLiveChat(",
+        "export async function handleLiveSendChat(",
+      ],
+      [
+        "export async function handleLiveSendChat(",
+        "export async function handleLiveReact(",
+      ],
     ] as const) {
       const handler = handlerSource(start, end);
       expect(handler.indexOf("lockLiveCircleAccess")).toBeGreaterThan(-1);
@@ -183,8 +202,8 @@ describe("PARITY27-LIVE parent-circle admission boundary", () => {
     }
 
     const signal = handlerSource(
-      "signal: spaceProcedure",
-      "chat: spaceProcedure",
+      "export async function handleLiveSignal(",
+      "export async function handleLiveChat(",
     );
     expect(signal).toContain("const senderCircleAccess");
     expect(signal).toContain("const recipientCircleAccess");
