@@ -6,6 +6,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
+import { expandComponents } from "./helpers/expand-components";
 
 const runtime = vi.hoisted(() => ({
   authState: "authenticated" as
@@ -466,7 +467,7 @@ describe("A26 Activity repairs", () => {
     expect(activityPostCardActionsAvailable(false)).toBe(false);
 
     const card = renderDirect(() =>
-      PostCard({ post, actionsAvailable: false }),
+      expandComponents(PostCard({ post, actionsAvailable: false })),
     );
     const profile = findElements(card, "Pressable").find(
       (control) => control.props.accessibilityLabel === "Open Jordan's profile",

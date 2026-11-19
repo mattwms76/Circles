@@ -6,6 +6,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
+import { expandComponents } from "./helpers/expand-components";
 
 const runtime = vi.hoisted(() => ({
   commentsDisplayState: "loading" as "loading" | "error" | "empty" | "content",
@@ -216,7 +217,7 @@ function renderCommentsSheet(
   runtime.commentsDisplayState = displayState;
   runtime.stateCursor = 0;
   runtime.stateValues = [true];
-  return PostCard({ post });
+  return expandComponents(PostCard({ post }));
 }
 
 function commentsScroll(displayState: typeof runtime.commentsDisplayState) {

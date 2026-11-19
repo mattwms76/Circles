@@ -46,7 +46,12 @@ function find(
   for (const child of React.Children.toArray(node)) {
     if (!React.isValidElement<Props>(child)) continue;
     if (predicate(child)) return child;
-    const nested = find(child.props.children as React.ReactNode, predicate);
+    // PostCard's markup lives in hook-free PostCard* view components; look through them.
+    const view =
+      typeof child.type === "function" && /^PostCard/.test(child.type.name)
+        ? (child.type as (props: Props) => React.ReactNode)(child.props)
+        : child.props.children;
+    const nested = find(view as React.ReactNode, predicate);
     if (nested) return nested;
   }
 }
@@ -344,6 +349,7 @@ function fixture() {
         ? resolve(root, spec.slice(2))
         : resolve(dirname(file), spec);
       if (existsSync(path + ".ts")) return load(path + ".ts");
+      if (existsSync(path + ".tsx")) return load(path + ".tsx");
       throw new Error(`Unsupported component import: ${spec}`);
     };
     runInNewContext(`(function(require,module,exports){${code}\n})`, {

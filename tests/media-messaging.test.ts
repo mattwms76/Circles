@@ -6,6 +6,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
+import { expandComponents } from "./helpers/expand-components";
 
 const stateHarness = vi.hoisted(() => ({
   values: [] as unknown[],
@@ -639,7 +640,7 @@ describe("D26 media and messaging behavior", () => {
     );
 
     stateHarness.reset([false, false, "", null, null, null]);
-    const postTree = renderDirect(() => PostCard({ post }));
+    const postTree = renderDirect(() => expandComponents(PostCard({ post })));
     const author = elementWithChild(postTree, "T", longAuthor);
     expect(author?.props.numberOfLines).toBeUndefined();
   });
@@ -649,7 +650,9 @@ describe("D26 media and messaging behavior", () => {
     scenario.user = { id: 8, name: "Viewer" };
     scenario.report.isPending = true;
     stateHarness.reset([false, true, "", null, null, null]);
-    const pendingMenuTree = renderDirect(() => PostCard({ post }));
+    const pendingMenuTree = renderDirect(() =>
+      expandComponents(PostCard({ post })),
+    );
     const pendingMenu = findAll(pendingMenuTree, "Modal").find(
       (element) => element.props.visible === true,
     );
@@ -677,7 +680,9 @@ describe("D26 media and messaging behavior", () => {
     scenario.report.isPending = false;
     stateHarness.reset([false, true, "", null, null, null]);
     const ownerPost = { ...post, circleId: 44, circleName: "Kindness" };
-    const ownerMenuTree = renderDirect(() => PostCard({ post: ownerPost }));
+    const ownerMenuTree = renderDirect(() =>
+      expandComponents(PostCard({ post: ownerPost })),
+    );
     const ownerMenu = findAll(ownerMenuTree, "Modal").find(
       (element) => element.props.visible === true,
     );

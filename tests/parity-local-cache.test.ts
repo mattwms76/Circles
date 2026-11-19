@@ -10,6 +10,7 @@ import {
 } from "../lib/source-query-invalidation";
 import { isCurrentModerationScope } from "../lib/moderation-ui";
 import { circleScreenSource } from "./helpers/circle-source";
+import { postCardSource } from "./helpers/post-card-source";
 
 type InvalidationCalls = {
   calls: string[];
@@ -87,7 +88,7 @@ describe("local cache parity invalidation helpers", () => {
     const profile = source("components/profile-screen.tsx");
     const circleCard = source("components/circle-card.tsx");
     const circleScreen = circleScreenSource();
-    const postCard = source("components/post-card.tsx");
+    const postCard = postCardSource();
 
     expect(profile).toContain("invalidateProfileViews(utils)");
     expect(profile).toContain(
@@ -128,7 +129,7 @@ describe("local cache parity invalidation helpers", () => {
   });
 
   it("derives optimistic post state from the active source/account boundary", () => {
-    const postCard = source("components/post-card.tsx");
+    const postCard = postCardSource();
     const activeSourceBinding = postCard.indexOf(
       "const activeSource = { scope: sourceScope, post }",
     );
@@ -137,8 +138,9 @@ describe("local cache parity invalidation helpers", () => {
       "useEffect(() => {",
       activeSourceBinding,
     );
+    // The source lifecycle ends where the comment-access state hook returns.
     const sourceLifecycleEnd = postCard.indexOf(
-      "const liked =",
+      "\n  return {",
       sourceLifecycleStart,
     );
     const sourceLifecycle = postCard.slice(
