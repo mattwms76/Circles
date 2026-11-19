@@ -10,6 +10,7 @@ import {
   UNDER_MINIMUM_AGE_MESSAGE,
 } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
+import { AccountDataControls } from "./account-data-controls";
 
 /**
  * Mandatory age step. Signed-in people without a confirmed date of birth (new sign-ups and
@@ -56,9 +57,12 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
 function AgeShell({
   title,
   children,
+  accountData = true,
 }: {
   title: string;
   children?: React.ReactNode;
+  /** Download / delete controls: only for signed-in people. */
+  accountData?: boolean;
 }) {
   return (
     <ScrollView
@@ -75,6 +79,7 @@ function AgeShell({
       >
         <Heading>{title}</Heading>
         {children}
+        {accountData ? <AccountDataControls /> : null}
       </View>
     </ScrollView>
   );
@@ -82,7 +87,7 @@ function AgeShell({
 
 function SignInRequiredScreen({ onSignIn }: { onSignIn: () => void }) {
   return (
-    <AgeShell title="Sign in to Circles">
+    <AgeShell title="Sign in to Circles" accountData={false}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         Circles is only open to signed-in members, so nobody can browse people,
         posts or live video without an account.

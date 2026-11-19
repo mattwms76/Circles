@@ -24,6 +24,7 @@ import { pushRouter } from "./push-router";
 import { platformRouter } from "./platform-router";
 import { storiesRouter } from "./stories-router";
 import { safetyRouter } from "./safety-router";
+import { accountRouter } from "./account-router";
 
 export const appRouter = router({
   stories: storiesRouter,
@@ -36,6 +37,7 @@ export const appRouter = router({
   social: socialRouter,
   live: liveRouter,
   safety: safetyRouter,
+  account: accountRouter,
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({

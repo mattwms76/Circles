@@ -91,7 +91,8 @@ export type SafetyQueueItem = {
   targetId: number;
   subjectUserId: number;
   subjectName: string;
-  reporterId: number;
+  /** Null when the reporter has since deleted their account. */
+  reporterId: number | null;
   reason: string;
   status: string;
   createdAt: string;
