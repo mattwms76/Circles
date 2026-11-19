@@ -9,7 +9,7 @@ import {
   circleHomeTextLength,
   type CircleHome,
 } from "../shared/circle-home";
-import { publicProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import {
   getCircleHome,
@@ -89,10 +89,10 @@ const circleHomeGetInput = z
 
 /** Circle Home has no side effects on read and uses the current context session for every mutation. */
 export const circleHomeRouter = router({
-  get: publicProcedure
+  get: spaceProcedure
     .input(circleHomeGetInput)
     .query(({ ctx, input }): Promise<CircleHome> => {
-      const viewerId = ctx.user?.id ?? null;
+      const viewerId = ctx.user.id;
       assertCircleHomeViewerScope(input.viewerScope, viewerId);
       return getCircleHome(viewerId, input.circleId);
     }),
@@ -100,17 +100,17 @@ export const circleHomeRouter = router({
   update: spaceProcedure
     .input(circleHomeUpdateInput)
     .mutation(({ ctx, input }) => {
-      assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
+      assertCircleHomeViewerScope(input.viewerScope, ctx.user.id);
       return updateCircleHome(ctx.user.id, input);
     }),
 
   pin: spaceProcedure.input(circleHomePinInput).mutation(({ ctx, input }) => {
-    assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
+    assertCircleHomeViewerScope(input.viewerScope, ctx.user.id);
     return setCirclePinnedPost(ctx.user.id, input);
   }),
 
   prompt: spaceProcedure.input(circleHomeGetInput).query(({ ctx, input }) => {
-    const viewerId = ctx.user?.id ?? null;
+    const viewerId = ctx.user.id;
     assertCircleHomeViewerScope(input.viewerScope, viewerId);
     return getCirclePrompt(viewerId, input.circleId);
   }),
@@ -126,7 +126,7 @@ export const circleHomeRouter = router({
         .strict(),
     )
     .mutation(({ ctx, input }) => {
-      assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
+      assertCircleHomeViewerScope(input.viewerScope, ctx.user.id);
       return setCirclePrompt(ctx.user.id, input.circleId, input.body);
     }),
 });

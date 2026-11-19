@@ -4,7 +4,11 @@ import { comments, conversations, messages, posts } from "../drizzle/schema";
 import { contentTakedowns } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { isTakenDown } from "./age-space";
-import { canModerateCircle, membershipRoleWithDb, requireDb } from "./social-core";
+import {
+  canModerateCircle,
+  membershipRoleWithDb,
+  requireDb,
+} from "./social-core";
 
 type Db = CirclesDatabase | CirclesTransaction;
 

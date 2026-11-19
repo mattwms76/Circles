@@ -40,7 +40,10 @@ export function ReportButton({
           onSuccess: () => {
             setSent(true);
             setOpen(false);
-            notify("Report received. Thank you for helping keep Circles safe.", "success");
+            notify(
+              "Report received. Thank you for helping keep Circles safe.",
+              "success",
+            );
           },
           onError: () =>
             notify("We couldn’t send your report. Try again.", "error"),
@@ -118,7 +121,8 @@ export function ContentActions({
     );
     if (!ok) return;
     try {
-      if (targetType === "comment") await del.mutateAsync({ commentId: targetId });
+      if (targetType === "comment")
+        await del.mutateAsync({ commentId: targetId });
       else await delMessage.mutateAsync({ messageId: targetId });
       onRemoved?.();
     } catch {

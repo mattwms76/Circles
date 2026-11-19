@@ -385,10 +385,10 @@ describe.skipIf(!hasSafetyPostgres)(
           code: "FORBIDDEN",
         },
       );
-      // Reads that are still public procedures (until item 6) return nothing to a suspended viewer.
-      expect(
-        (await social(ADULT_B).feedPage({ filter: "for-you" })).items,
-      ).toEqual([]);
+      // Phase 1.6: reads are gated as well, so a suspended account is refused outright.
+      await expect(
+        social(ADULT_B).feedPage({ filter: "for-you" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
       await expect(
         social(ADULT_B).sendMessage({ conversationId: 1, text: "x" }),
       ).rejects.toMatchObject({

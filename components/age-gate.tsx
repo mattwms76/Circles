@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
+import { usePathname } from "expo-router";
 import { trpc } from "@/lib/trpc";
 import { useCircles } from "@/hooks/circles-context";
 import {
@@ -15,13 +16,26 @@ import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
  * existing accounts alike) see only this screen; the server refuses every social procedure until
  * it is done, so this gate is the user-facing half of that rule, not the enforcement.
  */
+/**
+ * Routes a signed-out person still needs: finishing a sign-in redirect and the email account
+ * links (confirm, reset). Everything else is signed-in only (Phase 1): the server refuses every
+ * people, post, circle, live and media read without a session.
+ */
+export function isSignedOutRoute(pathname: string): boolean {
+  return pathname.startsWith("/oauth") || pathname.startsWith("/account");
+}
+
 export function AgeGate({ children }: { children: React.ReactNode }) {
-  const { user, authState } = useCircles();
+  const { user, authState, showLogin } = useCircles();
+  const pathname = usePathname();
   const signedIn = authState === "authenticated" && !!user;
   const status = trpc.onboarding.ageStatus.useQuery(undefined, {
     enabled: signedIn,
     staleTime: 60_000,
   });
+  if (authState === "guest" && !isSignedOutRoute(pathname)) {
+    return <SignInRequiredScreen onSignIn={showLogin} />;
+  }
   if (!signedIn) return <>{children}</>;
   if (status.isLoading) return <Loading />;
   if (status.data?.state === "accepted") return <>{children}</>;
@@ -63,6 +77,18 @@ function AgeShell({
         {children}
       </View>
     </ScrollView>
+  );
+}
+
+function SignInRequiredScreen({ onSignIn }: { onSignIn: () => void }) {
+  return (
+    <AgeShell title="Sign in to Circles">
+      <T style={{ color: C.secondary, lineHeight: 21 }}>
+        Circles is only open to signed-in members, so nobody can browse people,
+        posts or live video without an account.
+      </T>
+      <Button title="Sign in" onPress={onSignIn} />
+    </AgeShell>
   );
 }
 

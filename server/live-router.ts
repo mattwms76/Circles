@@ -44,7 +44,7 @@ import {
   TurnConfigurationError,
   type TurnConfiguration,
 } from "./turn-config";
-import { publicProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import {
   assertUserVisibleToViewer,
@@ -1130,10 +1130,10 @@ async function insertSystemSignalInTransaction(
 }
 
 export const liveRouter = router({
-  list: publicProcedure
+  list: spaceProcedure
     .input(listInput)
     .query(async ({ ctx, input }): Promise<LiveStream[]> => {
-      const viewerId = ctx.user?.id ?? null;
+      const viewerId = ctx.user.id;
       if (input?.viewerScope !== undefined && input.viewerScope !== viewerId) {
         throw new TRPCError({
           code: viewerId === null ? "UNAUTHORIZED" : "FORBIDDEN",

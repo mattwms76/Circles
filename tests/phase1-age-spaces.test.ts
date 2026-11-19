@@ -275,15 +275,19 @@ describe.skipIf(!hasSafetyPostgres)(
       ).rejects.toMatchObject({
         code: "PRECONDITION_FAILED",
       });
-      // Reads that are still public procedures fail closed: someone without a band sees nobody.
+      // Phase 1.6: every read is gated too, so someone without a band is stopped, not shown nothing.
       await fixture.pool.query(
         `insert into circles_app.posts ("authorId",text) values (${ADULT_A},'adult global')`,
       );
-      expect((await caller(NO_AGE).profilesPage({})).items).toHaveLength(0);
-      expect(
-        (await caller(NO_AGE).feedPage({ filter: "for-you" })).items,
-      ).toHaveLength(0);
-      expect(await live(NO_AGE).list()).toHaveLength(0);
+      await expect(caller(NO_AGE).profilesPage({})).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+      });
+      await expect(
+        caller(NO_AGE).feedPage({ filter: "for-you" }),
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      await expect(live(NO_AGE).list()).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+      });
       await expect(onboarding(NO_AGE).ageStatus()).resolves.toEqual({
         state: "required",
       });

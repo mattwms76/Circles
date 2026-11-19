@@ -227,8 +227,9 @@ describe("parity27 private-read serialization", () => {
     });
 
     dbMocks.getDb.mockClear();
+    // Phase 1.6: membersPage requires sign-in; the cursor check still precedes datastore access.
     const caller = socialRouter.createCaller({
-      user: null,
+      user: { id: 7 } as never,
       req: {} as never,
       res: {} as never,
     });

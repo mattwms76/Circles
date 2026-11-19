@@ -22,7 +22,7 @@ import {
   MESSAGE_PAGE_DEFAULT_LIMIT,
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
-import { publicProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import { deleteComment, deleteMessage } from "./content-removal";
 import { requestCancellation } from "./_core/bounded-network";
@@ -478,7 +478,7 @@ export const socialRouter = router({
       return { status: result.status, conversationId: conversation.id };
     }),
 
-  feed: publicProcedure
+  feed: spaceProcedure
     .input(
       z.object({
         filter: z.enum(["for-you", "following", "circles", "saved"]),
@@ -492,26 +492,20 @@ export const socialRouter = router({
     )
     .query(
       async ({ ctx, input }): Promise<Post[]> =>
-        feed(
-          ctx.user?.id ?? null,
-          input.filter,
-          input.circleId,
-          input.authorId,
-          {
-            ...(input.cursor
-              ? {
-                  cursor: {
-                    createdAt: new Date(input.cursor.createdAt),
-                    id: input.cursor.id,
-                  },
-                }
-              : {}),
-            ...(input.limit ? { limit: input.limit } : {}),
-          },
-        ),
+        feed(ctx.user.id, input.filter, input.circleId, input.authorId, {
+          ...(input.cursor
+            ? {
+                cursor: {
+                  createdAt: new Date(input.cursor.createdAt),
+                  id: input.cursor.id,
+                },
+              }
+            : {}),
+          ...(input.limit ? { limit: input.limit } : {}),
+        }),
     ),
 
-  feedPage: publicProcedure
+  feedPage: spaceProcedure
     .input(
       z.object({
         filter: z.enum(["for-you", "following", "circles", "saved"]),
@@ -524,7 +518,7 @@ export const socialRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const page = await feedPage(
-        ctx.user?.id ?? null,
+        ctx.user.id,
         input.filter,
         input.circleId,
         input.authorId,
@@ -554,7 +548,7 @@ export const socialRouter = router({
       };
     }),
 
-  circles: publicProcedure
+  circles: spaceProcedure
     .input(
       z.object({
         search: z.string().trim().max(120).optional(),
@@ -563,13 +557,13 @@ export const socialRouter = router({
     )
     .query(
       async ({ ctx, input }): Promise<Circle[]> =>
-        listCircles(ctx.user?.id ?? null, input),
+        listCircles(ctx.user.id, input),
     ),
 
-  circlesPage: publicProcedure
+  circlesPage: spaceProcedure
     .input(circlesPageInput)
     .query(async ({ ctx, input }) => {
-      const page = await listCirclesPage(ctx.user?.id ?? null, {
+      const page = await listCirclesPage(ctx.user.id, {
         search: input.search,
         category: input.category,
         joinedOnly: input.joinedOnly,
@@ -596,21 +590,21 @@ export const socialRouter = router({
       };
     }),
 
-  circle: publicProcedure
+  circle: spaceProcedure
     .input(z.object({ id }))
     .query(
       async ({ ctx, input }): Promise<Circle> =>
-        getCircle(ctx.user?.id ?? null, input.id),
+        getCircle(ctx.user.id, input.id),
     ),
 
-  profiles: publicProcedure
+  profiles: spaceProcedure
     .input(z.object({ search: z.string().trim().max(120).optional() }))
     .query(
       async ({ ctx, input }): Promise<Profile[]> =>
-        listProfiles(ctx.user?.id ?? null, input.search),
+        listProfiles(ctx.user.id, input.search),
     ),
 
-  profilesPage: publicProcedure
+  profilesPage: spaceProcedure
     .input(
       z.object({
         search: z.string().trim().max(120).optional(),
@@ -619,23 +613,17 @@ export const socialRouter = router({
       }),
     )
     .query(({ ctx, input }) =>
-      listProfilesPage(ctx.user?.id ?? null, {
+      listProfilesPage(ctx.user.id, {
         search: input.search,
         cursor: input.cursor,
         limit: input.limit,
       }),
     ),
 
-  profile: publicProcedure
+  profile: spaceProcedure
     .input(z.object({ id: id.optional() }).optional())
     .query(async ({ ctx, input }): Promise<Profile | null> => {
-      if (input?.id) return findProfile(input.id, ctx.user?.id ?? null);
-      if (!ctx.user) {
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "Sign in to view your profile",
-        });
-      }
+      if (input?.id) return findProfile(input.id, ctx.user.id);
       return findProfile(ctx.user.id, ctx.user.id);
     }),
 
@@ -695,14 +683,14 @@ export const socialRouter = router({
       setCircleMembership(ctx.user.id, input.circleId, input.joined),
     ),
 
-  members: publicProcedure
+  members: spaceProcedure
     .input(z.object({ circleId: id }))
     .query(
       ({ ctx, input }): Promise<Member[]> =>
-        listMembers(ctx.user?.id ?? null, input.circleId),
+        listMembers(ctx.user.id, input.circleId),
     ),
 
-  membersPage: publicProcedure
+  membersPage: spaceProcedure
     .input(
       z.object({
         circleId: id,
@@ -712,7 +700,7 @@ export const socialRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const page = await listMembersPage(ctx.user?.id ?? null, input.circleId, {
+      const page = await listMembersPage(ctx.user.id, input.circleId, {
         ...(input.cursor
           ? {
               cursor: {
@@ -781,17 +769,17 @@ export const socialRouter = router({
       toggleSave(ctx.user.id, input.postId, input.saved),
     ),
 
-  comments: publicProcedure
+  comments: spaceProcedure
     .input(z.object({ postId: id }))
     .query(
       ({ ctx, input }): Promise<Comment[]> =>
-        listComments(ctx.user?.id ?? null, input.postId),
+        listComments(ctx.user.id, input.postId),
     ),
 
-  commentsPage: publicProcedure
+  commentsPage: spaceProcedure
     .input(commentsPageInput)
     .query(async ({ ctx, input }) => {
-      const page = await listCommentsPage(ctx.user?.id ?? null, input.postId, {
+      const page = await listCommentsPage(ctx.user.id, input.postId, {
         ...(input.cursor
           ? {
               cursor: {

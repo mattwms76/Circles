@@ -13,6 +13,10 @@ const avatarMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../server/db", () => ({ getDb: avatarMocks.getDb }));
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 vi.mock("../server/social-service", () => ({
   canAccessCircle: avatarMocks.canAccessCircle,
   getDisplayProfile: avatarMocks.getDisplayProfile,
@@ -199,9 +203,10 @@ describe("live avatar ready source", () => {
     await expect(
       caller(7).list({ hostIds: [7], readyOnly: true, viewerScope: 7 }),
     ).resolves.toEqual([]);
+    // Phase 1.6: live discovery requires sign-in.
     await expect(
       caller(null).list({ hostIds: [7], readyOnly: true, viewerScope: null }),
-    ).resolves.toEqual([]);
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(avatarMocks.getDisplayProfile).not.toHaveBeenCalled();
   });
 
@@ -220,7 +225,7 @@ describe("live avatar ready source", () => {
     avatarMocks.getDb.mockResolvedValue(fixture.db);
 
     await expect(
-      caller(null).list({ readyOnly: true, viewerScope: null }),
+      caller(7).list({ readyOnly: true, viewerScope: 7 }),
     ).resolves.toEqual([]);
     expect(avatarMocks.getDisplayProfile).not.toHaveBeenCalled();
   });
@@ -266,7 +271,7 @@ describe("live avatar ready source", () => {
     avatarMocks.getDb.mockResolvedValue(fixture.db);
 
     await expect(
-      caller(null).list({ readyOnly: true, viewerScope: null }),
+      caller(7).list({ readyOnly: true, viewerScope: 7 }),
     ).resolves.toEqual([
       expect.objectContaining({
         id: 101,
@@ -283,7 +288,6 @@ describe("live avatar ready source", () => {
     });
     await expect(caller(null).list({ viewerScope: 7 })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
-      message: "You are not allowed to access live streams.",
     });
     expect(avatarMocks.getDb).not.toHaveBeenCalled();
   });
