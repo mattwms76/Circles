@@ -119,9 +119,24 @@ export function snapshotTree(renderer: ReactTestRenderer): string {
     : tree
       ? mergeText(tree)
       : tree;
-  return JSON.stringify(
-    normalised,
-    (_key, value) => (typeof value === "function" ? "[fn]" : value),
-    1,
-  );
+  const plain = (_key: string, value: unknown) =>
+    typeof value === "function" ? "[fn]" : value;
+  // React elements passed as props (e.g. fallback content) are summarised when walking them
+  // would be circular; otherwise they serialise as plain data.
+  const summarised = (key: string, value: unknown) => {
+    if (value && typeof value === "object" && "$$typeof" in value) {
+      const element = value as { type: unknown; props: unknown };
+      return {
+        element:
+          typeof element.type === "string" ? element.type : "[component]",
+        props: element.props,
+      };
+    }
+    return plain(key, value);
+  };
+  try {
+    return JSON.stringify(normalised, plain, 1);
+  } catch {
+    return JSON.stringify(normalised, summarised, 1);
+  }
 }
