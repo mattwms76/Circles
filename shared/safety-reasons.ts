@@ -10,9 +10,13 @@ export const REPORT_REASONS = [
 
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
-export type ReportTargetType =
-  | "post"
-  | "comment"
-  | "message"
-  | "user"
-  | "live_stream";
+/** What a safety report can point at. The database schema re-exports this list. */
+export const REPORT_TARGET_TYPES = [
+  "post",
+  "comment",
+  "message",
+  "user",
+  "live_stream",
+] as const;
+
+export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];

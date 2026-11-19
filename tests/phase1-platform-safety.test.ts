@@ -122,6 +122,16 @@ describe.skipIf(!hasSafetyPostgres)(
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
     });
 
+    it("only accepts a reason from the fixed list members are shown", async () => {
+      await expect(
+        safety(ADULT_A).report({
+          targetType: "post",
+          targetId: 300,
+          reason: "anything I like to type" as never,
+        }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+
     it("puts reports on global posts, comments, DMs, people and live streams into the admin queue", async () => {
       await q(
         `insert into circles_app.posts (id,"authorId",text) values (300,${ADULT_B},'global post')`,
@@ -146,28 +156,28 @@ describe.skipIf(!hasSafetyPostgres)(
       await safety(ADULT_A).report({
         targetType: "comment",
         targetId: 400,
-        reason: "abuse",
+        reason: "Something else",
       });
       await safety(ADULT_A).report({
         targetType: "message",
         targetId: dm.id,
-        reason: "harassment",
+        reason: "Something else",
       });
       await safety(ADULT_A).report({
         targetType: "user",
         targetId: ADULT_C,
-        reason: "fake",
+        reason: "Something else",
       });
       await safety(ADULT_A).report({
         targetType: "live_stream",
         targetId: 500,
-        reason: "nudity",
+        reason: "Something else",
       });
       // Re-reporting updates the same row.
       await safety(ADULT_A).report({
         targetType: "post",
         targetId: 300,
-        reason: "scam",
+        reason: "Spam or scam",
       });
 
       const items = await queue();
@@ -184,7 +194,9 @@ describe.skipIf(!hasSafetyPostgres)(
           `user:${ADULT_C}:${ADULT_C}`,
         ].sort(),
       );
-      expect(items.find((i) => i.targetType === "post")?.reason).toBe("scam");
+      expect(items.find((i) => i.targetType === "post")?.reason).toBe(
+        "Spam or scam",
+      );
       expect(items.find((i) => i.targetType === "message")?.preview).toBe(
         "bad dm",
       );
@@ -198,21 +210,21 @@ describe.skipIf(!hasSafetyPostgres)(
         safety(ADULT_A).report({
           targetType: "post",
           targetId: 301,
-          reason: "x x",
+          reason: "Something else",
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
       await expect(
         safety(ADULT_A).report({
           targetType: "user",
           targetId: TEEN_A,
-          reason: "x x",
+          reason: "Something else",
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
       await expect(
         safety(ADULT_A).report({
           targetType: "user",
           targetId: ADULT_A,
-          reason: "x x",
+          reason: "Something else",
         }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
       await q(`
@@ -224,7 +236,7 @@ describe.skipIf(!hasSafetyPostgres)(
         safety(ADULT_A).report({
           targetType: "message",
           targetId: 700,
-          reason: "x x",
+          reason: "Something else",
         }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
@@ -239,12 +251,12 @@ describe.skipIf(!hasSafetyPostgres)(
       await safety(ADULT_A).report({
         targetType: "user",
         targetId: ADULT_B,
-        reason: "threats",
+        reason: "Something else",
       });
       await safety(ADULT_A).report({
         targetType: "message",
         targetId: 710,
-        reason: "threat",
+        reason: "Something else",
       });
       expect((await queue()).map((i) => i.targetType).sort()).toEqual([
         "message",
@@ -372,7 +384,7 @@ describe.skipIf(!hasSafetyPostgres)(
       await safety(ADULT_A).report({
         targetType: "user",
         targetId: ADULT_B,
-        reason: "grooming",
+        reason: "Something else",
       });
       const [report] = await queue();
       await admin(ADMIN).adminResolve({
