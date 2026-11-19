@@ -17,7 +17,8 @@ vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
 
 const { confirmAge } = await import("../server/age-service");
 const { socialRouter } = await import("../server/social-router");
-const { MESSAGES_PER_MINUTE } = await import("../server/dm-safety-service");
+const { MESSAGES_PER_MINUTE, filterNotifiableRecipients } =
+  await import("../server/dm-safety-service");
 
 function dobYearsAgo(years: number, now = new Date()): string {
   return new Date(
@@ -99,6 +100,32 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await caller(A).mutedUsers()).toEqual([]);
       const after = await caller(A).feedPage({ filter: "for-you" });
       expect(after.items.map((p) => p.author.id)).toContain(B);
+    });
+
+    it("decides who may be notified for every recipient in one query", async () => {
+      await q(`delete from circles_app."userMutes"`);
+      await q(`delete from circles_app."userBlocks"`);
+      // C mutes A, B blocks nobody; TEEN is in the other space.
+      await q(
+        `insert into circles_app."userMutes" ("muterId","mutedId") values (${C},${A})`,
+      );
+      // Count the statements the helper starts on the database handle.
+      let statements = 0;
+      const counted = new Proxy(fixture.db, {
+        get(target, property, receiver) {
+          if (property === "execute" || property === "select") statements += 1;
+          return Reflect.get(target, property, receiver);
+        },
+      });
+      const notifiable = await filterNotifiableRecipients(counted as never, A, [
+        B,
+        C,
+        TEEN,
+      ]);
+      expect(notifiable).toEqual([B]);
+      // One select for mutes plus one batched visibility query, however many recipients.
+      expect(statements).toBe(2);
+      await q(`delete from circles_app."userMutes"`);
     });
 
     it("cannot mute yourself or someone in the other age space", async () => {
