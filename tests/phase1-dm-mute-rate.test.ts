@@ -14,11 +14,19 @@ import {
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
+const pushes = vi.hoisted(() => ({ sent: [] as number[] }));
+vi.mock("../server/push-notifications", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  notifyUserPush: async (userId: number) => {
+    pushes.sent.push(userId);
+  },
+}));
 
 const { confirmAge } = await import("../server/age-service");
 const { socialRouter } = await import("../server/social-router");
 const { MESSAGES_PER_MINUTE, filterNotifiableRecipients } =
   await import("../server/dm-safety-service");
+const { subscribeRealtime } = await import("../server/realtime-bus");
 
 function dobYearsAgo(years: number, now = new Date()): string {
   return new Date(
@@ -102,6 +110,36 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(after.items.map((p) => p.author.id)).toContain(B);
     });
 
+    it("sends no comment activity, push or realtime ping to someone who muted the commenter", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (310,${A},'from A')`,
+      );
+      const realtime: number[] = [];
+      const stop = subscribeRealtime(A, () => realtime.push(A));
+      try {
+        pushes.sent.length = 0;
+        await caller(A).mute({ userId: B });
+        await caller(B).comment({ postId: 310, text: "muted comment" });
+        expect(pushes.sent).toEqual([]);
+        expect(realtime).toEqual([]);
+        const muted = await q(
+          `select count(*)::int n from circles_app."activityItems" where "recipientId"=${A}`,
+        );
+        expect(muted.rows[0].n).toBe(0);
+
+        await caller(A).unmute({ userId: B });
+        await caller(B).comment({ postId: 310, text: "heard comment" });
+        expect(pushes.sent).toEqual([A]);
+        expect(realtime).toEqual([A]);
+        // Commenting on your own post never pings you.
+        await caller(A).comment({ postId: 310, text: "my own" });
+        expect(pushes.sent).toEqual([A]);
+        expect(realtime).toEqual([A]);
+      } finally {
+        stop();
+      }
+    });
+
     it("decides who may be notified for every recipient in one query", async () => {
       await q(`delete from circles_app."userMutes"`);
       await q(`delete from circles_app."userBlocks"`);
@@ -156,5 +194,6 @@ describe.skipIf(!hasSafetyPostgres)(
         caller(B).sendMessage({ conversationId: thread.id, text: "reply" }),
       ).resolves.toMatchObject({ text: "reply" });
     });
+
   },
 );
