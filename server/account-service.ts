@@ -2,13 +2,9 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, eq, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import {
   circles,
-  comments,
   conversationParticipants,
   conversations,
-  follows,
   memberships,
-  messages,
-  posts,
   profiles,
   socialUploads,
   users,
@@ -30,7 +26,17 @@ import {
   type ExportSection,
   type SectionResult,
   NOT_INCLUDED_NOTES,
+  shellScrubPlan,
+  tableId,
 } from "./account-data-registry";
+import type { PgTable } from "drizzle-orm/pg-core";
+import {
+  activeHostLeases,
+  liveChat,
+  liveSignals,
+  liveViewers,
+  streams,
+} from "../drizzle/live-schema";
 import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { requireDb } from "./social-core";
 import type { CirclesTransaction } from "./db";
@@ -293,6 +299,64 @@ async function releaseOwnedCircles(
   return { transferred, deleted };
 }
 
+/**
+ * Erases what the export registry holds about a person while keeping their user row (the
+ * under-16 shell). Live rows hanging off streams they hosted go first, because those links
+ * restrict deletion of the stream.
+ */
+async function scrubShellAccount(
+  tx: CirclesTransaction,
+  userId: number,
+): Promise<void> {
+  const hosted = tx
+    .select({ id: streams.id })
+    .from(streams)
+    .where(eq(streams.hostId, userId));
+  for (const table of [liveSignals, liveViewers, liveChat]) {
+    await tx.delete(table).where(inArray(table.streamId, hosted));
+  }
+  // Not exported (ephemeral), but still about the person.
+  await tx.delete(activeHostLeases).where(eq(activeHostLeases.hostId, userId));
+  await tx
+    .delete(liveSignals)
+    .where(or(eq(liveSignals.fromId, userId), eq(liveSignals.toId, userId)));
+  // Stories, story views and publish receipts keep a no-DELETE runtime contract; an owner
+  // function erases them for a refused account (migration 0040). The loop below verifies it.
+  await tx.execute(
+    sql`select circles_app.erase_refused_account_rows(${userId}::integer)`,
+  );
+  for (const step of shellScrubPlan()) {
+    const match = eq(step.column, userId);
+    // Staff-only columns (who suspended or reviewed) are not writable by the app role and never
+    // point at a child's account; only write where something actually matches.
+    const present = await tx
+      .select({ one: sql<number>`1` })
+      .from(step.table as PgTable)
+      .where(match)
+      .limit(1);
+    if (!present.length) continue;
+    if (step.action === "null") {
+      await tx
+        .update(step.table as PgTable)
+        .set({ [step.column.name]: null })
+        .where(match);
+    } else {
+      await tx.delete(step.table as PgTable).where(match);
+    }
+    // Row-level security can turn a permitted DELETE into a silent no-op; fail instead.
+    const left = await tx
+      .select({ one: sql<number>`1` })
+      .from(step.table as PgTable)
+      .where(match)
+      .limit(1);
+    if (left.length) {
+      throw new Error(
+        `Shell scrub left rows in ${tableId(step.table)}.${step.column.name}`,
+      );
+    }
+  }
+}
+
 export type AccountDeletionResult = {
   deleted: true;
   circlesTransferred: number;
@@ -386,18 +450,9 @@ export async function deleteAccount(
       .where(eq(applicationSessions.userOpenId, account.openId));
 
     if (retainedAgeRefusal) {
-      // Scrub everything but the sign-in key and the refusal itself.
-      await tx.delete(profiles).where(eq(profiles.userId, userId));
-      await tx.delete(posts).where(eq(posts.authorId, userId));
-      await tx.delete(comments).where(eq(comments.authorId, userId));
-      await tx.delete(messages).where(eq(messages.authorId, userId));
-      await tx
-        .delete(follows)
-        .where(
-          or(eq(follows.followerId, userId), eq(follows.followingId, userId)),
-        );
-      await tx.delete(memberships).where(eq(memberships.userId, userId));
-      await tx.delete(socialUploads).where(eq(socialUploads.userId, userId));
+      // Scrub everything but the sign-in key and the refusal itself, table by table from the
+      // export registry, so a table added to the export is scrubbed too.
+      await scrubShellAccount(tx, userId);
       await tx
         .update(users)
         .set({ name: null, email: null, loginMethod: null })

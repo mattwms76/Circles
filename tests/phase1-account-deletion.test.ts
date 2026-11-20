@@ -8,6 +8,7 @@ import {
   vi,
 } from "vitest";
 import { readFileSync } from "node:fs";
+import { getTableConfig } from "drizzle-orm/pg-core";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -23,6 +24,7 @@ const { safetyRouter } = await import("../server/safety-router");
 const { socialRouter } = await import("../server/social-router");
 const { resetAccountExportLimiter, EXPORTS_PER_HOUR, exportAccountData } =
   await import("../server/account-service");
+const { shellScrubPlan } = await import("../server/account-data-registry");
 
 function dobYearsAgo(years: number): string {
   const now = new Date();
@@ -413,6 +415,147 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(confirmAge(KID, dobYearsAgo(30))).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
+    });
+
+    it("scrubs every registry table that refers to a refused under-16, keeping only the shell", async () => {
+      // Something about the child in every kind of table the export registry lists.
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (800,${KID},'kid post'),(801,${FRIEND},'friend post')`,
+      );
+      await q(
+        `insert into circles_app.comments ("postId","authorId",text) values (801,${KID},'kid comment')`,
+      );
+      await q(
+        `insert into circles_app.reactions ("postId","userId",type) values (801,${KID},'like')`,
+      );
+      await q(
+        `insert into circles_app.bookmarks ("postId","userId") values (801,${KID})`,
+      );
+      await q(
+        `insert into circles_app.reports ("postId","reporterId",reason) values (801,${KID},'spam')`,
+      );
+      await q(
+        `insert into circles_app.follows ("followerId","followingId") values (${KID},${FRIEND}),(${FRIEND},${KID})`,
+      );
+      await q(
+        `insert into circles_app."userBlocks" ("blockerId","blockedId") values (${KID},${MOD}),(${MOD},${KID})`,
+      );
+      await q(
+        `insert into circles_app."userMutes" ("muterId","mutedId") values (${KID},${MOD}),(${FRIEND},${KID})`,
+      );
+      await q(
+        `insert into circles_app."directMessageRequests" ("senderId","recipientId") values (${KID},${FRIEND}),(${MOD},${KID})`,
+      );
+      await q(
+        `insert into circles_app.conversations (id,kind,"directKey") values (900,'direct','${KID}:${FRIEND}')`,
+      );
+      await q(
+        `insert into circles_app."conversationParticipants" ("conversationId","userId") values (900,${KID}),(900,${FRIEND})`,
+      );
+      await q(
+        `insert into circles_app.messages ("conversationId","authorId",text) values (900,${KID},'hi')`,
+      );
+      await q(
+        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${KID},'social-encrypted/${KID}/${uuid(9)}.jpg.enc','/manus-storage/social-encrypted/${KID}/${uuid(9)}.jpg.enc','image/jpeg',100)`,
+      );
+      await q(
+        `insert into circles_app."devicePushTokens" ("userId","expoPushToken",platform) values (${KID},'ExponentPushToken[kid_token-1234]','ios')`,
+      );
+      await q(
+        `insert into circles_app."activityItems" ("recipientId","actorId",kind,"sourceId") values (${KID},${FRIEND},'comment_on_your_post',1),(${FRIEND},${KID},'comment_on_your_post',2)`,
+      );
+      await q(
+        `insert into circles_app."activityPreferences" ("recipientId") values (${KID})`,
+      );
+      await q(
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy) values (950,${FRIEND},'c','','general','public')`,
+      );
+      await q(
+        `insert into circles_app.memberships ("circleId","userId",role) values (950,${KID},'member')`,
+      );
+      await q(
+        `insert into circles_app."activityCirclePreferences" ("recipientId","circleId") values (${KID},950)`,
+      );
+      await q(
+        `insert into circles_stories.stories (id,"authorId","operationId","payloadHash",text,"mediaType") overriding system value values (960,${KID},'${uuid(3)}','${"c".repeat(64)}','kid story','text'),(961,${FRIEND},'${uuid(4)}','${"d".repeat(64)}','friend story','text')`,
+      );
+      await q(
+        `insert into circles_stories.story_views ("storyId","viewerId") values (961,${KID})`,
+      );
+      await q(
+        `insert into circles_app.streams (id,"hostId",title,status) values (970,${KID},'kid live','ended'),(971,${FRIEND},'friend live','ended')`,
+      );
+      await q(
+        `insert into circles_app."liveViewers" ("streamId","userId") values (970,${FRIEND}),(971,${KID})`,
+      );
+      await q(
+        `insert into circles_app."liveChat" ("streamId","userId","userName",text) values (971,${KID},'kid','hello'),(970,${FRIEND},'friend','hey')`,
+      );
+      await q(
+        `insert into circles_app."safetyReports" ("reporterId","targetType","targetId","subjectUserId",reason,status) values (${KID},'user',${FRIEND},${FRIEND},'spam','dismissed')`,
+      );
+      await q(
+        `insert into circles_app."moderationCases" (id,"circleId","postId","sourcePostId","subjectUserId",status,"reportCount") values (980,950,800,800,${KID},'removed',1)`,
+      );
+      await q(
+        `insert into circles_app."moderationAppeals" ("caseId","authorId",reason) values (980,${KID},'please')`,
+      );
+
+      const plan = shellScrubPlan();
+      const references = async () => {
+        const counts: Record<string, number> = {};
+        for (const step of plan) {
+          const { schema, name } = getTableConfig(step.table);
+          const label = `${schema}.${name}.${step.column.name}`;
+          counts[label] = await count(
+            `"${schema}"."${name}"`,
+            `"${step.column.name}"=${KID}`,
+          );
+        }
+        return counts;
+      };
+      const before = await references();
+      const seeded = Object.keys(before).filter((key) => before[key]! > 0);
+      // Every table named in the review finding has a row before deletion.
+      for (const table of [
+        "circles_stories.stories",
+        "circles_stories.story_views",
+        "circles_app.reactions",
+        "circles_app.bookmarks",
+        "circles_app.userBlocks",
+        "circles_app.userMutes",
+        "circles_app.directMessageRequests",
+        "circles_app.activityItems",
+        "circles_app.activityPreferences",
+        "circles_app.devicePushTokens",
+        "circles_app.conversationParticipants",
+        "circles_app.liveChat",
+        "circles_app.liveViewers",
+        "circles_app.reports",
+        "circles_app.safetyReports",
+        "circles_app.moderationAppeals",
+      ]) {
+        expect(
+          seeded.some((key) => key.startsWith(`${table}.`)),
+          table,
+        ).toBe(true);
+      }
+
+      await expect(
+        account(KID).delete({ confirm: "DELETE" }),
+      ).resolves.toMatchObject({ retainedAgeRefusal: true });
+
+      const after = await references();
+      expect(
+        Object.fromEntries(Object.entries(after).filter(([, n]) => n > 0)),
+      ).toEqual({});
+      expect(await count("circles_app.users", `id=${KID}`)).toBe(1);
+      expect(
+        await count('circles_app."userAgeRecords"', `"userId"=${KID}`),
+      ).toBe(1);
+      // Other people's content stays.
+      expect(await count("circles_app.posts", "id=801")).toBe(1);
+      expect(await count("circles_stories.stories", "id=961")).toBe(1);
     });
 
     it("purges stories seven days after they expire and queues their media, never touching newer ones", async () => {
