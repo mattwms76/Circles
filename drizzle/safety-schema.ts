@@ -211,7 +211,7 @@ export const safetyReports = circlesApp.table(
       .notNull(),
     targetId: integer("targetId").notNull(),
     /** The person responsible for the reported content (the user themself for user reports). */
-    subjectUserId: integer("subjectUserId").notNull(),
+    subjectUserId: integer("subjectUserId"),
     reason: varchar("reason", { length: 500 }).notNull(),
     /** `open`, `actioned` or `dismissed`. */
     status: varchar("status", { length: 12 }).notNull().default("open"),
@@ -235,7 +235,7 @@ export const safetyReports = circlesApp.table(
       name: "safetyReports_subjectUserId_fkey",
       columns: [table.subjectUserId],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       name: "safetyReports_reviewedBy_fkey",
       columns: [table.reviewedBy],
