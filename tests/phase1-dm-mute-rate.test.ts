@@ -195,5 +195,37 @@ describe.skipIf(!hasSafetyPostgres)(
       ).resolves.toMatchObject({ text: "reply" });
     });
 
+    it("holds the per-minute limit when many messages are sent at once", async () => {
+      // Eight separate threads, so per-conversation locking cannot hide a race.
+      const others = [5, 6, 7, 8, 9, 10, 11, 12];
+      await q(
+        `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Person '||i from generate_series(5,12) i`,
+      );
+      await q(
+        `insert into circles_app.profiles ("userId",name,handle,bio,avatar) select i,'Person '||i,'person'||i,'','' from generate_series(5,12) i`,
+      );
+      const threads: number[] = [];
+      for (const other of others) {
+        await confirmAge(other, dobYearsAgo(30));
+        await q(
+          `insert into circles_app.follows ("followerId","followingId") values (${A},${other}),(${other},${A})`,
+        );
+        threads.push((await caller(A).openDirect({ userId: other })).id);
+      }
+      // Start just under the limit so a race would push the total past it.
+      await q(
+        `insert into circles_app.messages ("conversationId","authorId",text) select ${threads[0]}, ${A}, 'seed ' || g from generate_series(1, ${MESSAGES_PER_MINUTE - 3}) g`,
+      );
+      const results = await Promise.allSettled(
+        threads.map((conversationId, i) =>
+          caller(A).sendMessage({ conversationId, text: `burst ${i}` }),
+        ),
+      );
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(3);
+      const stored = await q(
+        `select count(*)::int n from circles_app.messages where "authorId"=${A}`,
+      );
+      expect(stored.rows[0].n).toBe(MESSAGES_PER_MINUTE);
+    });
   },
 );
