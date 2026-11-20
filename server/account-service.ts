@@ -372,9 +372,9 @@ export type AccountDeletionResult = {
  * stories, notifications, push tokens, sign-in links and age record.
  *
  * Safety holds: an account that is suspended, or that has an open safety report against it, cannot
- * be deleted yet (otherwise deleting would destroy the evidence). Reports someone else filed stay
- * (without the reporter's identity once they leave); reports about a deleted person go with them
- * once the review is finished.
+ * be deleted yet. Reports someone else filed stay
+ * (without the reporter's identity once they leave); reviewed reports about a deleted person stay
+ * too, without the link to their account.
  *
  * A declared under-16 keeps a bare shell (no name, email, profile or content) so a second sign-up
  * with the same sign-in cannot enter a different birth date.

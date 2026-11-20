@@ -374,6 +374,42 @@ describe.skipIf(!hasSafetyPostgres)(
       });
     });
 
+    it("keeps an actioned report after a lifted suspension lets its subject delete their account", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (730,${LEAVER},'harmful')`,
+      );
+      await social(FRIEND).report({ postId: 730, reason: "harmful" });
+      const open = await safety(ADMIN, "admin").adminQueue();
+      await safety(ADMIN, "admin").adminResolve({
+        reportId: open.items[0]!.id,
+        action: "suspend",
+      });
+      await safety(ADMIN, "admin").adminUnsuspend({ userId: LEAVER });
+      await expect(
+        account(LEAVER).delete({ confirm: "DELETE" }),
+      ).resolves.toMatchObject({ deleted: true });
+
+      const rows = await q(
+        `select "reporterId","subjectUserId",status,reason from circles_app."safetyReports"`,
+      );
+      expect(rows.rows).toEqual([
+        {
+          reporterId: FRIEND,
+          subjectUserId: null,
+          status: "actioned",
+          reason: "harmful",
+        },
+      ]);
+      const actioned = await safety(ADMIN, "admin").adminQueue({
+        status: "actioned",
+      });
+      expect(actioned.items).toHaveLength(1);
+      expect(actioned.items[0]).toMatchObject({
+        subjectUserId: null,
+        subjectSuspended: false,
+      });
+    });
+
     it("keeps a report someone filed after they delete their account, without their identity", async () => {
       await q(
         `insert into circles_app.posts (id,"authorId",text) values (720,${MOD},'harmful')`,

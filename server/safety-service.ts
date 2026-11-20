@@ -84,7 +84,8 @@ export type SafetyQueueItem = {
   id: number;
   targetType: SafetyTargetType;
   targetId: number;
-  subjectUserId: number;
+  /** Null when the person the report was about has since deleted their account. */
+  subjectUserId: number | null;
   subjectName: string;
   /** Null when the reporter has since deleted their account. */
   reporterId: number | null;
@@ -160,7 +161,8 @@ export async function listSafetyQueue(input: {
       subjectName: users.name,
     })
     .from(safetyReports)
-    .innerJoin(users, eq(users.id, safetyReports.subjectUserId))
+    // Left join: a reviewed report stays visible after its subject deletes their account.
+    .leftJoin(users, eq(users.id, safetyReports.subjectUserId))
     .where(
       and(
         eq(safetyReports.status, input.status ?? "open"),
@@ -183,11 +185,13 @@ export async function listSafetyQueue(input: {
             eq(safetyReports.status, "open"),
           ),
         ),
-      db
-        .select({ userId: accountSuspensions.userId })
-        .from(accountSuspensions)
-        .where(eq(accountSuspensions.userId, report.subjectUserId))
-        .limit(1),
+      report.subjectUserId === null
+        ? Promise.resolve([])
+        : db
+            .select({ userId: accountSuspensions.userId })
+            .from(accountSuspensions)
+            .where(eq(accountSuspensions.userId, report.subjectUserId))
+            .limit(1),
       report.targetType === "user"
         ? Promise.resolve(false)
         : isTakenDown(db, report.targetType, report.targetId),
@@ -386,6 +390,9 @@ export async function resolveSafetyReport(
         report.id,
       );
     } else if (input.action === "suspend") {
+      if (report.subjectUserId === null) {
+        fail("NOT_FOUND", "This account no longer exists");
+      }
       await suspendWithTx(tx, adminId, report.subjectUserId, note, report.id);
     } else {
       await recordAdminAction(tx, {
