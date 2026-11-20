@@ -105,12 +105,14 @@ export async function blockUser(
           ),
         ),
       );
+    // A block ends consent in both directions: pending and accepted requests become declined.
+    const blockedAt = new Date();
     await tx
       .update(directMessageRequests)
-      .set({ status: "declined", respondedAt: new Date() })
+      .set({ status: "declined", respondedAt: blockedAt })
       .where(
         and(
-          eq(directMessageRequests.status, "pending"),
+          inArray(directMessageRequests.status, ["pending", "accepted"]),
           or(
             and(
               eq(directMessageRequests.senderId, userId),
@@ -123,6 +125,25 @@ export async function blockUser(
           ),
         ),
       );
+    // Leave a durable marker of when this block happened, so after an unblock the "already
+    // replied" fallback in hasDirectMessageConsent only counts messages written since. The
+    // blocked person's own request stays declined (and is never re-opened); the blocker can
+    // still ask them again.
+    await tx
+      .insert(directMessageRequests)
+      .values({
+        senderId: targetUserId,
+        recipientId: userId,
+        status: "declined",
+        respondedAt: blockedAt,
+      })
+      .onConflictDoUpdate({
+        target: [
+          directMessageRequests.senderId,
+          directMessageRequests.recipientId,
+        ],
+        set: { status: "declined", respondedAt: blockedAt },
+      });
     return { blocked: true as const };
   });
 }
@@ -215,6 +236,29 @@ export async function hasDirectMessageConsent(
     )
     .limit(1);
   if (accepted.length) return true;
+  // The fallback only counts messages written after the most recent block or decline between
+  // the two people, so a block (even one later undone) wipes out "they replied before".
+  const lastClosed = await db
+    .select({
+      at: sql<Date | null>`max(${directMessageRequests.respondedAt})`,
+    })
+    .from(directMessageRequests)
+    .where(
+      and(
+        eq(directMessageRequests.status, "declined"),
+        or(
+          and(
+            eq(directMessageRequests.senderId, userId),
+            eq(directMessageRequests.recipientId, targetUserId),
+          ),
+          and(
+            eq(directMessageRequests.senderId, targetUserId),
+            eq(directMessageRequests.recipientId, userId),
+          ),
+        ),
+      ),
+    );
+  const closedAt = lastClosed[0]?.at ?? null;
   const directKey = [userId, targetUserId].sort((a, b) => a - b).join(":");
   const replied = await db
     .select({ id: messages.id })
@@ -225,6 +269,9 @@ export async function hasDirectMessageConsent(
         eq(conversations.kind, "direct"),
         eq(conversations.directKey, directKey),
         eq(messages.authorId, targetUserId),
+        closedAt === null
+          ? undefined
+          : sql`${messages.createdAt} > ${closedAt}::timestamptz`,
       ),
     )
     .limit(1);
