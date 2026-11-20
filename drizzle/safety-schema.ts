@@ -1,4 +1,5 @@
 import {
+  char,
   check,
   date,
   foreignKey,
@@ -33,8 +34,16 @@ export const userAgeRecords = circlesApp.table(
     declaredAt: timestamp("declaredAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /**
+     * Refusals only: SHA-256 of the lowercased sign-in email (never the address), so the refusal
+     * follows the email to any other account. The refused account keeps its row as a shell.
+     */
+    emailHash: char("emailHash", { length: 64 }),
   },
   (table) => [
+    index("user_age_records_email_hash_idx")
+      .on(table.emailHash)
+      .where(sql`${table.emailHash} IS NOT NULL`),
     foreignKey({
       name: "userAgeRecords_userId_fkey",
       columns: [table.userId],

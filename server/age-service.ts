@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { circles } from "../drizzle/schema";
+import { circles, users } from "../drizzle/schema";
 import { userAgeRecords } from "../drizzle/safety-schema";
 import {
   assessDateOfBirth,
@@ -10,6 +10,31 @@ import { requireDb } from "./require-db";
 import { readViewerAccess } from "./age-space";
 import { getAgeVerifier, type AgeVerifier } from "./age-verification";
 import { apiError } from "./api-error";
+import {
+  isEmailAgeRefused,
+  lockAgeRefusalEmail,
+  readUserEmail,
+  recordAgeRefusal,
+} from "./age-refusal";
+import type { CirclesTransaction } from "./db";
+
+/** Takes the email lock first (same order as sign-up), then the user row lock. */
+async function lockUserAndEmail(
+  tx: CirclesTransaction,
+  userId: number,
+): Promise<string | null> {
+  const email = await readUserEmail(tx, userId);
+  await lockAgeRefusalEmail(tx, email);
+  const locked = await tx
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("update")
+    .limit(1);
+  const current = locked[0]?.email ?? null;
+  if (current !== email) await lockAgeRefusalEmail(tx, current);
+  return current;
+}
 
 export async function getAgeStatus(userId: number): Promise<AgeStatus> {
   const db = await requireDb();
@@ -39,34 +64,35 @@ export async function confirmAge(
   }
   const db = await requireDb();
 
-  const existing = await db
-    .select({ status: userAgeRecords.status })
-    .from(userAgeRecords)
-    .where(eq(userAgeRecords.userId, userId))
-    .limit(1);
-  if (existing[0]?.status === "refused_under_minimum") {
+  // Check and record under one lock per email and one row lock per user, so two concurrent
+  // age steps (or a sign-up racing this one) cannot both slip past the refusal check.
+  const precheck = await db.transaction(async (tx) => {
+    const email = await lockUserAndEmail(tx, userId);
+    const existing = await tx
+      .select({ status: userAgeRecords.status })
+      .from(userAgeRecords)
+      .where(eq(userAgeRecords.userId, userId))
+      .limit(1);
+    if (existing[0]?.status === "refused_under_minimum") return "refused";
+    if (existing[0]) return "confirmed";
+    if (
+      assessment.kind === "under_minimum" ||
+      (await isEmailAgeRefused(tx, email))
+    ) {
+      // Committed with this transaction, so it survives the error reported below.
+      await recordAgeRefusal(tx, userId, email);
+      return "refused";
+    }
+    return "open";
+  });
+  if (precheck === "refused") {
     apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
   }
-  if (existing[0]) {
+  if (precheck === "confirmed" || assessment.kind !== "band") {
     apiError(
       "CONFLICT",
       "Your date of birth is already confirmed. Contact support if it is wrong.",
     );
-  }
-
-  if (assessment.kind === "under_minimum") {
-    // Commit the refusal before reporting it, so it survives the thrown error.
-    await db
-      .insert(userAgeRecords)
-      .values({
-        userId,
-        dateOfBirth: null,
-        status: "refused_under_minimum",
-        verificationMethod: "self_declared",
-        verificationStatus: "self_declared",
-      })
-      .onConflictDoNothing({ target: userAgeRecords.userId });
-    apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
   }
 
   const verifier = options.verifier ?? getAgeVerifier();
@@ -80,7 +106,12 @@ export async function confirmAge(
     apiError("FORBIDDEN", outcome.message);
   }
 
-  await db.transaction(async (tx) => {
+  const refusedMeanwhile = await db.transaction(async (tx) => {
+    const email = await lockUserAndEmail(tx, userId);
+    if (await isEmailAgeRefused(tx, email)) {
+      await recordAgeRefusal(tx, userId, email);
+      return true;
+    }
     const inserted = await tx
       .insert(userAgeRecords)
       .values({
@@ -103,6 +134,8 @@ export async function confirmAge(
       .update(circles)
       .set({ space: assessment.band })
       .where(and(eq(circles.ownerId, userId), isNull(circles.space)));
+    return false;
   });
+  if (refusedMeanwhile) apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
   return getAgeStatus(userId);
 }
