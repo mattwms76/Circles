@@ -659,7 +659,7 @@ describe.sequential("Moderator Report Workspace isolated HTTP E2E", () => {
         WHERE namespace_catalog.nspname = 'circles_app'
           AND relation_catalog.relkind IN ('r', 'p')`,
     );
-    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(39);
+    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(40);
 
     const boundary = await adminPool!.query<{
       relname: string;
