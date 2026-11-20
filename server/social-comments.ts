@@ -130,14 +130,13 @@ export async function createComment(
 ): Promise<Comment> {
   const db = await requireDb();
   await ensureProfileWithDb(db, userId);
-  let postAuthorId: number | null = null;
+  let notifyRecipientId: number | null = null;
   const row = await db.transaction(async (tx) => {
     const access = await assertPostAccessForProtectedMutation(
       tx,
       userId,
       postId,
     );
-    postAuthorId = access.post.authorId;
     const created = await tx
       .insert(comments)
       .values({ authorId: userId, postId, text: text.trim() })
@@ -148,19 +147,21 @@ export async function createComment(
       });
     const row = created[0];
     if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
-    await recordCommentActivity(tx, {
+    const recorded = await recordCommentActivity(tx, {
       recipientId: access.post.authorId,
       actorId: userId,
       sourceId: row.id,
       postId,
       circleId: access.post.circleId,
     });
+    // Push and realtime follow the activity row: no row (muted, opted out, own post) means no ping.
+    if (recorded) notifyRecipientId = access.post.authorId;
     return row;
   });
   if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
-  if (postAuthorId !== null && postAuthorId !== userId) {
-    publishRealtime(postAuthorId, { type: "activity" });
-    void notifyUserPush(postAuthorId, {
+  if (notifyRecipientId !== null) {
+    publishRealtime(notifyRecipientId, { type: "activity" });
+    void notifyUserPush(notifyRecipientId, {
       title: "New comment",
       body: "Someone commented on your post.",
       data: { kind: "comment_on_your_post" },

@@ -14,6 +14,7 @@ import {
 import { conversations, follows, messages, users } from "../drizzle/schema";
 import {
   directMessageRequests,
+  userBlockCutoffs,
   userBlocks,
   userMutes,
 } from "../drizzle/safety-schema";
@@ -107,12 +108,14 @@ export async function blockUser(
           ),
         ),
       );
+    // A block ends consent in both directions: pending and accepted requests become declined.
+    const blockedAt = new Date();
     await tx
       .update(directMessageRequests)
-      .set({ status: "declined", respondedAt: new Date() })
+      .set({ status: "declined", respondedAt: blockedAt })
       .where(
         and(
-          eq(directMessageRequests.status, "pending"),
+          inArray(directMessageRequests.status, ["pending", "accepted"]),
           or(
             and(
               eq(directMessageRequests.senderId, userId),
@@ -148,6 +151,18 @@ export async function blockUser(
           ),
         );
     }
+    // Leave a durable record of when this block happened, so after an unblock the "already
+    // replied" fallback in hasDirectMessageConsent only counts messages written since. It lives
+    // in its own table: the blocked person never sent anything, so a marker in
+    // directMessageRequests could be answered like a real request and would count against their
+    // daily request quota.
+    await tx
+      .insert(userBlockCutoffs)
+      .values({ blockerId: userId, blockedId: targetUserId, blockedAt })
+      .onConflictDoUpdate({
+        target: [userBlockCutoffs.blockerId, userBlockCutoffs.blockedId],
+        set: { blockedAt },
+      });
     return { blocked: true as const };
   });
 }
@@ -240,6 +255,53 @@ export async function hasDirectMessageConsent(
     )
     .limit(1);
   if (accepted.length) return true;
+  // The fallback only counts messages written after the most recent block or decline between
+  // the two people, so a block (even one later undone) wipes out "they replied before".
+  const [lastClosed, lastBlock] = await Promise.all([
+    db
+      .select({
+        at: sql<Date | null>`max(${directMessageRequests.respondedAt})`,
+      })
+      .from(directMessageRequests)
+      .where(
+        and(
+          eq(directMessageRequests.status, "declined"),
+          or(
+            and(
+              eq(directMessageRequests.senderId, userId),
+              eq(directMessageRequests.recipientId, targetUserId),
+            ),
+            and(
+              eq(directMessageRequests.senderId, targetUserId),
+              eq(directMessageRequests.recipientId, userId),
+            ),
+          ),
+        ),
+      ),
+    db
+      .select({ at: sql<Date | null>`max(${userBlockCutoffs.blockedAt})` })
+      .from(userBlockCutoffs)
+      .where(
+        or(
+          and(
+            eq(userBlockCutoffs.blockerId, userId),
+            eq(userBlockCutoffs.blockedId, targetUserId),
+          ),
+          and(
+            eq(userBlockCutoffs.blockerId, targetUserId),
+            eq(userBlockCutoffs.blockedId, userId),
+          ),
+        ),
+      ),
+  ]);
+  const declineAt = lastClosed[0]?.at ?? null;
+  const blockAt = lastBlock[0]?.at ?? null;
+  const closedAt =
+    declineAt && blockAt
+      ? declineAt > blockAt
+        ? declineAt
+        : blockAt
+      : (declineAt ?? blockAt);
   const directKey = [userId, targetUserId].sort((a, b) => a - b).join(":");
   const replied = await db
     .select({ id: messages.id })
@@ -250,6 +312,9 @@ export async function hasDirectMessageConsent(
         eq(conversations.kind, "direct"),
         eq(conversations.directKey, directKey),
         eq(messages.authorId, targetUserId),
+        closedAt === null
+          ? undefined
+          : sql`${messages.createdAt} > ${closedAt}::timestamptz`,
       ),
     )
     .limit(1);
@@ -359,6 +424,9 @@ export async function respondToMessageRequest(
         and(
           eq(directMessageRequests.id, requestId),
           eq(directMessageRequests.recipientId, userId),
+          // Only a pending request can be answered. A closed one (declined, or the old block
+          // markers that were stored as declined requests) must never be turned into consent.
+          eq(directMessageRequests.status, "pending"),
         ),
       )
       .limit(1)
@@ -385,18 +453,27 @@ export const MESSAGES_PER_MINUTE = 30;
 export const MESSAGE_RATE_LIMIT_MESSAGE =
   "You're sending messages too quickly. Wait a moment and try again.";
 
-/** Per-user message rate limit. Counts what the sender has already stored, inside the send transaction. */
+/**
+ * Per-user message rate limit. Counts what the sender has already stored, inside the send
+ * transaction. A per-sender transaction lock is taken first, so parallel sends from one person
+ * queue up behind each other and each sees the others' rows; without it, 30 concurrent sends
+ * could all count the same 29 and all pass. Must be called inside the send transaction.
+ */
 export async function assertMessageRateLimit(
-  db: Db,
+  tx: CirclesTransaction,
   userId: number,
 ): Promise<void> {
-  const rows = await db
+  await tx.execute(
+    sql`SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.message-rate:' || ${userId}::text, 0))`,
+  );
+  const rows = await tx
     .select({ total: sql<number>`count(*)` })
     .from(messages)
     .where(
       and(
         eq(messages.authorId, userId),
-        gt(messages.createdAt, sql`now() - interval '60 seconds'`),
+        // clock_timestamp, not now(): the transaction may have waited on the lock above.
+        gt(messages.createdAt, sql`clock_timestamp() - interval '60 seconds'`),
       ),
     );
   if (Number(rows[0]?.total ?? 0) >= MESSAGES_PER_MINUTE) {

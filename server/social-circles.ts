@@ -73,6 +73,7 @@ import {
 } from "./circle-prompt";
 import {
   assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
   circleInViewerSpaceSql,
   viewerAgeBand,
   viewerCanSeeUserSql,
@@ -670,6 +671,34 @@ export async function listMembersPage(
   });
 }
 
+/**
+ * Locks the circle and loads both roles for a member-management write. The actor must be in the
+ * circle's age space and able to see the target (same space, no block, not suspended); anything
+ * else looks like a missing circle or member so nothing leaks across spaces.
+ */
+async function lockForMemberManagement(
+  tx: SocialTransaction,
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+) {
+  const circle = await lockCircleForProtectedMutation(tx, circleId);
+  await assertCircleInViewerSpace(tx, actorId, circle);
+  const roles = await getActorAndTargetRoles(
+    tx,
+    actorId,
+    circleId,
+    targetUserId,
+  );
+  await assertUserVisibleToViewer(
+    tx,
+    actorId,
+    targetUserId,
+    "Circle member not found",
+  );
+  return roles;
+}
+
 async function getActorAndTargetRoles(
   db: Database | SocialTransaction,
   actorId: number,
@@ -693,8 +722,7 @@ export async function setMemberRole(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await lockCircleForProtectedMutation(tx, circleId);
-    const { actorRole, targetRole } = await getActorAndTargetRoles(
+    const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
       circleId,
@@ -726,8 +754,7 @@ export async function removeMember(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await lockCircleForProtectedMutation(tx, circleId);
-    const { actorRole, targetRole } = await getActorAndTargetRoles(
+    const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
       circleId,
@@ -755,8 +782,7 @@ export async function approveMember(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await lockCircleForProtectedMutation(tx, circleId);
-    const { actorRole, targetRole } = await getActorAndTargetRoles(
+    const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
       circleId,

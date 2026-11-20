@@ -399,6 +399,73 @@ describe.skipIf(!hasSafetyPostgres)(
       ).toBe(1);
     });
 
+    it("keeps circle member management inside the circle's space and between people who can see each other", async () => {
+      const q = (text: string) => fixture.pool.query(text);
+      // Legacy cross-space memberships: a teen pending and a teen moderator in an adult circle.
+      await q(
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy,space) values (300,${ADULT_A},'Adult club','x','Art','private','adult')`,
+      );
+      await q(
+        `insert into circles_app.memberships ("circleId","userId",role) values
+          (300,${ADULT_A},'owner'),(300,${TEEN_A},'pending'),(300,${TEEN_B},'moderator'),(300,${ADULT_B},'pending')`,
+      );
+      const roleOf = async (userId: number) =>
+        (
+          await q(
+            `select role from circles_app.memberships where "circleId"=300 and "userId"=${userId}`,
+          )
+        ).rows[0]?.role;
+
+      // Owner in band, target out of band.
+      await expect(
+        caller(ADULT_A).approveMember({ circleId: 300, userId: TEEN_A }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(ADULT_A).setRole({
+          circleId: 300,
+          userId: TEEN_B,
+          role: "member",
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(ADULT_A).removeMember({ circleId: 300, userId: TEEN_A }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      // Actor out of band: the teen moderator cannot approve anyone in the adult circle,
+      // so no approval activity is ever attributed to them.
+      await expect(
+        caller(TEEN_B).approveMember({ circleId: 300, userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(TEEN_B).removeMember({ circleId: 300, userId: TEEN_A }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await roleOf(TEEN_A)).toBe("pending");
+      expect(await roleOf(TEEN_B)).toBe("moderator");
+      expect(await roleOf(ADULT_B)).toBe("pending");
+      const activity = await q(
+        `select count(*)::int n from circles_app."activityItems" where "actorId"=${TEEN_B}`,
+      );
+      expect(activity.rows[0].n).toBe(0);
+
+      // A block between owner and target hides the target too.
+      await caller(ADULT_B).block({ userId: ADULT_A });
+      await expect(
+        caller(ADULT_A).approveMember({ circleId: 300, userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await caller(ADULT_B).unblock({ userId: ADULT_A });
+      await expect(
+        caller(ADULT_A).approveMember({ circleId: 300, userId: ADULT_B }),
+      ).resolves.toEqual({ success: true });
+      expect(await roleOf(ADULT_B)).toBe("member");
+      await expect(
+        caller(ADULT_A).setRole({
+          circleId: 300,
+          userId: ADULT_B,
+          role: "moderator",
+        }),
+      ).resolves.toEqual({ success: true });
+      expect(await roleOf(ADULT_B)).toBe("moderator");
+    });
+
     it("refuses cross-space DMs and hides legacy cross-space threads", async () => {
       await expect(
         caller(ADULT_A).openDirect({ userId: TEEN_A }),

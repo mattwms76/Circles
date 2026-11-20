@@ -325,6 +325,8 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
   // Phase 1 safety (migration 0034): blocking and first-contact message requests.
   userBlocks: Object.freeze(["id", "blockerId", "blockedId", "createdAt"]),
   userMutes: Object.freeze(["id", "muterId", "mutedId", "createdAt"]),
+  // Phase 1 safety review fix (migration 0046): when each block happened, kept after unblock.
+  userBlockCutoffs: Object.freeze(["blockerId", "blockedId", "blockedAt"]),
   directMessageRequests: Object.freeze([
     "id",
     "senderId",
@@ -476,6 +478,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   userMutes: Object.freeze({
     name: "runtime_user_mutes_policy",
+    command: "*",
+  }),
+  userBlockCutoffs: Object.freeze({
+    name: "runtime_user_block_cutoffs_policy",
     command: "*",
   }),
   directMessageRequests: Object.freeze({

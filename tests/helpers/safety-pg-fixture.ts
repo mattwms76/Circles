@@ -58,6 +58,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "tests/fixtures/live-host-restrict-0031.sql",
   "operations/migrations/0044_circles_deleted_live_hosts.sql",
   "operations/migrations/0045_circles_takedown_source.sql",
+  "operations/migrations/0046_circles_block_cutoffs.sql",
 ];
 
 async function freePort(): Promise<number> {
