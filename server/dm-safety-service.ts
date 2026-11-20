@@ -13,6 +13,7 @@ import {
 import { conversations, follows, messages, users } from "../drizzle/schema";
 import {
   directMessageRequests,
+  userBlockCutoffs,
   userBlocks,
   userMutes,
 } from "../drizzle/safety-schema";
@@ -125,24 +126,17 @@ export async function blockUser(
           ),
         ),
       );
-    // Leave a durable marker of when this block happened, so after an unblock the "already
-    // replied" fallback in hasDirectMessageConsent only counts messages written since. The
-    // blocked person's own request stays declined (and is never re-opened); the blocker can
-    // still ask them again.
+    // Leave a durable record of when this block happened, so after an unblock the "already
+    // replied" fallback in hasDirectMessageConsent only counts messages written since. It lives
+    // in its own table: the blocked person never sent anything, so a marker in
+    // directMessageRequests could be answered like a real request and would count against their
+    // daily request quota.
     await tx
-      .insert(directMessageRequests)
-      .values({
-        senderId: targetUserId,
-        recipientId: userId,
-        status: "declined",
-        respondedAt: blockedAt,
-      })
+      .insert(userBlockCutoffs)
+      .values({ blockerId: userId, blockedId: targetUserId, blockedAt })
       .onConflictDoUpdate({
-        target: [
-          directMessageRequests.senderId,
-          directMessageRequests.recipientId,
-        ],
-        set: { status: "declined", respondedAt: blockedAt },
+        target: [userBlockCutoffs.blockerId, userBlockCutoffs.blockedId],
+        set: { blockedAt },
       });
     return { blocked: true as const };
   });
@@ -238,27 +232,51 @@ export async function hasDirectMessageConsent(
   if (accepted.length) return true;
   // The fallback only counts messages written after the most recent block or decline between
   // the two people, so a block (even one later undone) wipes out "they replied before".
-  const lastClosed = await db
-    .select({
-      at: sql<Date | null>`max(${directMessageRequests.respondedAt})`,
-    })
-    .from(directMessageRequests)
-    .where(
-      and(
-        eq(directMessageRequests.status, "declined"),
-        or(
-          and(
-            eq(directMessageRequests.senderId, userId),
-            eq(directMessageRequests.recipientId, targetUserId),
-          ),
-          and(
-            eq(directMessageRequests.senderId, targetUserId),
-            eq(directMessageRequests.recipientId, userId),
+  const [lastClosed, lastBlock] = await Promise.all([
+    db
+      .select({
+        at: sql<Date | null>`max(${directMessageRequests.respondedAt})`,
+      })
+      .from(directMessageRequests)
+      .where(
+        and(
+          eq(directMessageRequests.status, "declined"),
+          or(
+            and(
+              eq(directMessageRequests.senderId, userId),
+              eq(directMessageRequests.recipientId, targetUserId),
+            ),
+            and(
+              eq(directMessageRequests.senderId, targetUserId),
+              eq(directMessageRequests.recipientId, userId),
+            ),
           ),
         ),
       ),
-    );
-  const closedAt = lastClosed[0]?.at ?? null;
+    db
+      .select({ at: sql<Date | null>`max(${userBlockCutoffs.blockedAt})` })
+      .from(userBlockCutoffs)
+      .where(
+        or(
+          and(
+            eq(userBlockCutoffs.blockerId, userId),
+            eq(userBlockCutoffs.blockedId, targetUserId),
+          ),
+          and(
+            eq(userBlockCutoffs.blockerId, targetUserId),
+            eq(userBlockCutoffs.blockedId, userId),
+          ),
+        ),
+      ),
+  ]);
+  const declineAt = lastClosed[0]?.at ?? null;
+  const blockAt = lastBlock[0]?.at ?? null;
+  const closedAt =
+    declineAt && blockAt
+      ? declineAt > blockAt
+        ? declineAt
+        : blockAt
+      : (declineAt ?? blockAt);
   const directKey = [userId, targetUserId].sort((a, b) => a - b).join(":");
   const replied = await db
     .select({ id: messages.id })
@@ -381,6 +399,9 @@ export async function respondToMessageRequest(
         and(
           eq(directMessageRequests.id, requestId),
           eq(directMessageRequests.recipientId, userId),
+          // Only a pending request can be answered. A closed one (declined, or the old block
+          // markers that were stored as declined requests) must never be turned into consent.
+          eq(directMessageRequests.status, "pending"),
         ),
       )
       .limit(1)

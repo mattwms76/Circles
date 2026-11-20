@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   integer,
+  primaryKey,
   timestamp,
   unique,
   varchar,
@@ -173,7 +174,41 @@ export const userMutes = circlesApp.table(
   ],
 );
 
+/**
+ * The most recent time A blocked B, kept after an unblock so the "already replied" fallback in
+ * hasDirectMessageConsent only counts messages written since. A separate table rather than a
+ * marker row in directMessageRequests: a block never sent anything, so it must not look like a
+ * message request the blocked person could answer or one that counts against their quota.
+ */
+export const userBlockCutoffs = circlesApp.table(
+  "userBlockCutoffs",
+  {
+    blockerId: integer("blockerId").notNull(),
+    blockedId: integer("blockedId").notNull(),
+    blockedAt: timestamp("blockedAt", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    foreignKey({
+      name: "userBlockCutoffs_blockerId_fkey",
+      columns: [table.blockerId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "userBlockCutoffs_blockedId_fkey",
+      columns: [table.blockedId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    index("user_block_cutoffs_blocked_idx").on(table.blockedId),
+    check(
+      "user_block_cutoffs_not_self_check",
+      sql`${table.blockerId} <> ${table.blockedId}`,
+    ),
+  ],
+);
+
 export type UserBlock = typeof userBlocks.$inferSelect;
+export type UserBlockCutoff = typeof userBlockCutoffs.$inferSelect;
 export type DirectMessageRequest = typeof directMessageRequests.$inferSelect;
 
 /** What a platform safety report or takedown can point at. */
