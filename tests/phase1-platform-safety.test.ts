@@ -21,6 +21,8 @@ const { socialRouter } = await import("../server/social-router");
 const { safetyRouter } = await import("../server/safety-router");
 const { onboardingRouter } = await import("../server/onboarding-router");
 const { liveRouter } = await import("../server/live-router");
+const { softDeleteContent, restoreCircleModerationRemoval } =
+  await import("../server/content-removal");
 
 function dobYearsAgo(years: number, now = new Date()): string {
   return new Date(
@@ -311,6 +313,55 @@ describe.skipIf(!hasSafetyPostgres)(
         `select action from circles_app."safetyAdminActions" order by id`,
       );
       expect(audit.rows.map((r) => r.action)).toEqual(["takedown", "restore"]);
+    });
+
+    it("records an admin takedown over a circle removal, so lifting the circle removal keeps it down", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (320,${ADULT_B},'circle removed')`,
+      );
+      await softDeleteContent(fixture.db as never, {
+        targetType: "post",
+        targetId: 320,
+        removedBy: ADULT_C,
+        reason: "circle_moderation",
+      });
+      await admin(ADMIN).adminTakedown({
+        targetType: "post",
+        targetId: 320,
+        reason: "hate",
+      });
+      const row = await q(
+        `select source,reason,"takenDownBy" from circles_app."contentTakedowns" where "targetId"=320`,
+      );
+      expect(row.rows).toEqual([
+        { source: "admin", reason: "hate", takenDownBy: ADMIN },
+      ]);
+      // An overturned circle appeal only lifts circle removals.
+      await restoreCircleModerationRemoval(fixture.db as never, 320);
+      const feed = await social(ADULT_A).feedPage({ filter: "for-you" });
+      expect(feed.items.map((p) => p.id)).not.toContain(320);
+    });
+
+    it("never lets an admin restore bring back something its author deleted", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (321,${ADULT_B},'author deleted')`,
+      );
+      await softDeleteContent(fixture.db as never, {
+        targetType: "post",
+        targetId: 321,
+        removedBy: ADULT_B,
+        reason: "author_deleted",
+      });
+      await admin(ADMIN).adminTakedown({
+        targetType: "post",
+        targetId: 321,
+        reason: "spam",
+      });
+      await admin(ADMIN).adminRestore({ targetType: "post", targetId: 321 });
+      const row = await q(
+        `select source from circles_app."contentTakedowns" where "targetId"=321`,
+      );
+      expect(row.rows).toEqual([{ source: "author_deleted" }]);
     });
 
     it("hides taken-down comments and messages, including inbox previews", async () => {

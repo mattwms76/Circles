@@ -37,6 +37,7 @@ export async function softDeleteContent(
       targetType: input.targetType,
       targetId: input.targetId,
       reason: input.reason,
+      source: input.reason,
       takenDownBy: input.removedBy,
     })
     .onConflictDoNothing({
@@ -44,7 +45,10 @@ export async function softDeleteContent(
     });
 }
 
-/** Undoes a circle-moderation removal (an overturned appeal). Admin takedowns are not touched. */
+/**
+ * Undoes a circle-moderation removal (an overturned appeal). Only a record whose source is still
+ * circle moderation is lifted: an admin takedown that took over the record stays.
+ */
 export async function restoreCircleModerationRemoval(
   db: Db,
   postId: number,
@@ -55,7 +59,7 @@ export async function restoreCircleModerationRemoval(
       and(
         eq(contentTakedowns.targetType, "post"),
         eq(contentTakedowns.targetId, postId),
-        eq(contentTakedowns.reason, "circle_moderation"),
+        eq(contentTakedowns.source, "circle_moderation"),
       ),
     );
 }

@@ -352,6 +352,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "targetType",
     "targetId",
     "reason",
+    "source",
     "takenDownBy",
     "createdAt",
   ]),
