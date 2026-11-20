@@ -191,6 +191,8 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0041_circles_push_token_unification.sql",
       "operations/migrations/0042_circles_rate_limit_buckets.sql",
       "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+      "operations/migrations/0044_circles_deleted_live_hosts.sql",
+      "operations/migrations/0045_circles_takedown_source.sql",
     ])
       await pool.query(approval + readFileSync(path, "utf8"));
     // These suites predate the age gate and insert bare users. Give every fixture

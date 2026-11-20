@@ -56,7 +56,7 @@ import {
   HOST_LEASE_MS,
 } from "./live-limits";
 import { signalKind } from "./live-schemas";
-import { apiError } from "./api-error";
+import { apiError, liveHostId } from "./api-error";
 
 /** What a live procedure needs from the request: the authenticated, age-gated viewer. */
 export type LiveContext = { user: { id: number } };
@@ -388,11 +388,12 @@ export async function assertLiveHostVisible(
   if (await isTakenDown(tx, "live_stream", stream.id)) {
     apiError("NOT_FOUND", "Live stream not found.");
   }
-  if (stream.hostId === viewerId) return;
+  const hostId = liveHostId(stream);
+  if (hostId === viewerId) return;
   await assertUserVisibleToViewer(
     tx,
     viewerId,
-    stream.hostId,
+    hostId,
     "Live stream not found.",
   );
 }
@@ -452,6 +453,7 @@ export async function hostRetainsCircleMembership(
   stream: Stream,
 ): Promise<boolean> {
   if (stream.circleId === null) return true;
+  if (stream.hostId === null) return false;
   const [membership] = await db
     .select({ role: memberships.role })
     .from(memberships)
@@ -800,7 +802,7 @@ export async function toLiveStream(
   now = Date.now(),
 ): Promise<LiveStream> {
   const [host, viewers] = await Promise.all([
-    getDisplayProfileWithDb(db, stream.hostId),
+    getDisplayProfileWithDb(db, liveHostId(stream)),
     viewerCount(db, stream.id),
   ]);
   const availability = liveAvailability(stream, now);

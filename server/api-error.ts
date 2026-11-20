@@ -9,3 +9,12 @@ import { TRPCError } from "@trpc/server";
 export function apiError(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
 }
+
+/**
+ * The host of a stream. Stream history outlives a deleted host account (the column is cleared), and
+ * such a stream is gone for everyone.
+ */
+export function liveHostId(stream: { hostId: number | null }): number {
+  if (stream.hostId === null) apiError("NOT_FOUND", "Live stream not found.");
+  return stream.hostId;
+}
