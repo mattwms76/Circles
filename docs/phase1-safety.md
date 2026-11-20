@@ -9,6 +9,10 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
   verification method and status. The band is **derived from the date of birth on every read**
   (`server/age-space.ts` `ageBandSql`, mirrored by `shared/age.ts`), so a teen moves to Adult Space
   on their 18th birthday automatically. No job is needed.
+- The band changes at **midnight UTC** on the birthday, not local midnight. `ageBandSql` compares
+  against PostgreSQL `current_date` in the database session time zone (UTC), and `shared/age.ts`
+  computes "today" in UTC too. So someone in, say, Sydney moves up during their birthday morning,
+  and someone in Los Angeles moves up on the evening before. The same applies to the 16 minimum.
 - The runtime role has SELECT and INSERT only on age records. A date of birth can be set once and
   never edited through the app. To correct a genuine mistake an operator must, as `postgres`,
   delete the row so the person repeats the age step (log who asked and why).
@@ -34,7 +38,9 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 - **Blocking** (`social.block` / `social.unblock` / `social.blockedUsers`): once either person
   blocks, both disappear from each other everywhere the age-space rule applies (people directory,
   profiles, feed, comments, circle members, DMs and circle chat authors, activity, live). Follows
-  are removed in both directions and pending message requests are closed. Blocking is idempotent.
+  are removed in both directions and pending and accepted message requests in both directions
+  become declined. After an unblock, a legacy thread's "they already replied" consent only counts
+  messages written since the block, so the two need mutual follows or a new request to talk again. Blocking is idempotent.
   Someone who has been blocked can still block back. Blocking only works inside your own space, so
   it cannot be used to discover accounts in the other space. Unblocking restores visibility but not
   the old follows.
@@ -98,8 +104,8 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 
 ## Account deletion and data export (outcome 5)
 
-- **Download my data** (`account.exportData`): one JSON file with the person's account, profile, date of birth, posts, comments, messages they sent, conversations, follows, blocks, mutes, saves, likes, memberships, circles they own, message requests, upload list, stories, notification preferences and reports they filed. Not included: other people's content, reports about them and admin notes, push tokens, session secrets, the media files themselves. Limited to 3 per hour per person.
-- **Delete my account** (`account.delete`, requires the word `DELETE`): in one transaction it hands every circle they own to the longest-standing moderator (else member) so `circles.ownerId ON DELETE RESTRICT` can never block it (a circle with nobody else is deleted), reassigns circle-prompt authorship, queues every stored upload, avatar and cover for physical deletion (`mediaDeletionJobs`, reason `account_deleted`), ends sessions, then deletes the user row. PostgreSQL cascades the rest (profile, posts, comments, messages, follows, blocks, mutes, saves, likes, memberships, stories, notifications, push tokens, sign-in links, age record).
+- **Download my data** (`account.exportData`): one JSON file with the person's account, profile, date of birth, posts, comments, messages they sent, conversations, follows, blocks, mutes, saves, likes, memberships, circles they own, message requests, upload list, stories, notification preferences and reports they filed. Not included: other people's content, reports about them and admin notes, push tokens, session secrets, the media files themselves. Limited to 3 per hour per person. Large sections continue with `{ section, afterId }` pages, which have their own larger hourly allowance; a section request without `afterId` is refused, so it cannot be used as a cheap full re-export.
+- **Delete my account** (`account.delete`, requires the word `DELETE`): in one transaction it hands every circle they own to the longest-standing moderator (else member) so `circles.ownerId ON DELETE RESTRICT` can never block it. A successor must have an accepted age record whose current band matches the circle's space, must not be suspended and must not be in a block with the departing owner; a circle with no such member is deleted, reassigns circle-prompt authorship, queues every stored upload, avatar and cover for physical deletion (`mediaDeletionJobs`, reason `account_deleted`), ends sessions, then deletes the user row. PostgreSQL cascades the rest (profile, posts, comments, messages, follows, blocks, mutes, saves, likes, memberships, stories, notifications, push tokens, sign-in links, age record).
 - Both are `protectedProcedure`, not `spaceProcedure`, so someone who has not finished the age step, or was refused as under 16, can still export and erase. The buttons are on your own profile and on the age screens.
 - **Safety holds**: an account that is suspended, or has an open safety report against it, cannot be deleted yet (it would destroy evidence); the person is told to contact support. They can still download their data.
 - **Evidence kept**: a report someone filed survives their deletion with `reporterId` set to null (migration 0040). Reports about a deleted person go with them once review is finished.
