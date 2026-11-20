@@ -436,6 +436,48 @@ describe.skipIf(!hasSafetyPostgres)(
       ).toBe(0);
     });
 
+    it("keeps purged story media that something else still uses", async () => {
+      const media = (n: number) =>
+        `/manus-storage/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;
+      for (const n of [30, 31, 32, 33, 34]) {
+        await q(
+          `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${FRIEND},'social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc','${media(n)}','image/jpeg',10)`,
+        );
+      }
+      // 30: also in a live story. 31: avatar. 32: circle image. 33: stream thumbnail. 34: unused.
+      const old = (n: number, op: number) =>
+        `(${FRIEND},'${uuid(op)}','${"e".repeat(64)}','old','${media(n)}','photo',now()-interval '9 days',now()-interval '8 days')`;
+      await q(
+        `insert into circles_stories.stories ("authorId","operationId","payloadHash",text,media,"mediaType","createdAt","expiresAt") values
+          ${[30, 31, 32, 33, 34].map((n) => old(n, n + 100)).join(",")},
+          (${FRIEND},'${uuid(140)}','${"f".repeat(64)}','live','${media(30)}','photo',now(),now()+interval '1 day')`,
+      );
+      await q(
+        `update circles_app.profiles set avatar='${media(31)}' where "userId"=${FRIEND}`,
+      );
+      await q(
+        `insert into circles_app.circles (name,"ownerId",description,category,image) values ('shared',${FRIEND},'','misc','${media(32)}')`,
+      );
+      await q(
+        `insert into circles_app.streams ("hostId",title,thumbnail) values (${FRIEND},'s','${media(33)}')`,
+      );
+      expect(
+        (await q(`select circles_stories.purge_expired_stories() n`)).rows[0].n,
+      ).toBe(5);
+      const jobs = await q(
+        `select "storageKey" from circles_app."mediaDeletionJobs"`,
+      );
+      expect(jobs.rows).toEqual([
+        { storageKey: `social-encrypted/${FRIEND}/${uuid(34)}.jpg.enc` },
+      ]);
+      const uploads = await q(
+        `select url from circles_app."socialUploads" order by url`,
+      );
+      expect(uploads.rows.map((r) => r.url)).toEqual(
+        [30, 31, 32, 33].map(media),
+      );
+    });
+
     it("purges stories seven days after they expire and queues their media, never touching newer ones", async () => {
       const media = (n: number) =>
         `/manus-storage/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;
