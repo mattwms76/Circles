@@ -97,7 +97,7 @@ import {
   type LiveContext,
   type LiveSignalKind,
 } from "./live-service";
-import { apiError } from "./api-error";
+import { apiError, liveHostId } from "./api-error";
 
 const LIVE_LIST_CONCURRENCY = 4;
 
@@ -150,6 +150,8 @@ export async function handleLiveList(
   const eligible: typeof rows = [];
   const readyHostIds = new Set<number>();
   for (const stream of rows) {
+    // History whose host account was deleted is not listed.
+    if (stream.hostId === null) continue;
     const availability = liveAvailability(stream, now);
     // A host retains visibility of its own preparing session in the legacy
     // list so its live screen can mount media. Ready-only discovery never
@@ -480,13 +482,13 @@ export async function handleLiveJoin(
     await insertSystemSignalInTransaction(tx, {
       streamId: stream.id,
       fromId: ctx.user.id,
-      toId: stream.hostId,
+      toId: liveHostId(stream),
       kind: "join",
       fromGeneration: generation,
       toGeneration: stream.hostGeneration,
     });
     return createLiveJoinSession({
-      hostId: stream.hostId,
+      hostId: liveHostId(stream),
       generation,
       hostGeneration: stream.hostGeneration,
       signalCursor,
@@ -536,7 +538,7 @@ export async function handleLiveRelay(
             and(
               eq(liveSignals.streamId, stream.id),
               eq(liveSignals.fromId, ctx.user.id),
-              eq(liveSignals.toId, stream.hostId),
+              eq(liveSignals.toId, liveHostId(stream)),
               eq(liveSignals.kind, "join"),
               eq(liveSignals.fromGeneration, currentGeneration),
               eq(liveSignals.toGeneration, stream.hostGeneration),
@@ -675,7 +677,7 @@ export async function handleLiveLeave(
       await insertSystemSignalInTransaction(tx, {
         streamId: stream.id,
         fromId: ctx.user.id,
-        toId: stream.hostId,
+        toId: liveHostId(stream),
         kind: "leave",
         fromGeneration: input.generation,
         toGeneration: stream.hostGeneration,
@@ -822,7 +824,7 @@ export async function handleLiveSignal(
             and(
               eq(liveSignals.streamId, stream.id),
               eq(liveSignals.fromId, ctx.user.id),
-              eq(liveSignals.toId, stream.hostId),
+              eq(liveSignals.toId, liveHostId(stream)),
               eq(liveSignals.kind, "join"),
               eq(liveSignals.fromGeneration, senderGeneration),
               eq(liveSignals.toGeneration, stream.hostGeneration),
@@ -842,7 +844,7 @@ export async function handleLiveSignal(
     if (
       !canSendSignal({
         streamIsLive: streamIsReadyAndActive(stream),
-        hostId: stream.hostId,
+        hostId: liveHostId(stream),
         senderId: ctx.user.id,
         recipientId: input.toId,
         kind: input.kind,

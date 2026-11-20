@@ -43,7 +43,11 @@ async function liveStreamSubject(
     .where(eq(streams.id, streamId))
     .limit(1);
   const stream = rows[0];
-  if (!stream || (await isTakenDown(db, "live_stream", streamId))) {
+  if (
+    !stream ||
+    stream.hostId === null ||
+    (await isTakenDown(db, "live_stream", streamId))
+  ) {
     fail("NOT_FOUND", "Live stream not found.");
   }
   if (stream.hostId === userId)
