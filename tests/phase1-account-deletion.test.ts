@@ -372,7 +372,7 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       // KID gets an accepted teen record so the band check (not the status check) is what refuses.
       await q(
-        `update circles_app."userAgeRecords" set status='accepted', "verificationStatus"='self_declared', "dateOfBirth"='${dobYearsAgo(16)}' where "userId"=${KID}`,
+        `update circles_app."userAgeRecords" set status='accepted', "verificationStatus"='self_declared', "emailHash"=null, "dateOfBirth"='${dobYearsAgo(16)}' where "userId"=${KID}`,
       );
       await q(
         `insert into circles_app."userBlocks" ("blockerId","blockedId") values (${MOD},${LEAVER})`,

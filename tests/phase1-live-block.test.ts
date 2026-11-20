@@ -84,7 +84,11 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture?.stop();
     }, 30_000);
     beforeEach(async () => {
-      await q("truncate circles_app.users restart identity cascade");
+      // Streams and viewer rows are listed too: once the live-host link to users exists, truncating
+      // users restarts the stream ids while viewer rows (no foreign key to streams) would survive.
+      await q(
+        'truncate circles_app.users, circles_app.streams, circles_app."liveViewers" restart identity cascade',
+      );
       await q(
         `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Person '||i from generate_series(1,3) i`,
       );
