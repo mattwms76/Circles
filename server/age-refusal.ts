@@ -40,6 +40,12 @@ export async function isEmailAgeRefused(
   email: string | null | undefined,
 ): Promise<boolean> {
   if (typeof email !== "string" || !email) return false;
+  // The age schema (0037) is optional at the database layer; sign-in must work without it.
+  const present = await tx.execute(
+    sql`select pg_catalog.to_regclass('circles_app."userAgeRecords"') is not null as present`,
+  );
+  if ((present.rows[0] as { present?: boolean } | undefined)?.present !== true)
+    return false;
   const rows = await tx
     .select({ one: sql<number>`1` })
     .from(userAgeRecords)
