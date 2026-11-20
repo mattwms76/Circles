@@ -69,6 +69,8 @@ export type ExportSection = {
   key: string;
   /** `schema.table` names this section accounts for (checked by the coverage test). */
   covers: readonly string[];
+  /** The tables behind `covers`; they also drive the under-16 shell scrub. */
+  tables: readonly AnyPgTable[];
   /** The section is one object (or null) rather than a list. */
   single?: boolean;
   load: (
@@ -134,15 +136,13 @@ function section(
   key: string,
   table: AnyPgTable,
   where: (userId: number) => SQL | undefined,
-  options: OwnRowsOptions & {
-    single?: boolean;
-    covers?: readonly string[];
-  } = {},
+  options: OwnRowsOptions & { single?: boolean } = {},
 ): ExportSection {
-  const { single, covers, ...rest } = options;
+  const { single, ...rest } = options;
   return {
     key,
-    covers: covers ?? [tableId(table)],
+    covers: [tableId(table)],
+    tables: [table],
     single,
     load: ownRows(table, where, rest),
   };
@@ -194,6 +194,7 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   {
     key: "conversations",
     covers: [tableId(conversationParticipants), tableId(conversations)],
+    tables: [conversationParticipants, conversations],
     async load(tx, userId, page) {
       const rows = await tx
         .select({
@@ -428,4 +429,88 @@ export const NOT_INCLUDED_NOTES = [
 /** Resolves a section by key (used for continuation requests). */
 export function findSection(key: string): ExportSection | undefined {
   return EXPORT_SECTIONS.find((candidate) => candidate.key === key);
+}
+
+/** Column names that point at a person when a table has no foreign key saying so. */
+export const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
+  "userId",
+  "authorId",
+  "ownerId",
+  "hostId",
+  "reporterId",
+  "senderId",
+  "recipientId",
+  "viewerId",
+  "followerId",
+  "followingId",
+  "blockerId",
+  "blockedId",
+  "muterId",
+  "mutedId",
+  "actorId",
+  "updatedBy",
+  "subjectUserId",
+  "reviewedBy",
+  "decidedById",
+  "suspendedBy",
+]);
+
+export type ShellScrubStep = {
+  table: AnyPgTable;
+  column: PgColumn;
+  /** `delete` removes the row; `null` keeps the row without the person. */
+  action: "delete" | "null";
+};
+
+/**
+ * Tables the under-16 shell keeps: the user row itself (it carries the sign-in key) and the age
+ * record (the refusal). Everything else the export registry knows about the person is erased.
+ */
+const SHELL_KEEPS = new Set([
+  "circles_app.users",
+  "circles_app.userAgeRecords",
+]);
+
+/**
+ * What deleting the user row would have done to each registry table, applied while the row
+ * stays. Foreign keys to `users` decide per column: CASCADE deletes the row, SET NULL clears the
+ * column. Person columns without a declared foreign key are deleted. RESTRICT columns are left to
+ * the explicit hand-over that runs first (circle ownership, prompt editor).
+ */
+export function shellScrubPlan(): ShellScrubStep[] {
+  const seen = new Set<string>();
+  const steps: ShellScrubStep[] = [];
+  for (const table of EXPORT_SECTIONS.flatMap((s) => [...s.tables])) {
+    const id = tableId(table);
+    if (seen.has(id) || SHELL_KEEPS.has(id)) continue;
+    seen.add(id);
+    const config = getTableConfig(table);
+    const handled = new Set<string>();
+    for (const fk of config.foreignKeys) {
+      const ref = fk.reference();
+      if (tableId(ref.foreignTable) !== tableId(users)) continue;
+      for (const column of ref.columns) {
+        handled.add(column.name);
+        const action =
+          fk.onDelete === "set null"
+            ? "null"
+            : fk.onDelete === "cascade"
+              ? "delete"
+              : "restrict";
+        if (action === "restrict") continue;
+        steps.push({ table, column, action });
+      }
+    }
+    for (const column of config.columns) {
+      if (handled.has(column.name)) continue;
+      if (!USER_REFERENCE_COLUMNS.has(column.name)) continue;
+      steps.push({ table, column, action: "delete" });
+    }
+  }
+  // Clear references before deleting, so a SET NULL row is never removed by an earlier cascade
+  // it did not need.
+  return [
+    ...steps.filter((step) => step.action === "null"),
+    ...steps.filter((step) => step.action === "delete"),
+  ];
 }

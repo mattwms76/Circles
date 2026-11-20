@@ -1,4 +1,5 @@
 import {
+  char,
   check,
   date,
   foreignKey,
@@ -33,8 +34,16 @@ export const userAgeRecords = circlesApp.table(
     declaredAt: timestamp("declaredAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /**
+     * Refusals only: SHA-256 of the lowercased sign-in email (never the address), so the refusal
+     * follows the email to any other account. The refused account keeps its row as a shell.
+     */
+    emailHash: char("emailHash", { length: 64 }),
   },
   (table) => [
+    index("user_age_records_email_hash_idx")
+      .on(table.emailHash)
+      .where(sql`${table.emailHash} IS NOT NULL`),
     foreignKey({
       name: "userAgeRecords_userId_fkey",
       columns: [table.userId],
@@ -210,7 +219,7 @@ export const safetyReports = circlesApp.table(
       .notNull(),
     targetId: integer("targetId").notNull(),
     /** The person responsible for the reported content (the user themself for user reports). */
-    subjectUserId: integer("subjectUserId").notNull(),
+    subjectUserId: integer("subjectUserId"),
     reason: varchar("reason", { length: 500 }).notNull(),
     /** `open`, `actioned` or `dismissed`. */
     status: varchar("status", { length: 12 }).notNull().default("open"),
@@ -234,7 +243,7 @@ export const safetyReports = circlesApp.table(
       name: "safetyReports_subjectUserId_fkey",
       columns: [table.subjectUserId],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       name: "safetyReports_reviewedBy_fkey",
       columns: [table.reviewedBy],

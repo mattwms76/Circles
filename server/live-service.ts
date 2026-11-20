@@ -35,6 +35,7 @@ import {
   assertUserVisibleToViewer,
   isCircleSpaceVisibleToViewer,
   isTakenDown,
+  viewerCanSeeUserSql,
 } from "./age-space";
 import {
   getCircleContentAccessForProtectedRead,
@@ -763,6 +764,8 @@ export async function currentLivePeerAuthorityInTransaction(
         eq(liveViewers.streamId, stream.id),
         isNull(liveViewers.leftAt),
         gt(liveViewers.lastSeenAt, new Date(now - VIEWER_LEASE_MS)),
+        // The host never gets media authority for someone they cannot see (block, space).
+        viewerCanSeeUserSql(stream.hostId, liveViewers.userId),
       ),
     )
     .orderBy(liveViewers.userId)

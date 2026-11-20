@@ -52,8 +52,10 @@ CREATE TABLE IF NOT EXISTS circles_app."safetyReports" (
     CONSTRAINT "safetyReports_reporterId_fkey" REFERENCES circles_app.users(id) ON DELETE CASCADE,
   "targetType" varchar(16) NOT NULL,
   "targetId" integer NOT NULL,
-  "subjectUserId" integer NOT NULL
-    CONSTRAINT "safetyReports_subjectUserId_fkey" REFERENCES circles_app.users(id) ON DELETE CASCADE,
+  -- SET NULL, not CASCADE: an actioned or dismissed report outlives the account it was about
+  -- (deletion is refused while a report is open or the account is suspended).
+  "subjectUserId" integer
+    CONSTRAINT "safetyReports_subjectUserId_fkey" REFERENCES circles_app.users(id) ON DELETE SET NULL,
   reason varchar(500) NOT NULL,
   status varchar(12) NOT NULL DEFAULT 'open',
   "createdAt" timestamptz NOT NULL DEFAULT now(),
