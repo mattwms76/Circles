@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, inArray, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import {
   circles,
   comments,
@@ -19,6 +19,7 @@ import {
   accountSuspensions,
   safetyReports,
   userAgeRecords,
+  userBlocks,
 } from "../drizzle/safety-schema";
 import { logWarning } from "./log";
 import { consumeRateLimit, resetRateLimitsForTests } from "./rate-limit";
@@ -33,6 +34,7 @@ import {
 } from "./account-data-registry";
 import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { requireDb } from "./social-core";
+import { ageBandSql, eligibleAgeRecord } from "./age-space";
 import type { CirclesTransaction } from "./db";
 
 /** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
@@ -225,15 +227,16 @@ async function releaseOwnedCircles(
   userId: number,
 ): Promise<{ transferred: number; deleted: number }> {
   const owned = await tx
-    .select({ id: circles.id })
+    .select({ id: circles.id, space: circles.space })
     .from(circles)
     .where(eq(circles.ownerId, userId))
     .orderBy(asc(circles.id))
     .for("update");
   let transferred = 0;
   let deleted = 0;
-  for (const { id } of owned) {
-    const successor = await tx
+  for (const { id, space } of owned) {
+    // A circle without a space is visible to nobody, so nobody can inherit it.
+    const successor = space === null ? [] : await tx
       .select({ userId: memberships.userId })
       .from(memberships)
       .where(
@@ -246,6 +249,35 @@ async function releaseOwnedCircles(
               .select({ one: sql`1` })
               .from(accountSuspensions)
               .where(eq(accountSuspensions.userId, memberships.userId)),
+          ),
+          // Only someone currently in the circle's age space may inherit it.
+          exists(
+            tx
+              .select({ one: sql`1` })
+              .from(sql`${userAgeRecords} as successor_age`)
+              .where(
+                sql`successor_age."userId" = ${memberships.userId}
+                  and ${eligibleAgeRecord("successor_age")}
+                  and ${ageBandSql(sql.raw('successor_age."dateOfBirth"'))} = ${space}`,
+              ),
+          ),
+          // Nobody in a block with the departing owner inherits their circle.
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(userBlocks)
+              .where(
+                or(
+                  and(
+                    eq(userBlocks.blockerId, userId),
+                    eq(userBlocks.blockedId, memberships.userId),
+                  ),
+                  and(
+                    eq(userBlocks.blockerId, memberships.userId),
+                    eq(userBlocks.blockedId, userId),
+                  ),
+                ),
+              ),
           ),
         ),
       )

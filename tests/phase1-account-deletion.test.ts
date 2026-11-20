@@ -286,7 +286,7 @@ describe.skipIf(!hasSafetyPostgres)(
 
     it("hands owned circles to the longest-standing moderator, else member, and removes empty ones", async () => {
       await q(
-        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy) values (90,${LEAVER},'Has people','x','Art','public'),(91,${LEAVER},'Only me','x','Art','public'),(92,${LEAVER},'Members only','x','Art','public')`,
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy,space) values (90,${LEAVER},'Has people','x','Art','public','adult'),(91,${LEAVER},'Only me','x','Art','public','adult'),(92,${LEAVER},'Members only','x','Art','public','adult')`,
       );
       await q(
         `insert into circles_app.memberships ("circleId","userId",role,"createdAt") values
@@ -299,7 +299,7 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       // A prompt the leaver edited in someone else's circle must not block deletion either.
       await q(
-        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy) values (93,${FRIEND},'Friends','x','Art','public')`,
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy,space) values (93,${FRIEND},'Friends','x','Art','public','adult')`,
       );
       await q(
         `insert into circles_app.memberships ("circleId","userId",role) values (93,${FRIEND},'owner'),(93,${LEAVER},'moderator')`,
@@ -337,6 +337,38 @@ describe.skipIf(!hasSafetyPostgres)(
         { circleId: 92, updatedBy: MOD },
         { circleId: 93, updatedBy: FRIEND },
       ]);
+    });
+
+    it("only hands a circle to someone with an accepted age record in its space who is not in a block with the owner", async () => {
+      await q(
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy,space) values
+          (94,${LEAVER},'No age','x','Art','public','adult'),
+          (95,${LEAVER},'Wrong band','x','Art','public','adult'),
+          (96,${LEAVER},'Blocked','x','Art','public','adult'),
+          (97,${LEAVER},'Eligible','x','Art','public','adult'),
+          (98,${LEAVER},'No space','x','Art','public',null)`,
+      );
+      await q(
+        `insert into circles_app.memberships ("circleId","userId",role) values
+          (94,${LEAVER},'owner'),(94,${NO_AGE},'moderator'),
+          (95,${LEAVER},'owner'),(95,${KID},'moderator'),
+          (96,${LEAVER},'owner'),(96,${MOD},'moderator'),
+          (97,${LEAVER},'owner'),(97,${FRIEND},'member'),
+          (98,${LEAVER},'owner'),(98,${FRIEND},'member')`,
+      );
+      // KID gets an accepted teen record so the band check (not the status check) is what refuses.
+      await q(
+        `update circles_app."userAgeRecords" set status='accepted', "verificationStatus"='self_declared', "dateOfBirth"='${dobYearsAgo(16)}' where "userId"=${KID}`,
+      );
+      await q(
+        `insert into circles_app."userBlocks" ("blockerId","blockedId") values (${MOD},${LEAVER})`,
+      );
+      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      expect(result).toMatchObject({ circlesTransferred: 1, circlesDeleted: 4 });
+      const left = await q(
+        `select id,"ownerId" from circles_app.circles where id between 94 and 98 order by id`,
+      );
+      expect(left.rows).toEqual([{ id: 97, ownerId: FRIEND }]);
     });
 
     it("refuses to delete while the account is suspended or has an open safety report, then allows it", async () => {

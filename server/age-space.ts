@@ -27,7 +27,7 @@ export function ageBandSql(dateOfBirth: SQLWrapper | SQL): SQL<AgeBand | null> {
 }
 
 /** Age records that grant social access: accepted, and either self-declared or verified. */
-function eligibleAgeRecord(alias: string): SQL {
+export function eligibleAgeRecord(alias: string): SQL {
   const a = sql.raw(alias);
   return sql`${a}."status" = 'accepted'
     and ${a}."verificationStatus" in ('self_declared', 'verified')
