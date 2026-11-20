@@ -187,6 +187,14 @@ export const TAKEDOWN_TARGET_TYPES = [
 ] as const;
 export type TakedownTargetType = (typeof TAKEDOWN_TARGET_TYPES)[number];
 
+export const TAKEDOWN_SOURCES = [
+  "admin",
+  "circle_moderation",
+  "moderator_removed",
+  "author_deleted",
+] as const;
+export type TakedownSource = (typeof TAKEDOWN_SOURCES)[number];
+
 /**
  * Platform safety queue. One row per reporter and target; reporting again updates the reason.
  * Reviewed only by platform admins (users.role = 'admin'), never by circle moderators.
@@ -266,6 +274,11 @@ export const contentTakedowns = circlesApp.table(
       .notNull(),
     targetId: integer("targetId").notNull(),
     reason: varchar("reason", { length: 500 }).notNull(),
+    /** Who removed it: an admin, a circle moderator, a moderator, or the author. */
+    source: varchar("source", { length: 32 })
+      .$type<TakedownSource>()
+      .default("admin")
+      .notNull(),
     takenDownBy: integer("takenDownBy"),
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()

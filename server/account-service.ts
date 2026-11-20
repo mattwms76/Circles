@@ -14,6 +14,7 @@ import {
   users,
 } from "../drizzle/schema";
 import { circlePrompts } from "../drizzle/member-features-schema";
+import { streams } from "../drizzle/live-schema";
 import { applicationSessions } from "../drizzle/session-schema";
 import {
   accountSuspensions,
@@ -403,6 +404,12 @@ export async function deleteAccount(
         .set({ name: null, email: null, loginMethod: null })
         .where(eq(users.id, userId));
     } else {
+      // Stream history stays (its host is cleared by the foreign key) but nothing they host is
+      // left running, and their host lease goes with them.
+      await tx
+        .update(streams)
+        .set({ status: "ended", endedAt: new Date() })
+        .where(and(eq(streams.hostId, userId), ne(streams.status, "ended")));
       await tx.delete(users).where(eq(users.id, userId));
     }
 

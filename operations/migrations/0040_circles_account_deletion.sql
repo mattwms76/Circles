@@ -64,7 +64,9 @@ BEGIN
       IF retention < interval '1 day' THEN
         RAISE EXCEPTION 'Story retention must be at least one day';
       END IF;
-      -- Queue the stored media for physical deletion unless a post or message still uses it.
+      -- Queue the stored media for physical deletion unless something still uses it: a post, a
+      -- message, a story that is not being purged, a profile avatar or cover, a circle image or a
+      -- stream thumbnail. The upload row is kept under the same rule.
       INSERT INTO circles_app."mediaDeletionJobs" ("storageKey", "reason")
       SELECT DISTINCT su."storageKey", 'story_expired'
       FROM circles_stories.stories s
@@ -73,6 +75,11 @@ BEGIN
         AND s.media IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM circles_app.posts p WHERE p.media = s.media)
         AND NOT EXISTS (SELECT 1 FROM circles_app.messages m WHERE m.media = s.media)
+        AND NOT EXISTS (SELECT 1 FROM circles_stories.stories o WHERE o.media = s.media
+          AND o."expiresAt" >= pg_catalog.statement_timestamp() - retention)
+        AND NOT EXISTS (SELECT 1 FROM circles_app.profiles pr WHERE pr.avatar = s.media OR pr.cover = s.media)
+        AND NOT EXISTS (SELECT 1 FROM circles_app.circles c WHERE c.image = s.media)
+        AND NOT EXISTS (SELECT 1 FROM circles_app.streams st WHERE st.thumbnail = s.media)
       ON CONFLICT ("storageKey") DO NOTHING;
       WITH gone AS (
         DELETE FROM circles_stories.stories s
@@ -83,6 +90,11 @@ BEGIN
         WHERE su.url IN (SELECT media FROM gone WHERE media IS NOT NULL)
           AND NOT EXISTS (SELECT 1 FROM circles_app.posts p WHERE p.media = su.url)
           AND NOT EXISTS (SELECT 1 FROM circles_app.messages m WHERE m.media = su.url)
+          AND NOT EXISTS (SELECT 1 FROM circles_stories.stories o WHERE o.media = su.url
+            AND o."expiresAt" >= pg_catalog.statement_timestamp() - retention)
+          AND NOT EXISTS (SELECT 1 FROM circles_app.profiles pr WHERE pr.avatar = su.url OR pr.cover = su.url)
+          AND NOT EXISTS (SELECT 1 FROM circles_app.circles c WHERE c.image = su.url)
+          AND NOT EXISTS (SELECT 1 FROM circles_app.streams st WHERE st.thumbnail = su.url)
         RETURNING 1
       )
       SELECT pg_catalog.count(*)::integer INTO purged FROM gone;

@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { circles, comments, messages, posts, users } from "../drizzle/schema";
 import { activeHostLeases, liveSignals, streams } from "../drizzle/live-schema";
 import {
@@ -43,7 +43,11 @@ async function liveStreamSubject(
     .where(eq(streams.id, streamId))
     .limit(1);
   const stream = rows[0];
-  if (!stream || (await isTakenDown(db, "live_stream", streamId))) {
+  if (
+    !stream ||
+    stream.hostId === null ||
+    (await isTakenDown(db, "live_stream", streamId))
+  ) {
     fail("NOT_FOUND", "Live stream not found.");
   }
   if (stream.hostId === userId)
@@ -265,10 +269,19 @@ async function takedownWithTx(
       targetType,
       targetId,
       reason: reason.trim(),
+      source: "admin",
       takenDownBy: adminId,
     })
-    .onConflictDoNothing({
+    // Content a circle moderator already removed is taken over, so the admin decision is what
+    // stands (an overturned circle appeal no longer lifts it). Author deletions stay as they are.
+    .onConflictDoUpdate({
       target: [contentTakedowns.targetType, contentTakedowns.targetId],
+      set: {
+        reason: reason.trim(),
+        source: "admin",
+        takenDownBy: adminId,
+      },
+      setWhere: ne(contentTakedowns.source, "author_deleted"),
     });
   if (targetType === "live_stream") await endStreams(tx, [targetId]);
   await recordAdminAction(tx, {
@@ -440,14 +453,14 @@ export async function restoreContent(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await tx
-      .delete(contentTakedowns)
-      .where(
-        and(
-          eq(contentTakedowns.targetType, targetType),
-          eq(contentTakedowns.targetId, targetId),
-        ),
-      );
+    await tx.delete(contentTakedowns).where(
+      and(
+        eq(contentTakedowns.targetType, targetType),
+        eq(contentTakedowns.targetId, targetId),
+        // Something its author deleted stays deleted.
+        ne(contentTakedowns.source, "author_deleted"),
+      ),
+    );
     await recordAdminAction(tx, {
       adminId,
       action: "restore",
