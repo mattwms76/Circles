@@ -415,6 +415,27 @@ describe.skipIf(!hasSafetyPostgres)(
       });
     });
 
+    it("deletes someone who once hosted a live stream, keeping the stream history without them", async () => {
+      await q(
+        `insert into circles_app.streams (id,"hostId",title,status,"endedAt") values (50,${LEAVER},'old stream','ended',now()),(51,${LEAVER},'on air','live',null)`,
+      );
+      await q(
+        `insert into circles_app."activeHostLeases" ("hostId","streamId") values (${LEAVER},null)`,
+      );
+      await account(LEAVER).delete({ confirm: "DELETE" });
+      expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(0);
+      const stream = await q(
+        `select id,"hostId",status from circles_app.streams order by id`,
+      );
+      expect(stream.rows).toEqual([
+        { id: 50, hostId: null, status: "ended" },
+        { id: 51, hostId: null, status: "ended" },
+      ]);
+      expect(
+        await count('circles_app."activeHostLeases"', `"hostId"=${LEAVER}`),
+      ).toBe(0);
+    });
+
     it("purges stories seven days after they expire and queues their media, never touching newer ones", async () => {
       const media = (n: number) =>
         `/manus-storage/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;

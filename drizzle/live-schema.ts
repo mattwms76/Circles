@@ -25,7 +25,7 @@ const createdAt = (name = "createdAt") =>
 /** A host-owned broadcast session. A stream stays queryable after it has ended. */
 export const streams = circlesApp.table("streams", {
   id: generatedId(),
-  hostId: integer("hostId").notNull(),
+  hostId: integer("hostId"),
   title: varchar("title", { length: 160 }).notNull(),
   circleId: integer("circleId"),
   thumbnail: varchar("thumbnail", { length: 2048 }).notNull().default(""),
