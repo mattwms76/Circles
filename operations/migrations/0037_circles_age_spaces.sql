@@ -51,6 +51,11 @@ CREATE TABLE IF NOT EXISTS circles_app."userAgeRecords" (
   "verificationMethod" varchar(32) NOT NULL,
   "verificationStatus" varchar(16) NOT NULL,
   "declaredAt" timestamptz NOT NULL DEFAULT now(),
+  -- Refusals only: SHA-256 of the lowercased sign-in email (never the address), so a refusal also
+  -- binds any other account with the same email. The refused account keeps this row as a shell.
+  "emailHash" char(64),
+  CONSTRAINT user_age_records_email_hash_check
+    CHECK ("emailHash" IS NULL OR ("emailHash" ~ '^[0-9a-f]{64}$' AND status = 'refused_under_minimum')),
   CONSTRAINT user_age_records_status_check
     CHECK (status IN ('accepted', 'refused_under_minimum')),
   CONSTRAINT user_age_records_verification_status_check
@@ -61,6 +66,9 @@ CREATE TABLE IF NOT EXISTS circles_app."userAgeRecords" (
   CONSTRAINT user_age_records_minimum_age_check
     CHECK ("dateOfBirth" IS NULL OR "dateOfBirth" <= ("declaredAt" AT TIME ZONE 'UTC')::date - interval '16 years')
 );
+
+CREATE INDEX IF NOT EXISTS user_age_records_email_hash_idx
+  ON circles_app."userAgeRecords" ("emailHash") WHERE "emailHash" IS NOT NULL;
 
 ALTER TABLE circles_app.circles ADD COLUMN IF NOT EXISTS space varchar(8);
 

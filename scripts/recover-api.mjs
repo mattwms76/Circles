@@ -320,6 +320,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "verificationMethod",
     "verificationStatus",
     "declaredAt",
+    "emailHash",
   ]),
   // Phase 1 safety (migration 0034): blocking and first-contact message requests.
   userBlocks: Object.freeze(["id", "blockerId", "blockedId", "createdAt"]),

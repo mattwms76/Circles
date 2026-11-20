@@ -5,6 +5,7 @@ import {
   eq,
   gt,
   inArray,
+  isNull,
   or,
   sql,
   type SQL,
@@ -16,6 +17,7 @@ import {
   userBlocks,
   userMutes,
 } from "../drizzle/safety-schema";
+import { liveViewers, streams } from "../drizzle/live-schema";
 import type { Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
@@ -123,6 +125,29 @@ export async function blockUser(
           ),
         ),
       );
+    // Either person watching the other's live stream is removed from it in both directions.
+    const leftAt = new Date();
+    for (const [viewerId, hostId] of [
+      [userId, targetUserId],
+      [targetUserId, userId],
+    ] as const) {
+      await tx
+        .update(liveViewers)
+        .set({ leftAt })
+        .where(
+          and(
+            eq(liveViewers.userId, viewerId),
+            isNull(liveViewers.leftAt),
+            inArray(
+              liveViewers.streamId,
+              tx
+                .select({ id: streams.id })
+                .from(streams)
+                .where(eq(streams.hostId, hostId)),
+            ),
+          ),
+        );
+    }
     return { blocked: true as const };
   });
 }

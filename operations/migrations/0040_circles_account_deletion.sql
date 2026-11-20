@@ -14,12 +14,14 @@
 --      If pg_cron is missing the migration still succeeds and prints a NOTICE: run the function
 --      from any scheduler instead.
 --
--- Account deletion itself is application code (server/account-service.ts); it needs no further
--- grants because the cascading deletes run inside PostgreSQL.
+-- Account deletion itself is application code (server/account-service.ts). Full deletion needs no
+-- further grants because the cascading deletes run inside PostgreSQL; the under-16 shell scrub
+-- deletes row by row and uses an owner function for stories, story views and receipts (step 4).
 --
 -- Rollback:
 --   SELECT cron.unschedule('circles-stories-purge-v1');   -- if scheduled
 --   DROP FUNCTION IF EXISTS circles_stories.purge_expired_stories(interval);
+--   DROP FUNCTION IF EXISTS circles_app.erase_refused_account_rows(integer);
 --   (the reporterId change is safe to leave in place)
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -119,4 +121,37 @@ BEGIN
   PERFORM cron.schedule('circles-stories-purge-v1', '25 3 * * *', 'SELECT circles_stories.purge_expired_stories()');
 END
 $stories_cron$;
+
+-- 4. A refused under-16 keeps a bare user row, so their rows are erased table by table by the app
+--    (server/account-service.ts scrubShellAccount) rather than by the user-row cascade. Stories,
+--    story views and publish receipts keep their strict no-DELETE runtime contracts, so this owner
+--    function erases those for a refused account only.
+CREATE OR REPLACE FUNCTION circles_app.erase_refused_account_rows(target_user integer)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $erase_refused$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM circles_app."userAgeRecords" r
+    WHERE r."userId" = target_user AND r.status = 'refused_under_minimum'
+  ) THEN
+    RAISE EXCEPTION 'Only a refused under-16 account is scrubbed this way'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF pg_catalog.to_regclass('circles_stories.story_views') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM circles_stories.story_views WHERE "viewerId" = $1' USING target_user;
+  END IF;
+  IF pg_catalog.to_regclass('circles_stories.stories') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM circles_stories.stories WHERE "authorId" = $1' USING target_user;
+  END IF;
+  IF pg_catalog.to_regclass('circles_publish."postPublishReceipts"') IS NOT NULL THEN
+    EXECUTE 'DELETE FROM circles_publish."postPublishReceipts" WHERE "actorId" = $1' USING target_user;
+  END IF;
+END;
+$erase_refused$;
+ALTER FUNCTION circles_app.erase_refused_account_rows(integer) OWNER TO postgres;
+REVOKE ALL ON FUNCTION circles_app.erase_refused_account_rows(integer) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION circles_app.erase_refused_account_rows(integer) TO circles_app_runtime;
 COMMIT;
