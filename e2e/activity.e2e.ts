@@ -736,7 +736,7 @@ describe.sequential("Activity Inbox isolated HTTP E2E", () => {
     }
   });
 
-  it("keeps all 39 app tables (27 contract tables plus the member-feature and Phase 1 safety tables) private with Activity RLS/runtime grants and a healthy catalog-only operations check", async () => {
+  it("keeps all 40 app tables (27 contract tables plus the member-feature and Phase 1 safety tables) private with Activity RLS/runtime grants and a healthy catalog-only operations check", async () => {
     const tableCount = await adminPool!.query<{ count: string }>(
       `SELECT count(*)::text AS count
          FROM pg_catalog.pg_class relation_catalog
@@ -745,7 +745,7 @@ describe.sequential("Activity Inbox isolated HTTP E2E", () => {
         WHERE namespace_catalog.nspname = 'circles_app'
           AND relation_catalog.relkind IN ('r', 'p')`,
     );
-    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(39);
+    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(40);
 
     const boundary = await adminPool!.query<{
       relname: string;
