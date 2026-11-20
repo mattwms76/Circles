@@ -13,8 +13,11 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
   never edited through the app. To correct a genuine mistake an operator must, as `postgres`,
   delete the row so the person repeats the age step (log who asked and why).
 - Under-16 declarations are refused and remembered (`status = 'refused_under_minimum'`, no date of
-  birth kept). Re-trying with a different date does not work. Clearing a refusal is an operator
-  action, as above.
+  birth kept). Re-trying with a different date does not work. The refusal also follows the sign-in
+  email (`userAgeRecords.emailHash`, a SHA-256 of the lowercased address, never the address), so a new
+  account created through another sign-in method with the same email starts refused, and the age
+  step refuses any account sharing a refused email. Clearing a refusal is an operator action, as
+  above.
 - Verification is pluggable (`server/age-verification.ts`). The default is self-declared. A provider
   can return `pending`, which stores the record but grants no social access until it is
   `verified`.
@@ -102,8 +105,8 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 - **Delete my account** (`account.delete`, requires the word `DELETE`): in one transaction it hands every circle they own to the longest-standing moderator (else member) so `circles.ownerId ON DELETE RESTRICT` can never block it (a circle with nobody else is deleted), reassigns circle-prompt authorship, queues every stored upload, avatar and cover for physical deletion (`mediaDeletionJobs`, reason `account_deleted`), ends sessions, then deletes the user row. PostgreSQL cascades the rest (profile, posts, comments, messages, follows, blocks, mutes, saves, likes, memberships, stories, notifications, push tokens, sign-in links, age record).
 - Both are `protectedProcedure`, not `spaceProcedure`, so someone who has not finished the age step, or was refused as under 16, can still export and erase. The buttons are on your own profile and on the age screens.
 - **Safety holds**: an account that is suspended, or has an open safety report against it, cannot be deleted yet (it would destroy evidence); the person is told to contact support. They can still download their data.
-- **Evidence kept**: a report someone filed survives their deletion with `reporterId` set to null (migration 0040). Reports about a deleted person go with them once review is finished.
-- **Under-16s**: a declared under-16 is scrubbed (name, email, profile, content) but the bare user row and refusal stay, so signing up again with the same sign-in cannot enter a different birth date.
+- **Evidence kept**: a report someone filed survives their deletion with `reporterId` set to null (migration 0040). Reviewed reports about a deleted person also stay, with `subjectUserId` set to null (migration 0039).
+- **Under-16s**: a declared under-16 is scrubbed but the bare user row and refusal stay, so signing up again with the same sign-in cannot enter a different birth date. The scrub walks every table in the export registry (`server/account-data-registry.ts` `shellScrubPlan`) and does what the user-row cascade would have done to each person column, then checks nothing is left. Stories, story views and publish receipts are erased by the owner function `circles_app.erase_refused_account_rows` (0040), which only works for a refused account.
 - **Story purge**: `circles_stories.purge_expired_stories()` deletes stories (and views) 7 days after they expire and queues their media; scheduled daily through pg_cron when installed. Until now expired stories were only hidden.
 - Migration: `operations/migrations/0040_circles_account_deletion.sql` (after 0039; also needs 0033 and 0034).
 - Not covered: backups taken before a deletion keep that data until they age out; the media drain only deletes files once the operator deletion capability is configured (server/storage.ts).
