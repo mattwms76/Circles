@@ -299,6 +299,8 @@ export async function handleLiveHeartbeat(
     await lockLiveCircleAccess(tx, ctx.user.id, stream.circleId);
     const lockedStream = await lockLiveStream(tx, stream.id);
     assertLockedLiveStreamCircle(lockedStream, stream.circleId);
+    // A viewer who can no longer see the host (block, suspension, space change) loses the lease.
+    await assertLiveHostVisible(tx, ctx.user.id, lockedStream);
     if (!streamIsReadyAndActive(lockedStream, now.getTime())) notFound();
     const currentGeneration = await getActiveViewerGenerationInTransaction(
       tx,
