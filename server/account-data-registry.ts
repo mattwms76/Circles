@@ -409,6 +409,8 @@ export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
     "Administrator takedown records for content; internal safety data.",
   "circles_app.applicationSessions":
     "Sign-in session secrets (hashed); must never be exported.",
+  "circles_app.userBlockCutoffs":
+    "Which of this person's blocks are still acting as a consent cutoff; the people themselves appear under `blockedPeople` and `messageRequests*`.",
   "circles_media.socialUploadBudgets":
     "Internal quota counters; the person's uploads (the real data) are exported under `uploads`.",
   "circles_media.socialUploadReservations":
