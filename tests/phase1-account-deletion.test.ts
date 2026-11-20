@@ -224,6 +224,18 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(account(FRIEND).exportData()).resolves.toBeTruthy();
     });
 
+    it("only serves section pages as continuations, so they cannot bypass the full-export limit", async () => {
+      await expect(
+        account(LEAVER).exportData({ section: "posts" }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await expect(
+        exportAccountData(LEAVER, { section: "posts" }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      await expect(
+        account(LEAVER).exportData({ section: "posts", afterId: 0 }),
+      ).resolves.toMatchObject({ section: "posts" });
+    });
+
     it("requires the explicit confirmation word", async () => {
       await expect(
         account(LEAVER).delete({ confirm: "yes" } as never),
@@ -364,7 +376,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app."userBlocks" ("blockerId","blockedId") values (${MOD},${LEAVER})`,
       );
       const result = await account(LEAVER).delete({ confirm: "DELETE" });
-      expect(result).toMatchObject({ circlesTransferred: 1, circlesDeleted: 4 });
+      expect(result).toMatchObject({
+        circlesTransferred: 1,
+        circlesDeleted: 4,
+      });
       const left = await q(
         `select id,"ownerId" from circles_app.circles where id between 94 and 98 order by id`,
       );

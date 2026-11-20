@@ -1,5 +1,15 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, exists, inArray, ne, notExists, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  exists,
+  inArray,
+  ne,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import {
   circles,
   comments,
@@ -46,7 +56,11 @@ export const EXPORT_PAGES_PER_HOUR = 600;
 const EXPORT_WINDOW_MS = 60 * 60 * 1000;
 
 function refuse(
-  code: "PRECONDITION_FAILED" | "TOO_MANY_REQUESTS" | "NOT_FOUND",
+  code:
+    | "PRECONDITION_FAILED"
+    | "TOO_MANY_REQUESTS"
+    | "NOT_FOUND"
+    | "BAD_REQUEST",
   message: string,
 ): never {
   throw new TRPCError({ code, message });
@@ -169,6 +183,14 @@ export async function exportAccountData(
   if (request.section !== undefined) {
     const target = findSection(request.section);
     if (!target) refuse("NOT_FOUND", "Unknown export section");
+    // Section requests are continuation pages only, charged to the cheap page bucket. Without a
+    // cursor they would restart every section from the top and bypass the full-export limit.
+    if (request.afterId === undefined) {
+      refuse(
+        "BAD_REQUEST",
+        "A section request needs the cursor to continue from",
+      );
+    }
     await assertExportPageAllowed(userId);
     return db.transaction(async (tx) => {
       const result = await target.load(tx, userId, {
@@ -236,57 +258,60 @@ async function releaseOwnedCircles(
   let deleted = 0;
   for (const { id, space } of owned) {
     // A circle without a space is visible to nobody, so nobody can inherit it.
-    const successor = space === null ? [] : await tx
-      .select({ userId: memberships.userId })
-      .from(memberships)
-      .where(
-        and(
-          eq(memberships.circleId, id),
-          ne(memberships.userId, userId),
-          inArray(memberships.role, ["moderator", "member"]),
-          notExists(
-            tx
-              .select({ one: sql`1` })
-              .from(accountSuspensions)
-              .where(eq(accountSuspensions.userId, memberships.userId)),
-          ),
-          // Only someone currently in the circle's age space may inherit it.
-          exists(
-            tx
-              .select({ one: sql`1` })
-              .from(sql`${userAgeRecords} as successor_age`)
-              .where(
-                sql`successor_age."userId" = ${memberships.userId}
+    const successor =
+      space === null
+        ? []
+        : await tx
+            .select({ userId: memberships.userId })
+            .from(memberships)
+            .where(
+              and(
+                eq(memberships.circleId, id),
+                ne(memberships.userId, userId),
+                inArray(memberships.role, ["moderator", "member"]),
+                notExists(
+                  tx
+                    .select({ one: sql`1` })
+                    .from(accountSuspensions)
+                    .where(eq(accountSuspensions.userId, memberships.userId)),
+                ),
+                // Only someone currently in the circle's age space may inherit it.
+                exists(
+                  tx
+                    .select({ one: sql`1` })
+                    .from(sql`${userAgeRecords} as successor_age`)
+                    .where(
+                      sql`successor_age."userId" = ${memberships.userId}
                   and ${eligibleAgeRecord("successor_age")}
                   and ${ageBandSql(sql.raw('successor_age."dateOfBirth"'))} = ${space}`,
-              ),
-          ),
-          // Nobody in a block with the departing owner inherits their circle.
-          notExists(
-            tx
-              .select({ one: sql`1` })
-              .from(userBlocks)
-              .where(
-                or(
-                  and(
-                    eq(userBlocks.blockerId, userId),
-                    eq(userBlocks.blockedId, memberships.userId),
-                  ),
-                  and(
-                    eq(userBlocks.blockerId, memberships.userId),
-                    eq(userBlocks.blockedId, userId),
-                  ),
+                    ),
+                ),
+                // Nobody in a block with the departing owner inherits their circle.
+                notExists(
+                  tx
+                    .select({ one: sql`1` })
+                    .from(userBlocks)
+                    .where(
+                      or(
+                        and(
+                          eq(userBlocks.blockerId, userId),
+                          eq(userBlocks.blockedId, memberships.userId),
+                        ),
+                        and(
+                          eq(userBlocks.blockerId, memberships.userId),
+                          eq(userBlocks.blockedId, userId),
+                        ),
+                      ),
+                    ),
                 ),
               ),
-          ),
-        ),
-      )
-      .orderBy(
-        sql`case when ${memberships.role} = 'moderator' then 0 else 1 end`,
-        asc(memberships.createdAt),
-        asc(memberships.id),
-      )
-      .limit(1);
+            )
+            .orderBy(
+              sql`case when ${memberships.role} = 'moderator' then 0 else 1 end`,
+              asc(memberships.createdAt),
+              asc(memberships.id),
+            )
+            .limit(1);
     if (!successor[0]) {
       await tx.delete(circles).where(eq(circles.id, id));
       deleted += 1;
