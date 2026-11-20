@@ -407,18 +407,27 @@ export const MESSAGES_PER_MINUTE = 30;
 export const MESSAGE_RATE_LIMIT_MESSAGE =
   "You're sending messages too quickly. Wait a moment and try again.";
 
-/** Per-user message rate limit. Counts what the sender has already stored, inside the send transaction. */
+/**
+ * Per-user message rate limit. Counts what the sender has already stored, inside the send
+ * transaction. A per-sender transaction lock is taken first, so parallel sends from one person
+ * queue up behind each other and each sees the others' rows; without it, 30 concurrent sends
+ * could all count the same 29 and all pass. Must be called inside the send transaction.
+ */
 export async function assertMessageRateLimit(
-  db: Db,
+  tx: CirclesTransaction,
   userId: number,
 ): Promise<void> {
-  const rows = await db
+  await tx.execute(
+    sql`SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.message-rate:' || ${userId}::text, 0))`,
+  );
+  const rows = await tx
     .select({ total: sql<number>`count(*)` })
     .from(messages)
     .where(
       and(
         eq(messages.authorId, userId),
-        gt(messages.createdAt, sql`now() - interval '60 seconds'`),
+        // clock_timestamp, not now(): the transaction may have waited on the lock above.
+        gt(messages.createdAt, sql`clock_timestamp() - interval '60 seconds'`),
       ),
     );
   if (Number(rows[0]?.total ?? 0) >= MESSAGES_PER_MINUTE) {
