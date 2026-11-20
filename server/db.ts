@@ -25,6 +25,7 @@ import {
   type RuntimeRolePool,
 } from "./runtime-role-pool";
 import { assertPlatformFeature } from "./platform-settings";
+import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
 
 export const databaseSchema = {
   ...coreSchema,
@@ -177,6 +178,20 @@ export async function upsertUserInTransaction(
     target: users.openId,
     set: updateSet,
   });
+  // A new account whose email was refused as under-16 starts refused too, whatever sign-in
+  // method created it. The email lock above serializes this with the age step.
+  if (
+    !existing &&
+    user.email &&
+    (await isEmailAgeRefused(transaction, user.email))
+  ) {
+    const [created] = await transaction
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.openId, user.openId))
+      .limit(1);
+    if (created) await recordAgeRefusal(transaction, created.id, user.email);
+  }
 }
 
 /**
