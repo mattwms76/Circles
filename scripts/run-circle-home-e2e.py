@@ -78,8 +78,12 @@ PHASE1_SCHEMA_MIGRATIONS = (
     "operations/migrations/0041_circles_push_token_unification.sql",
     "operations/migrations/0042_circles_rate_limit_buckets.sql",
     "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+<<<<<<< HEAD
     "operations/migrations/0044_circles_deleted_live_hosts.sql",
     "operations/migrations/0045_circles_takedown_source.sql",
+=======
+    "operations/migrations/0046_circles_block_cutoffs.sql",
+>>>>>>> origin/fix/pr10-group-c
 )
 STORIES_MIGRATION = "operations/migrations/0033_circles_stories.sql"
 # Fixed test names only: this runner never accepts a caller-supplied config, DSN, port, or URL.

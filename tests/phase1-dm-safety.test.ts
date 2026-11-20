@@ -235,6 +235,14 @@ describe.skipIf(!hasSafetyPostgres)(
           accept: false,
         }),
       ).resolves.toEqual({ status: "declined" });
+      // A closed request cannot be answered again: a declined (or otherwise closed) row must
+      // never be turned into consent after the fact.
+      await expect(
+        caller(ADULT_B).respondMessageRequest({
+          requestId: request!.id,
+          accept: true,
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
       await expect(
         caller(ADULT_A).openDirect({ userId: ADULT_B }),
       ).rejects.toMatchObject({
@@ -291,6 +299,97 @@ describe.skipIf(!hasSafetyPostgres)(
         [ADULT_A],
       );
       expect(rows.rows[0].status).toBe("declined");
+    });
+
+    it("turns accepted requests into declined in both directions when either person blocks", async () => {
+      await caller(ADULT_A)
+        .openDirect({ userId: ADULT_B })
+        .catch(() => undefined);
+      const [request] = await caller(ADULT_B).messageRequests();
+      await caller(ADULT_B).respondMessageRequest({
+        requestId: request!.id,
+        accept: true,
+      });
+      // The blocker here is the one who sent the accepted request.
+      await caller(ADULT_A).block({ userId: ADULT_B });
+      await caller(ADULT_A).unblock({ userId: ADULT_B });
+      // Only the real request stays, declined. Blocking no longer writes a marker row into
+      // message requests: the blocked person never sent one.
+      const rows = await q(
+        `select "senderId",status from circles_app."directMessageRequests" order by "senderId"`,
+      );
+      expect(rows.rows).toEqual([{ senderId: ADULT_A, status: "declined" }]);
+      await expect(
+        caller(ADULT_B).openDirect({ userId: ADULT_A }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("cannot answer a closed request left behind by an old block marker", async () => {
+      // Simulates a row written by the pre-fix code: a declined request in B's name that B never
+      // sent, known to A through their data export.
+      const marker = await q(
+        `insert into circles_app."directMessageRequests" ("senderId","recipientId",status,"respondedAt")
+         values ($1,$2,'declined',now()) returning id`,
+        [ADULT_B, ADULT_A],
+      );
+      await expect(
+        caller(ADULT_A).respondMessageRequest({
+          requestId: marker.rows[0].id,
+          accept: true,
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    });
+
+    it("does not let other people's blocks use up the blocked person's request quota", async () => {
+      await confirmAge(EXTRA_ADULTS_FROM, dobYearsAgo(25));
+      // Three people block ADULT_A; before the fix each block wrote a request row attributed
+      // to ADULT_A and counted against ADULT_A's daily quota.
+      for (const blocker of [ADULT_B, ADULT_C, EXTRA_ADULTS_FROM]) {
+        await caller(blocker).block({ userId: ADULT_A });
+      }
+      const rows = await q(
+        `select count(*)::int as n from circles_app."directMessageRequests" where "senderId"=$1`,
+        [ADULT_A],
+      );
+      expect(rows.rows[0].n).toBe(0);
+      // ADULT_A can still spend their full daily quota (each openDirect rejects FORBIDDEN while
+      // the request stays pending; a spent-up quota would fail with TOO_MANY_REQUESTS instead).
+      for (let i = 1; i <= MESSAGE_REQUESTS_PER_DAY; i += 1) {
+        const target = EXTRA_ADULTS_FROM + i;
+        await confirmAge(target, dobYearsAgo(25));
+        await expect(
+          caller(ADULT_A).openDirect({ userId: target }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      }
+      const sent = await q(
+        `select count(*)::int as n from circles_app."directMessageRequests" where "senderId"=$1`,
+        [ADULT_A],
+      );
+      expect(sent.rows[0].n).toBe(MESSAGE_REQUESTS_PER_DAY);
+    }, 60_000);
+
+    it("forgets 'they replied before' once either person blocks, even after an unblock", async () => {
+      await q(`
+        insert into circles_app.conversations (id,kind,"directKey") values (61,'direct','${ADULT_A}:${ADULT_C}');
+        insert into circles_app."conversationParticipants" ("conversationId","userId") values (61,${ADULT_A}),(61,${ADULT_C});
+        insert into circles_app.messages ("conversationId","authorId",text,"createdAt") values
+          (61,${ADULT_A},'hi',now()-interval '2 days'),(61,${ADULT_C},'hello',now()-interval '1 day');
+      `);
+      await expect(
+        caller(ADULT_A).sendMessage({ conversationId: 61, text: "before" }),
+      ).resolves.toMatchObject({ text: "before" });
+      await caller(ADULT_C).block({ userId: ADULT_A });
+      await caller(ADULT_C).unblock({ userId: ADULT_A });
+      await expect(
+        caller(ADULT_A).sendMessage({ conversationId: 61, text: "after" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      // The old messages count for neither side; they need a request or mutual follows again.
+      await expect(
+        caller(ADULT_C).sendMessage({ conversationId: 61, text: "mine" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     });
 
     it(`limits new message requests to ${MESSAGE_REQUESTS_PER_DAY} a day`, async () => {

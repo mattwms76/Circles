@@ -29,8 +29,6 @@ const USER_VISIBLE_TABLES = [
 
 /** Modules reviewed as safe without the helpers. The reason must say why. */
 const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
-  "server/account-service.ts":
-    "Reads and deletes only the signed-in person's own rows (data export / account deletion).",
   "server/account-data-registry.ts":
     "The data-export registry reads only the signed-in person's own rows, filtered by their user id.",
   "server/activity-events.ts":
