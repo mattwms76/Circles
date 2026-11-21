@@ -48,6 +48,8 @@ export type Conversation = {
   avatar: string;
   kind: "direct" | "circle";
   circleId: number | null;
+  /** The other person in a direct conversation, so the screen can offer block, mute and report. */
+  otherUserId?: number | null;
   lastMessage: string;
   updatedAt: string;
   unread: number;

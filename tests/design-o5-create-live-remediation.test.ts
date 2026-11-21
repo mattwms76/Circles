@@ -7,9 +7,11 @@ import {
   shouldMountRecorderCamera,
 } from "../lib/recording-lifecycle";
 import { C, resolveColorValue } from "../lib/circles-theme";
-import { liveMediaStatusPresentation } from "../components/design31-live-ui";
+import { liveMediaStatusPresentation } from "../components/live-ui";
 import { contrastRatio } from "../lib/ui-accessibility";
-import { d28LiveStatusOverlayStyles } from "../lib/d28-018-live-status-overlay";
+import { d28LiveStatusOverlayStyles } from "../lib/live-status-overlay";
+import { createScreenSource } from "./helpers/create-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
@@ -17,8 +19,12 @@ vi.mock("react-native", () => ({
 }));
 
 const source = (path: string) => readFileSync(path, "utf8");
-const create = source("app/create.tsx");
-const detail = source("app/live/[id].tsx");
+// The create screen and the composer pieces split out of it are one contract.
+const create = [
+  createScreenSource(),
+  source("components/composer-pill.tsx"),
+].join("\n");
+const detail = sourceWithDataHooks("app/live/[id].tsx");
 const native = source("components/video-recorder.native.tsx");
 function jsxElements(path: string, tag: string) {
   const file = ts.createSourceFile(
@@ -70,9 +76,7 @@ describe("o5 Create and Live design remediation", () => {
   it("uses theme-correct selected pills and meaningful composer boundaries", () => {
     expect(create).toContain("borderColor: selected ? C.ink : C.controlBorder");
     expect(create.match(/selected \? C.onInk : C.secondary/g)).toHaveLength(2);
-    expect(create).toContain(
-      'borderStyle: "dashed",\n                    borderColor: "#CFD3C5"',
-    );
+    expect(create).toMatch(/borderStyle: "dashed",\s+borderColor: "#CFD3C5"/);
     expect(native).toContain("durationChoiceTextSelected: { color: C.onInk }");
     expect(detail).toMatch(
       /maxHeight: 126,[\s\S]{0,200}textAlignVertical: "top"/,
@@ -86,9 +90,7 @@ describe("o5 Create and Live design remediation", () => {
     expect(create).not.toContain(
       "Record a 30- or 60-second clip in the iOS or Android app.",
     );
-    const upload = create.indexOf(
-      "accessibilityLabel={\n                    asset",
-    );
+    const upload = create.search(/accessibilityLabel=\{\s+asset/);
     expect(upload).toBeGreaterThan(-1);
     expect(create.indexOf("Choose a photo or existing MP4.")).toBeGreaterThan(
       upload,
@@ -196,7 +198,7 @@ describe("o5 Create and Live design remediation", () => {
     expect(preview).not.toMatch(/padding(?:Horizontal)?:/);
   });
   it("uses the shared authoritative avatar consumer with no local microtype overrides", () => {
-    expect(source("app/live/index.tsx")).toContain("size={39}");
+    expect(sourceWithDataHooks("app/live/index.tsx")).toContain("size={39}");
     expect(detail).toContain("size={43}");
     for (const path of ["app/live/index.tsx", "app/live/[id].tsx"]) {
       expect(source(path)).toContain("<UserAvatar");

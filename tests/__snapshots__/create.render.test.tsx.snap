@@ -1,0 +1,6941 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Create screen characterisation > creates a circle from a name and description 1`] = `
+[
+  {
+    "category": "Lifestyle",
+    "color": "#E9EEE5",
+    "description": "About us",
+    "image": "coffee",
+    "name": "Night Hikers",
+    "privacy": "public",
+  },
+]
+`;
+
+exports[`Create screen characterisation > creates a circle from a name and description 2`] = `
+[
+  [
+    "/circle/33",
+  ],
+]
+`;
+
+exports[`Create screen characterisation > keeps the draft locked and offers Retry when a publication is unconfirmed 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": true
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": true
+          },
+          "aria-disabled": true,
+          "aria-pressed": true,
+          "disabled": true,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": true
+          },
+          "aria-disabled": true,
+          "aria-pressed": false,
+          "disabled": true,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": true
+          },
+          "aria-disabled": true,
+          "aria-pressed": false,
+          "disabled": true,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": true
+          },
+          "aria-disabled": true,
+          "aria-pressed": false,
+          "disabled": true,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "Hello circle",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": false,
+        "accessibilityState": {
+         "disabled": true
+        },
+        "aria-disabled": true
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": true
+          },
+          "aria-disabled": true,
+          "aria-pressed": true,
+          "disabled": true,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": true
+        },
+        "aria-disabled": true,
+        "disabled": true,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 0.55
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 10
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "StatusMessage",
+         "props": {
+          "message": "Publication hasn't been confirmed. Your draft is locked so Retry checks the same publication without creating another post.",
+          "tone": "error",
+          "style": {
+           "fontSize": 13,
+           "lineHeight": 19
+          }
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Retry publication",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Retry publication",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > keeps the draft locked and offers Retry when a publication is unconfirmed 2`] = `
+[
+  {
+    "circleId": undefined,
+    "clientPublishId": "00000000-0000-4000-8000-000000000001",
+    "media": undefined,
+    "mediaType": "text",
+    "text": "Hello circle",
+  },
+]
+`;
+
+exports[`Create screen characterisation > publishes a story and opens it 1`] = `
+[
+  {
+    "circleId": undefined,
+    "media": undefined,
+    "mediaType": "text",
+    "operationId": "00000000-0000-4000-8000-000000000001",
+    "text": "A story",
+    "viewerScope": 71,
+  },
+]
+`;
+
+exports[`Create screen characterisation > publishes a story and opens it 2`] = `
+[
+  [
+    "/stories/71?storyId=5",
+  ],
+]
+`;
+
+exports[`Create screen characterisation > publishes a text moment through the retry-safe receipt path 1`] = `
+[
+  {
+    "circleId": undefined,
+    "clientPublishId": "00000000-0000-4000-8000-000000000001",
+    "media": undefined,
+    "mediaType": "text",
+    "text": "Hello circle",
+  },
+]
+`;
+
+exports[`Create screen characterisation > publishes a text moment through the retry-safe receipt path 2`] = `
+[
+  [
+    "Your moment is out in the world.",
+    "success",
+  ],
+]
+`;
+
+exports[`Create screen characterisation > publishes a text moment through the retry-safe receipt path 3`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "Hello circle",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your moment",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > publishing an empty moment surfaces validation instead of calling the server 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 10
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "StatusMessage",
+         "props": {
+          "message": "Add a moment or a few words first.",
+          "tone": "error",
+          "style": {
+           "fontSize": 13,
+           "lineHeight": 19
+          }
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Retry publication",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your moment",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > renders the blocked state when durable publishing is unavailable 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 8
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "StatusMessage",
+         "props": {
+          "message": "Retry-safe publishing is not enabled yet. You can record and preview locally; Publish is unavailable until the reviewed database update is installed.",
+          "tone": "error",
+          "testID": "create-publication-readiness"
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Check publishing availability",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your moment",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > renders the circle creator 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Create a circle"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "Bring your people together."
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "label": "CIRCLE NAME",
+        "placeholder": "e.g. Sunday Coffee Club",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "ABOUT YOUR CIRCLE",
+        "placeholder": "What brings your people together?",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "WHAT BRINGS YOU TOGETHER?"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Lifestyle",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Lifestyle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Outdoors",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Outdoors"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Design",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Design"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Photography",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Photography"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Fitness",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Fitness"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Music",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Music"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Food",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Food"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "WHO CAN JOIN?"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 9,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Public · anyone can join",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "globe-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             {
+              "flexShrink": 1
+             }
+            ]
+           },
+           "children": [
+            "Public · anyone can join"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Private · approval needed",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "lock-closed-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             {
+              "flexShrink": 1
+             }
+            ]
+           },
+           "children": [
+            "Private · approval needed"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a cover photo",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a cover photo"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Create your circle",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > renders the live setup 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Start a live conversation"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "A moment, in real time."
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "label": "LIVE SESSION TITLE",
+        "placeholder": "What are we talking about?",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "DESCRIPTION",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "padding": 16,
+         "backgroundColor": "#E9EEE5",
+         "borderRadius": 13,
+         "gap": 7
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "fontSize": 12
+          }
+         },
+         "children": [
+          "Camera on. Conversation open."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "color": "#4D5948",
+           "fontSize": 12
+          }
+         },
+         "children": [
+          "Live video uses your camera and microphone. On iOS and Android, a native development or release build is required; Expo Go cannot broadcast WebRTC video."
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Start live session",
+        "icon": "radio-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > renders the moment composer 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your moment",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > renders the moment composer for a retained circle recipient 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Night Hikers",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Night Hikers"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12
+        }
+       },
+       "children": [
+        "Selected circle: Night Hikers."
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your moment",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > renders the story composer 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a story"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "A little of your day."
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR STORY",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "View",
+       "props": {
+        "testID": "create-story-details",
+        "style": {
+         "gap": 6
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "0 / 2000 characters"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Disappears after 24 hours"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "caption",
+          "style": {
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Your story stops being visible after 24 hours. This does not promise deletion of the uploaded file."
+         ]
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "All signed-in people",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "All signed-in people"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "variant": "meta",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "Audience: all signed-in people. Guests cannot watch stories."
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your story",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > starts a live session from a title 1`] = `
+[
+  {
+    "circleId": undefined,
+    "thumbnail": "mountains",
+    "title": "Sunset walk",
+  },
+]
+`;
+
+exports[`Create screen characterisation > starts a live session from a title 2`] = `
+[
+  [
+    "/live/44?host=1",
+  ],
+]
+`;
+
+exports[`Create screen characterisation > switches composer mode from the segment buttons 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Create a circle"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "Bring your people together."
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "label": "CIRCLE NAME",
+        "placeholder": "e.g. Sunday Coffee Club",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "ABOUT YOUR CIRCLE",
+        "placeholder": "What brings your people together?",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "WHAT BRINGS YOU TOGETHER?"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Lifestyle",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Lifestyle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Outdoors",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Outdoors"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Design",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Design"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Photography",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Photography"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Fitness",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Fitness"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Music",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Music"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Food",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Food"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "WHO CAN JOIN?"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 9,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Public · anyone can join",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "globe-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             {
+              "flexShrink": 1
+             }
+            ]
+           },
+           "children": [
+            "Public · anyone can join"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Private · approval needed",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "lock-closed-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             {
+              "flexShrink": 1
+             }
+            ]
+           },
+           "children": [
+            "Private · approval needed"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a cover photo",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a cover photo"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Create your circle",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Create screen characterisation > typing a draft is reflected in the composer 1`] = `
+"{
+ "type": "View",
+ "props": {
+  "style": [
+   {
+    "flex": 1,
+    "backgroundColor": "#F9F8F5"
+   },
+   {
+    "paddingTop": 7,
+    "paddingLeft": 3,
+    "paddingRight": 29
+   }
+  ]
+ },
+ "children": [
+  {
+   "type": "ScreenMetadata",
+   "props": {
+    "title": "Share a moment"
+   },
+   "children": null
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderBottomWidth": 1,
+     "borderColor": "#D0D3C8"
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 20,
+        "width": "100%",
+        "maxWidth": 620,
+        "alignSelf": "center"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Wordmark",
+       "props": {},
+       "children": null
+      },
+      {
+       "type": "IconButton",
+       "props": {
+        "icon": "close",
+        "onPress": "[fn]",
+        "label": "Close composer",
+        "disabled": false
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "KeyboardAvoidingView",
+   "props": {
+    "style": {
+     "flex": 1
+    },
+    "behavior": "height"
+   },
+   "children": [
+    {
+     "type": "ScrollView",
+     "props": {
+      "showsHorizontalScrollIndicator": false,
+      "showsVerticalScrollIndicator": false,
+      "keyboardShouldPersistTaps": "handled",
+      "keyboardDismissMode": "interactive",
+      "contentContainerStyle": {
+       "paddingHorizontal": 20,
+       "paddingTop": 20,
+       "maxWidth": 620,
+       "width": "100%",
+       "alignSelf": "center",
+       "gap": 20,
+       "paddingBottom": 41
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "MAKE A LITTLE CONNECTION"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "What’s your world today?"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "accessibilityLabel": "Creation modes",
+        "accessibilityHint": "Swipe sideways to choose Moment, Story, Circle, or Go live",
+        "contentContainerStyle": {
+         "gap": 8,
+         "paddingRight": 4
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Moment",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "image-outline",
+            "size": 15
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Moment"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Story",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "time-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Story"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Circle",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "ellipse-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Circle"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Go live",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "Icon",
+           "props": {
+            "name": "radio-outline",
+            "size": 15,
+            "color": "#4D5948"
+           },
+           "children": null
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Go live"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 12
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "UserAvatar",
+         "props": {
+          "name": "Ari",
+          "size": 44,
+          "userId": 71
+         },
+         "children": null
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flex": 1,
+           "minWidth": 0
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontWeight": "700",
+             "flexShrink": 1
+            },
+            "numberOfLines": 2
+           },
+           "children": [
+            "Ari"
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 12,
+             "color": "#4D5948"
+            }
+           },
+           "children": [
+            "A little more you."
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "value": "Hello circle",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "label": "YOUR MOMENT",
+        "placeholder": "A thought, a story, something worth sharing…",
+        "editable": true,
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {}
+       },
+       "children": [
+        "SHARE WITH"
+       ]
+      },
+      {
+       "type": "ScrollView",
+       "props": {
+        "showsVerticalScrollIndicator": false,
+        "horizontal": true,
+        "showsHorizontalScrollIndicator": false,
+        "contentContainerStyle": {
+         "gap": 8
+        }
+       },
+       "children": [
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Everyone",
+          "accessibilityState": {
+           "selected": true,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": true,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Everyone"
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Add a photo or video",
+        "accessibilityState": {
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "disabled": false,
+        "style": {
+         "backgroundColor": "#FFFFFF",
+         "borderWidth": 1,
+         "borderStyle": "dashed",
+         "borderColor": "#CFD3C5",
+         "borderRadius": 16,
+         "padding": 24,
+         "alignItems": "center",
+         "gap": 10,
+         "overflow": "hidden",
+         "opacity": 1
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "images-outline",
+          "color": "#A53728",
+          "size": 27
+         },
+         "children": null
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "color": "#A53728"
+          }
+         },
+         "children": [
+          "Add a photo or video"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "body",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Choose a photo or existing MP4."
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "variant": "meta",
+          "style": {
+           "color": "#4D5948",
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "JPEG, PNG, WebP or MP4 · up to 20 MiB"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Publish your moment",
+        "icon": "arrow-up-outline",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "textAlign": "center"
+        }
+       },
+       "children": [
+        "A kind word goes a long way. Keep your circle welcoming."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "Modal",
+   "props": {
+    "accessibilityLabel": "Record a video",
+    "visible": false,
+    "animationType": "slide",
+    "onRequestClose": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;

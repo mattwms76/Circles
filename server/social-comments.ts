@@ -11,7 +11,6 @@ import { recordCommentActivity } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import {
-  socialError,
   canReadCircleContent,
   lockCircleAccessForProtectedRead,
   postRowOrThrow,
@@ -30,6 +29,13 @@ import type {
   CircleDateIdCursor,
   CursorPage,
 } from "./social-core";
+import {
+  assertUserVisibleToViewer,
+  notTakenDownSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
+import { notMutedByViewerSql } from "./dm-safety-service";
+import { apiError } from "./api-error";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,
@@ -37,6 +43,7 @@ export async function assertPostAccessForProtectedRead(
   postId: number,
 ) {
   const post = await postRowOrThrow(tx, postId);
+  await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }
@@ -46,7 +53,7 @@ export async function assertPostAccessForProtectedRead(
     post.circleId,
   );
   if (!canReadCircleContent(circle.privacy, role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved member to access this private circle",
     );
@@ -74,7 +81,12 @@ export async function listCommentsPage(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     await assertPostAccessForProtectedRead(tx, userId, postId);
-    const clauses: SQL[] = [eq(comments.postId, postId)];
+    const clauses: SQL[] = [
+      eq(comments.postId, postId),
+      viewerCanSeeUserSql(userId, comments.authorId),
+      notTakenDownSql("comment", comments.id),
+      notMutedByViewerSql(userId, comments.authorId),
+    ];
     if (options.cursor) {
       const cursorCreatedAt = options.cursor.createdAtExact
         ? sql`${options.cursor.createdAtExact}::timestamptz`
@@ -118,14 +130,13 @@ export async function createComment(
 ): Promise<Comment> {
   const db = await requireDb();
   await ensureProfileWithDb(db, userId);
-  let postAuthorId: number | null = null;
+  let notifyRecipientId: number | null = null;
   const row = await db.transaction(async (tx) => {
     const access = await assertPostAccessForProtectedMutation(
       tx,
       userId,
       postId,
     );
-    postAuthorId = access.post.authorId;
     const created = await tx
       .insert(comments)
       .values({ authorId: userId, postId, text: text.trim() })
@@ -135,20 +146,22 @@ export async function createComment(
         createdAt: comments.createdAt,
       });
     const row = created[0];
-    if (!row) socialError("INTERNAL_SERVER_ERROR", "Unable to create comment");
-    await recordCommentActivity(tx, {
+    if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
+    const recorded = await recordCommentActivity(tx, {
       recipientId: access.post.authorId,
       actorId: userId,
       sourceId: row.id,
       postId,
       circleId: access.post.circleId,
     });
+    // Push and realtime follow the activity row: no row (muted, opted out, own post) means no ping.
+    if (recorded) notifyRecipientId = access.post.authorId;
     return row;
   });
-  if (!row) socialError("INTERNAL_SERVER_ERROR", "Unable to create comment");
-  if (postAuthorId !== null && postAuthorId !== userId) {
-    publishRealtime(postAuthorId, { type: "activity" });
-    void notifyUserPush(postAuthorId, {
+  if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
+  if (notifyRecipientId !== null) {
+    publishRealtime(notifyRecipientId, { type: "activity" });
+    void notifyUserPush(notifyRecipientId, {
       title: "New comment",
       body: "Someone commented on your post.",
       data: { kind: "comment_on_your_post" },

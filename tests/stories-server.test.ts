@@ -23,6 +23,10 @@ const facade = vi.hoisted(() => ({
   authenticate: vi.fn(),
 }));
 vi.mock("../server/db", () => ({ getDb: facade.getDb }));
+// Teen/Adult separation is covered against real PostgreSQL in tests/phase1-*.test.ts; this fake-db
+// suite is about stories locking and lifecycle, so it uses the permissive stand-ins.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 vi.mock("../server/media-upload-budget", () => ({
   isMediaUploadBudgetReady: facade.budgetReady,
 }));

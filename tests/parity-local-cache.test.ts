@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   invalidateCircleDirectories,
@@ -9,6 +7,10 @@ import {
   type SourceQueryUtils,
 } from "../lib/source-query-invalidation";
 import { isCurrentModerationScope } from "../lib/moderation-ui";
+import { circleScreenSource } from "./helpers/circle-source";
+import { postCardSource } from "./helpers/post-card-source";
+import { moderationWorkspaceSource } from "./helpers/moderation-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 type InvalidationCalls = {
   calls: string[];
@@ -45,10 +47,6 @@ function makeSourceUtils(): InvalidationCalls {
   };
 }
 
-function source(path: string): string {
-  return readFileSync(join(process.cwd(), path), "utf8");
-}
-
 describe("local cache parity invalidation helpers", () => {
   it("invalidates every paired paged and legacy source reader", async () => {
     const post = makeSourceUtils();
@@ -83,10 +81,10 @@ describe("local cache parity invalidation helpers", () => {
   });
 
   it("wires owned mutation handlers to the matching parity helpers", () => {
-    const profile = source("components/profile-screen.tsx");
-    const circleCard = source("components/circle-card.tsx");
-    const circleScreen = source("app/circle/[id].tsx");
-    const postCard = source("components/post-card.tsx");
+    const profile = sourceWithDataHooks("components/profile-screen.tsx");
+    const circleCard = sourceWithDataHooks("components/circle-card.tsx");
+    const circleScreen = circleScreenSource();
+    const postCard = postCardSource();
 
     expect(profile).toContain("invalidateProfileViews(utils)");
     expect(profile).toContain(
@@ -101,8 +99,8 @@ describe("local cache parity invalidation helpers", () => {
     expect(circleCard).toContain("invalidateCircleDirectories(utils)");
     expect(circleScreen).toContain("invalidateCircleDirectories(utils)");
 
-    const sidebar = source("components/app-shell.tsx");
-    const discover = source("app/(tabs)/discover.tsx");
+    const sidebar = sourceWithDataHooks("components/app-shell.tsx");
+    const discover = sourceWithDataHooks("app/(tabs)/discover.tsx");
     expect(sidebar).toContain("invalidateCircleDirectories(utils)");
     expect(discover).toContain("invalidateProfileViews(utils)");
     expect(profile.match(/invalidateProfileViews\(utils\)/g)).toHaveLength(2);
@@ -111,7 +109,7 @@ describe("local cache parity invalidation helpers", () => {
     expect(postCard.match(/invalidateModerationViews\(utils\)/g)).toHaveLength(
       2,
     );
-    expect(postCard).toContain("post.circleId !== null");
+    expect(postCard).toContain("post.author.id");
     expect(postCard).toContain("const operationPost = post;");
     const removeHandler = postCard.slice(
       postCard.indexOf("const removePost ="),
@@ -127,7 +125,7 @@ describe("local cache parity invalidation helpers", () => {
   });
 
   it("derives optimistic post state from the active source/account boundary", () => {
-    const postCard = source("components/post-card.tsx");
+    const postCard = postCardSource();
     const activeSourceBinding = postCard.indexOf(
       "const activeSource = { scope: sourceScope, post }",
     );
@@ -136,8 +134,9 @@ describe("local cache parity invalidation helpers", () => {
       "useEffect(() => {",
       activeSourceBinding,
     );
+    // The source lifecycle ends where the comment-access state hook returns.
     const sourceLifecycleEnd = postCard.indexOf(
-      "const liked =",
+      "\n  return {",
       sourceLifecycleStart,
     );
     const sourceLifecycle = postCard.slice(
@@ -197,7 +196,7 @@ describe("moderation conflict and account scope lifecycle", () => {
   });
 
   it("refreshes matching moderation detail and queue before releasing conflict controls", () => {
-    const workspace = source("components/moderation-workspace.tsx");
+    const workspace = moderationWorkspaceSource();
     const refreshStart = workspace.indexOf("const refreshResolvedCase");
     const submitStart = workspace.indexOf("const submitResolution");
     const submitEnd = workspace.indexOf("const requestRemoval");

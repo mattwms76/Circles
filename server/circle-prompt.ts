@@ -1,9 +1,10 @@
+import { CIRCLE_PROMPT_MAX } from "../shared/limits";
 import { and, desc, eq } from "drizzle-orm";
 import { circlePrompts, promptPosts } from "../drizzle/member-features-schema";
 import { posts } from "../drizzle/schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 
-export const CIRCLE_PROMPT_MAX = 180;
+export { CIRCLE_PROMPT_MAX };
 
 export function normalizeCirclePrompt(value: string): string {
   const body = value.trim().replace(/\s+/g, " ");

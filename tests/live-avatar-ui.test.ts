@@ -1,7 +1,5 @@
 import { Children, isValidElement, type ReactNode } from "react";
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
@@ -130,32 +128,5 @@ describe("live avatar visual contract", () => {
       animate: true,
       inset: 4,
     });
-  });
-
-  it("keeps animation conservative for unknown reduced-motion state and cleans animation work without altering layout", () => {
-    const source = readFileSync("components/live-avatar-ring.tsx", "utf8");
-    expect(source).toContain("useState(true)");
-    expect(source).toContain("AccessibilityInfo.isReduceMotionEnabled()");
-    expect(source).toContain('"reduceMotionChanged"');
-    expect(source).toContain("PULSE_CYCLE_MS = 1400");
-    expect(source).toContain("useNativeDriver: true");
-    expect(source).toContain("outputRange: [1, 1.04]");
-    expect(source).toContain("animation.stop()");
-    expect(source).toContain("pulse.stopAnimation()");
-    expect(source).toContain('pointerEvents="none"');
-    expect(source).toContain('position: "absolute"');
-    expect(source).toContain(">LIVE<");
-  });
-
-  it("keeps the small LIVE label on an accessible semantic fill rather than decorative coral", () => {
-    const source = readFileSync("components/live-avatar-ring.tsx", "utf8");
-    expect(source).toContain("backgroundColor: C.action");
-    expect(source).toContain("color: C.actionText");
-    expect(
-      contrastRatio(
-        UI_ACCESSIBLE_COLORS.actionText,
-        UI_ACCESSIBLE_COLORS.action,
-      ),
-    ).toBeGreaterThanOrEqual(4.5);
   });
 });

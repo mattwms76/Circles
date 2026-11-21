@@ -22,7 +22,7 @@ from psycopg import sql
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PG_BIN = Path("/usr/lib/postgresql/17/bin")
+PG_BIN = Path(os.environ.get("CIRCLES_PG17_BIN") or "/usr/lib/postgresql/17/bin")
 NODE = Path(os.environ.get("npm_node_execpath") or shutil.which("node") or "/missing-node").resolve()
 VITEST = PROJECT_ROOT / "node_modules/vitest/vitest.mjs"
 FIXTURE_ENV_PORT = "CIRCLE_HOME_E2E_PG_PORT"
@@ -62,6 +62,27 @@ INBOX_SNAPSHOT_MIGRATIONS = (
     "operations/migrations/0026_circles_inbox_snapshot.sql",
     "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
 )
+# The application code now requires the member-feature, moderation-appeal, push-token and Phase 1
+# safety schemas (age spaces, DM safety, platform safety, account deletion, rate limiting). The
+# fixture applies them after the older reviewed pairs, in the same order as the vitest safety
+# fixture (tests/helpers/safety-pg-fixture.ts). 0033 (Stories) is added separately below.
+PHASE1_SCHEMA_MIGRATIONS = (
+    "operations/migrations/0017_member_features.sql",
+    "operations/migrations/0034_media_deletion_jobs.sql",
+    "operations/migrations/0035_moderation_appeals.sql",
+    "operations/migrations/0036_device_push_tokens.sql",
+    "operations/migrations/0037_circles_age_spaces.sql",
+    "operations/migrations/0038_circles_dm_safety.sql",
+    "operations/migrations/0039_circles_platform_safety.sql",
+    "operations/migrations/0040_circles_account_deletion.sql",
+    "operations/migrations/0041_circles_push_token_unification.sql",
+    "operations/migrations/0042_circles_rate_limit_buckets.sql",
+    "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+    "operations/migrations/0044_circles_deleted_live_hosts.sql",
+    "operations/migrations/0045_circles_takedown_source.sql",
+    "operations/migrations/0046_circles_block_cutoffs.sql",
+)
+STORIES_MIGRATION = "operations/migrations/0033_circles_stories.sql"
 # Fixed test names only: this runner never accepts a caller-supplied config, DSN, port, or URL.
 SUITES = (
     "circle-home",
@@ -145,16 +166,21 @@ def fixture_migrations(suite: str) -> tuple[str, ...]:
         # migrations. Run them only for this fixture mode; callers cannot supply a config path,
         # DSN, or arbitrary migration. CBA-06's explicit absent-schema drill remains separate.
         migrations += POST_PUBLICATION_MIGRATIONS + MEDIA_UPLOAD_BUDGET_MIGRATIONS
-    if suite == "stories":
-        stories_migration = "operations/migrations/0033_circles_stories.sql"
-        if not PROJECT_ROOT.joinpath(stories_migration).is_file():
-            fail("Stories E2E requires the prepared private Stories migration")
-        migrations += (stories_migration,)
+    stories_migration = STORIES_MIGRATION
+    if not PROJECT_ROOT.joinpath(stories_migration).is_file():
+        fail("Stories E2E requires the prepared private Stories migration")
+    # Stories is part of every fixture: the Phase 1 safety code reads and deletes story rows.
+    migrations += (stories_migration,)
     if not all(
         PROJECT_ROOT.joinpath(path).is_file() for path in INBOX_SNAPSHOT_MIGRATIONS
     ):
         fail("Inbox fixtures require the complete schema/health pair")
     migrations += INBOX_SNAPSHOT_MIGRATIONS
+    if not all(
+        PROJECT_ROOT.joinpath(path).is_file() for path in PHASE1_SCHEMA_MIGRATIONS
+    ):
+        fail("Fixtures require the complete Phase 1 schema migrations")
+    migrations += PHASE1_SCHEMA_MIGRATIONS
     return migrations
 
 
@@ -249,6 +275,8 @@ def apply_fixture_schema(
             not in MODERATION_MIGRATIONS
             + MEDIA_UPLOAD_BUDGET_MIGRATIONS
             + INBOX_SNAPSHOT_MIGRATIONS
+            + PHASE1_SCHEMA_MIGRATIONS
+            + (STORIES_MIGRATION,)
         )
         for relative_path in initial_migrations:
             db.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
@@ -435,6 +463,31 @@ def apply_fixture_schema(
                 "UPDATE circles_app.profiles SET interests = %s::jsonb WHERE \"userId\" = %s",
                 ('["music", "music", "unknown"]', 13),
             )
+        # The Phase 1 schema (age spaces, DM safety, platform safety, account deletion, rate limits)
+        # follows the seed, exactly like a production rollout over existing rows. Every synthetic
+        # fixture account then gets an accepted adult age record so the age-space gate admits it.
+        for relative_path in (
+            ("operations/migrations/0015_circles_publish_post_receipts.sql",)
+            if "operations/migrations/0015_circles_publish_post_receipts.sql"
+            not in migrations
+            else ()
+        ) + (STORIES_MIGRATION,) + PHASE1_SCHEMA_MIGRATIONS:
+            db.execute(
+                "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'; "
+                + (PROJECT_ROOT / relative_path).read_text(encoding="utf-8")
+            )
+        db.execute(
+            """
+            INSERT INTO circles_app."userAgeRecords"
+              ("userId", "dateOfBirth", status, "verificationMethod", "verificationStatus")
+            SELECT id, DATE '1990-01-01', 'accepted', 'self_declared', 'self_declared'
+            FROM circles_app.users
+            ON CONFLICT ("userId") DO NOTHING
+            """
+        )
+        db.execute(
+            "UPDATE circles_app.circles SET space = 'adult' WHERE space IS NULL"
+        )
         # Explicit ids keep request assertions stable; future fixture writes remain safe too.
         membership_sequence_value = 11 if suite == "activity" else 9
         user_sequence_value = 25 if suite == "people-recommendations" else 7
