@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import {
   hasPostgres16,
   startSocialPostgresFixture,
-} from "./remediation11-social-pg-fixture";
+} from "./social-pg-fixture";
 
 const push = vi.hoisted(() => ({ calls: [] as { userId: number; body: string }[] }));
 vi.mock("../server/push-notifications", () => ({
