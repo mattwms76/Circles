@@ -1011,7 +1011,7 @@ export async function sendMessage(
         userId,
         others.map((other) => other.userId).filter((id) => id !== userId),
       ),
-    );>>>>>>> origin/fix/shared-media-deletion
+    );
     for (const other of others) {
       if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
