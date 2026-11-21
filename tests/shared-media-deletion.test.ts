@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import {
   hasPostgres16,
   startSocialPostgresFixture,
-} from "./remediation11-social-pg-fixture";
+} from "./social-pg-fixture";
 import { deletePost } from "../server/social-posts";
 import { managedSocialMediaUrlForKey } from "../shared/media";
 
