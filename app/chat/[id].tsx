@@ -42,12 +42,10 @@ import {
   T,
 } from "@/components/circles-ui";
 import { useVideoPlayer, VideoView } from "expo-video";
-import { createTranscriptAnchor } from "@/lib/transcript-anchor";
+import { createTranscriptAnchor } from "../../lib/transcript-anchor";
 import { assetBase64, supportedMime } from "@/lib/media";
-import {
-  createMessageCompositionRetryId,
-  readReceiptRetryDelayMs,
-} from "@/lib/message-composition";
+import { createMessageCompositionRetryId } from "@/lib/message-composition";
+import { createReadReceiptCoordinator } from "../../lib/read-receipt-coordinator";
 import {
   canSendMessage,
   createMessageCompositionSingleFlight,
@@ -73,14 +71,6 @@ import {
   type ChatEditorAuthorityLatch,
 } from "../../lib/parity27-chat-editor-state";
 import { d28_010ChatAttachmentWidth } from "@/lib/d28-010-chat-media";
-
-type ReadReceiptState = {
-  scope: string;
-  acknowledgedThrough: number;
-  targetMessageId: number;
-  failedAttempts: number;
-  inFlight: boolean;
-};
 
 // Web long tokens must contribute a shrinkable min-content width. Native Text
 // retains its normal wrapping, without web CSS or message truncation.
@@ -223,13 +213,17 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
   // instead of jumping to the newest message; see lib/transcript-anchor.
   const transcriptAnchor = useRef(createTranscriptAnchor());
   const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const readReceipt = useRef<ReadReceiptState>({
-    scope: "",
-    acknowledgedThrough: 0,
-    targetMessageId: 0,
-    failedAttempts: 0,
-    inFlight: false,
-  });
+  const readReceiptCoordinator = useRef(
+    createReadReceiptCoordinator({
+      scheduleRetry: (run, delayMs) => {
+        if (receiptRetryTimer.current) clearTimeout(receiptRetryTimer.current);
+        receiptRetryTimer.current = setTimeout(() => {
+          receiptRetryTimer.current = null;
+          run();
+        }, delayMs);
+      },
+    }),
+  );
   const compositionRetryId = useRef<string | null>(null);
   const uploadedMediaUrl = useRef<string | null>(null);
   const compositionRetryScope = useRef<string | null>(null);
@@ -340,13 +334,7 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
       clearTimeout(receiptRetryTimer.current);
       receiptRetryTimer.current = null;
     }
-    readReceipt.current = {
-      scope: "",
-      acknowledgedThrough: 0,
-      targetMessageId: 0,
-      failedAttempts: 0,
-      inFlight: false,
-    };
+    readReceiptCoordinator.current.reset();
     compositionRetryId.current = null;
     uploadedMediaUrl.current = null;
     compositionRetryScope.current = null;
@@ -408,67 +396,14 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
   }, [chatAuthorityLocked, compositionScope]);
   useEffect(() => {
     if (chatAuthorityLocked || !userId || !newestDeliveredMessageId) return;
-    const scope = `${userId}:${conversationId}`;
-    let state = readReceipt.current;
-    if (state.scope !== scope) {
-      state = {
-        scope,
-        acknowledgedThrough: 0,
-        targetMessageId: newestDeliveredMessageId,
-        failedAttempts: 0,
-        inFlight: false,
-      };
-      readReceipt.current = state;
-    } else if (newestDeliveredMessageId > state.targetMessageId) {
-      // A new delivered message is a new acknowledgement target. Do not let a
-      // previous terminal failure suppress its bounded retry budget.
-      state.targetMessageId = newestDeliveredMessageId;
-      state.failedAttempts = 0;
-    }
-    if (state.acknowledgedThrough >= state.targetMessageId) return;
-
-    let disposed = false;
-    const acknowledgeLatest = async () => {
-      if (
-        disposed ||
-        state.scope !== scope ||
-        state.inFlight ||
-        state.acknowledgedThrough >= state.targetMessageId
-      ) {
-        return;
-      }
-      const throughMessageId = state.targetMessageId;
-      state.inFlight = true;
-      try {
-        await markRead({ conversationId, throughMessageId });
-        if (state.scope !== scope) return;
-        state.acknowledgedThrough = Math.max(
-          state.acknowledgedThrough,
-          throughMessageId,
-        );
-        state.failedAttempts = 0;
-      } catch (error) {
-        if (isExplicitChatEditorAuthorityError(error)) {
-          lockChatAuthority();
-          return;
-        }
-        if (state.scope !== scope || state.targetMessageId !== throughMessageId)
-          return;
-        state.failedAttempts += 1;
-        const retryDelay = readReceiptRetryDelayMs(state.failedAttempts);
-        if (retryDelay !== null && !disposed) {
-          receiptRetryTimer.current = setTimeout(() => {
-            receiptRetryTimer.current = null;
-            void acknowledgeLatest();
-          }, retryDelay);
-        }
-      } finally {
-        if (state.scope === scope) state.inFlight = false;
-      }
-    };
-    void acknowledgeLatest();
+    const coordinator = readReceiptCoordinator.current;
+    coordinator.sync(`${userId}:${conversationId}`, newestDeliveredMessageId, {
+      conversationId,
+      markRead,
+      onAuthorityLoss: lockChatAuthority,
+    });
     return () => {
-      disposed = true;
+      coordinator.dispose();
       if (receiptRetryTimer.current) {
         clearTimeout(receiptRetryTimer.current);
         receiptRetryTimer.current = null;
