@@ -35,7 +35,6 @@ import {
 import { recordModerationReport } from "./moderation-events";
 import { circleRowOrThrow } from "./social-circles";
 import {
-  socialError,
   canReadCircleContent,
   membershipRoleWithDb,
   postRowOrThrow,
@@ -56,6 +55,13 @@ import type {
   CircleRole,
   LockedManagedUpload,
 } from "./social-core";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+} from "./age-space";
+import { upsertSafetyReport } from "./safety-reports";
+import { softDeleteContent } from "./content-removal";
+import { apiError } from "./api-error";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
@@ -86,7 +92,7 @@ export function postPublicationPayloadHash(
 function assertPostPublishOperationId(value: string | undefined): void {
   if (value === undefined) return;
   if (!POST_PUBLISH_OPERATION_ID.test(value)) {
-    socialError("BAD_REQUEST", "Invalid publication operation identifier");
+    apiError("BAD_REQUEST", "Invalid publication operation identifier");
   }
 }
 
@@ -114,9 +120,10 @@ async function assertCircleContentAccess(
   circleId: number,
 ) {
   const circle = await circleRowOrThrow(db, circleId);
+  await assertCircleInViewerSpace(db, userId, circle);
   const role = await membershipRoleWithDb(db, userId, circleId);
   if (!canReadCircleContent(circle.privacy, role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved member to access this private circle",
     );
@@ -124,12 +131,13 @@ async function assertCircleContentAccess(
   return { circle, role };
 }
 
-async function assertPostAccess(
+export async function assertPostAccess(
   db: Database | SocialTransaction,
   userId: number | null,
   postId: number,
 ) {
   const post = await postRowOrThrow(db, postId);
+  await assertUserVisibleToViewer(db, userId, post.authorId, "Post not found");
   if (!post.circleId)
     return { post, circle: null, role: null as CircleRole | null };
   const { circle, role } = await assertCircleContentAccess(
@@ -229,7 +237,7 @@ export async function claimMediaOwnership(
     )
     .returning({ id: socialUploads.id });
   if (!claimed[0]) {
-    socialError("INTERNAL_SERVER_ERROR", "Unable to claim uploaded media");
+    apiError("INTERNAL_SERVER_ERROR", "Unable to claim uploaded media");
   }
 }
 
@@ -247,20 +255,17 @@ async function assertPostMediaTypeOwnership(
 ): Promise<LockedManagedUpload | undefined> {
   if (!media) {
     if (mediaType !== "text") {
-      socialError("BAD_REQUEST", "Photo and video posts need media");
+      apiError("BAD_REQUEST", "Photo and video posts need media");
     }
     return;
   }
   if (mediaType === "text") {
-    socialError("BAD_REQUEST", "Text posts cannot include media");
+    apiError("BAD_REQUEST", "Text posts cannot include media");
   }
   const upload = await assertMediaOwnership(db, userId, media);
   if (!upload) {
     if (mediaType !== "photo") {
-      socialError(
-        "BAD_REQUEST",
-        "Starter media can only be attached as a photo",
-      );
+      apiError("BAD_REQUEST", "Starter media can only be attached as a photo");
     }
     return;
   }
@@ -269,7 +274,7 @@ async function assertPostMediaTypeOwnership(
       ? upload.mimeType === "video/mp4"
       : POST_PHOTO_MIME_TYPES.has(upload.mimeType);
   if (!expectedMime) {
-    socialError(
+    apiError(
       "BAD_REQUEST",
       mediaType === "video"
         ? "Video posts require an MP4 upload"
@@ -292,7 +297,7 @@ export async function discardUnusedUpload(
 ): Promise<{ success: true }> {
   const key = managedSocialMediaKeyFromUrl(media);
   if (!key)
-    socialError("BAD_REQUEST", "Upload must be a canonical managed media URL");
+    apiError("BAD_REQUEST", "Upload must be a canonical managed media URL");
   const db = await requireDb();
   await db.transaction(async (tx) => {
     const rows = await tx
@@ -315,10 +320,10 @@ export async function discardUnusedUpload(
     // cannot distinguish another account's upload from an already discarded/nonexistent one.
     if (!upload || upload.url !== media) return;
     if (upload.claimedAt)
-      socialError("CONFLICT", "A referenced upload cannot be discarded");
+      apiError("CONFLICT", "A referenced upload cannot be discarded");
 
     if (await hasMediaUploadAttachment(tx, media)) {
-      socialError("CONFLICT", "A referenced upload cannot be discarded");
+      apiError("CONFLICT", "A referenced upload cannot be discarded");
     }
     await tx.delete(socialUploads).where(eq(socialUploads.id, upload.id));
     await enqueueMediaDeletion(tx, {
@@ -357,7 +362,7 @@ export async function createPost(
           normalized.circleId,
         );
         if (!isApprovedCircleRole(role)) {
-          socialError(
+          apiError(
             "FORBIDDEN",
             "Only approved members may post to this circle",
           );
@@ -406,19 +411,19 @@ export async function createPost(
             .for("update");
           const existing = existingReceipts[0];
           if (!existing) {
-            socialError(
+            apiError(
               "INTERNAL_SERVER_ERROR",
               "Publication receipt could not be resolved",
             );
           }
           if (existing.payloadHash !== payloadHash) {
-            socialError(
+            apiError(
               "CONFLICT",
               "Publication operation identifier was already used with different content",
             );
           }
           if (existing.postId === null) {
-            socialError(
+            apiError(
               "CONFLICT",
               "The original publication was deleted and cannot be recreated",
             );
@@ -438,7 +443,7 @@ export async function createPost(
         })
         .returning({ id: posts.id });
       const id = created[0]?.id;
-      if (!id) socialError("INTERNAL_SERVER_ERROR", "Unable to create post");
+      if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
       await claimPostMediaOwnership(tx, upload);
       if (normalized.clientPublishId) {
         await tx
@@ -458,14 +463,14 @@ export async function createPost(
       normalized.clientPublishId &&
       isMissingPostPublishReceiptSchema(error)
     ) {
-      socialError(
+      apiError(
         "PRECONDITION_FAILED",
         "Retry-safe publishing is temporarily unavailable",
       );
     }
     throw error;
   }
-  if (!postId) socialError("INTERNAL_SERVER_ERROR", "Unable to create post");
+  if (!postId) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
   return postOutputWithDb(db, postId, userId);
 }
 
@@ -549,7 +554,7 @@ async function deletePostWithAuthority(
   reason: MediaDeletionReason = "post_deleted",
 ): Promise<void> {
   if (post.authorId !== userId && !canModerateCircle(role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "Only the author or a circle moderator can delete this post",
     );
@@ -577,7 +582,7 @@ export async function deleteCirclePostForModeration(
     circleId,
   );
   if (!canModerateCircle(role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "Only a current circle owner or moderator may remove reported posts",
     );
@@ -594,7 +599,14 @@ export async function deleteCirclePostForModeration(
     .limit(1);
   const post = rows[0];
   if (!post || post.circleId !== circleId) return false;
-  await deletePostWithAuthority(tx, userId, post, role, "moderation_removed");
+  // Soft delete: the post and its media stay as evidence (reports, appeals, lawful requests) and
+  // every read path hides it. An overturned appeal restores it.
+  await softDeleteContent(tx, {
+    targetType: "post",
+    targetId: post.id,
+    removedBy: userId,
+    reason: "circle_moderation",
+  });
   return true;
 }
 
@@ -611,10 +623,15 @@ export async function reportPost(
       postId,
     );
     if (post.circleId === null) {
-      socialError(
-        "FORBIDDEN",
-        "Only circle posts can be reported through circle moderation",
-      );
+      // Global posts have no circle moderators; they go to the platform safety queue.
+      await upsertSafetyReport(tx, {
+        reporterId: userId,
+        targetType: "post",
+        targetId: post.id,
+        subjectUserId: post.authorId,
+        reason,
+      });
+      return;
     }
     await tx
       .insert(reports)
@@ -654,7 +671,7 @@ export async function recordUpload(
     upload.reservation.objectBytes !==
       upload.bytes + SOCIAL_MEDIA_FRAME_OVERHEAD
   ) {
-    socialError(
+    apiError(
       "INTERNAL_SERVER_ERROR",
       "Upload did not produce a canonical managed media URL",
     );

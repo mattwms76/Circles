@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from "../shared/limits";
 import type { ImagePickerAsset } from "expo-image-picker";
 
 export type SupportedMime =
@@ -18,7 +19,7 @@ export function supportedMime(asset: ImagePickerAsset): SupportedMime {
       "Choose a JPEG, PNG, WebP photo or MP4 video. Other formats aren’t supported yet.",
     );
   }
-  if (asset.fileSize && asset.fileSize > 20 * 1024 * 1024)
+  if (asset.fileSize && asset.fileSize > MAX_UPLOAD_BYTES)
     throw new Error("Keep your photo or video under 20 MB.");
   return mime;
 }
@@ -27,7 +28,7 @@ export async function assetBase64(asset: ImagePickerAsset): Promise<string> {
   if (asset.base64) return asset.base64;
   const response = await fetch(asset.uri);
   const blob = await response.blob();
-  if (blob.size > 20 * 1024 * 1024)
+  if (blob.size > MAX_UPLOAD_BYTES)
     throw new Error("Keep your photo or video under 20 MB.");
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();

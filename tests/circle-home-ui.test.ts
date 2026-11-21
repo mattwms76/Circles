@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   boundCircleHomeText,
@@ -20,6 +18,8 @@ import {
   serializeCircleHomeDraft,
   validateCircleHomeDraft,
 } from "../lib/circle-home-ui";
+import { circleScreenSource } from "./helpers/circle-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const home: CircleHome = {
   circleId: 42,
@@ -251,14 +251,8 @@ describe("Circle Home UI safety contracts", () => {
   });
 
   it("keeps the scoped query, mutation affinity, and draft-mount continuity source contracts", () => {
-    const circleScreen = readFileSync(
-      join(process.cwd(), "app/circle/[id].tsx"),
-      "utf8",
-    );
-    const editor = readFileSync(
-      join(process.cwd(), "components/circle-home-panel.tsx"),
-      "utf8",
-    );
+    const circleScreen = circleScreenSource();
+    const editor = sourceWithDataHooks("components/circle-home-panel.tsx");
 
     expect(circleScreen).toMatch(
       /circleHome\.get\.useQuery\(\s*\{ circleId, viewerScope: user\?\.id \?\? null \}/s,

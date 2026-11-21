@@ -1,0 +1,50 @@
+import { Pressable, View } from "react-native";
+
+import { C, Icon, s, T } from "@/components/circles-ui";
+import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+
+export function CircleTopBar({ router }: Pick<CircleScreenModel, "router">) {
+  return (
+    <View
+      style={[
+        s.between,
+        {
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+          gap: 8,
+          marginBottom: 15,
+        },
+      ]}
+    >
+      <Pressable
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/circles")
+        }
+        accessibilityRole="button"
+        accessibilityLabel="Back to your people"
+        style={[
+          s.row,
+          {
+            alignSelf: "flex-start",
+            flexGrow: 1,
+            flexShrink: 1,
+            gap: 7,
+            minHeight: 44,
+            minWidth: 0,
+          },
+        ]}
+      >
+        <Icon name="arrow-back" size={17} />
+        <T
+          numberOfLines={2}
+          style={{ color: C.muted, fontSize: 12, lineHeight: 18 }}
+        >
+          Back to your people
+        </T>
+      </Pressable>
+      <T style={[s.eyebrow, { alignSelf: "center", flexShrink: 1 }]}>
+        CIRCLE SPACE
+      </T>
+    </View>
+  );
+}

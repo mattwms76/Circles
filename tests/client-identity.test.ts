@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Request } from "express";
+
+import { logWarning } from "../server/log";
+import {
+  clientNetworkAddress,
+  normalizeClientAddress,
+  resetClientIdentityWarning,
+} from "../server/_core/client-identity";
+import { SharedEmailAuthThrottle } from "../server/_core/email-auth-throttle";
+import { resetRateLimitsForTests } from "../server/rate-limit";
+
+vi.mock("../server/log", () => ({
+  logWarning: vi.fn(),
+  logError: vi.fn(),
+  errorKind: () => "x",
+}));
+
+const req = (ip: string | undefined, headers: Record<string, string> = {}) =>
+  ({
+    ip,
+    headers,
+    socket: { remoteAddress: "10.9.9.9" },
+  }) as unknown as Request;
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.mocked(logWarning).mockClear();
+  resetClientIdentityWarning();
+  resetRateLimitsForTests();
+});
+
+describe("client identity", () => {
+  it("treats an IPv4-mapped address as the plain IPv4 client", () => {
+    expect(normalizeClientAddress("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(normalizeClientAddress("203.0.113.7")).toBe("203.0.113.7");
+  });
+
+  it("reduces IPv6 to its /64 so rotating the host part does not dodge a limit", () => {
+    const a = normalizeClientAddress("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+    const b = normalizeClientAddress("2001:db8:1:2::1");
+    const other = normalizeClientAddress("2001:db8:1:3::1");
+    expect(a).toBe("2001:db8:1:2::/64");
+    expect(b).toBe(a);
+    expect(other).not.toBe(a);
+  });
+
+  it("is bounded and never empty", () => {
+    expect(normalizeClientAddress(undefined)).toBe("unknown");
+    expect(normalizeClientAddress("")).toBe("unknown");
+    expect(normalizeClientAddress("x".repeat(500)).length).toBeLessThanOrEqual(
+      128,
+    );
+  });
+
+  it("falls back to the socket peer and ignores a caller-supplied X-Forwarded-For", () => {
+    expect(
+      clientNetworkAddress(req(undefined, { "x-forwarded-for": "1.2.3.4" })),
+    ).toBe("10.9.9.9");
+    expect(
+      clientNetworkAddress(
+        req("198.51.100.5", { "x-forwarded-for": "1.2.3.4" }),
+      ),
+    ).toBe("198.51.100.5");
+  });
+
+  it("warns once in production when forwarding headers arrive but no proxy is trusted", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("CIRCLES_TRUSTED_PROXY_CIDRS", "");
+    clientNetworkAddress(req("10.0.0.1", { "x-forwarded-for": "1.2.3.4" }));
+    clientNetworkAddress(req("10.0.0.1", { "x-forwarded-for": "1.2.3.4" }));
+    const events = vi.mocked(logWarning).mock.calls.map((c) => c[0]);
+    expect(
+      events.filter((e) => e === "client_identity.untrusted_forwarded_for"),
+    ).toHaveLength(1);
+  });
+
+  it("does not warn when there is no forwarding header", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    clientNetworkAddress(req("10.0.0.1"));
+    expect(vi.mocked(logWarning)).not.toHaveBeenCalled();
+  });
+});
+
+describe("SharedEmailAuthThrottle", () => {
+  const env = { RATE_LIMIT_STORE: "memory" } as unknown as NodeJS.ProcessEnv;
+
+  it("limits per account, per network and globally, independently", async () => {
+    const throttle = new SharedEmailAuthThrottle(
+      { accountLimit: 2, networkLimit: 3, globalLimit: 100 },
+      env,
+    );
+    const ask = (accountKey: string, networkKey: string) =>
+      throttle.checkAndRecordAdmission({ accountKey, networkKey }, 1000);
+    expect(await ask("a1", "n1")).toBe(true);
+    expect(await ask("a1", "n2")).toBe(true);
+    // Third attempt on the same account is refused even from a new network.
+    expect(await ask("a1", "n3")).toBe(false);
+    // The same network is refused after its own budget, whatever the account.
+    expect(await ask("a2", "n1")).toBe(true);
+    expect(await ask("a3", "n1")).toBe(true);
+    expect(await ask("a4", "n1")).toBe(false);
+  });
+
+  it("refuses everything once the global budget is spent, even for fresh keys", async () => {
+    const throttle = new SharedEmailAuthThrottle(
+      { accountLimit: 9, networkLimit: 9, globalLimit: 2 },
+      env,
+    );
+    const ask = (n: number) =>
+      throttle.checkAndRecordAdmission(
+        { accountKey: `a${n}`, networkKey: `n${n}` },
+        1000,
+      );
+    expect([await ask(1), await ask(2), await ask(3)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("refuses incomplete keys", async () => {
+    const throttle = new SharedEmailAuthThrottle({}, env);
+    expect(
+      await throttle.checkAndRecordAdmission(
+        { accountKey: "", networkKey: "n" },
+        1,
+      ),
+    ).toBe(false);
+  });
+});

@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { circles, memberships } from "../drizzle/schema";
 import {
   collectAuthorizedFeedPage,
   collectEligibleFeedPage,
   getCircleContentAccessForProtectedRead,
 } from "../server/social-service";
+
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 type Candidate = {
   id: number;

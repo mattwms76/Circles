@@ -312,22 +312,27 @@ afterAll(async () => {
 });
 
 describe.sequential("Circle Home isolated HTTP E2E", () => {
-  it("reads default public home for a guest and gates private reads to approved members", async () => {
-    const publicGuest = await readHome(11, null);
-    expectSuccess(publicGuest);
-    expect(publicGuest.data).toMatchObject({
+  it("requires sign-in for any home read, reads the default public home as a signed-in non-member, and gates private reads to approved members", async () => {
+    // Phase 1: no anonymous reads. A guest is rejected before any circle lookup.
+    for (const circleId of [11, 12]) {
+      expect(await readHome(circleId, null)).toMatchObject({
+        status: 401,
+        errorCode: "UNAUTHORIZED",
+      });
+    }
+    const publicOutsider = await readHome(11, 5);
+    expectSuccess(publicOutsider);
+    expect(publicOutsider.data).toMatchObject({
       circleId: 11,
-      viewerId: null,
+      viewerId: 5,
       welcomeMessage: "",
       rules: [],
       pinnedPost: null,
       canManage: false,
     });
 
-    const privateGuest = await readHome(12, null);
     const privatePending = await readHome(12, 4);
     const privateMember = await readHome(12, 3);
-    expect(privateGuest).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
     expect(privatePending).toMatchObject({
       status: 403,
       errorCode: "FORBIDDEN",
@@ -425,7 +430,9 @@ describe.sequential("Circle Home isolated HTTP E2E", () => {
       { circleId: 11, viewerScope: 2, postId: null },
       1,
     );
-    for (const result of [signedRead, guestRead, signedUpdate, signedPin]) {
+    // A guest is rejected as unauthenticated before the scope comparison (Phase 1).
+    expect(guestRead).toMatchObject({ status: 401, errorCode: "UNAUTHORIZED" });
+    for (const result of [signedRead, signedUpdate, signedPin]) {
       expect(result).toMatchObject({
         status: 409,
         errorCode: "CONFLICT",
@@ -617,7 +624,14 @@ describe.sequential(
     });
 
     it("excludes pending and guest memberships and cannot adopt a caller-supplied viewer identity", async () => {
-      for (const actor of [null, 4]) {
+      expect(
+        await trpc(
+          "social.circlesPage",
+          { joinedOnly: true, viewerId: 3, limit: 20 },
+          null,
+        ),
+      ).toMatchObject({ status: 401, errorCode: "UNAUTHORIZED" });
+      for (const actor of [4]) {
         const result = await trpc(
           "social.circlesPage",
           { joinedOnly: true, viewerId: 3, limit: 20 },
@@ -630,7 +644,7 @@ describe.sequential(
           nextCursor: null,
         });
       }
-      const ordinary = await trpc("social.circlesPage", { limit: 20 }, null);
+      const ordinary = await trpc("social.circlesPage", { limit: 20 }, 5);
       expectSuccess(ordinary);
       expect(ordinary.data.items).toHaveLength(3);
       const items = ordinary.data.items as Record<string, unknown>[];
@@ -638,8 +652,9 @@ describe.sequential(
       expect(privateTeaser).toMatchObject({
         privacy: "private",
       });
-      expect(privateTeaser).not.toHaveProperty("joined");
-      expect(privateTeaser).not.toHaveProperty("role");
+      // A signed-in non-member sees that they have not joined, and no role.
+      expect(privateTeaser).toMatchObject({ joined: false });
+      expect(privateTeaser?.role ?? null).toBeNull();
       for (const key of [
         "welcomeMessage",
         "rules",

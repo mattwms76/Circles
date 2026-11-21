@@ -1,7 +1,9 @@
+import { MAX_UPLOAD_BYTES, MP4_PARSER_LIMITS } from "./limits";
+
 export type RecordingDuration = 30 | 60;
 
 export const RECORDING_DURATIONS = [30, 60] as const;
-export const MAX_RECORDED_VIDEO_BYTES = 20 * 1024 * 1024;
+export const MAX_RECORDED_VIDEO_BYTES = MAX_UPLOAD_BYTES;
 
 export type RecordedVideoMetadata = {
   mimeType: "video/mp4";
@@ -72,10 +74,10 @@ const AAC_AUDIO_OBJECT_TYPES = new Set([
 ]);
 
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
-const MAX_TOP_LEVEL_BOXES = 16;
-const MAX_MOOV_BYTES = 4 * 1024 * 1024;
-const MAX_TRACKS = 4;
-const MAX_TRACK_SAMPLES = 120_000;
+const MAX_TOP_LEVEL_BOXES = MP4_PARSER_LIMITS.maxTopLevelBoxes;
+const MAX_MOOV_BYTES = MP4_PARSER_LIMITS.maxMoovBytes;
+const MAX_TRACKS = MP4_PARSER_LIMITS.maxTracks;
+const MAX_TRACK_SAMPLES = MP4_PARSER_LIMITS.maxTrackSamples;
 const MAX_NESTED_BOXES_PER_LEVEL = 64;
 const MAX_TOTAL_PARSED_BOXES = 256;
 const MAX_SAMPLE_DESCRIPTIONS = 16;

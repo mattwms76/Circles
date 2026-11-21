@@ -25,7 +25,7 @@ const fallbackMigration = readFileSync(
 describe("operator-health outstanding finding regressions", () => {
   it("keeps recovery guidance and source aligned with the PostgreSQL-only source-derived query inventory", () => {
     const inventory = deriveEndpointInventory(root);
-    expect(inventory.endpoints).toHaveLength(36);
+    expect(inventory.endpoints).toHaveLength(40);
     expect(inventory.drift).toEqual({
       missingConfigured: [],
       unsupported: [],

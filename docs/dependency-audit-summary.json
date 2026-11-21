@@ -4379,7 +4379,7 @@
       "check": "pnpm check",
       "lint": "pnpm lint",
       "format-check": "pnpm format:check",
-      "focused-final": "pnpm exec vitest run tests/sec27-dependency-consumers.test.ts tests/dependency-security.test.ts --maxWorkers=2",
+      "focused-final": "pnpm exec vitest run tests/dependency-consumers.test.ts tests/dependency-security.test.ts --maxWorkers=2",
       "test": "pnpm run test --maxWorkers=1",
       "build": "pnpm build",
       "audit-after": "pnpm audit --json"
@@ -4388,7 +4388,7 @@
       "exit_code": 1,
       "failed_tests": [
         "tests/generated-artifacts-lint.test.ts: ESLint scope loading",
-        "tests/sec27-dependency-consumers.test.ts: SEC-030 ESLint config loading"
+        "tests/dependency-consumers.test.ts: SEC-030 ESLint config loading"
       ],
       "failure_kind": "Both exceeded unchanged default 5000ms test timeout during competing worktree test runs; no assertion failure",
       "evidence": "test-contention-failure.log; check-exits-contention.tsv",
@@ -4418,7 +4418,7 @@
     },
     "skipped_suites": [
       {
-        "file": "tests/remediation11-live-postgres.test.ts",
+        "file": "tests/live-postgres.test.ts",
         "tests": 7
       },
       {

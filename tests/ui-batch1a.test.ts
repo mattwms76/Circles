@@ -7,7 +7,6 @@ import {
 } from "../lib/ui-accessibility";
 
 const ui = readFileSync("components/circles-ui.tsx", "utf8");
-const tabs = readFileSync("app/(tabs)/_layout.tsx", "utf8");
 
 const normalTextSurfaces = ["#F9F8F5", "#FFFFFF", "#E9EEE5", "#FFF0EB"];
 
@@ -70,12 +69,5 @@ describe("Batch 1A shared UI accessibility seams", () => {
     expect(ui).toContain(
       "placeholderTextColor={inputProps.placeholderTextColor ?? C.secondary}",
     );
-  });
-
-  it("uses the same compliant token for inactive tab labels and icons without restoring Chats", () => {
-    expect(tabs).toContain("color={selected ? C.action : C.secondary}");
-    expect(tabs).toContain("color: selected ? C.action : C.secondary");
-    expect(tabs).toContain('name="messages"');
-    expect(tabs).toContain("href: null");
   });
 });

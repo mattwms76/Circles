@@ -6,6 +6,8 @@ node_modules
 !.env.example
 dist
 artifacts
+# Retired code kept in git for reference only; never sent to a build.
+archive
 coverage
 *.log
 .DS_Store
