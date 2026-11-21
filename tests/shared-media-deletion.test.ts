@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  hasPostgres16,
-  startSocialPostgresFixture,
-} from "./social-pg-fixture";
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
 import { deletePost } from "../server/social-posts";
 import { managedSocialMediaUrlForKey } from "../shared/media";
 
@@ -20,7 +25,8 @@ const MEDIA_DELETION_JOBS_DDL = readFileSync(
 const MEDIA_DELETION_JOBS_DDL_STATEMENTS = [
   /CREATE TABLE IF NOT EXISTS circles_app\."mediaDeletionJobs" \s?[\s\S]*?\n\);/,
   /CREATE UNIQUE INDEX IF NOT EXISTS "media_deletion_jobs_storage_key_unique"[\s\S]*?\);/,
-].map((pattern) => pattern.exec(MEDIA_DELETION_JOBS_DDL)?.[0])
+]
+  .map((pattern) => pattern.exec(MEDIA_DELETION_JOBS_DDL)?.[0])
   .concat(
     [
       ...MEDIA_DELETION_JOBS_DDL.matchAll(
@@ -39,7 +45,8 @@ const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
 let fixture: Awaited<ReturnType<typeof startSocialPostgresFixture>>;
 
-const STORAGE_KEY = "social-encrypted/7/1f0a2b3c-4d5e-6f70-8a9b-0c1d2e3f4a5b.jpg.enc";
+const STORAGE_KEY =
+  "social-encrypted/7/1f0a2b3c-4d5e-6f70-8a9b-0c1d2e3f4a5b.jpg.enc";
 const MEDIA_URL = managedSocialMediaUrlForKey(STORAGE_KEY);
 if (!MEDIA_URL) {
   throw new Error("Test fixture storage key must be a canonical managed key");

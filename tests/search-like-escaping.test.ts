@@ -22,9 +22,7 @@ function section(source: string, start: string, end: string): string {
 
 describe("user search wildcards are escaped before LIKE/ILIKE", () => {
   it("the shared escape helper escapes backslash, percent and underscore", async () => {
-    const { escapeSearchLikePattern } = await import(
-      "../server/social-core"
-    );
+    const { escapeSearchLikePattern } = await import("../server/social-core");
     expect(escapeSearchLikePattern("50%_off\\x")).toBe("50\\%\\_off\\\\x");
     expect(escapeSearchLikePattern("plain title")).toBe("plain title");
   });
@@ -48,7 +46,9 @@ describe("user search wildcards are escaped before LIKE/ILIKE", () => {
 
   it("profile directory search escapes the term", () => {
     expect(
-      profiles.match(/ilike\(profiles\.(?:name|handle), `%\$\{escapeSearchLikePattern\(term\)\}%`\)/g),
+      profiles.match(
+        /ilike\(profiles\.(?:name|handle), `%\$\{escapeSearchLikePattern\(term\)\}%`\)/g,
+      ),
     ).toHaveLength(2);
     expect(profiles).not.toContain("ilike(profiles.name, `%${term}%`)");
   });

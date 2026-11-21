@@ -42,7 +42,10 @@ describe("follow overlay pruning", () => {
   });
 
   it("prunes only the entries that agree, keeping the rest", () => {
-    const overlay: ScopedFollowValues = { scope, values: { 12: true, 14: false } };
+    const overlay: ScopedFollowValues = {
+      scope,
+      values: { 12: true, 14: false },
+    };
     const rows = [
       { id: 12, isFollowing: true },
       { id: 14, isFollowing: true },

@@ -18,8 +18,7 @@ vi.mock("../server/db", () => ({ getDb: avatarMocks.getDb }));
 vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
 vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 vi.mock("../server/social-service", () => ({
-  escapeSearchLikePattern: (value: string) =>
-    value.replace(/[\\%_]/g, "\\$&"),
+  escapeSearchLikePattern: (value: string) => value.replace(/[\\%_]/g, "\\$&"),
   canAccessCircle: avatarMocks.canAccessCircle,
   getDisplayProfile: avatarMocks.getDisplayProfile,
   getDisplayProfileWithDb: (_db: unknown, id: number) =>

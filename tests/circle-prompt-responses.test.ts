@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  hasPostgres16,
-  startSocialPostgresFixture,
-} from "./social-pg-fixture";
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
@@ -13,7 +18,10 @@ let fixture: Awaited<ReturnType<typeof startSocialPostgresFixture>>;
 // circlePrompts/promptPosts ship in the prepared-only member-features migration (0017),
 // which the fixture does not apply. Provision the exact table shapes the service uses.
 const memberFeaturesDdl = readFileSync(
-  path.join(import.meta.dirname, "../operations/migrations/0017_member_features.sql"),
+  path.join(
+    import.meta.dirname,
+    "../operations/migrations/0017_member_features.sql",
+  ),
   "utf8",
 );
 const promptDdl = [
@@ -87,9 +95,8 @@ describe.skipIf(!hasPostgres16)(
     });
 
     it("does not link posts to a circle whose prompt was cleared", async () => {
-      const { setCirclePrompt, getCirclePrompt } = await import(
-        "../server/social-circles"
-      );
+      const { setCirclePrompt, getCirclePrompt } =
+        await import("../server/social-circles");
       const { createPost } = await import("../server/social-posts");
 
       await setCirclePrompt(1, 10, "What are you building this week?");
