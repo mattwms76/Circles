@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from "vitest";
+import type { TrpcContext } from "../server/_core/context";
+import { socialRouter } from "../server/social-router";
+
+vi.mock("../server/db", () => ({
+  getDb: async () => {
+    throw new Error("db unavailable in this test");
+  },
+}));
+
+const baseContext = {
+  req: {} as TrpcContext["req"],
+  res: {} as TrpcContext["res"],
+};
+
+const cronUser = {
+  id: -1,
+  openId: "cron_task_abc",
+  name: "Scheduled Task",
+  email: null,
+  loginMethod: null,
+  role: "user" as const,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  lastSignedIn: new Date(),
+  taskUid: "task-1",
+  isCron: true,
+};
+
+describe("cron sessions cannot act as users through tRPC", () => {
+  it("a cron session is rejected as unauthenticated on a protected procedure", async () => {
+    const ctx: TrpcContext = { user: cronUser, ...baseContext };
+    await expect(
+      socialRouter.createCaller(ctx).follow({ userId: 8 }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("a real user session gets past the authentication gate", async () => {
+    const ctx: TrpcContext = {
+      user: { ...cronUser, id: 7, openId: "user-7", isCron: false, taskUid: undefined },
+      ...baseContext,
+    };
+    // The db is unavailable here, so the call fails, but not with the
+    // authentication error: the gate let it through to the procedure body.
+    await expect(
+      socialRouter.createCaller(ctx).follow({ userId: 8 }),
+    ).rejects.not.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+});
