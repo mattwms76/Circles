@@ -9,7 +9,7 @@ import { useCircles } from "@/hooks/circles-context";
 import {
   activityPostCardActionsAvailable,
   resolveActivityRouteGate,
-} from "@/lib/a26-activity-repairs";
+} from "@/lib/activity-repairs";
 import {
   activityScopeKey,
   isCurrentActivityScope,
@@ -17,7 +17,7 @@ import {
   parseActivityRouteId,
   resolveActivityResponseUiState,
 } from "@/lib/activity-ui";
-import { trpc } from "@/lib/trpc";
+
 import {
   Heading,
   Button,
@@ -28,6 +28,8 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { useActivityDetailData } from "../../hooks/server/use-activity-detail-data";
+import { useModerationTargetCardData } from "../../hooks/server/use-moderation-target-card-data";
 
 function ModerationTargetCard({
   viewerId,
@@ -46,7 +48,7 @@ function ModerationTargetCard({
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
-  const submitAppeal = trpc.moderation.submitAppeal.useMutation();
+  const { submitAppeal } = useModerationTargetCardData();
   const send = () => {
     if (!reason.trim() || submitting) return;
     setSubmitting(true);
@@ -146,16 +148,10 @@ export function ActivityDetail({
   const router = useRouter();
   const scope = { viewerId };
   const scopeKey = `${activityScopeKey(scope)}:detail:${activityId}`;
-  const utils = trpc.useUtils();
-  const target = trpc.activity.resolveTarget.useQuery(
-    { viewerScope: viewerId, id: activityId },
-    {
-      enabled: Number.isSafeInteger(viewerId) && viewerId > 0 && activityId > 0,
-      refetchOnMount: "always",
-      retry: false,
-      staleTime: 0,
-    },
-  );
+  const { utils, target, markRead } = useActivityDetailData({
+    viewerId,
+    activityId,
+  });
   const targetState = resolveActivityResponseUiState({
     value: target.data,
     scope,
@@ -166,7 +162,6 @@ export function ActivityDetail({
     isCurrent: (value, currentScope) =>
       isCurrentActivityTarget(value, currentScope, activityId),
   });
-  const markRead = trpc.activity.markRead.useMutation();
   const mounted = useRef(false);
   const mountedScope = useRef(scopeKey);
   const [marking, setMarking] = useState(false);

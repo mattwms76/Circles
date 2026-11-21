@@ -36,7 +36,6 @@ import {
 import { assertPlatformFeature } from "./platform-settings";
 import { recordMembershipApprovalActivity } from "./activity-events";
 import {
-  socialError,
   countValue,
   isApprovedCircleRole,
   membershipRoleWithDb,
@@ -72,6 +71,14 @@ import {
   readCirclePrompt,
   writeCirclePrompt,
 } from "./circle-prompt";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+  circleInViewerSpaceSql,
+  viewerAgeBand,
+  viewerCanSeeUserSql,
+} from "./age-space";
+import { apiError } from "./api-error";
 
 function normalizeCircleHomeId(value: unknown): number {
   if (
@@ -80,7 +87,7 @@ function normalizeCircleHomeId(value: unknown): number {
     value < 1 ||
     value > CIRCLE_HOME_ID_MAX
   ) {
-    socialError("BAD_REQUEST", "Invalid circle home identifier");
+    apiError("BAD_REQUEST", "Invalid circle home identifier");
   }
   return value;
 }
@@ -90,37 +97,37 @@ export function normalizeCircleHomeTextInput(
 ): CircleHomeTextInput {
   const circleId = normalizeCircleHomeId(input.circleId);
   if (typeof input.welcomeMessage !== "string") {
-    socialError("BAD_REQUEST", "Welcome message must be plain text");
+    apiError("BAD_REQUEST", "Welcome message must be plain text");
   }
   const welcomeMessage = input.welcomeMessage.trim();
   if (circleHomeTextLength(welcomeMessage) > CIRCLE_HOME_WELCOME_MAX) {
-    socialError("BAD_REQUEST", "Welcome message is too long");
+    apiError("BAD_REQUEST", "Welcome message is too long");
   }
   if (
     !Array.isArray(input.rules) ||
     input.rules.length > CIRCLE_HOME_RULES_MAX
   ) {
-    socialError("BAD_REQUEST", "Too many circle rules");
+    apiError("BAD_REQUEST", "Too many circle rules");
   }
 
   const seenRules = new Set<string>();
   const rules = input.rules.map((rule) => {
     if (typeof rule !== "string") {
-      socialError("BAD_REQUEST", "Circle rules must be plain text");
+      apiError("BAD_REQUEST", "Circle rules must be plain text");
     }
     if (/[\r\n]/.test(rule)) {
-      socialError("BAD_REQUEST", "Circle rules must be single-line");
+      apiError("BAD_REQUEST", "Circle rules must be single-line");
     }
     const normalized = rule.trim();
     if (
       !normalized ||
       circleHomeTextLength(normalized) > CIRCLE_HOME_RULE_MAX
     ) {
-      socialError("BAD_REQUEST", "Circle rule is blank or too long");
+      apiError("BAD_REQUEST", "Circle rule is blank or too long");
     }
     const duplicateKey = circleHomeRuleKey(normalized);
     if (seenRules.has(duplicateKey)) {
-      socialError("BAD_REQUEST", "Circle rules must be unique");
+      apiError("BAD_REQUEST", "Circle rules must be unique");
     }
     seenRules.add(duplicateKey);
     return normalized;
@@ -146,7 +153,7 @@ export async function circleRowOrThrow(
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1);
-  if (!rows[0]) socialError("NOT_FOUND", "Circle not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
   return rows[0];
 }
 
@@ -156,6 +163,7 @@ async function circleOutputWithDb(
   viewerId: number | null = null,
 ): Promise<Circle> {
   const circle = await circleRowOrThrow(db, circleId);
+  await assertCircleInViewerSpace(db, viewerId, circle);
   const [membershipRole, memberCount] = await Promise.all([
     membershipRoleWithDb(db, viewerId, circle.id),
     db
@@ -199,6 +207,7 @@ export async function listCircles(
   }
   if (filters.category?.trim())
     clauses.push(ilike(circles.category, filters.category.trim()));
+  clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   const rows = await db
     .select()
     .from(circles)
@@ -243,6 +252,7 @@ export async function listCirclesPage(
   if (filters.category?.trim()) {
     clauses.push(ilike(circles.category, filters.category.trim()));
   }
+  clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   if (filters.joinedOnly) {
     // `viewerId` comes only from the request context. A pending application remains a
     // discoverable private-circle teaser in the unfiltered directory, but is not a joined circle.
@@ -311,7 +321,7 @@ async function circleHomeOutputWithDb(
     circleId,
   );
   if (!canReadCircleContent(circle.privacy, role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved member to access this private circle",
     );
@@ -377,7 +387,7 @@ export async function updateCircleHome(
       normalized.circleId,
     );
     if (!canModerateCircle(role)) {
-      socialError(
+      apiError(
         "FORBIDDEN",
         "Only a circle owner or moderator may manage circle home content",
       );
@@ -412,7 +422,7 @@ export async function setCirclePinnedPost(
       normalized.circleId,
     );
     if (!canModerateCircle(role)) {
-      socialError(
+      apiError(
         "FORBIDDEN",
         "Only a circle owner or moderator may manage circle home content",
       );
@@ -430,7 +440,7 @@ export async function setCirclePinnedPost(
       const post = postRows[0];
       // The predicate suppresses foreign posts; retain this defensive check for non-SQL mocks.
       if (!post || post.circleId !== circle.id) {
-        socialError("NOT_FOUND", "Post is unavailable for this circle");
+        apiError("NOT_FOUND", "Post is unavailable for this circle");
       }
     }
 
@@ -462,7 +472,7 @@ export async function assertCircleCoverImageOwnership(
   // Starter assets are an explicit trusted allowlist and have no socialUploads metadata row.
   if (!upload) return;
   if (!isCircleCoverImageMime(upload.mimeType)) {
-    socialError(
+    apiError(
       "BAD_REQUEST",
       "A circle cover must be a JPEG, PNG, or WEBP image",
     );
@@ -484,6 +494,9 @@ export async function createCircle(
   const db = await requireDb();
   const circleId = await db.transaction(async (tx) => {
     await assertPlatformFeature(tx, "circleCreationEnabled");
+    const space = await viewerAgeBand(tx, userId);
+    if (!space)
+      apiError("PRECONDITION_FAILED", "Confirm your date of birth first");
     await ensureProfileWithDb(tx, userId);
     const upload = await assertCircleCoverImageOwnership(
       tx,
@@ -500,10 +513,11 @@ export async function createCircle(
         privacy: input.privacy,
         image: input.image?.trim() || "",
         color: input.color?.trim() || "#ED604A",
+        space,
       })
       .returning({ id: circles.id });
     const id = created[0]?.id;
-    if (!id) socialError("INTERNAL_SERVER_ERROR", "Unable to create circle");
+    if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create circle");
     await tx
       .insert(memberships)
       .values({ circleId: id, userId, role: "owner" });
@@ -535,6 +549,7 @@ export async function setCircleMembership(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, userId, circle);
     const role = await membershipRoleWithDb(tx, userId, circleId);
     if (desiredJoined) {
       if (!role) {
@@ -549,7 +564,7 @@ export async function setCircleMembership(
       }
     } else if (role) {
       if (role === "owner") {
-        socialError("FORBIDDEN", "The circle owner cannot leave their circle");
+        apiError("FORBIDDEN", "The circle owner cannot leave their circle");
       }
       await tx
         .delete(memberships)
@@ -560,16 +575,13 @@ export async function setCircleMembership(
           ),
         );
     } else if (options.requireExistingWhenLeaving) {
-      socialError("NOT_FOUND", "You are not a member of this circle");
+      apiError("NOT_FOUND", "You are not a member of this circle");
     }
     const persistedRole = desiredJoined
       ? await membershipRoleWithDb(tx, userId, circleId)
       : null;
     if (desiredJoined && !persistedRole) {
-      socialError(
-        "INTERNAL_SERVER_ERROR",
-        "Unable to confirm circle membership",
-      );
+      apiError("INTERNAL_SERVER_ERROR", "Unable to confirm circle membership");
     }
     return {
       role: persistedRole,
@@ -613,12 +625,15 @@ export async function listMembersPage(
       circleId,
     );
     if (!canReadCircleContent(circle.privacy, viewerRole)) {
-      socialError(
+      apiError(
         "FORBIDDEN",
         "You must be an approved member to access this private circle",
       );
     }
-    const clauses: SQL[] = [eq(memberships.circleId, circleId)];
+    const clauses: SQL[] = [
+      eq(memberships.circleId, circleId),
+      viewerCanSeeUserSql(userId, memberships.userId),
+    ];
     if (!canViewPendingMembers(viewerRole)) {
       clauses.push(ne(memberships.role, "pending"));
     }
@@ -656,6 +671,34 @@ export async function listMembersPage(
   });
 }
 
+/**
+ * Locks the circle and loads both roles for a member-management write. The actor must be in the
+ * circle's age space and able to see the target (same space, no block, not suspended); anything
+ * else looks like a missing circle or member so nothing leaks across spaces.
+ */
+async function lockForMemberManagement(
+  tx: SocialTransaction,
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+) {
+  const circle = await lockCircleForProtectedMutation(tx, circleId);
+  await assertCircleInViewerSpace(tx, actorId, circle);
+  const roles = await getActorAndTargetRoles(
+    tx,
+    actorId,
+    circleId,
+    targetUserId,
+  );
+  await assertUserVisibleToViewer(
+    tx,
+    actorId,
+    targetUserId,
+    "Circle member not found",
+  );
+  return roles;
+}
+
 async function getActorAndTargetRoles(
   db: Database | SocialTransaction,
   actorId: number,
@@ -666,9 +709,8 @@ async function getActorAndTargetRoles(
     membershipRoleWithDb(db, actorId, circleId),
     membershipRoleWithDb(db, targetUserId, circleId),
   ]);
-  if (!actorRole)
-    socialError("FORBIDDEN", "You are not a member of this circle");
-  if (!targetRole) socialError("NOT_FOUND", "Circle member not found");
+  if (!actorRole) apiError("FORBIDDEN", "You are not a member of this circle");
+  if (!targetRole) apiError("NOT_FOUND", "Circle member not found");
   return { actorRole, targetRole };
 }
 
@@ -680,15 +722,14 @@ export async function setMemberRole(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await lockCircleForProtectedMutation(tx, circleId);
-    const { actorRole, targetRole } = await getActorAndTargetRoles(
+    const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
       circleId,
       targetUserId,
     );
     if (!canSetCircleRole(actorRole, targetRole) || targetRole === "pending") {
-      socialError(
+      apiError(
         "FORBIDDEN",
         "Only the owner may change a non-owner member’s role",
       );
@@ -713,15 +754,14 @@ export async function removeMember(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await lockCircleForProtectedMutation(tx, circleId);
-    const { actorRole, targetRole } = await getActorAndTargetRoles(
+    const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
       circleId,
       targetUserId,
     );
     if (!canRemoveCircleMember(actorRole, targetRole)) {
-      socialError("FORBIDDEN", "You cannot remove this circle member");
+      apiError("FORBIDDEN", "You cannot remove this circle member");
     }
     await tx
       .delete(memberships)
@@ -742,15 +782,14 @@ export async function approveMember(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await lockCircleForProtectedMutation(tx, circleId);
-    const { actorRole, targetRole } = await getActorAndTargetRoles(
+    const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
       circleId,
       targetUserId,
     );
     if (!canModerateCircle(actorRole) || targetRole !== "pending") {
-      socialError(
+      apiError(
         "FORBIDDEN",
         "Only an owner or moderator may approve a pending member",
       );
@@ -767,10 +806,7 @@ export async function approveMember(
       .returning({ id: memberships.id });
     const membershipId = approved[0]?.id;
     if (!membershipId) {
-      socialError(
-        "INTERNAL_SERVER_ERROR",
-        "Unable to approve the pending member",
-      );
+      apiError("INTERNAL_SERVER_ERROR", "Unable to approve the pending member");
     }
     await recordMembershipApprovalActivity(tx, {
       recipientId: targetUserId,
@@ -802,7 +838,7 @@ export async function setCirclePrompt(
   try {
     body = normalizeCirclePrompt(rawBody);
   } catch {
-    socialError("BAD_REQUEST", "Circle prompt is too long");
+    apiError("BAD_REQUEST", "Circle prompt is too long");
   }
   const normalizedCircleId = normalizeCircleHomeId(circleId);
   const db = await requireDb();
@@ -813,7 +849,7 @@ export async function setCirclePrompt(
       normalizedCircleId,
     );
     if (!canModerateCircle(role)) {
-      socialError(
+      apiError(
         "FORBIDDEN",
         "Only a circle owner or moderator may manage the circle prompt",
       );

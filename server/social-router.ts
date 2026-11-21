@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_BYTES } from "../shared/limits";
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -22,17 +23,16 @@ import {
   MESSAGE_PAGE_DEFAULT_LIMIT,
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
+import { deleteComment, deleteMessage } from "./content-removal";
 import { requestCancellation } from "./_core/bounded-network";
-import { getDb } from "./db";
+import { requireDb } from "./require-db";
 import {
   assertPlatformUploadSize,
   assertPlatformUploadSizeWithLimit,
 } from "./platform-settings";
-import {
-  Mp4ValidationError,
-  validateMp4Upload,
-} from "./sec27-video-validation";
+import { Mp4ValidationError, validateMp4Upload } from "./video-validation";
 import {
   confirmSocialUploadPut,
   MediaUploadBudgetExhaustedError,
@@ -40,7 +40,17 @@ import {
   reserveSocialUploadBudget,
 } from "./media-upload-budget";
 import { storagePut } from "./storage";
-import { registerDevicePushToken } from "./device-push";
+import { isExpoPushToken, registerDevicePushToken } from "./push-notifications";
+import {
+  blockUser,
+  listBlockedUsers,
+  listMutedUsers,
+  muteUser,
+  unmuteUser,
+  listIncomingMessageRequests,
+  respondToMessageRequest,
+  unblockUser,
+} from "./dm-safety-service";
 import {
   approveMember,
   createCircle,
@@ -81,6 +91,7 @@ import {
   toggleSave,
   updateProfile,
 } from "./social-service";
+import { apiError } from "./api-error";
 
 const id = z.number().int().positive();
 const dateIdCursor = z.object({
@@ -198,7 +209,6 @@ const mimeType = z
       message: "Only JPEG, PNG, WEBP, and MP4 uploads are allowed",
     },
   );
-const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_BASE64_CHARACTERS = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 4;
 const MAX_RASTER_PIXELS = 16 * 1024 * 1024;
 const MAX_RASTER_OUTPUT_BYTES = MAX_UPLOAD_BYTES;
@@ -266,30 +276,18 @@ function decodeBase64(base64: string): Buffer {
     value.length > MAX_BASE64_CHARACTERS ||
     value.length % 4 !== 0
   ) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid or oversized base64 upload",
-    });
+    apiError("BAD_REQUEST", "Invalid or oversized base64 upload");
   }
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(value)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid base64 upload",
-    });
+    apiError("BAD_REQUEST", "Invalid base64 upload");
   }
   const decoded = Buffer.from(value, "base64");
   if (!decoded.length || decoded.length > MAX_UPLOAD_BYTES) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Upload must be between 1 byte and 20 MB",
-    });
+    apiError("BAD_REQUEST", "Upload must be between 1 byte and 20 MB");
   }
   // Buffer accepts some malformed padded values, so require a canonical round trip as well.
   if (decoded.toString("base64") !== value) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid base64 upload",
-    });
+    apiError("BAD_REQUEST", "Invalid base64 upload");
   }
   return decoded;
 }
@@ -415,7 +413,58 @@ export const commentsPageInput = z.object({
 });
 
 export const socialRouter = router({
-  feed: publicProcedure
+  /** Soft delete: authors (and circle moderators) remove comments; the row is kept as evidence. */
+  deleteComment: spaceProcedure
+    .input(z.object({ commentId: id }))
+    .mutation(({ ctx, input }) => deleteComment(ctx.user.id, input.commentId)),
+
+  deleteMessage: spaceProcedure
+    .input(z.object({ messageId: id }))
+    .mutation(({ ctx, input }) => deleteMessage(ctx.user.id, input.messageId)),
+
+  /** Hide someone everywhere and stop DMs, requests and follows both ways. */
+  block: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => blockUser(ctx.user.id, input.userId)),
+
+  unblock: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => unblockUser(ctx.user.id, input.userId)),
+
+  /** Silent, one-way: hides their posts and comments from you and stops their message alerts. */
+  mute: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => muteUser(ctx.user.id, input.userId)),
+
+  unmute: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => unmuteUser(ctx.user.id, input.userId)),
+
+  mutedUsers: spaceProcedure.query(({ ctx }) => listMutedUsers(ctx.user.id)),
+
+  blockedUsers: spaceProcedure.query(({ ctx }) =>
+    listBlockedUsers(ctx.user.id),
+  ),
+
+  /** Pending first-contact requests waiting for this user's answer. */
+  messageRequests: spaceProcedure.query(({ ctx }) =>
+    listIncomingMessageRequests(ctx.user.id),
+  ),
+
+  respondMessageRequest: spaceProcedure
+    .input(z.object({ requestId: id, accept: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const result = await respondToMessageRequest(
+        ctx.user.id,
+        input.requestId,
+        input.accept,
+      );
+      if (result.status !== "accepted") return { status: result.status };
+      const conversation = await openDirect(ctx.user.id, result.senderId);
+      return { status: result.status, conversationId: conversation.id };
+    }),
+
+  feed: spaceProcedure
     .input(
       z.object({
         filter: z.enum(["for-you", "following", "circles", "saved"]),
@@ -429,26 +478,20 @@ export const socialRouter = router({
     )
     .query(
       async ({ ctx, input }): Promise<Post[]> =>
-        feed(
-          ctx.user?.id ?? null,
-          input.filter,
-          input.circleId,
-          input.authorId,
-          {
-            ...(input.cursor
-              ? {
-                  cursor: {
-                    createdAt: new Date(input.cursor.createdAt),
-                    id: input.cursor.id,
-                  },
-                }
-              : {}),
-            ...(input.limit ? { limit: input.limit } : {}),
-          },
-        ),
+        feed(ctx.user.id, input.filter, input.circleId, input.authorId, {
+          ...(input.cursor
+            ? {
+                cursor: {
+                  createdAt: new Date(input.cursor.createdAt),
+                  id: input.cursor.id,
+                },
+              }
+            : {}),
+          ...(input.limit ? { limit: input.limit } : {}),
+        }),
     ),
 
-  feedPage: publicProcedure
+  feedPage: spaceProcedure
     .input(
       z.object({
         filter: z.enum(["for-you", "following", "circles", "saved"]),
@@ -461,7 +504,7 @@ export const socialRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const page = await feedPage(
-        ctx.user?.id ?? null,
+        ctx.user.id,
         input.filter,
         input.circleId,
         input.authorId,
@@ -491,7 +534,7 @@ export const socialRouter = router({
       };
     }),
 
-  circles: publicProcedure
+  circles: spaceProcedure
     .input(
       z.object({
         search: z.string().trim().max(120).optional(),
@@ -500,13 +543,13 @@ export const socialRouter = router({
     )
     .query(
       async ({ ctx, input }): Promise<Circle[]> =>
-        listCircles(ctx.user?.id ?? null, input),
+        listCircles(ctx.user.id, input),
     ),
 
-  circlesPage: publicProcedure
+  circlesPage: spaceProcedure
     .input(circlesPageInput)
     .query(async ({ ctx, input }) => {
-      const page = await listCirclesPage(ctx.user?.id ?? null, {
+      const page = await listCirclesPage(ctx.user.id, {
         search: input.search,
         category: input.category,
         joinedOnly: input.joinedOnly,
@@ -533,21 +576,21 @@ export const socialRouter = router({
       };
     }),
 
-  circle: publicProcedure
+  circle: spaceProcedure
     .input(z.object({ id }))
     .query(
       async ({ ctx, input }): Promise<Circle> =>
-        getCircle(ctx.user?.id ?? null, input.id),
+        getCircle(ctx.user.id, input.id),
     ),
 
-  profiles: publicProcedure
+  profiles: spaceProcedure
     .input(z.object({ search: z.string().trim().max(120).optional() }))
     .query(
       async ({ ctx, input }): Promise<Profile[]> =>
-        listProfiles(ctx.user?.id ?? null, input.search),
+        listProfiles(ctx.user.id, input.search),
     ),
 
-  profilesPage: publicProcedure
+  profilesPage: spaceProcedure
     .input(
       z.object({
         search: z.string().trim().max(120).optional(),
@@ -556,27 +599,21 @@ export const socialRouter = router({
       }),
     )
     .query(({ ctx, input }) =>
-      listProfilesPage(ctx.user?.id ?? null, {
+      listProfilesPage(ctx.user.id, {
         search: input.search,
         cursor: input.cursor,
         limit: input.limit,
       }),
     ),
 
-  profile: publicProcedure
+  profile: spaceProcedure
     .input(z.object({ id: id.optional() }).optional())
     .query(async ({ ctx, input }): Promise<Profile | null> => {
-      if (input?.id) return findProfile(input.id, ctx.user?.id ?? null);
-      if (!ctx.user) {
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "Sign in to view your profile",
-        });
-      }
+      if (input?.id) return findProfile(input.id, ctx.user.id);
       return findProfile(ctx.user.id, ctx.user.id);
     }),
 
-  updateProfile: protectedProcedure
+  updateProfile: spaceProcedure
     .input(
       z.object({
         name: z.string().trim().min(1).max(120),
@@ -597,13 +634,13 @@ export const socialRouter = router({
       ({ ctx, input }): Promise<Profile> => updateProfile(ctx.user.id, input),
     ),
 
-  follow: protectedProcedure
+  follow: spaceProcedure
     .input(z.object({ userId: id, following: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleFollow(ctx.user.id, input.userId, input.following),
     ),
 
-  createCircle: protectedProcedure
+  createCircle: spaceProcedure
     .input(
       z.object({
         name: z.string().trim().min(2).max(140),
@@ -618,28 +655,28 @@ export const socialRouter = router({
       ({ ctx, input }): Promise<Circle> => createCircle(ctx.user.id, input),
     ),
 
-  joinCircle: protectedProcedure
+  joinCircle: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => joinCircle(ctx.user.id, input.circleId)),
 
-  leaveCircle: protectedProcedure
+  leaveCircle: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => leaveCircle(ctx.user.id, input.circleId)),
 
-  setMembership: protectedProcedure
+  setMembership: spaceProcedure
     .input(z.object({ circleId: id, joined: z.boolean() }))
     .mutation(({ ctx, input }) =>
       setCircleMembership(ctx.user.id, input.circleId, input.joined),
     ),
 
-  members: publicProcedure
+  members: spaceProcedure
     .input(z.object({ circleId: id }))
     .query(
       ({ ctx, input }): Promise<Member[]> =>
-        listMembers(ctx.user?.id ?? null, input.circleId),
+        listMembers(ctx.user.id, input.circleId),
     ),
 
-  membersPage: publicProcedure
+  membersPage: spaceProcedure
     .input(
       z.object({
         circleId: id,
@@ -649,7 +686,7 @@ export const socialRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const page = await listMembersPage(ctx.user?.id ?? null, input.circleId, {
+      const page = await listMembersPage(ctx.user.id, input.circleId, {
         ...(input.cursor
           ? {
               cursor: {
@@ -673,7 +710,7 @@ export const socialRouter = router({
       };
     }),
 
-  setRole: protectedProcedure
+  setRole: spaceProcedure
     .input(
       z.object({
         circleId: id,
@@ -685,50 +722,50 @@ export const socialRouter = router({
       setMemberRole(ctx.user.id, input.circleId, input.userId, input.role),
     ),
 
-  removeMember: protectedProcedure
+  removeMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
       removeMember(ctx.user.id, input.circleId, input.userId),
     ),
 
-  approveMember: protectedProcedure
+  approveMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
       approveMember(ctx.user.id, input.circleId, input.userId),
     ),
 
-  createPost: protectedProcedure
+  createPost: spaceProcedure
     .input(createPostInput)
     .mutation(
       ({ ctx, input }): Promise<Post> => createPost(ctx.user.id, input),
     ),
 
   /** Catalog-only preflight for a composer that will send a retry-safe clientPublishId. */
-  publicationStatus: protectedProcedure.query(() => getPostPublicationStatus()),
+  publicationStatus: spaceProcedure.query(() => getPostPublicationStatus()),
 
-  likePost: protectedProcedure
+  likePost: spaceProcedure
     .input(z.object({ postId: id, liked: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleLike(ctx.user.id, input.postId, input.liked),
     ),
 
-  savePost: protectedProcedure
+  savePost: spaceProcedure
     .input(z.object({ postId: id, saved: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleSave(ctx.user.id, input.postId, input.saved),
     ),
 
-  comments: publicProcedure
+  comments: spaceProcedure
     .input(z.object({ postId: id }))
     .query(
       ({ ctx, input }): Promise<Comment[]> =>
-        listComments(ctx.user?.id ?? null, input.postId),
+        listComments(ctx.user.id, input.postId),
     ),
 
-  commentsPage: publicProcedure
+  commentsPage: spaceProcedure
     .input(commentsPageInput)
     .query(async ({ ctx, input }) => {
-      const page = await listCommentsPage(ctx.user?.id ?? null, input.postId, {
+      const page = await listCommentsPage(ctx.user.id, input.postId, {
         ...(input.cursor
           ? {
               cursor: {
@@ -752,58 +789,58 @@ export const socialRouter = router({
       };
     }),
 
-  comment: protectedProcedure
+  comment: spaceProcedure
     .input(z.object({ postId: id, text: shortText }))
     .mutation(
       ({ ctx, input }): Promise<Comment> =>
         createComment(ctx.user.id, input.postId, input.text),
     ),
 
-  deletePost: protectedProcedure
+  deletePost: spaceProcedure
     .input(z.object({ postId: id }))
     .mutation(({ ctx, input }) => deletePost(ctx.user.id, input.postId)),
 
-  report: protectedProcedure
+  report: spaceProcedure
     .input(z.object({ postId: id, reason: z.string().trim().min(2).max(500) }))
     .mutation(({ ctx, input }) =>
       reportPost(ctx.user.id, input.postId, input.reason),
     ),
 
-  conversations: protectedProcedure
+  conversations: spaceProcedure
     .input(conversationsInput)
     .query(({ ctx, input }): Promise<Conversation[]> => {
       if (
         input.viewerScope !== undefined &&
         input.viewerScope !== ctx.user.id
       ) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You are not allowed to access these conversations",
-        });
+        apiError(
+          "FORBIDDEN",
+          "You are not allowed to access these conversations",
+        );
       }
       return listConversations(ctx.user.id, input.conversationId);
     }),
 
-  conversationsPage: protectedProcedure
+  conversationsPage: spaceProcedure
     .input(conversationsPageInput)
     .query(({ ctx, input }) => {
       if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You are not allowed to access these conversations",
-        });
+        apiError(
+          "FORBIDDEN",
+          "You are not allowed to access these conversations",
+        );
       return listConversationsPage(ctx.user.id, input);
     }),
 
-  openDirect: protectedProcedure
+  openDirect: spaceProcedure
     .input(z.object({ userId: id }))
     .mutation(({ ctx, input }) => openDirect(ctx.user.id, input.userId)),
 
-  openCircleChat: protectedProcedure
+  openCircleChat: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => openCircleChat(ctx.user.id, input.circleId)),
 
-  messages: protectedProcedure.input(messagesInput).query(
+  messages: spaceProcedure.input(messagesInput).query(
     ({ ctx, input }): Promise<Message[]> =>
       listMessages(ctx.user.id, input.conversationId, {
         cursor: input.cursor,
@@ -811,7 +848,7 @@ export const socialRouter = router({
       }),
   ),
 
-  sendMessage: protectedProcedure.input(sendMessageInput).mutation(
+  sendMessage: spaceProcedure.input(sendMessageInput).mutation(
     ({ ctx, input }): Promise<Message> =>
       sendMessage(ctx.user.id, input.conversationId, {
         text: input.text,
@@ -820,7 +857,7 @@ export const socialRouter = router({
       }),
   ),
 
-  markRead: protectedProcedure
+  markRead: spaceProcedure
     .input(markReadInput)
     .mutation(({ ctx, input }) =>
       markConversationRead(
@@ -830,7 +867,7 @@ export const socialRouter = router({
       ),
     ),
 
-  upload: protectedProcedure
+  upload: spaceProcedure
     .input(
       z.object({
         base64: z.string().max(MAX_BASE64_CHARACTERS),
@@ -843,23 +880,14 @@ export const socialRouter = router({
       const cancellation = requestCancellation(ctx.req, ctx.res);
       const assertNotCanceled = () => {
         if (cancellation.signal.aborted) {
-          throw new TRPCError({
-            code: "CLIENT_CLOSED_REQUEST",
-            message: "Upload was canceled",
-          });
+          apiError("CLIENT_CLOSED_REQUEST", "Upload was canceled");
         }
       };
       try {
         assertNotCanceled();
         const bytes = decodeBase64(input.base64);
-        const db = await getDb().catch(() => null);
+        const db = await requireDb();
         assertNotCanceled();
-        if (!db) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Database is unavailable",
-          });
-        }
         const effectiveMaxBytes = await assertPlatformUploadSizeWithLimit(
           db,
           bytes.length,
@@ -867,10 +895,10 @@ export const socialRouter = router({
         assertNotCanceled();
         if (input.recording) {
           if (input.mimeType !== "video/mp4") {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message: "Recorded video uploads must use video/mp4",
-            });
+            apiError(
+              "BAD_REQUEST",
+              "Recorded video uploads must use video/mp4",
+            );
           }
           try {
             inspectRecordedMp4(bytes, {
@@ -878,13 +906,12 @@ export const socialRouter = router({
               maxBytes: effectiveMaxBytes,
             });
           } catch (error) {
-            throw new TRPCError({
-              code: "BAD_REQUEST",
-              message:
-                error instanceof Error && error.message
-                  ? error.message
-                  : "Recorded video is invalid or unsupported",
-            });
+            apiError(
+              "BAD_REQUEST",
+              error instanceof Error && error.message
+                ? error.message
+                : "Recorded video is invalid or unsupported",
+            );
           }
         }
         const verified = await validateMediaUpload(bytes, input.mimeType);
@@ -905,10 +932,7 @@ export const socialRouter = router({
         try {
           encrypted = encryptSocialMedia(verified.bytes);
         } catch {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Secure media upload is unavailable",
-          });
+          apiError("PRECONDITION_FAILED", "Secure media upload is unavailable");
         }
         const key = `social-encrypted/${ctx.user.id}/${randomUUID()}.${extension}.enc`;
         let reservation;
@@ -921,16 +945,13 @@ export const socialRouter = router({
           });
         } catch (error) {
           if (error instanceof MediaUploadBudgetExhaustedError) {
-            throw new TRPCError({
-              code: "PRECONDITION_FAILED",
-              message: "Media upload budget is exhausted",
-            });
+            apiError("PRECONDITION_FAILED", "Media upload budget is exhausted");
           }
           if (error instanceof MediaUploadBudgetUnavailableError) {
-            throw new TRPCError({
-              code: "PRECONDITION_FAILED",
-              message: "Media upload lifecycle is unavailable",
-            });
+            apiError(
+              "PRECONDITION_FAILED",
+              "Media upload lifecycle is unavailable",
+            );
           }
           throw error;
         }
@@ -950,10 +971,10 @@ export const socialRouter = router({
           uploaded.key !== reservation.storageKey ||
           uploaded.url !== reservation.url
         ) {
-          throw new TRPCError({
-            code: "PRECONDITION_FAILED",
-            message: "Storage upload did not produce the reserved object",
-          });
+          apiError(
+            "PRECONDITION_FAILED",
+            "Storage upload did not produce the reserved object",
+          );
         }
         try {
           await confirmSocialUploadPut(db, reservation);
@@ -970,10 +991,10 @@ export const socialRouter = router({
           );
         } catch (error) {
           if (error instanceof MediaUploadBudgetUnavailableError) {
-            throw new TRPCError({
-              code: "PRECONDITION_FAILED",
-              message: "Media upload lifecycle is unavailable",
-            });
+            apiError(
+              "PRECONDITION_FAILED",
+              "Media upload lifecycle is unavailable",
+            );
           }
           throw error;
         }
@@ -983,7 +1004,7 @@ export const socialRouter = router({
     }),
 
   /** Revokes an unused caller-owned upload so retries can reuse or explicitly abandon it safely. */
-  discardUpload: protectedProcedure
+  discardUpload: spaceProcedure
     .input(
       z.object({
         url: z
@@ -997,7 +1018,7 @@ export const socialRouter = router({
     )
     .mutation(({ ctx, input }) => discardUnusedUpload(ctx.user.id, input.url)),
 
-  registerPushToken: protectedProcedure
+  registerPushToken: spaceProcedure
     .input(
       z
         .object({
@@ -1006,20 +1027,13 @@ export const socialRouter = router({
         })
         .strict(),
     )
+    // Deprecated alias kept for app builds that still call it: it writes to the same single
+    // token table as `push.register`. The current app uses `push.register` only.
     .mutation(async ({ ctx, input }) => {
-      try {
-        await registerDevicePushToken(ctx.user.id, input.token, input.platform);
-      } catch (error) {
-        const rejected =
-          error instanceof Error &&
-          error.message === "Push token was not accepted";
-        throw new TRPCError({
-          code: rejected ? "BAD_REQUEST" : "INTERNAL_SERVER_ERROR",
-          message: rejected
-            ? "Push token was not accepted"
-            : "Push registration is unavailable",
-        });
+      if (!isExpoPushToken(input.token)) {
+        apiError("BAD_REQUEST", "Push token was not accepted");
       }
-      return { success: true as const };
+      // A database failure surfaces as the typed 503, never as a fake success.
+      return registerDevicePushToken(ctx.user.id, input);
     }),
 });

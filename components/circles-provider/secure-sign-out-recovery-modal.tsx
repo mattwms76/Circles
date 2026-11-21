@@ -1,0 +1,86 @@
+import { Modal, View } from "react-native";
+import { Heading, Button, C, T } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
+import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
+
+export function SecureSignOutRecoveryModal({
+  insets,
+  logout,
+  logoutPending,
+  logoutRecovery,
+}: Pick<
+  CirclesProviderModel,
+  "insets" | "logout" | "logoutPending" | "logoutRecovery"
+>) {
+  return (
+    <>
+      {!!logoutRecovery && (
+        <Modal
+          accessibilityLabel="Secure sign-out recovery"
+          transparent
+          visible
+          animationType="fade"
+          onRequestClose={() => undefined}
+        >
+          <View
+            style={{
+              alignItems: "center",
+              backgroundColor: "#19201B88",
+              flex: 1,
+              justifyContent: "center",
+              paddingHorizontal: 20,
+              paddingVertical: Math.max(20, insets.top + 12),
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: C.paper,
+                borderColor: C.border,
+                borderRadius: 20,
+                borderWidth: 1,
+                gap: 14,
+                maxWidth: 440,
+                padding: 20,
+                width: "100%",
+              }}
+            >
+              <Heading style={{ fontSize: 22, fontWeight: "800" }}>
+                Sign-out needs your attention
+              </Heading>
+              <StatusMessage message={logoutRecovery.message} tone="error" />
+              <View style={{ gap: 5 }}>
+                <T style={{ color: C.secondary, fontSize: 13 }}>
+                  {logoutRecovery.remoteStatus}
+                </T>
+                <T style={{ color: C.secondary, fontSize: 13 }}>
+                  {logoutRecovery.localCredentialStatus}
+                </T>
+                <T style={{ color: C.secondary, fontSize: 13 }}>
+                  {logoutRecovery.privateImageCacheStatus}
+                </T>
+                <T style={{ color: C.secondary, fontSize: 13 }}>
+                  {logoutRecovery.protectedNavigationStatus}
+                </T>
+                <T style={{ color: C.secondary, fontSize: 13 }}>
+                  {logoutRecovery.credentialAdmissionStatus}
+                </T>
+              </View>
+              <Button
+                title={
+                  logoutPending
+                    ? "Retrying secure sign-out…"
+                    : "Retry secure sign-out"
+                }
+                loading={logoutPending}
+                disabled={logoutPending}
+                onPress={() => {
+                  void logout().catch(() => undefined);
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
+    </>
+  );
+}

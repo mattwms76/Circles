@@ -4,7 +4,7 @@ import superjson from "superjson";
 import type { AppRouter } from "@/server/routers";
 import { getApiRequestUrl } from "@/constants/oauth";
 import * as Auth from "./_core/auth";
-import { credentialAdmission } from "./sec27-credential-admission";
+import { credentialAdmission } from "./credential-admission";
 
 /**
  * tRPC React client for type-safe API calls.

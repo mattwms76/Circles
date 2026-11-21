@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   MODERATION_APPEAL_NOTE_MAX,
@@ -8,7 +7,8 @@ import {
   moderationNote,
   moderationTextLength,
 } from "../shared/moderation";
-import { protectedProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import {
   decideModerationAppeal,
   getModerationCaseDetail,
@@ -16,6 +16,7 @@ import {
   resolveModerationCase,
   submitModerationAppeal,
 } from "./moderation-service";
+import { apiError } from "./api-error";
 
 const id = z.number().int().positive().max(2_147_483_647);
 const scope = z.object({ circleId: id, viewerScope: id }).strict();
@@ -68,40 +69,35 @@ export const moderationAppealDecisionInput = scope
 
 function assertViewerScope(viewerId: number, viewerScope: number): void {
   if (viewerScope !== viewerId) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: "Account changed. Please try again.",
-    });
+    apiError("CONFLICT", "Account changed. Please try again.");
   }
 }
 
 /** Current protected context is authoritative; viewerScope is only an account-cache affinity key. */
 export const moderationRouter = router({
-  list: protectedProcedure
-    .input(moderationListInput)
-    .query(({ ctx, input }) => {
-      assertViewerScope(ctx.user.id, input.viewerScope);
-      return listModerationCases(ctx.user.id, input);
-    }),
-  detail: protectedProcedure
+  list: spaceProcedure.input(moderationListInput).query(({ ctx, input }) => {
+    assertViewerScope(ctx.user.id, input.viewerScope);
+    return listModerationCases(ctx.user.id, input);
+  }),
+  detail: spaceProcedure
     .input(moderationDetailInput)
     .query(({ ctx, input }) => {
       assertViewerScope(ctx.user.id, input.viewerScope);
       return getModerationCaseDetail(ctx.user.id, input);
     }),
-  resolve: protectedProcedure
+  resolve: spaceProcedure
     .input(moderationResolveInput)
     .mutation(({ ctx, input }) => {
       assertViewerScope(ctx.user.id, input.viewerScope);
       return resolveModerationCase(ctx.user.id, input);
     }),
-  submitAppeal: protectedProcedure
+  submitAppeal: spaceProcedure
     .input(moderationAppealInput)
     .mutation(({ ctx, input }) => {
       assertViewerScope(ctx.user.id, input.viewerScope);
       return submitModerationAppeal(ctx.user.id, input);
     }),
-  decideAppeal: protectedProcedure
+  decideAppeal: spaceProcedure
     .input(moderationAppealDecisionInput)
     .mutation(({ ctx, input }) => {
       assertViewerScope(ctx.user.id, input.viewerScope);

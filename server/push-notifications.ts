@@ -11,14 +11,16 @@
 
 import { and, eq } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
-import { getDb } from "./db";
+import { requireDb } from "./require-db";
+import { errorKind, logWarning } from "./log";
 
 export const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const PUSH_TIMEOUT_MS = 10_000;
 const PUSH_CHUNK_SIZE = 100;
 
+// Expo issues tokens as ExponentPushToken[...] (and, in newer SDKs, ExpoPushToken[...]).
 const EXPO_PUSH_TOKEN_PATTERN =
-  /^(ExponentPushToken|ExpCometshToken)\[[A-Za-z0-9_-]+\]$/;
+  /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,160}\]$/;
 
 export function isExpoPushToken(value: unknown): value is string {
   return typeof value === "string" && EXPO_PUSH_TOKEN_PATTERN.test(value);
@@ -76,9 +78,9 @@ export function invalidTokensFromTickets(
 type FetchLike = (
   url: string,
   init: Record<string, unknown>,
-) => Promise<{ ok: boolean; json: () => Promise<unknown> }>;
+) => Promise<{ ok: boolean; status?: number; json: () => Promise<unknown> }>;
 
-export async function sendExpCometsh(
+export async function sendExpoPush(
   tokens: string[],
   payload: PushPayload,
   fetchImpl: FetchLike = fetch as FetchLike,
@@ -103,15 +105,23 @@ export async function sendExpCometsh(
         body: JSON.stringify(buildExpoPushMessages(chunk, payload)),
         signal: controller.signal,
       });
-      if (!response.ok) continue;
+      if (!response.ok) {
+        // Reason only: never the token, the message text, or the response body.
+        logWarning("push.send_rejected", { status: response.status ?? 0 });
+        continue;
+      }
       const body = (await response.json()) as { data?: ExpoPushTicket[] };
       const tickets = Array.isArray(body.data) ? body.data : [];
       summary.accepted += tickets.filter(
         (ticket) => ticket.status === "ok",
       ).length;
       summary.invalidTokens.push(...invalidTokensFromTickets(chunk, tickets));
-    } catch {
-      // Best-effort: an unreachable push service changes nothing for the caller.
+    } catch (error) {
+      // Best-effort for the caller, but never silent: one line per failed batch.
+      logWarning("push.send_failed", {
+        kind: errorKind(error),
+        batchSize: chunk.length,
+      });
     } finally {
       clearTimeout(timer);
     }
@@ -123,8 +133,9 @@ export async function registerDevicePushToken(
   userId: number,
   input: { token: string; platform: string },
 ): Promise<{ success: true }> {
-  const db = await getDb();
-  if (!db) return { success: true };
+  // Fails with the typed "database unavailable" error (a 503) rather than reporting a
+  // registration that never happened.
+  const db = await requireDb();
   // A token belongs to exactly one account: re-registering moves it.
   await db
     .insert(devicePushTokens)
@@ -140,12 +151,15 @@ export async function registerDevicePushToken(
   return { success: true };
 }
 
+/**
+ * Removes one device token from the signed-in account. Throws when the database is
+ * unavailable: a sign-out that cannot remove the token must not look clean.
+ */
 export async function unregisterDevicePushToken(
   userId: number,
   token: string,
 ): Promise<{ success: true }> {
-  const db = await getDb();
-  if (!db) return { success: true };
+  const db = await requireDb();
   await db
     .delete(devicePushTokens)
     .where(
@@ -157,20 +171,27 @@ export async function unregisterDevicePushToken(
   return { success: true };
 }
 
+/** Removes every device token an account has registered (sign out everywhere). */
+export async function removeAllPushTokensForUser(
+  userId: number,
+): Promise<void> {
+  const db = await requireDb();
+  await db.delete(devicePushTokens).where(eq(devicePushTokens.userId, userId));
+}
+
 /** Best-effort notification to every device a user has registered. Never throws. */
 export async function notifyUserPush(
   userId: number,
   payload: PushPayload,
 ): Promise<void> {
   try {
-    const db = await getDb();
-    if (!db) return;
+    const db = await requireDb();
     const rows = await db
       .select({ expoPushToken: devicePushTokens.expoPushToken })
       .from(devicePushTokens)
       .where(eq(devicePushTokens.userId, userId));
     if (rows.length === 0) return;
-    const summary = await sendExpCometsh(
+    const summary = await sendExpoPush(
       rows.map((row) => row.expoPushToken),
       payload,
     );
@@ -179,7 +200,9 @@ export async function notifyUserPush(
         .delete(devicePushTokens)
         .where(eq(devicePushTokens.expoPushToken, token));
     }
-  } catch {
-    // Push is an enhancement; the mutation that triggered it already succeeded.
+  } catch (error) {
+    // Push is an enhancement; the mutation that triggered it already succeeded. Log the
+    // failure category so a silent outage is visible to operators.
+    logWarning("push.notify_failed", { kind: errorKind(error) });
   }
 }

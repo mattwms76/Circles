@@ -158,6 +158,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "welcomeMessage",
     "rules",
     "pinnedPostId",
+    "space",
   ]),
   memberships: Object.freeze([
     "id",
@@ -244,6 +245,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "createdAt",
     "confirmedAt",
   ]),
+  rateLimitBuckets: Object.freeze(["bucketKey", "windowStartedAt", "attempts"]),
   devicePushTokens: Object.freeze([
     "id",
     "userId",
@@ -309,6 +311,70 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "text",
     "createdAt",
   ]),
+  // Phase 1 safety (migration 0037). Readiness stays red until that migration is applied,
+  // which is intended: the age gate cannot run without it.
+  userAgeRecords: Object.freeze([
+    "userId",
+    "dateOfBirth",
+    "status",
+    "verificationMethod",
+    "verificationStatus",
+    "declaredAt",
+    "emailHash",
+  ]),
+  // Phase 1 safety (migration 0034): blocking and first-contact message requests.
+  userBlocks: Object.freeze(["id", "blockerId", "blockedId", "createdAt"]),
+  userMutes: Object.freeze(["id", "muterId", "mutedId", "createdAt"]),
+  // Phase 1 safety review fix (migration 0046): when each block happened, kept after unblock.
+  userBlockCutoffs: Object.freeze(["blockerId", "blockedId", "blockedAt"]),
+  directMessageRequests: Object.freeze([
+    "id",
+    "senderId",
+    "recipientId",
+    "status",
+    "createdAt",
+    "respondedAt",
+  ]),
+  // Phase 1 safety (migration 0035): platform reports, takedowns and suspensions.
+  safetyReports: Object.freeze([
+    "id",
+    "reporterId",
+    "targetType",
+    "targetId",
+    "subjectUserId",
+    "reason",
+    "status",
+    "createdAt",
+    "updatedAt",
+    "reviewedBy",
+    "reviewedAt",
+    "resolutionNote",
+  ]),
+  contentTakedowns: Object.freeze([
+    "id",
+    "targetType",
+    "targetId",
+    "reason",
+    "source",
+    "takenDownBy",
+    "createdAt",
+  ]),
+  accountSuspensions: Object.freeze([
+    "userId",
+    "reason",
+    "suspendedBy",
+    "createdAt",
+  ]),
+  safetyAdminActions: Object.freeze([
+    "id",
+    "adminId",
+    "action",
+    "targetType",
+    "targetId",
+    "reportId",
+    "note",
+    "createdAt",
+  ]),
 });
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
@@ -368,6 +434,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     name: "runtime_media_deletion_jobs_policy",
     command: "*",
   }),
+  rateLimitBuckets: Object.freeze({
+    name: "runtime_rate_limit_buckets_policy",
+    command: "*",
+  }),
   devicePushTokens: Object.freeze({
     name: "runtime_device_push_tokens_policy",
     command: "*",
@@ -398,6 +468,42 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     command: "*",
   }),
   liveChat: Object.freeze({ name: "runtime_live_chat_policy", command: "*" }),
+  userAgeRecords: Object.freeze({
+    name: "runtime_user_age_records_policy",
+    command: "*",
+  }),
+  userBlocks: Object.freeze({
+    name: "runtime_user_blocks_policy",
+    command: "*",
+  }),
+  userMutes: Object.freeze({
+    name: "runtime_user_mutes_policy",
+    command: "*",
+  }),
+  userBlockCutoffs: Object.freeze({
+    name: "runtime_user_block_cutoffs_policy",
+    command: "*",
+  }),
+  directMessageRequests: Object.freeze({
+    name: "runtime_direct_message_requests_policy",
+    command: "*",
+  }),
+  safetyReports: Object.freeze({
+    name: "runtime_safety_reports_policy",
+    command: "*",
+  }),
+  contentTakedowns: Object.freeze({
+    name: "runtime_content_takedowns_policy",
+    command: "*",
+  }),
+  accountSuspensions: Object.freeze({
+    name: "runtime_account_suspensions_policy",
+    command: "*",
+  }),
+  safetyAdminActions: Object.freeze({
+    name: "runtime_safety_admin_actions_policy",
+    command: "*",
+  }),
 });
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
@@ -449,6 +555,8 @@ const SAFE_RUNTIME_KEYS = new Set([
 ]);
 
 const ALLOWED_SERVICE_NAME = "circles-api";
+// server/safety-router.ts is intentionally absent: apart from the `report` mutation it is
+// admin-only, and recovery probes run as an ordinary user.
 const SOURCE_ROUTERS = Object.freeze([
   { file: "server/platform-router.ts", namespace: "platform", indent: 2 },
   { file: "server/moderation-router.ts", namespace: "moderation", indent: 2 },
@@ -508,52 +616,75 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
+  // Phase 1.6: every people, post, circle and live read requires a signed-in, age-checked account.
   "circleHome.get": {
     expected: "circle-home-object",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
   "circleHome.prompt": {
     expected: "circle-prompt-object",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
   "onboarding.status": { expected: "object", requiresAuth: true },
+  "onboarding.ageStatus": { expected: "object", requiresAuth: true },
   "onboarding.recommendations": {
     expected: "object",
     requiresAuth: true,
     input: { limit: 6 },
   },
-  "social.feed": { expected: "array", input: { filter: "for-you" } },
+  "social.feed": {
+    expected: "array",
+    requiresAuth: true,
+    input: { filter: "for-you" },
+  },
   "social.feedPage": {
     expected: "paged-object",
+    requiresAuth: true,
     input: { filter: "for-you", limit: 20 },
   },
-  "social.circlesPage": { expected: "paged-object", input: { limit: 20 } },
-  "social.profilesPage": { expected: "paged-object", input: { limit: 20 } },
+  "social.circlesPage": {
+    expected: "paged-object",
+    requiresAuth: true,
+    input: { limit: 20 },
+  },
+  "social.profilesPage": {
+    expected: "paged-object",
+    requiresAuth: true,
+    input: { limit: 20 },
+  },
   "social.membersPage": {
     expected: "paged-object",
+    requiresAuth: true,
     input: { limit: 20 },
     identifier: { source: "circleId", field: "circleId" },
   },
-  "social.circles": { expected: "array", input: {} },
+  "social.circles": { expected: "array", requiresAuth: true, input: {} },
   "social.circle": {
     expected: "object",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "id" },
   },
-  "social.profiles": { expected: "array", input: {} },
+  "social.profiles": { expected: "array", requiresAuth: true, input: {} },
   "social.profile": {
     expected: "object-or-null",
+    requiresAuth: true,
     identifier: { source: "profileId", field: "id" },
   },
   "social.members": {
     expected: "array",
+    requiresAuth: true,
     identifier: { source: "circleId", field: "circleId" },
   },
   "social.comments": {
     expected: "array",
+    requiresAuth: true,
     identifier: { source: "postId", field: "postId" },
   },
   "social.commentsPage": {
     expected: "paged-object",
+    requiresAuth: true,
     identifier: { source: "postId", field: "postId" },
   },
   "social.conversations": {
@@ -576,7 +707,10 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     expected: "publication-status",
     requiresAuth: true,
   },
-  "live.list": { expected: "array" },
+  "social.blockedUsers": { expected: "array", requiresAuth: true },
+  "social.messageRequests": { expected: "array", requiresAuth: true },
+  "social.mutedUsers": { expected: "array", requiresAuth: true },
+  "live.list": { expected: "array", requiresAuth: true },
   "live.signals": {
     expected: "array",
     requiresAuth: true,
@@ -1046,7 +1180,7 @@ export function validateRefreshConfiguration(
 function extractProcedureBlocks(sourceText, namespace, indent) {
   const spaces = " ".repeat(indent);
   const startPattern = new RegExp(
-    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|adminProcedure)(?=\\.|\\s)`,
+    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|spaceProcedure|adminProcedure)(?=\\.|\\s)`,
     "gm",
   );
   const starts = [...sourceText.matchAll(startPattern)];
@@ -1326,6 +1460,8 @@ function endpointInput(endpoint, ids, manifest) {
  */
 function hasActiveLiveContextAttestation(endpoint, input, auth) {
   if (!endpoint.name.startsWith("live.") || !endpoint.requiresAuth) return true;
+  // Discovery is signed-in since Phase 1.6 but is not tied to one stream or generation.
+  if (endpoint.name === "live.list") return true;
   const context = auth?.activeLiveContext;
   if (!plainObject(context) || !positiveInteger(context.streamId)) return false;
   if (!positiveInteger(context.generation)) return false;
@@ -1673,7 +1809,8 @@ function expectedShape(value, expected, input) {
       !fields.every((field) => field in value) ||
       !Object.keys(value).every((field) => fields.includes(field)) ||
       !positiveInteger(value.circleId) ||
-      !(value.viewerId === null || positiveInteger(value.viewerId)) ||
+      // Phase 1.6: Circle Home is signed-in only, so a guest (null) viewer is never valid.
+      !positiveInteger(value.viewerId) ||
       typeof value.welcomeMessage !== "string" ||
       Array.from(value.welcomeMessage).length > 2_000 ||
       !Array.isArray(value.rules) ||
@@ -1839,6 +1976,20 @@ function expectedShape(value, expected, input) {
   if (expected === "authenticated-object") return plainObject(value);
   if (expected === "health") return plainObject(value) && value.ok === true;
   return false;
+}
+
+function isTrpcUnauthorizedBody(text) {
+  try {
+    const parsed = JSON.parse(text);
+    return (
+      plainObject(parsed) &&
+      plainObject(parsed.error) &&
+      plainObject(parsed.error.data) &&
+      parsed.error.data.code === "UNAUTHORIZED"
+    );
+  } catch {
+    return false;
+  }
 }
 
 function isExpectedAnonymousDenial(status, text) {
@@ -2054,8 +2205,8 @@ function delay(milliseconds) {
 }
 
 /**
- * A finite post-restart readiness check using an actual public data query, not
- * only /api/health. This is intentionally separate from the source-derived final
+ * A finite post-restart readiness check using an actual tRPC data query, not
+ * only /api/health (since Phase 1.6 the anonymous answer is a tRPC UNAUTHORIZED error). This is intentionally separate from the source-derived final
  * inventory and cannot loop indefinitely.
  */
 export async function waitForApiReadiness({
@@ -2072,6 +2223,12 @@ export async function waitForApiReadiness({
     });
     const payload = response.ok ? trpcPayload(response.text) : null;
     if (payload?.ok && Array.isArray(payload.value)) {
+      return { ok: true, attempts: attempt };
+    }
+    // Phase 1.6: social.feed requires sign-in, so an anonymous probe gets the tRPC
+    // UNAUTHORIZED error from the running API. Only a real tRPC error body counts (a bare
+    // proxy 401 does not); database readiness is checked separately before restart.
+    if (isTrpcUnauthorizedBody(response.text)) {
       return { ok: true, attempts: attempt };
     }
     if (attempt < READINESS_ATTEMPTS) await sleep(READINESS_RETRY_DELAY_MS);

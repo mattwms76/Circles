@@ -8,6 +8,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INTERESTS } from "../shared/onboarding";
 import { SPACE } from "../lib/ui-scales";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const state = vi.hoisted(() => ({ width: 0 }));
 vi.mock("react", async (importOriginal) => {
@@ -211,7 +212,7 @@ describe("o7 account and action source contracts", () => {
   const read = (path: string) =>
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   it("keeps the no-destination explanation adjacent to the guarded introduction action", () => {
-    const source = read("app/onboarding.tsx");
+    const source = sourceWithDataHooks("app/onboarding.tsx");
     expect(source).toMatch(
       /disabled=\{!introductionDestination \|\| controlsBusy\}/,
     );
@@ -221,7 +222,7 @@ describe("o7 account and action source contracts", () => {
     expect(source).toContain("if (!introductionDestination) return;");
   });
   it("keeps one route out of successful empty recommendations plus retry and edit", () => {
-    const source = read("app/onboarding.tsx");
+    const source = sourceWithDataHooks("app/onboarding.tsx");
     const emptyCard = source.slice(
       source.indexOf(") : cards.length === 0 ? ("),
       source.indexOf("{cards.map((item)"),

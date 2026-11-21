@@ -7,6 +7,7 @@ import {
   type IntroductionTarget,
 } from "../shared/onboarding";
 import { protectedProcedure, router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import {
   finishOnboarding,
   getCircleRecommendations,
@@ -14,6 +15,8 @@ import {
   getIntroductionTarget,
   saveOnboarding,
 } from "./onboarding-service";
+import { confirmAge, getAgeStatus } from "./age-service";
+import type { AgeStatus } from "../shared/age";
 
 const interestId = z.enum(INTEREST_IDS);
 
@@ -34,9 +37,29 @@ export const recommendationsInput = z.object({
   limit: z.number().int().positive().max(12).default(6),
 });
 
-/** Every operation derives identity exclusively from protectedProcedure context. */
+export const confirmAgeInput = z.object({
+  dateOfBirth: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth as YYYY-MM-DD"),
+});
+
+/**
+ * Every operation derives identity exclusively from protectedProcedure context. The age step
+ * (`ageStatus`, `confirmAge`) and `status` are the only procedures available before the age step
+ * is complete; everything else requires spaceProcedure.
+ */
 export const onboardingRouter = router({
-  introductionTarget: protectedProcedure
+  ageStatus: protectedProcedure.query(
+    ({ ctx }): Promise<AgeStatus> => getAgeStatus(ctx.user.id),
+  ),
+  confirmAge: protectedProcedure
+    .input(confirmAgeInput)
+    .mutation(
+      ({ ctx, input }): Promise<AgeStatus> =>
+        confirmAge(ctx.user.id, input.dateOfBirth),
+    ),
+  introductionTarget: spaceProcedure
     .input(z.object({ circleId: z.number().int().positive() }))
     .query(
       ({ ctx, input }): Promise<IntroductionTarget> =>
@@ -46,18 +69,18 @@ export const onboardingRouter = router({
     ({ ctx }): Promise<OnboardingStatus> => getOnboardingStatus(ctx.user.id),
   ),
 
-  save: protectedProcedure
+  save: spaceProcedure
     .input(saveOnboardingInput)
     .mutation(
       ({ ctx, input }): Promise<OnboardingStatus> =>
         saveOnboarding(ctx.user.id, input),
     ),
 
-  finish: protectedProcedure.mutation(
+  finish: spaceProcedure.mutation(
     ({ ctx }): Promise<OnboardingStatus> => finishOnboarding(ctx.user.id),
   ),
 
-  recommendations: protectedProcedure
+  recommendations: spaceProcedure
     .input(recommendationsInput)
     .query(
       ({ ctx, input }): Promise<CircleRecommendations> =>

@@ -7,11 +7,13 @@ import {
 } from "../lib/app-shell-layout";
 import { resolveAppNavigationSection } from "../lib/app-navigation-state";
 import { TYPE, SPACE } from "../lib/ui-scales";
+import { postCardSource } from "./helpers/post-card-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const shell = source("components/app-shell.tsx");
-const post = source("components/post-card.tsx");
+const shell = sourceWithDataHooks("components/app-shell.tsx");
+const post = postCardSource();
 
 describe("o1 shared layout source contracts (not native rendering)", () => {
   it.each([
@@ -99,7 +101,7 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(shell).toContain('borderColor: "#DCDDDA"');
     expect(shell).toContain('backgroundColor: "#FAFCF7"');
     expect(shell).toContain('borderColor: "#BAC6B3"');
-    expect(source("components/activity-badge.tsx")).toContain(
+    expect(sourceWithDataHooks("components/activity-badge.tsx")).toContain(
       "color: C.actionText",
     );
     const media = source("components/media-image.tsx");
@@ -107,8 +109,9 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(media).toContain('backgroundColor: "#D4D8CE"');
     expect(media).toContain('borderColor: "#4D5948"');
     for (const path of [
-      "components/post-card.tsx",
-      "hooks/circles-context.tsx",
+      "components/post-card/post-card-menu-modal.tsx",
+      "components/circles-provider/secure-sign-out-recovery-modal.tsx",
+      "components/circles-provider/circles-login-modal.tsx",
     ]) {
       expect(source(path), path).toContain('backgroundColor: "#19201B88"');
       expect(source(path), path).not.toMatch(/rgba\(0,0,0/);

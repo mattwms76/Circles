@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,15 +8,22 @@ import {
   batch3AccountResourceScope,
   isCurrentBatch3AccountResourceScope,
 } from "../lib/batch3-account-resource-scope";
+import { circleScreenSource } from "./helpers/circle-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const dbMock = vi.hoisted(() => ({ getDb: vi.fn() }));
 
 vi.mock("../server/db", () => ({ getDb: dbMock.getDb }));
 
-const circlesScreen = readFileSync("app/(tabs)/circles.tsx", "utf8");
-const discoverScreen = readFileSync("app/(tabs)/discover.tsx", "utf8");
-const circleScreen = readFileSync("app/circle/[id].tsx", "utf8");
-const circleCard = readFileSync("components/circle-card.tsx", "utf8");
+const circlesScreen = sourceWithDataHooks("app/(tabs)/circles.tsx");
+const discoverScreen = sourceWithDataHooks("app/(tabs)/discover.tsx");
+const circleScreen = circleScreenSource();
+const circleCard = sourceWithDataHooks("components/circle-card.tsx");
 
 type SyntheticCircle = {
   id: number;

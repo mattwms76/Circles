@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import {
@@ -6,6 +5,7 @@ import {
   registerDevicePushToken,
   unregisterDevicePushToken,
 } from "./push-notifications";
+import { apiError } from "./api-error";
 
 const registerInput = z
   .object({
@@ -21,10 +21,7 @@ export const pushRouter = router({
     .input(registerInput)
     .mutation(({ ctx, input }) => {
       if (!isExpoPushToken(input.token)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Invalid Expo push token",
-        });
+        apiError("BAD_REQUEST", "Invalid Expo push token");
       }
       return registerDevicePushToken(ctx.user.id, input);
     }),

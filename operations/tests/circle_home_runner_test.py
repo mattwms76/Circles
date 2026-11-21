@@ -98,7 +98,9 @@ class RunnerSafety(unittest.TestCase):
                     runner.BASELINE_AND_FEATURE_MIGRATIONS
                     + runner.ACTIVITY_MIGRATIONS
                     + runner.MODERATION_MIGRATIONS
-                    + INBOX_MIGRATIONS,
+                    + (runner.STORIES_MIGRATION,)
+                    + INBOX_MIGRATIONS
+                    + runner.PHASE1_SCHEMA_MIGRATIONS,
                 )
 
         moderation_code, moderation_evidence, _moderation_calls, processes, moderation_remains = self.simulate(suite="moderation")
@@ -117,6 +119,8 @@ class RunnerSafety(unittest.TestCase):
             "operations/migrations/0011_circles_ops_activity_health.sql",
             "operations/migrations/0012_circles_moderation.sql",
             *INBOX_MIGRATIONS,
+            runner.STORIES_MIGRATION,
+            *runner.PHASE1_SCHEMA_MIGRATIONS,
         }
 
         class FixtureRoot:

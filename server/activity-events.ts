@@ -6,6 +6,7 @@ import {
 } from "../drizzle/activity-schema";
 import { memberships, users } from "../drizzle/schema";
 import type { CirclesTransaction } from "./db";
+import { filterNotifiableRecipients } from "./dm-safety-service";
 
 const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
 
@@ -195,6 +196,11 @@ export async function recordCommentActivity(
     if (await isMutedForCircle(tx, source.recipientId, source.circleId))
       return false;
   }
+  // Someone who muted (or cannot see) the commenter hears nothing about their comments.
+  const notifiable = await filterNotifiableRecipients(tx, source.actorId, [
+    source.recipientId,
+  ]);
+  if (!notifiable.includes(source.recipientId)) return false;
   const inserted = await tx
     .insert(activityItems)
     .values({

@@ -151,7 +151,10 @@ describe("media deletion enqueue and wiring", () => {
   it("is wired into post deletion, moderation removal and upload discard", () => {
     const social = socialServiceSource();
     expect(social).toContain("enqueueMediaDeletion");
-    expect(social).toContain('"moderation_removed"');
+    // Circle-moderator removal is now a soft delete (media kept as evidence), so it no longer
+    // enqueues storage deletion; the reason type remains for a later purge of upheld removals.
+    expect(social).toContain("softDeleteContent");
+    expect(read("server/media-deletion.ts")).toContain('"moderation_removed"');
     expect(social).toContain('"upload_discarded"');
     const migration = read(
       "operations/migrations/0034_media_deletion_jobs.sql",
