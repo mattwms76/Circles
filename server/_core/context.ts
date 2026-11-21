@@ -1,4 +1,5 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
+import type { AuthenticatedUser } from "./sdk";
 import type { User } from "../../drizzle/schema";
 import { logWarning, errorKind } from "../log";
 import { isAuthInfrastructureError } from "./auth-errors";
@@ -7,7 +8,7 @@ import { sdk } from "./sdk";
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
-  user: User | null;
+  user: AuthenticatedUser | null;
   /**
    * True when the session/identity infrastructure (database) failed while authenticating.
    * That is NOT "not signed in": protected procedures answer 503 instead of 401 so clients
@@ -19,7 +20,7 @@ export type TrpcContext = {
 export async function createContext(
   opts: CreateExpressContextOptions,
 ): Promise<TrpcContext> {
-  let user: User | null = null;
+  let user: AuthenticatedUser | null = null;
   let authUnavailable = false;
 
   try {
