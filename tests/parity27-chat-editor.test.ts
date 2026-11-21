@@ -12,6 +12,10 @@ const chatScreen = readFileSync(
   new URL("../app/chat/[id].tsx", import.meta.url),
   "utf8",
 );
+const readReceiptCoordinatorModule = readFileSync(
+  new URL("../lib/read-receipt-coordinator.ts", import.meta.url),
+  "utf8",
+);
 const profileScreen = readFileSync(
   new URL("../components/profile-screen.tsx", import.meta.url),
   "utf8",
@@ -132,13 +136,15 @@ describe("parity27 chat-editor authority boundaries", () => {
     );
     expect(chatScreen).toContain("useLayoutEffect(() => {");
     expect(chatScreen).toContain("clearLockedChatOperations();");
-    expect(chatScreen).toContain("readReceipt.current = {");
+    expect(chatScreen).toContain("readReceiptCoordinator.current.reset();");
     expect(chatScreen).toContain("activeCompositionOperation.current = null;");
     expect(chatScreen).toContain(
       "}, [chatAuthorityLocked, compositionScope]);",
     );
-    expect(chatScreen).toContain(
-      "if (isExplicitChatEditorAuthorityError(error))",
+    // Receipt acknowledgement authority handling lives in the coordinator.
+    expect(chatScreen).toContain("onAuthorityLoss: lockChatAuthority,");
+    expect(readReceiptCoordinatorModule).toContain(
+      "isExplicitChatEditorAuthorityError(error)",
     );
     expect(chatScreen).toContain("!chatAuthorityLocked && deliveryUncertain");
     expect(chatScreen).toContain("!chatAuthorityLocked && (");
