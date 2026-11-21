@@ -42,6 +42,7 @@ import {
   T,
 } from "@/components/circles-ui";
 import { useVideoPlayer, VideoView } from "expo-video";
+import { createTranscriptAnchor } from "@/lib/transcript-anchor";
 import { assetBase64, supportedMime } from "@/lib/media";
 import {
   createMessageCompositionRetryId,
@@ -218,6 +219,9 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
   const { width: windowWidth } = useWindowDimensions();
   const compactThread = windowWidth - insets.left - insets.right <= 360;
   const scroll = useRef<ScrollView>(null);
+  // Transcript anchoring: a prepended history page must keep the reader anchored
+  // instead of jumping to the newest message; see lib/transcript-anchor.
+  const transcriptAnchor = useRef(createTranscriptAnchor());
   const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const readReceipt = useRef<ReadReceiptState>({
     scope: "",
@@ -825,9 +829,18 @@ function ChatScreenInstance({ conversationId }: { conversationId: number }) {
               showsVerticalScrollIndicator={false}
               ref={scroll}
               style={{ flex: 1 }}
-              onContentSizeChange={() => {
-                if (!isFetchingEarlierMessages)
-                  scroll.current?.scrollToEnd({ animated: false });
+              onScroll={(event) => {
+                transcriptAnchor.current.onScroll(
+                  event.nativeEvent.contentOffset.y,
+                );
+              }}
+              scrollEventThrottle={64}
+              onContentSizeChange={(_, contentHeight) => {
+                transcriptAnchor.current.onContentSizeChange(
+                  contentHeight,
+                  messages.data?.pages.length,
+                  scroll.current,
+                );
               }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
