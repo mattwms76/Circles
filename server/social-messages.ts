@@ -48,6 +48,7 @@ import { circleRowOrThrow } from "./social-circles";
 import {
   lockCircleForProtectedMutation,
   isApprovedCircleRole,
+  APPROVED_ROLES,
   membershipRoleWithDb,
   lockCircleAccessForProtectedMutation,
   lockCircleAccessForProtectedRead,
@@ -964,6 +965,39 @@ export async function sendMessage(
   if (createdNew) {
     // Realtime first (instant for connected clients), push for the rest. Both are
     // best-effort enhancements; the message is already durably stored.
+    // Recipients must be people who can still read the conversation. Circle-chat
+    // participant rows persist after a member is removed or leaves (membership
+    // removal deletes only the memberships row), so circle-conversation
+    // recipients are resolved from current approved memberships instead of
+    // participant rows; message text would otherwise leak to ex-members on
+    // their lock screen. Direct conversations still use their participant rows.
+    const others = circleId
+      ? await db
+          .select({ userId: conversationParticipants.userId })
+          .from(conversationParticipants)
+          .innerJoin(
+            memberships,
+            and(
+              eq(
+                memberships.userId,
+                conversationParticipants.userId,
+              ),
+              eq(memberships.circleId, circleId),
+              inArray(memberships.role, APPROVED_ROLES),
+            ),
+          )
+          .where(
+            eq(
+              conversationParticipants.conversationId,
+              conversationId,
+            ),
+          )
+      : await db
+          .select({ userId: conversationParticipants.userId })
+          .from(conversationParticipants)
+          .where(
+            eq(conversationParticipants.conversationId, conversationId),
+          );
     const others = await db
       .select({ userId: conversationParticipants.userId })
       .from(conversationParticipants)
@@ -975,8 +1009,7 @@ export async function sendMessage(
         userId,
         others.map((other) => other.userId).filter((id) => id !== userId),
       ),
-    );
-    for (const other of others) {
+    );    for (const other of others) {
       if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
         type: "message",
