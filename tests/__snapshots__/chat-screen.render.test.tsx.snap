@@ -202,6 +202,8 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
       "style": {
        "flex": 1
       },
+      "scrollEventThrottle": 64,
+      "onScroll": "[fn]",
       "onContentSizeChange": "[fn]",
       "keyboardShouldPersistTaps": "handled",
       "keyboardDismissMode": "interactive",
@@ -799,6 +801,8 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
       "style": {
        "flex": 1
       },
+      "scrollEventThrottle": 64,
+      "onScroll": "[fn]",
       "onContentSizeChange": "[fn]",
       "keyboardShouldPersistTaps": "handled",
       "keyboardDismissMode": "interactive",
@@ -1410,6 +1414,8 @@ exports[`Chat screen characterisation > offers retry when loading older messages
       "style": {
        "flex": 1
       },
+      "scrollEventThrottle": 64,
+      "onScroll": "[fn]",
       "onContentSizeChange": "[fn]",
       "keyboardShouldPersistTaps": "handled",
       "keyboardDismissMode": "interactive",
@@ -2030,6 +2036,8 @@ exports[`Chat screen characterisation > renders an empty thread 1`] = `
       "style": {
        "flex": 1
       },
+      "scrollEventThrottle": 64,
+      "onScroll": "[fn]",
       "onContentSizeChange": "[fn]",
       "keyboardShouldPersistTaps": "handled",
       "keyboardDismissMode": "interactive",
@@ -2927,6 +2935,8 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
       "style": {
        "flex": 1
       },
+      "scrollEventThrottle": 64,
+      "onScroll": "[fn]",
       "onContentSizeChange": "[fn]",
       "keyboardShouldPersistTaps": "handled",
       "keyboardDismissMode": "interactive",
@@ -3566,6 +3576,8 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
       "style": {
        "flex": 1
       },
+      "scrollEventThrottle": 64,
+      "onScroll": "[fn]",
       "onContentSizeChange": "[fn]",
       "keyboardShouldPersistTaps": "handled",
       "keyboardDismissMode": "interactive",

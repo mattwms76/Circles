@@ -12,6 +12,8 @@ import {
 } from "@/lib/batch2-message-accessibility";
 import { authorizedConversationMetadata } from "@/lib/messaging-state";
 import { type ChatEditorAuthorityLatch } from "../../lib/chat-editor-state";
+import { createReadReceiptCoordinator } from "../../lib/read-receipt-coordinator";
+import { createTranscriptAnchor } from "../../lib/transcript-anchor";
 import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
 import { ReadReceiptState } from "./shared";
 import type { ChatScreenInstanceProps } from "./shared";
@@ -24,7 +26,28 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   const { width: windowWidth } = useWindowDimensions();
   const compactThread = windowWidth - insets.left - insets.right <= 360;
   const scroll = useRef<ScrollView>(null);
+  // Transcript anchoring: a prepended history page must keep the reader anchored
+  // instead of jumping to the newest message; see lib/transcript-anchor.
+  const transcriptAnchor = useRef(createTranscriptAnchor());
   const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read-receipt acknowledgement coordination lives in a lib module so the
+  // mid-flight "Seen" race is unit-testable; see lib/read-receipt-coordinator.
+  const readReceiptCoordinator = useRef<ReturnType<
+    typeof createReadReceiptCoordinator
+  > | null>(null);
+  if (!readReceiptCoordinator.current) {
+    readReceiptCoordinator.current = createReadReceiptCoordinator({
+      scheduleRetry: (run, delayMs) => {
+        if (receiptRetryTimer.current) clearTimeout(receiptRetryTimer.current);
+        receiptRetryTimer.current = setTimeout(() => {
+          receiptRetryTimer.current = null;
+          run();
+        }, delayMs);
+      },
+    });
+  }
+  // Kept for the coordinator's timer ownership; acknowledgement state itself
+  // lives inside the coordinator.
   const readReceipt = useRef<ReadReceiptState>({
     scope: "",
     acknowledgedThrough: 0,
@@ -90,8 +113,9 @@ export function useChatBase(props: ChatScreenInstanceProps) {
     identityExpanded,
     insets,
     notify,
-    readReceipt,
+    readReceiptCoordinator,
     receiptRetryTimer,
+    transcriptAnchor,
     refresh,
     router,
     scroll,
