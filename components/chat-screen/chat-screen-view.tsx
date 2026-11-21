@@ -30,6 +30,7 @@ export function ChatScreenView({
   router,
   scroll,
   selectMedia,
+  transcriptAnchor,
   send,
   sendDisabled,
   sendMessage,
@@ -61,6 +62,7 @@ export function ChatScreenView({
   | "removeAttachment"
   | "router"
   | "scroll"
+  | "transcriptAnchor"
   | "selectMedia"
   | "send"
   | "sendDisabled"
@@ -173,6 +175,7 @@ export function ChatScreenView({
               loadedMessages={loadedMessages}
               messages={messages}
               scroll={scroll}
+              transcriptAnchor={transcriptAnchor}
               user={user}
             />
             <ChatComposerArea
