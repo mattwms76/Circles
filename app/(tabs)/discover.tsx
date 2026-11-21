@@ -1,4 +1,5 @@
 import { SPACE, TYPE } from "../../lib/ui-scales";
+import { pruneFollowOverlayAgainstPeople } from "../../lib/follow-overlay";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "@/components/media-image";
@@ -213,6 +214,24 @@ function DiscoverScreenInstance() {
     setLivesVisibleCount(UI_COLLECTION_PAGE_SIZE);
   };
   const peopleItems = people.data?.pages.flatMap((page) => page.items) ?? [];
+  // The follow overlay exists to render a just-applied local change ahead of the
+  // server. Once fresh people data arrives it must not shadow server truth: drop
+  // every overlay entry that now agrees with the refetched row, so follow state
+  // changed elsewhere (e.g. from a profile page) is not stuck as stale UI here.
+  // Entries that disagree with the fresh row are kept until the next refetch:
+  // the row may predate the just-applied mutation.
+  useEffect(() => {
+    setFollowingByPersonId((current) => {
+      if (!current || current.scope !== discoverScope || !people.data) {
+        return current;
+      }
+      const pruned = pruneFollowOverlayAgainstPeople(
+        current,
+        people.data.pages.flatMap((page) => page.items),
+      );
+      return pruned;
+    });
+  }, [people.data, discoverScope]);
   const circleItems = circles.data?.pages.flatMap((page) => page.items) ?? [];
   const feedItems = feed.data?.pages.flatMap((page) => page.items) ?? [];
   const peopleDisplayState = resolvePagedDisplayState({
