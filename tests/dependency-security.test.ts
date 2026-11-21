@@ -49,16 +49,21 @@ describe("dependency security resolutions", () => {
 
   it("keeps the installed framework and native module versions unchanged", () => {
     for (const [name, version] of Object.entries({
-      expo: "57.0.24",
+      expo: "57.0.33",
       react: "19.2.3",
       "react-native": "0.86.3",
-      "expo-constants": "57.0.19",
-      "@expo/metro-runtime": "57.0.16",
+      "expo-constants": "57.0.24",
+      "@expo/metro-runtime": "57.0.18",
     })) {
       expect(rootRequire(`${name}/package.json`).version).toBe(version);
     }
-    expect(packageVersion("expo", "@expo/cli")).toBe("57.0.26");
-    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("57.0.10");
+    expect(packageVersion("expo", "@expo/cli")).toBe("57.0.34");
+    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("57.0.15");
+    const cliDirectory = dirname(rootRequire.resolve("@expo/cli/package.json"));
+    const cliManifest = JSON.parse(
+      readFileSync(join(cliDirectory, "package.json"), "utf8"),
+    ) as { dependencies?: Record<string, string> };
+    expect(Object.keys(cliManifest.dependencies ?? {})).not.toContain("zod");
   });
 
   it("executes patched glob 14 sync/async discovery through the installed Expo consumers", async () => {
