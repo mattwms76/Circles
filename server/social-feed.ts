@@ -33,6 +33,7 @@ import {
   isApprovedCircleRole,
   membershipRoleWithDb,
   socialPageLimit,
+  escapeSearchLikePattern,
 } from "./social-core";
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
 
@@ -93,7 +94,7 @@ export type FeedPageOptions = {
 };
 
 export function escapePostSearchLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, "\\$&");
+  return escapeSearchLikePattern(value);
 }
 
 export async function collectEligibleFeedPostIds(

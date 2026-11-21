@@ -47,6 +47,15 @@ export const APPROVED_ROLES: readonly ApprovedCircleRole[] = [
 
 export const DEFAULT_AVATAR = "";
 
+/**
+ * Escapes SQL LIKE/ILIKE wildcard characters in user-supplied search text so a
+ * literal `%` or `_` in a query matches itself instead of acting as a wildcard.
+ * Callers wrap the result in their own `%...%` needles.
+ */
+export function escapeSearchLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
 const MEDIA_ENCRYPTION_MAGIC = Buffer.from("CIRMED01", "ascii");
 
 const MEDIA_ENCRYPTION_IV_BYTES = 12;
