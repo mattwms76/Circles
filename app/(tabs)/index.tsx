@@ -3,14 +3,14 @@ import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
-import { resolvePagedDisplayState } from "../../lib/a26-paged-display";
+
+import { resolvePagedDisplayState } from "../../lib/paged-display";
 import {
   getA26CurrentAvatar,
   getA26LiveControlCopy,
   getA26OwnProfileQueryInput,
   shouldStackHomeIntro,
-} from "../../lib/a26-directory-ui";
+} from "../../lib/directory-ui";
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
 import { StoriesRail } from "@/components/stories-rail";
@@ -27,6 +27,7 @@ import {
 } from "@/components/circles-ui";
 import { useCircles } from "@/hooks/circles-context";
 import { OnboardingEntry } from "@/components/onboarding-entry";
+import { useHomeScreenData } from "../../hooks/server/use-home-screen-data";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -39,17 +40,11 @@ export default function HomeScreen() {
   const [filter, setFilter] = useState<
     "for-you" | "following" | "circles" | "saved"
   >("for-you");
-  const feed = trpc.social.feedPage.useInfiniteQuery(
-    { filter, limit: 20 },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    },
-  );
   const ownProfileInput = getA26OwnProfileQueryInput(user?.id);
-  const myProfile = trpc.social.profile.useQuery(ownProfileInput, {
-    enabled: ownProfileInput !== undefined,
+  const { feed, myProfile, lives } = useHomeScreenData({
+    filter,
+    ownProfileInput,
   });
-  const lives = trpc.live.list.useQuery({});
   const feedItems = feed.data?.pages.flatMap((page) => page.items) ?? [];
   const feedDisplayState = resolvePagedDisplayState({
     isLoading: feed.isLoading,

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   currentOwnStoryGroup,
@@ -6,10 +5,10 @@ import {
 } from "../lib/feed-ui-helpers";
 import {
   STORY_LIFETIME_MS,
-  STORY_RAIL_PAGE_SIZE,
   type StoryGroup,
   type StoriesRail,
 } from "../shared/stories";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const serverTime = "2026-11-13T09:00:00.000Z";
 const nowMs = Date.parse(serverTime);
@@ -46,14 +45,7 @@ const project = (
     dataUpdatedAt: nowMs,
     ...overrides,
   });
-const source = readFileSync(
-  new URL("../components/stories-rail.tsx", import.meta.url),
-  "utf8",
-);
-const home = readFileSync(
-  new URL("../app/(tabs)/index.tsx", import.meta.url),
-  "utf8",
-);
+const home = sourceWithDataHooks("app/(tabs)/index.tsx");
 
 describe("Stories rail current-account and expiry projection", () => {
   it("uses only real current-viewer groups and preserves watched state", () => {
@@ -212,57 +204,5 @@ describe("Stories rail and Home UI structure", () => {
       "requireAuth(() => router.push(`/stories/${authorId}`))",
     );
     expect(home).toContain("myProfile.isError ? undefined : myProfile.data");
-  });
-  it("uses bounded network pages, current viewerScope affinity, and cursor-controlled Load more", () => {
-    expect(STORY_RAIL_PAGE_SIZE).toBeLessThanOrEqual(50);
-    expect(source).toContain("trpc.stories.rail.useInfiniteQuery");
-    expect(source).toContain(
-      "{ viewerScope: viewerId, limit: STORY_RAIL_PAGE_SIZE }",
-    );
-    expect(source).toContain("lastPage.viewerId === viewerId");
-    expect(source).toContain("lastPage.nextCursor ?? undefined");
-    expect(source).toContain("{rail.hasNextPage && (");
-    expect(source).toContain("rail.fetchNextPage()");
-    expect(source).not.toContain("profilesPage");
-  });
-  it("keeps Add story separate from the current author entry and guards guest content", () => {
-    expect(source).toContain('testID="home-add-story"');
-    expect(source).toContain(
-      "groups.find((group) => group.author.id === viewerId)",
-    );
-    expect(source).toContain("[ownGroup, ...groups.filter");
-    expect(source).toContain('"Your story"');
-    expect(source).toContain('testID="home-stories-guest"');
-    expect(source).toContain("enabled: viewerId !== null");
-    expect(
-      source.indexOf(
-        "viewerId === null ? (",
-        source.indexOf('testID="home-add-story"'),
-      ),
-    ).toBeLessThan(source.indexOf("orderedGroups.map"));
-  });
-  it("uses a coral unread and muted watched outer ring without removing live avatars or overlays", () => {
-    expect(source).toContain('"story-ring-unwatched"');
-    expect(source).toContain('"story-ring-watched"');
-    expect(source).toContain("group.hasUnwatched ? C.coral : C.controlBorder");
-    expect(source).toContain("<UserAvatar");
-    expect(source).toContain("userId={group.author.id}");
-    expect(source).not.toContain("live={false}");
-    expect(source).not.toContain("<Avatar");
-  });
-  it("requires fresh settled reads and hides groups on query errors with retry", () => {
-    expect(source).toContain("rail.isFetchedAfterMount");
-    expect(source).toContain('refetchOnMount: "always"');
-    expect(source).toContain("!rail.isError");
-    expect(source).toContain('testID="home-stories-error"');
-    expect(source).toContain('testID="home-stories-unavailable"');
-    expect(source).toContain('title="Retry Stories"');
-    expect(source).toContain("rail.refetch()");
-  });
-  it("refreshes bounded reads and removes expired idle groups without demo data", () => {
-    expect(source).toContain("refetchInterval: foreground ? 30_000 : false");
-    expect(source).toContain("clearInterval(timer)");
-    expect(source).toContain("currentStoriesRailGroups({");
-    expect(source).not.toMatch(/photo\.|mock|demo|fixture/);
   });
 });

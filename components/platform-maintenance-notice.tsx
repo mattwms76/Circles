@@ -4,20 +4,17 @@ import {
   SafeAreaInsetsContext,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { trpc } from "@/lib/trpc";
+
 import { C, T } from "@/components/circles-ui";
 import { appShellLayout, APP_SHELL_MAX_WIDTH } from "../lib/app-shell-layout";
 import { SPACE } from "../lib/ui-scales";
+import { usePlatformMaintenanceNoticeData } from "../hooks/server/use-platform-maintenance-notice-data";
 
 /** Informational only: maintenance never unmounts navigation or a current live session. */
 export function PlatformMaintenanceNotice({
   children,
 }: { children?: ReactNode } = {}) {
-  const status = trpc.platform.status.useQuery(undefined, {
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
-  });
+  const { status } = usePlatformMaintenanceNoticeData();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const layout = appShellLayout(width, insets);

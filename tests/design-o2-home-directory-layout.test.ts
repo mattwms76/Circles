@@ -5,17 +5,18 @@ import {
   HOME_MOMENT_TILE_WIDTH,
   isDirectoryWideCard,
   shouldStackHomeIntro,
-} from "../lib/a26-directory-ui";
-import { d28005PeopleRowActionLayout } from "../lib/d28-005-people-row";
+} from "../lib/directory-ui";
+import { d28005PeopleRowActionLayout } from "../lib/people-row";
 import { TYPE } from "../lib/ui-scales";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const source = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const home = source("app/(tabs)/index.tsx");
-const discover = source("app/(tabs)/discover.tsx");
-const circles = source("app/(tabs)/circles.tsx");
-const card = source("components/circle-card.tsx");
-const storyRail = source("components/stories-rail.tsx");
+const home = sourceWithDataHooks("app/(tabs)/index.tsx");
+const discover = sourceWithDataHooks("app/(tabs)/discover.tsx");
+const circles = sourceWithDataHooks("app/(tabs)/circles.tsx");
+const card = sourceWithDataHooks("components/circle-card.tsx");
+const storyRail = sourceWithDataHooks("components/stories-rail.tsx");
 
 describe("o2 measured directory layout", () => {
   it("stacks the Home intro based on measured available width including initial unknown width", () => {
@@ -106,10 +107,7 @@ describe("o2 measured directory layout", () => {
   });
 
   it("keeps the original colour scheme throughout owned screens", () => {
-    for (const path of [
-      "app/(tabs)/discover.tsx",
-      "lib/d28-005-people-row.ts",
-    ]) {
+    for (const path of ["app/(tabs)/discover.tsx", "lib/people-row.ts"]) {
       expect(source(path)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     }
     expect(discover).toContain("borderColor: C.controlBorder");
@@ -125,7 +123,7 @@ describe("o2 measured directory layout", () => {
     );
     expect(circles).toContain('color: "#EEF6E9"');
     expect(circles).toContain("color: C.onInk");
-    expect(source("lib/a26-directory-ui.ts")).toContain(
+    expect(source("lib/directory-ui.ts")).toContain(
       'export const A26_CIRCLE_HERO_BACKPLATE_COLOR = "#26351E";',
     );
   });

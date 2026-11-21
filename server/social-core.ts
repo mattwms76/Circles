@@ -3,6 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
+import { SocialMediaEncryptionUnavailableError } from "./media-errors";
 import { and, eq, sql } from "drizzle-orm";
 
 import {
@@ -11,7 +12,7 @@ import {
   createHash,
   randomBytes,
 } from "node:crypto";
-import { TRPCError } from "@trpc/server";
+
 import {
   isTrustedStarterMediaUrl,
   managedSocialMediaKeyFromUrl,
@@ -29,7 +30,17 @@ import {
   users,
 } from "../drizzle/schema";
 import type { Post, Profile } from "../shared/social";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+  isCircleSpaceVisibleToViewer,
+  isTakenDown,
+  notTakenDownSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
+import { apiError } from "./api-error";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 
@@ -39,7 +50,7 @@ export type Database = CirclesDatabase;
 
 export type SocialTransaction = CirclesTransaction;
 
-const APPROVED_ROLES: readonly ApprovedCircleRole[] = [
+export const APPROVED_ROLES: readonly ApprovedCircleRole[] = [
   "owner",
   "moderator",
   "member",
@@ -67,15 +78,11 @@ export const SOCIAL_MEDIA_FRAME_OVERHEAD =
   MEDIA_ENCRYPTION_IV_BYTES +
   MEDIA_ENCRYPTION_TAG_BYTES;
 
-export function socialError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
-}
-
 export function encryptSocialMedia(
   plaintext: Buffer,
   secret: string | undefined = process.env.MANUS_JWT_SECRET,
 ): Buffer {
-  if (!secret) throw new Error("Social media encryption is unavailable");
+  if (!secret) throw new SocialMediaEncryptionUnavailableError();
   const key = createHash("sha256")
     .update(secret)
     .update("circles-media-v1")
@@ -95,7 +102,7 @@ export function decryptSocialMedia(
   framed: Buffer,
   secret: string | undefined = process.env.MANUS_JWT_SECRET,
 ): Buffer {
-  if (!secret) throw new Error("Social media encryption is unavailable");
+  if (!secret) throw new SocialMediaEncryptionUnavailableError();
   if (
     framed.length < SOCIAL_MEDIA_FRAME_OVERHEAD ||
     !framed
@@ -123,11 +130,7 @@ export function decryptSocialMedia(
   ]);
 }
 
-export async function requireDb(): Promise<Database> {
-  const db = await getDb();
-  if (!db) socialError("PRECONDITION_FAILED", "Database is unavailable");
-  return db;
-}
+export { requireDb };
 
 export function countValue(value: unknown): number {
   const count = Number(value ?? 0);
@@ -217,7 +220,7 @@ export async function lockCircleForProtectedMutation(
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("update");
-  if (!rows[0]) socialError("NOT_FOUND", "Circle not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
   return rows[0];
 }
 
@@ -231,7 +234,7 @@ export async function lockCircleForProtectedRead(
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("share");
-  if (!rows[0]) socialError("NOT_FOUND", "Circle not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
   return rows[0];
 }
 
@@ -241,6 +244,7 @@ export async function lockCircleAccessForProtectedMutation(
   circleId: number,
 ) {
   const circle = await lockCircleForProtectedMutation(tx, circleId);
+  await assertCircleInViewerSpace(tx, userId, circle);
   const role = await membershipRoleWithDb(tx, userId, circleId);
   return { circle, role };
 }
@@ -251,6 +255,7 @@ export async function lockCircleAccessForProtectedRead(
   circleId: number,
 ) {
   const circle = await lockCircleForProtectedRead(tx, circleId);
+  await assertCircleInViewerSpace(tx, userId, circle);
   const role = await membershipRoleWithDb(tx, userId, circleId);
   return { circle, role };
 }
@@ -278,7 +283,11 @@ export async function postRowOrThrow(
     .from(posts)
     .where(eq(posts.id, postId))
     .limit(1);
-  if (!rows[0]) socialError("NOT_FOUND", "Post not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Post not found");
+  // Taken-down posts are gone for everyone, including their author.
+  if (await isTakenDown(db, "post", postId)) {
+    apiError("NOT_FOUND", "Post not found");
+  }
   return rows[0];
 }
 
@@ -295,7 +304,7 @@ export async function ensureProfileWithDb(
     .where(eq(users.id, userId))
     .limit(1);
   const user = userRows[0];
-  if (!user) socialError("NOT_FOUND", "User not found");
+  if (!user) apiError("NOT_FOUND", "User not found");
 
   const name = user.name?.trim() || "Circles member";
   for (let attempt = 0; attempt < 16; attempt++) {
@@ -314,7 +323,7 @@ export async function ensureProfileWithDb(
     const profile = await findProfileWithDb(db, userId, userId);
     if (profile) return profile;
   }
-  socialError("CONFLICT", "Unable to allocate a profile handle; try again");
+  apiError("CONFLICT", "Unable to allocate a profile handle; try again");
 }
 
 export async function displayProfileWithDb(
@@ -347,14 +356,15 @@ export async function canAccessCircle(
   userId: number | null,
   circleId: number,
 ): Promise<boolean> {
-  const db = await getDb();
-  if (!db) return false;
+  const db = await requireDb();
   const circle = await db
     .select()
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1);
   if (!circle[0]) return false;
+  if (!(await isCircleSpaceVisibleToViewer(db, userId, circle[0].space)))
+    return false;
   const role = await membershipRoleWithDb(db, userId, circleId);
   return canReadCircleContent(circle[0].privacy, role);
 }
@@ -420,6 +430,7 @@ export async function assertPostAccessForProtectedMutation(
   postId: number,
 ) {
   const post = await postRowOrThrow(tx, postId);
+  await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }
@@ -429,7 +440,7 @@ export async function assertPostAccessForProtectedMutation(
     post.circleId,
   );
   if (!canReadCircleContent(circle.privacy, role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved member to access this private circle",
     );
@@ -443,6 +454,13 @@ export async function postOutputWithDb(
   viewerId: number | null,
 ): Promise<Post> {
   const post = await postRowOrThrow(db, postId);
+  // Every Post DTO passes through here, so it is the last line of Teen/Adult separation.
+  await assertUserVisibleToViewer(
+    db,
+    viewerId,
+    post.authorId,
+    "Post not found",
+  );
   const circle = post.circleId
     ? await db
         .select()
@@ -450,6 +468,8 @@ export async function postOutputWithDb(
         .where(eq(circles.id, post.circleId))
         .limit(1)
     : [];
+  if (circle[0])
+    await assertCircleInViewerSpace(db, viewerId, circle[0], "Post not found");
   const [author, likesResult, commentsResult, likedRows, savedRows] =
     await Promise.all([
       displayProfileWithDb(db, post.authorId, viewerId),
@@ -460,7 +480,13 @@ export async function postOutputWithDb(
       db
         .select({ total: sql<number>`count(*)` })
         .from(comments)
-        .where(eq(comments.postId, post.id)),
+        .where(
+          and(
+            eq(comments.postId, post.id),
+            viewerCanSeeUserSql(viewerId, comments.authorId),
+            notTakenDownSql("comment", comments.id),
+          ),
+        ),
       viewerId
         ? db
             .select({ id: reactions.id })
@@ -519,7 +545,7 @@ export async function assertMediaOwnership(
   const key = managedSocialMediaKeyFromUrl(media);
   if (!key) {
     if (!isTrustedStarterMediaUrl(media)) {
-      socialError(
+      apiError(
         "BAD_REQUEST",
         "Media must be a canonical managed upload or an approved starter asset",
       );
@@ -541,12 +567,9 @@ export async function assertMediaOwnership(
     .for("update");
   const upload = owned[0];
   if (!upload)
-    socialError("FORBIDDEN", "You can only attach your own uploaded media");
+    apiError("FORBIDDEN", "You can only attach your own uploaded media");
   if (upload.storageKey !== key || upload.url !== media) {
-    socialError(
-      "FORBIDDEN",
-      "Media must match the recorded managed upload URL",
-    );
+    apiError("FORBIDDEN", "Media must match the recorded managed upload URL");
   }
   return upload;
 }

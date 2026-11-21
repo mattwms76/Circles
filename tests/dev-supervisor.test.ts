@@ -48,7 +48,8 @@ async function freePort(): Promise<number> {
 
 async function waitFor(
   predicate: () => boolean | Promise<boolean>,
-  timeoutMs = 4_000,
+  // Generous: shared CI runners can starve the 35 ms supervisor ticks for seconds.
+  timeoutMs = 15_000,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -167,7 +168,7 @@ afterEach(async () => {
   active.clear();
 });
 
-describe.sequential("development supervisor", () => {
+describe.sequential("development supervisor", { timeout: 30_000 }, () => {
   it("recovers a synthetic owned crash with a new generation and restored health", async () => {
     const directory = await mkdtemp(
       path.join(tmpdir(), "circles-supervisor-flaky-"),

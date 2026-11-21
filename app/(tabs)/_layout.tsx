@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, Icon, T, type IconName } from "@/components/circles-ui";
 import { useCircles } from "@/hooks/circles-context";
 import { appShellLayout } from "@/lib/app-shell-layout";
-import { d28024TabCaptionMode } from "@/lib/d28-024-tab-presentation";
+import { d28024TabCaptionMode } from "@/lib/tab-presentation";
 
 type TabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };

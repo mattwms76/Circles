@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { StatusMessage } from "@/components/status-message";
+import { MessageRequests } from "@/components/message-requests";
 import { conversationAccessibility } from "@/lib/batch2-message-accessibility";
-import { inboxMatchState, visibleUnreadCount } from "@/lib/a26-messaging-state";
+import { inboxMatchState, visibleUnreadCount } from "@/lib/messaging-state";
 import { TYPE, SPACE } from "../../lib/ui-scales";
-import {
-  INBOX_PAGE_DEFAULT_LIMIT,
-  type InboxCursor,
-} from "../../shared/inbox-pagination";
+import { type InboxCursor } from "../../shared/inbox-pagination";
 import {
   Heading,
   ago,
@@ -25,6 +23,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { useMessagesScreenData } from "../../hooks/server/use-messages-screen-data";
 
 export default function MessagesScreen() {
   const router = useRouter();
@@ -42,25 +41,13 @@ export default function MessagesScreen() {
   ]);
   const cursors = paging.scope === scope ? paging.cursors : [];
   const cursor = cursors.at(-1);
-  const conversations = trpc.social.conversationsPage.useQuery(
-    {
-      viewerScope: user?.id,
-      search: search.trim().slice(0, 120),
-      kind:
-        filter === "Circles"
-          ? "circle"
-          : filter === "Direct"
-            ? "direct"
-            : undefined,
-      limit: INBOX_PAGE_DEFAULT_LIMIT,
-      cursor,
-    },
-    {
-      enabled: authState === "authenticated" && !!user,
-      // Older pages retain their immutable boundary; only the newest visible page is live.
-      refetchInterval: cursor ? false : 3000,
-    },
-  );
+  const { conversations } = useMessagesScreenData({
+    user,
+    search,
+    filter,
+    cursor,
+    authState,
+  });
   const items =
     authState === "authenticated" ? (conversations.data?.items ?? []) : [];
   const matchState = inboxMatchState({
@@ -98,6 +85,7 @@ export default function MessagesScreen() {
             style={{ marginLeft: "auto" }}
           />
         </View>
+        <MessageRequests />
         {!populatedInbox && (
           <T variant="body" style={{ color: C.muted }}>
             The best connections happen one conversation at a time.

@@ -1,10 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { liveServerSource } from "./helpers/live-source";
 
-const liveRouterSource = readFileSync(
-  new URL("../server/live-router.ts", import.meta.url),
-  "utf8",
-);
+const liveRouterSource = liveServerSource();
 
 describe("LIV-PG-001 PostgreSQL live mutations", () => {
   it("locks the host lease through a PostgreSQL primary-key conflict update", () => {
