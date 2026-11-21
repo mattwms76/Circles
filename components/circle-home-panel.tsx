@@ -1,6 +1,7 @@
+import { CIRCLE_PROMPT_MAX } from "../shared/limits";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TextInput, useWindowDimensions, View } from "react-native";
-import { trpc } from "@/lib/trpc";
+
 import { createSingleFlightSubmitter } from "@/lib/single-flight-submit";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import {
@@ -34,6 +35,8 @@ import {
   T,
 } from "@/components/circles-ui";
 import { StatusMessage } from "@/components/status-message";
+import { useCirclePromptSectionData } from "../hooks/server/use-circle-prompt-section-data";
+import { useCircleHomeEditorData } from "../hooks/server/use-circle-home-editor-data";
 
 type CircleHomePanelProps = {
   canRead: boolean;
@@ -230,7 +233,7 @@ export function CircleHomeEditor({
     justifyContent: "space-between",
     gap: SPACE[8],
   } as const;
-  const utils = trpc.useUtils();
+  const { utils, update, pin } = useCircleHomeEditorData();
   const [welcomeMessage, setWelcomeMessage] = useState(
     () => home?.welcomeMessage ?? "",
   );
@@ -249,8 +252,6 @@ export function CircleHomeEditor({
   const mountedScope = useRef(scopeKey);
   const [textSubmitter] = useState(() => createSingleFlightSubmitter());
   const [pinSubmitter] = useState(() => createSingleFlightSubmitter());
-  const update = trpc.circleHome.update.useMutation();
-  const pin = trpc.circleHome.pin.useMutation();
 
   useEffect(() => {
     // Setup must set true because React Strict Mode replays setup/cleanup in development.
@@ -628,12 +629,9 @@ const editorStyles = {
   error: { fontSize: 13, lineHeight: 20 },
   success: { fontSize: 13, lineHeight: 20 },
 } as const;
-const CIRCLE_PROMPT_MAX = 180;
 
 function CirclePromptSection({ home }: { home: CircleHome }) {
-  const utils = trpc.useUtils();
-  const prompt = trpc.circleHome.prompt.useQuery({ circleId: home.circleId });
-  const setPrompt = trpc.circleHome.setPrompt.useMutation();
+  const { utils, prompt, setPrompt } = useCirclePromptSectionData({ home });
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);

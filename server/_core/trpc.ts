@@ -1,6 +1,7 @@
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from "../../shared/const.js";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
+import { DatabaseUnavailableError } from "../db-errors";
 import type { TrpcContext } from "./context";
 
 export const UNEXPECTED_ERROR_MESSAGE =
@@ -25,12 +26,45 @@ const t = initTRPC.context<TrpcContext>().create({
 });
 
 export const router = t.router;
-export const publicProcedure = t.procedure;
+
+export const SERVICE_UNAVAILABLE_MESSAGE =
+  "Circles is temporarily unavailable. Please try again in a moment.";
+
+/**
+ * The single place a "database unavailable" failure becomes an HTTP 503. Services throw
+ * the typed DatabaseUnavailableError (see `requireDb`) and never invent their own wording
+ * or status for it.
+ */
+const databaseFailureToUnavailable = t.middleware(async (opts) => {
+  const result = await opts.next();
+  if (
+    !result.ok &&
+    (result.error.cause instanceof DatabaseUnavailableError ||
+      result.error.cause?.name === "AuthInfrastructureError")
+  ) {
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message: SERVICE_UNAVAILABLE_MESSAGE,
+      cause: result.error.cause,
+    });
+  }
+  return result;
+});
+
+const baseProcedure = t.procedure.use(databaseFailureToUnavailable);
+export const publicProcedure = baseProcedure;
 
 const requireUser = t.middleware(async (opts) => {
   const { ctx, next } = opts;
 
   if (!ctx.user) {
+    if (ctx.authUnavailable) {
+      // Sign-in could not be checked: fail closed, but do not claim the person is signed out.
+      throw new TRPCError({
+        code: "SERVICE_UNAVAILABLE",
+        message: SERVICE_UNAVAILABLE_MESSAGE,
+      });
+    }
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
 
@@ -42,12 +76,18 @@ const requireUser = t.middleware(async (opts) => {
   });
 });
 
-export const protectedProcedure = t.procedure.use(requireUser);
+export const protectedProcedure = baseProcedure.use(requireUser);
 
-export const adminProcedure = t.procedure.use(
+export const adminProcedure = baseProcedure.use(
   t.middleware(async (opts) => {
     const { ctx, next } = opts;
 
+    if (!ctx.user && ctx.authUnavailable) {
+      throw new TRPCError({
+        code: "SERVICE_UNAVAILABLE",
+        message: SERVICE_UNAVAILABLE_MESSAGE,
+      });
+    }
     if (!ctx.user || ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }

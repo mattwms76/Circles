@@ -1,0 +1,20 @@
+import { TRPCError } from "@trpc/server";
+
+/**
+ * The single way request-path server code rejects a call. Replaces the former mix of
+ * `socialError(...)` and inline `throw new TRPCError({ code, message })`. Errors that must carry
+ * a `cause`, or that are not request failures (startup/config validation), are the only
+ * exceptions.
+ */
+export function apiError(code: TRPCError["code"], message: string): never {
+  throw new TRPCError({ code, message });
+}
+
+/**
+ * The host of a stream. Stream history outlives a deleted host account (the column is cleared), and
+ * such a stream is gone for everyone.
+ */
+export function liveHostId(stream: { hostId: number | null }): number {
+  if (stream.hostId === null) apiError("NOT_FOUND", "Live stream not found.");
+  return stream.hostId;
+}

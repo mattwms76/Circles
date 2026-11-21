@@ -17,16 +17,16 @@ import { useCircles } from "@/hooks/circles-context";
 import { useEmailRecoveryRequest } from "@/hooks/use-email-auth-recovery";
 import { changePassword } from "@/lib/email-auth-client";
 import {
-  accountSecurityQueryHash,
   deriveAccountSecurityState,
   emailDeliveryInputError,
   newPasswordInputError,
 } from "@/lib/email-auth-recovery";
-import { trpc } from "@/lib/trpc";
+
 import {
   EMAIL_AUTH_MAX_PASSWORD_LENGTH,
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
 } from "@/shared/email-auth-contract";
+import { useAccountSecurityContentData } from "../../hooks/server/use-account-security-content-data";
 
 export default function AccountSecurityScreen() {
   const { user, authState, requireAuth, refresh } = useCircles();
@@ -67,12 +67,9 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
   const router = useRouter();
   const { user, authState, requireAuth, logoutEverywhere } = useCircles();
   const authenticated = authState === "authenticated" && user?.id === accountId;
-  const status = trpc.auth.security.useQuery(undefined, {
-    enabled: authenticated,
-    queryKeyHashFn: (key) => accountSecurityQueryHash(accountId, key),
-    staleTime: 0,
-    refetchOnMount: "always",
-    retry: false,
+  const { status } = useAccountSecurityContentData({
+    authenticated,
+    accountId,
   });
   const security = deriveAccountSecurityState(status.data, authenticated);
   const [confirmLogout, setConfirmLogout] = useState(false);

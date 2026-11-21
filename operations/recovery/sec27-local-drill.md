@@ -54,5 +54,5 @@ The focused executable test suite exercises one successful two-statement passed-
 Run only the focused test file in the Node 22/pnpm 9 environment:
 
 ```sh
-pnpm exec vitest run tests/sec27-operations-drills.test.ts --maxWorkers=1
+pnpm exec vitest run tests/operations-drills.test.ts --maxWorkers=1
 ```

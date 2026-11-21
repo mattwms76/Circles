@@ -11,6 +11,13 @@ import * as postPublishReceiptSchema from "../drizzle/post-publish-receipt-schem
 import * as storiesSchema from "../drizzle/stories-schema";
 import * as memberFeaturesSchema from "../drizzle/member-features-schema";
 import { type InsertUser, users } from "../drizzle/schema";
+import {
+  DatabaseUnavailableError,
+  getDatabaseUnavailableReason,
+  isDatabaseUnavailableError,
+  recordDatabaseUnavailableReason,
+  type DatabaseUnavailableReason,
+} from "./db-errors";
 import { ENV } from "./_core/env";
 import { getPostgresConnectionOptions } from "./_core/postgres-config.mjs";
 import {
@@ -18,6 +25,7 @@ import {
   type RuntimeRolePool,
 } from "./runtime-role-pool";
 import { assertPlatformFeature } from "./platform-settings";
+import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
 
 export const databaseSchema = {
   ...coreSchema,
@@ -42,13 +50,17 @@ export type CirclesTransaction = Parameters<
 let pool: RuntimeRolePool | null = null;
 let database: CirclesDatabase | null = null;
 
-/** Database errors are intentionally generic so connection material cannot reach API logs or clients. */
-export class PostgreSqlDatabaseUnavailableError extends Error {
-  constructor() {
-    super("PostgreSQL database is unavailable");
-    this.name = "PostgreSqlDatabaseUnavailableError";
-  }
-}
+export {
+  DatabaseUnavailableError,
+  getDatabaseUnavailableReason,
+  isDatabaseUnavailableError,
+  type DatabaseUnavailableReason,
+};
+
+/** Historical name kept so existing imports and instanceof checks continue to work. */
+export const PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
+// eslint-disable-next-line @typescript-eslint/no-redeclare -- value + type alias of the same class
+export type PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
 
 /**
  * Lazily creates the PostgreSQL-only application database. There is deliberately
@@ -64,8 +76,11 @@ export async function getDb(): Promise<CirclesDatabase | null> {
     const runtimeDatabase = drizzle(runtimePool, { schema: databaseSchema });
     pool = runtimePool;
     database = runtimeDatabase;
+    recordDatabaseUnavailableReason(null);
     return database;
   } catch {
+    // The reason is recorded (category only) so callers and health checks can say why.
+    recordDatabaseUnavailableReason("configuration_invalid");
     return null;
   }
 }
@@ -163,6 +178,20 @@ export async function upsertUserInTransaction(
     target: users.openId,
     set: updateSet,
   });
+  // A new account whose email was refused as under-16 starts refused too, whatever sign-in
+  // method created it. The email lock above serializes this with the age step.
+  if (
+    !existing &&
+    user.email &&
+    (await isEmailAgeRefused(transaction, user.email))
+  ) {
+    const [created] = await transaction
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.openId, user.openId))
+      .limit(1);
+    if (created) await recordAgeRefusal(transaction, created.id, user.email);
+  }
 }
 
 /**
@@ -176,7 +205,10 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 
   const db = await getDb();
-  if (!db) throw new PostgreSqlDatabaseUnavailableError();
+  if (!db)
+    throw new DatabaseUnavailableError(
+      getDatabaseUnavailableReason() ?? "configuration_invalid",
+    );
 
   try {
     await db.transaction(async (transaction) => {
@@ -186,13 +218,16 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     // Feature-reader failures and explicitly disabled registrations are already
     // safe public tRPC errors; do not turn them into an opaque database error.
     if (error instanceof TRPCError) throw error;
-    throw new PostgreSqlDatabaseUnavailableError();
+    throw new DatabaseUnavailableError("query_failed");
   }
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) return undefined;
+  if (!db)
+    throw new DatabaseUnavailableError(
+      getDatabaseUnavailableReason() ?? "configuration_invalid",
+    );
 
   try {
     const result = await db
@@ -202,7 +237,7 @@ export async function getUserByOpenId(openId: string) {
       .limit(1);
     return result[0];
   } catch {
-    throw new PostgreSqlDatabaseUnavailableError();
+    throw new DatabaseUnavailableError("query_failed");
   }
 }
 

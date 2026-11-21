@@ -5,7 +5,7 @@ import { Empty, Loading } from "@/components/circles-ui";
 import { useCircles } from "@/hooks/circles-context";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import { moderationScopeKey } from "@/lib/moderation-ui";
-import { resolveModerationRouteAuthGate } from "@/lib/a26-moderation-authority";
+import { resolveModerationRouteAuthGate } from "@/lib/moderation-authority";
 
 export default function ModerationReportsScreen() {
   const { circleId: rawCircleId } = useLocalSearchParams<{

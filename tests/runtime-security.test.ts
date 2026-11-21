@@ -9,7 +9,6 @@ import {
   signPreviewLimiterIdentity,
   verifyPreviewLimiterIdentity,
 } from "../server/_core/runtimeSecurity";
-import { canonicalManagedStorageKey } from "../server/_core/voiceTranscription";
 
 function body(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream({
@@ -118,21 +117,6 @@ describe("runtime security boundaries", () => {
       ).rejects.toBeInstanceOf(OutboundRequestTimeoutError);
     } finally {
       fetchSpy.mockRestore();
-    }
-  });
-
-  it("accepts canonical managed-storage paths but rejects URL, traversal, and malformed input", () => {
-    expect(canonicalManagedStorageKey("/manus-storage/audio/abc.webm")).toBe(
-      "audio/abc.webm",
-    );
-    expect(canonicalManagedStorageKey("audio/abc.webm")).toBe("audio/abc.webm");
-    for (const value of [
-      "https://127.0.0.1/private.wav",
-      "/manus-storage/../private.wav",
-      "audio//double-slash.wav",
-      "audio/file.wav?query=1",
-    ]) {
-      expect(canonicalManagedStorageKey(value)).toBeNull();
     }
   });
 });

@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { publishRealtime, subscribeRealtime } from "../realtime-bus";
 import { sdk } from "./sdk";
+import { isAuthInfrastructureError } from "./auth-errors";
 
 const HEARTBEAT_MS = 25_000;
 
@@ -16,7 +17,11 @@ export function registerRealtimeRoutes(app: Express): void {
     let userId: number;
     try {
       userId = (await sdk.authenticateRequest(req)).id;
-    } catch {
+    } catch (error) {
+      if (isAuthInfrastructureError(error)) {
+        res.status(503).json({ error: "Temporarily unavailable" });
+        return;
+      }
       res.status(401).json({ error: "Unauthorized" });
       return;
     }

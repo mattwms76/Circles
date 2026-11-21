@@ -1,0 +1,281 @@
+import { SPACE } from "../../lib/ui-scales";
+import { ScreenMetadata } from "@/components/screen-metadata";
+import { KeyboardAvoidingView, ScrollView, View, Platform } from "react-native";
+import { createRootSafeAreaInsets } from "@/lib/create-layout";
+import { Heading, C, Empty, Loading, s, T } from "@/components/circles-ui";
+import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { CreateHeader } from "./create-header";
+import { CreateModePicker } from "./create-mode-picker";
+import { CreateAvailabilityNotices } from "./create-availability-notices";
+import { CreateProfileRow } from "./create-profile-row";
+import { CreateTextFields } from "./create-text-fields";
+import { CreateCircleSettings } from "./create-circle-settings";
+import { CreateMediaSection } from "./create-media-section";
+import { CreateLiveNotice } from "./create-live-notice";
+import { CreatePublishActions } from "./create-publish-actions";
+import { CreateRecorderModal } from "./create-recorder-modal";
+
+export function CreateScreenView({
+  acceptRecording,
+  asset,
+  authPresentation,
+  authenticated,
+  canReconcileStory,
+  category,
+  changeCategory,
+  changeCircleId,
+  changeName,
+  changePrivacy,
+  circleId,
+  circles,
+  clearSelectedMedia,
+  closeRecorder,
+  creationIssue,
+  currentProfile,
+  draftEditingLocked,
+  foreground,
+  insets,
+  isDraftLocked,
+  isPublishing,
+  maxUploadMb,
+  mode,
+  name,
+  pickMedia,
+  platformStatus,
+  privacy,
+  publicationIssue,
+  publicationStatus,
+  publish,
+  publishStage,
+  publishUncertain,
+  recipient,
+  recipientAllowsPublish,
+  recipientCanRetry,
+  recordVideo,
+  recordedDraft,
+  recorderScope,
+  recorderVisible,
+  refresh,
+  retakeRecordedVideo,
+  router,
+  selectMode,
+  setText,
+  showLogin,
+  storiesStatus,
+  storyIssue,
+  text,
+  user,
+  visibleCircles,
+  visiblePublishError,
+}: Pick<
+  CreateComposer,
+  | "acceptRecording"
+  | "asset"
+  | "authPresentation"
+  | "authenticated"
+  | "canReconcileStory"
+  | "category"
+  | "changeCategory"
+  | "changeCircleId"
+  | "changeName"
+  | "changePrivacy"
+  | "circleId"
+  | "circles"
+  | "clearSelectedMedia"
+  | "closeRecorder"
+  | "creationIssue"
+  | "currentProfile"
+  | "draftEditingLocked"
+  | "foreground"
+  | "insets"
+  | "isDraftLocked"
+  | "isPublishing"
+  | "maxUploadMb"
+  | "mode"
+  | "name"
+  | "pickMedia"
+  | "platformStatus"
+  | "privacy"
+  | "publicationIssue"
+  | "publicationStatus"
+  | "publish"
+  | "publishStage"
+  | "publishUncertain"
+  | "recipient"
+  | "recipientAllowsPublish"
+  | "recipientCanRetry"
+  | "recordVideo"
+  | "recordedDraft"
+  | "recorderScope"
+  | "recorderVisible"
+  | "refresh"
+  | "retakeRecordedVideo"
+  | "router"
+  | "selectMode"
+  | "setText"
+  | "showLogin"
+  | "storiesStatus"
+  | "storyIssue"
+  | "text"
+  | "user"
+  | "visibleCircles"
+  | "visiblePublishError"
+>) {
+  return (
+    <View
+      style={[
+        { flex: 1, backgroundColor: C.bg },
+        createRootSafeAreaInsets(insets),
+      ]}
+    >
+      <ScreenMetadata
+        title={
+          mode === "circle"
+            ? "Create a circle"
+            : mode === "live"
+              ? "Start a live conversation"
+              : mode === "story"
+                ? "Share a story"
+                : "Share a moment"
+        }
+      />
+      <CreateHeader
+        draftEditingLocked={draftEditingLocked}
+        isDraftLocked={isDraftLocked}
+        router={router}
+      />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <ScrollView
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{
+            paddingHorizontal: SPACE[20],
+            paddingTop: SPACE[20],
+            maxWidth: 620,
+            width: "100%",
+            alignSelf: "center",
+            gap: SPACE[20],
+            paddingBottom: insets.bottom + 30,
+          }}
+        >
+          <T style={s.eyebrow}>MAKE A LITTLE CONNECTION</T>
+          <Heading style={s.title}>
+            {mode === "circle"
+              ? "Bring your people together."
+              : mode === "live"
+                ? "A moment, in real time."
+                : mode === "story"
+                  ? "A little of your day."
+                  : "What’s your world today?"}
+          </Heading>
+          <CreateModePicker
+            isDraftLocked={isDraftLocked}
+            mode={mode}
+            selectMode={selectMode}
+          />
+          <CreateAvailabilityNotices
+            authenticated={authenticated}
+            creationIssue={creationIssue}
+            isDraftLocked={isDraftLocked}
+            isPublishing={isPublishing}
+            platformStatus={platformStatus}
+            publicationIssue={publicationIssue}
+            publicationStatus={publicationStatus}
+            storiesStatus={storiesStatus}
+            storyIssue={storyIssue}
+          />
+          {authPresentation === "checking" ? (
+            <Loading />
+          ) : authPresentation === "error" ? (
+            <Empty
+              headingLevel={2}
+              icon="person-outline"
+              title="We couldn’t confirm your sign-in."
+              text="Check your connection and try again."
+              action="Try again"
+              onAction={() => void refresh()}
+            />
+          ) : authPresentation === "guest" || !user ? (
+            <Empty
+              headingLevel={2}
+              icon="person-outline"
+              title="Make yourself at home."
+              text="Sign in to share something, create your own community, or go live."
+              action="Sign in"
+              onAction={showLogin}
+            />
+          ) : (
+            <>
+              <CreateProfileRow currentProfile={currentProfile} user={user} />
+              <CreateTextFields
+                changeName={changeName}
+                isDraftLocked={isDraftLocked}
+                mode={mode}
+                name={name}
+                setText={setText}
+                text={text}
+              />
+              <CreateCircleSettings
+                category={category}
+                changeCategory={changeCategory}
+                changeCircleId={changeCircleId}
+                changePrivacy={changePrivacy}
+                circleId={circleId}
+                circles={circles}
+                isDraftLocked={isDraftLocked}
+                isPublishing={isPublishing}
+                mode={mode}
+                privacy={privacy}
+                recipient={recipient}
+                recipientCanRetry={recipientCanRetry}
+                visibleCircles={visibleCircles}
+              />
+              <CreateMediaSection
+                asset={asset}
+                clearSelectedMedia={clearSelectedMedia}
+                creationIssue={creationIssue}
+                draftEditingLocked={draftEditingLocked}
+                foreground={foreground}
+                isDraftLocked={isDraftLocked}
+                maxUploadMb={maxUploadMb}
+                mode={mode}
+                pickMedia={pickMedia}
+                recordVideo={recordVideo}
+                recordedDraft={recordedDraft}
+                recorderScope={recorderScope}
+                retakeRecordedVideo={retakeRecordedVideo}
+              />
+              <CreateLiveNotice mode={mode} />
+              <CreatePublishActions
+                canReconcileStory={canReconcileStory}
+                creationIssue={creationIssue}
+                isPublishing={isPublishing}
+                mode={mode}
+                publicationIssue={publicationIssue}
+                publish={publish}
+                publishStage={publishStage}
+                publishUncertain={publishUncertain}
+                recipientAllowsPublish={recipientAllowsPublish}
+                storyIssue={storyIssue}
+                visiblePublishError={visiblePublishError}
+              />
+            </>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <CreateRecorderModal
+        acceptRecording={acceptRecording}
+        closeRecorder={closeRecorder}
+        insets={insets}
+        maxUploadMb={maxUploadMb}
+        recorderScope={recorderScope}
+        recorderVisible={recorderVisible}
+      />
+    </View>
+  );
+}

@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { circles, memberships } from "../drizzle/schema";
 import { joinCircle, setCircleMembership } from "../server/social-service";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const socialJoinDbMock = vi.hoisted(() => ({
   getDb: vi.fn(),
 }));

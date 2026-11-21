@@ -167,7 +167,7 @@ export const MEDIA_UPLOAD_BUDGET_AUDIT_SQL = `
         ('TRIGGER'::pg_catalog.text), ('MAINTAIN'::pg_catalog.text)
       ) AS prohibited(privilege_type)
       WHERE relation_catalog.oid IS NULL
-         OR pg_catalog.has_table_privilege(api_roles.role_oid, relation_catalog.oid, prohibited.privilege_type)
+         OR CASE WHEN prohibited.privilege_type = 'MAINTAIN' AND pg_catalog.current_setting('server_version_num')::pg_catalog.int4 < 170000 THEN false ELSE pg_catalog.has_table_privilege(api_roles.role_oid, relation_catalog.oid, prohibited.privilege_type) END
     )
     AND NOT EXISTS (
       SELECT 1
@@ -186,7 +186,7 @@ export const MEDIA_UPLOAD_BUDGET_AUDIT_SQL = `
         ('TRIGGER'::pg_catalog.text), ('MAINTAIN'::pg_catalog.text)
       ) AS prohibited(privilege_type)
       WHERE relation_catalog.oid IS NULL
-         OR pg_catalog.has_table_privilege((SELECT role_oid FROM runtime_role), relation_catalog.oid, prohibited.privilege_type)
+         OR CASE WHEN prohibited.privilege_type = 'MAINTAIN' AND pg_catalog.current_setting('server_version_num')::pg_catalog.int4 < 170000 THEN false ELSE pg_catalog.has_table_privilege((SELECT role_oid FROM runtime_role), relation_catalog.oid, prohibited.privilege_type) END
     )
     AND NOT EXISTS (
       SELECT 1
