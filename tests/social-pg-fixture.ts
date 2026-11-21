@@ -16,9 +16,17 @@ import * as schema from "../drizzle/schema";
 import * as activitySchema from "../drizzle/activity-schema";
 
 // The cleanup test evaluates this file in a sandbox with no `process`, hence globalThis.
-// CI uses the system PostgreSQL 16; CIRCLES_SOCIAL_PG_BIN/_MAJOR let a developer point at another install.
-const BIN =
+// CI uses the system PostgreSQL 16; CIRCLES_SOCIAL_PG_BIN/_MAJOR (or the older
+// CIRCLES_POSTGRES_BIN_DIR) let a developer point at another installation, with a
+// last-resort path search for local runs.
+const envBinDir =
   globalThis.process?.env?.CIRCLES_SOCIAL_PG_BIN ??
+  globalThis.process?.env?.CIRCLES_POSTGRES_BIN_DIR;
+const BIN =
+  envBinDir ??
+  ["/usr/lib/postgresql/16/bin", "/usr/lib/postgresql/15/bin"].find((dir) =>
+    existsSync(join(dir, "initdb")),
+  ) ??
   "/usr/lib/postgresql/16/bin";
 const EXPECTED_MAJOR = globalThis.process?.env?.CIRCLES_SOCIAL_PG_MAJOR ?? "16";
 export const hasPostgres16 = existsSync(join(BIN, "initdb"));
