@@ -67,6 +67,12 @@ const requireUser = t.middleware(async (opts) => {
     }
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
+  // Platform cron callbacks authenticate as a synthetic actor (id -1). They are
+  // not a user: without this gate every protected procedure admitted them as
+  // user id -1. No procedure consumes cron sessions, so reject them here.
+  if (ctx.user.isCron) {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  }
 
   return next({
     ctx: {
@@ -88,7 +94,7 @@ export const adminProcedure = baseProcedure.use(
         message: SERVICE_UNAVAILABLE_MESSAGE,
       });
     }
-    if (!ctx.user || ctx.user.role !== "admin") {
+    if (!ctx.user || ctx.user.role !== "admin" || ctx.user.isCron) {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 
