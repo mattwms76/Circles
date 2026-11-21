@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const read = (rel: string) =>
+  readFileSync(new URL(rel, import.meta.url), "utf8");
+
+const core = read("../server/social-core.ts");
+const feed = read("../server/social-feed.ts");
+const circles = read("../server/social-circles.ts");
+const profiles = read("../server/social-profiles.ts");
+const live = read("../server/live-router.ts");
+const liveHandlers = read("../server/live-handlers.ts");
+
+function section(source: string, start: string, end: string): string {
+  const startIndex = source.indexOf(start);
+  const endIndex = source.indexOf(end, startIndex);
+  if (startIndex < 0 || endIndex < 0) {
+    throw new Error(`Section unavailable: ${start}`);
+  }
+  return source.slice(startIndex, endIndex);
+}
+
+describe("user search wildcards are escaped before LIKE/ILIKE", () => {
+  it("the shared escape helper escapes backslash, percent and underscore", async () => {
+    const { escapeSearchLikePattern } = await import(
+      "../server/social-core"
+    );
+    expect(escapeSearchLikePattern("50%_off\\x")).toBe("50\\%\\_off\\\\x");
+    expect(escapeSearchLikePattern("plain title")).toBe("plain title");
+  });
+
+  it("the feed helper delegates to the shared helper", () => {
+    const helper = section(
+      feed,
+      "export function escapePostSearchLikePattern",
+      "export async function collectEligibleFeedPostIds",
+    );
+    expect(helper).toContain("escapeSearchLikePattern(value)");
+  });
+
+  it("circle directory search escapes the needle", () => {
+    expect(
+      circles.match(
+        /`%\$\{escapeSearchLikePattern\(filters\.search\.trim\(\)\)\}%`/g,
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("profile directory search escapes the term", () => {
+    expect(
+      profiles.match(/ilike\(profiles\.(?:name|handle), `%\$\{escapeSearchLikePattern\(term\)\}%`\)/g),
+    ).toHaveLength(2);
+    expect(profiles).not.toContain("ilike(profiles.name, `%${term}%`)");
+  });
+
+  it("live discovery search escapes the title needle", () => {
+    // The list handler lives in live-handlers.ts since the phase1 split.
+    expect(liveHandlers).toContain("escapeSearchLikePattern(search)");
+    expect(liveHandlers).not.toContain("ilike(streams.title, `%${search}%`)");
+  });
+});

@@ -56,6 +56,7 @@ import {
   mapBoundedDateIdPage,
   canSetCircleRole,
   canRemoveCircleMember,
+  escapeSearchLikePattern,
 } from "./social-core";
 import type {
   Database,
@@ -200,7 +201,7 @@ export async function listCircles(
   const db = await requireDb();
   const clauses: SQL[] = [];
   if (filters.search?.trim()) {
-    const needle = `%${filters.search.trim()}%`;
+    const needle = `%${escapeSearchLikePattern(filters.search.trim())}%`;
     clauses.push(
       or(ilike(circles.name, needle), ilike(circles.description, needle))!,
     );
@@ -244,7 +245,7 @@ export async function listCirclesPage(
   const db = await requireDb();
   const clauses: SQL[] = [];
   if (filters.search?.trim()) {
-    const needle = `%${filters.search.trim()}%`;
+    const needle = `%${escapeSearchLikePattern(filters.search.trim())}%`;
     clauses.push(
       or(ilike(circles.name, needle), ilike(circles.description, needle))!,
     );

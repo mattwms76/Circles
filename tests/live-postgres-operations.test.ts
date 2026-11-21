@@ -22,6 +22,8 @@ describe("LIV-PG-001 PostgreSQL live mutations", () => {
   it("does not reintroduce MySQL result or conflict APIs and keeps search case-insensitive", () => {
     expect(liveRouterSource).not.toContain("onDuplicateKeyUpdate");
     expect(liveRouterSource).not.toContain("insertId");
-    expect(liveRouterSource).toContain("ilike(streams.title, `%${search}%`)");
+    expect(liveRouterSource).toContain(
+      "ilike(streams.title, `%${escapeSearchLikePattern(search)}%`)",
+    );
   });
 });

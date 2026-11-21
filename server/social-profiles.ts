@@ -16,6 +16,7 @@ import {
   findProfileWithDb,
   socialPageLimit,
   assertMediaOwnership,
+  escapeSearchLikePattern,
 } from "./social-core";
 import type {
   Database,
@@ -71,8 +72,8 @@ export async function listProfiles(
         viewerCanSeeUserSql(viewerId, profiles.userId),
         term
           ? or(
-              ilike(profiles.name, `%${term}%`),
-              ilike(profiles.handle, `%${term}%`),
+              ilike(profiles.name, `%${escapeSearchLikePattern(term)}%`),
+              ilike(profiles.handle, `%${escapeSearchLikePattern(term)}%`),
             )
           : undefined,
       ),
