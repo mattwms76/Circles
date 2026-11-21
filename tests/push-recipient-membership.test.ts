@@ -1,10 +1,17 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  hasPostgres16,
-  startSocialPostgresFixture,
-} from "./social-pg-fixture";
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
 
-const push = vi.hoisted(() => ({ calls: [] as { userId: number; body: string }[] }));
+const push = vi.hoisted(() => ({
+  calls: [] as { userId: number; body: string }[],
+}));
 vi.mock("../server/push-notifications", () => ({
   notifyUserPush: async (userId: number, input: { body: string }) => {
     push.calls.push({ userId, body: input.body });
@@ -51,7 +58,9 @@ describe.skipIf(!hasPostgres16)(
 
     it("does not push message text to a participant whose membership was removed", async () => {
       const { sendMessage } = await import("../server/social-messages");
-      await sendMessage(1, 20, { text: "meet us at the private address tonight" });
+      await sendMessage(1, 20, {
+        text: "meet us at the private address tonight",
+      });
 
       const recipients = push.calls.map((call) => call.userId);
       expect(recipients).toContain(2);

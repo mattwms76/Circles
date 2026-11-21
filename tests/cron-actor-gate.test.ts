@@ -38,7 +38,13 @@ describe("cron sessions cannot act as users through tRPC", () => {
 
   it("a real user session gets past the authentication gate", async () => {
     const ctx: TrpcContext = {
-      user: { ...cronUser, id: 7, openId: "user-7", isCron: false, taskUid: undefined },
+      user: {
+        ...cronUser,
+        id: 7,
+        openId: "user-7",
+        isCron: false,
+        taskUid: undefined,
+      },
       ...baseContext,
     };
     // The db is unavailable here, so the call fails, but not with the
@@ -57,7 +63,10 @@ describe("cron sessions cannot act as media viewers", () => {
     );
     const start = source.indexOf("async function requester(");
     expect(start).toBeGreaterThan(-1);
-    const body = source.slice(start, source.indexOf("}", source.indexOf("catch", start)));
+    const body = source.slice(
+      start,
+      source.indexOf("}", source.indexOf("catch", start)),
+    );
     // A cron session must resolve to "no viewer" rather than an authenticated id.
     expect(body).toMatch(/isCron/);
     expect(body).toMatch(/if \(actor\.isCron\) return null;/);

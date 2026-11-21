@@ -39,9 +39,7 @@ export function ChatThread({
       style={{ flex: 1 }}
       scrollEventThrottle={64}
       onScroll={(event) => {
-        transcriptAnchor.current.onScroll(
-          event.nativeEvent.contentOffset.y,
-        );
+        transcriptAnchor.current.onScroll(event.nativeEvent.contentOffset.y);
       }}
       onContentSizeChange={(_, contentHeight) => {
         // A prepended history page keeps the reader anchored to the message
