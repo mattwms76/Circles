@@ -1,18 +1,16 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { SPACE } from "../lib/ui-scales";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, Icon, T } from "./circles-ui";
+import { useOnboardingEntryData } from "../hooks/server/use-onboarding-entry-data";
 
 /** A small, optional entry for authenticated people who have not finished setup. */
 export function OnboardingEntry() {
   const router = useRouter();
   const { user, authState } = useCircles();
-  const status = trpc.onboarding.status.useQuery(undefined, {
-    enabled: authState === "authenticated" && !!user,
-    staleTime: 0,
-  });
+  const { status } = useOnboardingEntryData({ authState, user });
   const isMatchedIncomplete =
     !!user &&
     status.data?.userId === user.id &&

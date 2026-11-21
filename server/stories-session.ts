@@ -1,5 +1,5 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import { TRPCError } from "@trpc/server";
+
 import { applicationSessions } from "../drizzle/session-schema";
 import type { CirclesTransaction } from "./db";
 import type { TrpcContext } from "./_core/context";
@@ -10,12 +10,10 @@ import {
 } from "./_core/application-sessions";
 import { currentSessionCookie } from "./_core/cookies";
 import { SDKServer } from "./_core/sdk";
+import { apiError } from "./api-error";
 
 function rejectSession(): never {
-  throw new TRPCError({
-    code: "UNAUTHORIZED",
-    message: "Your session has changed. Please sign in again.",
-  });
+  apiError("UNAUTHORIZED", "Your session has changed. Please sign in again.");
 }
 /** Same persisted-session/watermark predicate as the SDK store, but on the caller's transaction.
  * No session locks, writes, extra pooled connection, credentials, or OAuth rehydration.

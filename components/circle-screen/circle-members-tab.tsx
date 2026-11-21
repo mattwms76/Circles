@@ -1,0 +1,144 @@
+import { Pressable, View } from "react-native";
+import { UserAvatar } from "@/components/user-avatar";
+import { Button, C, Empty, Loading, s, T } from "@/components/circles-ui";
+import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
+import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+
+export function CircleMembersTab({
+  group,
+  members,
+  membersDisplayState,
+  router,
+  tab,
+  visibleMemberItems,
+}: Pick<
+  CircleScreenModel,
+  "members" | "membersDisplayState" | "router" | "tab" | "visibleMemberItems"
+> & { group: NonNullable<CircleScreenModel["group"]> }) {
+  return (
+    <>
+      {tab === "Members" &&
+        (group.privacy === "private" && !group.joined ? (
+          <Empty
+            headingLevel={2}
+            icon="lock-closed-outline"
+            title="Members only."
+            text="Join the circle to meet its people."
+          />
+        ) : membersDisplayState.kind === "loading" ? (
+          <Loading />
+        ) : membersDisplayState.kind === "error" ? (
+          <Empty
+            headingLevel={2}
+            icon="people-outline"
+            title="We couldn’t load the members."
+            text="Check your connection and try again."
+            action="Try again"
+            onAction={() => void members.refetch()}
+          />
+        ) : membersDisplayState.kind === "empty" ? (
+          <Empty
+            headingLevel={2}
+            icon="people-outline"
+            title="No members to show yet."
+            text="Approved members will appear here when they join the circle."
+          />
+        ) : (
+          <View style={{ gap: 16 }}>
+            {visibleMemberItems.map((member) => (
+              <Pressable
+                key={member.user.id}
+                onPress={() => router.push(`/person/${member.user.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${member.user.name}’s profile`}
+                accessibilityHint="Opens this member’s profile."
+                style={[
+                  s.row,
+                  {
+                    gap: 12,
+                    minHeight: 48,
+                    paddingBottom: 15,
+                    borderBottomWidth: 1,
+                    borderColor: C.border,
+                  },
+                ]}
+              >
+                <UserAvatar
+                  uri={member.user.avatar}
+                  name={member.user.name}
+                  size={42}
+                  userId={member.user.id}
+                />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T style={{ fontWeight: "700", fontSize: 13 }}>
+                    {member.user.name}
+                  </T>
+                  <T
+                    style={{
+                      fontSize: 12,
+                      lineHeight: 18,
+                      color: C.muted,
+                    }}
+                  >
+                    @{member.user.handle}
+                  </T>
+                </View>
+                <View
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: 8,
+                    backgroundColor: member.role === "owner" ? C.soft : C.sage,
+                  }}
+                >
+                  <T
+                    style={{
+                      fontSize: 12,
+                      lineHeight: 16,
+                      color: C.secondary,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {member.role}
+                  </T>
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+      {tab === "Members" &&
+        (group.privacy === "public" || !!group.joined) &&
+        membersDisplayState.kind === "content" && (
+          <>
+            <CircleRetainedPageRecovery
+              displayState={membersDisplayState}
+              itemName="members"
+              onRetryNextPage={() => void members.fetchNextPage()}
+              onRefresh={() => void members.refetch()}
+            />
+            {!membersDisplayState.showRetainedError &&
+              (members.hasNextPage ? (
+                <Button
+                  title="Show more members"
+                  secondary
+                  loading={members.isFetchingNextPage}
+                  onPress={() => void members.fetchNextPage()}
+                  style={{ alignSelf: "center", marginTop: 8 }}
+                />
+              ) : (
+                <T
+                  style={{
+                    color: C.muted,
+                    fontSize: 12,
+                    textAlign: "center",
+                    paddingVertical: 14,
+                  }}
+                >
+                  You’ve reached the end of these members.
+                </T>
+              ))}
+          </>
+        )}
+    </>
+  );
+}

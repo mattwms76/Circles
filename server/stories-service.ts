@@ -29,7 +29,13 @@ import {
   type StoriesCursor,
   type StoriesRail,
 } from "../shared/stories";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
+import {
+  circleInViewerSpaceSql,
+  isCircleSpaceVisibleToViewer,
+  viewerCanSeeUserSql,
+} from "./age-space";
 import { isStoriesReady } from "./stories-readiness";
 import { isMediaUploadBudgetReady } from "./media-upload-budget";
 import { assertPlatformUploadSize } from "./platform-settings";
@@ -47,8 +53,8 @@ function fail(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
 }
 async function requireStoriesDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db || !(await isStoriesReady(db)))
+  const db = await requireDb();
+  if (!(await isStoriesReady(db)))
     fail("PRECONDITION_FAILED", STORIES_UNAVAILABLE_MESSAGE);
   return db;
 }
@@ -73,12 +79,16 @@ function activeStoryPredicate(): SQL {
 }
 /** Every circle story requires CURRENT approved membership, including publicly discoverable circles. */
 function visibleStoryPredicate(viewerId: number): SQL {
-  return sql`(${stories.circleId} IS NULL OR EXISTS (
+  // Teen Space and Adult Space never mix: the author must be in the viewer's age space, and a
+  // circle story needs a circle in that same space.
+  return sql`(${viewerCanSeeUserSql(viewerId, stories.authorId)} AND (${stories.circleId} IS NULL OR EXISTS (
     SELECT 1 FROM ${memberships}
+    INNER JOIN ${circles} ON ${circles.id} = ${memberships.circleId}
     WHERE ${memberships.circleId} = ${stories.circleId}
       AND ${memberships.userId} = ${viewerId}
-      AND ${memberships.role} IN ('owner', 'moderator', 'member') LIMIT 1
-  ))`;
+      AND ${memberships.role} IN ('owner', 'moderator', 'member')
+      AND ${circleInViewerSpaceSql(viewerId, circles.space)} LIMIT 1
+  )))`;
 }
 async function displayAuthor(
   tx: CirclesTransaction,
@@ -141,7 +151,7 @@ async function lockApprovedCircle(
   mode: "share" | "update",
 ): Promise<void> {
   const [circle] = await tx
-    .select({ id: circles.id })
+    .select({ id: circles.id, space: circles.space })
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1)
@@ -155,6 +165,7 @@ async function lockApprovedCircle(
     .limit(1);
   if (
     !circle ||
+    !(await isCircleSpaceVisibleToViewer(tx, viewerId, circle.space)) ||
     !membership ||
     !approvedRoles.includes(membership.role as (typeof approvedRoles)[number])
   ) {
@@ -212,9 +223,9 @@ export async function getStoriesRail(
 ): Promise<StoriesRail> {
   const input = parseStoriesInput(storiesRailInput, options);
   assertStoriesViewerScope(input.viewerScope, viewerId);
-  const db = await getDb();
-  const ready = db ? await isStoriesReady(db) : false;
-  if (!ready || !db)
+  const db = await requireDb();
+  const ready = await isStoriesReady(db);
+  if (!ready)
     return {
       viewerId,
       serverTime: new Date().toISOString(),

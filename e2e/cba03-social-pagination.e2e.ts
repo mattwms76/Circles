@@ -144,14 +144,12 @@ afterAll(async () => {
 });
 
 describe.sequential("CBA-03 real PostgreSQL comment pagination", () => {
-  it("allows a guest public page while denying a guest private page and retaining approved-member access", async () => {
-    const publicPage = await listCommentsPage(null, 101, { limit: 2 });
+  it("allows a signed-in non-member a public page while denying a private page and retaining approved-member access", async () => {
+    const publicPage = await listCommentsPage(5, 101, { limit: 2 });
     expect(publicPage.items.map((comment) => comment.id)).toEqual([301, 302]);
     expect(publicPage.hasMore).toBe(true);
 
-    await expect(
-      listCommentsPage(null, 105, { limit: 2 }),
-    ).rejects.toMatchObject({
+    await expect(listCommentsPage(5, 105, { limit: 2 })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });
 
@@ -164,7 +162,7 @@ describe.sequential("CBA-03 real PostgreSQL comment pagination", () => {
   });
 
   it("uses the exact microsecond timestamp and ID tie-breaker to traverse every real SQL row once", async () => {
-    const first = await listCommentsPage(null, 101, { limit: 2 });
+    const first = await listCommentsPage(5, 101, { limit: 2 });
     expect(first.items.map((comment) => comment.id)).toEqual([301, 302]);
     expect(first.nextCursor).toEqual({
       createdAt: new Date("2026-10-29T12:34:56.123Z"),
@@ -172,7 +170,7 @@ describe.sequential("CBA-03 real PostgreSQL comment pagination", () => {
       id: 302,
     });
 
-    const second = await listCommentsPage(null, 101, {
+    const second = await listCommentsPage(5, 101, {
       cursor: first.nextCursor ?? undefined,
       limit: 2,
     });

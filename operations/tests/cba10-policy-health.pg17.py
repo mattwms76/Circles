@@ -32,7 +32,7 @@ from psycopg.rows import dict_row
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-PG_BIN = Path("/usr/lib/postgresql/17/bin")
+PG_BIN = Path(os.environ.get("CIRCLES_PG17_BIN") or "/usr/lib/postgresql/17/bin")
 MIGRATION = "operations/migrations/0023_circles_ops_policy_health.sql"
 CURRENT_STATE = "current_pre_db09"
 POST_CONSOLIDATION_STATE = "post_db09_12_group_consolidation"

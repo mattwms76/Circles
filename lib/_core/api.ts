@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { getApiRequestUrl } from "@/constants/oauth";
 import * as Auth from "./auth";
-import { credentialAdmission } from "../sec27-credential-admission";
+import { credentialAdmission } from "../credential-admission";
 import { isEmailAuthFailureCode } from "../email-auth-recovery";
 
 export class ApiFailureCodeError extends Error {
@@ -97,16 +97,28 @@ export async function apiCall<T>(
   return dispatchApiCall<T>(endpoint, options);
 }
 
+/** The signed-in user as the API returns it (dates are ISO text on the wire). */
+export type ApiUser = {
+  id: number;
+  openId: string;
+  name: string | null;
+  email: string | null;
+  loginMethod: string | null;
+  lastSignedIn: string;
+};
+
 // OAuth callback handler - exchange code for session token
 // Calls /api/oauth/mobile endpoint which returns JSON with app_session_id and user
 export async function exchangeOAuthCode(
   code: string,
   state: string,
-): Promise<{ sessionToken: string; user: any }> {
+): Promise<{ sessionToken: string; user: ApiUser }> {
   // Use GET with query params
   const params = new URLSearchParams({ code, state });
   const endpoint = `/api/oauth/mobile?${params.toString()}`;
-  const result = await apiCall<{ app_session_id: string; user: any }>(endpoint);
+  const result = await apiCall<{ app_session_id: string; user: ApiUser }>(
+    endpoint,
+  );
 
   // Convert app_session_id to sessionToken for compatibility
   const sessionToken = result.app_session_id;
@@ -144,16 +156,9 @@ export async function logout(nativeBearer?: string | null): Promise<void> {
 }
 
 // Get current authenticated user (web uses cookie-based auth)
-export async function getMe(): Promise<{
-  id: number;
-  openId: string;
-  name: string | null;
-  email: string | null;
-  loginMethod: string | null;
-  lastSignedIn: string;
-} | null> {
+export async function getMe(): Promise<ApiUser | null> {
   try {
-    const result = await apiCall<{ user: any }>("/api/auth/me");
+    const result = await apiCall<{ user: ApiUser | null }>("/api/auth/me");
     return result.user || null;
   } catch {
     console.error("[API] getMe failed");

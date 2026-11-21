@@ -58,4 +58,4 @@ Until that protected evidence exists, SEC-033 remains `verification_required`, a
 
 ## Validation boundary
 
-`tests/sec27-database-hardening.test.ts` is credential-free static/source validation. It proves the exact source documentation count, strict readiness-evaluator shape, and proposal safety markers. It is not proof that a provider role exists, a pooler accepts it, RLS matches a legacy contract, credentials were rotated, a PAT was revoked, a backup consumer was updated, or a live database accepts any proposal.
+`tests/database-hardening.test.ts` is credential-free static/source validation. It proves the exact source documentation count, strict readiness-evaluator shape, and proposal safety markers. It is not proof that a provider role exists, a pooler accepts it, RLS matches a legacy contract, credentials were rotated, a PAT was revoked, a backup consumer was updated, or a live database accepts any proposal.

@@ -9,6 +9,7 @@ const feed = read("../server/social-feed.ts");
 const circles = read("../server/social-circles.ts");
 const profiles = read("../server/social-profiles.ts");
 const live = read("../server/live-router.ts");
+const liveHandlers = read("../server/live-handlers.ts");
 
 function section(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
@@ -53,7 +54,8 @@ describe("user search wildcards are escaped before LIKE/ILIKE", () => {
   });
 
   it("live discovery search escapes the title needle", () => {
-    expect(live).toContain("escapeSearchLikePattern(search)");
-    expect(live).not.toContain("ilike(streams.title, `%${search}%`)");
+    // The list handler lives in live-handlers.ts since the phase1 split.
+    expect(liveHandlers).toContain("escapeSearchLikePattern(search)");
+    expect(liveHandlers).not.toContain("ilike(streams.title, `%${search}%`)");
   });
 });

@@ -111,6 +111,7 @@ export {
   listMessages,
   sendMessage,
   markConversationRead,
+  reportableTargetSubject,
 } from "./social-messages";
 export type {
   ReadReceiptParticipant,

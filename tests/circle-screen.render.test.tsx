@@ -1,0 +1,370 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import {
+  allText,
+  byProp,
+  byType,
+  flush,
+  press,
+  renderTree,
+  snapshotTree,
+} from "./helpers/render-tree";
+
+// Behaviour characterisation of the Circle screen: real React hooks, mocked host components and
+// data layer. These pin what each tab renders and which mutations the actions send so the large
+// CircleScreenInstance function can be split without changing behaviour.
+
+type Member = {
+  user: { id: number; name: string; handle: string; avatar: string | null };
+  role: string;
+};
+
+const fixture = vi.hoisted(() => ({
+  params: { id: "7" as string | undefined },
+  user: { id: 71, name: "Ari" } as { id: number; name: string } | null,
+  width: 800,
+  circle: {
+    data: undefined as Record<string, unknown> | undefined,
+    isLoading: false,
+    isError: false,
+  },
+  members: [] as unknown[],
+  posts: [] as unknown[],
+  mutate: {
+    membership: vi.fn(),
+    chat: vi.fn(),
+    role: vi.fn(),
+    remove: vi.fn(),
+    approve: vi.fn(),
+    deletePost: vi.fn(),
+  },
+  router: {
+    push: vi.fn(),
+    back: vi.fn(),
+    replace: vi.fn(),
+    canGoBack: () => true,
+  },
+  notify: vi.fn(),
+  requireAuth: (action?: () => void) => {
+    action?.();
+    return true;
+  },
+}));
+
+vi.mock("react-native", () => ({
+  Pressable: "Pressable",
+  View: "View",
+  useWindowDimensions: () => ({ width: fixture.width, height: 900 }),
+}));
+vi.mock("expo-router", () => ({
+  useLocalSearchParams: () => fixture.params,
+  useRouter: () => fixture.router,
+}));
+vi.mock("@/hooks/circles-context", () => ({
+  useCircles: () => ({
+    user: fixture.user,
+    requireAuth: fixture.requireAuth,
+    notify: fixture.notify,
+  }),
+}));
+vi.mock("@/components/media-image", () => ({ Image: "Image" }));
+vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
+vi.mock("@/components/circle-home-panel", () => ({
+  CircleHomeEditor: "CircleHomeEditor",
+  CircleHomePanel: "CircleHomePanel",
+}));
+vi.mock("@/components/activity-preferences", () => ({
+  CircleActivityPreference: "CircleActivityPreference",
+}));
+vi.mock("@/components/post-card", () => ({ PostCard: "PostCard" }));
+vi.mock("@/components/status-message", () => ({
+  StatusMessage: "StatusMessage",
+}));
+vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
+vi.mock("@/components/circle-retained-page-recovery", () => ({
+  CircleRetainedPageRecovery: "CircleRetainedPageRecovery",
+}));
+vi.mock("../components/circle-retained-page-recovery", () => ({
+  CircleRetainedPageRecovery: "CircleRetainedPageRecovery",
+}));
+vi.mock("@/components/circles-ui", () => ({
+  Button: "Button",
+  C: {
+    action: "#A53728",
+    bg: "#F9F8F5",
+    border: "#E8E9E2",
+    coral: "#C0392B",
+    ink: "#283126",
+    muted: "#4D5948",
+    paper: "#FFFFFF",
+    sage: "#E9EEE5",
+    secondary: "#4D5948",
+    soft: "#F1F3EC",
+  },
+  Empty: "Empty",
+  Heading: "Heading",
+  Icon: "Icon",
+  Loading: "Loading",
+  Pill: "Pill",
+  s: { between: {}, card: {}, eyebrow: {}, row: {}, title: {} },
+  T: "T",
+}));
+vi.mock("@/lib/source-query-invalidation", () => ({
+  invalidateCircleDirectories: vi.fn(),
+}));
+const utilsProxy = vi.hoisted(() => {
+  const make = (): unknown =>
+    new Proxy(() => undefined, {
+      get: () => make(),
+      apply: () => Promise.resolve(),
+    });
+  return make as () => never;
+});
+vi.mock("@/lib/trpc", () => {
+  const infinite = (items: () => unknown[]) => ({
+    useInfiniteQuery: () => ({
+      data: { pages: [{ items: items(), nextCursor: null }] },
+      isLoading: false,
+      isError: false,
+      isFetchNextPageError: false,
+      isRefetchError: false,
+      error: null,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    }),
+  });
+  const mutation = (name: keyof typeof fixture.mutate) => ({
+    useMutation: () => ({
+      mutate: (
+        input: unknown,
+        options?: { onSuccess?: (r: unknown) => void },
+      ) => {
+        fixture.mutate[name](input);
+        options?.onSuccess?.({ joined: true, role: "member", id: 1 });
+      },
+      mutateAsync: fixture.mutate[name],
+      isPending: false,
+    }),
+  });
+  return {
+    trpc: {
+      social: {
+        circle: {
+          useQuery: () => ({
+            ...fixture.circle,
+            refetch: vi.fn(),
+          }),
+        },
+        membersPage: infinite(() => fixture.members),
+        feedPage: infinite(() => fixture.posts),
+        setMembership: mutation("membership"),
+        openCircleChat: mutation("chat"),
+        setRole: mutation("role"),
+        removeMember: mutation("remove"),
+        approveMember: mutation("approve"),
+        deletePost: mutation("deletePost"),
+      },
+      circleHome: {
+        get: {
+          useQuery: () => ({
+            data: undefined,
+            isError: false,
+            isFetchedAfterMount: true,
+            isFetching: false,
+            refetch: vi.fn(),
+          }),
+        },
+      },
+      useUtils: () => utilsProxy(),
+    },
+  };
+});
+
+const { default: CircleScreen } = await import("../app/circle/[id]");
+
+const circle = (overrides: Record<string, unknown> = {}) => ({
+  id: 7,
+  name: "Night Hikers",
+  category: "Outdoors",
+  description: "We walk after dark.",
+  image: "https://example.test/cover.jpg",
+  privacy: "public",
+  joined: true,
+  role: "member",
+  memberCount: 12,
+  ...overrides,
+});
+const member = (id: number, name: string, role = "member"): Member => ({
+  user: { id, name, handle: name.toLowerCase(), avatar: null },
+  role,
+});
+
+beforeEach(() => {
+  fixture.params.id = "7";
+  fixture.user = { id: 71, name: "Ari" };
+  fixture.width = 800;
+  fixture.circle.data = circle();
+  fixture.circle.isLoading = false;
+  fixture.circle.isError = false;
+  fixture.members = [member(71, "Ari", "member"), member(72, "Bo", "owner")];
+  fixture.posts = [
+    { id: 1, text: "First walk", author: { name: "Bo" } },
+    { id: 2, text: "Second", author: { name: "Ari" } },
+  ];
+  for (const mock of Object.values(fixture.mutate)) mock.mockClear();
+  for (const mock of [
+    fixture.router.push,
+    fixture.router.back,
+    fixture.router.replace,
+    fixture.notify,
+  ])
+    mock.mockClear();
+});
+
+const open = () => renderTree(createElement(CircleScreen));
+async function openTab(tree: Awaited<ReturnType<typeof open>>, label: string) {
+  const pills = byType(tree, "Pill", (n) => n.props.title === label);
+  expect(pills).toHaveLength(1);
+  await press(pills[0]);
+}
+
+describe("Circle screen characterisation", () => {
+  it("shows an error for an invalid circle link", async () => {
+    fixture.params.id = "nope";
+    const tree = await open();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("shows loading while the circle loads", async () => {
+    fixture.circle.data = undefined;
+    fixture.circle.isLoading = true;
+    const tree = await open();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("shows an error state when the circle fails to load", async () => {
+    fixture.circle.data = undefined;
+    fixture.circle.isError = true;
+    const tree = await open();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("renders the Home tab of a joined public circle", async () => {
+    const tree = await open();
+    expect(allText(tree)).toContain("Night Hikers");
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  for (const label of ["Feed", "Members", "About"]) {
+    it(`renders the ${label} tab`, async () => {
+      const tree = await open();
+      await openTab(tree, label);
+      expect(snapshotTree(tree)).toMatchSnapshot();
+    });
+  }
+
+  it("renders the phone layout with a long description collapsed", async () => {
+    fixture.width = 360;
+    fixture.circle.data = circle({ description: "x".repeat(200) });
+    const tree = await open();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("lets a visitor request to join a private circle", async () => {
+    fixture.circle.data = circle({
+      privacy: "private",
+      joined: false,
+      role: null,
+    });
+    const tree = await open();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+    const join = byType(
+      tree,
+      "Button",
+      (n) => n.props.title === "Request to join",
+    );
+    expect(join).toHaveLength(1);
+    await press(join[0]);
+    await flush();
+    expect(fixture.mutate.membership.mock.calls).toEqual([
+      [{ circleId: 7, joined: true }],
+    ]);
+    expect(fixture.notify.mock.calls).toMatchSnapshot();
+  });
+
+  it("hides private contents from a visitor on the Feed and Members tabs", async () => {
+    fixture.circle.data = circle({
+      privacy: "private",
+      joined: false,
+      role: null,
+    });
+    const tree = await open();
+    await openTab(tree, "Feed");
+    expect(snapshotTree(tree)).toMatchSnapshot();
+    await openTab(tree, "Members");
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("opens the circle chat and Share composer for a member", async () => {
+    const tree = await open();
+    await press(byType(tree, "Button", (n) => n.props.title === "Share")[0]);
+    expect(fixture.router.push.mock.calls).toEqual([["/create?circleId=7"]]);
+    await press(
+      byType(tree, "Button", (n) => n.props.title === "Circle chat")[0],
+    );
+    await flush();
+    expect(fixture.mutate.chat.mock.calls).toMatchSnapshot();
+  });
+
+  it("opens a member profile from the Members tab", async () => {
+    const tree = await open();
+    await openTab(tree, "Members");
+    await press(byProp(tree, "accessibilityLabel", "Open Bo’s profile")[0]);
+    expect(fixture.router.push.mock.calls).toEqual([["/person/72"]]);
+  });
+
+  describe("as the owner", () => {
+    beforeEach(() => {
+      fixture.circle.data = circle({ role: "owner" });
+      fixture.members = [
+        member(71, "Ari", "owner"),
+        member(72, "Bo", "member"),
+        member(73, "Cy", "pending"),
+      ];
+    });
+
+    it("renders the Manage tab with member and post controls", async () => {
+      const tree = await open();
+      await openTab(tree, "Manage");
+      expect(snapshotTree(tree)).toMatchSnapshot();
+    });
+
+    it("approves, removes and promotes members and removes posts", async () => {
+      const tree = await open();
+      await openTab(tree, "Manage");
+      const titled = (title: string) =>
+        byType(tree, "Button", (n) => n.props.title === title);
+      await press(titled("Approve request")[0]);
+      await flush();
+      await press(titled("Remove member")[0]);
+      await flush();
+      const roleButton = byType(tree, "Button", (n) =>
+        /moderator/i.test(String(n.props.title)),
+      )[0];
+      await press(roleButton);
+      await flush();
+      await press(titled("Read full moment")[0]);
+      await press(titled("Remove from circle")[0]);
+      await flush();
+      const buttons = byType(tree, "Button").map((n) => String(n.props.title));
+      expect(buttons).toMatchSnapshot();
+      expect(fixture.mutate.approve.mock.calls).toMatchSnapshot();
+      expect(fixture.mutate.remove.mock.calls).toMatchSnapshot();
+      expect(fixture.mutate.role.mock.calls).toMatchSnapshot();
+      expect(fixture.mutate.deletePost.mock.calls).toMatchSnapshot();
+      expect(snapshotTree(tree)).toMatchSnapshot();
+    });
+  });
+});

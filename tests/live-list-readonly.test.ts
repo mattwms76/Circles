@@ -14,6 +14,11 @@ vi.mock("../server/db", () => ({
   getDb: liv005ListMocks.getDb,
 }));
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 vi.mock("../server/social-service", () => ({
   getCircleContentAccessForProtectedRead:
     liv005ListMocks.getCircleContentAccessForProtectedRead,
@@ -91,8 +96,16 @@ describe("LIV-005 public live discovery", () => {
       throw new Error("live.list must not materialize profiles");
     });
 
-    const caller = liveRouter.createCaller({
+    // Phase 1.6: live discovery is signed-in only.
+    const guest = liveRouter.createCaller({
       user: null,
+      req: {} as TrpcContext["req"],
+      res: {} as TrpcContext["res"],
+    });
+    await expect(guest.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+
+    const caller = liveRouter.createCaller({
+      user: { id: 41 } as TrpcContext["user"],
       req: {} as TrpcContext["req"],
       res: {} as TrpcContext["res"],
     });

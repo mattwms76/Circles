@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   createBatch1OperationGuard,
@@ -15,6 +14,7 @@ import {
   storyPublishLifecycleIsBusy,
   storyPublishPreparationIsFenced,
 } from "../lib/story-publish-lifecycle";
+import { createScreenSource } from "./helpers/create-source";
 
 const operationId = "123e4567-e89b-42d3-a456-426614174000";
 const payload = {
@@ -297,10 +297,7 @@ describe("Story composer synthetic focus lifecycle", () => {
 
 describe("Composer lifecycle source integration (not mounted UI)", () => {
   it("uses scope-safe blur/finally transitions but keeps stale catches and success effects fenced", () => {
-    const source = readFileSync(
-      new URL("../app/create.tsx", import.meta.url),
-      "utf8",
-    );
+    const source = createScreenSource();
     expect(source).toContain(
       'reduceStoryPublishLifecycle(current, { type: "blur", scope })',
     );

@@ -11,7 +11,7 @@ import {
 } from "@/components/circles-ui";
 import { SPACE } from "../../lib/ui-scales";
 import { useCircles } from "@/hooks/circles-context";
-import { resolveD28008AuthPresentation } from "../../lib/d28-008-auth-presentation";
+import { resolveD28008AuthPresentation } from "../../lib/auth-presentation";
 import { useEmailLinkFragment } from "@/hooks/use-email-auth-recovery";
 import {
   EmailDeliveryForm,

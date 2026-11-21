@@ -14,6 +14,11 @@ import {
 } from "../server/onboarding-service";
 import type { Circle } from "../shared/social";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const onboardingDbMocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 const onboardingProfileMocks = vi.hoisted(() => ({ getProfile: vi.fn() }));
 

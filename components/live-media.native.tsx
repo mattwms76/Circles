@@ -11,11 +11,6 @@ import {
   type ViewStyle,
 } from "react-native";
 import {
-  createLiveIceConfiguration,
-  isLiveOfferEpoch,
-  LIVE_RELAY_REFRESH_SKEW_MS,
-  liveRelayExpiryMs,
-  liveRelayNeedsRefresh,
   planLiveViewerRecovery,
   queuePendingLiveIce,
   serializeLiveSessionDescription,
@@ -25,109 +20,30 @@ import {
   type LiveOfferEpoch,
   withLiveOfferEpoch,
 } from "@/lib/live-ice";
-import { shouldPreserveLiveParticipantReadiness } from "@/lib/parity27-live-media-recovery";
+import { shouldPreserveLiveParticipantReadiness } from "@/lib/live-media-recovery";
 import { createTRPCClient } from "@/lib/trpc";
-import type {
-  A26LiveMediaPhase,
-  A26LiveMediaPhaseChange,
-} from "@/lib/a26-live-media-state";
-import { liveHostPeerIdsToEvict } from "@/lib/live-peer-authority";
+
 import { hostGenerationFromRestartSignal } from "@/shared/live-generation-restart";
-import type { LivePeerAuthorityViewer } from "@/shared/live-peer-authority";
+
 import { StatusMessage } from "./status-message";
 import { SPACE, TYPE } from "../lib/ui-scales";
+import { liveHostLeaseFromJoin, liveMediaStatusPresentation } from "./live-ui";
+
+import { createLiveMediaCore, createLiveMediaState } from "./live-media-core";
+import { createSec27CaptureLifecycle } from "./capture-lifecycle";
+
 import {
-  liveHostLeaseFromJoin,
-  liveMediaStatusPresentation,
-  type LiveHostLease,
-} from "./design31-live-ui";
-import { terminateLiveTransportForError } from "./live-media-terminal";
-import { createSec27CaptureLifecycle } from "./sec27-capture-lifecycle";
-
-export type LiveMediaProps = {
-  streamId: number;
-  host: boolean;
-  currentUserId: number | null;
-  /** Route owns the detailed error announcement and recovery action. */
-  errorRecoveryInRoute?: boolean;
-  onError?: (message: string) => void;
-  /** Hosts receive their owned join generation; viewers receive no argument. */
-  onReady?: (generation?: number) => void;
-  /** Hosts receive only their current authenticated join lease before readiness. */
-  onHostLease?: (lease: LiveHostLease) => void;
-  /** Current adapter lifecycle transition; route state must reject stale generations. */
-  onMediaPhaseChange?: (change: A26LiveMediaPhaseChange) => void;
-};
-
-type SignalKind = "join" | "offer" | "answer" | "ice" | "leave";
-type Signal = {
-  id: number;
-  fromId: number;
-  toId: number | null;
-  kind: SignalKind;
-  fromGeneration: number;
-  payload: string;
-};
-
-type LiveApi = {
-  live: {
-    join: {
-      mutate(input: { streamId: number }): Promise<{
-        hostId: number;
-        generation: number;
-        hostGeneration: number;
-        signalCursor: number;
-        ice: LiveTurnCredentials | null;
-      }>;
-    };
-    relay: {
-      query(input: { streamId: number; generation: number }): Promise<{
-        ice: LiveTurnCredentials | null;
-      }>;
-    };
-    peerAuthority: {
-      query(input: { streamId: number; generation: number }): Promise<{
-        viewers: LivePeerAuthorityViewer[];
-      }>;
-    };
-    leave: {
-      mutate(input: {
-        streamId: number;
-        generation: number;
-      }): Promise<{ success: true }>;
-    };
-    end: {
-      mutate(input: {
-        streamId: number;
-        generation: number;
-      }): Promise<{ success: true }>;
-    };
-    heartbeat: {
-      mutate(input: {
-        streamId: number;
-        ready?: boolean;
-        setup?: true;
-        generation: number;
-      }): Promise<{ success: true }>;
-    };
-    signals: {
-      query(input: {
-        streamId: number;
-        generation: number;
-        afterId?: number;
-      }): Promise<Signal[]>;
-    };
-    signal: {
-      mutate(input: {
-        streamId: number;
-        toId: number;
-        kind: "offer" | "answer" | "ice";
-        generation: number;
-        payload: string;
-      }): Promise<{ success: true }>;
-    };
-  };
-};
+  HOST_SETUP_CLIENT_DEADLINE_MS,
+  type LiveApi,
+  liveIceServerList,
+  MAX_VIEWER_REJOIN_ATTEMPTS,
+  parseCandidateFields,
+  parseDescriptionFields,
+  VIEWER_REJOIN_BASE_DELAY_MS,
+  type LiveMediaProps,
+  type Signal,
+} from "./live-media-shared";
+export type { LiveMediaProps } from "./live-media-shared";
 
 type NativeDescription = { type: "offer" | "answer"; sdp: string };
 type NativeCandidate = {
@@ -208,23 +124,7 @@ type PeerState = {
 function nativeIceConfiguration(
   relay: LiveTurnCredentials | null,
 ): NativeIceConfiguration {
-  const configuration = createLiveIceConfiguration(relay);
-  return {
-    iceServers: configuration.iceServers.map((server) => ({
-      urls: [...server.urls],
-      ...(server.username === undefined ? {} : { username: server.username }),
-      ...(server.credential === undefined
-        ? {}
-        : { credential: server.credential }),
-      ...(server.credentialType === undefined
-        ? {}
-        : { credentialType: server.credentialType }),
-    })),
-  };
-}
-
-function messageFor(_error: unknown): string {
-  return "We couldn’t connect to the live stream. Check your connection and try again.";
+  return { iceServers: liveIceServerList(relay) };
 }
 
 function isNativeWebRTC(value: unknown): value is NativeWebRTC {
@@ -247,10 +147,6 @@ type LifecycleCoordinator = {
   isCurrent: (token: symbol) => boolean;
   complete: (token: symbol) => void;
 };
-
-const MAX_VIEWER_REJOIN_ATTEMPTS = 2;
-const VIEWER_REJOIN_BASE_DELAY_MS = 700;
-const HOST_SETUP_CLIENT_DEADLINE_MS = 85_000;
 
 /**
  * Coordinates an asynchronous setup/teardown pair without reading a React ref
@@ -276,19 +172,7 @@ function parseDescription(
   payload: string,
   type: "offer" | "answer",
 ): EpochNativeDescription {
-  const value: unknown = JSON.parse(payload);
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Invalid session description.");
-  const description = value as Partial<EpochNativeDescription>;
-  if (description.type !== type || typeof description.sdp !== "string") {
-    throw new Error("Invalid session description.");
-  }
-  if (
-    description.liveOfferEpoch !== undefined &&
-    !isLiveOfferEpoch(description.liveOfferEpoch)
-  ) {
-    throw new Error("Invalid live offer epoch.");
-  }
+  const description = parseDescriptionFields(payload, type);
   return {
     type,
     sdp: description.sdp,
@@ -299,19 +183,7 @@ function parseDescription(
 }
 
 function parseCandidate(payload: string): EpochNativeCandidate {
-  const value: unknown = JSON.parse(payload);
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw new Error("Invalid ICE candidate.");
-  const candidate = value as Partial<EpochNativeCandidate>;
-  if (typeof candidate.candidate !== "string" || !candidate.candidate) {
-    throw new Error("Invalid ICE candidate.");
-  }
-  if (
-    candidate.liveOfferEpoch !== undefined &&
-    !isLiveOfferEpoch(candidate.liveOfferEpoch)
-  ) {
-    throw new Error("Invalid live offer epoch.");
-  }
+  const candidate = parseCandidateFields(payload);
   return {
     candidate: candidate.candidate,
     sdpMid: candidate.sdpMid ?? null,
@@ -395,96 +267,46 @@ export default function LiveMedia({
 
     let webRtc: NativeWebRTC;
     const lifecycleToken = lifecycle.begin();
-    let active = true;
-    let joined = false;
+    const s = createLiveMediaState<NativeIceConfiguration>();
+    const core = createLiveMediaCore<PeerState, NativeIceConfiguration>({
+      api,
+      callbackRef,
+      host,
+      iceConfigurationFor: nativeIceConfiguration,
+      peersRef,
+      s,
+      setStatus,
+      streamId,
+    });
+    const {
+      emitMediaPhase,
+      report,
+      closePeer,
+      stopAllPeers,
+      terminate,
+      requireGeneration,
+      captureGenerationRequest,
+      generationRequestIsCurrent,
+      requireIceConfiguration,
+      applyRelayCredentials,
+      refreshRelay,
+      reconcileHostPeers,
+      endHostedStream,
+    } = core;
+
     let nativeModuleUnavailable = false;
-    let polling = false;
-    let pollTimer: ReturnType<typeof setInterval> | undefined;
-    let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
-    let relayRefreshTimer: ReturnType<typeof setTimeout> | undefined;
-    let viewerRecoveryTimer: ReturnType<typeof setTimeout> | undefined;
-    let setupDeadlineTimer: ReturnType<typeof setTimeout> | undefined;
-    let relayRefreshPromise: Promise<void> | null = null;
-    let relay: LiveTurnCredentials | null = null;
-    let iceConfiguration: NativeIceConfiguration | null = null;
-    let relayVersion = 0;
-    let cursor = 0;
-    let generation: number | null = null;
-    let hostId: number | null = null;
-    let hostGeneration: number | null = null;
-    let viewerRestarting = false;
-    let viewerGenerationUnavailable = false;
-    // Invalidate requests immediately, even before leave has completed.
-    let generationOperation = 0;
-    let viewerRecoveryAttempts = 0;
-    let viewerMediaReady = false;
-    let hostMediaReady = false;
-    let terminal = false;
-    let authorizedHostViewers: readonly LivePeerAuthorityViewer[] = [];
-
-    const emitMediaPhase = (phase: A26LiveMediaPhase, message?: string) => {
-      if (!active) return;
-      callbackRef.current.onMediaPhaseChange?.({
-        phase,
-        generation,
-        ...(message === undefined ? {} : { message }),
-      });
-    };
-
-    const report = (error: unknown) => {
-      if (!active) return;
-      if (terminateLiveTransportForError(error, terminate)) return;
-      const message = messageFor(error);
-      setStatus(message);
-      if (
-        shouldPreserveLiveParticipantReadiness({
-          host,
-          hostMediaReady,
-          viewerMediaReady,
-        })
-      ) {
-        return;
-      }
-      emitMediaPhase("error", message);
-      callbackRef.current.onError?.(message);
-    };
-
-    const closePeer = (participantId: number) => {
-      const peer = peersRef.current.get(participantId);
-      if (!peer) return;
-      peer.connection.onicecandidate = null;
-      peer.connection.ontrack = null;
-      peer.connection.onconnectionstatechange = null;
-      peer.connection.close();
-      peersRef.current.delete(participantId);
-    };
-
-    const stopAllPeers = () => {
-      for (const participantId of [...peersRef.current.keys()])
-        closePeer(participantId);
-    };
 
     const stopTransport = () => {
-      if (pollTimer) clearInterval(pollTimer);
-      if (heartbeatTimer) clearInterval(heartbeatTimer);
-      if (relayRefreshTimer) clearTimeout(relayRefreshTimer);
-      if (viewerRecoveryTimer) clearTimeout(viewerRecoveryTimer);
-      if (setupDeadlineTimer) clearTimeout(setupDeadlineTimer);
+      if (s.pollTimer) clearInterval(s.pollTimer);
+      if (s.heartbeatTimer) clearInterval(s.heartbeatTimer);
+      if (s.relayRefreshTimer) clearTimeout(s.relayRefreshTimer);
+      if (s.viewerRecoveryTimer) clearTimeout(s.viewerRecoveryTimer);
+      if (s.setupDeadlineTimer) clearTimeout(s.setupDeadlineTimer);
       stopAllPeers();
       const localStream = localStreamRef.current;
       localStreamRef.current = null;
       localStream?.getTracks().forEach((track) => track.stop());
       setStreamURL(null);
-    };
-
-    const terminate = (state: { message: string }) => {
-      if (terminal || !active) return;
-      emitMediaPhase("error", state.message);
-      terminal = true;
-      active = false;
-      stopTransport();
-      setStatus(state.message);
-      callbackRef.current.onError?.(state.message);
     };
 
     const addQueuedIce = async (peer: PeerState) => {
@@ -527,68 +349,17 @@ export default function LiveMedia({
       );
     };
 
-    const requireGeneration = (): number => {
-      if (generation === null)
-        throw new Error("Live media session is not ready.");
-      return generation;
-    };
-
-    const captureGenerationRequest = (): {
-      generation: number;
-      operation: number;
-    } | null => {
-      if (
-        !active ||
-        viewerRestarting ||
-        viewerGenerationUnavailable ||
-        generation === null
-      )
-        return null;
-      return { generation, operation: generationOperation };
-    };
-
-    const generationRequestIsCurrent = (request: {
-      generation: number;
-      operation: number;
-    }): boolean =>
-      active &&
-      !viewerRestarting &&
-      !viewerGenerationUnavailable &&
-      generation === request.generation &&
-      generationOperation === request.operation;
-
-    const requireIceConfiguration = (): NativeIceConfiguration => {
-      if (!iceConfiguration)
-        throw new Error(
-          "Live relay credentials are unavailable. Please retry.",
-        );
-      return iceConfiguration;
-    };
-
-    const scheduleRelayRefresh = () => {
-      if (relayRefreshTimer) clearTimeout(relayRefreshTimer);
-      relayRefreshTimer = undefined;
-      if (!active || relay === null) return;
-      const refreshInMs = Math.max(
-        1_000,
-        liveRelayExpiryMs(relay) - Date.now() - LIVE_RELAY_REFRESH_SKEW_MS,
-      );
-      relayRefreshTimer = setTimeout(() => {
-        void refreshRelay().catch(report);
-      }, refreshInMs);
-    };
-
     const sendHostOffer = async (
       viewerId: number,
       peer: PeerState,
       iceRestart = false,
     ) => {
       if (
-        !active ||
+        !s.active ||
         peersRef.current.get(viewerId) !== peer ||
         peer.connection.signalingState !== "stable"
       ) {
-        if (iceRestart && active && peersRef.current.get(viewerId) === peer) {
+        if (iceRestart && s.active && peersRef.current.get(viewerId) === peer) {
           peer.restartPending = true;
         }
         return;
@@ -598,10 +369,10 @@ export default function LiveMedia({
       const offer = await peer.connection.createOffer(
         iceRestart ? { iceRestart: true } : undefined,
       );
-      if (!active || peersRef.current.get(viewerId) !== peer) return;
+      if (!s.active || peersRef.current.get(viewerId) !== peer) return;
       await peer.connection.setLocalDescription(offer);
       if (
-        !active ||
+        !s.active ||
         peersRef.current.get(viewerId) !== peer ||
         !peer.connection.localDescription
       ) {
@@ -623,63 +394,6 @@ export default function LiveMedia({
       } catch (error) {
         closePeer(viewerId);
         throw error;
-      }
-    };
-
-    const restartHostPeerOffers = async () => {
-      if (!host || !active) return;
-      for (const [viewerId, peer] of [...peersRef.current.entries()]) {
-        await sendHostOffer(viewerId, peer, true);
-      }
-    };
-
-    const applyRelayCredentials = async (
-      nextRelay: LiveTurnCredentials | null,
-      restartHostPeers: boolean,
-    ) => {
-      const nextConfiguration = nativeIceConfiguration(nextRelay);
-      relay = nextRelay;
-      iceConfiguration = nextConfiguration;
-      relayVersion += 1;
-      for (const peer of peersRef.current.values()) {
-        peer.connection.setConfiguration(nextConfiguration);
-      }
-      scheduleRelayRefresh();
-      if (restartHostPeers) await restartHostPeerOffers();
-    };
-
-    const refreshRelay = async (force = false): Promise<void> => {
-      const request = captureGenerationRequest();
-      if (relay === null || request === null) return;
-      if (!force && !liveRelayNeedsRefresh(relay)) {
-        scheduleRelayRefresh();
-        return;
-      }
-      if (relayRefreshPromise) return relayRefreshPromise;
-
-      const expectedGeneration = request.generation;
-      const expectedRelayVersion = relayVersion;
-      const refreshPromise = (async () => {
-        const refreshed = await api.live.relay.query({
-          streamId,
-          generation: expectedGeneration,
-        });
-        if (
-          !generationRequestIsCurrent(request) ||
-          generation !== expectedGeneration ||
-          relayVersion !== expectedRelayVersion
-        ) {
-          return;
-        }
-        await applyRelayCredentials(refreshed.ice, host);
-      })().catch((error: unknown) => {
-        if (generationRequestIsCurrent(request)) throw error;
-      });
-      relayRefreshPromise = refreshPromise;
-      try {
-        await refreshPromise;
-      } finally {
-        if (relayRefreshPromise === refreshPromise) relayRefreshPromise = null;
       }
     };
 
@@ -716,7 +430,7 @@ export default function LiveMedia({
       if (existing?.viewerGeneration === viewerGeneration) return existing;
       if (existing) closePeer(viewerId);
       await refreshRelay();
-      if (!active) return null;
+      if (!s.active) return null;
       const localStream = localStreamRef.current;
       if (!localStream) throw new Error("Camera and microphone are not ready.");
 
@@ -736,7 +450,7 @@ export default function LiveMedia({
         .getTracks()
         .forEach((track) => connection.addTrack(track, localStream));
       connection.onicecandidate = (event) => {
-        if (active && event.candidate)
+        if (s.active && event.candidate)
           signalIce(viewerId, event.candidate, peer.localOfferEpoch || null);
       };
       connection.onconnectionstatechange = () => {
@@ -745,6 +459,8 @@ export default function LiveMedia({
       };
       return peer;
     };
+
+    core.bindPlatform({ hostPeer, sendHostOffer, stopTransport });
 
     const viewerPeer = (hostId: number): PeerState => {
       const existing = peersRef.current.get(hostId);
@@ -762,15 +478,15 @@ export default function LiveMedia({
       };
       peersRef.current.set(hostId, peer);
       connection.onicecandidate = (event) => {
-        if (active && event.candidate)
+        if (s.active && event.candidate)
           signalIce(hostId, event.candidate, peer.remoteOfferEpoch);
       };
       connection.ontrack = (event) => {
         const stream = event.streams[0];
-        if (!stream || stream.getTracks().length === 0 || !active) return;
-        if (!viewerMediaReady) {
-          viewerMediaReady = true;
-          viewerRecoveryAttempts = 0;
+        if (!stream || stream.getTracks().length === 0 || !s.active) return;
+        if (!s.viewerMediaReady) {
+          s.viewerMediaReady = true;
+          s.viewerRecoveryAttempts = 0;
           setStreamURL(stream.toURL());
           setStatus("Live");
           emitMediaPhase("ready");
@@ -778,47 +494,11 @@ export default function LiveMedia({
         }
       };
       connection.onconnectionstatechange = () => {
-        if (connection.connectionState === "failed" && active) {
+        if (connection.connectionState === "failed" && s.active) {
           void restartViewer(hostId, null);
         }
       };
       return peer;
-    };
-
-    /**
-     * System join/leave signals are best-effort wakeups only. This current,
-     * generation-bound server snapshot is the authority for host peer maps.
-     */
-    const reconcileHostPeers = async (): Promise<void> => {
-      if (!host || !active) return;
-      const authority = await api.live.peerAuthority.query({
-        streamId,
-        generation: requireGeneration(),
-      });
-      if (!active) return;
-      authorizedHostViewers = authority.viewers;
-
-      const peerIdsToEvict = liveHostPeerIdsToEvict({
-        peers: [...peersRef.current.entries()].map(([viewerId, peer]) => ({
-          viewerId,
-          viewerGeneration: peer.viewerGeneration,
-        })),
-        authority: authorizedHostViewers,
-      });
-      for (const viewerId of peerIdsToEvict) closePeer(viewerId);
-
-      for (const viewer of authorizedHostViewers) {
-        if (!active || peersRef.current.has(viewer.userId)) continue;
-        const peer = await hostPeer(viewer.userId, viewer.generation);
-        if (!peer) return;
-        try {
-          await sendHostOffer(viewer.userId, peer);
-        } catch {
-          // A viewer can leave or be revoked after the snapshot commits. Close
-          // this one peer and let the next authority snapshot decide retries.
-          closePeer(viewer.userId);
-        }
-      }
     };
 
     /**
@@ -831,24 +511,24 @@ export default function LiveMedia({
     ) => {
       if (
         host ||
-        !active ||
-        viewerRestarting ||
+        !s.active ||
+        s.viewerRestarting ||
         (restartedHostGeneration !== null &&
-          hostGeneration !== null &&
-          restartedHostGeneration <= hostGeneration)
+          s.hostGeneration !== null &&
+          restartedHostGeneration <= s.hostGeneration)
       ) {
         return;
       }
       const recoveringFailedPeer = restartedHostGeneration === null;
       const recoveryPlan = recoveringFailedPeer
         ? planLiveViewerRecovery(
-            viewerRecoveryAttempts,
+            s.viewerRecoveryAttempts,
             MAX_VIEWER_REJOIN_ATTEMPTS,
             VIEWER_REJOIN_BASE_DELAY_MS,
           )
         : null;
       if (recoveryPlan?.terminal) {
-        const ownedGeneration = generation;
+        const ownedGeneration = s.generation;
         closePeer(restartedHostId);
         if (ownedGeneration !== null) {
           void api.live.leave
@@ -861,21 +541,21 @@ export default function LiveMedia({
         });
         return;
       }
-      if (viewerRecoveryTimer) {
-        clearTimeout(viewerRecoveryTimer);
-        viewerRecoveryTimer = undefined;
+      if (s.viewerRecoveryTimer) {
+        clearTimeout(s.viewerRecoveryTimer);
+        s.viewerRecoveryTimer = undefined;
       }
-      viewerRestarting = true;
-      const recoveryOperation = ++generationOperation;
+      s.viewerRestarting = true;
+      const recoveryOperation = ++s.generationOperation;
       if (recoveryPlan && !recoveryPlan.terminal) {
-        viewerRecoveryAttempts = recoveryPlan.attempt;
+        s.viewerRecoveryAttempts = recoveryPlan.attempt;
       }
-      const ownedGeneration = generation;
+      const ownedGeneration = s.generation;
       // No generation-bound work is authorized during leave/rejoin or retry.
       // Retain the presentation generation so route error/joining phases match.
-      viewerGenerationUnavailable = true;
+      s.viewerGenerationUnavailable = true;
       closePeer(restartedHostId);
-      viewerMediaReady = false;
+      s.viewerMediaReady = false;
       setStreamURL(null);
       setStatus("Rejoining live stream…");
       emitMediaPhase("joining");
@@ -885,9 +565,9 @@ export default function LiveMedia({
             .mutate({ streamId, generation: ownedGeneration })
             .catch(() => undefined);
         }
-        if (!active || generationOperation !== recoveryOperation) return;
+        if (!s.active || s.generationOperation !== recoveryOperation) return;
         const session = await api.live.join.mutate({ streamId });
-        if (!active || generationOperation !== recoveryOperation) {
+        if (!s.active || s.generationOperation !== recoveryOperation) {
           // A cancelled recovery must release its exact late join, never the
           // mutable current generation (which could belong to a replacement).
           await api.live.leave
@@ -895,24 +575,24 @@ export default function LiveMedia({
             .catch(() => undefined);
           return;
         }
-        generation = session.generation;
-        hostId = session.hostId;
-        hostGeneration = session.hostGeneration;
-        cursor = session.signalCursor;
+        s.generation = session.generation;
+        s.hostId = session.hostId;
+        s.hostGeneration = session.hostGeneration;
+        s.cursor = session.signalCursor;
         emitMediaPhase("admitted");
         await applyRelayCredentials(session.ice, false);
-        viewerGenerationUnavailable = false;
+        s.viewerGenerationUnavailable = false;
       } catch {
-        if (!active || generationOperation !== recoveryOperation) return;
+        if (!s.active || s.generationOperation !== recoveryOperation) return;
         const nextRecoveryPlan = recoveringFailedPeer
           ? planLiveViewerRecovery(
-              viewerRecoveryAttempts,
+              s.viewerRecoveryAttempts,
               MAX_VIEWER_REJOIN_ATTEMPTS,
               VIEWER_REJOIN_BASE_DELAY_MS,
             )
           : null;
         if (!recoveringFailedPeer || nextRecoveryPlan?.terminal) {
-          const currentGeneration = generation;
+          const currentGeneration = s.generation;
           if (
             currentGeneration !== null &&
             currentGeneration !== ownedGeneration
@@ -928,27 +608,28 @@ export default function LiveMedia({
           return;
         }
         setStatus("Reconnecting live video…");
-        viewerRecoveryTimer = setTimeout(() => {
-          viewerRecoveryTimer = undefined;
+        s.viewerRecoveryTimer = setTimeout(() => {
+          s.viewerRecoveryTimer = undefined;
           void restartViewer(restartedHostId, null);
         }, recoveryPlan?.retryDelayMs ?? VIEWER_REJOIN_BASE_DELAY_MS);
       } finally {
-        if (generationOperation === recoveryOperation) viewerRestarting = false;
+        if (s.generationOperation === recoveryOperation)
+          s.viewerRestarting = false;
       }
     };
 
     const handleSignal = async (signal: Signal) => {
       const request = captureGenerationRequest();
       if (request === null) return;
-      if (!host && hostId !== null) {
+      if (!host && s.hostId !== null) {
         const restartedHostGeneration = hostGenerationFromRestartSignal({
           kind: signal.kind,
           fromId: signal.fromId,
-          expectedHostId: hostId,
+          expectedHostId: s.hostId,
           payload: signal.payload,
         });
         if (restartedHostGeneration !== null) {
-          await restartViewer(hostId, restartedHostGeneration);
+          await restartViewer(s.hostId, restartedHostGeneration);
           return;
         }
       }
@@ -964,7 +645,7 @@ export default function LiveMedia({
           if (
             !peer ||
             peer.viewerGeneration !== signal.fromGeneration ||
-            !authorizedHostViewers.some(
+            !s.authorizedHostViewers.some(
               (viewer) =>
                 viewer.userId === signal.fromId &&
                 viewer.generation === signal.fromGeneration,
@@ -997,7 +678,7 @@ export default function LiveMedia({
           if (
             peer &&
             peer.viewerGeneration === signal.fromGeneration &&
-            authorizedHostViewers.some(
+            s.authorizedHostViewers.some(
               (viewer) =>
                 viewer.userId === signal.fromId &&
                 viewer.generation === signal.fromGeneration,
@@ -1080,15 +761,15 @@ export default function LiveMedia({
 
     const poll = async () => {
       const request = captureGenerationRequest();
-      if (request === null || polling) return;
-      polling = true;
+      if (request === null || s.polling) return;
+      s.polling = true;
       try {
         await reconcileHostPeers();
         if (!generationRequestIsCurrent(request)) return;
         const signals = await api.live.signals.query({
           streamId,
           generation: request.generation,
-          afterId: cursor,
+          afterId: s.cursor,
         });
         for (const signal of signals) {
           if (!generationRequestIsCurrent(request)) return;
@@ -1098,14 +779,14 @@ export default function LiveMedia({
             if (generationRequestIsCurrent(request)) report(error);
           }
           if (!generationRequestIsCurrent(request)) return;
-          cursor = Math.max(cursor, signal.id);
+          s.cursor = Math.max(s.cursor, signal.id);
         }
         if (
           generationRequestIsCurrent(request) &&
           shouldPreserveLiveParticipantReadiness({
             host,
-            hostMediaReady,
-            viewerMediaReady,
+            hostMediaReady: s.hostMediaReady,
+            viewerMediaReady: s.viewerMediaReady,
           })
         ) {
           setStatus("Live");
@@ -1113,27 +794,14 @@ export default function LiveMedia({
       } catch (error) {
         if (generationRequestIsCurrent(request)) report(error);
       } finally {
-        polling = false;
+        s.polling = false;
       }
-    };
-
-    let hostedStreamEndPromise: Promise<void> | null = null;
-    const endHostedStream = (ownedGeneration: number): Promise<void> => {
-      if (hostedStreamEndPromise) return hostedStreamEndPromise;
-      const ending = api.live.end
-        .mutate({ streamId, generation: ownedGeneration })
-        .then(
-          () => undefined,
-          () => undefined,
-        );
-      hostedStreamEndPromise = ending;
-      return ending;
     };
 
     const captureLifecycle = createSec27CaptureLifecycle({
       stopLocalCapture: () => {
-        terminal = true;
-        active = false;
+        s.terminal = true;
+        s.active = false;
         stopTransport();
       },
       notifyTerminal: () => {
@@ -1142,7 +810,7 @@ export default function LiveMedia({
         setStatus(message);
         callbackRef.current.onMediaPhaseChange?.({
           phase: "error",
-          generation,
+          generation: s.generation,
           message,
         });
         callbackRef.current.onError?.(message);
@@ -1159,7 +827,7 @@ export default function LiveMedia({
       if (nextAppState === "inactive" || nextAppState === "background") {
         captureLifecycle.terminate(
           nextAppState === "inactive" ? "native-inactive" : "native-background",
-          generation,
+          s.generation,
         );
       }
     };
@@ -1173,13 +841,13 @@ export default function LiveMedia({
       let ownedHostGeneration: number | null = null;
       try {
         const session = await api.live.join.mutate({ streamId });
-        generation = session.generation;
-        hostId = session.hostId;
-        hostGeneration = session.hostGeneration;
-        cursor = session.signalCursor;
-        joined = true;
+        s.generation = session.generation;
+        s.hostId = session.hostId;
+        s.hostGeneration = session.hostGeneration;
+        s.cursor = session.signalCursor;
+        s.joined = true;
         ownedHostGeneration = host ? session.generation : null;
-        if (!active) {
+        if (!s.active) {
           captureLifecycle.bindGenerationAfterTerminal(session.generation);
           return ownedHostGeneration;
         }
@@ -1200,12 +868,12 @@ export default function LiveMedia({
             throw new Error("Host live media generation is unavailable.");
           }
           const renewHostHeartbeat = () => {
-            if (!active) return;
+            if (!s.active) return;
             void api.live.heartbeat
               .mutate({
                 streamId,
                 generation: hostCleanupGeneration,
-                ...(hostMediaReady ? {} : { setup: true }),
+                ...(s.hostMediaReady ? {} : { setup: true }),
               })
               .catch(report);
           };
@@ -1213,9 +881,9 @@ export default function LiveMedia({
           // provisional setup heartbeats only; readyAt remains null until the
           // ready heartbeat below succeeds, and both sides retain a deadline.
           renewHostHeartbeat();
-          heartbeatTimer = setInterval(renewHostHeartbeat, 5_000);
-          setupDeadlineTimer = setTimeout(() => {
-            if (!active || hostMediaReady) return;
+          s.heartbeatTimer = setInterval(renewHostHeartbeat, 5_000);
+          s.setupDeadlineTimer = setTimeout(() => {
+            if (!s.active || s.hostMediaReady) return;
             void endHostedStream(hostCleanupGeneration);
             terminate({
               message:
@@ -1226,7 +894,7 @@ export default function LiveMedia({
             audio: true,
             video: { facingMode: "user" },
           });
-          if (!active) {
+          if (!s.active) {
             stream.getTracks().forEach((track) => track.stop());
             return ownedHostGeneration;
           }
@@ -1239,10 +907,10 @@ export default function LiveMedia({
             ready: true,
             generation: hostCleanupGeneration,
           });
-          if (!active) return ownedHostGeneration;
-          hostMediaReady = true;
-          if (setupDeadlineTimer) clearTimeout(setupDeadlineTimer);
-          setupDeadlineTimer = undefined;
+          if (!s.active) return ownedHostGeneration;
+          s.hostMediaReady = true;
+          if (s.setupDeadlineTimer) clearTimeout(s.setupDeadlineTimer);
+          s.setupDeadlineTimer = undefined;
           setStatus("Live");
           emitMediaPhase("ready");
           callbackRef.current.onReady?.(hostCleanupGeneration);
@@ -1251,18 +919,20 @@ export default function LiveMedia({
         }
 
         await poll();
-        if (active) pollTimer = setInterval(() => void poll(), 900);
-        if (active && !heartbeatTimer) {
-          heartbeatTimer = setInterval(() => {
+        if (s.active) s.pollTimer = setInterval(() => void poll(), 900);
+        if (s.active && !s.heartbeatTimer) {
+          s.heartbeatTimer = setInterval(() => {
             const request = captureGenerationRequest();
             if (request === null) return;
-            const heartbeatGeneration = host ? ownedHostGeneration : generation;
+            const heartbeatGeneration = host
+              ? ownedHostGeneration
+              : s.generation;
             if (heartbeatGeneration === null) return;
             void api.live.heartbeat
               .mutate({
                 streamId,
                 generation: heartbeatGeneration,
-                ...(host && !hostMediaReady ? { setup: true } : {}),
+                ...(host && !s.hostMediaReady ? { setup: true } : {}),
               })
               .catch((error: unknown) => {
                 if (generationRequestIsCurrent(request)) report(error);
@@ -1273,7 +943,7 @@ export default function LiveMedia({
       } catch (error) {
         report(error);
         if (host) stopTransport();
-        if (host && ownedHostGeneration !== null && !terminal) {
+        if (host && ownedHostGeneration !== null && !s.terminal) {
           void endHostedStream(ownedHostGeneration);
         }
         return ownedHostGeneration;
@@ -1290,11 +960,11 @@ export default function LiveMedia({
           throw new Error("The native WebRTC module is incomplete.");
         }
         webRtc = nativeModule;
-        if (!active) return null;
+        if (!s.active) return null;
         setRTCView(() => webRtc.RTCView);
         return await initialise();
       } catch {
-        if (!active) return null;
+        if (!s.active) return null;
         nativeModuleUnavailable = true;
         const message =
           "Live video native support is unavailable. Rebuild the app with the WebRTC config plugin.";
@@ -1306,7 +976,7 @@ export default function LiveMedia({
     })();
     return () => {
       appStateSubscription.remove();
-      active = false;
+      s.active = false;
       stopTransport();
 
       // Setup must settle before a joined viewer can leave. If another effect
@@ -1314,10 +984,10 @@ export default function LiveMedia({
       // terminate the replacement session.
       void initialisePromise.then(async (ownedHostGeneration) => {
         if (!lifecycle.isCurrent(lifecycleToken)) return;
-        if (terminal || nativeModuleUnavailable) {
+        if (s.terminal || nativeModuleUnavailable) {
           lifecycle.complete(lifecycleToken);
-        } else if (!host && joined) {
-          const leavingGeneration = generation;
+        } else if (!host && s.joined) {
+          const leavingGeneration = s.generation;
           if (leavingGeneration !== null) {
             // A new effect can join while this setup settles. The server-side
             // generation CAS makes this cleanup a no-op for that replacement.
