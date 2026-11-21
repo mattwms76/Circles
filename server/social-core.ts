@@ -50,7 +50,7 @@ export type Database = CirclesDatabase;
 
 export type SocialTransaction = CirclesTransaction;
 
-const APPROVED_ROLES: readonly ApprovedCircleRole[] = [
+export const APPROVED_ROLES: readonly ApprovedCircleRole[] = [
   "owner",
   "moderator",
   "member",
