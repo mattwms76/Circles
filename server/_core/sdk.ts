@@ -17,6 +17,10 @@ import {
 } from "./application-sessions";
 import { assertCanonicalOAuthProviderConfiguration, ENV } from "./env";
 import {
+  AuthInfrastructureError,
+  isAuthInfrastructureError,
+} from "./auth-errors";
+import {
   LEGACY_APPLICATION_SESSION_COOKIE_NAME,
   currentSessionCookie,
 } from "./cookies";
@@ -488,10 +492,11 @@ export class SDKServer {
         ...(session.userId !== undefined ? { userId: session.userId } : {}),
       };
     } catch {
-      // Database errors and a missing pre-cutover table are authentication
-      // failures; SDK/OAuth fallback must never restore JWT-only authority.
+      // A database error or a missing pre-cutover table must never restore JWT-only
+      // authority, and must not look like "signed out" either: surface it as an
+      // infrastructure failure so callers answer 503 instead of anonymous.
       console.warn("[Auth] Persistent session validation unavailable");
-      return null;
+      throw new AuthInfrastructureError();
     }
   }
 
@@ -654,8 +659,10 @@ export class SDKServer {
           lastSignedIn: signedInAt,
         });
         user = await db.getUserByOpenId(session.openId);
-      } catch {
+      } catch (error) {
         console.error("[Auth] Failed to sync user from OAuth");
+        if (isAuthInfrastructureError(error))
+          throw new AuthInfrastructureError();
         throw ForbiddenError("Failed to sync user info");
       }
     }

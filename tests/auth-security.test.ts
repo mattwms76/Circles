@@ -274,7 +274,7 @@ describe("SEC-011 OAuth numeric actor binding", () => {
     const openId = "provider-subject-stale-signin-27";
     state.users.set(openId, {
       ...syntheticUser(274, openId),
-      lastSignedIn: new Date(Date.now() - 60 * 60 * 1000),
+      lastSignedIn: new Date(Date.now() - (12 * 60 * 60 * 1000 + 60 * 1000)),
     });
     const token = await sdk.createSessionToken(openId, {
       name: "Provider subject",
