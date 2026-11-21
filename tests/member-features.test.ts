@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { normalizeCirclePrompt } from "../server/circle-prompt";
-import { isExpoPushToken } from "../server/device-push";
+import { isExpoPushToken } from "../server/push-notifications";
 import { isPrivateMediaKey } from "../server/private-media-store";
 import {
   forgeStorageIsConfigured,

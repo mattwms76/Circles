@@ -8,7 +8,7 @@ import {
   type CredentialAdmissionLogoutAttempt,
   type CredentialAdmissionSnapshot,
   type CredentialAdmissionStorage,
-} from "../sec27-credential-admission";
+} from "../credential-admission";
 
 export type User = {
   id: number;

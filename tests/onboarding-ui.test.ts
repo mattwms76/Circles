@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MAX_INTERESTS, type OnboardingStatus } from "../shared/onboarding";
 import {
@@ -8,11 +7,9 @@ import {
   normalizeInterestSelection,
   toggleInterestSelection,
 } from "../lib/onboarding-ui";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const onboardingRoute = readFileSync(
-  new URL("../app/onboarding.tsx", import.meta.url),
-  "utf8",
-);
+const onboardingRoute = sourceWithDataHooks("app/onboarding.tsx");
 
 describe("onboarding UI helpers", () => {
   it("keeps selections explicit, allowlisted, unique, and bounded to six", () => {

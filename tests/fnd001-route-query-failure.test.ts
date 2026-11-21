@@ -1,15 +1,9 @@
-import { readFileSync } from "node:fs";
 import { resolveFnd001QueryDisplayState } from "../lib/fnd001-query-display-state";
 import { describe, expect, it } from "vitest";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const profileRoute = readFileSync(
-  new URL("../components/profile-screen.tsx", import.meta.url),
-  "utf8",
-);
-const liveRoute = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
+const profileRoute = sourceWithDataHooks("components/profile-screen.tsx");
+const liveRoute = sourceWithDataHooks("app/live/[id].tsx");
 
 describe("FND-001 rejected route queries", () => {
   it("renders the profile retry branch before successful not-found handling", () => {

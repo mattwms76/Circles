@@ -20,6 +20,7 @@ import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import {
   circles,
+  comments,
   conversationParticipants,
   conversations,
   memberships,
@@ -45,7 +46,6 @@ import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import { circleRowOrThrow } from "./social-circles";
 import {
-  socialError,
   lockCircleForProtectedMutation,
   isApprovedCircleRole,
   membershipRoleWithDb,
@@ -60,8 +60,26 @@ import {
   assertMediaOwnership,
 } from "./social-core";
 import type { Database, SocialTransaction } from "./social-core";
-import { claimMediaOwnership } from "./social-posts";
+import { assertPostAccess, claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+  circleInViewerSpaceSql,
+  isTakenDown,
+  isUserVisibleToViewer,
+  notTakenDownSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
+import {
+  assertMessageRateLimit,
+  filterNotifiableRecipients,
+  hasDirectMessageConsent,
+  isBlockedEitherWay,
+  MESSAGE_REQUEST_SENT_MESSAGE,
+  recordMessageRequest,
+} from "./dm-safety-service";
+import { apiError } from "./api-error";
 
 type ConversationMutationTransaction = CirclesTransaction;
 
@@ -90,7 +108,7 @@ async function conversationRowOrThrow(
     .from(conversations)
     .where(eq(conversations.id, conversationId))
     .limit(1);
-  if (!rows[0]) socialError("NOT_FOUND", "Conversation not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Conversation not found");
   return rows[0];
 }
 
@@ -101,7 +119,7 @@ async function lockConversationForMessageMutation(
   const candidate = await conversationRowOrThrow(tx, conversationId);
   if (candidate.kind === "circle") {
     if (!candidate.circleId)
-      socialError(
+      apiError(
         "INTERNAL_SERVER_ERROR",
         "Circle conversation is missing its circle",
       );
@@ -113,10 +131,74 @@ async function lockConversationForMessageMutation(
     .where(eq(conversations.id, conversationId))
     .limit(1)
     .for("update");
-  if (!rows[0]) socialError("NOT_FOUND", "Conversation not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Conversation not found");
   const locked = await conversationRowOrThrow(tx, conversationId);
   if (locked.kind !== candidate.kind || locked.circleId !== candidate.circleId)
-    socialError("CONFLICT", "Conversation changed; try again");
+    apiError("CONFLICT", "Conversation changed; try again");
+}
+
+const MAX_DIRECT_COUNTERPARTS = 8;
+
+/**
+ * A direct conversation stays usable only while every other participant is visible to the viewer
+ * (same age space; later also not blocked and not suspended).
+ */
+async function assertDirectCounterpartsVisible(
+  db: Database | SocialTransaction,
+  userId: number,
+  conversationId: number,
+): Promise<void> {
+  const others = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        ne(conversationParticipants.userId, userId),
+      ),
+    )
+    // A direct thread has two people; the bound keeps a malformed row set from fanning out.
+    .limit(MAX_DIRECT_COUNTERPARTS);
+  await Promise.all(
+    others.map((other) =>
+      assertUserVisibleToViewer(
+        db,
+        userId,
+        other.userId,
+        "Conversation not found",
+      ),
+    ),
+  );
+}
+
+/** Sending in a direct thread needs consent with every other participant (see dm-safety-service). */
+async function assertDirectMessageConsent(
+  db: Database | SocialTransaction,
+  userId: number,
+  conversationId: number,
+): Promise<void> {
+  const conversation = await conversationRowOrThrow(db, conversationId);
+  if (conversation.kind !== "direct") return;
+  const others = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        ne(conversationParticipants.userId, userId),
+      ),
+    )
+    // A direct thread has two people; the bound keeps a malformed row set from fanning out.
+    .limit(MAX_DIRECT_COUNTERPARTS);
+  const consents = await Promise.all(
+    others.map((other) => hasDirectMessageConsent(db, userId, other.userId)),
+  );
+  if (consents.some((consented) => !consented)) {
+    apiError(
+      "FORBIDDEN",
+      "You can message them once they accept your message request.",
+    );
+  }
 }
 
 async function assertConversationAccess(
@@ -142,15 +224,13 @@ async function assertConversationAccess(
       )
       .limit(1);
     if (!participant.length)
-      socialError(
-        "FORBIDDEN",
-        "You are not a participant in this conversation",
-      );
+      apiError("FORBIDDEN", "You are not a participant in this conversation");
+    await assertDirectCounterpartsVisible(db, userId, conversationId);
     return conversation;
   }
 
   if (!conversation.circleId)
-    socialError(
+    apiError(
       "INTERNAL_SERVER_ERROR",
       "Circle conversation is missing its circle",
     );
@@ -171,8 +251,19 @@ async function assertConversationAccess(
           )
         ).role
       : await membershipRoleWithDb(db, userId, conversation.circleId);
+  if (
+    !options.lockCircleForProtectedMutation &&
+    !options.lockCircleForProtectedRead
+  ) {
+    await assertCircleInViewerSpace(
+      db,
+      userId,
+      await circleRowOrThrow(db, conversation.circleId),
+      "Conversation not found",
+    );
+  }
   if (!isApprovedCircleRole(role)) {
-    socialError(
+    apiError(
       "FORBIDDEN",
       "You must be an approved circle member to access this conversation",
     );
@@ -193,7 +284,13 @@ async function conversationOutputWithDb(
     db
       .select({ text: messages.text, media: messages.media })
       .from(messages)
-      .where(eq(messages.conversationId, conversation.id))
+      .where(
+        and(
+          eq(messages.conversationId, conversation.id),
+          viewerCanSeeUserSql(userId, messages.authorId),
+          notTakenDownSql("message", messages.id),
+        ),
+      )
       .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(1),
     db
@@ -216,6 +313,8 @@ async function conversationOutputWithDb(
   const unreadWhere = [
     eq(messages.conversationId, conversation.id),
     ne(messages.authorId, userId),
+    viewerCanSeeUserSql(userId, messages.authorId),
+    notTakenDownSql("message", messages.id),
   ];
   unreadWhere.push(gt(messages.id, currentParticipant?.lastReadMessageId ?? 0));
   const unreadRows = await db
@@ -225,7 +324,7 @@ async function conversationOutputWithDb(
 
   if (conversation.kind === "circle") {
     if (!conversation.circleId)
-      socialError(
+      apiError(
         "INTERNAL_SERVER_ERROR",
         "Circle conversation is missing its circle",
       );
@@ -263,6 +362,7 @@ async function conversationOutputWithDb(
     avatar: other?.avatar ?? DEFAULT_AVATAR,
     kind: "direct",
     circleId: null,
+    otherUserId: otherParticipant?.userId ?? null,
     lastMessage: messagePreview(lastRows[0]),
     updatedAt: toIso(conversation.updatedAt),
     unread: countValue(unreadRows[0]?.total),
@@ -289,7 +389,7 @@ export async function listConversations(
   // The legacy array shape is retained only for exact-thread consumers. Inbox callers
   // must opt into continuation rather than silently receiving a truncated array.
   if (conversationId === undefined)
-    socialError("BAD_REQUEST", "Use conversationsPage to browse the inbox");
+    apiError("BAD_REQUEST", "Use conversationsPage to browse the inbox");
   const db = await requireDb();
   const rows = await db
     .select({ id: conversations.id })
@@ -308,11 +408,20 @@ function inboxAccessPredicate(userId: number): SQL {
       select 1 from ${conversationParticipants}
       where ${conversationParticipants.conversationId} = ${conversations.id}
         and ${conversationParticipants.userId} = ${userId}
+    ) and not exists (
+      select 1 from ${conversationParticipants} as other_participant
+      where other_participant."conversationId" = ${conversations.id}
+        and other_participant."userId" <> ${userId}
+        and not ${viewerCanSeeUserSql(userId, sql`other_participant."userId"`)}
     )) or (${conversations.kind} = 'circle' and exists (
       select 1 from ${memberships}
       where ${memberships.circleId} = ${conversations.circleId}
         and ${memberships.userId} = ${userId}
         and ${memberships.role} in ('owner', 'moderator', 'member')
+    ) and exists (
+      select 1 from ${circles}
+      where ${circles.id} = ${conversations.circleId}
+        and ${circleInViewerSpaceSql(userId, circles.space)}
     ))
   )`;
 }
@@ -333,7 +442,7 @@ export async function listConversationsPage(
       options.kind !== "direct" &&
       options.kind !== "circle")
   )
-    socialError("BAD_REQUEST", "Invalid inbox page");
+    apiError("BAD_REQUEST", "Invalid inbox page");
   const scope = createHash("sha256")
     .update(
       JSON.stringify([userId, options.kind ?? null, search.toLowerCase()]),
@@ -354,7 +463,7 @@ export async function listConversationsPage(
       cursor.id > cursor.conversationCeiling ||
       cursor.activityId > cursor.messageCeiling)
   )
-    socialError("BAD_REQUEST", "Inbox cursor belongs to different criteria");
+    apiError("BAD_REQUEST", "Inbox cursor belongs to different criteria");
   const snapshotRows = cursor
     ? []
     : await db
@@ -368,7 +477,7 @@ export async function listConversationsPage(
   const snapshot = cursor?.snapshot ?? snapshotRows[0]?.snapshot;
   if (!snapshot) return { items: [], nextCursor: null };
   if (!isInboxSnapshot(snapshot))
-    socialError(
+    apiError(
       "SERVICE_UNAVAILABLE",
       "Inbox snapshot is temporarily unavailable",
     );
@@ -472,14 +581,21 @@ export async function openDirect(
   targetUserId: number,
 ): Promise<{ id: number }> {
   if (userId === targetUserId)
-    socialError("BAD_REQUEST", "You cannot message yourself");
+    apiError("BAD_REQUEST", "You cannot message yourself");
   const db = await requireDb();
   const target = await db
     .select({ id: users.id })
     .from(users)
     .where(eq(users.id, targetUserId))
     .limit(1);
-  if (!target.length) socialError("NOT_FOUND", "Profile not found");
+  if (!target.length) apiError("NOT_FOUND", "Profile not found");
+  // Same space and no block in either direction.
+  await assertUserVisibleToViewer(db, userId, targetUserId);
+  // First contact needs consent: mutual follow, an accepted request, or an existing reply.
+  if (!(await hasDirectMessageConsent(db, userId, targetUserId))) {
+    await recordMessageRequest(userId, targetUserId);
+    apiError("FORBIDDEN", MESSAGE_REQUEST_SENT_MESSAGE);
+  }
   await Promise.all([
     ensureProfileWithDb(db, userId),
     ensureProfileWithDb(db, targetUserId),
@@ -514,10 +630,7 @@ export async function openDirect(
           .limit(1)
       )[0]?.id;
     if (!createdId)
-      socialError(
-        "INTERNAL_SERVER_ERROR",
-        "Unable to open direct conversation",
-      );
+      apiError("INTERNAL_SERVER_ERROR", "Unable to open direct conversation");
     // Keep the two writes ordered inside this transaction so an exception after the first one
     // rolls back the conversation and its partial participant set together.
     await ensureConversationParticipant(tx, createdId, userId);
@@ -538,7 +651,7 @@ export async function openCircleChat(
       circleId,
     );
     if (!isApprovedCircleRole(role))
-      socialError("FORBIDDEN", "Only approved members may enter circle chat");
+      apiError("FORBIDDEN", "Only approved members may enter circle chat");
 
     const existing = await tx
       .select({ id: conversations.id })
@@ -566,10 +679,7 @@ export async function openCircleChat(
           .limit(1)
       )[0]?.id;
     if (!createdId)
-      socialError(
-        "INTERNAL_SERVER_ERROR",
-        "Unable to open circle conversation",
-      );
+      apiError("INTERNAL_SERVER_ERROR", "Unable to open circle conversation");
     await ensureConversationParticipant(tx, createdId, userId);
     return { id: createdId };
   });
@@ -729,23 +839,36 @@ export async function listMessages(
       .select()
       .from(messages)
       .where(
-        options.cursor
-          ? and(
-              eq(messages.conversationId, conversationId),
-              lt(messages.id, options.cursor),
-            )
-          : eq(messages.conversationId, conversationId),
+        and(
+          eq(messages.conversationId, conversationId),
+          options.cursor ? lt(messages.id, options.cursor) : undefined,
+          viewerCanSeeUserSql(userId, messages.authorId),
+          notTakenDownSql("message", messages.id),
+        ),
       )
       .orderBy(desc(messages.id))
       .limit(pageLimit);
     // The database reads newest-first so the exclusive ID cursor is efficient. Existing callers
     // and renderers receive an ascending page, with ID resolving tied database timestamps.
     rows.reverse();
+    // One profile lookup per distinct author rather than one per message.
+    const authorIds = [...new Set(rows.map((row) => row.authorId))];
+    const authors = new Map(
+      await Promise.all(
+        authorIds.map(
+          async (authorId) =>
+            [
+              authorId,
+              await displayProfileWithDb(tx, authorId, userId),
+            ] as const,
+        ),
+      ),
+    );
     return Promise.all(
       rows.map(async (row) => ({
         id: row.id,
         conversationId: row.conversationId,
-        author: await displayProfileWithDb(tx, row.authorId, userId),
+        author: authors.get(row.authorId)!,
         text: row.text,
         media: row.media,
         createdAt: toIso(row.createdAt),
@@ -776,9 +899,9 @@ export async function sendMessage(
   const media = input.media?.trim() || undefined;
   const clientMessageId = input.clientMessageId?.trim() || undefined;
   if (!hasMessageContent(text, media))
-    socialError("BAD_REQUEST", "A message needs text or media");
+    apiError("BAD_REQUEST", "A message needs text or media");
   if (clientMessageId && !isValidClientMessageId(clientMessageId)) {
-    socialError("BAD_REQUEST", "Invalid client message ID");
+    apiError("BAD_REQUEST", "Invalid client message ID");
   }
   const db = await requireDb();
   const { row, createdNew } = await db.transaction(async (tx) => {
@@ -787,6 +910,7 @@ export async function sendMessage(
       ensureCircleParticipant: true,
       lockCircleForProtectedMutation: true,
     });
+    await assertDirectMessageConsent(tx, userId, conversationId);
     if (clientMessageId) {
       const existing = await tx
         .select()
@@ -804,7 +928,7 @@ export async function sendMessage(
           existing[0].text !== text ||
           existing[0].media !== (media ?? null)
         ) {
-          socialError(
+          apiError(
             "CONFLICT",
             "A client message ID cannot be reused with different content",
           );
@@ -814,6 +938,8 @@ export async function sendMessage(
     }
     // The attachment check and ownership claim live with message insertion. A failed insert
     // cannot consume an upload, and a nonce retry rejects changed payload before new media work.
+    // A retried message (same client id) returned above; only new messages count.
+    await assertMessageRateLimit(tx, userId);
     const upload = await assertMediaOwnership(tx, userId, media);
     const created = await tx
       .insert(messages)
@@ -826,8 +952,7 @@ export async function sendMessage(
       })
       .returning();
     const message = created[0];
-    if (!message)
-      socialError("INTERNAL_SERVER_ERROR", "Unable to send message");
+    if (!message) apiError("INTERNAL_SERVER_ERROR", "Unable to send message");
     await claimMediaOwnership(tx, upload);
     // Keep message allocation and list recency in the same transaction and conversation lock.
     await tx
@@ -843,8 +968,16 @@ export async function sendMessage(
       .select({ userId: conversationParticipants.userId })
       .from(conversationParticipants)
       .where(eq(conversationParticipants.conversationId, conversationId));
+    // Nobody is notified who has muted the sender, blocked them, or is in the other age space.
+    const notifiable = new Set(
+      await filterNotifiableRecipients(
+        db,
+        userId,
+        others.map((other) => other.userId).filter((id) => id !== userId),
+      ),
+    );
     for (const other of others) {
-      if (other.userId === userId) continue;
+      if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
         type: "message",
         conversationId,
@@ -891,7 +1024,7 @@ export async function markConversationRead(
       )
       .limit(1);
     if (!delivered[0]) {
-      socialError(
+      apiError(
         "BAD_REQUEST",
         "Delivered message does not belong to this conversation",
       );
@@ -936,4 +1069,94 @@ export async function markConversationRead(
     }
   });
   return { success: true };
+}
+
+/**
+ * Checks the reporter may see what they are reporting and returns who is responsible for it.
+ * Hidden or missing targets are NOT_FOUND. People can report someone they have blocked (or who
+ * blocked them), and a participant can report a message in their own conversation even after
+ * the other person blocked them, so blocking never gets in the way of reporting.
+ */
+export async function reportableTargetSubject(
+  userId: number,
+  targetType: "post" | "comment" | "message" | "user",
+  targetId: number,
+): Promise<number> {
+  const db = await requireDb();
+  if (targetType === "post") {
+    const { post } = await assertPostAccess(db, userId, targetId);
+    return post.authorId;
+  }
+  if (targetType === "comment") {
+    const rows = await db
+      .select({ postId: comments.postId, authorId: comments.authorId })
+      .from(comments)
+      .where(eq(comments.id, targetId))
+      .limit(1);
+    const comment = rows[0];
+    if (!comment || (await isTakenDown(db, "comment", targetId))) {
+      apiError("NOT_FOUND", "Comment not found");
+    }
+    await assertPostAccess(db, userId, comment.postId);
+    await assertReportableUser(
+      db,
+      userId,
+      comment.authorId,
+      "Comment not found",
+    );
+    return comment.authorId;
+  }
+  if (targetType === "message") {
+    const rows = await db
+      .select({
+        conversationId: messages.conversationId,
+        authorId: messages.authorId,
+        kind: conversations.kind,
+      })
+      .from(messages)
+      .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+      .where(eq(messages.id, targetId))
+      .limit(1);
+    const message = rows[0];
+    if (!message || (await isTakenDown(db, "message", targetId))) {
+      apiError("NOT_FOUND", "Message not found");
+    }
+    if (message.kind === "direct") {
+      const participant = await db
+        .select({ userId: conversationParticipants.userId })
+        .from(conversationParticipants)
+        .where(
+          and(
+            eq(conversationParticipants.conversationId, message.conversationId),
+            eq(conversationParticipants.userId, userId),
+          ),
+        )
+        .limit(1);
+      if (!participant[0]) apiError("NOT_FOUND", "Message not found");
+    } else {
+      await assertConversationAccess(db, userId, message.conversationId);
+      await assertReportableUser(
+        db,
+        userId,
+        message.authorId,
+        "Message not found",
+      );
+    }
+    return message.authorId;
+  }
+  await assertReportableUser(db, userId, targetId, "Profile not found");
+  return targetId;
+}
+
+async function assertReportableUser(
+  db: Database,
+  userId: number,
+  targetUserId: number,
+  message: string,
+): Promise<void> {
+  if (userId === targetUserId)
+    apiError("BAD_REQUEST", "You cannot report yourself");
+  if (await isUserVisibleToViewer(db, userId, targetUserId)) return;
+  if (await isBlockedEitherWay(db, userId, targetUserId)) return;
+  apiError("NOT_FOUND", message);
 }

@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import { sql, type SQL } from "drizzle-orm";
 import {
   PLATFORM_UPLOAD_HARD_CAP_BYTES,
@@ -8,6 +7,7 @@ import {
   type PlatformStatus,
 } from "../shared/platform-settings";
 import { getDb } from "./db";
+import { apiError } from "./api-error";
 
 /**
  * The narrow common surface implemented by both a Drizzle database and its
@@ -93,24 +93,18 @@ function firstSettingsRow(result: unknown): unknown {
 }
 
 function serviceUnavailable(): never {
-  throw new TRPCError({
-    code: "SERVICE_UNAVAILABLE",
-    message: "Platform settings are temporarily unavailable.",
-  });
+  apiError(
+    "SERVICE_UNAVAILABLE",
+    "Platform settings are temporarily unavailable.",
+  );
 }
 
 function featureUnavailable(): never {
-  throw new TRPCError({
-    code: "FORBIDDEN",
-    message: "This feature is not available.",
-  });
+  apiError("FORBIDDEN", "This feature is not available.");
 }
 
 function uploadTooLarge(): never {
-  throw new TRPCError({
-    code: "BAD_REQUEST",
-    message: "Upload exceeds the allowed size.",
-  });
+  apiError("BAD_REQUEST", "Upload exceeds the allowed size.");
 }
 
 /**
@@ -195,10 +189,7 @@ export async function assertPlatformUploadSizeWithLimit(
   bytes: number,
 ): Promise<number> {
   if (!Number.isSafeInteger(bytes) || bytes < 1) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Upload size is invalid.",
-    });
+    apiError("BAD_REQUEST", "Upload size is invalid.");
   }
   if (bytes > PLATFORM_UPLOAD_HARD_CAP_BYTES) uploadTooLarge();
   if (!platformSettingsIntegrationEnabled())

@@ -9,15 +9,12 @@ import {
 } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
 import type { StatusTone } from "@/lib/status-announcement";
-import { resolvePagedDisplayState } from "@/lib/a26-paged-display";
-import { resolveD28008AuthPresentation } from "../lib/d28-008-auth-presentation";
-import {
-  getA26OwnProfileQueryInput,
-  isA26CurrentActorProfile,
-} from "@/lib/a26-directory-ui";
+import { resolvePagedDisplayState } from "@/lib/paged-display";
+import { resolveD28008AuthPresentation } from "../lib/auth-presentation";
+import { isA26CurrentActorProfile } from "@/lib/directory-ui";
 import {
   A26_PROFILE_BIO_MAX_LENGTH,
   A26_PROFILE_HANDLE_MAX_LENGTH,
@@ -30,7 +27,7 @@ import {
   hasA26ProfileDraftErrors,
   normalizeA26ProfileDraft,
   validateA26ProfileDraft,
-} from "@/lib/a26-profile";
+} from "@/lib/profile-draft";
 import {
   batch1OperationIdentityMatches,
   batch1OperationKey,
@@ -38,11 +35,11 @@ import {
   createBatch1OperationInstance,
   type Batch1OperationScope,
 } from "@/lib/batch1-mutation-feedback";
-import { ownProfileEditorScope } from "../lib/parity27-chat-editor-state";
+import { ownProfileEditorScope } from "../lib/chat-editor-state";
 import {
   createRemediation11ProfileEditorOwnership,
   type Remediation11ProfileEditorSnapshot,
-} from "../lib/remediation11-profile-editor-ownership";
+} from "../lib/profile-editor-ownership";
 import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppShell } from "./app-shell";
@@ -50,6 +47,12 @@ import { PostCard } from "./post-card";
 import { StatusMessage } from "./status-message";
 import { UserAvatar } from "./user-avatar";
 import { SPACE } from "../lib/ui-scales";
+import {
+  BlockedAndMutedPeople,
+  SafetyActions,
+} from "@/components/safety-actions";
+import { ReportButton } from "@/components/report-controls";
+import { AccountDataControls } from "@/components/account-data-controls";
 import { countLabel, countNoun } from "../lib/count-copy";
 import {
   Heading,
@@ -64,6 +67,10 @@ import {
   s,
   T,
 } from "./circles-ui";
+import { useProfileFeed } from "../hooks/server/use-profile-feed";
+import { useProfileQuery } from "../hooks/server/use-profile-query";
+import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
+import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 
 function ProfileEditModal({
   profile,
@@ -217,6 +224,16 @@ type FollowTarget = {
   isFollowing?: boolean;
 };
 
+function isMessageRequestSent(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof (error as { message: unknown }).message === "string" &&
+    (error as { message: string }).message.startsWith("Message request sent")
+  );
+}
+
 function ProfileFollowActions({
   accountId,
   target,
@@ -233,9 +250,7 @@ function ProfileFollowActions({
   const { width, fontScale } = useWindowDimensions();
   const stackActions = width <= 390 || fontScale >= 1.2;
   const router = useRouter();
-  const utils = trpc.useUtils();
-  const follow = trpc.social.follow.useMutation();
-  const direct = trpc.social.openDirect.useMutation();
+  const { utils, follow, direct } = useProfileFollowActionsData();
   const mountedRef = useRef(false);
   const scopeRef = useRef<Batch1OperationScope | null>(null);
   const [operationInstance] = useState(() => createBatch1OperationInstance());
@@ -284,11 +299,15 @@ function ProfileFollowActions({
           router.push(
             `/chat/${result.id}?name=${encodeURIComponent(target.name || "Conversation")}`,
           );
-        } catch {
+        } catch (error) {
           if (!followScopeIsCurrent(scope)) return;
+          // First contact with someone who does not follow you back becomes a message request.
+          const requestSent = isMessageRequestSent(error);
           notify(
-            "We couldn’t open a conversation. Check your connection and try again.",
-            "error",
+            requestSent
+              ? "Message request sent. You can chat once they accept."
+              : "We couldn’t open a conversation. Check your connection and try again.",
+            requestSent ? "info" : "error",
           );
         } finally {
           if (!followScopeIsCurrent(scope)) return;
@@ -428,7 +447,7 @@ function OwnProfileActions({
   refetchProfile: () => void;
 }) {
   const router = useRouter();
-  const utils = trpc.useUtils();
+  const { utils, updateMutation } = useOwnProfileActionsData();
   const [editSession, setEditSession] =
     useState<Remediation11ProfileEditorSnapshot | null>(null);
   const [editorOwnership] = useState(() =>
@@ -450,7 +469,6 @@ function OwnProfileActions({
       profileUpdateInstance.createIdentity(accountId, `profile:${profile.id}`),
     [accountId, profile.id, profileUpdateInstance],
   );
-  const updateMutation = trpc.social.updateProfile.useMutation();
 
   function profileUpdateScopeIsCurrent(scope: Batch1OperationScope): boolean {
     return profileUpdateInstance.isCurrent(scope);
@@ -650,27 +668,14 @@ export default function ProfileScreen({
   const compactOwnProfileActions = width < 600 || fontScale >= 1.2;
   const own = !personId || personId === user?.id;
   const authPresentation = resolveD28008AuthPresentation(authState, !!user);
-  const profile = trpc.social.profile.useQuery(
-    personId ? { id: personId } : getA26OwnProfileQueryInput(user?.id),
-    { enabled: !invalidPersonRoute && (!!personId || !!user) },
-  );
+  const { profile } = useProfileQuery({ personId, user, invalidPersonRoute });
   const [tab, setTab] = useState<"Moments" | "Saved">("Moments");
   const p =
     !own ||
     (profile.data && isA26CurrentActorProfile(user?.id, profile.data.id))
       ? profile.data
       : undefined;
-  const feed = trpc.social.feedPage.useInfiniteQuery(
-    {
-      filter: own && tab === "Saved" ? "saved" : "for-you",
-      authorId: own && tab === "Saved" ? undefined : p?.id,
-      limit: 20,
-    },
-    {
-      enabled: !!p,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    },
-  );
+  const { feed } = useProfileFeed({ own, tab, p });
   const accountId = user?.id ?? null;
   const profileResourceId = p ? `profile:${p.id}` : null;
   const profileEditorScope = ownProfileEditorScope({
@@ -867,6 +872,22 @@ export default function ProfileScreen({
                 </View>
               ))}
             </View>
+            {!own && accountId !== null && (
+              <SafetyActions
+                key={`safety:${accountId}:${profileResourceId ?? "none"}`}
+                targetUserId={p.id}
+                targetName={p.name}
+                onChanged={(change) => {
+                  if (change === "blocked") onBack?.();
+                }}
+              >
+                <ReportButton
+                  targetType="user"
+                  targetId={p.id}
+                  targetLabel={p.name}
+                />
+              </SafetyActions>
+            )}
             {!own && (
               <ProfileFollowActions
                 key={`${accountId ?? "anonymous"}:${profileResourceId ?? "none"}`}
@@ -893,6 +914,8 @@ export default function ProfileScreen({
               refetchProfile={() => void profile.refetch()}
             />
           )}
+          {own && <BlockedAndMutedPeople />}
+          {own && <AccountDataControls />}
           <View style={[s.row, { gap: 9, marginBottom: 22, paddingTop: 8 }]}>
             <Pill
               title="Moments"
