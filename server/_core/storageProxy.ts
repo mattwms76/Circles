@@ -321,7 +321,12 @@ function setMediaResponseHeaders(res: Response, mimeType: string) {
 
 async function requester(req: Request): Promise<number | null> {
   try {
-    return (await sdk.authenticateRequest(req)).id;
+    const actor = await sdk.authenticateRequest(req);
+    // Platform cron sessions authenticate as a synthetic actor (id -1); they are
+    // not a user and must not count as an authenticated media viewer here any
+    // more than on tRPC procedures.
+    if (actor.isCron) return null;
+    return actor.id;
   } catch {
     // Avatar/cover and public-post references are deliberately readable without a session.
     return null;

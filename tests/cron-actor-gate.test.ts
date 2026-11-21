@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "../server/_core/context";
 import { socialRouter } from "../server/social-router";
@@ -45,5 +46,20 @@ describe("cron sessions cannot act as users through tRPC", () => {
     await expect(
       socialRouter.createCaller(ctx).follow({ userId: 8 }),
     ).rejects.not.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+});
+
+describe("cron sessions cannot act as media viewers", () => {
+  it("the media serve requester rejects cron actors before treating them as viewers", () => {
+    const source = readFileSync(
+      new URL("../server/_core/storageProxy.ts", import.meta.url),
+      "utf8",
+    );
+    const start = source.indexOf("async function requester(");
+    expect(start).toBeGreaterThan(-1);
+    const body = source.slice(start, source.indexOf("}", source.indexOf("catch", start)));
+    // A cron session must resolve to "no viewer" rather than an authenticated id.
+    expect(body).toMatch(/isCron/);
+    expect(body).toMatch(/if \(actor\.isCron\) return null;/);
   });
 });
