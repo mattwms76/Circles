@@ -33,6 +33,7 @@ import {
   type SocialUploadReservation,
 } from "./media-upload-budget";
 import { recordModerationReport } from "./moderation-events";
+import { attachCirclePromptResponse } from "./circle-prompt";
 import { circleRowOrThrow } from "./social-circles";
 import {
   canReadCircleContent,
@@ -445,6 +446,11 @@ export async function createPost(
       const id = created[0]?.id;
       if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
       await claimPostMediaOwnership(tx, upload);
+      if (normalized.circleId) {
+        // Record the response against the circle's current prompt inside the same
+        // transaction. Without this link the prompt's responses list stays empty.
+        await attachCirclePromptResponse(tx, normalized.circleId, id);
+      }
       if (normalized.clientPublishId) {
         await tx
           .update(postPublishReceipts)
