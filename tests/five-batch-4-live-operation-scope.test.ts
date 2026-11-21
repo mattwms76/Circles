@@ -1,15 +1,12 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   createLiveOperationScope,
   isCurrentLiveOperationScope,
   type LiveOperationScope,
 } from "../lib/batch4-live-operation-scope";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const liveRoute = readFileSync(
-  new URL("../app/live/[id].tsx", import.meta.url),
-  "utf8",
-);
+const liveRoute = sourceWithDataHooks("app/live/[id].tsx");
 
 function committedScopeLifecycle() {
   let generation = 0;

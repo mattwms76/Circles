@@ -1,0 +1,322 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import {
+  allText,
+  byProp,
+  byType,
+  flush,
+  press,
+  renderTree,
+  rerender,
+  snapshotTree,
+  type as typeText,
+} from "./helpers/render-tree";
+
+// Behaviour characterisation of PostCard: real hooks, mocked host components and data layer. They
+// pin the rendered card, the like/save/comment/report/remove flows and the Modal states so the
+// large PostCard function can be split into state hooks and view components unchanged.
+
+const fixture = vi.hoisted(() => ({
+  user: { id: 71, name: "Ari" } as { id: number; name: string } | null,
+  comments: {
+    items: [] as unknown[],
+    isLoading: false,
+    isError: false,
+    hasNextPage: false,
+    error: null as unknown,
+  },
+  mutate: {
+    like: vi.fn(),
+    save: vi.fn(),
+    comment: vi.fn(async (_input: unknown) => ({ id: 1 })),
+    report: vi.fn(),
+    remove: vi.fn(),
+  },
+  router: { push: vi.fn(), back: vi.fn(), replace: vi.fn() },
+  notify: vi.fn(),
+  requireAuth: (action?: () => void) => {
+    action?.();
+    return true;
+  },
+  refetchComments: vi.fn(),
+}));
+
+vi.mock("react-native", () => ({
+  KeyboardAvoidingView: "KeyboardAvoidingView",
+  Modal: "Modal",
+  Platform: { OS: "web" },
+  Pressable: "Pressable",
+  ScrollView: "ScrollView",
+  Share: { share: vi.fn() },
+  TextInput: "TextInput",
+  View: "View",
+}));
+vi.mock("expo-router", () => ({ useRouter: () => fixture.router }));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 7, right: 3, bottom: 11, left: 3 }),
+}));
+vi.mock("@/hooks/circles-context", () => ({
+  useCircles: () => ({
+    user: fixture.user,
+    requireAuth: fixture.requireAuth,
+    notify: fixture.notify,
+  }),
+}));
+vi.mock("@/components/media-image", () => ({ Image: "Image" }));
+vi.mock("@/components/status-message", () => ({
+  StatusMessage: "StatusMessage",
+}));
+vi.mock("@/components/report-controls", () => ({
+  ContentActions: "ContentActions",
+}));
+vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
+
+vi.mock("@/components/post-video", () => ({ PostVideo: "PostVideo" }));
+vi.mock("@/lib/source-query-invalidation", () => ({
+  invalidateModerationViews: vi.fn(),
+  invalidatePostFeeds: vi.fn(),
+}));
+
+vi.mock("@/components/circles-ui", () => ({
+  ago: () => "1h ago",
+  Button: "Button",
+  C: {
+    action: "#A53728",
+    bg: "#F9F8F5",
+    border: "#E8E9E2",
+    coral: "#C0392B",
+    ink: "#283126",
+    muted: "#4D5948",
+    paper: "#FFFFFF",
+    sage: "#E9EEE5",
+    secondary: "#4D5948",
+    soft: "#F1F3EC",
+  },
+  Empty: "Empty",
+  Heading: "Heading",
+  Icon: "Icon",
+  IconButton: "IconButton",
+  Loading: "Loading",
+  s: { between: {}, card: {}, eyebrow: {}, row: {}, title: {} },
+  T: "T",
+}));
+
+const utilsProxy = vi.hoisted(() => {
+  const make = (): unknown =>
+    new Proxy(() => undefined, {
+      get: () => make(),
+      apply: () => Promise.resolve(),
+    });
+  return make as () => never;
+});
+vi.mock("@/lib/trpc", () => {
+  const mutation = (name: keyof typeof fixture.mutate) => ({
+    useMutation: () => ({
+      mutate: (
+        input: Record<string, unknown>,
+        options?: { onSuccess?: (r: unknown) => void },
+      ) => {
+        fixture.mutate[name](input);
+        options?.onSuccess?.({ liked: input.liked, saved: input.saved });
+      },
+      mutateAsync: fixture.mutate[name],
+      isPending: false,
+    }),
+  });
+  return {
+    trpc: {
+      social: {
+        likePost: mutation("like"),
+        savePost: mutation("save"),
+        comment: mutation("comment"),
+        report: mutation("report"),
+        deletePost: mutation("remove"),
+        commentsPage: {
+          useInfiniteQuery: () => ({
+            data: {
+              pages: [{ items: fixture.comments.items, nextCursor: null }],
+            },
+            isLoading: fixture.comments.isLoading,
+            isError: fixture.comments.isError,
+            error: fixture.comments.error,
+            hasNextPage: fixture.comments.hasNextPage,
+            fetchNextPage: vi.fn(),
+            refetch: fixture.refetchComments,
+          }),
+        },
+      },
+      useUtils: () => utilsProxy(),
+    },
+  };
+});
+
+const { PostCard } = await import("../components/post-card");
+
+const post = (overrides: Record<string, unknown> = {}) => ({
+  id: 5,
+  author: { id: 72, name: "Bo Lane", handle: "bo", avatar: null },
+  text: "Sunrise walk",
+  media: null,
+  mediaType: "text",
+  circleName: "Night Hikers",
+  circleId: 7,
+  likes: 3,
+  comments: 2,
+  liked: false,
+  saved: false,
+  createdAt: "2026-11-19T08:00:00.000Z",
+  ...overrides,
+});
+
+beforeEach(() => {
+  fixture.user = { id: 71, name: "Ari" };
+  fixture.comments.items = [];
+  fixture.comments.isLoading = false;
+  fixture.comments.isError = false;
+  fixture.comments.hasNextPage = false;
+  fixture.comments.error = null;
+  for (const mock of [
+    ...Object.values(fixture.mutate),
+    fixture.router.push,
+    fixture.notify,
+    fixture.refetchComments,
+  ])
+    mock.mockClear();
+});
+
+const open = (props: Record<string, unknown> = {}, p = post()) =>
+  renderTree(createElement(PostCard, { post: p, ...props } as never));
+type Tree = Awaited<ReturnType<typeof open>>;
+const labelled = (tree: Tree, label: string) =>
+  byProp(tree, "accessibilityLabel", label)[0];
+const iconButton = (tree: Tree, label: string) =>
+  byType(tree, "IconButton", (n) => n.props.label === label)[0];
+const button = (tree: Tree, title: string) =>
+  byType(tree, "Button", (n) => n.props.title === title)[0];
+
+describe("PostCard characterisation", () => {
+  it("renders a text moment in a circle", async () => {
+    const tree = await open();
+    expect(allText(tree)).toContain("Sunrise walk");
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("renders photo and video moments", async () => {
+    const photo = await open(
+      {},
+      post({ media: "https://example.test/p.jpg", mediaType: "photo" }),
+    );
+    expect(snapshotTree(photo)).toMatchSnapshot();
+    const video = await open(
+      {},
+      post({ media: "https://example.test/v.mp4", mediaType: "video" }),
+    );
+    expect(snapshotTree(video)).toMatchSnapshot();
+  });
+
+  it("renders the embedded variant and the unavailable-actions variant", async () => {
+    expect(snapshotTree(await open({ embedded: true }))).toMatchSnapshot();
+    expect(
+      snapshotTree(await open({ actionsAvailable: false })),
+    ).toMatchSnapshot();
+  });
+
+  it("likes a moment optimistically and confirms with the server result", async () => {
+    const tree = await open();
+    await press(labelled(tree, "Like moment"));
+    await flush();
+    expect(fixture.mutate.like.mock.calls).toEqual([
+      [{ postId: 5, liked: true }],
+    ]);
+    expect(labelled(tree, "Unlike moment")).toBeDefined();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("saves a moment", async () => {
+    const tree = await open();
+    await press(iconButton(tree, "Save moment"));
+    await flush();
+    expect(fixture.mutate.save.mock.calls).toMatchSnapshot();
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("does nothing when actions are unavailable", async () => {
+    const tree = await open({ actionsAvailable: false });
+    await press(labelled(tree, "Like moment"));
+    expect(fixture.mutate.like).not.toHaveBeenCalled();
+  });
+
+  it("opens the comment sheet and shows loading, empty, error and loaded states", async () => {
+    fixture.comments.isLoading = true;
+    const tree = await open();
+    await press(labelled(tree, "Open 2 comments"));
+    expect(snapshotTree(tree)).toMatchSnapshot();
+    fixture.comments.isLoading = false;
+    await rerender(tree, createElement(PostCard, { post: post() } as never));
+    expect(snapshotTree(tree)).toMatchSnapshot();
+    fixture.comments.isError = true;
+    await rerender(tree, createElement(PostCard, { post: post() } as never));
+    expect(snapshotTree(tree)).toMatchSnapshot();
+    fixture.comments.isError = false;
+    fixture.comments.hasNextPage = true;
+    fixture.comments.items = [
+      {
+        id: 1,
+        text: "Lovely",
+        createdAt: "2026-11-19T09:00:00.000Z",
+        author: { id: 73, name: "Cy", handle: "cy", avatar: null },
+      },
+    ];
+    await rerender(tree, createElement(PostCard, { post: post() } as never));
+    expect(snapshotTree(tree)).toMatchSnapshot();
+  });
+
+  it("submits a comment and clears the draft", async () => {
+    const tree = await open();
+    await press(labelled(tree, "Open 2 comments"));
+    await typeText(labelled(tree, "Comment text"), "  Great  ");
+    await press(iconButton(tree, "Send comment"));
+    await flush();
+    await flush();
+    expect(fixture.mutate.comment.mock.calls).toEqual([
+      [{ postId: 5, text: "Great" }],
+    ]);
+    expect(fixture.refetchComments).toHaveBeenCalledTimes(1);
+    expect(labelled(tree, "Comment text").props.value).toBe("");
+  });
+
+  it("ignores an empty comment", async () => {
+    const tree = await open();
+    await press(labelled(tree, "Open 2 comments"));
+    await press(iconButton(tree, "Enter a comment to send"));
+    await flush();
+    expect(fixture.mutate.comment).not.toHaveBeenCalled();
+  });
+
+  it("offers Report on someone else's moment and sends a report", async () => {
+    const tree = await open();
+    await press(iconButton(tree, "Moment options"));
+    expect(snapshotTree(tree)).toMatchSnapshot();
+    await press(button(tree, "Report inappropriate content"));
+    await flush();
+    expect(fixture.mutate.report.mock.calls).toMatchSnapshot();
+    expect(fixture.notify.mock.calls).toMatchSnapshot();
+  });
+
+  it("offers Remove on the author's own moment and deletes it", async () => {
+    fixture.user = { id: 72, name: "Bo Lane" };
+    const tree = await open();
+    await press(iconButton(tree, "Moment options"));
+    expect(button(tree, "Report inappropriate content")).toBeUndefined();
+    await press(button(tree, "Remove my moment"));
+    await flush();
+    expect(fixture.mutate.remove.mock.calls).toEqual([[{ postId: 5 }]]);
+  });
+
+  it("opens the author's profile and the circle", async () => {
+    const tree = await open();
+    await press(labelled(tree, "Open Bo Lane's profile"));
+    await press(labelled(tree, "Open Night Hikers circle"));
+    expect(fixture.router.push.mock.calls).toMatchSnapshot();
+  });
+});

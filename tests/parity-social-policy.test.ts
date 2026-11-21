@@ -7,6 +7,11 @@ import {
   syntheticRecordedMp4,
 } from "./fixtures/recorded-mp4";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const mocks = vi.hoisted(() => ({
   assertPlatformFeature: vi.fn(),
   assertPlatformUploadSize: vi.fn(),
@@ -14,19 +19,23 @@ const mocks = vi.hoisted(() => ({
   encryptSocialMedia: vi.fn((bytes: Buffer) => bytes),
   getDb: vi.fn(),
   recordModerationReport: vi.fn(),
+  upsertSafetyReport: vi.fn(),
   recordUpload: vi.fn(),
   storagePut: vi.fn(),
   validateMp4Upload: vi.fn(),
 }));
 
 vi.mock("../server/db", () => ({ getDb: mocks.getDb }));
+vi.mock("../server/safety-reports", () => ({
+  upsertSafetyReport: mocks.upsertSafetyReport,
+}));
 vi.mock("../server/platform-settings", () => ({
   assertPlatformFeature: mocks.assertPlatformFeature,
   assertPlatformUploadSize: mocks.assertPlatformUploadSize,
   assertPlatformUploadSizeWithLimit: mocks.assertPlatformUploadSizeWithLimit,
 }));
 vi.mock("../server/storage", () => ({ storagePut: mocks.storagePut }));
-vi.mock("../server/sec27-video-validation", () => ({
+vi.mock("../server/video-validation", () => ({
   Mp4ValidationError: class Mp4ValidationError extends Error {},
   validateMp4Upload: mocks.validateMp4Upload,
 }));
@@ -201,7 +210,7 @@ describe("admin parity social policy", () => {
         base64: bytes.toString("base64"),
         mimeType: "image/jpeg",
       }),
-    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    ).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
 
     expect(mocks.assertPlatformUploadSizeWithLimit).not.toHaveBeenCalled();
     expect(mocks.encryptSocialMedia).not.toHaveBeenCalled();
@@ -293,13 +302,24 @@ describe("admin parity social policy", () => {
     expect(mocks.recordUpload).not.toHaveBeenCalled();
   });
 
-  it("keeps circle reports actionable while rejecting global report targets before all writes", async () => {
+  it("keeps circle reports with circle moderation and sends global reports to the platform safety queue", async () => {
     const global = reportFixture({ id: 61, authorId: 8, circleId: null });
     mocks.getDb.mockResolvedValue(global.db);
 
-    await expect(reportPost(12, 61, "Spam")).rejects.toMatchObject({
-      code: "FORBIDDEN",
+    // Phase 1 item 3: global posts have no circle moderators, so they go to the platform queue
+    // (real behaviour covered in tests/phase1-platform-safety.test.ts), never to circle cases.
+    await expect(reportPost(12, 61, "Spam")).resolves.toEqual({
+      success: true,
     });
+    expect(mocks.upsertSafetyReport).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({
+        reporterId: 12,
+        targetType: "post",
+        targetId: 61,
+        subjectUserId: 8,
+      }),
+    );
     expect(global.reportWrites).toEqual([]);
     expect(global.insert).not.toHaveBeenCalled();
     expect(mocks.recordModerationReport).not.toHaveBeenCalled();

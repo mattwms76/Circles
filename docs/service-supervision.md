@@ -69,7 +69,7 @@ For an already-authorized persistent Linux host, see `operations/supervision/cir
 
 ## Finite validation evidence
 
-`tests/dev-supervisor.test.ts` launches only `env -i` synthetic Node children on ephemeral ports. Its 13 cases cover crash replacement, health restoration, immediate exit and spawn ENOENT handling, hang recovery, HTTP-500 liveness/one-shot behavior, readiness-503 no-churn behavior, retry circuit breaking, intentional stop/no resurrection, busy ports, live-lock refusal, secret-safe bounded logs, unavailable resources, and owned-RSS restart gating. The dedicated `tests/cba07-supervisor-group-drain.test.ts` adds a root-exits-first, TERM-ignoring same-group descendant drill and asserts force-kill, verified group drain, then clean stopped-state ordering. Its bounded crash-recovery drill preserves redacted evidence at:
+`tests/dev-supervisor.test.ts` launches only `env -i` synthetic Node children on ephemeral ports. Its 13 cases cover crash replacement, health restoration, immediate exit and spawn ENOENT handling, hang recovery, HTTP-500 liveness/one-shot behavior, readiness-503 no-churn behavior, retry circuit breaking, intentional stop/no resurrection, busy ports, live-lock refusal, secret-safe bounded logs, unavailable resources, and owned-RSS restart gating. The dedicated `tests/supervisor-group-drain.test.ts` adds a root-exits-first, TERM-ignoring same-group descendant drill and asserts force-kill, verified group drain, then clean stopped-state ordering. Its bounded crash-recovery drill preserves redacted evidence at:
 
 ```text
 /home/ubuntu/circles-people-and-resilience-20261029/evidence/supervisor/synthetic-crash-recovery.json

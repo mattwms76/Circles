@@ -160,6 +160,12 @@ export const circles = circlesApp.table(
       .default(sql`'[]'::jsonb`),
     // The callback below is explicitly typed because the pinned-post FK is recursive.
     pinnedPostId: integer("pinnedPostId"),
+    /**
+     * Teen or Adult Space, fixed from the creator's age band when the circle is created.
+     * Null for circles created before age spaces existed; those stay hidden until their owner
+     * confirms their age (see server/age-service.ts).
+     */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table): PgTableExtraConfigValue[] => [
     foreignKey({
@@ -174,6 +180,11 @@ export const circles = circlesApp.table(
     }).onDelete("set null"),
     index("circles_category_idx").on(table.category),
     index("circles_owner_idx").on(table.ownerId),
+    index("circles_space_idx").on(table.space),
+    check(
+      "circles_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
   ],
 );
 
@@ -522,6 +533,24 @@ export const mediaDeletionJobs = circlesApp.table(
     unique("media_deletion_jobs_storage_key_unique").on(table.storageKey),
     index("media_deletion_jobs_due_idx").on(table.status, table.nextAttemptAt),
   ],
+);
+
+/**
+ * Shared fixed-window counters for rate limits that protect people (sign-in, data export).
+ * One row per key; the window restarts in the same upsert that counts the attempt, so the count
+ * is exact across server instances and survives restarts. Keys never contain an email address or
+ * a network address in clear: callers pass digests.
+ */
+export const rateLimitBuckets = circlesApp.table(
+  "rateLimitBuckets",
+  {
+    bucketKey: varchar("bucketKey", { length: 200 }).primaryKey(),
+    windowStartedAt: timestamp("windowStartedAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (table) => [index("rate_limit_buckets_window_idx").on(table.windowStartedAt)],
 );
 
 /**

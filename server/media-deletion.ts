@@ -23,7 +23,8 @@ const MEDIA_DELETION_OPERATION_TIMEOUT_MS = 20_000;
 export type MediaDeletionReason =
   | "post_deleted"
   | "moderation_removed"
-  | "upload_discarded";
+  | "upload_discarded"
+  | "account_deleted";
 
 export type MediaDeletionJobRow = typeof mediaDeletionJobs.$inferSelect;
 

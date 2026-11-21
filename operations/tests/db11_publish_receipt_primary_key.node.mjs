@@ -13,10 +13,20 @@ const schema = readFileSync(
   new URL("../../drizzle/post-publish-receipt-schema.ts", import.meta.url),
   "utf8",
 );
-const service = readFileSync(
-  new URL("../../server/social-service.ts", import.meta.url),
-  "utf8",
-);
+// social-service.ts is only a barrel; the code lives in the domain modules.
+const service = [
+  "social-circles",
+  "social-comments",
+  "social-core",
+  "social-feed",
+  "social-messages",
+  "social-posts",
+  "social-profiles",
+]
+  .map((name) =>
+    readFileSync(new URL(`../../server/${name}.ts`, import.meta.url), "utf8"),
+  )
+  .join("\n");
 
 test("DB-11 guards the established receipt contract before adding a separate composite primary key", () => {
   assert.match(migration, /BEGIN;[\s\S]*SET LOCAL lock_timeout = '5s';/);

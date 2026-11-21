@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   createMessageCompositionSingleFlight,
@@ -10,6 +9,9 @@ import {
   isCurrentBatch3AccountResourceOperation,
   type Batch3AccountResourceOperation,
 } from "../lib/batch3-account-resource-scope";
+import { circleScreenSource } from "./helpers/circle-source";
+import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -21,10 +23,10 @@ function deferred<T>() {
   return { promise, reject, resolve };
 }
 
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
-const discover = readFileSync("app/(tabs)/discover.tsx", "utf8");
-const circle = readFileSync("app/circle/[id].tsx", "utf8");
-const circleCard = readFileSync("components/circle-card.tsx", "utf8");
+const chat = chatScreenSource();
+const discover = sourceWithDataHooks("app/(tabs)/discover.tsx");
+const circle = circleScreenSource();
+const circleCard = sourceWithDataHooks("components/circle-card.tsx");
 
 describe("Batch 2/3 operation lifecycle integrity", () => {
   it("rejects A → B → A completions for Discover and Circle generations", () => {

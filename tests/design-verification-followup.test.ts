@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { keepHyphenatedWordsTogether } from "../lib/text-wrapping";
 import { TYPE } from "../lib/ui-scales";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const root = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
@@ -59,7 +60,7 @@ describe("design verification follow-up fixes", () => {
   });
 
   it("keeps sign-in together in the Home end-of-feed note", () => {
-    const source = read("app/(tabs)/index.tsx");
+    const source = sourceWithDataHooks("app/(tabs)/index.tsx");
     expect(source).toMatch(
       /keepHyphenatedWordsTogether\(\s*"Example community content · Your own story starts with sign-in\.",?\s*\)/,
     );
