@@ -57,6 +57,7 @@ import {
   assertCircleCoverImageOwnership,
   claimMediaOwnership,
   getProfile,
+  escapeSearchLikePattern,
 } from "./social-service";
 import {
   assertActiveParticipantInTransaction,
@@ -129,7 +130,10 @@ export async function handleLiveList(
             and ${circleInViewerSpaceSql(viewerId, circles.space)}
         ))`,
   ];
-  if (search) conditions.push(ilike(streams.title, `%${search}%`));
+  if (search)
+    conditions.push(
+      ilike(streams.title, `%${escapeSearchLikePattern(search)}%`),
+    );
   if (readyOnly) {
     // Keep the ready-avatar source bounded in SQL before its fixed list cap.
     conditions.push(

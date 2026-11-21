@@ -20,6 +20,7 @@ export {
   canAccessCircle,
   SOCIAL_LEGACY_LIST_MAX_LIMIT,
   mapBoundedDateIdPage,
+  escapeSearchLikePattern,
 } from "./social-core";
 export type {
   CircleRole,
