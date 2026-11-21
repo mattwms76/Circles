@@ -14,7 +14,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import pg from "pg";
-const BIN = "/usr/lib/postgresql/17/bin";
+const BIN = process.env.CIRCLES_PG17_BIN || "/usr/lib/postgresql/17/bin";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const safeEnv = () => ({
   HOME: process.env.HOME,

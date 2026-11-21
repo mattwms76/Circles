@@ -7,8 +7,15 @@ import {
 import { getEmailAuthStatus } from "./_core/email-auth";
 import { sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
-import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { TRPCError } from "@trpc/server";
+import {
+  protectedProcedure,
+  publicProcedure,
+  router,
+  SERVICE_UNAVAILABLE_MESSAGE,
+} from "./_core/trpc";
+import { errorKind, logWarning } from "./log";
+import { removeAllPushTokensForUser } from "./push-notifications";
+
 import {
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
   type AccountSecurityStatus,
@@ -23,6 +30,9 @@ import { moderationRouter } from "./moderation-router";
 import { pushRouter } from "./push-router";
 import { platformRouter } from "./platform-router";
 import { storiesRouter } from "./stories-router";
+import { safetyRouter } from "./safety-router";
+import { accountRouter } from "./account-router";
+import { apiError } from "./api-error";
 
 export const appRouter = router({
   stories: storiesRouter,
@@ -34,19 +44,25 @@ export const appRouter = router({
   onboarding: onboardingRouter,
   social: socialRouter,
   live: liveRouter,
+  safety: safetyRouter,
+  account: accountRouter,
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query((opts) => opts.ctx.user),
+    me: publicProcedure.query((opts) => {
+      // "Could not check" must not look like "signed out": the client keeps its error
+      // state (and the person signed in) instead of dropping to the guest experience.
+      if (!opts.ctx.user && opts.ctx.authUnavailable) {
+        apiError("SERVICE_UNAVAILABLE", SERVICE_UNAVAILABLE_MESSAGE);
+      }
+      return opts.ctx.user;
+    }),
     logout: publicProcedure.mutation(async ({ ctx }) => {
       try {
         try {
           await authorizeLogoutRequest(ctx.req);
         } catch {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Logout request was not accepted",
-          });
+          apiError("FORBIDDEN", "Logout request was not accepted");
         }
         await sdk.revokeRequestSessions(ctx.req);
         return {
@@ -95,9 +111,16 @@ export const appRouter = router({
           try {
             await authorizeLogoutRequest(ctx.req);
           } catch {
-            throw new TRPCError({
-              code: "FORBIDDEN",
-              message: "Logout request was not accepted",
+            apiError("FORBIDDEN", "Logout request was not accepted");
+          }
+          // Signing out everywhere also stops alerts reaching the person's devices. Token
+          // removal runs first (the account is still identifiable) but is best-effort and
+          // logged: it must never stand between the person and session revocation.
+          try {
+            await removeAllPushTokensForUser(ctx.user.id);
+          } catch (error) {
+            logWarning("auth.logout_all_push_cleanup_failed", {
+              kind: errorKind(error),
             });
           }
           await sdk.revokeAllSessions(ctx.user.openId);

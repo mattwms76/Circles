@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   STORY_RAIL_MAX_PAGE_SIZE,
@@ -7,6 +6,7 @@ import {
   storyTextCodePoints,
 } from "../shared/stories";
 import { managedSocialMediaKeyFromUrl } from "../shared/media";
+import { apiError } from "./api-error";
 
 export const storyIdentifier = z.number().int().positive().max(2_147_483_647);
 export const storyOperationId = z
@@ -86,18 +86,11 @@ export function assertStoriesViewerScope(
   viewerId: number | null,
 ): void {
   if (viewerScope !== undefined && viewerScope !== viewerId) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "Account changed. Please try again.",
-    });
+    apiError("FORBIDDEN", "Account changed. Please try again.");
   }
 }
 export function parseStoriesInput<T>(schema: z.ZodType<T>, input: unknown): T {
   const parsed = schema.safeParse(input);
-  if (!parsed.success)
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Invalid Stories input",
-    });
+  if (!parsed.success) apiError("BAD_REQUEST", "Invalid Stories input");
   return parsed.data;
 }

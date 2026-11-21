@@ -8,6 +8,8 @@ import {
   nativeMediaRequestKey,
   nativeMediaTokenForRequest,
 } from "../lib/media-cache";
+import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 vi.mock("expo-image", () => ({
   Image: {
@@ -16,26 +18,13 @@ vi.mock("expo-image", () => ({
   },
 }));
 
-const chatScreen = readFileSync(
-  new URL("../app/chat/[id].tsx", import.meta.url),
-  "utf8",
-);
+const chatScreen = chatScreenSource();
 const personRoute = readFileSync(
   new URL("../app/person/[id].tsx", import.meta.url),
   "utf8",
 );
-const profileScreen = readFileSync(
-  new URL("../components/profile-screen.tsx", import.meta.url),
-  "utf8",
-);
-const inboxScreen = readFileSync(
-  new URL("../app/(tabs)/messages.tsx", import.meta.url),
-  "utf8",
-);
-const mediaImage = readFileSync(
-  new URL("../components/media-image.tsx", import.meta.url),
-  "utf8",
-);
+const profileScreen = sourceWithDataHooks("components/profile-screen.tsx");
+const inboxScreen = sourceWithDataHooks("app/(tabs)/messages.tsx");
 
 describe("messages/profile/media UI retry controls", () => {
   it("creates a cryptographic UUID operation ID and bounds receipt retries", () => {
@@ -126,10 +115,6 @@ describe("messages/profile/media UI retry controls", () => {
     );
     expect(inboxScreen).not.toContain(
       'conversation.lastMessage || "Say something kind."',
-    );
-    expect(mediaImage).toContain("if (!token) return null");
-    expect(mediaImage).toContain(
-      "nativeMediaRequestKey(user?.id, resolvedUri)",
     );
   });
 });

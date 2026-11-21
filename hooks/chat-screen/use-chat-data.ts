@@ -1,0 +1,101 @@
+import { trpc } from "@/lib/trpc";
+import {
+  mergeMessageHistoryPages,
+  MESSAGE_PAGE_DEFAULT_LIMIT,
+  olderMessagePageCursor,
+} from "@/shared/message-pagination";
+import {
+  canReleaseChatEditorAuthorityLatch,
+  createChatEditorAuthorityLatch,
+  isExplicitChatEditorAuthorityError,
+} from "../../lib/chat-editor-state";
+import type { useChatBase } from "./use-chat-base";
+
+export function useChatData(
+  ctx: Pick<
+    ReturnType<typeof useChatBase>,
+    | "authorizedConversation"
+    | "canLoadProtectedChat"
+    | "chatAuthorityLatch"
+    | "conversationId"
+    | "conversationMetadata"
+    | "user"
+  >,
+) {
+  const {
+    authorizedConversation,
+    canLoadProtectedChat,
+    chatAuthorityLatch,
+    conversationId,
+    conversationMetadata,
+    user,
+  } = ctx;
+  const messages = trpc.social.messages.useInfiniteQuery(
+    { conversationId, limit: MESSAGE_PAGE_DEFAULT_LIMIT },
+    {
+      enabled: canLoadProtectedChat,
+      refetchInterval: 2000,
+      getNextPageParam: (lastPage) => olderMessagePageCursor(lastPage),
+    },
+  );
+  const { mutateAsync: markRead } = trpc.social.markRead.useMutation();
+  const utils = trpc.useUtils();
+  const loadedMessages = mergeMessageHistoryPages(messages.data?.pages ?? []);
+  const newestLivePage = messages.data?.pages[0] ?? [];
+  const newestDeliveredMessageId = newestLivePage.at(-1)?.id;
+  const userId = user?.id;
+  const send = trpc.social.sendMessage.useMutation();
+  const upload = trpc.social.upload.useMutation();
+  const isFetchingEarlierMessages = messages.isFetchingNextPage;
+  const hasOlderPageError = messages.isFetchNextPageError;
+  const messagesError = messages.error;
+  const chatAuthorityScope = `${user?.id ?? "guest"}:${conversationId}`;
+  const explicitChatAuthorityLoss =
+    isExplicitChatEditorAuthorityError(messages.error) ||
+    isExplicitChatEditorAuthorityError(conversationMetadata.error);
+  const activeChatAuthorityLatch =
+    chatAuthorityLatch?.scope === chatAuthorityScope
+      ? chatAuthorityLatch
+      : null;
+  const pendingChatAuthorityLatch =
+    explicitChatAuthorityLoss && activeChatAuthorityLatch === null
+      ? createChatEditorAuthorityLatch({
+          scope: chatAuthorityScope,
+          messagesDataUpdatedAt: messages.dataUpdatedAt,
+          metadataDataUpdatedAt: conversationMetadata.dataUpdatedAt,
+        })
+      : activeChatAuthorityLatch;
+  const canReleaseChatAuthority = canReleaseChatEditorAuthorityLatch({
+    latch: pendingChatAuthorityLatch,
+    scope: chatAuthorityScope,
+    transcriptAuthorityAvailable:
+      !messages.isError && !messages.error && messages.data !== undefined,
+    messagesDataUpdatedAt: messages.dataUpdatedAt,
+    metadataAuthorityAvailable:
+      !conversationMetadata.isError && authorizedConversation !== null,
+    metadataDataUpdatedAt: conversationMetadata.dataUpdatedAt,
+  });
+  const releaseChatAuthorityLatch =
+    !explicitChatAuthorityLoss &&
+    activeChatAuthorityLatch !== null &&
+    canReleaseChatAuthority;
+
+  return {
+    activeChatAuthorityLatch,
+    chatAuthorityScope,
+    explicitChatAuthorityLoss,
+    hasOlderPageError,
+    isFetchingEarlierMessages,
+    loadedMessages,
+    markRead,
+    messages,
+    messagesError,
+    newestDeliveredMessageId,
+    pendingChatAuthorityLatch,
+    releaseChatAuthorityLatch,
+    send,
+    upload,
+    userId,
+    utils,
+  };
+}

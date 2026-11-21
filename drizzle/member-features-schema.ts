@@ -1,10 +1,4 @@
-import {
-  customType,
-  integer,
-  primaryKey,
-  timestamp,
-  varchar,
-} from "drizzle-orm/pg-core";
+import { customType, integer, timestamp, varchar } from "drizzle-orm/pg-core";
 import { circles, posts, users } from "./schema";
 import { circlesPublish } from "./post-publish-receipt-schema";
 
@@ -23,20 +17,9 @@ export const mediaObjects = circlesPublish.table("mediaObjects", {
     .notNull(),
 });
 
-export const devicePushTokens = circlesPublish.table(
-  "devicePushTokens",
-  {
-    userId: integer("userId")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    token: varchar("token", { length: 200 }).notNull(),
-    platform: varchar("platform", { length: 16 }).notNull(),
-    updatedAt: timestamp("updatedAt", { withTimezone: true })
-      .defaultNow()
-      .notNull(),
-  },
-  (table) => [primaryKey({ columns: [table.userId, table.token] })],
-);
+// The legacy circles_publish."devicePushTokens" table (migration 0017) is intentionally no
+// longer modelled here: push tokens live only in circles_app."devicePushTokens" (see
+// drizzle/schema.ts). Migration 0041 copies any rows across; the old table is left in place.
 
 export const circlePrompts = circlesPublish.table("circlePrompts", {
   circleId: integer("circleId")
