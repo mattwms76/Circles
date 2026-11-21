@@ -14,6 +14,8 @@ const avatarMocks = vi.hoisted(() => ({
 
 vi.mock("../server/db", () => ({ getDb: avatarMocks.getDb }));
 vi.mock("../server/social-service", () => ({
+  escapeSearchLikePattern: (value: string) =>
+    value.replace(/[\\%_]/g, "\\$&"),
   canAccessCircle: avatarMocks.canAccessCircle,
   getDisplayProfile: avatarMocks.getDisplayProfile,
   getDisplayProfileWithDb: (_db: unknown, id: number) =>
