@@ -1,0 +1,7 @@
+import { trpc } from "@/lib/trpc";
+
+export function useSidebarCircleRowData() {
+  const utils = trpc.useUtils();
+  const join = trpc.social.joinCircle.useMutation();
+  return { utils, join };
+}

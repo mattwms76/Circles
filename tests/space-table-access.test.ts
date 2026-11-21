@@ -1,0 +1,115 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Backstop for the Teen/Adult space rule at the data layer. Any server module that reads or
+ * writes a table holding user-visible content must either build its queries with the shared
+ * space helpers (server/age-space.ts, server/age-gate.ts) or be listed here with the reason it
+ * is safe. A new module that touches these tables without either fails this test, so the
+ * separation cannot silently drift as the app grows.
+ */
+
+/** Drizzle export names of tables whose rows people can see or message each other through. */
+const USER_VISIBLE_TABLES = [
+  "posts",
+  "comments",
+  "messages",
+  "conversations",
+  "conversationParticipants",
+  "streams",
+  "profiles",
+  "circles",
+  "memberships",
+  "follows",
+  "stories",
+  "storyViews",
+  "activityItems",
+];
+
+/** Modules reviewed as safe without the helpers. The reason must say why. */
+const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
+  "server/account-data-registry.ts":
+    "The data-export registry reads only the signed-in person's own rows, filtered by their user id.",
+  "server/activity-events.ts":
+    "Writes notifications addressed to a specific recipient; recipients are chosen by callers that already apply the space helpers.",
+  "server/circle-prompt.ts":
+    "Reads/writes a circle's weekly prompt for a circle the caller has already been authorised for.",
+  "server/media-upload-attachments.ts":
+    "Checks whether a storage key is referenced anywhere; returns a boolean, never content.",
+  "server/story-media-references.ts":
+    "Lists media references for the storage proxy's own-authorisation check; no content is returned.",
+};
+
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? walk(join(dir, entry.name))
+      : entry.name.endsWith(".ts")
+        ? [join(dir, entry.name)]
+        : [],
+  );
+}
+
+function importedDrizzleNames(source: string): Set<string> {
+  const names = new Set<string>();
+  const pattern =
+    /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+"([^"]*drizzle[^"]*)"/g;
+  for (const match of source.matchAll(pattern)) {
+    for (const part of match[1]!.split(",")) {
+      const name = part
+        .trim()
+        .replace(/^type\s+/, "")
+        .split(/\s+as\s+/)[0]!;
+      if (name) names.add(name);
+    }
+  }
+  return names;
+}
+
+const usesSpaceHelpers = (source: string) =>
+  /from\s+"(\.\/|\.\.\/)(age-space|age-gate)"/.test(source);
+
+describe("server modules touching user-visible tables use the space helpers", () => {
+  const files = walk("server").filter(
+    (file) => !file.endsWith("age-space.ts") && !file.endsWith("age-gate.ts"),
+  );
+
+  it("scans the server directory", () => {
+    expect(files.length).toBeGreaterThan(40);
+  });
+
+  it("flags every module that skips both the helpers and the reviewed list", () => {
+    const violations: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(file, "utf8");
+      const touched = USER_VISIBLE_TABLES.filter((table) =>
+        importedDrizzleNames(source).has(table),
+      );
+      if (touched.length === 0) continue;
+      if (usesSpaceHelpers(source)) continue;
+      if (file in REVIEWED_WITHOUT_HELPERS) continue;
+      violations.push(
+        `${file} reads ${touched.join(", ")} without age-space helpers`,
+      );
+    }
+    expect(violations, violations.join("\n")).toEqual([]);
+  });
+
+  it("keeps the reviewed list honest: no entry may be stale or already using helpers", () => {
+    for (const [file, reason] of Object.entries(REVIEWED_WITHOUT_HELPERS)) {
+      const source = readFileSync(file, "utf8");
+      expect(reason.length).toBeGreaterThan(20);
+      expect(
+        USER_VISIBLE_TABLES.some((table) =>
+          importedDrizzleNames(source).has(table),
+        ),
+        `${file} no longer touches user-visible tables; remove it from the list`,
+      ).toBe(true);
+      expect(
+        usesSpaceHelpers(source),
+        `${file} now uses the helpers; remove it from the list`,
+      ).toBe(false);
+    }
+  });
+});

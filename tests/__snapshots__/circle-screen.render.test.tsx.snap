@@ -1,0 +1,5417 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 1`] = `
+[
+  "Circle chat",
+  "Share",
+  "Open Reports",
+  "Appoint moderator",
+  "Remove member",
+  "Approve request",
+  "Decline",
+  "Show less",
+  "Remove from circle",
+  "Read full moment",
+  "Remove from circle",
+]
+`;
+
+exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 2`] = `
+[
+  [
+    {
+      "circleId": 7,
+      "userId": 73,
+    },
+  ],
+]
+`;
+
+exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 3`] = `
+[
+  [
+    {
+      "circleId": 7,
+      "userId": 72,
+    },
+  ],
+]
+`;
+
+exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 4`] = `
+[
+  [
+    {
+      "circleId": 7,
+      "role": "moderator",
+      "userId": 72,
+    },
+  ],
+]
+`;
+
+exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 5`] = `
+[
+  [
+    {
+      "postId": 1,
+    },
+  ],
+]
+`;
+
+exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 6`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re the owner"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Manage",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "gap": 20
+    }
+   },
+   "children": [
+    {
+     "type": "Heading",
+     "props": {
+      "level": 2,
+      "style": {
+       "fontSize": 18,
+       "fontWeight": "700"
+      }
+     },
+     "children": [
+      "Look after your people."
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "color": "#4D5948",
+       "fontSize": 14,
+       "lineHeight": 21
+      }
+     },
+     "children": [
+      "Owners appoint moderators. Owners and moderators keep the circle welcoming."
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 16,
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Reports"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Review reported moments and record a final Keep or Remove decision."
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Open Reports",
+        "secondary": true,
+        "icon": "flag-outline",
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": {
+         "alignSelf": "flex-start"
+        }
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Circle Home"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 13,
+         "lineHeight": 20
+        }
+       },
+       "children": [
+        "Home editing is unavailable until permissions can be confirmed."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "level": 2,
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Manage members"
+       ]
+      },
+      {
+       "type": "StatusMessage",
+       "props": {
+        "message": "The post was removed from the circle.",
+        "tone": "success"
+       },
+       "children": null
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 12
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "padding": 15,
+            "gap": 12
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "alignItems": "flex-start",
+              "gap": 10
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "UserAvatar",
+             "props": {
+              "uri": null,
+              "name": "Ari",
+              "size": 35,
+              "userId": 71
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "gap": 2
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 14,
+                 "lineHeight": 20,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Ari"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "lineHeight": 18
+                }
+               },
+               "children": [
+                "owner"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "padding": 15,
+            "gap": 12
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "alignItems": "flex-start",
+              "gap": 10
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "UserAvatar",
+             "props": {
+              "uri": null,
+              "name": "Bo",
+              "size": 35,
+              "userId": 72
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "gap": 2
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 14,
+                 "lineHeight": 20,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Bo"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "lineHeight": 18
+                }
+               },
+               "children": [
+                "member"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 8,
+              "flexWrap": "wrap",
+              "alignItems": "stretch"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Button",
+             "props": {
+              "title": "Appoint moderator",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            },
+            {
+             "type": "Button",
+             "props": {
+              "title": "Remove member",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "padding": 15,
+            "gap": 12
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "alignItems": "flex-start",
+              "gap": 10
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "UserAvatar",
+             "props": {
+              "uri": null,
+              "name": "Cy",
+              "size": 35,
+              "userId": 73
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "gap": 2
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 14,
+                 "lineHeight": 20,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Cy"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "lineHeight": 18
+                }
+               },
+               "children": [
+                "Requesting to join"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 8,
+              "flexWrap": "wrap",
+              "alignItems": "stretch"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Button",
+             "props": {
+              "title": "Approve request",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            },
+            {
+             "type": "Button",
+             "props": {
+              "title": "Decline",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "CircleRetainedPageRecovery",
+         "props": {
+          "displayState": {
+           "kind": "content",
+           "showRetainedError": false,
+           "retryMode": null,
+           "isAuthorizationDenied": false
+          },
+          "itemName": "members",
+          "onRetryNextPage": "[fn]",
+          "onRefresh": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "fontSize": 17,
+       "fontWeight": "700",
+       "marginTop": 8
+      }
+     },
+     "children": [
+      "Moderate posts"
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 10
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "fontSize": 14,
+           "lineHeight": 20
+          }
+         },
+         "children": [
+          "Bo"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontSize": 14,
+           "lineHeight": 21,
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "First walk"
+         ]
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Show less",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Remove from circle",
+          "secondary": true,
+          "icon": "trash-outline",
+          "loading": false,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 10
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "fontSize": 14,
+           "lineHeight": 20
+          }
+         },
+         "children": [
+          "Ari"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "numberOfLines": 2,
+          "style": {
+           "fontSize": 14,
+           "lineHeight": 21,
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Second"
+         ]
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Read full moment",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Remove from circle",
+          "secondary": true,
+          "icon": "trash-outline",
+          "loading": false,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "CircleRetainedPageRecovery",
+       "props": {
+        "displayState": {
+         "kind": "content",
+         "showRetainedError": false,
+         "retryMode": null,
+         "isAuthorizationDenied": false
+        },
+        "itemName": "posts",
+        "onRetryNextPage": "[fn]",
+        "onRefresh": "[fn]"
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > as the owner > renders the Manage tab with member and post controls 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re the owner"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Manage",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "gap": 20
+    }
+   },
+   "children": [
+    {
+     "type": "Heading",
+     "props": {
+      "level": 2,
+      "style": {
+       "fontSize": 18,
+       "fontWeight": "700"
+      }
+     },
+     "children": [
+      "Look after your people."
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "color": "#4D5948",
+       "fontSize": 14,
+       "lineHeight": 21
+      }
+     },
+     "children": [
+      "Owners appoint moderators. Owners and moderators keep the circle welcoming."
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 16,
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Reports"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Review reported moments and record a final Keep or Remove decision."
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Open Reports",
+        "secondary": true,
+        "icon": "flag-outline",
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": {
+         "alignSelf": "flex-start"
+        }
+       },
+       "children": null
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Circle Home"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 13,
+         "lineHeight": 20
+        }
+       },
+       "children": [
+        "Home editing is unavailable until permissions can be confirmed."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "level": 2,
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Manage members"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 12
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "padding": 15,
+            "gap": 12
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "alignItems": "flex-start",
+              "gap": 10
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "UserAvatar",
+             "props": {
+              "uri": null,
+              "name": "Ari",
+              "size": 35,
+              "userId": 71
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "gap": 2
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 14,
+                 "lineHeight": 20,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Ari"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "lineHeight": 18
+                }
+               },
+               "children": [
+                "owner"
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "padding": 15,
+            "gap": 12
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "alignItems": "flex-start",
+              "gap": 10
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "UserAvatar",
+             "props": {
+              "uri": null,
+              "name": "Bo",
+              "size": 35,
+              "userId": 72
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "gap": 2
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 14,
+                 "lineHeight": 20,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Bo"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "lineHeight": 18
+                }
+               },
+               "children": [
+                "member"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 8,
+              "flexWrap": "wrap",
+              "alignItems": "stretch"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Button",
+             "props": {
+              "title": "Appoint moderator",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            },
+            {
+             "type": "Button",
+             "props": {
+              "title": "Remove member",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": [
+           {},
+           {
+            "padding": 15,
+            "gap": 12
+           }
+          ]
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "alignItems": "flex-start",
+              "gap": 10
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "UserAvatar",
+             "props": {
+              "uri": null,
+              "name": "Cy",
+              "size": 35,
+              "userId": 73
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "gap": 2
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 14,
+                 "lineHeight": 20,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Cy"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "lineHeight": 18
+                }
+               },
+               "children": [
+                "Requesting to join"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 8,
+              "flexWrap": "wrap",
+              "alignItems": "stretch"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Button",
+             "props": {
+              "title": "Approve request",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            },
+            {
+             "type": "Button",
+             "props": {
+              "title": "Decline",
+              "secondary": true,
+              "loading": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": {
+               "flexGrow": 1,
+               "flexBasis": 148
+              }
+             },
+             "children": null
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "CircleRetainedPageRecovery",
+         "props": {
+          "displayState": {
+           "kind": "content",
+           "showRetainedError": false,
+           "retryMode": null,
+           "isAuthorizationDenied": false
+          },
+          "itemName": "members",
+          "onRetryNextPage": "[fn]",
+          "onRefresh": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "fontSize": 17,
+       "fontWeight": "700",
+       "marginTop": 8
+      }
+     },
+     "children": [
+      "Moderate posts"
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 10
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "fontSize": 14,
+           "lineHeight": 20
+          }
+         },
+         "children": [
+          "Bo"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "numberOfLines": 2,
+          "style": {
+           "fontSize": 14,
+           "lineHeight": 21,
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "First walk"
+         ]
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Read full moment",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Remove from circle",
+          "secondary": true,
+          "icon": "trash-outline",
+          "loading": false,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "padding": 14,
+          "gap": 10
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "600",
+           "fontSize": 14,
+           "lineHeight": 20
+          }
+         },
+         "children": [
+          "Ari"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "numberOfLines": 2,
+          "style": {
+           "fontSize": 14,
+           "lineHeight": 21,
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "Second"
+         ]
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Read full moment",
+          "secondary": true,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Button",
+         "props": {
+          "title": "Remove from circle",
+          "secondary": true,
+          "icon": "trash-outline",
+          "loading": false,
+          "disabled": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "CircleRetainedPageRecovery",
+       "props": {
+        "displayState": {
+         "kind": "content",
+         "showRetainedError": false,
+         "retryMode": null,
+         "isAuthorizationDenied": false
+        },
+        "itemName": "posts",
+        "onRetryNextPage": "[fn]",
+        "onRefresh": "[fn]"
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > hides private contents from a visitor on the Feed and Members tabs 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "lock-closed-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Private circle · 12 members"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Request to join",
+        "icon": "add",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "Empty",
+   "props": {
+    "headingLevel": 2,
+    "icon": "lock-closed-outline",
+    "title": "A little space, just for members.",
+    "text": "Request to join this circle to see its moments and join the conversation."
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > hides private contents from a visitor on the Feed and Members tabs 2`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "lock-closed-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Private circle · 12 members"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Request to join",
+        "icon": "add",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "Empty",
+   "props": {
+    "headingLevel": 2,
+    "icon": "lock-closed-outline",
+    "title": "Members only.",
+    "text": "Join the circle to meet its people."
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > lets a visitor request to join a private circle 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "lock-closed-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Private circle · 12 members"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Request to join",
+        "icon": "add",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "CircleHomePanel",
+   "props": {
+    "canRead": false,
+    "isLoading": false,
+    "isError": false,
+    "onRetry": "[fn]",
+    "showSetupHints": false,
+    "onOpenFeed": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > lets a visitor request to join a private circle 2`] = `
+[
+  [
+    "You’re in. Make yourself at home.",
+    "success",
+  ],
+]
+`;
+
+exports[`Circle screen characterisation > opens the circle chat and Share composer for a member 1`] = `
+[
+  [
+    {
+      "circleId": 7,
+    },
+  ],
+]
+`;
+
+exports[`Circle screen characterisation > renders the About tab 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re a member"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "padding": 22,
+      "gap": 16
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "fontSize": 19,
+       "fontWeight": "700"
+      }
+     },
+     "children": [
+      "A space for good company."
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "color": "#4D5948",
+       "fontSize": 14,
+       "lineHeight": 22
+      }
+     },
+     "children": [
+      "We walk after dark."
+     ]
+    },
+    {
+     "type": "Heading",
+     "props": {
+      "level": 2,
+      "style": {}
+     },
+     "children": [
+      "CIRCLE GUIDELINES"
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "color": "#4D5948",
+       "fontSize": 14,
+       "lineHeight": 21
+      }
+     },
+     "children": [
+      "Circle guidelines aren’t available right now."
+     ]
+    },
+    {
+     "type": "CircleActivityPreference",
+     "props": {
+      "viewerId": 71,
+      "circleId": 7
+     },
+     "children": null
+    },
+    {
+     "type": "Button",
+     "props": {
+      "title": "Leave this circle",
+      "secondary": true,
+      "onPress": "[fn]",
+      "loading": false,
+      "disabled": false
+     },
+     "children": null
+    }
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > renders the Feed tab 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re a member"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "PostCard",
+   "props": {
+    "post": {
+     "id": 1,
+     "text": "First walk",
+     "author": {
+      "name": "Bo"
+     }
+    }
+   },
+   "children": null
+  },
+  {
+   "type": "PostCard",
+   "props": {
+    "post": {
+     "id": 2,
+     "text": "Second",
+     "author": {
+      "name": "Ari"
+     }
+    }
+   },
+   "children": null
+  },
+  {
+   "type": "CircleRetainedPageRecovery",
+   "props": {
+    "displayState": {
+     "kind": "content",
+     "showRetainedError": false,
+     "retryMode": null,
+     "isAuthorizationDenied": false
+    },
+    "itemName": "moments",
+    "onRetryNextPage": "[fn]",
+    "onRefresh": "[fn]"
+   },
+   "children": null
+  },
+  {
+   "type": "T",
+   "props": {
+    "style": {
+     "color": "#4D5948",
+     "fontSize": 12,
+     "textAlign": "center",
+     "paddingVertical": 14
+    }
+   },
+   "children": [
+    "You’ve reached the end of these moments."
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > renders the Home tab of a joined public circle 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re a member"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "CircleHomePanel",
+   "props": {
+    "canRead": true,
+    "isLoading": false,
+    "isError": false,
+    "onRetry": "[fn]",
+    "showSetupHints": false,
+    "onOpenFeed": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > renders the Members tab 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 3
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 24,
+     "gap": 12
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "display",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re a member"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "We walk after dark."
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "gap": 16
+    }
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Open Ari’s profile",
+      "accessibilityHint": "Opens this member’s profile.",
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "minHeight": 48,
+        "paddingBottom": 15,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "UserAvatar",
+       "props": {
+        "uri": null,
+        "name": "Ari",
+        "size": 42,
+        "userId": 71
+       },
+       "children": null
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "700",
+           "fontSize": 13
+          }
+         },
+         "children": [
+          "Ari"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontSize": 12,
+           "lineHeight": 18,
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "@ari"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "paddingHorizontal": 10,
+         "paddingVertical": 4,
+         "borderRadius": 8,
+         "backgroundColor": "#E9EEE5"
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontSize": 12,
+           "lineHeight": 16,
+           "color": "#4D5948",
+           "fontWeight": "600"
+          }
+         },
+         "children": [
+          "member"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Open Bo’s profile",
+      "accessibilityHint": "Opens this member’s profile.",
+      "style": [
+       {},
+       {
+        "gap": 12,
+        "minHeight": 48,
+        "paddingBottom": 15,
+        "borderBottomWidth": 1,
+        "borderColor": "#E8E9E2"
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "UserAvatar",
+       "props": {
+        "uri": null,
+        "name": "Bo",
+        "size": 42,
+        "userId": 72
+       },
+       "children": null
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontWeight": "700",
+           "fontSize": 13
+          }
+         },
+         "children": [
+          "Bo"
+         ]
+        },
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontSize": 12,
+           "lineHeight": 18,
+           "color": "#4D5948"
+          }
+         },
+         "children": [
+          "@bo"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "paddingHorizontal": 10,
+         "paddingVertical": 4,
+         "borderRadius": 8,
+         "backgroundColor": "#F1F3EC"
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": {
+           "fontSize": 12,
+           "lineHeight": 16,
+           "color": "#4D5948",
+           "fontWeight": "600"
+          }
+         },
+         "children": [
+          "owner"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "CircleRetainedPageRecovery",
+   "props": {
+    "displayState": {
+     "kind": "content",
+     "showRetainedError": false,
+     "retryMode": null,
+     "isAuthorizationDenied": false
+    },
+    "itemName": "members",
+    "onRetryNextPage": "[fn]",
+    "onRefresh": "[fn]"
+   },
+   "children": null
+  },
+  {
+   "type": "T",
+   "props": {
+    "style": {
+     "color": "#4D5948",
+     "fontSize": 12,
+     "textAlign": "center",
+     "paddingVertical": 14
+    }
+   },
+   "children": [
+    "You’ve reached the end of these members."
+   ]
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > renders the phone layout with a long description collapsed 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Night Hikers"
+ },
+ "children": [
+  {
+   "type": "View",
+   "props": {
+    "style": [
+     {},
+     {
+      "alignItems": "flex-start",
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 15
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pressable",
+     "props": {
+      "onPress": "[fn]",
+      "accessibilityRole": "button",
+      "accessibilityLabel": "Back to your people",
+      "style": [
+       {},
+       {
+        "alignSelf": "flex-start",
+        "flexGrow": 1,
+        "flexShrink": 1,
+        "gap": 7,
+        "minHeight": 44,
+        "minWidth": 0
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "arrow-back",
+        "size": 17
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "numberOfLines": 2,
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Back to your people"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": [
+       {},
+       {
+        "alignSelf": "center",
+        "flexShrink": 1
+       }
+      ]
+     },
+     "children": [
+      "CIRCLE SPACE"
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "borderRadius": 20,
+     "overflow": "hidden",
+     "backgroundColor": "#E9EEE5"
+    }
+   },
+   "children": [
+    {
+     "type": "Image",
+     "props": {
+      "source": {
+       "uri": "https://example.test/cover.jpg"
+      },
+      "style": {
+       "width": "100%",
+       "aspectRatio": 2
+      },
+      "contentFit": "cover"
+     },
+     "children": null
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "position": "absolute",
+       "left": 17,
+       "top": 17,
+       "backgroundColor": "#FFFFFFE8",
+       "paddingVertical": 6,
+       "paddingHorizontal": 10,
+       "borderRadius": 8,
+       "maxWidth": "80%"
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Outdoors",
+        "numberOfLines": 2,
+        "ellipsizeMode": "tail",
+        "variant": "eyebrow",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "OUTDOORS"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "style": {
+     "paddingVertical": 16,
+     "gap": 10
+    }
+   },
+   "children": [
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 10
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "testID": "circle-title",
+        "variant": "title",
+        "style": {
+         "flex": 1,
+         "minWidth": 0
+        }
+       },
+       "children": [
+        "Night Hikers"
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "accessible": false,
+        "importantForAccessibility": "no-hide-descendants"
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "ellipse-outline",
+          "color": "#C0392B",
+          "size": 30
+         },
+         "children": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 7
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Icon",
+       "props": {
+        "name": "globe-outline",
+        "size": 14,
+        "color": "#4D5948"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "flex": 1,
+         "color": "#4D5948",
+         "fontSize": 12,
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Public circle · 12 members · You’re a member"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 4
+      }
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "testID": "circle-description",
+        "variant": "body",
+        "numberOfLines": 3,
+        "ellipsizeMode": "tail",
+        "style": {
+         "color": "#4D5948"
+        }
+       },
+       "children": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Read the full circle description",
+        "accessibilityState": {
+         "expanded": false
+        },
+        "onPress": "[fn]",
+        "style": {
+         "alignSelf": "flex-start",
+         "minHeight": 48,
+         "minWidth": 44,
+         "justifyContent": "center",
+         "borderWidth": 1,
+         "borderRadius": 12,
+         "paddingHorizontal": 16,
+         "paddingVertical": 8
+        }
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "variant": "bodyStrong",
+          "style": {
+           "textAlign": "center"
+          }
+         },
+         "children": [
+          "Read about this circle"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "gap": 8,
+        "marginTop": 4
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "Button",
+       "props": {
+        "title": "Circle chat",
+        "icon": "chatbubble-ellipses-outline",
+        "onPress": "[fn]",
+        "loading": false,
+        "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Share",
+        "secondary": true,
+        "icon": "add",
+        "onPress": "[fn]",
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "View",
+   "props": {
+    "testID": "circle-sections",
+    "accessibilityLabel": "Circle sections",
+    "style": [
+     {},
+     {
+      "flexWrap": "wrap",
+      "gap": 8,
+      "marginBottom": 20
+     }
+    ]
+   },
+   "children": [
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Home",
+      "selected": true,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Feed",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "Members",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    },
+    {
+     "type": "Pill",
+     "props": {
+      "title": "About",
+      "selected": false,
+      "onPress": "[fn]"
+     },
+     "children": null
+    }
+   ]
+  },
+  {
+   "type": "CircleHomePanel",
+   "props": {
+    "canRead": true,
+    "isLoading": false,
+    "isError": false,
+    "onRetry": "[fn]",
+    "showSetupHints": false,
+    "onOpenFeed": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > shows an error for an invalid circle link 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Circle"
+ },
+ "children": [
+  {
+   "type": "Empty",
+   "props": {
+    "title": "This circle link isn’t valid.",
+    "text": "Find a circle that feels like home.",
+    "action": "Find circles",
+    "onAction": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > shows an error state when the circle fails to load 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Circle"
+ },
+ "children": [
+  {
+   "type": "Empty",
+   "props": {
+    "title": "We couldn’t load this circle.",
+    "text": "Check your connection and try again.",
+    "action": "Try again",
+    "onAction": "[fn]"
+   },
+   "children": null
+  }
+ ]
+}"
+`;
+
+exports[`Circle screen characterisation > shows loading while the circle loads 1`] = `
+"{
+ "type": "AppShell",
+ "props": {
+  "title": "Circle"
+ },
+ "children": [
+  {
+   "type": "Loading",
+   "props": {},
+   "children": null
+  }
+ ]
+}"
+`;

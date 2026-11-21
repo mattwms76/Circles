@@ -1,10 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
-import { visibleUnreadCount } from "../lib/a26-messaging-state";
+import { visibleUnreadCount } from "../lib/messaging-state";
+import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
-const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
+// The chat screen and the parts split out of it are one contract.
+const chat = [
+  chatScreenSource(),
+  readFileSync("components/chat-media-parts.tsx", "utf8"),
+  readFileSync("components/chat-guard-recovery.tsx", "utf8"),
+].join("\n");
+const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
 
 describe("o4 chat and inbox design contracts (source, not native rendering)", () => {
   it("bounds both the bubble and message text and wraps web tokens without hiding or truncating messages", () => {
@@ -41,9 +48,9 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
   });
 
   it("uses a two-line title with an exact full accessible name and an explicit scrollable disclosure", () => {
-    const header = chat.slice(
-      chat.indexOf('icon="arrow-back"'),
-      chat.indexOf('authState === "checking"'),
+    const header = readFileSync(
+      "components/chat-screen/chat-header.tsx",
+      "utf8",
     );
     expect(header).toContain("numberOfLines={2}");
     expect(header).toContain('ellipsizeMode="tail"');

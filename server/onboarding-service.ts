@@ -13,8 +13,10 @@ import {
 } from "../shared/onboarding";
 import type { Circle } from "../shared/social";
 import { circles, memberships, profiles } from "../drizzle/schema";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesDatabase, type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import { getProfile } from "./social-service";
+import { circleInViewerSpaceSql } from "./age-space";
 
 const APPROVED_MEMBER_ROLES = ["owner", "moderator", "member"] as const;
 const RECOMMENDATION_MAX_LIMIT = 12;
@@ -42,12 +44,6 @@ export type SaveOnboardingInput = {
 
 function onboardingError(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
-}
-
-async function requireDb(): Promise<Database> {
-  const db = await getDb();
-  if (!db) onboardingError("PRECONDITION_FAILED", "Database is unavailable");
-  return db;
 }
 
 function countValue(value: unknown): number {
@@ -283,7 +279,12 @@ async function publicRecommendationCircles(
   const rows = await db
     .select()
     .from(circles)
-    .where(eq(circles.privacy, "public"))
+    .where(
+      and(
+        eq(circles.privacy, "public"),
+        circleInViewerSpaceSql(userId, circles.space),
+      ),
+    )
     .orderBy(
       asc(categoryRank),
       asc(normalizedCategory),
@@ -389,7 +390,13 @@ export async function getIntroductionTarget(
         isNotNull(profiles.onboardingCompletedAt),
       ),
     )
-    .where(and(eq(circles.id, circleId), eq(circles.privacy, "public")))
+    .where(
+      and(
+        eq(circles.id, circleId),
+        eq(circles.privacy, "public"),
+        circleInViewerSpaceSql(userId, circles.space),
+      ),
+    )
     .limit(1);
   return { userId, circleId, eligible: rows.length === 1 };
 }

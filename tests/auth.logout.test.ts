@@ -291,7 +291,10 @@ describe("auth.logout", () => {
     await expect(instance.verifySession(active)).resolves.toBeNull();
     activeStored.revokedAt = null;
     memory.failReads(true);
-    await expect(instance.verifySession(active)).resolves.toBeNull();
+    // A session-store outage must not look like an invalid session (it is a 503, not a 401).
+    await expect(instance.verifySession(active)).rejects.toMatchObject({
+      name: "AuthInfrastructureError",
+    });
     memory.failReads(false);
 
     await expect(

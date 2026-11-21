@@ -2,6 +2,7 @@ import { request as httpRequest, type Server } from "node:http";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "../drizzle/schema";
+import { resetRateLimitsForTests } from "../server/rate-limit";
 import { EMAIL_AUTH_ROUTES } from "../shared/email-auth-contract";
 
 const database = vi.hoisted(() => ({
@@ -127,6 +128,7 @@ async function routerFixture(actor: User | null = user) {
   return listen(app);
 }
 beforeEach(() => {
+  resetRateLimitsForTests();
   vi.stubEnv("FRONTEND_ORIGIN", origin);
   vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "false");
   database.getDb.mockReset().mockResolvedValue({ execute: database.execute });

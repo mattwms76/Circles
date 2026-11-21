@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { circleScreenSource } from "./helpers/circle-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const source = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const circle = source("app/circle/[id].tsx");
-const home = source("components/circle-home-panel.tsx");
-const profile = source("components/profile-screen.tsx");
+const circle = circleScreenSource();
+const home = sourceWithDataHooks("components/circle-home-panel.tsx");
+const profile = sourceWithDataHooks("components/profile-screen.tsx");
 
 describe("o3 Circle/profile responsive source contracts", () => {
   it("stacks form labels and counts at 360 and enlarged text without shrinking copy", () => {

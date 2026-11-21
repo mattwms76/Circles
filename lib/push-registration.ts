@@ -36,3 +36,32 @@ export async function registerForPushNotifications(
     return null;
   }
 }
+
+/**
+ * Removes this device's push token from the signed-in account so message previews stop
+ * reaching the phone after sign-out. Must run while the session is still valid (before
+ * logout begins). It never prompts for permission: with no permission there is no token to
+ * remove. Returns true when the server confirmed the removal (or there was nothing to
+ * remove); false when it could not be confirmed, so the caller can retry or warn.
+ * Never throws and never blocks longer than `timeoutMs`.
+ */
+export async function unregisterForPushNotifications(
+  unregister: (input: { token: string }) => Promise<unknown>,
+  timeoutMs = 4_000,
+): Promise<boolean> {
+  if (Platform.OS !== "ios" && Platform.OS !== "android") return true;
+  const attempt = (async () => {
+    const Notifications = await import("expo-notifications");
+    const existing = await Notifications.getPermissionsAsync();
+    if (!existing.granted) return true;
+    const tokenResponse = await Notifications.getExpoPushTokenAsync();
+    const token = tokenResponse.data;
+    if (!token) return true;
+    await unregister({ token });
+    return true;
+  })().catch(() => false);
+  const deadline = new Promise<boolean>((resolve) =>
+    setTimeout(() => resolve(false), timeoutMs),
+  );
+  return Promise.race([attempt, deadline]);
+}

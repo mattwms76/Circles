@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ACTIVITY_ID_MAX, ACTIVITY_PAGE_MAX } from "../shared/activity";
-import { protectedProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import {
   getActivityPreferences,
   getActivityUnread,
@@ -43,30 +44,30 @@ const circleMutedInput = scope
 
 /** Recipient-only inbox procedures; `viewerScope` rejects stale account cache affinity only. */
 export const activityRouter = router({
-  list: protectedProcedure
+  list: spaceProcedure
     .input(listInput.optional())
     .query(({ ctx, input }) => listActivity(ctx.user.id, input ?? {})),
-  unreadCount: protectedProcedure
+  unreadCount: spaceProcedure
     .input(scope.optional())
     .query(({ ctx, input }) => getActivityUnread(ctx.user.id, input ?? {})),
-  preferences: protectedProcedure
+  preferences: spaceProcedure
     .input(preferencesInput.optional())
     .query(({ ctx, input }) =>
       getActivityPreferences(ctx.user.id, input ?? {}),
     ),
-  resolveTarget: protectedProcedure
+  resolveTarget: spaceProcedure
     .input(itemInput)
     .query(({ ctx, input }) => resolveActivityTarget(ctx.user.id, input)),
-  markRead: protectedProcedure
+  markRead: spaceProcedure
     .input(itemInput)
     .mutation(({ ctx, input }) => markActivityRead(ctx.user.id, input)),
-  markAllRead: protectedProcedure
+  markAllRead: spaceProcedure
     .input(markAllInput)
     .mutation(({ ctx, input }) => markAllActivityRead(ctx.user.id, input)),
-  updateCategories: protectedProcedure
+  updateCategories: spaceProcedure
     .input(categoriesInput)
     .mutation(({ ctx, input }) => updateActivityCategories(ctx.user.id, input)),
-  setCircleMuted: protectedProcedure
+  setCircleMuted: spaceProcedure
     .input(circleMutedInput)
     .mutation(({ ctx, input }) => setActivityCircleMuted(ctx.user.id, input)),
 });

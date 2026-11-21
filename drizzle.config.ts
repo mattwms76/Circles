@@ -12,6 +12,7 @@ export default defineConfig({
     "./drizzle/session-schema.ts",
     "./drizzle/activity-schema.ts",
     "./drizzle/moderation-schema.ts",
+    "./drizzle/safety-schema.ts",
   ],
   out: "./drizzle/postgres",
   dialect: "postgresql",
