@@ -664,10 +664,22 @@ export class SDKServer {
       throw ForbiddenError("User not found");
     }
 
-    await db.upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt,
-    });
+    // Bookkeeping only: refresh lastSignedIn at most once per interval instead of
+    // writing the user row on every authenticated request (every GET included).
+    // The row's own timestamp drives the decision, so multi-instance deployments
+    // converge without shared state.
+    const LAST_SIGNED_IN_REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
+    const lastSignedInAt = user.lastSignedIn ? new Date(user.lastSignedIn) : null;
+    if (
+      !lastSignedInAt ||
+      signedInAt.getTime() - lastSignedInAt.getTime() >=
+        LAST_SIGNED_IN_REFRESH_INTERVAL_MS
+    ) {
+      await db.upsertUser({
+        openId: user.openId,
+        lastSignedIn: signedInAt,
+      });
+    }
 
     return user;
   }
