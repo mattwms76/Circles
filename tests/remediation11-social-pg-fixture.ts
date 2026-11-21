@@ -15,8 +15,24 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../drizzle/schema";
 import * as activitySchema from "../drizzle/activity-schema";
 
-const BIN = "/usr/lib/postgresql/16/bin";
-export const hasPostgres16 = existsSync(join(BIN, "initdb"));
+// Binaries come from the CI image's postgresql-16 package when present; a local run can
+// point CIRCLES_POSTGRES_BIN_DIR at any PostgreSQL 16 installation. The env read goes
+// through an optional chain because the IR-04 source-eval harness loads this module with
+// a process stub that has no env.
+const envBinDir = (
+  globalThis as { process?: { env?: Record<string, string | undefined> } }
+).process?.env?.CIRCLES_POSTGRES_BIN_DIR;
+const BIN = [
+  envBinDir,
+  "/usr/lib/postgresql/16/bin",
+  "/usr/lib/postgresql/15/bin",
+].find(
+  (dir): dir is string =>
+    typeof dir === "string" && existsSync(join(dir, "initdb")),
+);
+export const hasPostgres16 = typeof BIN === "string";
+// Callers below only run when the fixture is available; this keeps BIN string-typed.
+const BIN_DIR = typeof BIN === "string" ? BIN : "/usr/lib/postgresql/16/bin";
 export type SqlHook = (
   sql: string,
   values: readonly unknown[],
@@ -47,7 +63,7 @@ export async function startSocialPostgresFixture() {
           "\0",
         );
         return (
-          command[0] === join(BIN, "postgres") &&
+          command[0] === join(BIN_DIR, "postgres") &&
           command.some(
             (arg, index) => arg === "-D" && command[index + 1] === data,
           )
@@ -68,7 +84,7 @@ export async function startSocialPostgresFixture() {
           );
         }
         execFileSync(
-          join(BIN, "pg_ctl"),
+          join(BIN_DIR, "pg_ctl"),
           ["-D", data, "-m", "immediate", "-w", "stop"],
           { timeout: 15_000, stdio: "pipe" },
         );
@@ -113,7 +129,7 @@ export async function startSocialPostgresFixture() {
   };
   try {
     execFileSync(
-      join(BIN, "initdb"),
+      join(BIN_DIR, "initdb"),
       [
         "-D",
         data,
@@ -130,7 +146,7 @@ export async function startSocialPostgresFixture() {
     // acknowledgement, then verifies the freshly owned data/PID/process tuple.
     startupAttempted = true;
     execFileSync(
-      join(BIN, "pg_ctl"),
+      join(BIN_DIR, "pg_ctl"),
       [
         "-D",
         data,
