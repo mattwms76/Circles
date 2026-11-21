@@ -48,6 +48,7 @@ import {
   assertCircleCoverImageOwnership,
   claimMediaOwnership,
   getCircleContentAccessForProtectedRead,
+  escapeSearchLikePattern,
   getDisplayProfileWithDb,
   getProfile,
 } from "./social-service";
@@ -1110,7 +1111,10 @@ export const liveRouter = router({
       const now = Date.now();
       const readyOnly = input?.readyOnly === true;
       const conditions = [eq(streams.status, "live")];
-      if (search) conditions.push(ilike(streams.title, `%${search}%`));
+      if (search)
+      conditions.push(
+        ilike(streams.title, `%${escapeSearchLikePattern(search)}%`),
+      );
       if (readyOnly) {
         // Keep the ready-avatar source bounded in SQL before its fixed list cap.
         conditions.push(
