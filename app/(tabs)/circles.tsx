@@ -10,10 +10,10 @@ import {
 } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
-import { trpc } from "@/lib/trpc";
+
 import { useCircles } from "@/hooks/circles-context";
-import { resolvePagedDisplayState } from "../../lib/a26-paged-display";
-import { A26_CIRCLE_HERO_BACKPLATE_COLOR } from "../../lib/a26-directory-ui";
+import { resolvePagedDisplayState } from "../../lib/paged-display";
+import { A26_CIRCLE_HERO_BACKPLATE_COLOR } from "../../lib/directory-ui";
 import { countLabel } from "../../lib/count-copy";
 import { AppShell } from "@/components/app-shell";
 import { CircleCard } from "@/components/circle-card";
@@ -31,6 +31,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { useCirclesScreenData } from "../../hooks/server/use-circles-screen-data";
 
 export default function CirclesScreen() {
   const router = useRouter();
@@ -40,17 +41,7 @@ export default function CirclesScreen() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [joinedOnly, setJoinedOnly] = useState(false);
-  const circles = trpc.social.circlesPage.useInfiniteQuery(
-    {
-      search,
-      category: category === "All" ? undefined : category,
-      joinedOnly,
-      limit: 20,
-    },
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    },
-  );
+  const { circles } = useCirclesScreenData({ search, category, joinedOnly });
   const items = circles.data?.pages.flatMap((page) => page.items) ?? [];
   const circlesDisplayState = resolvePagedDisplayState({
     isLoading: circles.isLoading,

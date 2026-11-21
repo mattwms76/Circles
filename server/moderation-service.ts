@@ -6,6 +6,7 @@ import {
   moderationCases,
 } from "../drizzle/moderation-schema";
 import { circles, memberships, profiles } from "../drizzle/schema";
+import { assertCircleInViewerSpace } from "./age-space";
 import {
   MODERATION_APPEAL_NOTE_MAX,
   MODERATION_APPEAL_REASON_MAX,
@@ -27,7 +28,8 @@ import {
   type ModerationResolution,
   type ModerationStatus,
 } from "../shared/moderation";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
+import { type CirclesTransaction } from "./db";
+import { requireDb } from "./require-db";
 import {
   deleteCirclePostForModeration,
   getModerationPostTarget,
@@ -39,6 +41,7 @@ import {
 } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
+import { restoreCircleModerationRemoval } from "./content-removal";
 
 type ModerationListInput = {
   circleId: number;
@@ -77,16 +80,6 @@ function assertViewerScope(viewerId: number, viewerScope: unknown): void {
   }
 }
 
-async function requireDb(): Promise<CirclesDatabase> {
-  const db = await getDb();
-  if (!db)
-    moderationError(
-      "PRECONDITION_FAILED",
-      "Moderation workspace is unavailable",
-    );
-  return db;
-}
-
 /** Lock the exact parent before inspecting a case/post, matching social revocation authority. */
 async function lockModeratorCircle(
   tx: CirclesTransaction,
@@ -94,12 +87,14 @@ async function lockModeratorCircle(
   circleId: number,
 ): Promise<void> {
   const circlesRows = await tx
-    .select({ id: circles.id })
+    .select({ id: circles.id, space: circles.space })
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("update");
   if (!circlesRows[0]) moderationError("NOT_FOUND", "Circle not found");
+  // A moderator who has moved to the other age space keeps no authority over this circle.
+  await assertCircleInViewerSpace(tx, viewerId, circlesRows[0]);
 
   const roleRows = await tx
     .select({ role: memberships.role })
@@ -608,6 +603,10 @@ export async function decideModerationAppeal(
       .where(eq(moderationAppeals.id, appeal.id));
     decidedAuthorId = appeal.authorId;
     decidedOutcome = expectedStatus;
+    if (expectedStatus === "overturned" && row.postId !== null) {
+      // The removal was a soft delete, so overturning it brings the post back.
+      await restoreCircleModerationRemoval(tx, row.postId);
+    }
     if (appeal.authorId !== null) {
       await recordModerationAppealDecidedActivity(tx, {
         recipientId: appeal.authorId,

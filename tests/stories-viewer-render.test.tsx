@@ -98,7 +98,7 @@ vi.mock("@/hooks/circles-context-core", () => ({
     showLogin: vi.fn(),
   }),
 }));
-vi.mock("@/lib/sec27-credential-admission", () => ({
+vi.mock("@/lib/credential-admission", () => ({
   credentialAdmission: {
     getSnapshot: () => ({
       admitted: runtime.admitted,

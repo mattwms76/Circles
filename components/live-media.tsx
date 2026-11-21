@@ -1,22 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { createTRPCClient } from "@/lib/trpc";
-import type { A26LiveMediaPhaseChange } from "@/lib/a26-live-media-state";
-import type { LiveHostLease } from "./design31-live-ui";
+
 import { StatusMessage } from "./status-message";
 import { C } from "../lib/circles-theme";
 import { SPACE, TYPE } from "../lib/ui-scales";
 
-export type LiveMediaProps = {
-  streamId: number;
-  host: boolean;
-  currentUserId: number | null;
-  errorRecoveryInRoute?: boolean;
-  onError?: (message: string) => void;
-  onReady?: (generation?: number) => void;
-  onHostLease?: (lease: LiveHostLease) => void;
-  onMediaPhaseChange?: (change: A26LiveMediaPhaseChange) => void;
-};
+import type { LiveMediaProps } from "./live-media-shared";
+export type { LiveMediaProps } from "./live-media-shared";
 
 /** Graceful fallback for an unsupported platform; web and native use platform files. */
 export default function LiveMedia({

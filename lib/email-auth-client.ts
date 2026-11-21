@@ -49,6 +49,24 @@ export type EmailAuthClientErrorCode =
  * This error deliberately contains only a bounded, user-safe category. The API
  * client can receive provider failures, which must never become UI copy.
  */
+/**
+ * Fallback only. The server sends a stable `code` with every failure (see `readFailureCode`);
+ * these exact texts are consulted solely when a response carries no code, i.e. from a server
+ * older than the code field. New failures must be given a code, never added here.
+ */
+const LEGACY_SIGN_IN_MESSAGE_CODES = new Map<string, EmailAuthClientErrorCode>([
+  ["Email identity requires account linking", "email_auth_link_required"],
+]);
+const LEGACY_SIGN_UP_MESSAGE_CODES = new Map<string, EmailAuthClientErrorCode>([
+  ["Enter a valid email address.", "email_auth_invalid_address"],
+  ["Use at least 8 characters for your password", "email_auth_weak_password"],
+  ["Too many email authentication attempts", "email_auth_rate_limited"],
+  [
+    "Email authentication is temporarily unavailable",
+    "email_auth_delivery_unavailable",
+  ],
+]);
+
 export class EmailAuthClientError extends Error {
   readonly code: EmailAuthClientErrorCode;
 
@@ -251,13 +269,11 @@ async function postEmailCredentials(
     } catch (error) {
       const code = readFailureCode(error);
       if (code) throw new EmailAuthClientError(code);
-      if (
-        error instanceof Error &&
-        error.message === "Email identity requires account linking"
-      ) {
-        throw new EmailAuthClientError("email_auth_link_required");
-      }
-      throw new EmailAuthClientError("email_auth_failed");
+      const legacy =
+        error instanceof Error
+          ? LEGACY_SIGN_IN_MESSAGE_CODES.get(error.message)
+          : undefined;
+      throw new EmailAuthClientError(legacy ?? "email_auth_failed");
     }
 
     const authenticated = readAuthSuccess(result);
@@ -325,16 +341,11 @@ export async function signUpWithEmailPassword(
     } catch (error) {
       const code = readFailureCode(error);
       if (code) throw new EmailAuthClientError(code);
-      const message = error instanceof Error ? error.message : "";
-      if (message === "Enter a valid email address.")
-        throw new EmailAuthClientError("email_auth_invalid_address");
-      if (message === "Use at least 8 characters for your password")
-        throw new EmailAuthClientError("email_auth_weak_password");
-      if (message === "Too many email authentication attempts")
-        throw new EmailAuthClientError("email_auth_rate_limited");
-      if (message === "Email authentication is temporarily unavailable")
-        throw new EmailAuthClientError("email_auth_delivery_unavailable");
-      throw new EmailAuthClientError("email_auth_sign_up_failed");
+      const legacy =
+        error instanceof Error
+          ? LEGACY_SIGN_UP_MESSAGE_CODES.get(error.message)
+          : undefined;
+      throw new EmailAuthClientError(legacy ?? "email_auth_sign_up_failed");
     }
 
     readSignUpSuccess(result);

@@ -9,7 +9,7 @@ import { useCircles } from "@/hooks/circles-context";
 import {
   completeCurrentAuthOperation,
   type CurrentAuthOperation,
-} from "../../lib/a26-auth-operation";
+} from "../../lib/auth-operation";
 
 export default function AccountEmailScreen() {
   const router = useRouter();
