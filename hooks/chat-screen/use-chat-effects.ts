@@ -1,7 +1,5 @@
 import { useEffect } from "react";
-import { readReceiptRetryDelayMs } from "@/lib/message-composition";
 import { isCurrentMessageCompositionOperation } from "@/lib/batch2-message-accessibility";
-import { isExplicitChatEditorAuthorityError } from "../../lib/chat-editor-state";
 import type { useChatBase } from "./use-chat-base";
 import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";
@@ -14,7 +12,7 @@ export function useChatEffects(
     | "compositionScope"
     | "conversationId"
     | "hasSendableMessage"
-    | "readReceipt"
+    | "readReceiptCoordinator"
     | "receiptRetryTimer"
     | "scroll"
     | "sendingMedia"
@@ -45,7 +43,7 @@ export function useChatEffects(
     markRead,
     messagesError,
     newestDeliveredMessageId,
-    readReceipt,
+    readReceiptCoordinator,
     receiptRetryTimer,
     scroll,
     send,
@@ -85,67 +83,14 @@ export function useChatEffects(
   ]);
   useEffect(() => {
     if (chatAuthorityLocked || !userId || !newestDeliveredMessageId) return;
-    const scope = `${userId}:${conversationId}`;
-    let state = readReceipt.current;
-    if (state.scope !== scope) {
-      state = {
-        scope,
-        acknowledgedThrough: 0,
-        targetMessageId: newestDeliveredMessageId,
-        failedAttempts: 0,
-        inFlight: false,
-      };
-      readReceipt.current = state;
-    } else if (newestDeliveredMessageId > state.targetMessageId) {
-      // A new delivered message is a new acknowledgement target. Do not let a
-      // previous terminal failure suppress its bounded retry budget.
-      state.targetMessageId = newestDeliveredMessageId;
-      state.failedAttempts = 0;
-    }
-    if (state.acknowledgedThrough >= state.targetMessageId) return;
-
-    let disposed = false;
-    const acknowledgeLatest = async () => {
-      if (
-        disposed ||
-        state.scope !== scope ||
-        state.inFlight ||
-        state.acknowledgedThrough >= state.targetMessageId
-      ) {
-        return;
-      }
-      const throughMessageId = state.targetMessageId;
-      state.inFlight = true;
-      try {
-        await markRead({ conversationId, throughMessageId });
-        if (state.scope !== scope) return;
-        state.acknowledgedThrough = Math.max(
-          state.acknowledgedThrough,
-          throughMessageId,
-        );
-        state.failedAttempts = 0;
-      } catch (error) {
-        if (isExplicitChatEditorAuthorityError(error)) {
-          lockChatAuthority();
-          return;
-        }
-        if (state.scope !== scope || state.targetMessageId !== throughMessageId)
-          return;
-        state.failedAttempts += 1;
-        const retryDelay = readReceiptRetryDelayMs(state.failedAttempts);
-        if (retryDelay !== null && !disposed) {
-          receiptRetryTimer.current = setTimeout(() => {
-            receiptRetryTimer.current = null;
-            void acknowledgeLatest();
-          }, retryDelay);
-        }
-      } finally {
-        if (state.scope === scope) state.inFlight = false;
-      }
-    };
-    void acknowledgeLatest();
+    const coordinator = readReceiptCoordinator.current;
+    coordinator.sync(`${userId}:${conversationId}`, newestDeliveredMessageId, {
+      conversationId,
+      markRead,
+      onAuthorityLoss: lockChatAuthority,
+    });
     return () => {
-      disposed = true;
+      coordinator.dispose();
       if (receiptRetryTimer.current) {
         clearTimeout(receiptRetryTimer.current);
         receiptRetryTimer.current = null;
@@ -158,7 +103,7 @@ export function useChatEffects(
     markRead,
     newestDeliveredMessageId,
     userId,
-    readReceipt,
+    readReceiptCoordinator,
     receiptRetryTimer,
   ]);
   useEffect(() => {

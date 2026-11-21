@@ -1,7 +1,9 @@
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
+import { createTranscriptAnchor } from "../../lib/transcript-anchor";
 import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
 import { Pressable, ScrollView, View } from "react-native";
+import { useRef } from "react";
 import { UserAvatar } from "@/components/user-avatar";
 import { ContentActions } from "@/components/report-controls";
 import { TYPE, SPACE } from "../../lib/ui-scales";

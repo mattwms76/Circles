@@ -1011,8 +1011,7 @@ export async function sendMessage(
         userId,
         others.map((other) => other.userId).filter((id) => id !== userId),
       ),
-    );
-    for (const other of others) {
+    );    for (const other of others) {
       if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
         type: "message",
