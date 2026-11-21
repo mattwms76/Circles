@@ -18,6 +18,10 @@ vi.mock("expo-image", () => ({
   },
 }));
 
+const readReceiptCoordinatorModule = readFileSync(
+  new URL("../lib/read-receipt-coordinator.ts", import.meta.url),
+  "utf8",
+);
 const chatScreen = chatScreenSource();
 const personRoute = readFileSync(
   new URL("../app/person/[id].tsx", import.meta.url),
@@ -79,10 +83,11 @@ describe("messages/profile/media UI retry controls", () => {
     expect(chatScreen).toContain("isCurrentMessageCompositionOperation(");
     expect(chatScreen).toContain("if (sendWasAttempted)");
     expect(chatScreen).toContain("Retry message delivery");
-    expect(chatScreen).toContain(
+    // Receipt acknowledgement mechanics live in the coordinator module.
+    expect(readReceiptCoordinatorModule).toContain(
       "readReceiptRetryDelayMs(state.failedAttempts)",
     );
-    expect(chatScreen).toContain("acknowledgedThrough");
+    expect(readReceiptCoordinatorModule).toContain("acknowledgedThrough");
   });
 
   it("rejects malformed person routes and invalidates all visible embedded identities", () => {

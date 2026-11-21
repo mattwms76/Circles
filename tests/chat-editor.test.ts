@@ -11,6 +11,10 @@ import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const chatScreen = chatScreenSource();
 const profileScreen = sourceWithDataHooks("components/profile-screen.tsx");
+const readReceiptCoordinatorModule = readFileSync(
+  new URL("../lib/read-receipt-coordinator.ts", import.meta.url),
+  "utf8",
+);
 
 describe("parity27 chat-editor authority boundaries", () => {
   it("fails closed only for structured explicit authority denials", () => {
@@ -127,14 +131,16 @@ describe("parity27 chat-editor authority boundaries", () => {
     );
     expect(chatScreen).toContain("useLayoutEffect(() => {");
     expect(chatScreen).toContain("clearLockedChatOperations();");
-    expect(chatScreen).toContain("readReceipt.current = {");
+    expect(chatScreen).toContain("readReceiptCoordinator.current.reset();");
     expect(chatScreen).toContain("activeCompositionOperation.current = null;");
     // The split hooks also list the ctx-owned refs, so match the leading deps.
     expect(chatScreen).toMatch(
       /\}, \[\s*chatAuthorityLocked,\s*compositionScope,?[^\]]*\]\);/,
     );
-    expect(chatScreen).toContain(
-      "if (isExplicitChatEditorAuthorityError(error))",
+    // Receipt acknowledgement authority handling lives in the coordinator.
+    expect(chatScreen).toContain("onAuthorityLoss: lockChatAuthority,");
+    expect(readReceiptCoordinatorModule).toContain(
+      "isExplicitChatEditorAuthorityError(error)",
     );
     expect(chatScreen).toContain("!chatAuthorityLocked && deliveryUncertain");
     expect(chatScreen).toContain("!chatAuthorityLocked && (");
