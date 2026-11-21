@@ -13,7 +13,7 @@ import {
 import { authorizedConversationMetadata } from "@/lib/messaging-state";
 import { type ChatEditorAuthorityLatch } from "../../lib/chat-editor-state";
 import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
-import { ReadReceiptState } from "./shared";
+import { createReadReceiptCoordinator } from "../../lib/read-receipt-coordinator";
 import type { ChatScreenInstanceProps } from "./shared";
 
 export function useChatBase(props: ChatScreenInstanceProps) {
@@ -25,13 +25,17 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   const compactThread = windowWidth - insets.left - insets.right <= 360;
   const scroll = useRef<ScrollView>(null);
   const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const readReceipt = useRef<ReadReceiptState>({
-    scope: "",
-    acknowledgedThrough: 0,
-    targetMessageId: 0,
-    failedAttempts: 0,
-    inFlight: false,
-  });
+  const readReceiptCoordinator = useRef(
+    createReadReceiptCoordinator({
+      scheduleRetry: (run, delayMs) => {
+        if (receiptRetryTimer.current) clearTimeout(receiptRetryTimer.current);
+        receiptRetryTimer.current = setTimeout(() => {
+          receiptRetryTimer.current = null;
+          run();
+        }, delayMs);
+      },
+    }),
+  );
   const compositionRetryId = useRef<string | null>(null);
   const uploadedMediaUrl = useRef<string | null>(null);
   const compositionRetryScope = useRef<string | null>(null);
@@ -90,7 +94,7 @@ export function useChatBase(props: ChatScreenInstanceProps) {
     identityExpanded,
     insets,
     notify,
-    readReceipt,
+    readReceiptCoordinator,
     receiptRetryTimer,
     refresh,
     router,

@@ -965,6 +965,12 @@ export async function sendMessage(
   if (createdNew) {
     // Realtime first (instant for connected clients), push for the rest. Both are
     // best-effort enhancements; the message is already durably stored.
+    const conversationRows = await db
+      .select({ circleId: conversations.circleId })
+      .from(conversations)
+      .where(eq(conversations.id, conversationId))
+      .limit(1);
+    const circleId = conversationRows[0]?.circleId ?? null;
     // Recipients must be people who can still read the conversation. Circle-chat
     // participant rows persist after a member is removed or leaves (membership
     // removal deletes only the memberships row), so circle-conversation
@@ -998,10 +1004,6 @@ export async function sendMessage(
           .where(
             eq(conversationParticipants.conversationId, conversationId),
           );
-    const others = await db
-      .select({ userId: conversationParticipants.userId })
-      .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversationId));
     // Nobody is notified who has muted the sender, blocked them, or is in the other age space.
     const notifiable = new Set(
       await filterNotifiableRecipients(

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import {
   hasPostgres16,
   startSocialPostgresFixture,
-} from "./remediation11-social-pg-fixture";
+} from "./social-pg-fixture";
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));

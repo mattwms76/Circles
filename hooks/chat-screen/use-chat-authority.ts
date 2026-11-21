@@ -11,7 +11,7 @@ export function useChatAuthority(
     | "compositionRetryId"
     | "compositionRetryScope"
     | "conversationMetadata"
-    | "readReceipt"
+    | "readReceiptCoordinator"
     | "receiptRetryTimer"
     | "setAsset"
     | "setChatAuthorityLatch"
@@ -41,7 +41,7 @@ export function useChatAuthority(
     explicitChatAuthorityLoss,
     messages,
     pendingChatAuthorityLatch,
-    readReceipt,
+    readReceiptCoordinator,
     receiptRetryTimer,
     releaseChatAuthorityLatch,
     setAsset,
@@ -76,13 +76,7 @@ export function useChatAuthority(
       clearTimeout(receiptRetryTimer.current);
       receiptRetryTimer.current = null;
     }
-    readReceipt.current = {
-      scope: "",
-      acknowledgedThrough: 0,
-      targetMessageId: 0,
-      failedAttempts: 0,
-      inFlight: false,
-    };
+    readReceiptCoordinator.current.reset();
     compositionRetryId.current = null;
     uploadedMediaUrl.current = null;
     compositionRetryScope.current = null;
@@ -93,7 +87,7 @@ export function useChatAuthority(
     chatAuthorityLockScope,
     compositionRetryId,
     compositionRetryScope,
-    readReceipt,
+    readReceiptCoordinator,
     receiptRetryTimer,
     uploadedMediaUrl,
   ]);
