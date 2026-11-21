@@ -8,6 +8,7 @@ import { TYPE, SPACE } from "../../lib/ui-scales";
 import { ago, C, Empty, Icon, s, T } from "@/components/circles-ui";
 import { ChatVideo, webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
+import type { TranscriptScrollView } from "../../lib/transcript-anchor";
 
 export function ChatThread({
   chatMediaWidth,
@@ -17,6 +18,7 @@ export function ChatThread({
   loadedMessages,
   messages,
   scroll,
+  transcriptAnchor,
   user,
 }: Pick<
   ChatScreenModel,
@@ -27,6 +29,7 @@ export function ChatThread({
   | "loadedMessages"
   | "messages"
   | "scroll"
+  | "transcriptAnchor"
 > & { user: NonNullable<ChatScreenModel["user"]> }) {
   return (
     <ScrollView
@@ -34,9 +37,24 @@ export function ChatThread({
       showsVerticalScrollIndicator={false}
       ref={scroll}
       style={{ flex: 1 }}
-      onContentSizeChange={() => {
-        if (!isFetchingEarlierMessages)
-          scroll.current?.scrollToEnd({ animated: false });
+      scrollEventThrottle={64}
+      onScroll={(event) => {
+        transcriptAnchor.current.onScroll(
+          event.nativeEvent.contentOffset.y,
+        );
+      }}
+      onContentSizeChange={(_, contentHeight) => {
+        // A prepended history page keeps the reader anchored to the message
+        // they were on; any other growth keeps the viewport on the newest
+        // message. Fetch-in-flight flags cannot distinguish the two cases
+        // (React Query clears isFetchingNextPage in the same commit), so the
+        // page-count seen by the last layout pass decides; see
+        // lib/transcript-anchor.
+        transcriptAnchor.current.onContentSizeChange(
+          contentHeight,
+          messages.data?.pages.length,
+          scroll.current as TranscriptScrollView | null,
+        );
       }}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="interactive"
