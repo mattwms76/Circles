@@ -557,11 +557,23 @@ async function deletePostWithAuthority(
   await tx.delete(posts).where(eq(posts.id, post.id));
   // The row and its route are gone; physical object deletion is queued in this same
   // transaction and confirmed later through the operator capability (server/media-deletion).
-  const storageKey = post.media
-    ? managedSocialMediaKeyFromUrl(post.media)
-    : null;
-  if (storageKey) {
-    await enqueueMediaDeletion(tx, { storageKey, reason });
+  const media = post.media ?? null;
+  const storageKey = media ? managedSocialMediaKeyFromUrl(media) : null;
+  if (storageKey && media) {
+    // A managed upload can back several surfaces (other posts, messages, avatars,
+    // circle covers, live thumbnails, stories). Enqueue physical deletion only when
+    // the deleted post held the last reference, so deleting one post cannot break
+    // media still rendered elsewhere. The upload row lock orders this against a
+    // concurrent claim (createPost/message/live thumbnail) on the same storage key.
+    const upload = await tx
+      .select({ id: socialUploads.id })
+      .from(socialUploads)
+      .where(eq(socialUploads.storageKey, storageKey))
+      .limit(1)
+      .for("update");
+    if (!upload[0] || !(await hasMediaUploadAttachment(tx, media))) {
+      await enqueueMediaDeletion(tx, { storageKey, reason });
+    }
   }
 }
 
