@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 const { deriveEndpointInventory, PROJECT_ROOT, verifyReadOnlyEndpoints } =
   await import(new URL("../scripts/recover-api.mjs", import.meta.url).href);
 
+// Phase 1.6: Circle Home is a signed-in read, so the verifier proves the anonymous denial and then
+// reads it with a synthetic bearer after auth.me establishes the authenticated context.
 const base = {
   circleId: 11,
-  viewerId: null,
+  viewerId: 1,
   welcomeMessage: "Welcome, everyone.",
   rules: ["Respect privacy."],
   pinnedPost: null,
@@ -14,28 +16,46 @@ const base = {
 
 async function verifyHome(payload: unknown) {
   const derived = deriveEndpointInventory(PROJECT_ROOT);
-  const endpoints = derived.endpoints.filter(
-    (endpoint: { name: string }) => endpoint.name === "circleHome.get",
+  const endpoints = derived.endpoints.filter((endpoint: { name: string }) =>
+    ["auth.me", "circleHome.get"].includes(endpoint.name),
   );
-  expect(endpoints).toHaveLength(1);
+  expect(endpoints).toHaveLength(2);
   const calls: string[] = [];
   const result = await verifyReadOnlyEndpoints({
     apiBaseUrl: "http://127.0.0.1:3000",
     inventory: { ...derived, endpoints },
-    auth: { bearerToken: null, ids: { circleId: 11 } },
-    fetchImpl: async (_input: unknown, options?: RequestInit) => {
-      calls.push(options?.method ?? "GET");
-      return new Response(
-        JSON.stringify({ result: { data: { json: payload } } }),
-        {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        },
-      );
+    auth: { bearerToken: "synthetic-bearer", ids: { circleId: 11 } },
+    fetchImpl: async (input: unknown, options?: RequestInit) => {
+      const route = new URL(String(input)).pathname.split("/").pop();
+      const authenticated = new Headers(options?.headers).has("Authorization");
+      calls.push(`${route}:${authenticated ? "auth" : "anon"}`);
+      if (!authenticated) {
+        return new Response(
+          route === "auth.me"
+            ? JSON.stringify({ result: { data: { json: null } } })
+            : JSON.stringify({ error: { data: { code: "UNAUTHORIZED" } } }),
+          {
+            status: route === "auth.me" ? 200 : 401,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      }
+      const json =
+        route === "auth.me" ? { id: 1, openId: "synthetic" } : payload;
+      return new Response(JSON.stringify({ result: { data: { json } } }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
     },
   });
-  expect(calls).toEqual(["GET"]);
-  return result;
+  expect(calls).toContain("circleHome.get:anon");
+  expect(calls).toContain("circleHome.get:auth");
+  return {
+    ...result,
+    checks: result.checks.filter(
+      (check: { name: string }) => check.name === "circleHome.get",
+    ),
+  };
 }
 
 describe("Circle Home guarded recovery", () => {
@@ -78,7 +98,8 @@ describe("Circle Home guarded recovery", () => {
     ["blank rule", { ...base, rules: ["   "] }],
     ["non-text rule", { ...base, rules: [42] }],
     ["oversized rule", { ...base, rules: ["x".repeat(301)] }],
-    ["guest manager authority", { ...base, canManage: true }],
+    ["guest manager authority", { ...base, viewerId: null, canManage: true }],
+    ["guest viewer", { ...base, viewerId: null }],
     ["extra fields", { ...base, unexpectedPrivateData: "synthetic" }],
     [
       "cross-circle pinned target",
@@ -97,6 +118,7 @@ describe("Circle Home guarded recovery", () => {
     const result = await verifyHome(payload);
     expect(result.complete).toBe(false);
     expect(result.checks).toEqual([
+      { name: "circleHome.get", check: "anonymous_denial", status: "passed" },
       {
         name: "circleHome.get",
         check: "positive",

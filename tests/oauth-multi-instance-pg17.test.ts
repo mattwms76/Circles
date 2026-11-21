@@ -17,6 +17,9 @@ describe.skipIf(!enabled)(
             LANG: "C.UTF-8",
             NODE_ENV: "test",
             CIRCLES_OAUTH_LOCAL_PG17: "1",
+            ...(process.env.CIRCLES_PG17_BIN
+              ? { CIRCLES_PG17_BIN: process.env.CIRCLES_PG17_BIN }
+              : {}),
           },
           encoding: "utf8",
           timeout: 180000,

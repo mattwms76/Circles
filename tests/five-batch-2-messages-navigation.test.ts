@@ -6,9 +6,16 @@ import {
   isCurrentMessageCompositionOperation,
 } from "../lib/batch2-message-accessibility";
 import { contrastRatio } from "../lib/ui-accessibility";
+import { chatScreenSource } from "./helpers/chat-source";
+import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
-const inbox = readFileSync("app/(tabs)/messages.tsx", "utf8");
-const chat = readFileSync("app/chat/[id].tsx", "utf8");
+const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
+// The chat screen and the parts split out of it are one contract.
+const chat = [
+  chatScreenSource(),
+  readFileSync("components/chat-media-parts.tsx", "utf8"),
+  readFileSync("components/chat-guard-recovery.tsx", "utf8"),
+].join("\n");
 const person = readFileSync("app/person/[id].tsx", "utf8");
 
 describe("Batch 2 messages and navigation accessibility", () => {

@@ -1,14 +1,9 @@
-import { readFileSync } from "node:fs";
+import { liveMediaSource } from "./helpers/live-media-source";
+
 import { describe, expect, it } from "vitest";
 
-const nativeSource = readFileSync(
-  new URL("../components/live-media.native.tsx", import.meta.url),
-  "utf8",
-);
-const webSource = readFileSync(
-  new URL("../components/live-media.web.tsx", import.meta.url),
-  "utf8",
-);
+const nativeSource = liveMediaSource("native");
+const webSource = liveMediaSource("web");
 
 function expectEpochTransportParity(source: string): void {
   expect(source).toContain("localOfferEpoch: 0");
@@ -40,13 +35,13 @@ describe("LIV-ADAPTER-001 live-media transport parity", () => {
       recovery.indexOf("api.live.join.mutate"),
     );
     expect(nativeSource).toContain(
-      "if (viewerRecoveryTimer) clearTimeout(viewerRecoveryTimer)",
+      "if (s.viewerRecoveryTimer) clearTimeout(s.viewerRecoveryTimer)",
     );
     expect(nativeSource).toContain(
-      "if (setupDeadlineTimer) clearTimeout(setupDeadlineTimer)",
+      "if (s.setupDeadlineTimer) clearTimeout(s.setupDeadlineTimer)",
     );
     expect(nativeSource).toContain("void restartViewer(hostId, null)");
-    expect(nativeSource).toContain("viewerRecoveryAttempts = 0;");
+    expect(nativeSource).toContain("s.viewerRecoveryAttempts = 0;");
   });
 
   it("keeps native camera setup provisional and bounded until the ready heartbeat succeeds", () => {

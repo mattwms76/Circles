@@ -15,6 +15,15 @@
     "social.publicationStatus": {
       "input": {}
     },
+    "social.blockedUsers": {
+      "input": {}
+    },
+    "social.messageRequests": {
+      "input": {}
+    },
+    "social.mutedUsers": {
+      "input": {}
+    },
     "live.list": {
       "input": {}
     },
@@ -54,6 +63,9 @@
       }
     },
     "onboarding.status": {
+      "input": {}
+    },
+    "onboarding.ageStatus": {
       "input": {}
     },
     "onboarding.recommendations": {

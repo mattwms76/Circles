@@ -7,7 +7,7 @@ import {
 } from "@/components/activity-preferences";
 import { AppShell } from "@/components/app-shell";
 import { useCircles } from "@/hooks/circles-context";
-import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/a26-activity-repairs";
+import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/activity-repairs";
 import { activityScopeKey } from "@/lib/activity-ui";
 import {
   Heading,

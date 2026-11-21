@@ -73,7 +73,7 @@ export const activityItems = circlesApp.table(
     index("activity_items_post_idx").on(table.postId),
     check(
       "activity_items_kind_check",
-      sql`${table.kind} IN ('comment_on_your_post', 'membership_approved')`,
+      sql`${table.kind} IN ('comment_on_your_post', 'membership_approved', 'moderation_post_removed', 'moderation_appeal_received', 'moderation_appeal_decided')`,
     ),
     check(
       "activity_items_source_id_positive_check",

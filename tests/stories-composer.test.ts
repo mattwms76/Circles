@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   normalizeCreateMode,
@@ -22,6 +21,7 @@ import {
   STORIES_UNAVAILABLE_MESSAGE,
   STORY_TEXT_MAX_CODE_POINTS,
 } from "../shared/stories";
+import { createScreenSource } from "./helpers/create-source";
 
 const uuid = "123e4567-e89b-42d3-a456-426614174000";
 const nextUuid = "123e4567-e89b-42d3-a456-426614174001";
@@ -32,10 +32,7 @@ const payload = {
   mediaType: "video" as const,
   circleId: 12,
 };
-const source = readFileSync(
-  new URL("../app/create.tsx", import.meta.url),
-  "utf8",
-);
+const source = createScreenSource();
 const draft = (text: string, hasMedia = false) =>
   validateComposerDraft({
     mode: "story",

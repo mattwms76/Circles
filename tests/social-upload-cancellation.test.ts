@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { socialRouter } from "../server/social-router";
 import { syntheticRecordedMp4 } from "./fixtures/recorded-mp4";
 
+// Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
+// the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
+vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
+
 const socialUploadMocks = vi.hoisted(() => ({
   getDb: vi.fn(),
   storagePut: vi.fn(),

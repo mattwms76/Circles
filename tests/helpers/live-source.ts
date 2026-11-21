@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+
+/**
+ * The live router was split on 19 Nov 2026: server/live-router.ts now only wires procedures to
+ * handlers in server/live-handlers.ts (helpers in live-service.ts), with inputs in live-schemas.ts and limits in live-limits.ts.
+ * Source-text contract tests read the concatenation so their ordering assertions still cover
+ * the same code.
+ */
+const LIVE_SOURCE_FILES = [
+  "server/live-router.ts",
+  "server/live-service.ts",
+  "server/live-handlers.ts",
+  "server/live-schemas.ts",
+  "server/live-limits.ts",
+];
+
+export function liveServerSource(): string {
+  return LIVE_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join("\n");
+}

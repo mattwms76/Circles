@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TRPCError } from "@trpc/server";
+
 import {
   CIRCLE_HOME_ID_MAX,
   CIRCLE_HOME_RULE_MAX,
@@ -9,7 +9,8 @@ import {
   circleHomeTextLength,
   type CircleHome,
 } from "../shared/circle-home";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
+import { spaceProcedure } from "./age-gate";
 import {
   getCircleHome,
   getCirclePrompt,
@@ -17,6 +18,7 @@ import {
   setCirclePrompt,
   updateCircleHome,
 } from "./social-service";
+import { apiError } from "./api-error";
 
 const circleHomeId = z.number().int().positive().max(CIRCLE_HOME_ID_MAX);
 const circleHomeViewerScope = z.number().int().positive().nullable().optional();
@@ -38,10 +40,7 @@ function assertCircleHomeViewerScope(
   viewerId: number | null,
 ): void {
   if (viewerScope !== undefined && viewerScope !== viewerId) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: CIRCLE_HOME_ACCOUNT_CHANGED_MESSAGE,
-    });
+    apiError("CONFLICT", CIRCLE_HOME_ACCOUNT_CHANGED_MESSAGE);
   }
 }
 
@@ -88,35 +87,33 @@ const circleHomeGetInput = z
 
 /** Circle Home has no side effects on read and uses the current context session for every mutation. */
 export const circleHomeRouter = router({
-  get: publicProcedure
+  get: spaceProcedure
     .input(circleHomeGetInput)
     .query(({ ctx, input }): Promise<CircleHome> => {
-      const viewerId = ctx.user?.id ?? null;
+      const viewerId = ctx.user.id;
       assertCircleHomeViewerScope(input.viewerScope, viewerId);
       return getCircleHome(viewerId, input.circleId);
     }),
 
-  update: protectedProcedure
+  update: spaceProcedure
     .input(circleHomeUpdateInput)
     .mutation(({ ctx, input }) => {
-      assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
+      assertCircleHomeViewerScope(input.viewerScope, ctx.user.id);
       return updateCircleHome(ctx.user.id, input);
     }),
 
-  pin: protectedProcedure
-    .input(circleHomePinInput)
-    .mutation(({ ctx, input }) => {
-      assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
-      return setCirclePinnedPost(ctx.user.id, input);
-    }),
+  pin: spaceProcedure.input(circleHomePinInput).mutation(({ ctx, input }) => {
+    assertCircleHomeViewerScope(input.viewerScope, ctx.user.id);
+    return setCirclePinnedPost(ctx.user.id, input);
+  }),
 
-  prompt: publicProcedure.input(circleHomeGetInput).query(({ ctx, input }) => {
-    const viewerId = ctx.user?.id ?? null;
+  prompt: spaceProcedure.input(circleHomeGetInput).query(({ ctx, input }) => {
+    const viewerId = ctx.user.id;
     assertCircleHomeViewerScope(input.viewerScope, viewerId);
     return getCirclePrompt(viewerId, input.circleId);
   }),
 
-  setPrompt: protectedProcedure
+  setPrompt: spaceProcedure
     .input(
       z
         .object({
@@ -127,7 +124,7 @@ export const circleHomeRouter = router({
         .strict(),
     )
     .mutation(({ ctx, input }) => {
-      assertCircleHomeViewerScope(input.viewerScope, ctx.user?.id ?? null);
+      assertCircleHomeViewerScope(input.viewerScope, ctx.user.id);
       return setCirclePrompt(ctx.user.id, input.circleId, input.body);
     }),
 });
