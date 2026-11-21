@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createBatch1OperationInstance } from "../lib/batch1-mutation-feedback";
 import {
@@ -131,7 +132,7 @@ describe("parity27 chat-editor authority boundaries", () => {
     );
     expect(chatScreen).toContain("useLayoutEffect(() => {");
     expect(chatScreen).toContain("clearLockedChatOperations();");
-    expect(chatScreen).toContain("readReceiptCoordinator.current.reset();");
+    expect(chatScreen).toContain("readReceiptCoordinator.current?.reset();");
     expect(chatScreen).toContain("activeCompositionOperation.current = null;");
     // The split hooks also list the ctx-owned refs, so match the leading deps.
     expect(chatScreen).toMatch(
