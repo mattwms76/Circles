@@ -264,11 +264,6 @@ describe("SEC-011 OAuth numeric actor binding", () => {
     await expect(sdk.authenticateRequest(bearerRequest(token))).rejects.toThrow(
       "Session actor binding is no longer valid",
     );
-<<<<<<< HEAD:tests/sec27-auth-security.test.ts
-    // lastSignedIn bookkeeping is throttled (fresh row writes nothing), and the
-    // denial paths must not write a user row either.
-    expect(state.upsertUser).not.toHaveBeenCalled();
-=======
     // A recent sign-in is not rewritten on every request (throttled refresh).
     expect(state.upsertUser).not.toHaveBeenCalled();
   });
@@ -287,7 +282,6 @@ describe("SEC-011 OAuth numeric actor binding", () => {
     });
     await sdk.authenticateRequest(bearerRequest(token));
     expect(state.upsertUser).toHaveBeenCalledTimes(1);
->>>>>>> origin/main:tests/auth-security.test.ts
   });
 });
 

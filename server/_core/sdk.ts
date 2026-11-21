@@ -669,7 +669,9 @@ export class SDKServer {
     // The row's own timestamp drives the decision, so multi-instance deployments
     // converge without shared state.
     const LAST_SIGNED_IN_REFRESH_INTERVAL_MS = 12 * 60 * 60 * 1000;
-    const lastSignedInAt = user.lastSignedIn ? new Date(user.lastSignedIn) : null;
+    const lastSignedInAt = user.lastSignedIn
+      ? new Date(user.lastSignedIn)
+      : null;
     if (
       !lastSignedInAt ||
       signedInAt.getTime() - lastSignedInAt.getTime() >=

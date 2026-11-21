@@ -984,26 +984,16 @@ export async function sendMessage(
           .innerJoin(
             memberships,
             and(
-              eq(
-                memberships.userId,
-                conversationParticipants.userId,
-              ),
+              eq(memberships.userId, conversationParticipants.userId),
               eq(memberships.circleId, circleId),
               inArray(memberships.role, APPROVED_ROLES),
             ),
           )
-          .where(
-            eq(
-              conversationParticipants.conversationId,
-              conversationId,
-            ),
-          )
+          .where(eq(conversationParticipants.conversationId, conversationId))
       : await db
           .select({ userId: conversationParticipants.userId })
           .from(conversationParticipants)
-          .where(
-            eq(conversationParticipants.conversationId, conversationId),
-          );
+          .where(eq(conversationParticipants.conversationId, conversationId));
     // Nobody is notified who has muted the sender, blocked them, or is in the other age space.
     const notifiable = new Set(
       await filterNotifiableRecipients(
@@ -1011,7 +1001,8 @@ export async function sendMessage(
         userId,
         others.map((other) => other.userId).filter((id) => id !== userId),
       ),
-    );    for (const other of others) {
+    );
+    for (const other of others) {
       if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
         type: "message",
