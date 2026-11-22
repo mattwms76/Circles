@@ -1,6 +1,6 @@
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { pruneFollowOverlayAgainstPeople } from "../../lib/follow-overlay";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "@/components/media-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -210,18 +210,20 @@ function DiscoverScreenInstance() {
   // changed elsewhere (e.g. from a profile page) is not stuck as stale UI here.
   // Entries that disagree with the fresh row are kept until the next refetch:
   // the row may predate the just-applied mutation.
-  useEffect(() => {
-    setFollowingByPersonId((current) => {
-      if (!current || current.scope !== discoverScope || !people.data) {
-        return current;
-      }
-      const pruned = pruneFollowOverlayAgainstPeople(
-        current,
-        people.data.pages.flatMap((page) => page.items),
-      );
-      return pruned;
-    });
-  }, [people.data, discoverScope]);
+  // Compute pruned overlay as derived state to avoid setState during render.
+  const prunedFollowingByPersonId = useMemo(() => {
+    if (
+      !followingByPersonId ||
+      followingByPersonId.scope !== discoverScope ||
+      !people.data
+    ) {
+      return followingByPersonId;
+    }
+    return pruneFollowOverlayAgainstPeople(
+      followingByPersonId,
+      people.data.pages.flatMap((page) => page.items),
+    );
+  }, [followingByPersonId, discoverScope, people.data]);
   const circleItems = circles.data?.pages.flatMap((page) => page.items) ?? [];
   const feedItems = feed.data?.pages.flatMap((page) => page.items) ?? [];
   const peopleDisplayState = resolvePagedDisplayState({
@@ -442,8 +444,8 @@ function DiscoverScreenInstance() {
                 person.id,
               );
               const isFollowing =
-                (followingByPersonId?.scope === discoverScope
-                  ? followingByPersonId.values[person.id]
+                (prunedFollowingByPersonId?.scope === discoverScope
+                  ? prunedFollowingByPersonId.values[person.id]
                   : undefined) ?? person.isFollowing;
               const isFollowPending =
                 pendingFollow?.scope === discoverScope &&

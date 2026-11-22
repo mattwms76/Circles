@@ -1,6 +1,5 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { AuthenticatedUser } from "./sdk";
-import type { User } from "../../drizzle/schema";
 import { logWarning, errorKind } from "../log";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { sdk } from "./sdk";

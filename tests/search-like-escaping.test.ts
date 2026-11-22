@@ -4,11 +4,9 @@ import { readFileSync } from "node:fs";
 const read = (rel: string) =>
   readFileSync(new URL(rel, import.meta.url), "utf8");
 
-const core = read("../server/social-core.ts");
 const feed = read("../server/social-feed.ts");
 const circles = read("../server/social-circles.ts");
 const profiles = read("../server/social-profiles.ts");
-const live = read("../server/live-router.ts");
 const liveHandlers = read("../server/live-handlers.ts");
 
 function section(source: string, start: string, end: string): string {

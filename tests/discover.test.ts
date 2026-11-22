@@ -101,10 +101,24 @@ const runtime = vi.hoisted(() => {
     }
   }
 
+  let memoValues: unknown[] = [];
+  let memoDependencies: (readonly unknown[] | undefined)[] = [];
+  let memoIndex = 0;
+
+  function useMemo<T>(factory: () => T, dependencies: readonly unknown[]): T {
+    const index = memoIndex++;
+    if (dependencyListChanged(memoDependencies[index], dependencies)) {
+      memoDependencies[index] = dependencies;
+      memoValues[index] = factory();
+    }
+    return memoValues[index] as T;
+  }
+
   function beginRender(): void {
     stateIndex = 0;
     refIndex = 0;
     effectIndex = 0;
+    memoIndex = 0;
   }
 
   function flushEffects(): void {
@@ -144,12 +158,16 @@ const runtime = vi.hoisted(() => {
       stateIndex = 0;
       refIndex = 0;
       effectIndex = 0;
+      memoIndex = 0;
+      memoValues = [];
+      memoDependencies = [];
       followMutate.mockClear();
       notify.mockClear();
       push.mockClear();
       requireAuth.mockClear();
     },
     useEffect,
+    useMemo,
     useRef,
     useState,
   };
@@ -159,6 +177,7 @@ vi.mock("react", async () => ({
   ...(await vi.importActual<typeof import("react")>("react")),
   useCallback: <T>(callback: T) => callback,
   useEffect: runtime.useEffect,
+  useMemo: runtime.useMemo,
   useRef: runtime.useRef,
   useState: runtime.useState,
 }));
