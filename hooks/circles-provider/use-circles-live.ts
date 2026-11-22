@@ -30,24 +30,19 @@ export function useCirclesLive(
     if (Platform.OS !== "web") return;
     // Realtime stream (web): refetch the affected lists the moment the server
     // reports a change. Polling stays on as the fallback everywhere.
-    const connection = connectRealtime(
-      (event) => {
-        if (event.type === "message") {
-          void utils.social.conversations.invalidate();
-          // The thread on screen refreshes immediately; other conversations
-          // ride the next inbox refetch.
-          if (
-            shouldRefreshActiveChatThread(event, activeChatConversationId())
-          ) {
-            void utils.social.messages.invalidate();
-          }
-        } else {
-          void utils.activity.list.invalidate();
-          void utils.activity.unreadCount.invalidate();
+    const connection = connectRealtime((event) => {
+      if (event.type === "message") {
+        void utils.social.conversations.invalidate();
+        // The thread on screen refreshes immediately; other conversations
+        // ride the next inbox refetch.
+        if (shouldRefreshActiveChatThread(event, activeChatConversationId())) {
+          void utils.social.messages.invalidate();
         }
-      },
-      setRealtimeStreamHealthy,
-    );
+      } else {
+        void utils.activity.list.invalidate();
+        void utils.activity.unreadCount.invalidate();
+      }
+    }, setRealtimeStreamHealthy);
     return () => {
       connection.close();
       setRealtimeStreamHealthy(false);
