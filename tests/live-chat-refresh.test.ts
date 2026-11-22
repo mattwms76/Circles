@@ -15,7 +15,9 @@ import type { RealtimeEvent } from "../server/realtime-bus";
 const root = path.resolve(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(path.join(root, rel), "utf-8");
 
-vi.mock("../lib/_core/auth", () => ({
+// The unit project has no "@/" resolve alias: it intercepts these specifiers
+// by string, matching how lib/realtime-client.ts imports the auth module.
+vi.mock("@/lib/_core/auth", () => ({
   getSessionToken: async () => "session-token",
 }));
 vi.mock("../constants/oauth", () => ({
@@ -119,7 +121,9 @@ describe("realtime client stream health", () => {
 describe("live chat refresh wiring", () => {
   it("gates the thread poll on stream health instead of a fixed interval", () => {
     const data = read("hooks/chat-screen/use-chat-data.ts");
-    expect(data).toContain("chatThreadRefetchIntervalMs(realtimeStreamHealthy)");
+    expect(data).toContain(
+      "chatThreadRefetchIntervalMs(realtimeStreamHealthy)",
+    );
     expect(data).not.toContain("refetchInterval: 2000");
   });
 
