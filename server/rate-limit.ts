@@ -140,8 +140,7 @@ export class DatabaseRateLimitStore implements RateLimitStore {
       throw error;
     }
     const row = result.rows[0] as
-      | { attempts: number | string; retryAfterMs: number | string }
-      | undefined;
+      { attempts: number | string; retryAfterMs: number | string } | undefined;
     if (!row) throw new DatabaseUnavailableError("query_failed");
     if (Math.random() < PRUNE_PROBABILITY) {
       void this.db

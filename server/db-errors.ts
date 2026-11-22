@@ -5,9 +5,7 @@
 
 /** Why the application database could not be used. Never carries connection material. */
 export type DatabaseUnavailableReason =
-  | "configuration_invalid"
-  | "connection_failed"
-  | "query_failed";
+  "configuration_invalid" | "connection_failed" | "query_failed";
 
 /**
  * The one typed "database unavailable" error. Database errors are intentionally generic so
