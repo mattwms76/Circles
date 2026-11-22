@@ -38,6 +38,7 @@ export function useCirclesLive(
         if (shouldRefreshActiveChatThread(event, activeChatConversationId())) {
           void utils.social.messages.invalidate();
         }
+>>>>>>> 55a77c5 (Realtime: invalidate the open thread's messages on message events)
       } else {
         void utils.activity.list.invalidate();
         void utils.activity.unreadCount.invalidate();
