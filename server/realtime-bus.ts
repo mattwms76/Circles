@@ -6,8 +6,7 @@
  */
 
 export type RealtimeEvent =
-  | { type: "activity" }
-  | { type: "message"; conversationId: number };
+  { type: "activity" } | { type: "message"; conversationId: number };
 
 type RealtimeListener = (event: RealtimeEvent) => void;
 

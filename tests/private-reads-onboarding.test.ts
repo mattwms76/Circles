@@ -26,10 +26,7 @@ function onboardingRaceFixture() {
     userId: 71,
     interests: ["design"],
     onboardingStep: "interests" as
-      | "interests"
-      | "circles"
-      | "first-post"
-      | "complete",
+      "interests" | "circles" | "first-post" | "complete",
     onboardingCompletedAt: null as Date | null,
   };
   const saveLockSeen = deferred();

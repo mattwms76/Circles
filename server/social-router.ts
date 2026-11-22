@@ -476,19 +476,18 @@ export const socialRouter = router({
         limit: z.number().int().positive().max(100).optional(),
       }),
     )
-    .query(
-      async ({ ctx, input }): Promise<Post[]> =>
-        feed(ctx.user.id, input.filter, input.circleId, input.authorId, {
-          ...(input.cursor
-            ? {
-                cursor: {
-                  createdAt: new Date(input.cursor.createdAt),
-                  id: input.cursor.id,
-                },
-              }
-            : {}),
-          ...(input.limit ? { limit: input.limit } : {}),
-        }),
+    .query(async ({ ctx, input }): Promise<Post[]> =>
+      feed(ctx.user.id, input.filter, input.circleId, input.authorId, {
+        ...(input.cursor
+          ? {
+              cursor: {
+                createdAt: new Date(input.cursor.createdAt),
+                id: input.cursor.id,
+              },
+            }
+          : {}),
+        ...(input.limit ? { limit: input.limit } : {}),
+      }),
     ),
 
   feedPage: spaceProcedure
@@ -541,9 +540,8 @@ export const socialRouter = router({
         category: z.string().trim().max(80).optional(),
       }),
     )
-    .query(
-      async ({ ctx, input }): Promise<Circle[]> =>
-        listCircles(ctx.user.id, input),
+    .query(async ({ ctx, input }): Promise<Circle[]> =>
+      listCircles(ctx.user.id, input),
     ),
 
   circlesPage: spaceProcedure
@@ -578,16 +576,14 @@ export const socialRouter = router({
 
   circle: spaceProcedure
     .input(z.object({ id }))
-    .query(
-      async ({ ctx, input }): Promise<Circle> =>
-        getCircle(ctx.user.id, input.id),
+    .query(async ({ ctx, input }): Promise<Circle> =>
+      getCircle(ctx.user.id, input.id),
     ),
 
   profiles: spaceProcedure
     .input(z.object({ search: z.string().trim().max(120).optional() }))
-    .query(
-      async ({ ctx, input }): Promise<Profile[]> =>
-        listProfiles(ctx.user.id, input.search),
+    .query(async ({ ctx, input }): Promise<Profile[]> =>
+      listProfiles(ctx.user.id, input.search),
     ),
 
   profilesPage: spaceProcedure
@@ -630,8 +626,8 @@ export const socialRouter = router({
         avatar: optionalMediaUrl,
       }),
     )
-    .mutation(
-      ({ ctx, input }): Promise<Profile> => updateProfile(ctx.user.id, input),
+    .mutation(({ ctx, input }): Promise<Profile> =>
+      updateProfile(ctx.user.id, input),
     ),
 
   follow: spaceProcedure
@@ -651,8 +647,8 @@ export const socialRouter = router({
         color: z.string().trim().max(32).optional(),
       }),
     )
-    .mutation(
-      ({ ctx, input }): Promise<Circle> => createCircle(ctx.user.id, input),
+    .mutation(({ ctx, input }): Promise<Circle> =>
+      createCircle(ctx.user.id, input),
     ),
 
   joinCircle: spaceProcedure
@@ -671,9 +667,8 @@ export const socialRouter = router({
 
   members: spaceProcedure
     .input(z.object({ circleId: id }))
-    .query(
-      ({ ctx, input }): Promise<Member[]> =>
-        listMembers(ctx.user.id, input.circleId),
+    .query(({ ctx, input }): Promise<Member[]> =>
+      listMembers(ctx.user.id, input.circleId),
     ),
 
   membersPage: spaceProcedure
@@ -736,8 +731,8 @@ export const socialRouter = router({
 
   createPost: spaceProcedure
     .input(createPostInput)
-    .mutation(
-      ({ ctx, input }): Promise<Post> => createPost(ctx.user.id, input),
+    .mutation(({ ctx, input }): Promise<Post> =>
+      createPost(ctx.user.id, input),
     ),
 
   /** Catalog-only preflight for a composer that will send a retry-safe clientPublishId. */
@@ -757,9 +752,8 @@ export const socialRouter = router({
 
   comments: spaceProcedure
     .input(z.object({ postId: id }))
-    .query(
-      ({ ctx, input }): Promise<Comment[]> =>
-        listComments(ctx.user.id, input.postId),
+    .query(({ ctx, input }): Promise<Comment[]> =>
+      listComments(ctx.user.id, input.postId),
     ),
 
   commentsPage: spaceProcedure
@@ -791,9 +785,8 @@ export const socialRouter = router({
 
   comment: spaceProcedure
     .input(z.object({ postId: id, text: shortText }))
-    .mutation(
-      ({ ctx, input }): Promise<Comment> =>
-        createComment(ctx.user.id, input.postId, input.text),
+    .mutation(({ ctx, input }): Promise<Comment> =>
+      createComment(ctx.user.id, input.postId, input.text),
     ),
 
   deletePost: spaceProcedure
@@ -840,22 +833,24 @@ export const socialRouter = router({
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => openCircleChat(ctx.user.id, input.circleId)),
 
-  messages: spaceProcedure.input(messagesInput).query(
-    ({ ctx, input }): Promise<Message[]> =>
+  messages: spaceProcedure
+    .input(messagesInput)
+    .query(({ ctx, input }): Promise<Message[]> =>
       listMessages(ctx.user.id, input.conversationId, {
         cursor: input.cursor,
         limit: input.limit,
       }),
-  ),
+    ),
 
-  sendMessage: spaceProcedure.input(sendMessageInput).mutation(
-    ({ ctx, input }): Promise<Message> =>
+  sendMessage: spaceProcedure
+    .input(sendMessageInput)
+    .mutation(({ ctx, input }): Promise<Message> =>
       sendMessage(ctx.user.id, input.conversationId, {
         text: input.text,
         media: input.media,
         clientMessageId: input.clientMessageId,
       }),
-  ),
+    ),
 
   markRead: spaceProcedure
     .input(markReadInput)

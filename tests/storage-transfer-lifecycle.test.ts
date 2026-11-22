@@ -62,8 +62,7 @@ const nodeHooks = vi.hoisted(() => {
     agents: [] as MockAgent[],
     requestHook: undefined as RequestHook | undefined,
     responseCallback: undefined as
-      | ((response: MockResponse) => void)
-      | undefined,
+      ((response: MockResponse) => void) | undefined,
   };
 });
 
@@ -279,8 +278,7 @@ describe("SEC-027 pinned storage transfer lifecycle", () => {
 
     const cancelled = response();
     let cancelledRequest:
-      | InstanceType<typeof nodeHooks.MockRequest>
-      | undefined;
+      InstanceType<typeof nodeHooks.MockRequest> | undefined;
     configureHttps((created, callback) => {
       cancelledRequest = created;
       callback(cancelled);

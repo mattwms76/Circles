@@ -63,8 +63,7 @@ type NativePeer = {
   connectionState: string;
   signalingState: string;
   onicecandidate:
-    | ((event: { candidate: NativeCandidate | null }) => void)
-    | null;
+    ((event: { candidate: NativeCandidate | null }) => void) | null;
   ontrack: ((event: { streams: NativeStream[] }) => void) | null;
   onconnectionstatechange: (() => void) | null;
   addTrack: (track: NativeTrack, stream: NativeStream) => void;
@@ -93,8 +92,7 @@ type NativeIceConfiguration = {
   }[];
 };
 type NativeRTCView =
-  | React.ComponentType<RTCViewProps>
-  | HostComponent<RTCViewProps>;
+  React.ComponentType<RTCViewProps> | HostComponent<RTCViewProps>;
 type NativeWebRTC = {
   RTCPeerConnection: new (configuration: NativeIceConfiguration) => NativePeer;
   RTCIceCandidate: new (candidate: NativeCandidate) => unknown;

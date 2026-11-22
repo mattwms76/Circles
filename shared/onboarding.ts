@@ -72,10 +72,7 @@ export const INTEREST_IDS = INTERESTS.map((interest) => interest.id) as [
 ];
 export const MAX_INTERESTS = 6;
 export type OnboardingStep =
-  | "interests"
-  | "circles"
-  | "first-post"
-  | "complete";
+  "interests" | "circles" | "first-post" | "complete";
 export type OnboardingStatus = {
   userId: number;
   interests: InterestId[];

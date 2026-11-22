@@ -29,8 +29,7 @@ const fixture = vi.hoisted(() => ({
   publicationFetched: true,
   circles: {
     data: undefined as
-      | { id: number; name: string; joined?: boolean }[]
-      | undefined,
+      { id: number; name: string; joined?: boolean }[] | undefined,
     isPending: false,
     isFetching: false,
     isError: false,

@@ -376,9 +376,7 @@ function readFailureCode(error: unknown): EmailAuthFailureCode | null {
 async function postRecoveryRequest<T>(
   endpoint: string,
   body:
-    | EmailDeliveryRequestBody
-    | PasswordResetCompleteBody
-    | PasswordChangeBody,
+    EmailDeliveryRequestBody | PasswordResetCompleteBody | PasswordChangeBody,
   readResult: (value: unknown) => T,
   options: EmailAuthRequestOptions,
 ): Promise<T> {

@@ -1642,17 +1642,15 @@ function expectedShape(value, expected, input) {
       value.item.id !== input.caseId
     )
       return false;
-    if (
-      !(
-        value.post === null ||
-        (plainObject(value.post) &&
-          value.post.id === value.item.postId &&
-          value.post.circleId === value.circleId &&
-          text(value.post.text, 10_000) &&
-          plainObject(value.post.author) &&
-          id(value.post.author.id))
-      )
-    )
+    if (!(
+      value.post === null ||
+      (plainObject(value.post) &&
+        value.post.id === value.item.postId &&
+        value.post.circleId === value.circleId &&
+        text(value.post.text, 10_000) &&
+        plainObject(value.post.author) &&
+        id(value.post.author.id))
+    ))
       return false;
     if (
       !Array.isArray(value.reasons) ||
