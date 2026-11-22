@@ -63,10 +63,7 @@ const EXPORT_WINDOW_MS = 60 * 60 * 1000;
 
 function refuse(
   code:
-    | "PRECONDITION_FAILED"
-    | "TOO_MANY_REQUESTS"
-    | "NOT_FOUND"
-    | "BAD_REQUEST",
+    "PRECONDITION_FAILED" | "TOO_MANY_REQUESTS" | "NOT_FOUND" | "BAD_REQUEST",
   message: string,
 ): never {
   throw new TRPCError({ code, message });

@@ -44,8 +44,7 @@ type ParsedMp4 = {
 };
 
 type WorkerResult =
-  | { ok: true; parsed: ParsedMp4 }
-  | { ok: false; message: string };
+  { ok: true; parsed: ParsedMp4 } | { ok: false; message: string };
 
 /**
  * The worker receives only a detached copy of an already byte-bounded upload. It uses the

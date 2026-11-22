@@ -70,8 +70,7 @@ export function byProp(
 
 export async function press(node: ReactTestInstance, ...args: unknown[]) {
   const handler = node.props.onPress as
-    | ((...a: unknown[]) => unknown)
-    | undefined;
+    ((...a: unknown[]) => unknown) | undefined;
   if (!handler) throw new Error("Node has no onPress handler.");
   await act(async () => {
     await handler(...args);
@@ -80,8 +79,7 @@ export async function press(node: ReactTestInstance, ...args: unknown[]) {
 
 export async function type(node: ReactTestInstance, value: string) {
   const handler = node.props.onChangeText as
-    | ((v: string) => unknown)
-    | undefined;
+    ((v: string) => unknown) | undefined;
   if (!handler) throw new Error("Node has no onChangeText handler.");
   await act(async () => {
     handler(value);

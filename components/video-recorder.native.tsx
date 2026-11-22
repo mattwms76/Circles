@@ -46,11 +46,7 @@ export type VideoRecorderProps = {
 };
 
 type RecorderFlight =
-  | "idle"
-  | "permission"
-  | "recording"
-  | "stopping"
-  | "preparing";
+  "idle" | "permission" | "recording" | "stopping" | "preparing";
 
 const BACKGROUND_DISCARD_MESSAGE =
   "Recording was discarded when Circles went to the background. You can start again.";

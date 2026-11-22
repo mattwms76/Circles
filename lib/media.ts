@@ -2,10 +2,7 @@ import { MAX_UPLOAD_BYTES } from "../shared/limits";
 import type { ImagePickerAsset } from "expo-image-picker";
 
 export type SupportedMime =
-  | "image/jpeg"
-  | "image/png"
-  | "image/webp"
-  | "video/mp4";
+  "image/jpeg" | "image/png" | "image/webp" | "video/mp4";
 export function supportedMime(asset: ImagePickerAsset): SupportedMime {
   const mime =
     asset.mimeType || (asset.type === "video" ? "video/mp4" : "image/jpeg");

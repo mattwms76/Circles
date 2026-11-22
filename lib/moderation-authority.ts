@@ -1,10 +1,7 @@
 import type { AuthGateState } from "@/lib/feed-ui-helpers";
 
 export type ModerationRouteAuthGate =
-  | "checking"
-  | "auth-error"
-  | "guest"
-  | "workspace";
+  "checking" | "auth-error" | "guest" | "workspace";
 
 /**
  * Auth errors must take precedence over both guest UI and protected workspace

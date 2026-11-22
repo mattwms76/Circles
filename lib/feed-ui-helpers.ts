@@ -137,9 +137,7 @@ export function reusableUploadUrl(
 }
 
 export type LoadedCollectionEndState =
-  | "more-loaded"
-  | "continuation-unavailable"
-  | "end";
+  "more-loaded" | "continuation-unavailable" | "end";
 
 export function getBoundedLoadedCollection<T>(
   source: readonly T[] | undefined,

@@ -109,11 +109,7 @@ const ACTIVITY_SOURCE_PROCEDURES = new Set([
 const PLATFORM_SOURCE_PROCEDURES = new Set(["status"]);
 
 export type SourceQueryRouter =
-  | "social"
-  | "circleHome"
-  | "moderation"
-  | "activity"
-  | "platform";
+  "social" | "circleHome" | "moderation" | "activity" | "platform";
 
 export type SourceQueryDescriptor = {
   router: SourceQueryRouter;

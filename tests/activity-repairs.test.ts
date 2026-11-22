@@ -10,10 +10,7 @@ import { expandComponents } from "./helpers/expand-components";
 
 const runtime = vi.hoisted(() => ({
   authState: "authenticated" as
-    | "checking"
-    | "authenticated"
-    | "guest"
-    | "error",
+    "checking" | "authenticated" | "guest" | "error",
   user: { id: 7, name: "Avery" } as { id: number; name: string | null } | null,
   refresh: vi.fn(),
   showLogin: vi.fn(),

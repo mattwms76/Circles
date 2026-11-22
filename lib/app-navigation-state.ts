@@ -1,11 +1,5 @@
 export type AppNavigationSection =
-  | "home"
-  | "discover"
-  | "circles"
-  | "updates"
-  | "messages"
-  | "profile"
-  | "live";
+  "home" | "discover" | "circles" | "updates" | "messages" | "profile" | "live";
 
 function normalizedPathname(pathname: string | null | undefined): string {
   const withoutQueryOrHash = pathname?.trim().split(/[?#]/, 1)[0] || "/";
