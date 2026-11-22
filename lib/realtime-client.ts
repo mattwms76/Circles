@@ -9,8 +9,14 @@ export { parseSseEvents };
  * session bearer token in the Authorization header — never in the URL. Returns a close
  * function; on any failure it simply gives up and the caller's polling fallback remains.
  * React Native's fetch cannot stream response bodies reliably, so callers gate this to web.
+ * onStateChange, when given, reports the stream's health (true once the SSE body is
+ * live, false when it ends or fails) so callers can tighten their polling fallback
+ * while connected and fall back to the fast cadence when it drops.
  */
-export function connectRealtime(onEvent: (event: RealtimeEvent) => void): {
+export function connectRealtime(
+  onEvent: (event: RealtimeEvent) => void,
+  onStateChange?: (connected: boolean) => void,
+): {
   close: () => void;
 } {
   const controller = new AbortController();
@@ -25,6 +31,7 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): {
         signal: controller.signal,
       });
       if (!response.ok || !response.body) return;
+      onStateChange?.(true);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -36,8 +43,10 @@ export function connectRealtime(onEvent: (event: RealtimeEvent) => void): {
         buffer = parsed.rest;
         for (const event of parsed.events) onEvent(event);
       }
+      onStateChange?.(false);
     } catch {
       // Closed or unreachable: polling continues to keep the UI fresh.
+      onStateChange?.(false);
     }
   })();
   return {
