@@ -16,6 +16,13 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "mattwms76"
+    # Expo Router and the query-string 7 module-shape contract deliberately pin
+    # decode-uri-component at 0.2.2 (0.5.x breaks query-string 7 at runtime; no
+    # query-string release consumes the fixed line yet). Close automated bumps
+    # of it with that explanation until the upstream chain moves.
+    ignore:
+      - dependency-name: "decode-uri-component"
+        versions: ["0.3.x", "0.4.x", "0.5.x"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
