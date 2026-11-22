@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { ScrollView, useWindowDimensions } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
@@ -15,7 +15,6 @@ import { type ChatEditorAuthorityLatch } from "../../lib/chat-editor-state";
 import { createReadReceiptCoordinator } from "../../lib/read-receipt-coordinator";
 import { createTranscriptAnchor } from "../../lib/transcript-anchor";
 import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
-import { ReadReceiptState } from "./shared";
 import type { ChatScreenInstanceProps } from "./shared";
 
 export function useChatBase(props: ChatScreenInstanceProps) {
@@ -29,32 +28,26 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   // Transcript anchoring: a prepended history page must keep the reader anchored
   // instead of jumping to the newest message; see lib/transcript-anchor.
   const transcriptAnchor = useRef(createTranscriptAnchor());
-  const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Read-receipt acknowledgement coordination lives in a lib module so the
   // mid-flight "Seen" race is unit-testable; see lib/read-receipt-coordinator.
+  const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const readReceiptCoordinator = useRef<ReturnType<
     typeof createReadReceiptCoordinator
   > | null>(null);
-  if (!readReceiptCoordinator.current) {
-    readReceiptCoordinator.current = createReadReceiptCoordinator({
-      scheduleRetry: (run, delayMs) => {
-        if (receiptRetryTimer.current) clearTimeout(receiptRetryTimer.current);
-        receiptRetryTimer.current = setTimeout(() => {
-          receiptRetryTimer.current = null;
-          run();
-        }, delayMs);
-      },
-    });
-  }
-  // Kept for the coordinator's timer ownership; acknowledgement state itself
-  // lives inside the coordinator.
-  const readReceipt = useRef<ReadReceiptState>({
-    scope: "",
-    acknowledgedThrough: 0,
-    targetMessageId: 0,
-    failedAttempts: 0,
-    inFlight: false,
-  });
+  // Initialize coordinator once in useEffect to avoid ref access during render.
+  useEffect(() => {
+    if (!readReceiptCoordinator.current) {
+      readReceiptCoordinator.current = createReadReceiptCoordinator({
+        scheduleRetry: (run, delayMs) => {
+          if (receiptRetryTimer.current) clearTimeout(receiptRetryTimer.current);
+          receiptRetryTimer.current = setTimeout(() => {
+            receiptRetryTimer.current = null;
+            run();
+          }, delayMs);
+        },
+      });
+    }
+  }, []);
   const compositionRetryId = useRef<string | null>(null);
   const uploadedMediaUrl = useRef<string | null>(null);
   const compositionRetryScope = useRef<string | null>(null);
