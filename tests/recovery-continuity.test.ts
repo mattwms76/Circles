@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,6 +17,12 @@ import {
 
 const temporaryDirectories: string[] = [];
 let previousMediaOrigin: string | undefined;
+
+/** Export packaging shells out to the host `age` binary; CI installs it via apt. */
+function ageCliAvailable(): boolean {
+  const result = spawnSync("age", ["--version"], { encoding: "utf8" });
+  return result.status === 0;
+}
 
 beforeEach(() => {
   previousMediaOrigin = process.env.EXPO_PUBLIC_API_BASE_URL;
@@ -225,7 +232,9 @@ describe("recovery continuity", () => {
     ).toThrow("signing_material_file_required");
   });
 
-  it("encrypts a complete synthetic package to the approved public recipient and leaves no plaintext output", async () => {
+  it.skipIf(!ageCliAvailable())(
+    "encrypts a complete synthetic package to the approved public recipient and leaves no plaintext output (requires age CLI: apt install age)",
+    async () => {
     const directory = temporaryDirectory();
     const inventoryFile = privateFile(
       directory,
@@ -272,7 +281,8 @@ describe("recovery continuity", () => {
       "inventory.json",
       "recipient.txt",
     ]);
-  });
+    },
+  );
 
   it("fails closed when a database inventory exceeds its object cap", async () => {
     const client = {
