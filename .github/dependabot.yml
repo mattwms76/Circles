@@ -1,0 +1,41 @@
+# Dependency and action update automation.
+# The decode-uri-component episode showed pins rot silently: when expo-router
+# ships a fix for a transitive advisory, an update PR should open the same day
+# rather than waiting for the next manual scan.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      # Monday morning so a weekend upstream release lands as a reviewable PR
+      # at the start of the week rather than a surprise mid-sprint.
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    commit-message:
+      prefix: "chore(deps)"
+    # Expo Router and the query-string 7 module-shape contract deliberately pin
+    # decode-uri-component at 0.2.2 (0.5.x breaks query-string 7 at runtime; no
+    # query-string release consumes the fixed line yet). Close automated bumps
+    # of it with that explanation until the upstream chain moves.
+    ignore:
+      - dependency-name: "decode-uri-component"
+        versions: ["0.3.x", "0.4.x", "0.5.x"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(actions)"
