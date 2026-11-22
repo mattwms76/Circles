@@ -14,13 +14,15 @@ import { authorizedConversationMetadata } from "@/lib/messaging-state";
 import { type ChatEditorAuthorityLatch } from "../../lib/chat-editor-state";
 import { createReadReceiptCoordinator } from "../../lib/read-receipt-coordinator";
 import { createTranscriptAnchor } from "../../lib/transcript-anchor";
+import { setActiveChatConversation } from "../../lib/live-chat-refresh";
 import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
 import type { ChatScreenInstanceProps } from "./shared";
 
 export function useChatBase(props: ChatScreenInstanceProps) {
   const { conversationId } = props;
   const router = useRouter();
-  const { authState, refresh, user, showLogin, notify } = useCircles();
+  const { authState, refresh, user, showLogin, notify, realtimeStreamHealthy } =
+    useCircles();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const compactThread = windowWidth - insets.left - insets.right <= 360;
@@ -28,6 +30,13 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   // Transcript anchoring: a prepended history page must keep the reader anchored
   // instead of jumping to the newest message; see lib/transcript-anchor.
   const transcriptAnchor = useRef(createTranscriptAnchor());
+  // The app-level realtime stream reads this registry when a message event
+  // arrives so only the thread on screen refreshes immediately. Unmount
+  // clears it; see lib/live-chat-refresh.
+  useEffect(() => {
+    setActiveChatConversation(conversationId);
+    return () => setActiveChatConversation(null);
+  }, [conversationId]);
   // Read-receipt acknowledgement coordination lives in a lib module so the
   // mid-flight "Seen" race is unit-testable; see lib/read-receipt-coordinator.
   const receiptRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -108,6 +117,7 @@ export function useChatBase(props: ChatScreenInstanceProps) {
     insets,
     notify,
     readReceiptCoordinator,
+    realtimeStreamHealthy,
     receiptRetryTimer,
     transcriptAnchor,
     refresh,

@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { chatThreadRefetchIntervalMs } from "../../lib/live-chat-refresh";
 import {
   mergeMessageHistoryPages,
   MESSAGE_PAGE_DEFAULT_LIMIT,
@@ -19,6 +20,7 @@ export function useChatData(
     | "chatAuthorityLatch"
     | "conversationId"
     | "conversationMetadata"
+    | "realtimeStreamHealthy"
     | "user"
   >,
 ) {
@@ -28,13 +30,17 @@ export function useChatData(
     chatAuthorityLatch,
     conversationId,
     conversationMetadata,
+    realtimeStreamHealthy,
     user,
   } = ctx;
   const messages = trpc.social.messages.useInfiniteQuery(
     { conversationId, limit: MESSAGE_PAGE_DEFAULT_LIMIT },
     {
       enabled: canLoadProtectedChat,
-      refetchInterval: 2000,
+      // Fast poll while the realtime stream is down (and always on native,
+      // which has no stream); slow backstop while it is live. The stream
+      // itself invalidates this query the moment a new message lands.
+      refetchInterval: chatThreadRefetchIntervalMs(realtimeStreamHealthy),
       getNextPageParam: (lastPage) => olderMessagePageCursor(lastPage),
     },
   );
