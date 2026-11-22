@@ -192,8 +192,7 @@ export async function readViewerAccess(
     left join ${userAgeRecords} as access_age on access_age."userId" = access_user.id
   `);
   const row = result.rows[0] as
-    | (AgeStateRow & { suspended: boolean })
-    | undefined;
+    (AgeStateRow & { suspended: boolean }) | undefined;
   return { ...ageStateFromRow(row), suspended: row?.suspended === true };
 }
 
