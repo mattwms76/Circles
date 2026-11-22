@@ -13,9 +13,7 @@ import {
 type Db = CirclesDatabase | CirclesTransaction;
 
 export type RemovalReason =
-  | "author_deleted"
-  | "moderator_removed"
-  | "circle_moderation";
+  "author_deleted" | "moderator_removed" | "circle_moderation";
 
 /**
  * Soft delete. The row stays in the database as evidence (for reports, appeals and lawful
