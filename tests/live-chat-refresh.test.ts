@@ -1,0 +1,149 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  CHAT_THREAD_ACTIVE_POLL_MS,
+  CHAT_THREAD_STREAMING_BACKOFF_MS,
+  activeChatConversationId,
+  chatThreadRefetchIntervalMs,
+  setActiveChatConversation,
+  shouldRefreshActiveChatThread,
+} from "../lib/live-chat-refresh";
+import { connectRealtime, parseSseEvents } from "../lib/realtime-client";
+import type { RealtimeEvent } from "../server/realtime-bus";
+
+const root = path.resolve(import.meta.dirname, "..");
+const read = (rel: string) => readFileSync(path.join(root, rel), "utf-8");
+
+// The unit project has no "@/" resolve alias: it intercepts these specifiers
+// by string, matching how lib/realtime-client.ts imports the auth module.
+vi.mock("@/lib/_core/auth", () => ({
+  getSessionToken: async () => "session-token",
+}));
+vi.mock("../constants/oauth", () => ({
+  getApiRequestUrl: (p: string) => `https://api.example.test${p}`,
+}));
+
+afterEach(() => {
+  setActiveChatConversation(null);
+  vi.unstubAllGlobals();
+});
+
+describe("active chat registry", () => {
+  it("tracks the on-screen conversation and clears on unmount", () => {
+    expect(activeChatConversationId()).toBeNull();
+    setActiveChatConversation(3);
+    expect(activeChatConversationId()).toBe(3);
+    setActiveChatConversation(null);
+    expect(activeChatConversationId()).toBeNull();
+  });
+});
+
+describe("thread refresh decisions", () => {
+  const message = (conversationId: number): RealtimeEvent => ({
+    type: "message",
+    conversationId,
+  });
+
+  it("refreshes the thread only for the active conversation", () => {
+    expect(shouldRefreshActiveChatThread(message(3), 3)).toBe(true);
+    expect(shouldRefreshActiveChatThread(message(4), 3)).toBe(false);
+    expect(shouldRefreshActiveChatThread(message(3), null)).toBe(false);
+    expect(shouldRefreshActiveChatThread({ type: "activity" }, 3)).toBe(false);
+  });
+
+  it("polls fast while the stream is down and backs off while live", () => {
+    expect(chatThreadRefetchIntervalMs(false)).toBe(CHAT_THREAD_ACTIVE_POLL_MS);
+    expect(chatThreadRefetchIntervalMs(false)).toBe(2000);
+    expect(chatThreadRefetchIntervalMs(true)).toBe(
+      CHAT_THREAD_STREAMING_BACKOFF_MS,
+    );
+    expect(chatThreadRefetchIntervalMs(true)).toBeGreaterThan(2000);
+  });
+});
+
+describe("realtime client stream health", () => {
+  function sseBody(frames: string[]): ReadableStream<Uint8Array> {
+    const encoder = new TextEncoder();
+    let i = 0;
+    return new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (i >= frames.length) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(encoder.encode(frames[i++]));
+      },
+    });
+  }
+
+  it("reports healthy once the stream is live and unhealthy when it ends", async () => {
+    const events: RealtimeEvent[] = [];
+    const states: boolean[] = [];
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        body: sseBody(['data: {"type":"message","conversationId":3}\n\n']),
+      })),
+    );
+    const connection = connectRealtime(
+      (event) => events.push(event),
+      (connected) => states.push(connected),
+    );
+    await vi.waitFor(() => expect(states).toContain(true));
+    connection.close();
+    await vi.waitFor(() => expect(states.at(-1)).toBe(false));
+    expect(events).toEqual([{ type: "message", conversationId: 3 }]);
+    globalThis.fetch = originalFetch;
+  });
+
+  it("stays unhealthy when the stream cannot be established", async () => {
+    const states: boolean[] = [];
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network down");
+      }),
+    );
+    const connection = connectRealtime(
+      () => undefined,
+      (connected) => states.push(connected),
+    );
+    await vi.waitFor(() => expect(states).toEqual([false]));
+    connection.close();
+    globalThis.fetch = originalFetch;
+  });
+});
+
+describe("live chat refresh wiring", () => {
+  it("gates the thread poll on stream health instead of a fixed interval", () => {
+    const data = read("hooks/chat-screen/use-chat-data.ts");
+    expect(data).toContain(
+      "chatThreadRefetchIntervalMs(realtimeStreamHealthy)",
+    );
+    expect(data).not.toContain("refetchInterval: 2000");
+  });
+
+  it("registers the on-screen conversation from the chat screen", () => {
+    const base = read("hooks/chat-screen/use-chat-base.ts");
+    expect(base).toContain("setActiveChatConversation(conversationId)");
+    expect(base).toContain("setActiveChatConversation(null)");
+  });
+
+  it("invalidates the active thread on matching message events", () => {
+    const live = read("hooks/circles-provider/use-circles-live.ts");
+    expect(live).toContain("shouldRefreshActiveChatThread");
+    expect(live).toContain("utils.social.messages.invalidate()");
+    expect(live).toContain("setRealtimeStreamHealthy");
+  });
+
+  it("keeps the SSE event contract parseable end to end", () => {
+    const { events } = parseSseEvents(
+      'data: {"type":"message","conversationId":3}\n\n',
+    );
+    expect(shouldRefreshActiveChatThread(events[0]!, 3)).toBe(true);
+  });
+});

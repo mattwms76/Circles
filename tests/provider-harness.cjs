@@ -258,6 +258,10 @@ exports.runScenario = async function runScenario(mode) {
   modules["../lib/realtime-client"] = {
     connectRealtime: () => ({ close: () => {} }),
   };
+  modules["../lib/live-chat-refresh"] = {
+    activeChatConversationId: () => null,
+    shouldRefreshActiveChatThread: () => false,
+  };
   const qc = {
     cancelQueries: async () => {},
     clear() {},
