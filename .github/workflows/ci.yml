@@ -48,14 +48,44 @@ jobs:
           cache: ${{ github.event_name != 'pull_request' && 'pnpm' || '' }}
           cache-dependency-path: pnpm-lock.yaml
 
-      - name: Install and verify continuity encryption tools
+      - name: Install continuity tools and PostgreSQL test binaries
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends age tar
+          sudo apt-get install --yes --no-install-recommends age tar postgresql-16
+          if ! test -x /usr/lib/postgresql/17/bin/initdb; then
+            expected_pgdg_primary_fingerprint='B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
+            key_file="$(mktemp)"
+            gnupg_home="$(mktemp -d)"
+            cleanup_pgdg_key() {
+              rm -f "$key_file"
+              rm -rf "$gnupg_home"
+            }
+            trap cleanup_pgdg_key EXIT
+            curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+              https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+              --output "$key_file"
+            actual_pgdg_primary_fingerprint="$(
+              gpg --batch --homedir "$gnupg_home" --show-keys --with-colons "$key_file" \
+                | awk -F: '$1 == "pub" { primary = 1; next } primary && $1 == "fpr" { print $10; exit }'
+            )"
+            test "$actual_pgdg_primary_fingerprint" = "$expected_pgdg_primary_fingerprint"
+            sudo install -d /usr/share/postgresql-common/pgdg
+            sudo install --mode=0644 "$key_file" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+            printf '%s\n' \
+              'Types: deb' \
+              'URIs: https://apt.postgresql.org/pub/repos/apt' \
+              'Suites: noble-pgdg' \
+              "Architectures: $(dpkg --print-architecture)" \
+              'Components: main' \
+              'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
+              | sudo tee /etc/apt/sources.list.d/circles-pgdg.sources > /dev/null
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends postgresql-17
+          fi
           command -v age
-          command -v tar
           age --version
-          tar --version
+          /usr/lib/postgresql/16/bin/initdb --version
+          /usr/lib/postgresql/17/bin/initdb --version
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
@@ -75,8 +105,17 @@ jobs:
         run: pnpm lint:ci --max-warnings=0
 
       - name: Run unit and regression tests
+        env:
+          CIRCLES_OAUTH_LOCAL_PG17: "1"
+          CIRCLES_EMAIL_AUTH_LOCAL_PG17: "1"
+          POSTGRES17_BIN: /usr/lib/postgresql/17/bin
+          CIRCLES_REMEDIATION11_LIVE_PG16: "1"
+          CIRCLES_REMEDIATION11_LIVE_PG16_DIR: ${{ runner.temp }}/live-pg16-fixture.ci
         run: |
           mkdir -p artifacts/test-results
+          umask 077
+          mkdir -p "$CIRCLES_REMEDIATION11_LIVE_PG16_DIR"
+          chmod 700 "$CIRCLES_REMEDIATION11_LIVE_PG16_DIR"
           pnpm test:ci
 
       - name: Run database remediation source contracts
