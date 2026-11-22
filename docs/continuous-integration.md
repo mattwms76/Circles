@@ -18,7 +18,9 @@ The workflow accepts the public repository variables `EXPO_PUBLIC_API_BASE_URL`,
 
 ## Running the same checks locally
 
-Install the pinned pnpm version and a supported Node.js 22 runtime. The checks job also installs the [`age`](https://github.com/FiloSottile/age) and `tar` CLIs used by `tests/recovery-continuity.test.ts` and `scripts/recovery-continuity.mjs`; on Ubuntu/Debian run `sudo apt-get install --yes age tar` before a full local `pnpm test` if those tools are missing (export packaging tests skip with a clear message when `age` is absent).
+Install the pinned pnpm version and a supported Node.js 22 runtime. The checks job installs [`age`](https://github.com/FiloSottile/age), `tar`, and PostgreSQL **16/17** client binaries for disposable test clusters. Locally on Ubuntu/Debian: `sudo apt-get install --yes age tar postgresql-16`, then add PostgreSQL 17 from [PGDG](https://www.postgresql.org/download/linux/ubuntu/) if you want the same coverage as CI. Export packaging tests skip with a clear message when `age` is absent.
+
+Optional opt-in live PostgreSQL coverage (`tests/live-postgres.test.ts`): `CIRCLES_REMEDIATION11_LIVE_PG16=1` and `CIRCLES_REMEDIATION11_LIVE_PG16_DIR` pointing at a new mode-`0700` directory whose basename matches `live-pg16-fixture.<alphanumeric>` (CI uses `$RUNNER_TEMP/live-pg16-fixture.ci`).
 
 ```sh
 pnpm install --frozen-lockfile

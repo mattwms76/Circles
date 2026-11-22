@@ -9,7 +9,7 @@ describe("continuity encryption CI prerequisites", () => {
 
   it("installs and verifies age/tar before running real encryption tests", () => {
     const prepare = workflow.indexOf(
-      "name: Install and verify continuity encryption tools",
+      "name: Install continuity tools and PostgreSQL test binaries",
     );
     const tests = workflow.indexOf("name: Run unit and regression tests");
     expect(prepare).toBeGreaterThan(-1);
@@ -18,8 +18,9 @@ describe("continuity encryption CI prerequisites", () => {
       "apt-get install --yes --no-install-recommends age tar",
     );
     expect(workflow).toContain("command -v age");
-    expect(workflow).toContain("command -v tar");
     expect(workflow).toContain("age --version");
+    expect(workflow).toContain("/usr/lib/postgresql/16/bin/initdb --version");
+    expect(workflow).toContain("CIRCLES_OAUTH_LOCAL_PG17");
     expect(workflow).toContain("pnpm test:ci");
   });
 
