@@ -18,7 +18,7 @@ The workflow accepts the public repository variables `EXPO_PUBLIC_API_BASE_URL`,
 
 ## Running the same checks locally
 
-Install the pinned pnpm version and a supported Node.js 22 runtime, then run:
+Install the pinned pnpm version and a supported Node.js 22 runtime. The checks job also installs the [`age`](https://github.com/FiloSottile/age) and `tar` CLIs used by `tests/recovery-continuity.test.ts` and `scripts/recovery-continuity.mjs`; on Ubuntu/Debian run `sudo apt-get install --yes age tar` before a full local `pnpm test` if those tools are missing (export packaging tests skip with a clear message when `age` is absent).
 
 ```sh
 pnpm install --frozen-lockfile
