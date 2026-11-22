@@ -39,7 +39,8 @@ export function useChatBase(props: ChatScreenInstanceProps) {
     if (!readReceiptCoordinator.current) {
       readReceiptCoordinator.current = createReadReceiptCoordinator({
         scheduleRetry: (run, delayMs) => {
-          if (receiptRetryTimer.current) clearTimeout(receiptRetryTimer.current);
+          if (receiptRetryTimer.current)
+            clearTimeout(receiptRetryTimer.current);
           receiptRetryTimer.current = setTimeout(() => {
             receiptRetryTimer.current = null;
             run();

@@ -235,52 +235,52 @@ describe("recovery continuity", () => {
   it.skipIf(!ageCliAvailable())(
     "encrypts a complete synthetic package to the approved public recipient and leaves no plaintext output (requires age CLI: apt install age)",
     async () => {
-    const directory = temporaryDirectory();
-    const inventoryFile = privateFile(
-      directory,
-      "inventory.json",
-      JSON.stringify(syntheticInventory()),
-    );
-    const authFile = privateFile(
-      directory,
-      "auth.json",
-      JSON.stringify({ bearerToken: "synthetic-bearer" }),
-    );
-    const recipientFile = privateFile(
-      directory,
-      "recipient.txt",
-      `${EXPECTED_BACKUP_RECIPIENT}\n`,
-    );
-    const outputFile = path.join(directory, "circles-media-continuity.age");
+      const directory = temporaryDirectory();
+      const inventoryFile = privateFile(
+        directory,
+        "inventory.json",
+        JSON.stringify(syntheticInventory()),
+      );
+      const authFile = privateFile(
+        directory,
+        "auth.json",
+        JSON.stringify({ bearerToken: "synthetic-bearer" }),
+      );
+      const recipientFile = privateFile(
+        directory,
+        "recipient.txt",
+        `${EXPECTED_BACKUP_RECIPIENT}\n`,
+      );
+      const outputFile = path.join(directory, "circles-media-continuity.age");
 
-    const result = await exportContinuityPackage({
-      inventoryFile,
-      mediaOrigin: "https://current-preview.manus.computer",
-      mediaAuthFile: authFile,
-      recipientFile,
-      outputFile,
-      fetchImpl: async () =>
-        new Response(new Uint8Array([1, 2, 3]), {
-          status: 200,
-          headers: { "content-length": "3" },
-        }),
-    });
+      const result = await exportContinuityPackage({
+        inventoryFile,
+        mediaOrigin: "https://current-preview.manus.computer",
+        mediaAuthFile: authFile,
+        recipientFile,
+        outputFile,
+        fetchImpl: async () =>
+          new Response(new Uint8Array([1, 2, 3]), {
+            status: 200,
+            headers: { "content-length": "3" },
+          }),
+      });
 
-    expect(result).toMatchObject({
-      objects: 1,
-      bytes: 3,
-      signing_material_included: false,
-    });
-    expect(fs.readFileSync(outputFile).subarray(0, 21).toString("utf8")).toBe(
-      "age-encryption.org/v1",
-    );
-    expect(fs.statSync(outputFile).mode & 0o777).toBe(0o600);
-    expect(fs.readdirSync(directory)).toEqual([
-      "auth.json",
-      "circles-media-continuity.age",
-      "inventory.json",
-      "recipient.txt",
-    ]);
+      expect(result).toMatchObject({
+        objects: 1,
+        bytes: 3,
+        signing_material_included: false,
+      });
+      expect(fs.readFileSync(outputFile).subarray(0, 21).toString("utf8")).toBe(
+        "age-encryption.org/v1",
+      );
+      expect(fs.statSync(outputFile).mode & 0o777).toBe(0o600);
+      expect(fs.readdirSync(directory)).toEqual([
+        "auth.json",
+        "circles-media-continuity.age",
+        "inventory.json",
+        "recipient.txt",
+      ]);
     },
   );
 
