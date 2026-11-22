@@ -88,7 +88,9 @@ export function useChatBase(props: ChatScreenInstanceProps) {
     { conversationId, viewerScope: user?.id },
     {
       enabled: canLoadProtectedChat,
-      refetchInterval: 3000,
+      // Message events invalidate this query in real time; the interval is a
+      // backstop for missed events only, so it can run slower than a hot poll.
+      refetchInterval: 15000,
     },
   );
   const authorizedConversation = canLoadProtectedChat
