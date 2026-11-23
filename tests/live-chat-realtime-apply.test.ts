@@ -39,9 +39,11 @@ describe("mergeLiveMessagesCache", () => {
 
   it("caps the live page to the configured default limit", () => {
     const existing = {
-      pages: [Array.from({ length: MESSAGE_PAGE_DEFAULT_LIMIT }, (_, i) =>
-        message(i + 1),
-      )],
+      pages: [
+        Array.from({ length: MESSAGE_PAGE_DEFAULT_LIMIT }, (_, i) =>
+          message(i + 1),
+        ),
+      ],
       pageParams: [undefined],
     };
     const merged = mergeLiveMessagesCache(existing, [message(999)]);
@@ -89,10 +91,9 @@ describe("applyHealthyRealtimeEvent", () => {
     });
     expect(setInfiniteData).toHaveBeenCalled();
     expect(conversationsFetch).toHaveBeenCalledWith({ viewerScope: 10 });
-    expect(setConversations).toHaveBeenCalledWith(
-      { viewerScope: 10 },
-      [{ id: 3 }],
-    );
+    expect(setConversations).toHaveBeenCalledWith({ viewerScope: 10 }, [
+      { id: 3 },
+    ]);
     expect(utils.social.messages.invalidate).not.toHaveBeenCalled();
     expect(utils.social.conversations.invalidate).not.toHaveBeenCalled();
   });
