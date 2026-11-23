@@ -87,8 +87,10 @@ describe("realtime bus", () => {
     const seen: unknown[] = [];
     const unsubscribe = subscribeRealtime(7, (event) => seen.push(event));
     publishRealtime(8, { type: "activity" });
-    publishRealtime(7, { type: "message", conversationId: 3 });
-    expect(seen).toEqual([{ type: "message", conversationId: 3 }]);
+    publishRealtime(7, { type: "message", conversationId: 3, messageId: 9 });
+    expect(seen).toEqual([
+      { type: "message", conversationId: 3, messageId: 9 },
+    ]);
     expect(realtimeSubscriberCount(7)).toBe(1);
     unsubscribe();
     expect(realtimeSubscriberCount(7)).toBe(0);
@@ -114,9 +116,11 @@ describe("SSE stream parsing", () => {
 
   it("drops malformed frames without losing later events", () => {
     const { events } = parseSseEvents(
-      'data: not-json\n\ndata: {"type":"message","conversationId":5}\n\n',
+      'data: not-json\n\ndata: {"type":"message","conversationId":5,"messageId":2}\n\n',
     );
-    expect(events).toEqual([{ type: "message", conversationId: 5 }]);
+    expect(events).toEqual([
+      { type: "message", conversationId: 5, messageId: 2 },
+    ]);
   });
 });
 
