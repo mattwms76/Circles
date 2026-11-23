@@ -833,7 +833,14 @@ export default function LiveMedia({
       "change",
       terminateForAppState,
     );
-    terminateForAppState(AppState.currentState);
+    const initialAppState = AppState.currentState;
+    if (
+      initialAppState === "active" ||
+      initialAppState === "inactive" ||
+      initialAppState === "background"
+    ) {
+      terminateForAppState(initialAppState);
+    }
 
     const initialise = async (): Promise<number | null> => {
       let ownedHostGeneration: number | null = null;

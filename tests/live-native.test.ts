@@ -63,7 +63,7 @@ describe("LIVE-01 pinned native host-component export", () => {
           "utf8",
         ),
       ).version,
-    ).toBe("0.86.3");
+    ).toBe("0.88.1");
     expect(
       readFileSync(new URL("src/RTCView.ts", nativePackageRoot), "utf8"),
     ).toContain("requireNativeComponent<RTCVideoViewProps>('RTCVideoView')");
