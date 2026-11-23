@@ -140,6 +140,12 @@ describe("live chat refresh wiring", () => {
     expect(live).toContain("setRealtimeStreamHealthy");
   });
 
+  it("exposes realtimeStreamHealthy on CirclesContext for chat consumers", () => {
+    const view = read("components/circles-provider/circles-provider-view.tsx");
+    expect(view).toContain("realtimeStreamHealthy");
+    expect(view).toMatch(/value=\{[\s\S]*realtimeStreamHealthy,/);
+  });
+
   it("keeps the SSE event contract parseable end to end", () => {
     const { events } = parseSseEvents(
       'data: {"type":"message","conversationId":3}\n\n',
