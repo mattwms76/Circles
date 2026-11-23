@@ -2,11 +2,12 @@
  * In-process realtime fan-out for the API server. Events are a latency optimization only:
  * clients keep their polling fallback, so a missed event (multi-instance deployment, a
  * reconnect gap, a native client without streaming fetch) costs freshness, never data.
- * Events carry no content — only the fact that something changed and where to refetch.
+ * Events carry only routing metadata (no message body); clients patch caches or refetch.
  */
 
 export type RealtimeEvent =
-  { type: "activity" } | { type: "message"; conversationId: number };
+  | { type: "activity" }
+  | { type: "message"; conversationId: number; messageId: number };
 
 type RealtimeListener = (event: RealtimeEvent) => void;
 
