@@ -21,10 +21,14 @@ describe("container trusted-runtime smoke contract", () => {
       "MANUS_OAUTH_API_URL",
       "MANUS_OAUTH_PORTAL_URL",
       "SUPABASE_DATABASE_URL",
+      "CIRCLES_MEDIA_ENCRYPTION_KEY",
     ]) {
       expect(workflow).toContain(`--env ${key}`);
     }
     expect(workflow).toContain("SUPABASE_DATABASE_URL=synthetic-invalid-dsn");
+    expect(workflow).toContain(
+      "CIRCLES_MEDIA_ENCRYPTION_KEY=synthetic-media-key-not-a-secret-value",
+    );
     expect(workflow).toContain('test "$status" = 503');
     expect(workflow).not.toMatch(/secrets\./);
     expect(workflow).not.toContain("--env DATABASE_URL");
