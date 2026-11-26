@@ -1494,7 +1494,8 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
       committed = true;
 
       const denied = await pendingCreate;
-      expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+      // A removed member is a non-member. Private rooms answer "not found" so the denial does not reveal the room.
+      expect(denied).toMatchObject({ status: 404, errorCode: "NOT_FOUND" });
       const [afterStreams, afterLease] = await Promise.all([
         adminPool!.query<{ count: string }>(
           `SELECT count(*)::text AS count
