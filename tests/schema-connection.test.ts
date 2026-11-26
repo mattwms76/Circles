@@ -16,24 +16,33 @@ import {
 } from "../server/_core/postgres-config.mjs";
 
 const projectRoot = resolve(import.meta.dirname, "..");
-const directSyntheticUrl =
-  "postgresql://postgres:synthetic%2Donly%2Dpassword@db.vvclcsqletcxzoaayqzq.supabase.co:5432/postgres";
+const projectRef = "exampleprojectref000";
+const poolerHost = "aws-1-example.pooler.supabase.com";
+const directSyntheticUrl = `postgresql://postgres:synthetic%2Donly%2Dpassword@db.${projectRef}.supabase.co:5432/postgres`;
+
+function connectionEnv(url: string) {
+  return {
+    SUPABASE_DATABASE_URL: url,
+    CIRCLES_SUPABASE_PROJECT_REF: projectRef,
+    CIRCLES_SUPABASE_POOLER_HOST: poolerHost,
+  };
+}
 
 describe("private Supabase PostgreSQL configuration", () => {
   it("normalizes only the authorized direct target to the verified session pooler with TLS verification", () => {
     const options = getPostgresConnectionOptions(
-      { SUPABASE_DATABASE_URL: directSyntheticUrl },
+      connectionEnv(directSyntheticUrl),
       projectRoot,
     );
 
-    expect(options.host).toBe("aws-0-eu-west-1.pooler.supabase.com");
+    expect(options.host).toBe(poolerHost);
     expect(options.port).toBe(5432);
     expect(options.database).toBe("postgres");
-    expect(options.user).toBe("postgres.vvclcsqletcxzoaayqzq");
+    expect(options.user).toBe(`postgres.${projectRef}`);
     expect(options.password).toBe("synthetic-only-password");
     expect(options.ssl).toMatchObject({
       rejectUnauthorized: true,
-      servername: "aws-0-eu-west-1.pooler.supabase.com",
+      servername: poolerHost,
     });
     expect(options).toMatchObject({
       connectionTimeoutMillis: expect.any(Number),
@@ -57,28 +66,25 @@ describe("private Supabase PostgreSQL configuration", () => {
     );
     expect(() =>
       getPostgresConnectionOptions(
-        {
-          SUPABASE_DATABASE_URL:
-            "postgresql://postgres:synthetic@db.other.supabase.co/postgres",
-        },
+        connectionEnv(
+          "postgresql://postgres:synthetic@db.other.supabase.co/postgres",
+        ),
         projectRoot,
       ),
     ).toThrow("unexpected host");
     expect(() =>
       getPostgresConnectionOptions(
-        {
-          SUPABASE_DATABASE_URL:
-            "postgresql://postgres:synthetic@db.vvclcsqletcxzoaayqzq.supabase.co/notpostgres",
-        },
+        connectionEnv(
+          `postgresql://postgres:synthetic@db.${projectRef}.supabase.co/notpostgres`,
+        ),
         projectRoot,
       ),
     ).toThrow("unexpected database");
     expect(() =>
       getPostgresConnectionOptions(
-        {
-          SUPABASE_DATABASE_URL:
-            "postgresql://unexpected:synthetic@db.vvclcsqletcxzoaayqzq.supabase.co/postgres",
-        },
+        connectionEnv(
+          `postgresql://unexpected:synthetic@db.${projectRef}.supabase.co/postgres`,
+        ),
         projectRoot,
       ),
     ).toThrow("unexpected database user");

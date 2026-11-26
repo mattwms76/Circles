@@ -3,6 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
+import { repairCircleGovernance } from "./circle-governance";
 import { SocialMediaEncryptionUnavailableError } from "./media-errors";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -78,15 +79,38 @@ export const SOCIAL_MEDIA_FRAME_OVERHEAD =
   MEDIA_ENCRYPTION_IV_BYTES +
   MEDIA_ENCRYPTION_TAG_BYTES;
 
-export function encryptSocialMedia(
-  plaintext: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
-): Buffer {
-  if (!secret) throw new SocialMediaEncryptionUnavailableError();
-  const key = createHash("sha256")
-    .update(secret)
-    .update("circles-media-v1")
-    .digest();
+const MEDIA_KEY_LABEL = "circles-media-v1";
+
+/** Legacy frames were sealed with SHA-256(JWT secret || "circles-media-v1"). Decrypt still accepts them. */
+export function legacyMediaEncryptionKey(secret: string): Buffer {
+  return createHash("sha256").update(secret).update(MEDIA_KEY_LABEL).digest();
+}
+
+/**
+ * Dedicated key for new media. A 32-byte standard base64 value is used as-is.
+ * A passphrase of at least 32 characters is hashed so operators are not forced
+ * to invent raw key bytes. The JWT secret is no longer the key for new writes.
+ */
+export function dedicatedMediaEncryptionKey(
+  env: NodeJS.ProcessEnv = process.env,
+): Buffer | null {
+  const raw = env.CIRCLES_MEDIA_ENCRYPTION_KEY;
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  if (raw !== raw.trim() || /[\u0000-\u001F\u007F]/.test(raw)) {
+    throw new SocialMediaEncryptionUnavailableError();
+  }
+  const decoded = Buffer.from(raw, "base64");
+  if (
+    decoded.length === 32 &&
+    decoded.toString("base64").replace(/=+$/, "") === raw.replace(/=+$/, "")
+  ) {
+    return decoded;
+  }
+  if (raw.length >= 32) return createHash("sha256").update(raw).digest();
+  throw new SocialMediaEncryptionUnavailableError();
+}
+
+function frameWithKey(plaintext: Buffer, key: Buffer): Buffer {
   const iv = randomBytes(MEDIA_ENCRYPTION_IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
@@ -98,11 +122,7 @@ export function encryptSocialMedia(
   ]);
 }
 
-export function decryptSocialMedia(
-  framed: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
-): Buffer {
-  if (!secret) throw new SocialMediaEncryptionUnavailableError();
+function openFrame(framed: Buffer, key: Buffer): Buffer {
   if (
     framed.length < SOCIAL_MEDIA_FRAME_OVERHEAD ||
     !framed
@@ -111,10 +131,6 @@ export function decryptSocialMedia(
   ) {
     throw new Error("Invalid encrypted social media frame");
   }
-  const key = createHash("sha256")
-    .update(secret)
-    .update("circles-media-v1")
-    .digest();
   const ivStart = MEDIA_ENCRYPTION_MAGIC.length;
   const tagStart = ivStart + MEDIA_ENCRYPTION_IV_BYTES;
   const ciphertextStart = tagStart + MEDIA_ENCRYPTION_TAG_BYTES;
@@ -128,6 +144,38 @@ export function decryptSocialMedia(
     decipher.update(framed.subarray(ciphertextStart)),
     decipher.final(),
   ]);
+}
+
+export function encryptSocialMedia(
+  plaintext: Buffer,
+  secret: string | undefined = process.env.MANUS_JWT_SECRET,
+): Buffer {
+  const dedicated = dedicatedMediaEncryptionKey();
+  const key = dedicated ?? (secret ? legacyMediaEncryptionKey(secret) : null);
+  if (!key) throw new SocialMediaEncryptionUnavailableError();
+  return frameWithKey(plaintext, key);
+}
+
+export function decryptSocialMedia(
+  framed: Buffer,
+  secret: string | undefined = process.env.MANUS_JWT_SECRET,
+): Buffer {
+  const keys: Buffer[] = [];
+  const dedicated = dedicatedMediaEncryptionKey();
+  if (dedicated) keys.push(dedicated);
+  if (secret) keys.push(legacyMediaEncryptionKey(secret));
+  if (!keys.length) throw new SocialMediaEncryptionUnavailableError();
+  let last: unknown;
+  for (const key of keys) {
+    try {
+      return openFrame(framed, key);
+    } catch (error) {
+      last = error;
+    }
+  }
+  throw last instanceof Error
+    ? last
+    : new Error("Invalid encrypted social media frame");
 }
 
 export { requireDb };
@@ -246,6 +294,9 @@ export async function lockCircleAccessForProtectedMutation(
   const circle = await lockCircleForProtectedMutation(tx, circleId);
   await assertCircleInViewerSpace(tx, userId, circle);
   const role = await membershipRoleWithDb(tx, userId, circleId);
+  if (isApprovedCircleRole(role)) {
+    await repairCircleGovernance(tx, circleId, { freezeWrites: true });
+  }
   return { circle, role };
 }
 

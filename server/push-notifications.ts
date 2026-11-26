@@ -12,6 +12,7 @@
 import { and, eq } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
 import { requireDb } from "./require-db";
+import { apiError } from "./api-error";
 import { errorKind, logWarning } from "./log";
 
 export const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -21,6 +22,20 @@ const PUSH_CHUNK_SIZE = 100;
 // Expo issues tokens as ExponentPushToken[...] (and, in newer SDKs, ExpoPushToken[...]).
 const EXPO_PUSH_TOKEN_PATTERN =
   /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,160}\]$/;
+
+/** Direct-message pushes do not include message text unless an operator opts in. */
+export function pushNotificationBody(
+  text: string | null | undefined,
+  env: {
+    NODE_ENV?: string;
+    CIRCLES_PUSH_MESSAGE_PREVIEWS?: string;
+  } = process.env,
+): string {
+  if (env.CIRCLES_PUSH_MESSAGE_PREVIEWS === "true" && text) {
+    return text.slice(0, 120);
+  }
+  return "You have a new message.";
+}
 
 export function isExpoPushToken(value: unknown): value is string {
   return typeof value === "string" && EXPO_PUSH_TOKEN_PATTERN.test(value);
@@ -136,8 +151,9 @@ export async function registerDevicePushToken(
   // Fails with the typed "database unavailable" error (a 503) rather than reporting a
   // registration that never happened.
   const db = await requireDb();
-  // A token belongs to exactly one account: re-registering moves it.
-  await db
+  // A token stays with the account that first registered it. Refreshing the
+  // platform for that same account is fine; moving it to someone else is not.
+  const saved = await db
     .insert(devicePushTokens)
     .values({
       userId,
@@ -146,8 +162,16 @@ export async function registerDevicePushToken(
     })
     .onConflictDoUpdate({
       target: devicePushTokens.expoPushToken,
-      set: { userId, platform: input.platform, updatedAt: new Date() },
-    });
+      set: { platform: input.platform, updatedAt: new Date() },
+      setWhere: eq(devicePushTokens.userId, userId),
+    })
+    .returning({ userId: devicePushTokens.userId });
+  if (!saved.length) {
+    apiError(
+      "CONFLICT",
+      "This device is already registered to another account.",
+    );
+  }
   return { success: true };
 }
 

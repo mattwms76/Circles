@@ -9,8 +9,17 @@ import { type EmailIdentityStore } from "./email-identity";
 
 import { type EmailAuthAdmission } from "./email-auth-throttle";
 
-/** Exact deployment-owned Supabase Auth origin; no configurable host aliases exist. */
-export const SUPABASE_AUTH_URL = "https://vvclcsqletcxzoaayqzq.supabase.co";
+/**
+ * Auth origin for the project named by CIRCLES_SUPABASE_PROJECT_REF.
+ * No other host is accepted, and the ref is never hardcoded.
+ */
+export function supabaseAuthOrigin(
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const ref = env.CIRCLES_SUPABASE_PROJECT_REF;
+  if (typeof ref !== "string" || !/^[a-z0-9]{20}$/.test(ref)) return null;
+  return `https://${ref}.supabase.co`;
+}
 
 export const EMAIL_AUTH_TIMEOUT_MS = 8_000;
 

@@ -43,7 +43,7 @@ import {
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
 import { publishRealtime } from "./realtime-bus";
-import { notifyUserPush } from "./push-notifications";
+import { notifyUserPush, pushNotificationBody } from "./push-notifications";
 import { circleRowOrThrow } from "./social-circles";
 import {
   lockCircleForProtectedMutation,
@@ -71,6 +71,7 @@ import {
   isUserVisibleToViewer,
   notTakenDownSql,
   viewerCanSeeUserSql,
+  viewerSharesAgeSpace,
 } from "./age-space";
 import {
   assertMessageRateLimit,
@@ -1010,7 +1011,7 @@ export async function sendMessage(
       });
       void notifyUserPush(other.userId, {
         title: "New message",
-        body: text ? text.slice(0, 120) : "You have a new message.",
+        body: pushNotificationBody(text),
         data: { kind: "message", conversationId: String(conversationId) },
       });
     }
@@ -1183,6 +1184,11 @@ async function assertReportableUser(
   if (userId === targetUserId)
     apiError("BAD_REQUEST", "You cannot report yourself");
   if (await isUserVisibleToViewer(db, userId, targetUserId)) return;
-  if (await isBlockedEitherWay(db, userId, targetUserId)) return;
+  if (
+    (await isBlockedEitherWay(db, userId, targetUserId)) &&
+    (await viewerSharesAgeSpace(db, userId, targetUserId))
+  ) {
+    return;
+  }
   apiError("NOT_FOUND", message);
 }

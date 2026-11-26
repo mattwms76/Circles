@@ -59,6 +59,7 @@ import type {
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
+  viewerAgeBand,
 } from "./age-space";
 import { upsertSafetyReport } from "./safety-reports";
 import { softDeleteContent } from "./content-removal";
@@ -441,6 +442,7 @@ export async function createPost(
           text: normalized.text,
           media: normalized.media ?? null,
           mediaType: normalized.mediaType,
+          space: await viewerAgeBand(tx, userId),
         })
         .returning({ id: posts.id });
       const id = created[0]?.id;
@@ -701,6 +703,7 @@ export async function recordUpload(
       url,
       mimeType: upload.mimeType,
       bytes: upload.bytes,
+      space: await viewerAgeBand(transaction, userId),
     });
     await recordSocialUploadMetadata(transaction, upload.reservation);
   });

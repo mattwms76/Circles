@@ -142,6 +142,8 @@ describe("SEC27 integration configuration boundaries", () => {
     );
     vi.resetModules();
     vi.stubEnv("MANUS_OAUTH_API_URL", "https://provider.example.test");
+    vi.stubEnv("CIRCLES_ALLOW_SELF_DECLARED_AGE", "");
+    vi.stubEnv("CIRCLES_MEDIA_ENCRYPTION_KEY", "m".repeat(32));
     const valid = await import("../server/_core/index");
     expect(() => valid.assertTrustedProductionRuntime()).not.toThrow();
     const source = readFileSync(new URL("server/_core/index.ts", root), "utf8");

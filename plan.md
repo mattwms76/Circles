@@ -2,7 +2,7 @@
 
 ## Approved scope
 
-The user selected: “Keep the current login and migrate the app’s data into a separate private PostgreSQL schema in Supabase.” Target Circles (`vvclcsqletcxzoaayqzq`), schema `circles_app`. Preserve Manus OAuth, numeric user/resource IDs, durable sessions and revocation, signing/app identity, encrypted object storage, API contracts, native identifiers, navigation and hidden scrollbars. Preserve all existing Supabase public/private/auth/storage schemas, tables, policies and records. Preserve the original managed MySQL database as a pre-cutover rollback source; do not overwrite platform DATABASE_URL.
+The user selected: “Keep the current login and migrate the app’s data into a separate private PostgreSQL schema in Supabase.” Target Circles (`<project-ref>`), schema `circles_app`. Preserve Manus OAuth, numeric user/resource IDs, durable sessions and revocation, signing/app identity, encrypted object storage, API contracts, native identifiers, navigation and hidden scrollbars. Preserve all existing Supabase public/private/auth/storage schemas, tables, policies and records. Preserve the original managed MySQL database as a pre-cutover rollback source; do not overwrite platform DATABASE_URL.
 
 ## Implementation approach
 

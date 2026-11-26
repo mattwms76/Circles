@@ -17,12 +17,14 @@ function main() {
   const options = new Map();
   for (let i = 0; i < args.length; i += 2) {
     if (
-      !["--output-dir", "--host", "--port"].includes(args[i]) ||
+      !["--output-dir", "--host", "--port", "--project-ref"].includes(
+        args[i],
+      ) ||
       !args[i + 1] ||
       options.has(args[i])
     ) {
       throw new Error(
-        "Expected --output-dir PRIVATE_DIRECTORY --host HOST --port PORT",
+        "Expected --output-dir PRIVATE_DIRECTORY --host HOST --port PORT [--project-ref REF]",
       );
     }
     options.set(args[i], args[i + 1]);
@@ -42,8 +44,10 @@ function main() {
     );
   }
   const local = host === "127.0.0.1";
-  const direct = host === "db.vvclcsqletcxzoaayqzq.supabase.co";
-  const pooler = host === "aws-0-eu-west-1.pooler.supabase.com";
+  const directRef =
+    /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(host)?.[1] ?? null;
+  const pooler = /^[a-z0-9.-]+\.pooler\.supabase\.com$/.test(host);
+  const direct = directRef !== null;
   if ((!local && !direct && !pooler) || (!local && port !== "5432")) {
     throw new Error(
       "Only a disposable loopback or the reviewed project endpoint is supported",
@@ -74,8 +78,17 @@ function main() {
     "utf8",
   );
   const verifierSql = `-- PRIVATE: precomputed verifier only; approval remains a separate owner action.\nSET circles.app_login_scram_verifier = '${verifier}';\n${migration}\nRESET circles.app_login_scram_verifier;\n`;
+  const projectRef = directRef ?? options.get("--project-ref") ?? null;
+  if (
+    pooler &&
+    (typeof projectRef !== "string" || !/^[a-z0-9]{20}$/.test(projectRef))
+  ) {
+    throw new Error(
+      "A pooler host requires --project-ref with the 20-character Supabase project ref",
+    );
+  }
   const username = pooler
-    ? "circles_app_login.vvclcsqletcxzoaayqzq"
+    ? `circles_app_login.${projectRef}`
     : "circles_app_login";
   const url = `postgresql://${username}:${encodeURIComponent(password)}@${host}:${port}/postgres?sslmode=${local ? "disable" : "verify-full"}\n`;
   const sqlFile = join(directory, "verifier.sql");

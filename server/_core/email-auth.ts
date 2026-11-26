@@ -2,6 +2,7 @@ import { isAuthInfrastructureError } from "./auth-errors";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
 import { assertPlatformFeature } from "../platform-settings";
+import { securityControlsArmed } from "./strict-runtime";
 import {
   EMAIL_AUTH_ROUTES,
   EMAIL_AUTH_RETURN_PATHS,
@@ -87,7 +88,7 @@ export {
   MAX_EMAIL_LENGTH,
   MAX_PASSWORD_LENGTH,
   MAX_PROVIDER_RESPONSE_BYTES,
-  SUPABASE_AUTH_URL,
+  supabaseAuthOrigin,
 } from "./email-auth-types";
 export type {
   EmailAuthRouteDependencies,
@@ -196,9 +197,14 @@ export function createEmailRegistrationGate(
   getDatabase: () => Promise<PlatformSettingsDatabase | null | undefined>,
 ): () => Promise<void> {
   return async () => {
-    // Mirror first-user allocation: inactive integration preserves legacy admission;
-    // active integration never defaults open when its optional reader is missing.
-    if (process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED !== "true") return;
+    // Local development without the settings reader keeps the previous admission.
+    // Production, and any process pointed at Supabase cloud, fails closed instead.
+    if (
+      process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED !== "true" &&
+      !securityControlsArmed()
+    ) {
+      return;
+    }
     const database = await getDatabase();
     if (!database) throw emailError("UNAVAILABLE");
     try {

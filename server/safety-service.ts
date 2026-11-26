@@ -16,6 +16,7 @@ import {
   isCircleSpaceVisibleToViewer,
   isTakenDown,
   isUserVisibleToViewer,
+  viewerSharesAgeSpace,
 } from "./age-space";
 import { isBlockedEitherWay } from "./dm-safety-service";
 import { upsertSafetyReport } from "./safety-reports";
@@ -52,9 +53,10 @@ async function liveStreamSubject(
   }
   if (stream.hostId === userId)
     fail("BAD_REQUEST", "You cannot report yourself");
+  const sameSpace = await viewerSharesAgeSpace(db, userId, stream.hostId);
   const hostOk =
     (await isUserVisibleToViewer(db, userId, stream.hostId)) ||
-    (await isBlockedEitherWay(db, userId, stream.hostId));
+    ((await isBlockedEitherWay(db, userId, stream.hostId)) && sameSpace);
   const circleOk =
     stream.circleId === null ||
     (await isCircleSpaceVisibleToViewer(db, userId, stream.space ?? null));

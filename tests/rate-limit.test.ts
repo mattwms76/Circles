@@ -143,8 +143,8 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
     expect(fresh).toMatchObject({ allowed: true, attempts: 1 });
   });
 
-  it("falls back to memory with one warning when the table is not installed, unless told not to", async () => {
-    const env = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
+  it("falls back to memory with one warning when the table is not installed, unless controls are armed", async () => {
+    const env = { NODE_ENV: "development" } as NodeJS.ProcessEnv;
     await fixture.pool.query(
       'alter table circles_app."rateLimitBuckets" rename to "rateLimitBucketsHidden"',
     );
@@ -162,6 +162,12 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
           environment: { ...env, RATE_LIMIT_STORE: "database" },
         }),
       ).rejects.toThrow();
+      resetRateLimitsForTests();
+      await expect(
+        consumeRateLimit(rule("armed"), {
+          environment: { NODE_ENV: "production" },
+        }),
+      ).rejects.toBeInstanceOf(DatabaseUnavailableError);
     } finally {
       await fixture.pool.query(
         'alter table circles_app."rateLimitBucketsHidden" rename to "rateLimitBuckets"',
@@ -170,7 +176,7 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
   });
 
   it("goes back to the database after the retry delay once the table exists", async () => {
-    const env = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
+    const env = { NODE_ENV: "development" } as NodeJS.ProcessEnv;
     await fixture.pool.query(
       'alter table circles_app."rateLimitBuckets" rename to "rateLimitBucketsHidden"',
     );

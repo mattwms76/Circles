@@ -54,6 +54,7 @@ const PHASE1_MIGRATIONS = [
   "operations/migrations/0043_circles_activity_moderation_kinds.sql",
   "operations/migrations/0044_circles_deleted_live_hosts.sql",
   "operations/migrations/0045_circles_takedown_source.sql",
+  "drizzle/0005_content_space.sql",
 ];
 
 async function applyPhase1Schema(database, fail, fixtureStepSetter) {

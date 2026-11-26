@@ -119,7 +119,7 @@ describe("SEC27 bounded transport boundary", () => {
     expect(JSON.parse(body)).toEqual({ error: "Request was not accepted" });
   });
 
-  it("sets API headers and public aggregate readiness without X-Frame-Options or frame-ancestors", async () => {
+  it("sets API headers and public aggregate readiness with frame protection", async () => {
     const health = await fetch(`${origin}/api/health`);
     expect(health.status).toBe(200);
     expect(health.headers.get("x-powered-by")).toBeNull();
@@ -127,8 +127,10 @@ describe("SEC27 bounded transport boundary", () => {
     expect(health.headers.get("referrer-policy")).toBe("no-referrer");
     expect(health.headers.get("cache-control")).toBe("private, no-store");
     expect(health.headers.get("strict-transport-security")).toBeNull();
-    expect(health.headers.get("x-frame-options")).toBeNull();
-    expect(health.headers.get("content-security-policy")).toBeNull();
+    expect(health.headers.get("x-frame-options")).toBe("DENY");
+    expect(health.headers.get("content-security-policy")).toBe(
+      "frame-ancestors 'none'",
+    );
 
     const ready = await fetch(`${origin}/api/ready`);
     expect([200, 503]).toContain(ready.status);
@@ -141,7 +143,7 @@ describe("SEC27 bounded transport boundary", () => {
     });
   });
 
-  it("emits HSTS only for the owned verified Preview contract while retaining Preview iframe compatibility", async () => {
+  it("emits HSTS only for the owned verified Preview contract and still refuses framing", async () => {
     vi.stubEnv("EXPO_WEB_PREVIEW_URL", "https://preview.example.test");
     const response = await fetch(`${origin}/api/health`, {
       headers: {
@@ -153,8 +155,10 @@ describe("SEC27 bounded transport boundary", () => {
     expect(response.headers.get("strict-transport-security")).toBe(
       "max-age=31536000; includeSubDomains",
     );
-    expect(response.headers.get("x-frame-options")).toBeNull();
-    expect(response.headers.get("content-security-policy")).toBeNull();
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("content-security-policy")).toBe(
+      "frame-ancestors 'none'",
+    );
   });
 
   it("requires an exact non-loopback CIDR, one trusted socket hop, and one forwarded client address", () => {

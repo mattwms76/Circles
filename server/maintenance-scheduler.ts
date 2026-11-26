@@ -23,6 +23,8 @@
  */
 
 import { sql } from "drizzle-orm";
+import { repairAllCircleGovernance } from "./circle-governance";
+import { securityControlsArmed } from "./_core/strict-runtime";
 import { drainConfiguredMediaDeletions } from "./media-deletion";
 import { reconcileExpiredMediaUploads } from "./media-upload-reclamation";
 import { requireDb } from "./require-db";
@@ -30,13 +32,16 @@ import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
 
-export type MaintenanceJobName = "mediaDeletion" | "uploadReclamation";
+export type MaintenanceJobName =
+  "mediaDeletion" | "uploadReclamation" | "circleGovernance";
 
 export type MaintenanceJob = {
   name: MaintenanceJobName;
   intervalMs: number;
   /** Stable advisory-lock key so only one instance runs this job at a time. */
   lockKey: string;
+  /** Storage deletion jobs stay inert without an operator key. Governance does not delete anything. */
+  requiresStorage?: boolean;
   run: (db: CirclesDatabase) => Promise<Record<string, number | string>>;
 };
 
@@ -48,7 +53,7 @@ export function maintenanceJobsEnabled(
   const flag = env.CIRCLES_MAINTENANCE_JOBS?.trim().toLowerCase();
   if (flag === "on" || flag === "true" || flag === "1") return true;
   if (flag === "off" || flag === "false" || flag === "0") return false;
-  return env.NODE_ENV === "production";
+  return securityControlsArmed(env);
 }
 
 function intervalMs(raw: string | undefined, fallbackSeconds: number): number {
@@ -85,12 +90,25 @@ export function defaultMaintenanceJobs(
         3_600,
       ),
       lockKey: "circles.maintenance.upload-reclamation.v1",
+      requiresStorage: true,
       async run(db) {
         const page = await reconcileExpiredMediaUploads(db, { limit: 50 });
         const deleted = page.results.filter(
           (item) => item.action === "deleted",
         ).length;
         return { examined: page.results.length, deleted };
+      },
+    },
+    {
+      name: "circleGovernance",
+      intervalMs: intervalMs(
+        env.CIRCLES_CIRCLE_GOVERNANCE_INTERVAL_SECONDS,
+        300,
+      ),
+      lockKey: "circles.maintenance.circle-governance.v1",
+      requiresStorage: false,
+      async run(db) {
+        return db.transaction(async (tx) => repairAllCircleGovernance(tx));
       },
     },
   ];
@@ -113,7 +131,7 @@ export async function runMaintenanceJob(
 ): Promise<RunOutcome> {
   const deletionAvailable =
     options.deletionAvailable ?? physicalDeletionAvailable;
-  if (!deletionAvailable())
+  if (job.requiresStorage !== false && !deletionAvailable())
     return { status: "skipped", reason: "deletion_unavailable" };
   try {
     const db = await requireDb();

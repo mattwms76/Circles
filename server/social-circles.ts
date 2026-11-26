@@ -33,6 +33,10 @@ import {
   type CircleHomePinInput,
   type CircleHomeTextInput,
 } from "../shared/circle-home";
+import {
+  assertDepartureKeepsEligibleModerator,
+  repairCircleGovernance,
+} from "./circle-governance";
 import { assertPlatformFeature } from "./platform-settings";
 import { recordMembershipApprovalActivity } from "./activity-events";
 import {
@@ -567,6 +571,7 @@ export async function setCircleMembership(
       if (role === "owner") {
         apiError("FORBIDDEN", "The circle owner cannot leave their circle");
       }
+      await assertDepartureKeepsEligibleModerator(tx, circle, userId);
       await tx
         .delete(memberships)
         .where(
@@ -583,6 +588,9 @@ export async function setCircleMembership(
       : null;
     if (desiredJoined && !persistedRole) {
       apiError("INTERNAL_SERVER_ERROR", "Unable to confirm circle membership");
+    }
+    if (desiredJoined && isApprovedCircleRole(persistedRole)) {
+      await repairCircleGovernance(tx, circleId, { freezeWrites: false });
     }
     return {
       role: persistedRole,
