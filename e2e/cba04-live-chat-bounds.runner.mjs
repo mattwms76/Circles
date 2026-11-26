@@ -121,6 +121,8 @@ function fixtureEnvironment(home) {
     LC_ALL: "C.UTF-8",
     PATH: `${NODE_BIN}:${PG_BIN}:/usr/bin:/bin`,
     NODE_ENV: "test",
+    // Synthetic fixture adults are self-declared. This is the same local opt-in the other offline suites use.
+    CIRCLES_ALLOW_SELF_DECLARED_AGE: "true",
     CI: "1",
     NO_COLOR: "1",
     VITE_CONFIG_NATIVE_IGNORE_WARNING: "true",
