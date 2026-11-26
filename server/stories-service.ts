@@ -33,7 +33,9 @@ import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
 import {
   circleInViewerSpaceSql,
+  contentInViewerSpaceSql,
   isCircleSpaceVisibleToViewer,
+  viewerAgeBand,
   viewerCanSeeUserSql,
 } from "./age-space";
 import { isStoriesReady } from "./stories-readiness";
@@ -81,7 +83,7 @@ function activeStoryPredicate(): SQL {
 function visibleStoryPredicate(viewerId: number): SQL {
   // Teen Space and Adult Space never mix: the author must be in the viewer's age space, and a
   // circle story needs a circle in that same space.
-  return sql`(${viewerCanSeeUserSql(viewerId, stories.authorId)} AND (${stories.circleId} IS NULL OR EXISTS (
+  return sql`(${viewerCanSeeUserSql(viewerId, stories.authorId)} AND ${contentInViewerSpaceSql(viewerId, stories.authorId, stories.createdAt, stories.space)} AND (${stories.circleId} IS NULL OR EXISTS (
     SELECT 1 FROM ${memberships}
     INNER JOIN ${circles} ON ${circles.id} = ${memberships.circleId}
     WHERE ${memberships.circleId} = ${stories.circleId}
@@ -551,6 +553,7 @@ export async function createStory(
         text: input.text,
         media: input.media ?? null,
         mediaType: input.mediaType,
+        space: (await viewerAgeBand(tx, viewerId)) ?? undefined,
       })
       .returning({ id: stories.id, expiresAt: exactTime(stories.expiresAt) });
     if (!created) fail("INTERNAL_SERVER_ERROR", "Unable to publish story");

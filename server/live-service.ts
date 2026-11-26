@@ -22,6 +22,7 @@ import {
   isLiveCircleParticipantRole,
   type LivePeerAuthorityViewer,
 } from "../shared/live-peer-authority";
+import { repairCircleGovernance } from "./circle-governance";
 import type { CirclesDatabase } from "./db";
 import { requireDb } from "./require-db";
 
@@ -356,7 +357,10 @@ export async function lockLiveCircleAccess(
     .limit(1);
   const role = membership?.role ?? null;
   if (circle.privacy === "private" && !canHostCircleRole(role)) {
-    forbidden("You do not have access to this circle live stream.");
+    notFound();
+  }
+  if (role === "owner" || role === "moderator" || role === "member") {
+    await repairCircleGovernance(tx, circleId, { freezeWrites: true });
   }
   return { privacy: circle.privacy, role };
 }

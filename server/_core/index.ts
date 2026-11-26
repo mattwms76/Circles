@@ -26,6 +26,7 @@ import { withOperationDeadline } from "./bounded-network";
 import { assertCanonicalOAuthProviderConfiguration } from "./env";
 import { clientLimiterIdentity } from "./client-identity";
 import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
+import { securityControlsArmed } from "./strict-runtime";
 
 export const SHUTDOWN_DRAIN_TIMEOUT_MS = 10_000;
 export const API_MAX_URI_BYTES = 8 * 1024;
@@ -303,6 +304,8 @@ function apiResponseSecurityHeaders(
   next: () => void,
 ) {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
   res.setHeader("Referrer-Policy", "no-referrer");
   // tRPC and authentication responses may be account-specific even at public paths. No-store is
   // compatible with polling while preventing a shared cache from reusing a prior account response.
@@ -345,7 +348,7 @@ const apiBodyParserFailure: ErrorRequestHandler = (error, req, res, next) => {
 };
 
 export function assertTrustedProductionRuntime(): void {
-  if (process.env.NODE_ENV !== "production") return;
+  if (!securityControlsArmed(process.env)) return;
   const required = [
     "MANUS_PROJECT_ID",
     "MANUS_JWT_SECRET",
@@ -357,6 +360,17 @@ export function assertTrustedProductionRuntime(): void {
     throw new Error("Trusted production runtime configuration is unavailable");
   }
   assertCanonicalOAuthProviderConfiguration();
+  if (process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE === "true") {
+    throw new Error(
+      "CIRCLES_ALLOW_SELF_DECLARED_AGE is refused when security controls are armed",
+    );
+  }
+  const mediaKey = process.env.CIRCLES_MEDIA_ENCRYPTION_KEY;
+  if (typeof mediaKey !== "string" || mediaKey.length < 32) {
+    throw new Error(
+      "CIRCLES_MEDIA_ENCRYPTION_KEY is required when security controls are armed",
+    );
+  }
 }
 
 function closeHttpServer(server: Server): Promise<void> {

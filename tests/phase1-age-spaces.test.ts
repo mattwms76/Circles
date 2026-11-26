@@ -20,6 +20,7 @@ import {
   selfDeclaredAgeVerifier,
   setAgeVerifier,
 } from "../server/age-verification";
+import { repairCircleGovernance } from "../server/circle-governance";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -538,6 +539,49 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       expect(teenDirectory).toContain(8);
       expect(teenDirectory).not.toContain(7);
+    });
+
+    it("hides a global post written before the author's 18th birthday from Adult Space", async () => {
+      await fixture.pool.query(
+        `insert into circles_app."userAgeRecords" ("userId","dateOfBirth",status,"verificationMethod","verificationStatus")
+         values (7, $1, 'accepted', 'self_declared', 'self_declared')`,
+        [dobYearsAgo(19)],
+      );
+      await fixture.pool.query(
+        `insert into circles_app.posts (id,"authorId",text,"createdAt")
+         values (910, 7, 'written at 17', now() - interval '2 years')`,
+      );
+      const adultFeed = await caller(ADULT_A).feed({ filter: "for-you" });
+      expect(adultFeed.map((post) => post.text)).not.toContain("written at 17");
+      const ownFeed = await caller(7).feed({ filter: "for-you" });
+      expect(ownFeed.map((post) => post.text)).not.toContain("written at 17");
+    });
+
+    it("hands a teen circle to an eligible member when the owner ages out, and the last member cannot leave", async () => {
+      const circle = await caller(TEEN_A).createCircle({
+        name: "Teen room",
+        description: "fixture",
+        category: "Art",
+        privacy: "public",
+      });
+      await caller(TEEN_B).joinCircle({ circleId: circle.id });
+      await fixture.pool.query(
+        `update circles_app."userAgeRecords" set "dateOfBirth" = $1 where "userId" = $2`,
+        [dobYearsAgo(30), TEEN_A],
+      );
+      await expect(
+        caller(TEEN_B).leaveCircle({ circleId: circle.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await fixture.db.transaction(async (tx) => {
+        await repairCircleGovernance(tx as never, circle.id, {
+          freezeWrites: true,
+        });
+      });
+      const owner = await fixture.pool.query(
+        `select "ownerId" from circles_app.circles where id = $1`,
+        [circle.id],
+      );
+      expect(owner.rows[0]?.ownerId).toBe(TEEN_B);
     });
 
     it("lists live streams only from hosts in the viewer's space", async () => {

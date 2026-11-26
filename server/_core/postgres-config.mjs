@@ -18,16 +18,35 @@ export const POSTGRES_QUERY_TIMEOUT_MS = 8_000;
 export const POSTGRES_STATEMENT_TIMEOUT_MS = 8_000;
 export const POSTGRES_IDLE_TRANSACTION_TIMEOUT_MS = 10_000;
 
-const PROJECT_REF = "vvclcsqletcxzoaayqzq";
 const DATABASE_NAME = "postgres";
-const DIRECT_HOST = `db.${PROJECT_REF}.supabase.co`;
-const SESSION_POOLER_HOST = "aws-0-eu-west-1.pooler.supabase.com";
 const LEGACY_LOGIN_ROLE = CURRENT_CONNECTION_PRINCIPAL;
 const DEDICATED_APP_LOGIN_ROLE = "circles_app_login";
-const SESSION_POOLER_USERS = new Map([
-  [LEGACY_LOGIN_ROLE, `${LEGACY_LOGIN_ROLE}.${PROJECT_REF}`],
-  [DEDICATED_APP_LOGIN_ROLE, `${DEDICATED_APP_LOGIN_ROLE}.${PROJECT_REF}`],
-]);
+const PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
+const POOLER_HOST_PATTERN = /^[a-z0-9.-]+\.pooler\.supabase\.com$/;
+
+function projectIdentity(env) {
+  const ref = env.CIRCLES_SUPABASE_PROJECT_REF;
+  if (typeof ref !== "string" || !PROJECT_REF_PATTERN.test(ref)) {
+    throw configurationError(
+      "CIRCLES_SUPABASE_PROJECT_REF must be the 20-character Supabase project ref",
+    );
+  }
+  const poolerHost = env.CIRCLES_SUPABASE_POOLER_HOST;
+  if (typeof poolerHost !== "string" || !POOLER_HOST_PATTERN.test(poolerHost)) {
+    throw configurationError(
+      "CIRCLES_SUPABASE_POOLER_HOST must be the session pooler hostname",
+    );
+  }
+  return {
+    ref,
+    directHost: `db.${ref}.supabase.co`,
+    poolerHost,
+    poolerUsers: new Map([
+      [LEGACY_LOGIN_ROLE, `${LEGACY_LOGIN_ROLE}.${ref}`],
+      [DEDICATED_APP_LOGIN_ROLE, `${DEDICATED_APP_LOGIN_ROLE}.${ref}`],
+    ]),
+  };
+}
 const SUPABASE_ROOT_CA_SHA256 =
   "807025ad50d4ed219d2c9c7d299c004f824eb00cf7f65afef607d07b72e6cafa";
 const SUPABASE_CA_RELATIVE_PATH = "server/certificates/supabase-root-2021.crt";
@@ -82,13 +101,14 @@ export function getPostgresConnectionOptions(
     );
   }
 
+  const identity = projectIdentity(env);
   const sourceHost = parsed.hostname.toLowerCase();
   const sourceUser = decodeComponent(
     parsed.username,
     "SUPABASE_DATABASE_URL has an invalid username",
   );
-  const isKnownDirectHost = sourceHost === DIRECT_HOST;
-  const isKnownSessionPooler = sourceHost === SESSION_POOLER_HOST;
+  const isKnownDirectHost = sourceHost === identity.directHost;
+  const isKnownSessionPooler = sourceHost === identity.poolerHost;
   if (!isKnownDirectHost && !isKnownSessionPooler) {
     throw configurationError(
       "SUPABASE_DATABASE_URL targets an unexpected host",
@@ -99,8 +119,8 @@ export function getPostgresConnectionOptions(
   // separately provisioned dedicated app principal. Query options are ignored:
   // the returned config pins host, port, database, CA, and TLS server name.
   const sessionPoolerUser = isKnownDirectHost
-    ? SESSION_POOLER_USERS.get(sourceUser)
-    : [...SESSION_POOLER_USERS.values()].find(
+    ? identity.poolerUsers.get(sourceUser)
+    : [...identity.poolerUsers.values()].find(
         (poolerUser) => poolerUser === sourceUser,
       );
   if (!sessionPoolerUser) {
@@ -136,7 +156,7 @@ export function getPostgresConnectionOptions(
   }
 
   return {
-    host: SESSION_POOLER_HOST,
+    host: identity.poolerHost,
     port: 5432,
     database: DATABASE_NAME,
     user: sessionPoolerUser,
@@ -154,14 +174,14 @@ export function getPostgresConnectionOptions(
     ssl: {
       ca,
       rejectUnauthorized: true,
-      servername: SESSION_POOLER_HOST,
+      servername: identity.poolerHost,
       checkServerIdentity(host, certificate) {
-        if (host !== SESSION_POOLER_HOST) {
+        if (host !== identity.poolerHost) {
           return configurationError(
             "Supabase TLS hostname verification failed",
           );
         }
-        return checkServerIdentity(SESSION_POOLER_HOST, certificate);
+        return checkServerIdentity(identity.poolerHost, certificate);
       },
     },
   };

@@ -13,8 +13,9 @@ import {
 } from "../server/runtime-role-pool";
 
 const projectRoot = resolve(import.meta.dirname, "..");
-const directSyntheticUrl =
-  "postgresql://postgres:synthetic-only-password@db.vvclcsqletcxzoaayqzq.supabase.co:5432/postgres";
+const projectRef = "exampleprojectref000";
+const poolerHost = "aws-1-example.pooler.supabase.com";
+const directSyntheticUrl = `postgresql://postgres:synthetic-only-password@db.${projectRef}.supabase.co:5432/postgres`;
 
 function source(relativePath: string) {
   return readFileSync(resolve(projectRoot, relativePath), "utf8");
@@ -44,12 +45,16 @@ describe("SEC-027 database auditor scope", () => {
 describe("SEC-020 dedicated bootstrap preparation", () => {
   it("keeps the active source principal exact while evaluating only the exact proposed role readiness evidence", () => {
     const options = getPostgresConnectionOptions(
-      { SUPABASE_DATABASE_URL: directSyntheticUrl },
+      {
+        SUPABASE_DATABASE_URL: directSyntheticUrl,
+        CIRCLES_SUPABASE_PROJECT_REF: projectRef,
+        CIRCLES_SUPABASE_POOLER_HOST: poolerHost,
+      },
       projectRoot,
     );
 
     expect(CURRENT_CONNECTION_PRINCIPAL).toBe("postgres");
-    expect(options.user).toBe("postgres.vvclcsqletcxzoaayqzq");
+    expect(options.user).toBe(`postgres.${projectRef}`);
     expect(PROPOSED_RUNTIME_BOOTSTRAP_PRINCIPAL).toBe("circles_app_bootstrap");
     expect(RUNTIME_PRINCIPAL_READINESS_SQL).toContain(
       "session_user::text AS session_principal",

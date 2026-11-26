@@ -240,7 +240,7 @@ describe("Mobile API origin and cookie isolation", () => {
       expect(options).toMatchObject({
         httpOnly: true,
         path: "/",
-        sameSite: "none",
+        sameSite: "lax",
         secure: true,
       });
     }
@@ -330,7 +330,7 @@ describe("Mobile API origin and cookie isolation", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -340,7 +340,7 @@ describe("Mobile API origin and cookie isolation", () => {
           domain: ".example.test",
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },

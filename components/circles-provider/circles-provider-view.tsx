@@ -26,6 +26,7 @@ export function CirclesProviderView({
   notice,
   noticeBottom,
   passwordResetResult,
+  realtimeStreamHealthy,
   refresh,
   requireAuth,
   setLogin,
@@ -55,6 +56,7 @@ export function CirclesProviderView({
   | "notice"
   | "noticeBottom"
   | "passwordResetResult"
+  | "realtimeStreamHealthy"
   | "refresh"
   | "requireAuth"
   | "setLogin"
@@ -74,6 +76,7 @@ export function CirclesProviderView({
         authState,
         requireAuth,
         notify: showNotice,
+        realtimeStreamHealthy,
         refresh,
         showLogin,
         logout,

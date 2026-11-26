@@ -14,6 +14,7 @@ import {
 import { conversations, follows, messages, users } from "../drizzle/schema";
 import {
   directMessageRequests,
+  userAgeRecords,
   userBlockCutoffs,
   userBlocks,
   userMutes,
@@ -26,7 +27,11 @@ import {
   assertUserVisibleToViewer,
   isUserVisibleToViewer,
   viewersWhoCanSeeUser,
+  ageBandSql,
+  eligibleAgeRecord,
+  viewerAgeBandSql,
   viewerCanSeeUserSql,
+  viewerSharesAgeSpace,
 } from "./age-space";
 
 type Db = CirclesDatabase | CirclesTransaction;
@@ -84,6 +89,9 @@ export async function blockUser(
       // You can only block someone in your own space, so block cannot be used to probe for
       // accounts in the other space. Someone who already blocked you can still be blocked back,
       // so the block survives if they later unblock.
+      if (!(await viewerSharesAgeSpace(tx, userId, targetUserId))) {
+        safetyError("NOT_FOUND", "Profile not found");
+      }
       if (!(await isBlockedEitherWay(tx, userId, targetUserId))) {
         await assertUserVisibleToViewer(tx, userId, targetUserId);
       }
@@ -196,7 +204,17 @@ export async function listBlockedUsers(userId: number): Promise<BlockedUser[]> {
     })
     .from(userBlocks)
     .innerJoin(users, eq(users.id, userBlocks.blockedId))
-    .where(eq(userBlocks.blockerId, userId))
+    .where(
+      and(
+        eq(userBlocks.blockerId, userId),
+        sql`exists (
+          select 1 from ${userAgeRecords} as blocked_age
+          where blocked_age."userId" = ${userBlocks.blockedId}
+            and ${eligibleAgeRecord("blocked_age")}
+            and ${ageBandSql(sql.raw('blocked_age."dateOfBirth"'))} = ${viewerAgeBandSql(userId)}
+        )`,
+      ),
+    )
     .orderBy(desc(userBlocks.createdAt))
     .limit(200);
   return rows.map((row) => ({
@@ -525,7 +543,17 @@ export async function listMutedUsers(userId: number): Promise<MutedUser[]> {
     })
     .from(userMutes)
     .innerJoin(users, eq(users.id, userMutes.mutedId))
-    .where(eq(userMutes.muterId, userId))
+    .where(
+      and(
+        eq(userMutes.muterId, userId),
+        sql`exists (
+          select 1 from ${userAgeRecords} as muted_age
+          where muted_age."userId" = ${userMutes.mutedId}
+            and ${eligibleAgeRecord("muted_age")}
+            and ${ageBandSql(sql.raw('muted_age."dateOfBirth"'))} = ${viewerAgeBandSql(userId)}
+        )`,
+      ),
+    )
     .orderBy(desc(userMutes.createdAt))
     .limit(200);
   return rows.map((row) => ({

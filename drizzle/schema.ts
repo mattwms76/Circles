@@ -225,6 +225,12 @@ export const posts = circlesApp.table(
     mediaType: mediaType("mediaType").notNull().default("text"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    /**
+     * Teen or Adult Space at the moment the post was created. Null until the
+     * content-space migration backfill runs; those rows use the author's date
+     * of birth on createdAt and stay hidden when that band is unknown.
+     */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table) => [
     foreignKey({
@@ -240,6 +246,10 @@ export const posts = circlesApp.table(
     index("posts_created_at_idx").on(table.createdAt),
     index("posts_circle_created_idx").on(table.circleId, table.createdAt),
     index("posts_author_created_idx").on(table.authorId, table.createdAt),
+    check(
+      "posts_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
   ],
 );
 
@@ -497,6 +507,8 @@ export const socialUploads = circlesApp.table(
     createdAt: createdAt(),
     /** Null until an owning social mutation commits; allows safe client abort/retry cleanup. */
     claimedAt: timestamp("claimedAt", { withTimezone: true }),
+    /** Age space of the uploader when the object was stored. See posts.space. */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table) => [
     foreignKey({
@@ -506,6 +518,10 @@ export const socialUploads = circlesApp.table(
     }).onDelete("cascade"),
     unique("social_uploads_storage_key_unique").on(table.storageKey),
     index("social_uploads_user_idx").on(table.userId),
+    check(
+      "social_uploads_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
   ],
 );
 

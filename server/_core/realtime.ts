@@ -1,5 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { publishRealtime, subscribeRealtime } from "../realtime-bus";
+import { readViewerAccess } from "../age-space";
+import { getDb } from "../db";
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 
@@ -16,7 +18,22 @@ export function registerRealtimeRoutes(app: Express): void {
   app.get("/api/realtime/events", async (req: Request, res: Response) => {
     let userId: number;
     try {
-      userId = (await sdk.authenticateRequest(req)).id;
+      const user = await sdk.authenticateRequest(req);
+      if (user.isCron) {
+        res.status(401).json({ error: "Unauthorized" });
+        return;
+      }
+      const db = await getDb();
+      if (!db) {
+        res.status(503).json({ error: "Temporarily unavailable" });
+        return;
+      }
+      const access = await readViewerAccess(db, user.id);
+      if (access.suspended || access.status !== "accepted" || !access.band) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+      userId = user.id;
     } catch (error) {
       if (isAuthInfrastructureError(error)) {
         res.status(503).json({ error: "Temporarily unavailable" });

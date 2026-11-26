@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   notifyUserPush,
+  pushNotificationBody,
   registerDevicePushToken,
   removeAllPushTokensForUser,
   unregisterDevicePushToken,
@@ -12,15 +13,19 @@ const state = vi.hoisted(() => ({
   inserted: [] as unknown[],
   deleted: 0,
   selectRows: [] as { expoPushToken: string }[],
+  conflict: false,
 }));
 
 vi.mock("../server/db", async () => {
   const db = {
     insert: () => ({
       values: (value: unknown) => ({
-        onConflictDoUpdate: async () => {
-          state.inserted.push(value);
-        },
+        onConflictDoUpdate: () => ({
+          returning: async () => {
+            state.inserted.push(value);
+            return state.conflict ? [] : [{ userId: 7 }];
+          },
+        }),
       }),
     }),
     delete: () => ({
@@ -42,6 +47,7 @@ beforeEach(() => {
   state.inserted = [];
   state.deleted = 0;
   state.selectRows = [];
+  state.conflict = false;
   vi.restoreAllMocks();
 });
 
@@ -59,6 +65,27 @@ describe("push token service fails honestly", () => {
     ).resolves.toEqual({ success: true });
     await removeAllPushTokensForUser(7);
     expect(state.deleted).toBe(2);
+  });
+
+  it("refuses to move a token onto a different account", async () => {
+    state.conflict = true;
+    await expect(
+      registerDevicePushToken(8, {
+        token: "ExponentPushToken[abcdefgh]",
+        platform: "ios",
+      }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+
+  it("keeps message text out of the default push body", () => {
+    expect(pushNotificationBody("secret message text")).toBe(
+      "You have a new message.",
+    );
+    expect(
+      pushNotificationBody("secret message text", {
+        CIRCLES_PUSH_MESSAGE_PREVIEWS: "true",
+      }),
+    ).toBe("secret message text");
   });
 
   it("rejects register, unregister and remove-all instead of reporting success when the database is down", async () => {

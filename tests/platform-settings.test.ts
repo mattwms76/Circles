@@ -108,7 +108,7 @@ describe("platform mobile feature settings", () => {
     }
   });
 
-  it("enforces each false feature flag without a cache and keeps maintenance informational", async () => {
+  it("enforces each false feature flag and maintenance without a cache", async () => {
     enableIntegration();
 
     for (const feature of [
@@ -135,11 +135,11 @@ describe("platform mobile feature settings", () => {
     ] as const) {
       await expect(
         assertPlatformFeature(maintenance.executor, feature),
-      ).resolves.toBeUndefined();
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     }
     await expect(
       assertPlatformUploadSize(maintenance.executor, 1024),
-    ).resolves.toBeUndefined();
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     const changingReader = executorFor(settingsResult(enabledSettings));
     changingReader.execute

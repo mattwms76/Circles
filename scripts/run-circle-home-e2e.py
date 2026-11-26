@@ -81,6 +81,7 @@ PHASE1_SCHEMA_MIGRATIONS = (
     "operations/migrations/0044_circles_deleted_live_hosts.sql",
     "operations/migrations/0045_circles_takedown_source.sql",
     "operations/migrations/0046_circles_block_cutoffs.sql",
+    "drizzle/0005_content_space.sql",
 )
 STORIES_MIGRATION = "operations/migrations/0033_circles_stories.sql"
 # Fixed test names only: this runner never accepts a caller-supplied config, DSN, port, or URL.
@@ -239,6 +240,7 @@ def fixture_environment(home: Path) -> dict[str, str]:
         "LC_ALL": "C.UTF-8",
         "PATH": f"{NODE.parent}:{PG_BIN}:/usr/bin:/bin",
         "NODE_ENV": "test",
+        "CIRCLES_ALLOW_SELF_DECLARED_AGE": "true",
         "CI": "1",
         "NO_COLOR": "1",
         "VITE_CONFIG_NATIVE_IGNORE_WARNING": "true",

@@ -8,6 +8,7 @@ import {
   type TakedownTargetType,
 } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { securityControlsArmed } from "./_core/strict-runtime";
 import { ADULT_AGE, MINIMUM_ACCOUNT_AGE, type AgeBand } from "../shared/age";
 
 type Db = CirclesDatabase | CirclesTransaction;
@@ -26,12 +27,79 @@ export function ageBandSql(dateOfBirth: SQLWrapper | SQL): SQL<AgeBand | null> {
   end)`;
 }
 
-/** Age records that grant social access: accepted, and either self-declared or verified. */
-export function eligibleAgeRecord(alias: string): SQL {
+/**
+ * Self-declaration opens a space only when the local opt-in is set and security
+ * controls are not armed. Production, and any process pointed at Supabase cloud,
+ * grants access only for `verified`.
+ */
+export function selfDeclaredAgeAccessEnabled(
+  env: {
+    NODE_ENV?: string;
+    SUPABASE_DATABASE_URL?: string;
+    CIRCLES_ALLOW_SELF_DECLARED_AGE?: string;
+  } = process.env,
+): boolean {
+  return (
+    env.CIRCLES_ALLOW_SELF_DECLARED_AGE === "true" &&
+    !securityControlsArmed(env)
+  );
+}
+
+/** Age records that grant social access. Verified always counts; self-declared only in the opt-in. */
+export function eligibleAgeRecord(
+  alias: string,
+  env: {
+    NODE_ENV?: string;
+    SUPABASE_DATABASE_URL?: string;
+    CIRCLES_ALLOW_SELF_DECLARED_AGE?: string;
+  } = process.env,
+): SQL {
   const a = sql.raw(alias);
+  const statuses = selfDeclaredAgeAccessEnabled(env)
+    ? sql`'self_declared', 'verified'`
+    : sql`'verified'`;
   return sql`${a}."status" = 'accepted'
-    and ${a}."verificationStatus" in ('self_declared', 'verified')
+    and ${a}."verificationStatus" in (${statuses})
     and ${a}."dateOfBirth" is not null`;
+}
+
+/**
+ * The author's age band on the UTC calendar date `at`, not their band today.
+ * Teen-era posts, stories and uploads stay out of Adult Space after a birthday.
+ */
+export function ageBandAtSql(
+  dateOfBirth: SQLWrapper | SQL,
+  at: SQLWrapper | SQL,
+): SQL<AgeBand | null> {
+  return sql<AgeBand | null>`(case
+    when ${dateOfBirth} is null then null
+    when ${dateOfBirth} <= ((${at} at time zone 'UTC')::date - make_interval(years => ${sql.raw(String(ADULT_AGE))}))::date then 'adult'
+    when ${dateOfBirth} <= ((${at} at time zone 'UTC')::date - make_interval(years => ${sql.raw(String(MINIMUM_ACCOUNT_AGE))}))::date then 'teen'
+    else null
+  end)`;
+}
+
+/**
+ * True when this object belongs in the viewer's current space. A stored creation
+ * space wins. A NULL space (not yet backfilled) uses the author's date of birth
+ * on the day the object was created, and fails closed when that band is unknown.
+ */
+export function contentInViewerSpaceSql(
+  viewerId: number | null,
+  authorId: SQLWrapper | SQL,
+  createdAt: SQLWrapper | SQL,
+  storedSpace: SQLWrapper | SQL,
+): SQL {
+  if (viewerId === null) return sql`false`;
+  return sql`(case
+    when ${storedSpace} is not null then ${storedSpace} = ${viewerAgeBandSql(viewerId)}
+    else (
+      select ${ageBandAtSql(sql.raw('creation_age."dateOfBirth"'), createdAt)} = ${viewerAgeBandSql(viewerId)}
+      from ${userAgeRecords} as creation_age
+      where creation_age."userId" = ${authorId}
+        and creation_age."dateOfBirth" is not null
+    )
+  end)`;
 }
 
 function ageBandOfAlias(alias: string): SQL {
@@ -143,12 +211,24 @@ type AgeStateRow = {
 };
 
 /** Pure mapping from an age-record row to the viewer's state; fails closed on bad data. */
-export function ageStateFromRow(row: AgeStateRow | undefined): ViewerAgeState {
+export function ageStateFromRow(
+  row: AgeStateRow | undefined,
+  env: {
+    NODE_ENV?: string;
+    SUPABASE_DATABASE_URL?: string;
+    CIRCLES_ALLOW_SELF_DECLARED_AGE?: string;
+  } = process.env,
+): ViewerAgeState {
   if (!row || row.status === null) return { status: "required", band: null };
   if (row.status !== "accepted") return { status: "refused", band: null };
   if (row.verificationStatus === "pending") {
     return { status: "pending_verification", band: null };
   }
+  const grantsAccess =
+    row.verificationStatus === "verified" ||
+    (row.verificationStatus === "self_declared" &&
+      selfDeclaredAgeAccessEnabled(env));
+  if (!grantsAccess) return { status: "pending_verification", band: null };
   // A stored date of birth that no longer yields a band can only mean bad data; fail closed.
   if (row.band !== "teen" && row.band !== "adult") {
     return { status: "refused", band: null };
@@ -219,6 +299,29 @@ export async function isUserVisibleToViewer(
     sql`select ${viewerCanSeeUserSql(viewerId, sql`${targetUserId}::integer`)} as visible`,
   );
   return (rows.rows[0] as { visible?: boolean } | undefined)?.visible === true;
+}
+
+/**
+ * Same current age band, ignoring blocks. Block and mute lists must not use
+ * viewerCanSeeUserSql: that predicate treats every block as invisible, which
+ * would hide the list of people you blocked. A block in the other space is
+ * not the same band, so those names stay hidden.
+ */
+export async function viewerSharesAgeSpace(
+  db: Db,
+  viewerId: number,
+  targetUserId: number,
+): Promise<boolean> {
+  const rows = await db.execute(sql`
+    select exists (
+      select 1
+      from ${userAgeRecords} as target_age
+      where target_age."userId" = ${targetUserId}::integer
+        and ${eligibleAgeRecord("target_age")}
+        and ${ageBandOfAlias("target_age")} = ${viewerAgeBandSql(viewerId)}
+    ) as shares
+  `);
+  return (rows.rows[0] as { shares?: boolean } | undefined)?.shares === true;
 }
 
 /**

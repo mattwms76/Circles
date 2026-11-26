@@ -17,6 +17,8 @@ const MAY_CALL_GET_DB: Record<string, string> = {
     "Chooses a store: memory is allowed in development, production fails closed with the typed error.",
   "server/_core/storageProxy.ts":
     "Plain HTTP route, not tRPC: answers 503 itself.",
+  "server/_core/realtime.ts":
+    "Plain HTTP event stream, not tRPC: answers 503 itself when the database is down.",
   "server/_core/oauth-pending-state.ts":
     "Has its own typed OAuthPendingStateStoreUnavailableError for the OAuth callback.",
   "server/platform-settings.ts":

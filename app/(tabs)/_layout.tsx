@@ -10,9 +10,10 @@ import { d28024TabCaptionMode } from "@/lib/tab-presentation";
 
 type TabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void };
+  navigation?: { navigate: (name: string) => void };
+  navigateToTab?: (routeKey: string) => void;
 };
-export function TabBar({ state, navigation }: TabBarProps) {
+export function TabBar({ state, navigation, navigateToTab }: TabBarProps) {
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -74,7 +75,11 @@ export function TabBar({ state, navigation }: TabBarProps) {
               accessibilityRole="tab"
               accessibilityLabel={item[3]}
               {...controlAccessibilityProps({ selected }, "tab")}
-              onPress={() => navigation.navigate(route.name)}
+              onPress={() =>
+                navigateToTab
+                  ? navigateToTab(route.key)
+                  : navigation?.navigate(route.name)
+              }
               style={{
                 flex: captionMode === "selected" && selected ? 2 : 1,
                 minWidth: 44,

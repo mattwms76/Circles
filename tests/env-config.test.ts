@@ -20,7 +20,7 @@ function canonicalRuntimeEnvironment(): Record<string, string> {
     MANUS_OAUTH_API_URL: "https://oauth-api.example.test",
     MANUS_JWT_SECRET: "x".repeat(32),
     SUPABASE_DATABASE_URL:
-      "postgresql://postgres.vvclcsqletcxzoaayqzq:synthetic-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
+      "postgresql://postgres.exampleprojectref000:synthetic-password@aws-1-example.pooler.supabase.com:5432/postgres",
     DATABASE_URL: "mysql://local.example.test/circles",
     BUILT_IN_FORGE_API_URL: "https://storage.example.test",
     BUILT_IN_FORGE_API_KEY: "test-only-key",

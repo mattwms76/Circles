@@ -38,6 +38,7 @@ import {
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
 import {
   circleInViewerSpaceSql,
+  contentInViewerSpaceSql,
   notTakenDownSql,
   viewerCanSeeUserSql,
 } from "./age-space";
@@ -228,6 +229,12 @@ function visibleFeedPostCondition(viewerId: number | null): SQL {
         )`;
   return and(
     viewerCanSeeUserSql(viewerId, posts.authorId),
+    contentInViewerSpaceSql(
+      viewerId,
+      posts.authorId,
+      posts.createdAt,
+      posts.space,
+    ),
     notTakenDownSql("post", posts.id),
     or(
       isNull(posts.circleId),

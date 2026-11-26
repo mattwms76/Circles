@@ -5,6 +5,7 @@ import {
   getDatabaseUnavailableReason,
 } from "./db-errors";
 import { logWarning } from "./log";
+import { securityControlsArmed } from "./_core/strict-runtime";
 
 /**
  * The one rate limiter for limits that protect people (sign-in, data export).
@@ -208,7 +209,7 @@ async function hitWithPolicy(
   }
   const db = await getDb();
   if (!db) {
-    if (mode === "auto" && environment.NODE_ENV !== "production") {
+    if (mode === "auto" && !securityControlsArmed(environment)) {
       return consumeFrom(memoryStore, key, windowMs, now);
     }
     throw new DatabaseUnavailableError(
@@ -224,6 +225,9 @@ async function hitWithPolicy(
     );
   } catch (error) {
     if (error instanceof TableMissingError && mode === "auto") {
+      if (securityControlsArmed(environment)) {
+        throw new DatabaseUnavailableError("configuration_invalid");
+      }
       fellBackAt = now;
       logWarning("rate_limit.store_fallback", {
         reason: "rateLimitBuckets_table_missing",

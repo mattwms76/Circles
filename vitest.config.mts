@@ -5,7 +5,12 @@ import { configDefaults, defineConfig } from "vitest/config";
 // Rate limits count in memory under test; tests of the database store pass their own
 // environment to the limiter (tests/rate-limit.test.ts).
 const shared = {
-  env: { RATE_LIMIT_STORE: "memory" },
+  env: {
+    RATE_LIMIT_STORE: "memory",
+    // Offline fixtures still use accepted self-declared age rows. Production boot
+    // refuses this flag; the suite never points at Supabase cloud.
+    CIRCLES_ALLOW_SELF_DECLARED_AGE: "true",
+  },
   exclude: [...configDefaults.exclude, "archive/**"],
 };
 

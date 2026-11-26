@@ -65,7 +65,7 @@ These are Supabase dashboard settings. The app cannot verify them; the Managemen
 
 1. **URL Configuration.** Set the Site URL to the production web origin. Add `<origin>/account/confirmed` and `<origin>/account/reset` to Redirect URLs for every web origin in use, including Preview.
 2. **Custom SMTP.** The built-in sender only delivers to project team members and is limited to 2 messages per hour ([Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)).
-3. **Server environment.** Set `CIRCLES_EMAIL_AUTH_ENABLED=true`, `SUPABASE_AUTH_URL=https://vvclcsqletcxzoaayqzq.supabase.co` and `SUPABASE_AUTH_PUBLISHABLE_KEY=<sb_publishable_…>`, plus optionally `CIRCLES_EMAIL_REDIRECT_ORIGIN`.
+3. **Server environment.** Set `CIRCLES_EMAIL_AUTH_ENABLED=true`, `SUPABASE_AUTH_URL=https://<project-ref>.supabase.co` and `SUPABASE_AUTH_PUBLISHABLE_KEY=<sb_publishable_…>`, plus optionally `CIRCLES_EMAIL_REDIRECT_ORIGIN`.
 
 ## Verification status — 11 November 2026
 
