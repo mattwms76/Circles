@@ -30,6 +30,7 @@ import type {
   CursorPage,
 } from "./social-core";
 import {
+  assertContentInViewerSpace,
   assertUserVisibleToViewer,
   notTakenDownSql,
   viewerCanSeeUserSql,
@@ -44,6 +45,7 @@ export async function assertPostAccessForProtectedRead(
 ) {
   const post = await postRowOrThrow(tx, postId);
   await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
+  await assertContentInViewerSpace(tx, userId, post, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }

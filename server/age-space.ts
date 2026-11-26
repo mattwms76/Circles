@@ -92,7 +92,7 @@ export function contentInViewerSpaceSql(
 ): SQL {
   if (viewerId === null) return sql`false`;
   return sql`(case
-    when ${storedSpace} is not null then ${storedSpace} = ${viewerAgeBandSql(viewerId)}
+    when (${storedSpace})::varchar is not null then (${storedSpace})::varchar = ${viewerAgeBandSql(viewerId)}
     else (
       select ${ageBandAtSql(sql.raw('creation_age."dateOfBirth"'), createdAt)} = ${viewerAgeBandSql(viewerId)}
       from ${userAgeRecords} as creation_age
@@ -346,6 +346,24 @@ export async function viewersWhoCanSeeUser(
     if (row.visible === true) visible.add(Number(row.viewerId));
   }
   return visible;
+}
+
+/** Hides an object created in the other age space, including from its own author. */
+export async function assertContentInViewerSpace(
+  db: Db,
+  viewerId: number | null,
+  content: { authorId: number; createdAt: Date; space: string | null },
+  message: string,
+): Promise<void> {
+  const result = await db.execute<{ ok: boolean | null }>(sql`
+    select ${contentInViewerSpaceSql(
+      viewerId,
+      sql`${content.authorId}::integer`,
+      sql`${content.createdAt}::timestamptz`,
+      sql`${content.space}::varchar`,
+    )} as ok
+  `);
+  if (result.rows[0]?.ok !== true) hidden(message);
 }
 
 export async function assertUserVisibleToViewer(

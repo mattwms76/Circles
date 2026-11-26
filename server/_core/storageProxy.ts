@@ -638,9 +638,9 @@ async function mediaStaysInViewerSpace(
   const visible = await db.execute(sql`
     select ${contentInViewerSpaceSql(
       userId,
-      sql`${state.upload.userId}`,
-      sql`${state.upload.createdAt}`,
-      stored === null || stored === undefined ? sql`null` : sql`${stored}`,
+      sql`${state.upload.userId}::integer`,
+      sql`${state.upload.createdAt}::timestamptz`,
+      sql`${stored ?? null}::varchar`,
     )} as ok
   `);
   if ((visible.rows[0] as { ok?: boolean } | undefined)?.ok !== true)

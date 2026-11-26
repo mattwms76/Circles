@@ -18,6 +18,7 @@ export const readViewerAgeState = async () => ({
 });
 export const viewerAgeBand = async () => "adult" as const;
 export const isUserVisibleToViewer = async () => true;
+export const assertContentInViewerSpace = async () => undefined;
 export const assertUserVisibleToViewer = async () => undefined;
 export const isCircleSpaceVisibleToViewer = async () => true;
 export const assertCircleInViewerSpace = async () => undefined;

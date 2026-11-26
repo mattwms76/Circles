@@ -35,6 +35,7 @@ import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
 import {
   assertCircleInViewerSpace,
+  assertContentInViewerSpace,
   assertUserVisibleToViewer,
   isCircleSpaceVisibleToViewer,
   isTakenDown,
@@ -482,6 +483,7 @@ export async function assertPostAccessForProtectedMutation(
 ) {
   const post = await postRowOrThrow(tx, postId);
   await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
+  await assertContentInViewerSpace(tx, userId, post, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }
@@ -512,6 +514,7 @@ export async function postOutputWithDb(
     post.authorId,
     "Post not found",
   );
+  await assertContentInViewerSpace(db, viewerId, post, "Post not found");
   const circle = post.circleId
     ? await db
         .select()
