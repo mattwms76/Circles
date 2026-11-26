@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ageStateFromRow } from "../server/age-space";
 import { selfDeclaredAgeVerifier } from "../server/age-verification";
-import {
-  decryptSocialMedia,
-  encryptSocialMedia,
-} from "../server/social-core";
+import { decryptSocialMedia, encryptSocialMedia } from "../server/social-core";
 import { maintenanceJobsEnabled } from "../server/maintenance-scheduler";
 import { loadTurnConfiguration } from "../server/turn-config";
 import { securityControlsArmed } from "../server/_core/strict-runtime";
@@ -129,9 +126,16 @@ describe("security audit fixes", () => {
 
   it("seals new media with the dedicated key and still opens legacy frames", () => {
     delete process.env.CIRCLES_MEDIA_ENCRYPTION_KEY;
-    const legacy = encryptSocialMedia(Buffer.from("legacy-photo"), "jwt-secret-value");
-    process.env.CIRCLES_MEDIA_ENCRYPTION_KEY = "dedicated-media-key-at-least-32-chars";
-    const current = encryptSocialMedia(Buffer.from("current-photo"), "jwt-secret-value");
+    const legacy = encryptSocialMedia(
+      Buffer.from("legacy-photo"),
+      "jwt-secret-value",
+    );
+    process.env.CIRCLES_MEDIA_ENCRYPTION_KEY =
+      "dedicated-media-key-at-least-32-chars";
+    const current = encryptSocialMedia(
+      Buffer.from("current-photo"),
+      "jwt-secret-value",
+    );
     expect(decryptSocialMedia(legacy, "jwt-secret-value").toString()).toBe(
       "legacy-photo",
     );

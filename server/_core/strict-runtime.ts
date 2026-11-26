@@ -4,9 +4,7 @@
  * boot configuration, TURN, the rate-limit table, maintenance jobs, and the
  * refusal of self-declared age.
  */
-export function isSupabaseCloudDatabaseUrl(
-  value: string | undefined,
-): boolean {
+export function isSupabaseCloudDatabaseUrl(value: string | undefined): boolean {
   if (!value) return false;
   let host: string;
   try {
@@ -14,9 +12,7 @@ export function isSupabaseCloudDatabaseUrl(
   } catch {
     return false;
   }
-  return (
-    host.endsWith(".supabase.co") || host.endsWith(".pooler.supabase.com")
-  );
+  return host.endsWith(".supabase.co") || host.endsWith(".pooler.supabase.com");
 }
 
 export function securityControlsArmed(

@@ -1,11 +1,19 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { circles, memberships } from "../drizzle/schema";
-import { accountSuspensions, userAgeRecords, userBlocks } from "../drizzle/safety-schema";
+import {
+  accountSuspensions,
+  userAgeRecords,
+  userBlocks,
+} from "../drizzle/safety-schema";
 import { ageBandSql, eligibleAgeRecord } from "./age-space";
 import { apiError } from "./api-error";
 import type { CirclesTransaction } from "./db";
 
-type GovernedCircle = { id: number; ownerId: number; space: "teen" | "adult" | null };
+type GovernedCircle = {
+  id: number;
+  ownerId: number;
+  space: "teen" | "adult" | null;
+};
 
 /**
  * When a circle's owner is no longer in that circle's age space, hand it to the
@@ -49,7 +57,10 @@ export async function repairCircleGovernance(
     .update(memberships)
     .set({ role: "owner" })
     .where(
-      and(eq(memberships.circleId, circleId), eq(memberships.userId, successor)),
+      and(
+        eq(memberships.circleId, circleId),
+        eq(memberships.userId, successor),
+      ),
     );
   await tx
     .update(circles)
@@ -113,11 +124,21 @@ export async function repairAllCircleGovernance(
       .where(eq(circles.id, circle.id))
       .limit(1);
     if (before && after && before.ownerId !== after.ownerId) transferred += 1;
-    else if (before && !(await ownerIsEligible(tx, {
-      id: circle.id,
-      ownerId: after?.ownerId ?? before.ownerId,
-      space: (await tx.select({ space: circles.space }).from(circles).where(eq(circles.id, circle.id)).limit(1))[0]?.space ?? null,
-    }))) {
+    else if (
+      before &&
+      !(await ownerIsEligible(tx, {
+        id: circle.id,
+        ownerId: after?.ownerId ?? before.ownerId,
+        space:
+          (
+            await tx
+              .select({ space: circles.space })
+              .from(circles)
+              .where(eq(circles.id, circle.id))
+              .limit(1)
+          )[0]?.space ?? null,
+      }))
+    ) {
       held += 1;
     }
   }
