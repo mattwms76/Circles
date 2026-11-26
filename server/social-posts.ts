@@ -58,6 +58,7 @@ import type {
 } from "./social-core";
 import {
   assertCircleInViewerSpace,
+  assertContentInViewerSpace,
   assertUserVisibleToViewer,
   viewerAgeBand,
 } from "./age-space";
@@ -140,6 +141,7 @@ export async function assertPostAccess(
 ) {
   const post = await postRowOrThrow(db, postId);
   await assertUserVisibleToViewer(db, userId, post.authorId, "Post not found");
+  await assertContentInViewerSpace(db, userId, post, "Post not found");
   if (!post.circleId)
     return { post, circle: null, role: null as CircleRole | null };
   const { circle, role } = await assertCircleContentAccess(

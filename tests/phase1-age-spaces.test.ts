@@ -21,6 +21,7 @@ import {
   setAgeVerifier,
 } from "../server/age-verification";
 import { repairCircleGovernance } from "../server/circle-governance";
+import { getActivityPostTarget } from "../server/social-posts";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -555,6 +556,16 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(adultFeed.map((post) => post.text)).not.toContain("written at 17");
       const ownFeed = await caller(7).feed({ filter: "for-you" });
       expect(ownFeed.map((post) => post.text)).not.toContain("written at 17");
+      await expect(
+        caller(ADULT_A).likePost({ postId: 910 }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(ADULT_A).commentsPage({ postId: 910 }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(7).comment({ postId: 910, text: "still mine" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await getActivityPostTarget(ADULT_A, 910, null)).toBeNull();
     });
 
     it("hands a teen circle to an eligible member when the owner ages out, and the last member cannot leave", async () => {
