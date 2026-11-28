@@ -106,3 +106,85 @@ describe("push token service fails honestly", () => {
     expect(lines).not.toContain("private preview");
   });
 });
+
+describe("push coalescing per (recipient, post, kind)", () => {
+  const memory = {
+    RATE_LIMIT_STORE: "memory",
+    NODE_ENV: "test",
+  } as NodeJS.ProcessEnv;
+  const comment = { subject: "post:42", kind: "comment_on_your_post" };
+
+  beforeEach(async () => {
+    (await import("../server/rate-limit")).resetRateLimitsForTests();
+    state.selectRows = [{ expoPushToken: "ExponentPushToken[abcdefgh]" }];
+  });
+
+  it("sends the first push in a window and drops repeats, then sends again after it", async () => {
+    const fetchSpy = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: [{ status: "ok" }] }),
+    }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const send = (now: number) =>
+      notifyUserPush(
+        7,
+        { title: "New comment", body: "b" },
+        { coalesce: comment, now, environment: memory },
+      );
+    await send(0);
+    await send(1_000);
+    await send(5 * 60_000);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await send(10 * 60_000);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("keys on recipient, post and kind independently", async () => {
+    const fetchSpy = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: [{ status: "ok" }] }),
+    }));
+    vi.stubGlobal("fetch", fetchSpy);
+    const opts = (c: typeof comment) => ({
+      coalesce: c,
+      now: 0,
+      environment: memory,
+    });
+    await notifyUserPush(7, { title: "t", body: "b" }, opts(comment));
+    await notifyUserPush(8, { title: "t", body: "b" }, opts(comment));
+    await notifyUserPush(
+      7,
+      { title: "t", body: "b" },
+      opts({ ...comment, subject: "post:43" }),
+    );
+    await notifyUserPush(
+      7,
+      { title: "t", body: "b" },
+      opts({ ...comment, kind: "other" }),
+    );
+    await notifyUserPush(7, { title: "t", body: "b" }, opts(comment));
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    vi.unstubAllGlobals();
+  });
+
+  it("does not coalesce pushes that ask for none", async () => {
+    const fetchSpy = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ data: [{ status: "ok" }] }),
+    }));
+    vi.stubGlobal("fetch", fetchSpy);
+    await notifyUserPush(7, { title: "t", body: "b" });
+    await notifyUserPush(7, { title: "t", body: "b" });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("comment pushes are coalesced by post", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync("server/social-comments.ts", "utf8");
+    expect(source).toContain(
+      'coalesce: { subject: `post:${postId}`, kind: "comment_on_your_post" }',
+    );
+  });
+});

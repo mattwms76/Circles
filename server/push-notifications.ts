@@ -13,6 +13,7 @@ import { and, eq } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
 import { requireDb } from "./require-db";
 import { errorKind, logWarning } from "./log";
+import { consumeRateLimit } from "./rate-limit";
 
 export const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const PUSH_TIMEOUT_MS = 10_000;
@@ -180,11 +181,54 @@ export async function removeAllPushTokensForUser(
 }
 
 /** Best-effort notification to every device a user has registered. Never throws. */
+/** Default window in which repeat pushes for the same (recipient, subject, kind) collapse to one. */
+export const PUSH_COALESCE_WINDOW_MS = 10 * 60_000;
+
+export type PushCoalesce = {
+  /** What the push is about, e.g. `post:42`. Combined with the recipient and kind. */
+  subject: string;
+  kind: string;
+  windowMs?: number;
+};
+
+/**
+ * Whether this push is the first for (recipient, subject, kind) in the window. Uses the shared
+ * limiter store (database in production so every instance agrees, memory under test) with a
+ * budget of one: later pushes in the window are dropped. The in-app activity row is unaffected;
+ * this only stops a burst of comments from buzzing someone's phone twenty times.
+ */
+export async function claimPushSlot(
+  userId: number,
+  coalesce: PushCoalesce,
+  options: { now?: number; environment?: NodeJS.ProcessEnv } = {},
+): Promise<boolean> {
+  const decision = await consumeRateLimit(
+    {
+      scope: "push-coalesce",
+      key: `${userId}:${coalesce.subject}:${coalesce.kind}`,
+      limit: 1,
+      windowMs: coalesce.windowMs ?? PUSH_COALESCE_WINDOW_MS,
+    },
+    options,
+  );
+  return decision.allowed;
+}
+
 export async function notifyUserPush(
   userId: number,
   payload: PushPayload,
+  options: {
+    coalesce?: PushCoalesce;
+    now?: number;
+    environment?: NodeJS.ProcessEnv;
+  } = {},
 ): Promise<void> {
   try {
+    if (
+      options.coalesce &&
+      !(await claimPushSlot(userId, options.coalesce, options))
+    )
+      return;
     const db = await requireDb();
     const rows = await db
       .select({ expoPushToken: devicePushTokens.expoPushToken })
