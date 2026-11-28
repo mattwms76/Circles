@@ -557,7 +557,7 @@ export async function setCircleMembership(
       if (!role) {
         // A removed member stays removed. Without this the deleted membership row was simply
         // recreated on the next join tap, so removal from a public circle lasted one refresh.
-        // Optional schema (0047): until it is provisioned, joins keep their previous
+        // Optional schema (0050): until it is provisioned, joins keep their previous
         // behaviour instead of failing on a missing table.
         const bansReady = await tx.execute(
           sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
@@ -814,7 +814,7 @@ export async function removeMember(
       action: "member_removed",
     });
     // Removal is a ban: record it so the deleted row cannot be recreated by a fresh join.
-    // Optional schema (0047): before it is provisioned, removal behaves as it always did.
+    // Optional schema (0050): before it is provisioned, removal behaves as it always did.
     const bansReady = await tx.execute(
       sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
     );

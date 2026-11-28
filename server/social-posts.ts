@@ -727,7 +727,7 @@ export async function recordPostShare(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     await assertPostAccessForProtectedMutation(tx, userId, postId);
-    // Optional schema (0047): before it is provisioned a share is simply not counted. The
+    // Optional schema (0050): before it is provisioned a share is simply not counted. The
     // user-facing share sheet must never fail because a table is missing.
     const ready = await tx.execute(
       sql`select pg_catalog.to_regclass('circles_app."postShares"') is not null as present`,

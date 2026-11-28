@@ -1,0 +1,230 @@
+{
+  "format": "circles-migration-chain-manifest-v1",
+  "version": 1,
+  "purpose": "The one authoritative apply order for operations/migrations. File names are not an order: 0003 followed 0005 in the original rollout, and 0016/0017 each carry two files. scripts/replay-migration-chain.mjs rebuilds a disposable PostgreSQL 17 database from this list; it is not an instruction or authorization to apply anything to a real database. Append new migrations at the end with the next free number.",
+  "baseline": "drizzle/postgres/0000_circles_app.sql",
+  "grandfathered_duplicate_prefixes": {
+    "0016": [
+      "0016_circles_validate_constraints.sql",
+      "0016_audit_remediation.sql"
+    ],
+    "0017": [
+      "0017_circles_dedicated_app_login.sql",
+      "0017_member_features.sql"
+    ]
+  },
+  "historical_out_of_order": [
+    "0003_circles_ops_history_fallback.sql",
+    "0016_audit_remediation.sql"
+  ],
+  "rerun_modes": {
+    "idempotent": "Safe to run again; a second run changes nothing.",
+    "refuses": "Applied-history file that stops (and rolls back) when its objects already exist instead of re-creating them. The replay proves the refusal leaves the schema unchanged."
+  },
+  "migrations": [
+    {
+      "path": "operations/migrations/0001_circles_ops_daily_migration_health.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0002_circles_auth_oauth_pending.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0004_circles_app_integrity.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0005_circles_message_trigger_least_privilege.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0003_circles_ops_history_fallback.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0006_circles_profile_onboarding.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0007_circles_ops_onboarding_health.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0008_circles_home.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0009_circles_ops_circle_home_health.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0010_circles_activity_inbox.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0011_circles_ops_activity_health.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0012_circles_moderation.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0013_circles_ops_moderation_health.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0014_circles_email_identity.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0015_circles_publish_post_receipts.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0016_circles_validate_constraints.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0017_circles_dedicated_app_login.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0016_audit_remediation.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0017_member_features.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0018_force_rls_and_receipt_key.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0020_circles_admin_invoker_search_paths.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0021_circles_duplicate_policy_consolidation.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0022_circles_publish_receipt_primary_key.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0023_circles_ops_policy_health.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0024_circles_live_chat_bounds.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0025_circles_media_upload_budget.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0026_circles_inbox_snapshot.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0028_circles_legacy_public_privacy.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0029_circles_upload_reclamation.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0030_circles_security_retention.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0031_circles_live_history_policy.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0032_circles_app_login_activation.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0033_circles_stories.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0034_media_deletion_jobs.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0035_moderation_appeals.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0036_device_push_tokens.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0037_circles_age_spaces.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0038_circles_dm_safety.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0039_circles_platform_safety.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0040_circles_account_deletion.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0041_circles_push_token_unification.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0042_circles_rate_limit_buckets.sql",
+      "rerun": "refuses"
+    },
+    {
+      "path": "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0044_circles_deleted_live_hosts.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0045_circles_takedown_source.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0046_circles_block_cutoffs.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0047_circles_media_prefix.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0048_circles_reaction_kinds.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0049_circles_member_audit.sql",
+      "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0050_circles_bans_and_shares.sql",
+      "rerun": "idempotent"
+    }
+  ]
+}

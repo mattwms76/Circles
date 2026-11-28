@@ -10,6 +10,13 @@
 -- non-null columns. That preserves the current named uniqueness and the application's
 -- ON CONFLICT ("actorId", "operationId") inference while providing formal primary-key metadata
 -- for tooling/replication consumers.
+--
+-- Superseded on the main chain: 0018_force_rls_and_receipt_key.sql already gives the table a
+-- formal primary key, post_publish_receipts_pkey on the GENERATED ALWAYS bigint identity column
+-- "id" (the current production contract, see db14-current-receipt). When that exact key is
+-- present this migration verifies it and the named UNIQUE arbiter and changes nothing, so a
+-- from-scratch rebuild (0018 then 0022) ends in the same state as production. Any other existing
+-- primary key is still refused. The composite key below is only added when no key exists at all.
 
 BEGIN;
 
@@ -28,6 +35,8 @@ DECLARE
   existing_primary_key_name name;
   primary_key_constraint oid;
   primary_key_index oid;
+  id_attribute smallint;
+  surrogate_key_present boolean := false;
 BEGIN
   SELECT relation_catalog.oid
     INTO receipt_relation
@@ -195,9 +204,42 @@ BEGIN
       AND constraint_catalog.conkey = ARRAY[actor_attribute, operation_attribute]::smallint[];
 
     IF primary_key_constraint IS NULL OR primary_key_index IS NULL THEN
-      RAISE EXCEPTION
-        'DB-11 refuses to replace incompatible existing primary key % on publish receipts',
-        existing_primary_key_name;
+      -- 0018's surrogate key: exactly post_publish_receipts_pkey on the non-null bigint
+      -- GENERATED ALWAYS identity "id". Accept it as the final key; never replace it.
+      SELECT attribute_catalog.attnum
+        INTO id_attribute
+      FROM pg_catalog.pg_attribute AS attribute_catalog
+      WHERE attribute_catalog.attrelid = receipt_relation
+        AND attribute_catalog.attname = 'id'
+        AND NOT attribute_catalog.attisdropped
+        AND attribute_catalog.attnotnull
+        AND attribute_catalog.attidentity = 'a'
+        AND pg_catalog.format_type(
+          attribute_catalog.atttypid,
+          attribute_catalog.atttypmod
+        ) = 'bigint';
+
+      SELECT constraint_catalog.oid, constraint_catalog.conindid
+        INTO primary_key_constraint, primary_key_index
+      FROM pg_catalog.pg_constraint AS constraint_catalog
+      WHERE constraint_catalog.conrelid = receipt_relation
+        AND constraint_catalog.conname = 'post_publish_receipts_pkey'
+        AND constraint_catalog.contype = 'p'
+        AND constraint_catalog.convalidated
+        AND NOT constraint_catalog.condeferrable
+        AND NOT constraint_catalog.condeferred
+        AND id_attribute IS NOT NULL
+        AND constraint_catalog.conkey = ARRAY[id_attribute]::smallint[];
+
+      IF primary_key_constraint IS NULL OR primary_key_index IS NULL
+        OR primary_key_index = unique_constraint_index THEN
+        RAISE EXCEPTION
+          'DB-11 refuses to replace incompatible existing primary key % on publish receipts',
+          existing_primary_key_name;
+      END IF;
+      surrogate_key_present := true;
+      RAISE NOTICE
+        'DB-11: post_publish_receipts_pkey is already the 0018 identity key on "id"; nothing to change';
     END IF;
   ELSE
     -- Do not use the pre-existing unique index here: PostgreSQL associates it with the named
@@ -206,6 +248,10 @@ BEGIN
       'ALTER TABLE circles_publish."postPublishReceipts" '
       || 'ADD CONSTRAINT post_publish_receipts_pkey '
       || 'PRIMARY KEY ("actorId", "operationId")';
+  END IF;
+
+  IF surrogate_key_present THEN
+    RETURN;
   END IF;
 
   -- Exact idempotent post-state: both constraints must exist, use the same ordered columns, and

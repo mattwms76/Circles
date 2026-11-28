@@ -30,10 +30,10 @@ BEGIN
     JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
     JOIN pg_index AS index_ ON index_.indexrelid = constraint_.conindid
     CROSS JOIN LATERAL (
-      SELECT array_agg(attribute.attname ORDER BY ordinality.key.ord) AS columns_
-      FROM unnest(index_.indkey::bigint[]) WITH ORDINALITY AS ordinality.key(attnum, ord)
+      SELECT array_agg(attribute.attname ORDER BY key_columns.ord) AS columns_
+      FROM unnest(index_.indkey::bigint[]) WITH ORDINALITY AS key_columns(attnum, ord)
       JOIN pg_attribute AS attribute
-        ON attribute.attrelid = relation.oid AND attribute.attnum = ordinality.key.attnum
+        ON attribute.attrelid = relation.oid AND attribute.attnum = key_columns.attnum
     ) AS index_columns
     WHERE constraint_.contype = 'p'
       AND constraint_.conname = 'post_publish_receipts_pkey'
@@ -107,6 +107,11 @@ BEGIN
       ('public', 'story_media_cleanup')
     ) AS closed(schema_name, table_name)
   LOOP
+    -- A table the environment never had (a fresh rebuild without the legacy provider
+    -- objects) has nothing to close. Skipping it leaves an existing database unchanged.
+    IF pg_catalog.to_regclass(pg_catalog.format('%I.%I', target_schema, target_table)) IS NULL THEN
+      CONTINUE;
+    END IF;
     IF NOT EXISTS (
       SELECT 1
       FROM pg_policy AS policy

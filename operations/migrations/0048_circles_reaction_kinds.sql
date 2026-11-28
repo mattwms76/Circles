@@ -1,6 +1,6 @@
 -- Audit remediation (28 Nov 2026): more than one reaction kind.
 -- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard).
--- Apply after 0047_circles_bans_and_shares.sql through the reviewed private PostgreSQL migration
+-- Apply after 0047_circles_media_prefix.sql through the reviewed private PostgreSQL migration
 -- process. Safe to re-run: ADD VALUE IF NOT EXISTS.
 --
 -- What it does
