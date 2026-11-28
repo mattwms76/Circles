@@ -375,6 +375,14 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "note",
     "createdAt",
   ]),
+  circleBans: Object.freeze([
+    "id",
+    "circleId",
+    "userId",
+    "bannedBy",
+    "createdAt",
+  ]),
+  postShares: Object.freeze(["id", "postId", "userId", "createdAt"]),
 });
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
@@ -502,6 +510,14 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   safetyAdminActions: Object.freeze({
     name: "runtime_safety_admin_actions_policy",
+    command: "*",
+  }),
+  circleBans: Object.freeze({
+    name: "runtime_circle_bans_policy",
+    command: "*",
+  }),
+  postShares: Object.freeze({
+    name: "runtime_post_shares_policy",
     command: "*",
   }),
 });

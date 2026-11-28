@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { REPORT_TARGET_TYPES } from "../shared/safety-reasons";
-import { circlesApp, users } from "./schema";
+import { circles, circlesApp, posts, users } from "./schema";
 
 /**
  * Server-held age record. The date of birth is private: it is never part of a client DTO and the
@@ -406,3 +406,72 @@ export const safetyAdminActions = circlesApp.table(
 export type SafetyReport = typeof safetyReports.$inferSelect;
 export type ContentTakedown = typeof contentTakedowns.$inferSelect;
 export type AccountSuspension = typeof accountSuspensions.$inferSelect;
+
+/**
+ * A removal that sticks. Removing a member deletes their membership row; without this table the
+ * next join recreated it immediately. A row here refuses a fresh join until it is lifted.
+ */
+export const circleBans = circlesApp.table(
+  "circleBans",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    circleId: integer("circleId").notNull(),
+    userId: integer("userId").notNull(),
+    bannedBy: integer("bannedBy").notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "circleBans_circleId_fkey",
+      columns: [table.circleId],
+      foreignColumns: [circles.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "circleBans_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "circleBans_bannedBy_fkey",
+      columns: [table.bannedBy],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    unique("circle_bans_pair_unique").on(table.circleId, table.userId),
+    index("circle_bans_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * A recorded share. The share sheet alone left no trace, so a post could not report how often it
+ * was shared and the author could not see it.
+ */
+export const postShares = circlesApp.table(
+  "postShares",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    postId: integer("postId").notNull(),
+    userId: integer("userId").notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "postShares_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "postShares_userId_fkey",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    index("post_shares_post_idx").on(table.postId),
+    index("post_shares_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export type CircleBan = typeof circleBans.$inferSelect;
+export type PostShare = typeof postShares.$inferSelect;

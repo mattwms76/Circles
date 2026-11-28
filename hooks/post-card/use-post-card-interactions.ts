@@ -50,6 +50,7 @@ export function usePostCardInteractions(
   const compactCommentCount = compactPostActionCount(post.comments);
   const like = trpc.social.likePost.useMutation();
   const save = trpc.social.savePost.useMutation();
+  const shareRecord = trpc.social.sharePost.useMutation();
   const toggleLike = useCallback(() => {
     if (!actionsAvailable) return;
     requireAuth(() => {
@@ -98,6 +99,16 @@ export function usePostCardInteractions(
     utils,
     setLikeOptimism,
   ]);
+  // Fire-and-forget: the share sheet is the user-facing action, and a failed record must not
+  // stand between them and sharing. The count simply stays where it was.
+  const recordShare = useCallback(() => {
+    if (!actionsAvailable) return;
+    shareRecord.mutate(
+      { postId: post.id },
+      { onSuccess: () => void invalidatePostFeeds(utils) },
+    );
+  }, [actionsAvailable, post, shareRecord, utils]);
+
   const toggleSave = useCallback(() => {
     if (!actionsAvailable) return;
     requireAuth(() => {
@@ -158,5 +169,6 @@ export function usePostCardInteractions(
     saved,
     toggleLike,
     toggleSave,
+    recordShare,
   };
 }

@@ -589,9 +589,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           );
       }
     expect(enums.size).toBe(8);
+    // reaction_type gained love/celebrate/support in the 0048 migration: 21 + 3 labels.
     expect(
       [...enums.values()].reduce((total, labels) => total + labels.length, 0),
-    ).toBe(21);
+    ).toBe(24);
   });
 
   it("retains every exact FK column/target/action with installed names and no inline duplicates", () => {

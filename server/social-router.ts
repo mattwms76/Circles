@@ -53,6 +53,7 @@ import {
 } from "./dm-safety-service";
 import {
   approveMember,
+  unbanCircleMember,
   createCircle,
   updateCircle,
   transferCircleOwnership,
@@ -87,11 +88,13 @@ import {
   removeMember,
   reportPost,
   sendMessage,
+  broadcastTyping,
   setCircleMembership,
   setMemberRole,
   toggleFollow,
   toggleLike,
   toggleSave,
+  recordPostShare,
   updateProfile,
 } from "./social-service";
 import { apiError } from "./api-error";
@@ -748,6 +751,12 @@ export const socialRouter = router({
       setMemberRole(ctx.user.id, input.circleId, input.userId, input.role),
     ),
 
+  unbanMember: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      unbanCircleMember(ctx.user.id, input.circleId, input.userId),
+    ),
+
   removeMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
@@ -770,10 +779,21 @@ export const socialRouter = router({
   publicationStatus: spaceProcedure.query(() => getPostPublicationStatus()),
 
   likePost: spaceProcedure
-    .input(z.object({ postId: id, liked: z.boolean().optional() }))
+    .input(
+      z.object({
+        postId: id,
+        liked: z.boolean().optional(),
+        // Defaults to like so every existing caller keeps working unchanged.
+        kind: z.enum(["like", "love", "celebrate", "support"]).optional(),
+      }),
+    )
     .mutation(({ ctx, input }) =>
-      toggleLike(ctx.user.id, input.postId, input.liked),
+      toggleLike(ctx.user.id, input.postId, input.liked, input.kind),
     ),
+
+  sharePost: spaceProcedure
+    .input(z.object({ postId: id }))
+    .mutation(({ ctx, input }) => recordPostShare(ctx.user.id, input.postId)),
 
   savePost: spaceProcedure
     .input(z.object({ postId: id, saved: z.boolean().optional() }))
@@ -881,6 +901,13 @@ export const socialRouter = router({
         media: input.media,
         clientMessageId: input.clientMessageId,
       }),
+    ),
+
+  /** Ephemeral: "is composing" for the other participants. Never stored, no draft text. */
+  typing: spaceProcedure
+    .input(z.object({ conversationId: id }))
+    .mutation(({ ctx, input }) =>
+      broadcastTyping(ctx.user.id, input.conversationId),
     ),
 
   markRead: spaceProcedure

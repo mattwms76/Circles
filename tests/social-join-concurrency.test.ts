@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { circles, memberships } from "../drizzle/schema";
+import { circleBans } from "../drizzle/safety-schema";
 import { joinCircle, setCircleMembership } from "../server/social-service";
 
 // Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
@@ -52,6 +53,8 @@ function createSyntheticConcurrentJoinFixture(privacy: SyntheticCirclePrivacy) {
             if (table === memberships) {
               return rows(membershipRole ? [{ role: membershipRole }] : []);
             }
+            // Joining checks the ban table before inserting; this fixture has no bans.
+            if (table === circleBans) return rows([]);
             throw new Error("Unexpected synthetic join query");
           },
         }),

@@ -18,7 +18,8 @@ describe("active Activity Inbox schema inventory", () => {
     );
     expect(LEGACY_TABLE_NAMES).toHaveLength(21);
     expect(LEGACY_TABLE_NAMES).not.toContain("activityItems");
-    expect(current).toHaveLength(39);
+    // 39 + circleBans + postShares from the 0047 migration.
+    expect(current).toHaveLength(41);
     expect(current).toEqual(
       expect.arrayContaining([
         "activityItems",

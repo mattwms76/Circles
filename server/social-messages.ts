@@ -1187,3 +1187,43 @@ async function assertReportableUser(
   if (await isBlockedEitherWay(db, userId, targetUserId)) return;
   apiError("NOT_FOUND", message);
 }
+
+/**
+ * Broadcasts "is composing" to the other participants of a conversation. Ephemeral by design: it
+ * is published on the realtime bus, never stored, and carries no draft text. Access is checked
+ * the same way a send is, so typing cannot be used to probe a conversation you cannot read.
+ */
+const TYPING_TTL_MS = 6_000;
+
+export async function broadcastTyping(
+  userId: number,
+  conversationId: number,
+): Promise<{ typing: true }> {
+  const db = await requireDb();
+  // Typing must not reveal that a conversation exists to anyone who cannot read it.
+  await assertConversationAccess(db, userId, conversationId, {
+    ensureCircleParticipant: true,
+  });
+  const others = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId));
+  // Only participants who could actually receive the message are told about it.
+  const recipients = others
+    .map((other) => other.userId)
+    .filter((id) => id !== userId);
+  const notifiable = new Set(
+    await filterNotifiableRecipients(db, userId, recipients),
+  );
+  const expiresAt = Date.now() + TYPING_TTL_MS;
+  for (const recipient of recipients) {
+    if (!notifiable.has(recipient)) continue;
+    publishRealtime(recipient, {
+      type: "typing",
+      conversationId,
+      userId,
+      expiresAt,
+    });
+  }
+  return { typing: true as const };
+}
