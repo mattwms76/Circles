@@ -43,6 +43,9 @@ function createSyntheticConcurrentJoinFixture(privacy: SyntheticCirclePrivacy) {
   const transaction = async <T>(callback: (tx: object) => Promise<T>) =>
     callback(db);
   db = {
+    // Raw SQL is used only for the optional-schema check (to_regclass). This fixture models a
+    // provisioned database, so the ban table is reported present.
+    execute: async () => ({ rows: [{ present: true }] }),
     select: () => ({
       from: (table: unknown) => ({
         where: () => ({

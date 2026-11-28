@@ -45,7 +45,10 @@ describe("every interactive element is announced", () => {
   });
 
   it("keeps the shared primitives announcing themselves automatically", () => {
-    const ui = readFileSync(path.join(root, "components/circles-ui.tsx"), "utf8");
+    const ui = readFileSync(
+      path.join(root, "components/circles-ui.tsx"),
+      "utf8",
+    );
     // Button and IconButton derive a label so callers cannot forget one.
     expect(ui).toContain("accessibilityLabel={accessibilityLabel ?? title}");
     expect(ui).toContain("accessibilityLabel={label || icon}");

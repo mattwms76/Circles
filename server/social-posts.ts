@@ -727,6 +727,16 @@ export async function recordPostShare(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     await assertPostAccessForProtectedMutation(tx, userId, postId);
+    // Optional schema (0047): before it is provisioned a share is simply not counted. The
+    // user-facing share sheet must never fail because a table is missing.
+    const ready = await tx.execute(
+      sql`select pg_catalog.to_regclass('circles_app."postShares"') is not null as present`,
+    );
+    if (
+      (ready.rows[0] as { present?: boolean } | undefined)?.present !== true
+    ) {
+      return { shared: true as const, shares: 0 };
+    }
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const recent = await tx
       .select({ one: sql`1` })
