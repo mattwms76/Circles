@@ -745,7 +745,8 @@ describe.sequential("Activity Inbox isolated HTTP E2E", () => {
         WHERE namespace_catalog.nspname = 'circles_app'
           AND relation_catalog.relkind IN ('r', 'p')`,
     );
-    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(40);
+    // 40 + circleMemberAudit (0049) + circleBans and postShares (0050).
+    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(43);
 
     const boundary = await adminPool!.query<{
       relname: string;

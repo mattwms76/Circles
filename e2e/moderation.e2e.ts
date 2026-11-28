@@ -659,7 +659,8 @@ describe.sequential("Moderator Report Workspace isolated HTTP E2E", () => {
         WHERE namespace_catalog.nspname = 'circles_app'
           AND relation_catalog.relkind IN ('r', 'p')`,
     );
-    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(40);
+    // 40 + circleMemberAudit (0049) + circleBans and postShares (0050).
+    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(43);
 
     const boundary = await adminPool!.query<{
       relname: string;
@@ -696,7 +697,8 @@ describe.sequential("Moderator Report Workspace isolated HTTP E2E", () => {
       expect(row.relrowsecurity).toBe(true);
       expect(row.runtime_select && row.runtime_insert).toBe(true);
       expect(row.runtime_update).toBe(row.relname !== "moderationActions");
-      expect(row.runtime_delete).toBe(row.relname !== "moderationActions");
+      // Neither the history nor a case can be erased by the runtime role (0051).
+      expect(row.runtime_delete).toBe(false);
       expect(
         row.anon_select || row.authenticated_select || row.service_role_select,
       ).toBe(false);
