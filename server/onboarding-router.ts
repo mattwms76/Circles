@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DATABASE_ID_MAX } from "../shared/limits";
 import {
   INTEREST_IDS,
   MAX_INTERESTS,
@@ -59,7 +60,9 @@ export const onboardingRouter = router({
       confirmAge(ctx.user.id, input.dateOfBirth),
     ),
   introductionTarget: spaceProcedure
-    .input(z.object({ circleId: z.number().int().positive() }))
+    .input(
+      z.object({ circleId: z.number().int().positive().max(DATABASE_ID_MAX) }),
+    )
     .query(({ ctx, input }): Promise<IntroductionTarget> =>
       getIntroductionTarget(ctx.user.id, input.circleId),
     ),
