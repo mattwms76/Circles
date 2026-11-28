@@ -1,26 +1,44 @@
+import { LEGACY_STARTER_MEDIA_PATHS } from "./legacy-starter-media";
+
 /**
  * Managed social uploads are stored under this route after the server encrypts and records them.
  * This deliberately accepts the exact storage key shape produced by socialRouter.upload, rather
  * than treating an arbitrary pathname as a managed resource.
  */
-export const MANAGED_MEDIA_URL_PREFIX = "/manus-storage/";
+export const MANAGED_MEDIA_URL_PREFIX = "/media/";
+
+/**
+ * Rows and the stories check constraint written before the storage-prefix migration
+ * use this path. Readers accept it so those rows keep resolving. New writes use
+ * MANAGED_MEDIA_URL_PREFIX. The historical spelling is required for that match.
+ */
+export const LEGACY_MANAGED_MEDIA_URL_PREFIX = "/manus-storage/";
 
 const SOCIAL_ENCRYPTED_UPLOAD_KEY =
   /^social-encrypted\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4)\.enc$/;
 
-// The public starter seed deliberately uses these fixed Manus CDN image URLs. They remain an
-// explicit exception; user-provided absolute URLs are never accepted as managed attachments.
+// In-repo starter photographs. User-provided absolute URLs are never accepted.
 export const TRUSTED_STARTER_MEDIA_URLS: ReadonlySet<string> = new Set([
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/NUTTRxAHJdmYnRhkq42pfE.jpeg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/8FZ5aYhFA4zqa3ZhJHqiJj.jpg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/gFnPS8tbb4u6WyHZo9Ax5c.jpg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/PdFjW97bZiC7Up8biFK6Fo.jpg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/bRVqsyasnfvtCASQLyRKfG.jpeg",
-  "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/hetf6jCCnRySviFFgCKUTf.jpg",
+  "/starter/mountains.jpg",
+  "/starter/lake.jpg",
+  "/starter/coffee.jpeg",
+  "/starter/portrait-1.jpeg",
+  "/starter/portrait-2.jpg",
+  "/starter/portrait-3.jpg",
+  "/starter/portrait-4.jpg",
+  "/starter/portrait-5.jpeg",
+  "/starter/portrait-6.jpg",
+  ...Object.keys(LEGACY_STARTER_MEDIA_PATHS),
 ]);
+
+function managedPrefix(value: string): string | null {
+  if (value.startsWith(MANAGED_MEDIA_URL_PREFIX))
+    return MANAGED_MEDIA_URL_PREFIX;
+  if (value.startsWith(LEGACY_MANAGED_MEDIA_URL_PREFIX)) {
+    return LEGACY_MANAGED_MEDIA_URL_PREFIX;
+  }
+  return null;
+}
 
 /**
  * Returns a storage key only for an unescaped, server-shaped relative social upload URL.
@@ -28,8 +46,9 @@ export const TRUSTED_STARTER_MEDIA_URLS: ReadonlySet<string> = new Set([
  * pathnames all fail this exact key check.
  */
 export function managedSocialMediaKeyFromUrl(value: string): string | null {
-  if (!value.startsWith(MANAGED_MEDIA_URL_PREFIX)) return null;
-  const key = value.slice(MANAGED_MEDIA_URL_PREFIX.length);
+  const prefix = managedPrefix(value);
+  if (!prefix) return null;
+  const key = value.slice(prefix.length);
   return SOCIAL_ENCRYPTED_UPLOAD_KEY.test(key) ? key : null;
 }
 
@@ -57,7 +76,11 @@ function decodedPathname(value: string): string | null {
 /** Identifies absolute, protocol-relative, encoded, or malformed paths imitating managed media. */
 export function isManagedMediaPathLookalike(value: string): boolean {
   const pathname = decodedPathname(value);
-  return pathname !== null && pathname.startsWith(MANAGED_MEDIA_URL_PREFIX);
+  return (
+    pathname !== null &&
+    (pathname.startsWith(MANAGED_MEDIA_URL_PREFIX) ||
+      pathname.startsWith(LEGACY_MANAGED_MEDIA_URL_PREFIX))
+  );
 }
 
 export function isTrustedStarterMediaUrl(value: string): boolean {

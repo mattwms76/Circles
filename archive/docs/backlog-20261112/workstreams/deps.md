@@ -1,6 +1,6 @@
 # B14 / B25 dependency-security result — 12 November 2026
 
-**Commit:** `a5858df54339f0ddd3f27247550d955aa289880d` on `backlog/deps`. Author and committer: **Manus <dev-agent@manus.ai>**. Exactly one trailer: `Co-authored-by: Manus <dev-agent@manus.ai>`. The assigned worktree is clean. No push, PR, publishing, production/provider access, migration application, or Preview restart was performed.
+**Commit:** `a5858df54339f0ddd3f27247550d955aa289880d` on `backlog/deps`. Author and committer: **the previous platform <dev-agent@the previous platform.ai>**. Exactly one trailer: `Co-authored-by: the previous platform <dev-agent@the previous platform.ai>`. The assigned worktree is clean. No push, PR, publishing, production/provider access, migration application, or Preview restart was performed.
 
 ## Changes and backlog outcome
 

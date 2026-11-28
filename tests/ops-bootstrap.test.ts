@@ -26,11 +26,11 @@ const execute = promisify(execFile);
 const directories: string[] = [];
 const active = new Set<DevSupervisor>();
 const syntheticEnv = [
-  'MANUS_PROJECT_ID="local-synthetic-app"',
-  'MANUS_JWT_SECRET="local-synthetic-signing-marker-never-real"',
-  'MANUS_OAUTH_API_URL="https://oauth.synthetic.invalid"',
+  'CIRCLES_APP_ID="local-synthetic-app"',
+  'CIRCLES_SESSION_SECRET="local-synthetic-signing-marker-never-real"',
+  'CIRCLES_OAUTH_API_URL="https://oauth.synthetic.invalid"',
   'SUPABASE_DATABASE_URL="synthetic-database-do-not-connect"',
-  'BUILT_IN_FORGE_API_KEY="synthetic-forge-key"',
+  'CIRCLES_STORAGE_SECRET="synthetic-forge-key"',
   'DATABASE_URL="synthetic-legacy-file"',
   'DRIZZLE_DATABASE_URL="synthetic-admin-file"',
   'DOTENV_CONFIG_PATH="/synthetic/must-not-be-read"',
@@ -104,7 +104,7 @@ async function sourceFixture(dir: string, index: string) {
 const snapshot = `import { ENV } from './env';
 const snapshot = {
   appId: ENV.appId, signing: ENV.cookieSecret, provider: ENV.oAuthServerUrl,
-  database: process.env.SUPABASE_DATABASE_URL, forge: ENV.forgeApiKey,
+  database: process.env.SUPABASE_DATABASE_URL, forge: ENV.storageSecret,
   legacyAbsent: !('DATABASE_URL' in process.env) && !('DRIZZLE_DATABASE_URL' in process.env),
   eagerLegacyAbsent: ENV.databaseUrl === '', dotenvDisabled: process.env.DOTENV_CONFIG_PATH === '/dev/null',
 };`;
@@ -153,14 +153,14 @@ describe.sequential("OPS-02 protected local development bootstrap", () => {
       { mode: 0o600 },
     );
     const env: Record<string, string> = {
-      MANUS_PROJECT_ID: "injected-synthetic",
-      MANUS_JWT_SECRET: "",
+      CIRCLES_APP_ID: "injected-synthetic",
+      CIRCLES_SESSION_SECRET: "",
       DATABASE_URL: "synthetic-inherited",
       DRIZZLE_DATABASE_URL: "synthetic-inherited-admin",
     };
     loadLocalApiEnvironment(dir, env);
-    expect(env.MANUS_PROJECT_ID).toBe("injected-synthetic");
-    expect(env.MANUS_JWT_SECRET).toBe("");
+    expect(env.CIRCLES_APP_ID).toBe("injected-synthetic");
+    expect(env.CIRCLES_SESSION_SECRET).toBe("");
     expect(env.SUPABASE_DATABASE_URL).toBe("synthetic-database-do-not-connect");
     expect(env.QUOTED).toBe("a # b");
     expect(env.COMMENTED).toBe("value");
@@ -171,19 +171,19 @@ describe.sequential("OPS-02 protected local development bootstrap", () => {
   it("permits absent local files without replacing injected configuration", async () => {
     const dir = await directory();
     const env = {
-      MANUS_PROJECT_ID: "injected",
+      CIRCLES_APP_ID: "injected",
       DATABASE_URL: "excluded",
       DRIZZLE_DATABASE_URL: "excluded",
     };
     loadLocalApiEnvironment(dir, env);
     expect(env).toEqual({
-      MANUS_PROJECT_ID: "injected",
+      CIRCLES_APP_ID: "injected",
       DOTENV_CONFIG_PATH: "/dev/null",
     });
   });
   it("accepts exactly 64 KiB of protected dotenv input", async () => {
     const dir = await directory();
-    const prefix = "MANUS_PROJECT_ID=cap-synthetic\n#";
+    const prefix = "CIRCLES_APP_ID=cap-synthetic\n#";
     await writeFile(
       path.join(dir, ".env"),
       prefix + "x".repeat(65_536 - Buffer.byteLength(prefix)),
@@ -191,7 +191,7 @@ describe.sequential("OPS-02 protected local development bootstrap", () => {
     );
     const env: Record<string, string> = {};
     loadLocalApiEnvironment(dir, env);
-    expect(env.MANUS_PROJECT_ID).toBe("cap-synthetic");
+    expect(env.CIRCLES_APP_ID).toBe("cap-synthetic");
   });
   it.each(["shared", "symlink", "directory", "oversize", "fifo"])(
     "fails closed without importing a synthetic entrypoint for %s local file",
@@ -279,7 +279,7 @@ describe.sequential("OPS-02 protected local development bootstrap", () => {
         "server/_core/local-dev.ts",
       ],
       {
-        MANUS_PROJECT_ID: "injected-synthetic-app",
+        CIRCLES_APP_ID: "injected-synthetic-app",
         DATABASE_URL: "synthetic-inherited-legacy",
         DRIZZLE_DATABASE_URL: "synthetic-inherited-admin",
       },

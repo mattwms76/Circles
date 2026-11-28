@@ -136,7 +136,7 @@ export function verifySourceContracts(
     [
       "source.oauth_server_guard",
       "server/_core/oauth.ts",
-      ["isSafeNativeRedirectUri", "x-manus-oauth-flow", "app_session_id"],
+      ["isSafeNativeRedirectUri", "x-circles-oauth-flow", "app_session_id"],
     ],
     [
       "source.native_webrtc_guard",

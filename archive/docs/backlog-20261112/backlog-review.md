@@ -2,7 +2,7 @@
 
 **For Matt · Reviewed 12 November 2026 · Read-only consolidation**
 
-This report consolidates the supplied item reviews against the shared review context. Current reviewed source is `390ac0f` on `manus/design-fixes-2026-11-11` in open PR #7; GitHub `main` remains `98587dd`. “Done” refers to the particular task’s outcome in the reviewed source and/or recorded live evidence, not to a production release. No repository, GitHub, database, provider setting or running service was changed during this consolidation.
+This report consolidates the supplied item reviews against the shared review context. Current reviewed source is `390ac0f` on `the previous platform/design-fixes-2026-11-11` in open PR #7; GitHub `main` remains `98587dd`. “Done” refers to the particular task’s outcome in the reviewed source and/or recorded live evidence, not to a production release. No repository, GitHub, database, provider setting or running service was changed during this consolidation.
 
 ## 1. Summary
 

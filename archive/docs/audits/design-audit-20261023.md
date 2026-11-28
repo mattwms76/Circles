@@ -122,7 +122,7 @@ The source findings were synthesized, **not re-run**. “Rendered” is limited 
 - Public Home, the supplied public discover/circle-list view, public Circle detail, Live guest-empty state, and guest gates for Messages, Profile, Create, Onboarding, and Updates had `scrollWidth == clientWidth == 1280` at the root in the recorded views.
 - No visible broken images, text/image clipping, or intersecting interactive rectangles were found in those representative captured areas. This is a **non-finding**, not a pass for all states or scroll depths.
 - The only rendered issue is **I-48**: three loaded Home Like controls measured **35×44 CSS px**.
-- The Manus **Temporary preview** strip in captures is environment chrome, not an app DOM element; it was excluded from overlap claims and can obscure a capture’s lower edge.
+- The the previous platform **Temporary preview** strip in captures is environment chrome, not an app DOM element; it was excluded from overlap claims and can obscure a capture’s lower edge.
 - The precise source is `rendered-observations.md:1-75`; assets remain in `screenshots/` under this report directory.
 
 ## Source-only risks and explicit verification gaps

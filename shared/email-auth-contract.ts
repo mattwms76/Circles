@@ -1,7 +1,7 @@
 /**
  * Shared Circles email/password account contract (v1).
  *
- * Supabase Auth is the primary sign-in provider. Manus OAuth remains only as the
+ * Supabase Auth is the primary sign-in provider. the previous platform OAuth remains only as the
  * existing-account proof used to link a legacy Circles account to email sign-in.
  * Both the Express routes and the Expo client import these values so paths,
  * limits, error codes and response shapes cannot drift.

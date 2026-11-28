@@ -14,8 +14,8 @@
 
 ## Safety model
 
-- **Internal restart boundary:** dry-run/apply require all runtime values and preserve API **3000** and Metro **8081**. An explicit API target must be a canonical loopback `:3000` origin or an exact canonical match for the trusted configured API origin; an arbitrary remote `--api-base-url` is refused before any auth file is read. Temporary Manus session hosts remain invalid restart targets.
-- **Published verification boundary:** verify-only keeps public HTTPS Preview verification separate from internal API **3000**. An unauthenticated check may use an explicit canonical HTTPS origin (or loopback HTTP); when an auth file/bearer is present, a public target must exactly equal the canonical API origin supplied by the trusted selected configuration. This permits the current trusted Preview without accepting every `*.manus.computer` host. Plain HTTP is accepted only for loopback.
+- **Internal restart boundary:** dry-run/apply require all runtime values and preserve API **3000** and Metro **8081**. An explicit API target must be a canonical loopback `:3000` origin or an exact canonical match for the trusted configured API origin; an arbitrary remote `--api-base-url` is refused before any auth file is read. Temporary the previous platform session hosts remain invalid restart targets.
+- **Published verification boundary:** verify-only keeps public HTTPS Preview verification separate from internal API **3000**. An unauthenticated check may use an explicit canonical HTTPS origin (or loopback HTTP); when an auth file/bearer is present, a public target must exactly equal the canonical API origin supplied by the trusted selected configuration. This permits the current trusted Preview without accepting every `*.example.test` host. Plain HTTP is accepted only for loopback.
 - Runtime settings for dry-run/apply come from exactly one selected dotenv file or exporter. A private dotenv/auth file must be a regular non-symlink file owned by the current user with no group/world permissions (`0600` is typical). A trusted exporter/restart executable may instead be normal owner-owned, non-group/world-writable `0755`.
 - Dry-run/apply first validate config shape and identity continuity, then use project-local `pg` plus the reviewed PostgreSQL helper for one bounded `current_database()` readiness read and seven bounded private-schema catalog reads: runtime-role attributes, app-schema usage, required columns, RLS/DML grants, exact runtime RLS policies, session indexes, and the complete identity-sequence ownership/privilege inventory. The policy inventory requires every named runtime policy and its command/role/`USING`/`WITH CHECK` shape, including the `_dataMigrations` SELECT-only policy. The sequence inventory requires the exact 17 reviewed identity sequences, ownership by each table's `id`, runtime `USAGE`/`SELECT`, and no runtime `UPDATE`. Connections are closed in every outcome. No app rows, DDL, migration, or provider mutation is performed.
 - A downloaded/skill-bundled script uses `--project-dir` to read `server/` from the real source checkout and, for dry-run/apply only, resolve that checkout's existing `pg` dependency and `postgres-config.mjs` helper. `--project-dir` must be absolute. Verify-only remains database-driver independent.
@@ -25,7 +25,7 @@
 
 ## Host-managed refresh/restart, then verify-only
 
-This standalone Node utility **does not and cannot call Host MCP or job-control tools**. Do not invent or invoke a fictional standalone `mcp` CLI. In Manus, the parent recovery skill/orchestrator must:
+This standalone Node utility **does not and cannot call Host MCP or job-control tools**. Do not invent or invoke a fictional standalone `mcp` CLI. In the previous platform, the parent recovery skill/orchestrator must:
 
 1. Call real Host `webdev.config` **GET env** and require the platform to apply the refreshed environment.
 2. Restart only the known API job with `service=true` through Host control.
@@ -37,7 +37,7 @@ Verify-only needs no exported database URL, JWT secret, provider key, or session
 # The preview origin comes from the current Host/operator result; do not reuse a past session URL.
 node /secure/tools/recover-api.mjs --verify-only \
   --project-dir /srv/circles \
-  --api-base-url https://<current-preview>.manus.computer \
+  --api-base-url https://<current-preview>.example.test \
   --env-file /secure/circles/refreshed-public-origin.env \
   --auth-file /secure/circles/verify-auth.json \
   --endpoint-manifest /srv/circles/examples/recover-api.manifest.json \

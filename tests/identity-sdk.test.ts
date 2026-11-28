@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => {
   // These synthetic values are set before immutable ENV imports in sdk.ts.
-  process.env.MANUS_PROJECT_ID = "parity27-identity-test";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "parity27-identity-test";
+  process.env.CIRCLES_SESSION_SECRET =
     "parity27-synthetic-session-signing-secret-with-no-real-credentials";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
 
   type SyntheticUser = {
     id: number;
@@ -178,7 +178,7 @@ describe("parity27 identity signed-session fallback", () => {
     consoleError.mockRestore();
   });
 
-  it("rehydrates a legacy session when the provider openId exactly matches", async () => {
+  it("rejects a signed session when no local user exists and does not call an identity provider", async () => {
     const signedOpenId = "legacy-signed-open-id";
     const provider = providerClient({
       openId: signedOpenId,
@@ -192,45 +192,13 @@ describe("parity27 identity signed-session fallback", () => {
       name: "Legacy account",
     });
 
-    await expect(
-      sdk.authenticateRequest(bearerRequest(token)),
-    ).resolves.toMatchObject({
-      openId: signedOpenId,
-      name: "Provider account",
-    });
-    expect(state.getUserByOpenId).toHaveBeenLastCalledWith(signedOpenId);
-    expect(state.upsertUser).toHaveBeenCalledWith(
-      expect.objectContaining({ openId: signedOpenId }),
+    await expect(sdk.authenticateRequest(bearerRequest(token))).rejects.toThrow(
+      "Failed to sync user info",
     );
-    expect([...state.users.keys()]).toEqual([signedOpenId]);
+    expect(provider.post).not.toHaveBeenCalled();
+    expect(state.upsertUser).not.toHaveBeenCalled();
+    expect(state.users).toEqual(new Map());
   });
-
-  it.each([
-    ["missing", undefined],
-    ["mismatched", "different-provider-open-id"],
-  ])(
-    "rejects %s provider openId before any fallback upsert",
-    async (_case, providerOpenId) => {
-      const signedOpenId = "signed-session-open-id";
-      const provider = providerClient({
-        openId: providerOpenId,
-        name: "Different provider account",
-      });
-      const memory = createMemorySessionStore();
-      const sdk = new SDKServer(provider, memory.store);
-      const token = await sdk.createSessionToken(signedOpenId, {
-        name: "Legacy account",
-      });
-
-      await expect(
-        sdk.authenticateRequest(bearerRequest(token)),
-      ).rejects.toThrow("Failed to sync user info");
-      expect(state.getUserByOpenId).toHaveBeenCalledTimes(1);
-      expect(state.getUserByOpenId).toHaveBeenCalledWith(signedOpenId);
-      expect(state.upsertUser).not.toHaveBeenCalled();
-      expect(state.users).toEqual(new Map());
-    },
-  );
 
   it("retains signed numeric actor authentication without provider fallback", async () => {
     const signedOpenId = "numeric-actor-open-id";

@@ -27,7 +27,7 @@ Git documents that `noop` skips negotiation and can transfer a larger pack. It d
 
 The fetched canonical history contained nine newer database/security commits. The reconciliation retains the newer exact catalog/role/readiness contracts and receipt identity compatibility alongside GitHub's recording, UI, email and security source. Independent review identified a quoted-SQL session-control lexer bypass. The targeted correction now recognizes ordinary quoted identifiers, refuses unsupported Unicode-escaped identifiers, and rejects executable DO/EXECUTE without rejecting benign strings, comments, or quoted columns. All 12 focused guard cases and the disposable native PG17 drill passed; final HTTP suites passed 11 publication, 2 security-media, and 14 conversation/authority tests with each disposable fixture removed. Historical failed evidence is retained rather than relabeled as a pass.
 
-Saving is a normal canonical main push after current-history integration and validation. A push and a returned Manus checkpoint receipt are separate facts; publication remains disabled. The final checkpoint SHA and final post-fix test conclusions belong in the delivered outcome evidence, not an invented version claim here.
+Saving is a normal canonical main push after current-history integration and validation. A push and a returned the previous platform checkpoint receipt are separate facts; publication remains disabled. The final checkpoint SHA and final post-fix test conclusions belong in the delivered outcome evidence, not an invented version claim here.
 
 ## Not proven by these automated tests
 
@@ -38,4 +38,4 @@ Physical iOS/Android camera and microphone permissions, encoder/player behavior,
 - [Git configuration: fetch.negotiationAlgorithm](https://git-scm.com/docs/git-config)
 - [Git fetch](https://git-scm.com/docs/git-fetch)
 
-The sanitized trace can be submitted through [Manus help](https://help.manus.im) for a provider-side multi-round negotiation repair; the repository-local compatibility workaround does not claim that server repair occurred.
+The sanitized trace can be submitted through [the previous platform help](https://example.test) for a provider-side multi-round negotiation repair; the repository-local compatibility workaround does not claim that server repair occurred.
