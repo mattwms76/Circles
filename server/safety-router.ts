@@ -3,6 +3,7 @@ import {
   SAFETY_TARGET_TYPES,
   TAKEDOWN_TARGET_TYPES,
 } from "../drizzle/safety-schema";
+import { DATABASE_ID_MAX } from "../shared/limits";
 import { REPORT_REASONS } from "../shared/safety-reasons";
 import { adminProcedure, router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
@@ -16,7 +17,8 @@ import {
   unsuspendAccount,
 } from "./safety-service";
 
-const id = z.number().int().positive();
+// Exported so the id bound is testable without a session.
+export const id = z.number().int().positive().max(DATABASE_ID_MAX);
 const reason = z.string().trim().min(2).max(500);
 const note = z.string().trim().max(500).optional();
 

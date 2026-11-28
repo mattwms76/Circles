@@ -3,6 +3,13 @@
  * Each value lives here once; importing it keeps the layers from drifting apart.
  */
 
+/**
+ * Largest value a PostgreSQL `integer` id column can hold. Ids above this are
+ * not rows that exist, and passing one to a query raises a driver error rather
+ * than returning "not found", so every id input is bounded by it.
+ */
+export const DATABASE_ID_MAX = 2_147_483_647;
+
 /** Largest photo or video a person can upload (20 MB). */
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 

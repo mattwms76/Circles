@@ -1,4 +1,4 @@
-import { MAX_UPLOAD_BYTES } from "../shared/limits";
+import { DATABASE_ID_MAX, MAX_UPLOAD_BYTES } from "../shared/limits";
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -100,7 +100,8 @@ import {
 } from "./social-service";
 import { apiError } from "./api-error";
 
-const id = z.number().int().positive();
+// Exported so the id bound is testable without a session.
+export const id = z.number().int().positive().max(DATABASE_ID_MAX);
 const dateIdCursor = z.object({
   createdAt: z.string().datetime({ offset: true }),
   id,
