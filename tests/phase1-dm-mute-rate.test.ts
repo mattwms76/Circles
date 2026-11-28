@@ -93,7 +93,7 @@ describe.skipIf(!hasSafetyPostgres)(
       const feed = await caller(A).feedPage({ filter: "for-you" });
       expect(feed.items.map((p) => p.author.id)).not.toContain(B);
       expect(feed.items.map((p) => p.author.id)).toContain(C);
-      const comments = await caller(A).comments({ postId: 301 });
+      const comments = (await caller(A).commentsPage({ postId: 301 })).items;
       expect(comments.map((c) => c.author.id)).toEqual([C]);
       // B is not told and still sees A; the mute is one-way.
       const bFeed = await caller(B).feedPage({ filter: "for-you" });

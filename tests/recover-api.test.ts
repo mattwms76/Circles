@@ -329,11 +329,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(36);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 40,
+      completedPositiveQueries: 36,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -1021,7 +1021,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(36);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1054,7 +1054,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(36);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });
@@ -1154,8 +1154,10 @@ describe("guarded API recovery", () => {
       fetchImpl: (async () => {
         attempts += 1;
         if (attempts === 1) return new Response("not-ready", { status: 503 });
+        // The readiness probe reads the paged feed, so it expects an object
+        // with an `items` array rather than a bare array.
         return new Response(
-          JSON.stringify({ result: { data: { json: [] } } }),
+          JSON.stringify({ result: { data: { json: { items: [] } } } }),
           {
             status: 200,
           },

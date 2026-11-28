@@ -518,37 +518,43 @@ async function runReadOnlyChecks({ fixture, apiBaseUrl, fetchImpl }) {
         value.privacy === "private" &&
         value.joined === true,
     });
-    await queryArrayCheck({
+    await queryObjectCheck({
       name: "private.members.read",
       apiBaseUrl,
-      procedure: "social.members",
-      input: { circleId: privateCircleId },
+      procedure: "social.membersPage",
+      input: { circleId: privateCircleId, limit: 20 },
       account: member,
       results,
       dependencies: memberDependencies,
       fetchImpl,
+      predicate: (page) => Array.isArray(page?.items) && page.items.length > 0,
     });
     if (privatePostId) {
-      await queryArrayCheck({
+      await queryObjectCheck({
         name: "private.feed.read",
         apiBaseUrl,
-        procedure: "social.feed",
-        input: { filter: "for-you", circleId: privateCircleId },
+        procedure: "social.feedPage",
+        input: { filter: "for-you", circleId: privateCircleId, limit: 20 },
         account: member,
         results,
         dependencies: memberDependencies,
         fetchImpl,
-        predicate: (posts) => posts.some((post) => post?.id === privatePostId),
+        predicate: (page) =>
+          Array.isArray(page?.items) &&
+          page.items.some((post) => post?.id === privatePostId),
       });
-      await queryArrayCheck({
+      await queryObjectCheck({
         name: "private.comments.read",
         apiBaseUrl,
-        procedure: "social.comments",
-        input: { postId: privatePostId },
+        procedure: "social.commentsPage",
+        input: { postId: privatePostId, limit: 20 },
         account: member,
         results,
         dependencies: memberDependencies,
         fetchImpl,
+        // The check is that the read is permitted; an empty page is a valid
+        // result for a post with no comments.
+        predicate: (page) => Array.isArray(page?.items),
       });
     }
   }
@@ -567,17 +573,18 @@ async function runReadOnlyChecks({ fixture, apiBaseUrl, fetchImpl }) {
         value.id === privateCircleId &&
         ["owner", "moderator"].includes(value.role),
     });
-    await queryArrayCheck({
+    await queryObjectCheck({
       name: "moderation.pending_member.read",
       apiBaseUrl,
-      procedure: "social.members",
-      input: { circleId: privateCircleId },
+      procedure: "social.membersPage",
+      input: { circleId: privateCircleId, limit: 20 },
       account: moderator,
       results,
       dependencies: moderatorDependencies,
       fetchImpl,
-      predicate: (members) =>
-        members.some(
+      predicate: (page) =>
+        Array.isArray(page?.items) &&
+        page.items.some(
           (memberRow) =>
             memberRow?.user?.id === pendingMemberId &&
             memberRow?.role === "pending",
