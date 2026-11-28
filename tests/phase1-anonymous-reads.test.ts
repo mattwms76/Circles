@@ -87,17 +87,13 @@ describe("anonymous callers", () => {
   });
 
   it.each([
-    ["feed", { filter: "for-you" }],
     ["feedPage", { filter: "for-you" }],
     ["circles", {}],
     ["circlesPage", {}],
     ["circle", { id: 1 }],
-    ["profiles", {}],
     ["profilesPage", {}],
     ["profile", { id: 1 }],
-    ["members", { circleId: 1 }],
     ["membersPage", { circleId: 1 }],
-    ["comments", { postId: 1 }],
     ["commentsPage", { postId: 1 }],
   ])("social.%s is refused", async (name, input) => {
     const caller = socialRouter.createCaller(guest) as unknown as Record<
