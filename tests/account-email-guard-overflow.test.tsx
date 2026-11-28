@@ -153,10 +153,7 @@ describe("D28-009 account email guard overflow containment", () => {
       (button) => button.props.title,
     );
 
-    expect(titles).toEqual([
-      "Verify existing Circles account",
-      "Back to profile",
-    ]);
+    expect(titles).toEqual(["Back to sign in", "Back to profile"]);
   });
 
   it("leaves the authenticated EmailAuthForm as the separate form-owned scroller", () => {

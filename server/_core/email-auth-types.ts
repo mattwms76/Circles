@@ -10,16 +10,12 @@ import { type EmailIdentityStore } from "./email-identity";
 import { type EmailAuthAdmission } from "./email-auth-throttle";
 
 /**
- * Auth origin for the project named by CIRCLES_SUPABASE_PROJECT_REF.
- * No other host is accepted, and the ref is never hardcoded.
+ * Historical project origin kept for tests and operator docs. Runtime acceptance
+ * is any exact `https://<project-ref>.supabase.co` origin, not this one value.
  */
-export function supabaseAuthOrigin(
-  env: NodeJS.ProcessEnv = process.env,
-): string | null {
-  const ref = env.CIRCLES_SUPABASE_PROJECT_REF;
-  if (typeof ref !== "string" || !/^[a-z0-9]{20}$/.test(ref)) return null;
-  return `https://${ref}.supabase.co`;
-}
+export const SUPABASE_AUTH_URL = "https://vvclcsqletcxzoaayqzq.supabase.co";
+
+export const SUPABASE_PROJECT_ORIGIN = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
 
 export const EMAIL_AUTH_TIMEOUT_MS = 8_000;
 

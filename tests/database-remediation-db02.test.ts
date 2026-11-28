@@ -4,17 +4,13 @@ import { describe, expect, it } from "vitest";
 import { getPostgresConnectionOptions } from "../server/_core/postgres-config.mjs";
 
 const projectRoot = resolve(import.meta.dirname, "..");
-const projectRef = "exampleprojectref000";
+const projectRef = "vvclcsqletcxzoaayqzq";
 const directHost = `db.${projectRef}.supabase.co`;
-const poolerHost = "aws-1-example.pooler.supabase.com";
+const poolerHost = "aws-0-eu-west-1.pooler.supabase.com";
 
 function connectionFor(url: string) {
   return getPostgresConnectionOptions(
-    {
-      SUPABASE_DATABASE_URL: url,
-      CIRCLES_SUPABASE_PROJECT_REF: projectRef,
-      CIRCLES_SUPABASE_POOLER_HOST: poolerHost,
-    },
+    { SUPABASE_DATABASE_URL: url },
     projectRoot,
   );
 }

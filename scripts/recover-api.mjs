@@ -2,8 +2,8 @@
 /**
  * Guarded, one-shot API recovery utility.
  *
- * This file intentionally does not know how to call Manus Host MCP/job tools. In
- * Manus, an orchestrator must refresh the real service environment, restart the
+ * This file intentionally does not know how to call the previous platform Host MCP/job tools. In
+ * the previous platform, an orchestrator must refresh the real service environment, restart the
  * known API service, then run this verifier. This utility only supports a named
  * local service manager or a finite, explicit restart adapter.
  */
@@ -509,13 +509,13 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
 });
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
-  "MANUS_PROJECT_ID",
-  "MANUS_OAUTH_PORTAL_URL",
-  "MANUS_OAUTH_API_URL",
-  "MANUS_JWT_SECRET",
+  "CIRCLES_APP_ID",
+  "CIRCLES_OAUTH_PORTAL_URL",
+  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_SESSION_SECRET",
   "SUPABASE_DATABASE_URL",
-  "BUILT_IN_FORGE_API_URL",
-  "BUILT_IN_FORGE_API_KEY",
+  "CIRCLES_STORAGE_URL",
+  "CIRCLES_STORAGE_SECRET",
   "EXPO_PUBLIC_API_BASE_URL",
 ]);
 
@@ -523,8 +523,8 @@ const SAFE_RUNTIME_KEYS = new Set([
   ...REQUIRED_RUNTIME_KEYS,
   "API_BASE_URL",
   "API_ORIGIN",
-  "BUILT_IN_FORGE_API_KEY",
-  "BUILT_IN_FORGE_API_URL",
+  "CIRCLES_STORAGE_SECRET",
+  "CIRCLES_STORAGE_URL",
   "SUPABASE_DATABASE_URL",
   "EXPO_PACKAGER_PROXY_URL",
   "EXPO_PUBLIC_API_BASE_URL",
@@ -537,10 +537,10 @@ const SAFE_RUNTIME_KEYS = new Set([
   "EXPO_WEB_PREVIEW_URL",
   "FRONTEND_ORIGIN",
   "JWT_SECRET",
-  "MANUS_JWT_SECRET",
-  "MANUS_OAUTH_API_URL",
-  "MANUS_OAUTH_PORTAL_URL",
-  "MANUS_PROJECT_ID",
+  "CIRCLES_SESSION_SECRET",
+  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_OAUTH_PORTAL_URL",
+  "CIRCLES_APP_ID",
   "NODE_ENV",
   "OAUTH_CALLBACK_ORIGIN",
   "OAUTH_PORTAL_URL",
@@ -970,10 +970,6 @@ function hasFixedPort(url, port) {
   return effectivePort === String(port);
 }
 
-function isTemporarySandboxHost(url) {
-  return url.hostname.endsWith(".manus.computer");
-}
-
 function isLoopbackHost(url) {
   const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   return ["127.0.0.1", "::1", "localhost"].includes(hostname);
@@ -1016,7 +1012,7 @@ function verificationOrigin(value) {
 
 /**
  * Verify-only is a post-refresh/public-origin boundary. It deliberately accepts
- * a proxied HTTPS origin (including a current *.manus.computer port-443
+ * a proxied HTTPS origin (including a current *.example.test port-443
  * Preview) without treating it as the internal API:3000 restart target.
  *
  * @param {Record<string, string | undefined>} configuration
@@ -1083,17 +1079,17 @@ export function validateRefreshConfiguration(
     if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
   }
   if (
-    hasValue(configuration.MANUS_JWT_SECRET) &&
-    Array.from(configuration.MANUS_JWT_SECRET).length < 32
+    hasValue(configuration.CIRCLES_SESSION_SECRET) &&
+    Array.from(configuration.CIRCLES_SESSION_SECRET).length < 32
   ) {
     errors.push(
-      issue("MANUS_JWT_SECRET", "must contain at least 32 characters"),
+      issue("CIRCLES_SESSION_SECRET", "must contain at least 32 characters"),
     );
   }
   for (const key of [
-    "MANUS_OAUTH_PORTAL_URL",
-    "MANUS_OAUTH_API_URL",
-    "BUILT_IN_FORGE_API_URL",
+    "CIRCLES_OAUTH_PORTAL_URL",
+    "CIRCLES_OAUTH_API_URL",
+    "CIRCLES_STORAGE_URL",
   ]) {
     if (
       hasValue(configuration[key]) &&
@@ -1128,10 +1124,6 @@ export function validateRefreshConfiguration(
         `must be a credential-free HTTP(S) origin on ${API_PORT}`,
       ),
     );
-  } else if (isTemporarySandboxHost(apiOrigin)) {
-    errors.push(
-      issue("API_BASE_URL", "must not use a temporary Manus session hostname"),
-    );
   } else if (
     !isInternalApiOrigin(apiOrigin) &&
     (!configured.origin || apiOrigin.origin !== configured.origin.origin)
@@ -1162,7 +1154,7 @@ export function validateRefreshConfiguration(
     }
   }
 
-  for (const key of ["MANUS_PROJECT_ID", "MANUS_JWT_SECRET"]) {
+  for (const key of ["CIRCLES_APP_ID", "CIRCLES_SESSION_SECRET"]) {
     if (
       hasValue(referenceEnvironment[key]) &&
       hasValue(configuration[key]) &&

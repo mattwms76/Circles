@@ -6,7 +6,7 @@ import {
 } from "../lib/post-publish-attempt";
 const payload = {
   text: " caption ",
-  media: "/manus-storage/exact.mp4.enc",
+  media: "/media/exact.mp4.enc",
   mediaType: "video" as const,
   circleId: 7,
 };

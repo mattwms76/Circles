@@ -110,7 +110,7 @@ describe("release readiness", () => {
 
   it("rejects Preview-only public API origins for store releases", () => {
     const input = readyStoreInput();
-    input.api.productionOrigin = "https://3000-session.manus.computer";
+    input.api.productionOrigin = "https://3000-session.example.test";
 
     const result = evaluateReleaseReadiness(input);
     expect(result.status).toBe("blocked");

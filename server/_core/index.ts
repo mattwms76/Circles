@@ -1,3 +1,4 @@
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import express, {
   type ErrorRequestHandler,
@@ -23,7 +24,7 @@ import { clearLegacySessionCookie, isSecureRequest } from "./cookies";
 import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
 import { closePostgresPool } from "../db";
 import { withOperationDeadline } from "./bounded-network";
-import { assertCanonicalOAuthProviderConfiguration } from "./env";
+import { configuredEmailAuth } from "./email-auth-provider";
 import { clientLimiterIdentity } from "./client-identity";
 import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
 import { securityControlsArmed } from "./strict-runtime";
@@ -350,16 +351,22 @@ const apiBodyParserFailure: ErrorRequestHandler = (error, req, res, next) => {
 export function assertTrustedProductionRuntime(): void {
   if (!securityControlsArmed(process.env)) return;
   const required = [
-    "MANUS_PROJECT_ID",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
+    "CIRCLES_SESSION_SECRET",
     "SUPABASE_DATABASE_URL",
+    "SUPABASE_AUTH_URL",
+    "SUPABASE_AUTH_PUBLISHABLE_KEY",
   ];
-  if (required.some((name) => !process.env[name]) || process.env.DATABASE_URL) {
+  if (
+    required.some((name) => !process.env[name]) ||
+    process.env.DATABASE_URL ||
+    process.env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" ||
+    !configuredEmailAuth()
+  ) {
     throw new Error("Trusted production runtime configuration is unavailable");
   }
-  assertCanonicalOAuthProviderConfiguration();
+  // The optional legacy OAuth exchange is not asserted here: post host-removal deployments
+  // sign in with email/password, and CIRCLES_OAUTH_API_URL is legitimately unset for them.
   if (process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE === "true") {
     throw new Error(
       "CIRCLES_ALLOW_SELF_DECLARED_AGE is refused when security controls are armed",
@@ -430,6 +437,15 @@ export function installGracefulShutdown(server: Server): () => void {
 export function createApiServer() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(
+    "/starter",
+    express.static(path.resolve(process.cwd(), "public/starter"), {
+      fallthrough: false,
+      index: false,
+      dotfiles: "deny",
+      redirect: false,
+    }),
+  );
 
   const trustedProxy = configuredTrustedProxyPolicy();
   if (trustedProxy) {

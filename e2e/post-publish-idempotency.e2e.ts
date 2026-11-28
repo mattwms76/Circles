@@ -32,7 +32,7 @@ const HTTP_TIMEOUT_MS = 4_000;
 const FIXTURE_USERS = new Map<number, User>();
 const OWNED_VIDEO_KEY =
   "social-encrypted/1/123e4567-e89b-42d3-a456-426614174000.mp4.enc";
-const OWNED_VIDEO_URL = `/manus-storage/${OWNED_VIDEO_KEY}`;
+const OWNED_VIDEO_URL = `/media/${OWNED_VIDEO_KEY}`;
 const SYNTHETIC_MEDIA_SECRET =
   "post-publish-e2e-fixed-local-media-secret-not-a-provider-key";
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -69,7 +69,7 @@ const storageFacade = vi.hoisted(() => {
           stableKey: options?.stableKey === true,
           signalAborted: options?.signal?.aborted === true,
         });
-        return { key, url: `/manus-storage/${key}` };
+        return { key, url: `/media/${key}` };
       },
     ),
   };
@@ -317,8 +317,8 @@ beforeAll(async () => {
     await guardPool.end();
   }
 
-  priorMediaSecret = process.env.MANUS_JWT_SECRET;
-  process.env.MANUS_JWT_SECRET = SYNTHETIC_MEDIA_SECRET;
+  priorMediaSecret = process.env.CIRCLES_SESSION_SECRET;
+  process.env.CIRCLES_SESSION_SECRET = SYNTHETIC_MEDIA_SECRET;
   const now = new Date("2026-10-27T07:00:00.000Z");
   for (const id of [1, 2, 3, 4, 5, 6, 7]) {
     FIXTURE_USERS.set(id, {
@@ -382,8 +382,8 @@ afterAll(async () => {
   await Promise.all([runtimePool?.end(), adminPool?.end()]);
   dbFacade.database = null;
   resetStorageCapture();
-  if (priorMediaSecret === undefined) delete process.env.MANUS_JWT_SECRET;
-  else process.env.MANUS_JWT_SECRET = priorMediaSecret;
+  if (priorMediaSecret === undefined) delete process.env.CIRCLES_SESSION_SECRET;
+  else process.env.CIRCLES_SESSION_SECRET = priorMediaSecret;
 });
 
 describe.sequential("Post publication idempotency isolated HTTP E2E", () => {
@@ -464,14 +464,14 @@ describe.sequential("Post publication idempotency isolated HTTP E2E", () => {
     expect(uploaded.data.url).toEqual(expect.any(String));
     const mediaUrl = uploaded.data.url as string;
     expect(mediaUrl).toMatch(
-      /^\/manus-storage\/social-encrypted\/1\/[0-9a-f-]{36}\.mp4\.enc$/,
+      /^\/media\/social-encrypted\/1\/[0-9a-f-]{36}\.mp4\.enc$/,
     );
 
     expect(storageFacade.storagePut).toHaveBeenCalledTimes(1);
     expect(storageFacade.encryptedWrites).toHaveLength(1);
     const encryptedWrite = storageFacade.encryptedWrites[0]!;
     expect(encryptedWrite).toMatchObject({
-      key: mediaUrl.slice("/manus-storage/".length),
+      key: mediaUrl.slice("/media/".length),
       contentType: "application/octet-stream",
       stableKey: true,
       signalAborted: false,
@@ -603,7 +603,7 @@ describe.sequential("Post publication idempotency isolated HTTP E2E", () => {
     expectSuccess(sixtySecondSelection);
     expect(sixtySecondSelection.data).toMatchObject({
       url: expect.stringMatching(
-        /^\/manus-storage\/social-encrypted\/1\/[0-9a-f-]{36}\.mp4\.enc$/,
+        /^\/media\/social-encrypted\/1\/[0-9a-f-]{36}\.mp4\.enc$/,
       ),
     });
     // This validates the 60-second contract with the same one-second bytes, not a device capture.

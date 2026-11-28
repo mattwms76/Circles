@@ -70,11 +70,11 @@ class RunnerSafety(unittest.TestCase):
         with patch.dict(runner.os.environ, {
             "DATABASE_URL": "redacted-placeholder",
             "SUPABASE_DATABASE_URL": "redacted-placeholder",
-            "MANUS_JWT_SECRET": "redacted-placeholder",
+            "CIRCLES_SESSION_SECRET": "redacted-placeholder",
             "PGPASSWORD": "redacted-placeholder",
         }):
             env = runner.fixture_environment(Path("/tmp/synthetic-home"))
-        for key in ("DATABASE_URL", "SUPABASE_DATABASE_URL", "MANUS_JWT_SECRET", "PGPASSWORD"):
+        for key in ("DATABASE_URL", "SUPABASE_DATABASE_URL", "CIRCLES_SESSION_SECRET", "PGPASSWORD"):
             self.assertNotIn(key, env)
         self.assertEqual(env["NODE_ENV"], "test")
 

@@ -78,7 +78,7 @@ async function exchangeNativeOAuthCode(
     method: "GET",
     headers: {
       Accept: "application/json",
-      "X-Manus-OAuth-Flow": flowToken,
+      "X-Circles-OAuth-Flow": flowToken,
     },
     cache: "no-store",
   });

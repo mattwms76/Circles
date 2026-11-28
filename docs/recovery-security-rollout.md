@@ -55,7 +55,7 @@ Strict full-coverage status is deliberately **incomplete**, not falsely successf
 
 ## Source synchronization
 
-The Manus-managed mobile repository remains canonical. The implementation was saved at `535aafd` and the identical source tree was pushed to the separate `mattwms76/Circles` repository at `52ee563f92fd435df639f360377a2f56e32defda`, using ordinary non-force commits. Both source copies and the copied skill utility bytes were verified equal. No repository ownership/visibility transition or store publication occurred.
+The the previous platform-managed mobile repository remains canonical. The implementation was saved at `535aafd` and the identical source tree was pushed to the separate `mattwms76/Circles` repository at `52ee563f92fd435df639f360377a2f56e32defda`, using ordinary non-force commits. Both source copies and the copied skill utility bytes were verified equal. No repository ownership/visibility transition or store publication occurred.
 
 All four jobs in [GitHub run39624391424](https://github.com/mattwms76/Circles/actions/runs/39624391424) are confirmed completed successfully: environment/TypeScript/ESLint/tests/API build, Android export, iOS export and web export. Five non-expired test/API/platform artifacts were verified. GitHub's aggregate run status was still `in_progress` at the last inspection despite every listed job having passed; no completed aggregate conclusion is claimed. The local watcher was stopped after recording all job results, leaving the GitHub run untouched.
 

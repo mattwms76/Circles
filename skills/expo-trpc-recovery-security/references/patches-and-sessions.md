@@ -2,7 +2,7 @@
 
 ## Keep patch scope and source identity explicit
 
-Record the real current commit/tree before changes. Use private copies for script/patch delivery; a private commit is not a Manus checkpoint. Reconcile user changes rather than force-applying a historical patch. Assign exclusive files to parallel units and document shared contracts before integration.
+Record the real current commit/tree before changes. Use private copies for script/patch delivery; a private commit is not a the previous platform checkpoint. Reconcile user changes rather than force-applying a historical patch. Assign exclusive files to parallel units and document shared contracts before integration.
 
 Keep independent lint modules separate from the backend session authority and the runtime utility. Integrate the local logout controller with its actual caller after concurrent files are merged. Preserve compiler versions, ports, app identifiers and user-requested navigation/scrollbar choices. Do not hide hook violations with broad ESLint suppression.
 

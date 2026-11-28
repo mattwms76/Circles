@@ -4,7 +4,7 @@
 
 This is a **parent-operated cutover guide** for Circles. It migrates only the app's legacy MySQL/TiDB data into `circles_app` in Supabase project `<project-ref>`.
 
-- Keep the current Manus OAuth provider, application/signing identity, integer IDs, durable application-session authority, API shapes, media references, and Expo/Preview/native configuration.
+- Keep the current the previous platform OAuth provider, application/signing identity, integer IDs, durable application-session authority, API shapes, media references, and Expo/Preview/native configuration.
 - Do **not** touch Supabase `public`, `private`, `auth`, or `storage` schemas, existing policies, or existing data.
 - Keep managed `DATABASE_URL` unchanged as the read-only MySQL/TiDB import and pre-cutover rollback source. The API runtime uses only server-side `SUPABASE_DATABASE_URL`.
 - Do not paste database URLs, passwords, session fingerprints, rows, message content, or digest inputs into commands, logs, tickets, or evidence.

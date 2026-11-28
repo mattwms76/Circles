@@ -31,7 +31,10 @@ describe("SEC27 integration configuration boundaries", () => {
       "https://provider.example.test/?x=1",
       "https://provider.example.test/#x",
     ]) {
-      const result = validateEnvironment({ MANUS_OAUTH_API_URL: value }, "ci");
+      const result = validateEnvironment(
+        { CIRCLES_OAUTH_API_URL: value },
+        "ci",
+      );
       expect(result.ok).toBe(false);
       expect(JSON.stringify(result.errors)).not.toContain(value);
     }
@@ -47,7 +50,7 @@ describe("SEC27 integration configuration boundaries", () => {
     expect(
       validateEnvironment(
         {
-          MANUS_OAUTH_API_URL: "https://provider.example.test",
+          CIRCLES_OAUTH_API_URL: "https://provider.example.test",
           OAUTH_SERVER_URL: "https://other.example.test",
         },
         "ci",
@@ -56,7 +59,7 @@ describe("SEC27 integration configuration boundaries", () => {
     expect(
       validateEnvironment(
         {
-          MANUS_OAUTH_API_URL: "https://provider.example.test/",
+          CIRCLES_OAUTH_API_URL: "https://provider.example.test/",
           OAUTH_SERVER_URL: "https://provider.example.test",
         },
         "ci",
@@ -124,26 +127,32 @@ describe("SEC27 integration configuration boundaries", () => {
     }
   });
 
-  it("calls the canonical production provider guard before opening a server", async () => {
+  it("requires email auth before opening a production server and ignores an optional token exchange", async () => {
     vi.resetModules();
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("MANUS_PROJECT_ID", "synthetic");
-    vi.stubEnv("MANUS_JWT_SECRET", "x".repeat(48));
-    vi.stubEnv("MANUS_OAUTH_PORTAL_URL", "https://portal.example.test");
+    vi.stubEnv("CIRCLES_APP_ID", "synthetic");
+    vi.stubEnv("CIRCLES_SESSION_SECRET", "x".repeat(48));
     vi.stubEnv("SUPABASE_DATABASE_URL", "synthetic-invalid-dsn");
     vi.stubEnv("DATABASE_URL", "");
-    vi.stubEnv("MANUS_OAUTH_API_URL", "http://provider.example.test");
+    vi.stubEnv("CIRCLES_OAUTH_API_URL", "http://provider.example.test");
+    vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "");
     const invalid = await import("../server/_core/index");
     expect(() => invalid.assertTrustedProductionRuntime()).toThrow(
-      "OAuth provider configuration is unavailable",
+      "Trusted production runtime configuration is unavailable",
     );
     await expect(invalid.startServer()).rejects.toThrow(
-      "OAuth provider configuration is unavailable",
+      "Trusted production runtime configuration is unavailable",
     );
     vi.resetModules();
-    vi.stubEnv("MANUS_OAUTH_API_URL", "https://provider.example.test");
+    vi.stubEnv("CIRCLES_OAUTH_API_URL", "https://provider.example.test");
     vi.stubEnv("CIRCLES_ALLOW_SELF_DECLARED_AGE", "");
     vi.stubEnv("CIRCLES_MEDIA_ENCRYPTION_KEY", "m".repeat(32));
+    vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
+    vi.stubEnv("SUPABASE_AUTH_URL", "https://abcdefghijklmnopqrst.supabase.co");
+    vi.stubEnv(
+      "SUPABASE_AUTH_PUBLISHABLE_KEY",
+      "sb_publishable_synthetic_test_key",
+    );
     const valid = await import("../server/_core/index");
     expect(() => valid.assertTrustedProductionRuntime()).not.toThrow();
     const source = readFileSync(new URL("server/_core/index.ts", root), "utf8");

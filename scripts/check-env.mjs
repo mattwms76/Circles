@@ -38,13 +38,14 @@ export function loadLocalEnvironment(
 export const ENVIRONMENT_CONTRACT = Object.freeze({
   runtime: Object.freeze({
     required: Object.freeze([
-      "MANUS_PROJECT_ID",
-      "MANUS_OAUTH_PORTAL_URL",
-      "MANUS_OAUTH_API_URL",
-      "MANUS_JWT_SECRET",
+      "CIRCLES_APP_ID",
+      "CIRCLES_SESSION_SECRET",
+      "CIRCLES_EMAIL_AUTH_ENABLED",
+      "SUPABASE_AUTH_URL",
+      "SUPABASE_AUTH_PUBLISHABLE_KEY",
       "SUPABASE_DATABASE_URL",
-      "BUILT_IN_FORGE_API_URL",
-      "BUILT_IN_FORGE_API_KEY",
+      "CIRCLES_STORAGE_URL",
+      "CIRCLES_STORAGE_SECRET",
       "EXPO_PUBLIC_API_BASE_URL",
     ]),
     trustedFrontendOrigins: Object.freeze([
@@ -64,12 +65,15 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
   sourceNames: Object.freeze([
     "API_BASE_URL",
     "API_ORIGIN",
-    "BUILT_IN_FORGE_API_KEY",
-    "BUILT_IN_FORGE_API_URL",
     "CIRCLES_ALLOW_SELF_DECLARED_AGE",
+    "CIRCLES_MEDIA_ENCRYPTION_KEY",
+    "CIRCLES_STORAGE_BUCKET",
+    "CIRCLES_STORAGE_SECRET",
+    "CIRCLES_STORAGE_URL",
+    "CIRCLES_OWNER_NOTIFY_TOKEN",
+    "CIRCLES_OWNER_NOTIFY_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
-    "CIRCLES_MEDIA_ENCRYPTION_KEY",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
@@ -77,9 +81,9 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_TRUSTED_PROXY_CIDRS",
     "CIRCLES_WEB_OUTPUT",
     "DATABASE_URL",
-    "CIRCLES_SUPABASE_POOLER_HOST",
-    "CIRCLES_SUPABASE_PROJECT_REF",
     "SUPABASE_AUTH_URL",
+    "SUPABASE_POOLER_HOST",
+    "EXPO_PUBLIC_SUPABASE_AUTH_URL",
     "SUPABASE_AUTH_PUBLISHABLE_KEY",
     "SUPABASE_DATABASE_URL",
     "EXPO_PACKAGER_PROXY_URL",
@@ -93,10 +97,10 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "EXPO_WEB_PREVIEW_URL",
     "FRONTEND_ORIGIN",
     "JWT_SECRET",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
-    "MANUS_PROJECT_ID",
+    "CIRCLES_SESSION_SECRET",
+    "CIRCLES_OAUTH_API_URL",
+    "CIRCLES_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
     "OAUTH_CALLBACK_ORIGIN",
     "OAUTH_PORTAL_URL",
     "OAUTH_SERVER_URL",
@@ -112,12 +116,15 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
   templateKeys: Object.freeze([
     "API_BASE_URL",
     "API_ORIGIN",
-    "BUILT_IN_FORGE_API_KEY",
-    "BUILT_IN_FORGE_API_URL",
     "CIRCLES_ALLOW_SELF_DECLARED_AGE",
+    "CIRCLES_MEDIA_ENCRYPTION_KEY",
+    "CIRCLES_STORAGE_BUCKET",
+    "CIRCLES_STORAGE_SECRET",
+    "CIRCLES_STORAGE_URL",
+    "CIRCLES_OWNER_NOTIFY_TOKEN",
+    "CIRCLES_OWNER_NOTIFY_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
-    "CIRCLES_MEDIA_ENCRYPTION_KEY",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
     "CIRCLES_PUSH_MESSAGE_PREVIEWS",
@@ -126,9 +133,9 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_TRUSTED_PROXY_CIDRS",
     "CIRCLES_WEB_OUTPUT",
     "DATABASE_URL",
-    "CIRCLES_SUPABASE_POOLER_HOST",
-    "CIRCLES_SUPABASE_PROJECT_REF",
     "SUPABASE_AUTH_URL",
+    "SUPABASE_POOLER_HOST",
+    "EXPO_PUBLIC_SUPABASE_AUTH_URL",
     "SUPABASE_AUTH_PUBLISHABLE_KEY",
     "SUPABASE_DATABASE_URL",
     "EXPO_PACKAGER_PROXY_URL",
@@ -142,10 +149,10 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "EXPO_WEB_PREVIEW_URL",
     "FRONTEND_ORIGIN",
     "JWT_SECRET",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
-    "MANUS_PROJECT_ID",
+    "CIRCLES_SESSION_SECRET",
+    "CIRCLES_OAUTH_API_URL",
+    "CIRCLES_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
     "OAUTH_CALLBACK_ORIGIN",
     "OAUTH_PORTAL_URL",
     "OAUTH_SERVER_URL",
@@ -183,6 +190,7 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
   "server/_core/email-auth-errors.ts",
   "server/_core/email-auth-types.ts",
   "server/_core/index.ts",
+  "server/_core/notification.ts",
   "server/_core/oauth.ts",
   "server/_core/postgres-config.mjs",
   "server/_core/runtimeSecurity.ts",
@@ -199,8 +207,8 @@ const PUBLIC_URL_KEYS = new Set([
   "EXPO_PUBLIC_WEB_URL",
   "EXPO_WEB_PREVIEW_URL",
   "FRONTEND_ORIGIN",
-  "MANUS_OAUTH_API_URL",
-  "MANUS_OAUTH_PORTAL_URL",
+  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_OAUTH_PORTAL_URL",
   "OAUTH_CALLBACK_ORIGIN",
   "OAUTH_PORTAL_URL",
   "OAUTH_SERVER_URL",
@@ -248,7 +256,7 @@ function validatePublicUrls(env) {
   for (const name of PUBLIC_URL_KEYS) {
     const value = env[name];
     if (!hasValue(value)) continue;
-    if (name === "MANUS_OAUTH_API_URL" || name === "OAUTH_SERVER_URL") {
+    if (name === "CIRCLES_OAUTH_API_URL" || name === "OAUTH_SERVER_URL") {
       try {
         const url = new URL(value);
         if (
@@ -324,10 +332,10 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
       ),
     );
   }
-  if (hasValue(env.MANUS_OAUTH_API_URL) && hasValue(env.OAUTH_SERVER_URL)) {
+  if (hasValue(env.CIRCLES_OAUTH_API_URL) && hasValue(env.OAUTH_SERVER_URL)) {
     try {
       if (
-        new URL(env.MANUS_OAUTH_API_URL).origin !==
+        new URL(env.CIRCLES_OAUTH_API_URL).origin !==
         new URL(env.OAUTH_SERVER_URL).origin
       ) {
         errors.push(
@@ -343,12 +351,12 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
   }
   if (
     env.NODE_ENV === "production" &&
-    !hasValue(env.MANUS_OAUTH_API_URL) &&
+    !hasValue(env.CIRCLES_OAUTH_API_URL) &&
     hasValue(env.OAUTH_SERVER_URL)
   ) {
     errors.push(
       issue(
-        "MANUS_OAUTH_API_URL",
+        "CIRCLES_OAUTH_API_URL",
         "is required for production provider trust; a legacy-only alias is insufficient",
       ),
     );
@@ -377,11 +385,11 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
       }
     }
 
-    const signingSecret = env.MANUS_JWT_SECRET;
+    const signingSecret = env.CIRCLES_SESSION_SECRET;
     if (hasValue(signingSecret) && Array.from(signingSecret).length < 32) {
       errors.push(
         issue(
-          "MANUS_JWT_SECRET",
+          "CIRCLES_SESSION_SECRET",
           "must contain at least 32 Unicode characters",
         ),
       );

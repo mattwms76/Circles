@@ -85,9 +85,9 @@ const fixtureEnvironment = {
   CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
   SUPABASE_AUTH_URL: SYNTHETIC_AUTH_URL,
   SUPABASE_AUTH_PUBLISHABLE_KEY: SYNTHETIC_PUBLISHABLE_KEY,
-  MANUS_PROJECT_ID: SYNTHETIC_PROJECT_ID,
-  MANUS_JWT_SECRET: SYNTHETIC_JWT_SECRET,
-  MANUS_OAUTH_API_URL: "http://127.0.0.1:1",
+  CIRCLES_APP_ID: SYNTHETIC_PROJECT_ID,
+  CIRCLES_SESSION_SECRET: SYNTHETIC_JWT_SECRET,
+  CIRCLES_OAUTH_API_URL: "http://127.0.0.1:1",
   OWNER_OPEN_ID: SYNTHETIC_OWNER_OPEN_ID,
   FRONTEND_ORIGIN: SYNTHETIC_WEB_ORIGIN,
   NODE_ENV: "test",
@@ -428,10 +428,10 @@ async function applyFixtureSchema(admin) {
 
     INSERT INTO circles_app.users (id, "openId", name, email, "loginMethod", role)
       VALUES
-        (100, 'fixture-owner', 'Fixture owner', 'owner@example.test', 'manus', 'admin'),
-        (101, 'fixture-actor-a', 'Fixture actor A', 'actor-a@example.test', 'manus', 'user'),
-        (102, 'fixture-actor-b', 'Fixture actor B', 'actor-b@example.test', 'manus', 'admin'),
-        (103, 'legacy:collision', 'Legacy collision', 'collision@example.test', 'manus', 'user');
+        (100, 'fixture-owner', 'Fixture owner', 'owner@example.test', 'email', 'admin'),
+        (101, 'fixture-actor-a', 'Fixture actor A', 'actor-a@example.test', 'email', 'user'),
+        (102, 'fixture-actor-b', 'Fixture actor B', 'actor-b@example.test', 'email', 'admin'),
+        (103, 'legacy:collision', 'Legacy collision', 'collision@example.test', 'email', 'user');
     SELECT pg_catalog.setval('circles_app.users_id_seq', 103, true);
   `);
 }
@@ -1113,8 +1113,8 @@ async function runDrill() {
         ORDER BY id
       `);
       assert.deepEqual(actorRows.rows, [
-        { id: 101, role: "user", loginMethod: "manus" },
-        { id: 102, role: "admin", loginMethod: "manus" },
+        { id: 101, role: "user", loginMethod: "email" },
+        { id: 102, role: "admin", loginMethod: "email" },
       ]);
       assert.equal(
         await countRows(

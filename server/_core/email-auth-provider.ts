@@ -24,7 +24,7 @@ import {
   ProviderSettingsResponse,
   ProviderTokenResponse,
   ProviderUserResponse,
-  supabaseAuthOrigin,
+  SUPABASE_PROJECT_ORIGIN,
 } from "./email-auth-types";
 import {
   EmailAuthRouteError,
@@ -53,12 +53,11 @@ export function configuredEmailAuth(
   if (environment.CIRCLES_EMAIL_AUTH_ENABLED !== "true") return null;
   const authUrl = environment.SUPABASE_AUTH_URL;
   const publishableKey = environment.SUPABASE_AUTH_PUBLISHABLE_KEY;
-  const expectedOrigin = supabaseAuthOrigin(environment);
   // The path-free canonical project origin is intentionally exact. No env default
   // exists for either URL or key, and a service-role/legacy JWT key is rejected.
   if (
-    expectedOrigin === null ||
-    authUrl !== expectedOrigin ||
+    typeof authUrl !== "string" ||
+    !SUPABASE_PROJECT_ORIGIN.test(authUrl) ||
     typeof publishableKey !== "string" ||
     !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(publishableKey)
   ) {

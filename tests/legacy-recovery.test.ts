@@ -13,10 +13,10 @@ import { registerOAuthRoutes } from "../server/_core/oauth";
 import { logoutCredentialFromSession } from "../lib/logout-recovery";
 
 const seam = vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "legacy-recovery-synthetic-app";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "legacy-recovery-synthetic-app";
+  process.env.CIRCLES_SESSION_SECRET =
     "synthetic-legacy-recovery-key-not-a-real-secret";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
   const rows = new Map<
     string,

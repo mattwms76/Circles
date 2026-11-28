@@ -8,7 +8,7 @@ The import copied **24 existing application records across 21 allowlisted app ta
 
 The source held five users, five profiles, five circles, five memberships, three posts and one starter-content completion marker. Other application tables were empty. No active session row or active stream existed to exercise genuine signed-in/revocation or two-party video behavior.
 
-Current Manus OAuth remains the login provider. The app identity and signing-key continuity checks passed against the old API's runtime before stopping it. Existing Supabase UUID/auth.users-based tables were not substituted for the app's integer-ID/Manus-login model. Original MySQL/TiDB data and its five-row historical migration journal remain unchanged for provenance and controlled pre-write rollback; that journal was not replayed into PostgreSQL.
+Current the previous platform OAuth remains the login provider. The app identity and signing-key continuity checks passed against the old API's runtime before stopping it. Existing Supabase UUID/auth.users-based tables were not substituted for the app's integer-ID/the previous platform-login model. Original MySQL/TiDB data and its five-row historical migration journal remain unchanged for provenance and controlled pre-write rollback; that journal was not replayed into PostgreSQL.
 
 ## Security and connection verification
 
@@ -30,7 +30,7 @@ Authenticated account actions, actual logout/revocation over the new database, p
 
 ## Source and operational follow-up
 
-The PostgreSQL schema/driver/services, finite importer, environment/recovery tooling and versioned recovery skill were saved to the Manus-managed source (`47d9b41`) and synchronized with an identical GitHub source tree (`63f2168`), preserving both histories. [GitHub CI run 39823115232](https://github.com/mattwms76/Circles/actions/runs/39823115232) completed successfully: environment/TypeScript/zero-warning lint/tests/API compilation and all web/iOS/Android JavaScript bundle jobs passed. CI uses no production credentials or database writes. These are bundle builds, not signed native releases. A subsequent documentation-only commit records this evidence without changing tested application code.
+The PostgreSQL schema/driver/services, finite importer, environment/recovery tooling and versioned recovery skill were saved to the the previous platform-managed source (`47d9b41`) and synchronized with an identical GitHub source tree (`63f2168`), preserving both histories. [GitHub CI run 39823115232](https://github.com/mattwms76/Circles/actions/runs/39823115232) completed successfully: environment/TypeScript/zero-warning lint/tests/API compilation and all web/iOS/Android JavaScript bundle jobs passed. CI uses no production credentials or database writes. These are bundle builds, not signed native releases. A subsequent documentation-only commit records this evidence without changing tested application code.
 
 Do not rerun generic `db:push`, archived MySQL migrations, seeding or a destructive import. After PostgreSQL accepts new writes, the old database is stale: switching back requires reconciliation. Use the [private migration guide](private-supabase-migration.md) and [finite transfer guide](supabase-data-transfer.md) for the explicit reviewed modes.
 

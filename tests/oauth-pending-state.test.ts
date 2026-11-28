@@ -97,7 +97,7 @@ const frontendOrigin = "https://app.test";
 const expiry = () => new Date(Date.now() + 10 * 60 * 1000);
 
 describe("PostgresOAuthPendingStateStore", () => {
-  it("keeps the Manus wire state limited to redirect URI and nonce", () => {
+  it("keeps the the previous platform wire state limited to redirect URI and nonce", () => {
     const pendingWithMetadata = {
       redirectUri,
       nonce,
@@ -170,7 +170,7 @@ describe("PostgresOAuthPendingStateStore", () => {
     await store.createNative({
       state,
       flowToken,
-      redirectUri: "manus252278368451773://oauth/callback",
+      redirectUri: "circles://oauth/callback",
       nonce,
       expiresAt: expiry(),
     });
@@ -182,7 +182,7 @@ describe("PostgresOAuthPendingStateStore", () => {
       store.consumeNative({ state, flowToken: "wrong-native-flow-token" }),
     ).resolves.toBeNull();
     await expect(store.consumeNative({ state, flowToken })).resolves.toEqual({
-      redirectUri: "manus252278368451773://oauth/callback",
+      redirectUri: "circles://oauth/callback",
       nonce,
       expiresAt: expect.any(Date),
     });
@@ -208,7 +208,7 @@ describe("PostgresOAuthPendingStateStore", () => {
       store.createNative({
         state,
         flowToken: "native-flow-token-abcdefghijklmnopqrstuvwxyz",
-        redirectUri: "manus252278368451773://oauth/callback",
+        redirectUri: "circles://oauth/callback",
         nonce,
         expiresAt: expiry(),
       }),
