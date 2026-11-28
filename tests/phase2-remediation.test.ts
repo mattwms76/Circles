@@ -37,7 +37,9 @@ describe("live chat can be moderated", () => {
 describe("member management leaves an audit trail", () => {
   it("records role changes, removals and lifted bans", () => {
     const service = read("server/social-circles.ts");
-    expect(service).toContain('action: role === "moderator" ? "role_granted" : "role_revoked"');
+    expect(service).toContain(
+      'action: role === "moderator" ? "role_granted" : "role_revoked"',
+    );
     expect(service).toContain('action: "member_removed"');
     expect(service).toContain('action: "ban_lifted"');
   });
@@ -54,9 +56,13 @@ describe("member management leaves an audit trail", () => {
   it("declares the table in a guarded, prepared migration", () => {
     const sql = read("operations/migrations/0049_circles_member_audit.sql");
     expect(sql).toContain("DBPOLICY_OWNER_APPROVED_V1");
-    expect(sql).toContain('CREATE TABLE IF NOT EXISTS circles_app."circleMemberAudit"');
+    expect(sql).toContain(
+      'CREATE TABLE IF NOT EXISTS circles_app."circleMemberAudit"',
+    );
     // Append-only: no UPDATE or DELETE grant.
     expect(sql).toContain("GRANT SELECT, INSERT ON TABLE");
-    expect(sql).not.toContain("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE circles_app.\"circleMemberAudit\"");
+    expect(sql).not.toContain(
+      'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE circles_app."circleMemberAudit"',
+    );
   });
 });
