@@ -95,6 +95,8 @@ describe.skipIf(!hasSafetyPostgres)(
       safetyRouter.createCaller(ctx(id, role));
     const social = (id: number) => socialRouter.createCaller(ctx(id));
 
+    // Seeded users carry p<id>@example.test; deletion needs that address as proof.
+    const emailOf = (id: number) => `p${id}@example.test`;
     const LEAVER = 1;
     const FRIEND = 2;
     const MOD = 3;
@@ -248,9 +250,25 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(1);
     });
 
+    it("refuses deletion without the account email as proof", async () => {
+      await expect(
+        account(LEAVER).delete({ confirm: "DELETE" }),
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      await expect(
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: emailOf(FRIEND),
+        }),
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(1);
+    });
+
     it("erases the account and everything hanging off it, and queues stored files for deletion", async () => {
       const threadId = await seedLeaverContent();
-      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      const result = await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: emailOf(LEAVER),
+      });
       expect(result).toMatchObject({
         deleted: true,
         retainedAgeRefusal: false,
@@ -325,7 +343,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_publish."circlePrompts" ("circleId",body,"updatedBy") values (93,'prompt',${LEAVER})`,
       );
 
-      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      const result = await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: emailOf(LEAVER),
+      });
       expect(result).toMatchObject({
         circlesTransferred: 2,
         circlesDeleted: 1,
@@ -380,7 +401,10 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_app."userBlocks" ("blockerId","blockedId") values (${MOD},${LEAVER})`,
       );
-      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      const result = await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: emailOf(LEAVER),
+      });
       expect(result).toMatchObject({
         circlesTransferred: 1,
         circlesDeleted: 4,
@@ -397,7 +421,10 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await social(FRIEND).report({ postId: 710, reason: "bad" });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: emailOf(LEAVER),
+        }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
       expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(1);
 
@@ -411,14 +438,20 @@ describe.skipIf(!hasSafetyPostgres)(
         reason: "under review",
       });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: emailOf(LEAVER),
+        }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
       // They can still download their data while suspended.
       await expect(account(LEAVER).exportData()).resolves.toBeTruthy();
 
       await safety(ADMIN, "admin").adminUnsuspend({ userId: LEAVER });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: emailOf(LEAVER),
+        }),
       ).resolves.toMatchObject({
         deleted: true,
       });
@@ -436,7 +469,10 @@ describe.skipIf(!hasSafetyPostgres)(
       });
       await safety(ADMIN, "admin").adminUnsuspend({ userId: LEAVER });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: emailOf(LEAVER),
+        }),
       ).resolves.toMatchObject({ deleted: true });
 
       const rows = await q(
@@ -465,7 +501,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app.posts (id,"authorId",text) values (720,${MOD},'harmful')`,
       );
       await social(FRIEND).report({ postId: 720, reason: "harmful" });
-      await account(FRIEND).delete({ confirm: "DELETE" });
+      await account(FRIEND).delete({
+        confirm: "DELETE",
+        confirmEmail: emailOf(FRIEND),
+      });
       const rows = await q(
         `select "reporterId","subjectUserId",status from circles_app."safetyReports"`,
       );
@@ -479,7 +518,10 @@ describe.skipIf(!hasSafetyPostgres)(
 
     it("lets people without a finished age step, and refused under-16s, erase their data", async () => {
       await expect(
-        account(NO_AGE).delete({ confirm: "DELETE" }),
+        account(NO_AGE).delete({
+          confirm: "DELETE",
+          confirmEmail: emailOf(NO_AGE),
+        }),
       ).resolves.toMatchObject({ deleted: true, retainedAgeRefusal: false });
       expect(await count("circles_app.users", `id=${NO_AGE}`)).toBe(0);
     });
@@ -489,7 +531,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `select status from circles_app."userAgeRecords" where "userId"=${KID}`,
       );
       expect(record.rows[0]?.status).toBe("refused_under_minimum");
-      const result = await account(KID).delete({ confirm: "DELETE" });
+      const result = await account(KID).delete({
+        confirm: "DELETE",
+        confirmEmail: emailOf(KID),
+      });
       expect(result).toMatchObject({ deleted: true, retainedAgeRefusal: true });
       const shell = await q(
         `select name,email,"loginMethod" from circles_app.users where id=${KID}`,
@@ -510,7 +555,10 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_app."activeHostLeases" ("hostId","streamId") values (${LEAVER},null)`,
       );
-      await account(LEAVER).delete({ confirm: "DELETE" });
+      await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: emailOf(LEAVER),
+      });
       expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(0);
       const stream = await q(
         `select id,"hostId",status from circles_app.streams order by id`,
@@ -691,7 +739,7 @@ describe.skipIf(!hasSafetyPostgres)(
       }
 
       await expect(
-        account(KID).delete({ confirm: "DELETE" }),
+        account(KID).delete({ confirm: "DELETE", confirmEmail: emailOf(KID) }),
       ).resolves.toMatchObject({ retainedAgeRefusal: true });
 
       const after = await references();

@@ -51,10 +51,7 @@ describe.skipIf(!hasSafetyPostgres)(
       fixture.pool.query(text, values);
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres([
-        ...SAFETY_FIXTURE_MIGRATIONS,
-        "operations/migrations/0047_circles_bans_and_shares.sql",
-      ]);
+      fixture = await startSafetyPostgres();
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {

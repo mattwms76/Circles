@@ -79,7 +79,7 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(confirmAge(child, dobYearsAgo(13))).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
-      await deleteAccount(child);
+      await deleteAccount(child, { confirmEmail: "kid2@example.com" });
       const { rows } = await fixture.pool.query(
         `select email from circles_app.users where id=$1`,
         [child],
