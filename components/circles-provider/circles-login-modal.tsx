@@ -5,8 +5,9 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { C, IconButton, Logo } from "@/components/circles-ui";
+import { Button, C, IconButton, Logo } from "@/components/circles-ui";
 import { EmailAuthForm } from "@/components/email-auth-form";
+import { startOAuthLogin } from "@/constants/oauth";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
 
 export function CirclesLoginModal({
@@ -82,6 +83,22 @@ export function CirclesLoginModal({
                   icon="close"
                   onPress={() => setLogin(false)}
                   label="Close sign in"
+                />
+              </View>
+              {/*
+                Email sign-in is opt-in via CIRCLES_EMAIL_AUTH_ENABLED and ships disabled, which
+                used to leave this dialog advertising no working sign-in at all. Offer the
+                account provider as a first-class option here so the default configuration can
+                still sign in, and do it above the email form rather than as a footnote.
+              */}
+              <View style={{ gap: 10 }}>
+                <Button
+                  title="Continue with Circles account"
+                  accessibilityLabel="Continue with Circles account"
+                  onPress={() => {
+                    setLogin(false);
+                    void startOAuthLogin();
+                  }}
                 />
               </View>
               {loginVisible && (
