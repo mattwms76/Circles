@@ -40,7 +40,8 @@ export function createSseSender(res: Writable): SseSender {
         queue.push(chunk);
         return;
       }
-      if (!writeChunk(chunk)) paused = true;    },
+      if (!writeChunk(chunk)) paused = true;
+    },
     flush() {
       if (!paused) return;
       paused = false;

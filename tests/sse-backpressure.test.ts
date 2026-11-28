@@ -75,7 +75,9 @@ describe("SSE sender backpressure", () => {
     const delivered = res.written.slice(1);
     expect(delivered).toHaveLength(SSE_MAX_QUEUED_CHUNKS);
     // The oldest five were dropped; the newest event survived.
-    expect(delivered[0]).toBe(`data: event-${total - SSE_MAX_QUEUED_CHUNKS}\n\n`);
+    expect(delivered[0]).toBe(
+      `data: event-${total - SSE_MAX_QUEUED_CHUNKS}\n\n`,
+    );
     expect(delivered.at(-1)).toBe(`data: event-${total - 1}\n\n`);
     expect(sender.paused).toBe(false);
   });
@@ -91,11 +93,7 @@ describe("SSE sender backpressure", () => {
 
     sender.flush();
 
-    expect(res.written).toEqual([
-      "data: a\n\n",
-      "data: b\n\n",
-      "data: c\n\n",
-    ]);
+    expect(res.written).toEqual(["data: a\n\n", "data: b\n\n", "data: c\n\n"]);
     expect(sender.queued).toBe(0);
     expect(sender.paused).toBe(false);
   });

@@ -11,7 +11,10 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-export function formatRelativeTime(date: string | number | Date, now = Date.now()): string {
+export function formatRelativeTime(
+  date: string | number | Date,
+  now = Date.now(),
+): string {
   const value = new Date(date).getTime();
   if (!Number.isFinite(value)) return "now";
 

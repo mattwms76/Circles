@@ -25,7 +25,10 @@ function respondWith(body: string, contentType: string) {
     "fetch",
     vi.fn(
       async () =>
-        new Response(body, { status: 200, headers: { "content-type": contentType } }),
+        new Response(body, {
+          status: 200,
+          headers: { "content-type": contentType },
+        }),
     ),
   );
 }
@@ -57,7 +60,9 @@ describe("API client success responses", () => {
   it("rejects a non-JSON success body with a descriptive Error, not a raw SyntaxError", async () => {
     respondWith("<!doctype html><h1>Proxy error</h1>", "text/html");
 
-    const error = await apiCall("/api/things").catch((failure: unknown) => failure);
+    const error = await apiCall("/api/things").catch(
+      (failure: unknown) => failure,
+    );
 
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(SyntaxError);
