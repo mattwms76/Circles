@@ -46,3 +46,30 @@ export function resolveAppNavigationSection(
 
   return null;
 }
+
+/**
+ * Routes that are reached from the shell but are not one of the four bottom tabs.
+ *
+ * On a narrow layout these render without the tab bar (there is no tab to select), so without a
+ * back control there is no way out: Messages is opened from the header shortcut and Live from the
+ * home filter rail, and both used to strand the person. The shell header shows a back control for
+ * exactly these routes when the layout is narrow.
+ */
+const SHELL_ESCAPE_ROUTES = [
+  "/messages",
+  "/chat",
+  "/live",
+  "/updates",
+  "/circle",
+  "/person",
+  "/create",
+  "/moderation",
+] as const;
+
+/** True when a narrow-layout screen needs an explicit way back to the tabbed shell. */
+export function needsShellBackControl(
+  pathname: string | null | undefined,
+): boolean {
+  const path = normalizedPathname(pathname);
+  return SHELL_ESCAPE_ROUTES.some((route) => matchesRoute(path, route));
+}
