@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => {
   // These synthetic values are set before immutable ENV imports in sdk.ts.
-  process.env.MANUS_PROJECT_ID = "circles-email-actor-binding-test";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "circles-email-actor-binding-test";
+  process.env.CIRCLES_SESSION_SECRET =
     "synthetic-session-signing-secret-for-email-actor-binding-tests";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
 
   type SyntheticUser = {
     id: number;

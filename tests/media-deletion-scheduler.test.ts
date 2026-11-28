@@ -114,7 +114,7 @@ describe.skipIf(!hasSafetyPostgres)(
       await confirmAge(1, dobYearsAgo(30));
       await fixture.pool.query(
         `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (1,$1,$2,'image/jpeg',100)`,
-        [key, `/manus-storage/${key}`],
+        [key, `/media/${key}`],
       );
     }, 60_000);
 

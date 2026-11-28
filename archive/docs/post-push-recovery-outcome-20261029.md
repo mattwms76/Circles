@@ -26,7 +26,7 @@ Local verification also passed:
 - Canonical watchdog suite: **13/13**, including execution as an unprivileged user without write access to `/home/ubuntu`.
 - GitHub-source watchdog suite: **14/14**, plus types, focused lint and formatting.
 
-These totals refer to different preserved source histories and should not be added together. The narrow fix and recovery notes were also saved to canonical main as `569ed51b5916ee0b26532be922d222004fed68b0`; the Git push was accepted, while an independent Manus Version-history receipt was not observed. Existing canonical audit changes and GitHub helper-consolidation work were not overwritten, merged wholesale or force-pushed.
+These totals refer to different preserved source histories and should not be added together. The narrow fix and recovery notes were also saved to canonical main as `569ed51b5916ee0b26532be922d222004fed68b0`; the Git push was accepted, while an independent the previous platform Version-history receipt was not observed. Existing canonical audit changes and GitHub helper-consolidation work were not overwritten, merged wholesale or force-pushed.
 
 ## PostgreSQL — why stored values cannot close the blocker
 

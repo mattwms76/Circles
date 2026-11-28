@@ -2,11 +2,11 @@
 import "./scripts/load-env.js";
 import type { ExpoConfig } from "expo/config";
 
-// Bundle ID format: space.manus.<project_name_dots>.<timestamp>
-// e.g., "my-app" created at 2024-01-15 10:30:45 -> "space.manus.my.app.t20240115103045"
-// Bundle ID can only contain letters, numbers, and dots
-// Android requires each dot-separated segment to start with a letter
-const rawBundleId = "space.manus.circles.t252278368451773";
+// Placeholder store id. Replace com.circlesapp.circles with the buyer's own
+// Apple bundle id and Android application id before a store submission.
+// Bundle ID can only contain letters, numbers, and dots.
+// Android requires each dot-separated segment to start with a letter.
+const rawBundleId = "com.circlesapp.circles";
 const bundleId =
   rawBundleId
     .replace(/[-_]/g, ".") // Replace hyphens/underscores with dots
@@ -20,11 +20,8 @@ const bundleId =
       // Prefix with 'x' if segment starts with a digit
       return /^[a-zA-Z]/.test(segment) ? segment : "x" + segment;
     })
-    .join(".") || "space.manus.app";
-// Extract timestamp from bundle ID and prefix with "manus" for deep link scheme
-// e.g., "space.manus.my.app.t20240115103045" -> "manus20240115103045"
-const timestamp = bundleId.split(".").pop()?.replace(/^t/, "") ?? "";
-const schemeFromBundleId = `manus${timestamp}`;
+    .join(".") || "com.circlesapp.circles";
+const schemeFromBundleId = "circles";
 
 // Published web hosting answers every page path with one root document, so the publish
 // build sets CIRCLES_WEB_OUTPUT=single. Preview and local development keep static output.
@@ -44,34 +41,25 @@ const env = {
   // App branding - update these values directly (do not use env vars)
   appName: "Circles",
   appSlug: "circles",
-  // S3 URL of the app logo - set this to the URL returned by generate_image when creating custom logo
-  // Leave empty to use the default icon from assets/images/icon.png
-  logoUrl:
-    "https://files.manuscdn.com/user_upload_by_module/session_file/310519663989254838/EoFBQRvXmtcitydR.png",
+  // Bundled mark. assets/images/icon.png is the store icon; circles-logo.png is the
+  // previous hosted mark, now stored in the repository.
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
   androidPackage: bundleId,
 };
 
 // Expo serializes this browser-safe subset into native and web bundles. The server-only
-// MANUS_API_KEY and MANUS_JWT_SECRET must never enter this object.
+// CIRCLES_SESSION_SECRET and CIRCLES_STORAGE_SECRET must never enter this object.
 const publicRuntime = {
-  oauthPortalUrl:
-    process.env.MANUS_OAUTH_PORTAL_URL ??
-    process.env.VITE_OAUTH_PORTAL_URL ??
-    process.env.EXPO_PUBLIC_OAUTH_PORTAL_URL ??
-    "",
-  oauthServerUrl:
-    process.env.MANUS_OAUTH_API_URL ??
-    process.env.OAUTH_SERVER_URL ??
-    process.env.EXPO_PUBLIC_OAUTH_SERVER_URL ??
-    "",
+  oauthPortalUrl: process.env.EXPO_PUBLIC_OAUTH_PORTAL_URL ?? "",
+  oauthServerUrl: process.env.EXPO_PUBLIC_OAUTH_SERVER_URL ?? "",
   appId:
-    process.env.MANUS_PROJECT_ID ??
-    process.env.VITE_APP_ID ??
+    process.env.CIRCLES_APP_ID ??
     process.env.EXPO_PUBLIC_APP_ID ??
+    process.env.VITE_APP_ID ??
     "",
   apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+  supabaseAuthUrl: process.env.EXPO_PUBLIC_SUPABASE_AUTH_URL ?? "",
 };
 
 const config: ExpoConfig = {

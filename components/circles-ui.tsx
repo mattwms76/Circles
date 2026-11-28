@@ -598,11 +598,9 @@ export const s = StyleSheet.create({
   divider: { height: 1, backgroundColor: C.border },
 });
 export const photo = {
-  mountains:
-    "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg",
-  lake: "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg",
-  coffee:
-    "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg",
+  mountains: "/starter/mountains.jpg",
+  lake: "/starter/lake.jpg",
+  coffee: "/starter/coffee.jpeg",
 };
 export function ago(date: string) {
   return formatRelativeTime(date);

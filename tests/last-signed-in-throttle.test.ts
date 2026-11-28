@@ -17,9 +17,9 @@ vi.mock("../server/db", () => ({
 }));
 
 vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "throttle-last-signed-in";
-  process.env.MANUS_JWT_SECRET = "throttle-last-signed-in-signing-secret";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_APP_ID = "throttle-last-signed-in";
+  process.env.CIRCLES_SESSION_SECRET = "throttle-last-signed-in-signing-secret";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
 });
 
 function authedRequest(): Request {

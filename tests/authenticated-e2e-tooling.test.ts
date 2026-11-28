@@ -37,7 +37,7 @@ const syntheticFixture = {
     moderationPendingMemberId: 203,
     directConversationId: 204,
     attachmentPath:
-      "/manus-storage/social-encrypted/101/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
+      "/media/social-encrypted/101/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
     streamId: 205,
     viewerGeneration: 1,
   },

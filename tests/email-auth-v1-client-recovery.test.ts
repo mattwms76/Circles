@@ -306,7 +306,7 @@ describe("email auth v1 logout-all ordering", () => {
   it("advertises both public manifest paths with their intended titles", () => {
     const manifest = JSON.parse(
       readFileSync(
-        new URL("../public/manus-routes.json", import.meta.url),
+        new URL("../public/app-routes.json", import.meta.url),
         "utf8",
       ),
     );

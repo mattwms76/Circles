@@ -1,10 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
 import { Button, C, T } from "@/components/circles-ui";
 import { EmailAuthForm } from "@/components/email-auth-form";
-import { startOAuthLogin } from "@/constants/oauth";
 import { useCircles } from "@/hooks/circles-context";
 import {
   completeCurrentAuthOperation,
@@ -14,11 +13,6 @@ import {
 export default function AccountEmailScreen() {
   const router = useRouter();
   const { authState, completeNativeLogin, refresh, user } = useCircles();
-  const [startingExistingProof, setStartingExistingProof] = useState(false);
-  const [existingProofError, setExistingProofError] = useState<string | null>(
-    null,
-  );
-
   const returnToProfile = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -37,25 +31,6 @@ export default function AccountEmailScreen() {
       ),
     [completeNativeLogin, returnToProfile],
   );
-
-  const verifyExistingCirclesAccount = useCallback(async () => {
-    if (startingExistingProof) return;
-    setStartingExistingProof(true);
-    setExistingProofError(null);
-    try {
-      // This retained legacy OAuth entry proves whichever Circles account the
-      // old provider returns for migration enrollment. It is not advertised as
-      // ordinary primary sign-in; any newly seen legacy identity still follows
-      // the existing provider registration policy.
-      await startOAuthLogin({ continuation: "/account/email" });
-    } catch {
-      setExistingProofError(
-        "We couldn't open secure verification. Please try again.",
-      );
-    } finally {
-      setStartingExistingProof(false);
-    }
-  }, [startingExistingProof]);
 
   if (authState === "checking") {
     return (
@@ -139,20 +114,13 @@ export default function AccountEmailScreen() {
               Sign in required
             </T>
             <T style={{ color: C.secondary, textAlign: "center" }}>
-              Verify your existing Circles account before adding an email
-              sign-in method.
+              Sign in with email. Accounts created before email sign-in need an
+              operator to attach an email before they can return.
             </T>
-            {existingProofError && (
-              <T accessibilityRole="alert" style={{ color: C.secondary }}>
-                {existingProofError}
-              </T>
-            )}
             <Button
-              title="Verify existing Circles account"
-              accessibilityLabel="Verify existing Circles account"
-              disabled={startingExistingProof}
-              loading={startingExistingProof}
-              onPress={() => void verifyExistingCirclesAccount()}
+              title="Back to sign in"
+              accessibilityLabel="Back to sign in"
+              onPress={() => router.replace("/")}
             />
             <Button
               title="Back to profile"

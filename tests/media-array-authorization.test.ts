@@ -12,9 +12,9 @@ vi.mock("expo-image", () => ({
   Image: { clearMemoryCache: vi.fn(), clearDiskCache: vi.fn() },
 }));
 const protectedA =
-    "/manus-storage/social-encrypted/1/00000000-0000-4000-8000-000000000001.jpg.enc",
+    "/media/social-encrypted/1/00000000-0000-4000-8000-000000000001.jpg.enc",
   protectedB =
-    "/manus-storage/social-encrypted/1/00000000-0000-4000-8000-000000000002.jpg.enc";
+    "/media/social-encrypted/1/00000000-0000-4000-8000-000000000002.jpg.enc";
 const publicUri = "https://images.example/public.png";
 const resolveUri = (uri: string) =>
   uri.startsWith("/") ? `https://api.example${uri}` : uri;

@@ -36,9 +36,9 @@ const FOREIGN_IMAGE_KEY =
   "social-encrypted/6/123e4567-e89b-42d3-a456-426614174001.jpg.enc";
 const OWNED_VIDEO_KEY =
   "social-encrypted/1/123e4567-e89b-42d3-a456-426614174002.mp4.enc";
-const OWNED_IMAGE_URL = `/manus-storage/${OWNED_IMAGE_KEY}`;
-const FOREIGN_IMAGE_URL = `/manus-storage/${FOREIGN_IMAGE_KEY}`;
-const OWNED_VIDEO_URL = `/manus-storage/${OWNED_VIDEO_KEY}`;
+const OWNED_IMAGE_URL = `/media/${OWNED_IMAGE_KEY}`;
+const FOREIGN_IMAGE_URL = `/media/${FOREIGN_IMAGE_KEY}`;
+const OWNED_VIDEO_URL = `/media/${OWNED_VIDEO_KEY}`;
 
 /**
  * This is the only server mock in the suite. It supplies production routers/services with a real

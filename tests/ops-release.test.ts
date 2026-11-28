@@ -21,7 +21,7 @@ const localOrigins = [
   "https://localhost",
   "https://localhost.",
   "https://a.localhost.",
-  "https://preview.manus.computer.",
+  "https://preview.example.test.",
 ];
 const noncanonicalLocalOrigins = [
   "https://127.1",
