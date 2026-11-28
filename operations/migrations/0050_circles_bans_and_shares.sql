@@ -12,6 +12,8 @@
 --     ban exists. Deliberately not an enum value on membership_role: adding an enum value is a
 --     one-way door and forces every reader to know about it, whereas a separate table is additive
 --     and can be listed, audited and lifted independently.
+--     bannedBy is nullable and ON DELETE SET NULL: a moderator deleting their own account must
+--     not erase the bans they made (that would let every banned person straight back in).
 --   * circles_app."postShares": a share is recorded rather than only handed to the OS share sheet,
 --     so a post can report how often it was shared and the author can see it.
 --
@@ -55,13 +57,15 @@ CREATE TABLE IF NOT EXISTS circles_app."circleBans" (
     CONSTRAINT "circleBans_circleId_fkey" REFERENCES circles_app.circles(id) ON DELETE CASCADE,
   "userId" integer NOT NULL
     CONSTRAINT "circleBans_userId_fkey" REFERENCES circles_app.users(id) ON DELETE CASCADE,
-  "bannedBy" integer NOT NULL
-    CONSTRAINT "circleBans_bannedBy_fkey" REFERENCES circles_app.users(id) ON DELETE CASCADE,
+  "bannedBy" integer
+    CONSTRAINT "circleBans_bannedBy_fkey" REFERENCES circles_app.users(id) ON DELETE SET NULL,
   "createdAt" timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT circle_bans_pair_unique UNIQUE ("circleId", "userId")
 );
 CREATE INDEX IF NOT EXISTS circle_bans_user_idx
   ON circles_app."circleBans" ("userId");
+CREATE INDEX IF NOT EXISTS circle_bans_banned_by_idx
+  ON circles_app."circleBans" ("bannedBy");
 
 -- A share is an event, not a counter: keep the rows so counts can be recomputed and one person
 -- sharing the same post repeatedly is bounded and observable rather than silently deduplicated.
