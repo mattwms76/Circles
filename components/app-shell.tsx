@@ -136,10 +136,13 @@ export function AppShell({
   // One shared reachability probe for the whole shell; every screen reads the same hint.
   useEffect(() => {
     // Lazy: constants/oauth pulls in Expo native modules that must not load in node test graphs.
-    void import("@/constants/oauth").then(({ getApiBaseUrl }) => {
-      const origin = getApiBaseUrl();
-      if (origin) startConnectivityProbe(origin);
-    });
+    // The probe is only a hint, so a failed load must never surface as an unhandled rejection.
+    void import("@/constants/oauth")
+      .then(({ getApiBaseUrl }) => {
+        const origin = getApiBaseUrl();
+        if (origin) startConnectivityProbe(origin);
+      })
+      .catch(() => {});
   }, []);
   const connectivity = useConnectivity();
   const shortcutLabel = useSyncExternalStore(
