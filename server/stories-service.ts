@@ -90,10 +90,34 @@ function visibleStoryPredicate(viewerId: number): SQL {
       AND ${circleInViewerSpaceSql(viewerId, circles.space)} LIMIT 1
   )))`;
 }
-async function displayAuthor(
+/**
+ * Author identity for a story payload, resolved only when the viewer is allowed to see that
+ * person. Story *items* are already filtered by `visibleStoryPredicate`, but the author object
+ * was attached unconditionally and fell back to `users.name` — the private provider name that
+ * profile reads deliberately refuse. Any signed-in user could therefore enumerate story author
+ * ids and read the name, handle and avatar of blocked, suspended, or other-age-space users.
+ *
+ * Visibility is evaluated in the same round trip as the identity lookup, and an invisible author
+ * is masked to a neutral member shape. Callers that need to distinguish the two cases (the
+ * author page) check `visible` first.
+ */
+/**
+ * Resolves a story author, reporting separately whether the viewer is allowed to see them.
+ *
+ * Story *items* are filtered by `visibleStoryPredicate`, but the author object was previously
+ * attached unconditionally and fell back to `users.name` — the private provider name that profile
+ * reads deliberately refuse. Any signed-in user could enumerate story author ids and read the
+ * name, handle and avatar of blocked, suspended, or other-age-space users.
+ *
+ * Visibility is evaluated in the same round trip as the identity lookup. An invisible author is
+ * masked to a neutral member shape; callers that must not confirm the account exists (the author
+ * page) check `visible` and return not-found instead.
+ */
+async function resolveStoryAuthor(
   tx: CirclesTransaction,
   authorId: number,
-): Promise<StoryAuthor> {
+  viewerId: number,
+): Promise<{ author: StoryAuthor; visible: boolean }> {
   const [row] = await tx
     .select({
       id: users.id,
@@ -101,16 +125,34 @@ async function displayAuthor(
       profileName: profiles.name,
       handle: profiles.handle,
       avatar: profiles.avatar,
+      visible: sql<boolean>`${viewerCanSeeUserSql(viewerId, sql`${users.id}::integer`)}`,
     })
     .from(users)
     .leftJoin(profiles, eq(profiles.userId, users.id))
     .where(eq(users.id, authorId))
     .limit(1);
+  // Explicitly false, never merely falsy: the real query always yields a boolean, and a fixture
+  // that omits the column must not be read as "visible".
+  const visible = row?.visible === true;
+  if (!row || !visible) return { author: maskStoryAuthor(authorId), visible };
+  return {
+    author: {
+      id: authorId,
+      name: row.profileName?.trim() || row.userName?.trim() || "Circles member",
+      handle: row.handle || `member-${authorId}`,
+      avatar: row.avatar || null,
+    },
+    visible,
+  };
+}
+
+/** Neutral shape for an author the viewer is not allowed to see. Carries no profile identity. */
+export function maskStoryAuthor(authorId: number): StoryAuthor {
   return {
     id: authorId,
-    name: row?.profileName?.trim() || row?.userName?.trim() || "Circles member",
-    handle: row?.handle || `member-${authorId}`,
-    avatar: row?.avatar || null,
+    name: "Circles member",
+    handle: `member-${authorId}`,
+    avatar: null,
   };
 }
 
@@ -264,7 +306,7 @@ export async function getStoriesRail(
       : [];
     const groups: StoryGroup[] = await Promise.all(
       current.map(async (row) => ({
-        author: await displayAuthor(tx, row.authorId),
+        author: (await resolveStoryAuthor(tx, row.authorId, viewerId)).author,
         count: Number(row.count),
         watchedCount: Number(row.watchedCount),
         hasUnwatched: Number(row.watchedCount) < Number(row.count),
@@ -294,6 +336,12 @@ export async function getStoriesAuthor(
   assertStoriesViewerScope(input.viewerScope, viewerId);
   const db = await requireStoriesDb();
   return db.transaction(async (tx) => {
+    // An author the viewer may not see must be indistinguishable from an author with no stories:
+    // returning a masked-but-present author would confirm the account exists.
+    const authorPage = await resolveStoryAuthor(tx, input.authorId, viewerId);
+    if (!authorPage.visible) {
+      fail("NOT_FOUND", "Story author is unavailable");
+    }
     const lockedCircleIds = await lockCandidateCircleParents(tx, viewerId, [
       input.authorId,
     ]);
@@ -323,7 +371,7 @@ export async function getStoriesAuthor(
     return {
       viewerId,
       serverTime: await serverTime(tx),
-      author: await displayAuthor(tx, input.authorId),
+      author: authorPage.author,
       items: rows as StoryItem[],
     };
   });
