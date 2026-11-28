@@ -27,6 +27,7 @@ import { withOperationDeadline } from "./bounded-network";
 import { configuredEmailAuth } from "./email-auth-provider";
 import { clientLimiterIdentity } from "./client-identity";
 import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
+import { assertBootEnvironment } from "./environment-contract.mjs";
 
 export const SHUTDOWN_DRAIN_TIMEOUT_MS = 10_000;
 export const API_MAX_URI_BYTES = 8 * 1024;
@@ -538,6 +539,9 @@ export function createApiServer() {
 }
 
 export async function startServer() {
+  // Fail closed in production on missing/invalid core configuration (names only in the error);
+  // development and test are not enforced. Degradable features are left to /api/ready.
+  assertBootEnvironment(process.env);
   assertTrustedProductionRuntime();
   const { server } = createApiServer();
   const port = parseInt(process.env.PORT || "3000", 10);
@@ -574,8 +578,12 @@ export function isApiEntrypoint(
 }
 
 if (isApiEntrypoint(process.argv[1])) {
-  void startServer().catch(() => {
+  void startServer().catch((error: unknown) => {
     console.error("[api] server failed to start");
+    // Boot-environment errors carry variable names only, never values; surface them so an
+    // operator can see what is missing. Other startup errors stay opaque.
+    if (error instanceof Error && error.name === "BootEnvironmentError")
+      console.error(`[api] ${error.message}`);
     process.exitCode = 1;
   });
 }
