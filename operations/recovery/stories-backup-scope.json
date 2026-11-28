@@ -10,7 +10,7 @@
   },
   "migration": {
     "path": "operations/migrations/0033_circles_stories.sql",
-    "sha256": "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2",
+    "sha256": "360285193b8924862c37295e6ae48206ded0cc35928ef283bd8f7f985cd2ec12",
     "schema": "circles_stories",
     "owner": "postgres",
     "runtime_role": "circles_app_runtime",

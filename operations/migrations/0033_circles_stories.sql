@@ -1,6 +1,9 @@
 -- Stories v1, PREPARED ONLY. Do not apply without exact owner approval and matching backup scope.
--- Visibility expires after 24 hours. This does not physically purge rows or stored media.
--- Existing circles_app tables, records, health functions and cron schedules are unchanged.
+-- Visibility expires after 24 hours. This file itself does not purge rows or stored media and
+-- changes no existing circles_app table, record, health function or cron schedule. Later
+-- migrations build on it: 0040 adds circles_stories.purge_expired_stories() and its daily
+-- circles-stories-purge-v1 cron job (rows and media are purged seven days after expiry), and
+-- 0047 replaces stories_media_check so new rows use the /media/ prefix.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';
