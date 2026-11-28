@@ -30,8 +30,14 @@ describe("removal is a ban", () => {
       start,
       service.indexOf("export async function", start + 10),
     );
-    expect(join).toContain("from(circleBans)");
+    expect(join).toContain("isBannedFromCircle(tx, userId, circleId)");
     expect(join).toContain("cannot rejoin");
+    // The shared check is the one that actually reads the ban table.
+    const core = read("server/social-core.ts");
+    const check = core.slice(
+      core.indexOf("export async function isBannedFromCircle"),
+    );
+    expect(check).toContain("from(circleBans)");
   });
 
   it("lets an owner or moderator lift a ban", () => {
