@@ -6,7 +6,7 @@ Circles is an Expo / React Native / TypeScript mobile social app for iOS and And
 
 The fixed mobile starter uses Metro on port **8081** and the API on **3000**. Project runtime addresses and credentials are supplied by Manus; do not copy development hostnames into app code.
 
-The primary datastore is Supabase PostgreSQL, private schema `circles_app`. The project ref comes from `CIRCLES_SUPABASE_PROJECT_REF` and is not stored in this tree. The API uses the server-only `SUPABASE_DATABASE_URL`, certificate-verified session pooling and restricted `circles_app_runtime` role. Current Manus OAuth, numeric user IDs and durable session revocation are retained; existing Supabase public/auth/private/storage schemas are separate and untouched.
+The primary datastore is now Supabase PostgreSQL project `vvclcsqletcxzoaayqzq`, private schema `circles_app`. The API uses the server-only `SUPABASE_DATABASE_URL` with the `circles_app_login` session-pooler principal (production refuses the `postgres` superuser), certificate-verified TLS, then sets the restricted `circles_app_runtime` role per connection. Owner migrations and ops scripts may use separate privileged credentials; do not pass legacy `DATABASE_URL` (MySQL) or the superuser URL to the API. Current Manus OAuth, numeric user IDs and durable session revocation are retained; existing Supabase public/auth/private/storage schemas are separate and untouched.
 
 ```sh
 pnpm dev

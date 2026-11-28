@@ -133,7 +133,7 @@ export default function DiscoverScreen() {
 function DiscoverScreenInstance() {
   const router = useRouter();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const searchInput = useRef<TextInput>(null);
+  const searchInput = useRef<React.ElementRef<typeof TextInput>>(null);
   useFocusEffect(
     useCallback(() => {
       if (focus === "search") searchInput.current?.focus();

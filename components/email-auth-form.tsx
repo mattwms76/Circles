@@ -164,7 +164,7 @@ function EmailAuthDialog({
     createEmailAuthAsyncGuard(dialogInstanceId),
   );
   const passwordRef = useRef("");
-  const passwordInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const statusFlightRef = useRef<EmailAuthAsyncScope | null>(null);
   const submissionFlightRef = useRef<SubmissionFlight | null>(null);
   const [email, setEmail] = useState("");

@@ -26,7 +26,7 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const compactThread = windowWidth - insets.left - insets.right <= 360;
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
   // Transcript anchoring: a prepended history page must keep the reader anchored
   // instead of jumping to the newest message; see lib/transcript-anchor.
   const transcriptAnchor = useRef(createTranscriptAnchor());

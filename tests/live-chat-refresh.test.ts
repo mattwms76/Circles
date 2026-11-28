@@ -43,6 +43,7 @@ describe("thread refresh decisions", () => {
   const message = (conversationId: number): RealtimeEvent => ({
     type: "message",
     conversationId,
+    messageId: 1,
   });
 
   it("refreshes the thread only for the active conversation", () => {
@@ -85,7 +86,9 @@ describe("realtime client stream health", () => {
       "fetch",
       vi.fn(async () => ({
         ok: true,
-        body: sseBody(['data: {"type":"message","conversationId":3}\n\n']),
+        body: sseBody([
+          'data: {"type":"message","conversationId":3,"messageId":9}\n\n',
+        ]),
       })),
     );
     const connection = connectRealtime(
@@ -95,7 +98,9 @@ describe("realtime client stream health", () => {
     await vi.waitFor(() => expect(states).toContain(true));
     connection.close();
     await vi.waitFor(() => expect(states.at(-1)).toBe(false));
-    expect(events).toEqual([{ type: "message", conversationId: 3 }]);
+    expect(events).toEqual([
+      { type: "message", conversationId: 3, messageId: 9 },
+    ]);
     globalThis.fetch = originalFetch;
   });
 
@@ -133,16 +138,23 @@ describe("live chat refresh wiring", () => {
     expect(base).toContain("setActiveChatConversation(null)");
   });
 
-  it("invalidates the active thread on matching message events", () => {
+  it("applies healthy stream events incrementally with invalidate fallback", () => {
     const live = read("hooks/circles-provider/use-circles-live.ts");
     expect(live).toContain("shouldRefreshActiveChatThread");
-    expect(live).toContain("utils.social.messages.invalidate()");
+    expect(live).toContain("applyHealthyRealtimeEvent");
+    expect(live).toContain("invalidateForRealtimeEvent");
     expect(live).toContain("setRealtimeStreamHealthy");
+  });
+
+  it("exposes realtimeStreamHealthy on CirclesContext for chat consumers", () => {
+    const view = read("components/circles-provider/circles-provider-view.tsx");
+    expect(view).toContain("realtimeStreamHealthy");
+    expect(view).toMatch(/value=\{[\s\S]*realtimeStreamHealthy,/);
   });
 
   it("keeps the SSE event contract parseable end to end", () => {
     const { events } = parseSseEvents(
-      'data: {"type":"message","conversationId":3}\n\n',
+      'data: {"type":"message","conversationId":3,"messageId":1}\n\n',
     );
     expect(shouldRefreshActiveChatThread(events[0]!, 3)).toBe(true);
   });

@@ -4,7 +4,18 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import type { BottomTabBarProps } from "expo-router/tabs";
 import { describe, expect, it, vi } from "vitest";
+
+function tabBarProps(state: BottomTabBarProps["state"]): BottomTabBarProps {
+  return {
+    state,
+    descriptors: {},
+    emitter: { emit: vi.fn() },
+    navigateToTab: vi.fn(),
+    insets: runtime.insets,
+  };
+}
 
 const runtime = vi.hoisted(() => ({
   dimensions: { width: 390, fontScale: 1 },
@@ -53,10 +64,7 @@ const routes = ["index", "discover", "circles", "messages", "profile"].map(
 
 describe("CBA-13 hidden Messages bottom-tab policy", () => {
   it("hides the narrow custom bar for active Messages in the actual five-route state", () => {
-    const bar = TabBar({
-      state: { index: 3, routes },
-      navigation: { navigate: vi.fn() },
-    });
+    const bar = TabBar(tabBarProps({ index: 3, routes }));
 
     expect(routes).toHaveLength(5);
     expect(routes[3]).toMatchObject({ name: "messages" });
@@ -77,10 +85,7 @@ function collect(node: ReactNode, match: (el: El) => boolean): El[] {
 
 describe("bottom tab bar presentation", () => {
   const render = (index: number) =>
-    TabBar({
-      state: { index, routes },
-      navigation: { navigate: vi.fn() },
-    }) as El;
+    TabBar(tabBarProps({ index, routes })) as El;
 
   it("offers exactly Home, Discover, Circles and You; Messages is not a tab", () => {
     const tabs = collect(
