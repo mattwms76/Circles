@@ -1,6 +1,7 @@
 import {
   Children,
   createRef,
+  type ComponentRef,
   type ForwardedRef,
   isValidElement,
   type ForwardRefExoticComponent,
@@ -9,7 +10,6 @@ import {
   type ReactNode,
   type RefAttributes,
 } from "react";
-import type { TextInput } from "react-native";
 import { describe, expect, it, vi } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
@@ -43,6 +43,7 @@ vi.mock(
 const { Avatar, C, Heading, Input, T } =
   await import("../components/circles-ui");
 type InputProps = import("../components/circles-ui").InputProps;
+type InputRef = ComponentRef<typeof Input>;
 
 type InspectableForwardRef<Instance, Props> = ForwardRefExoticComponent<
   Props & RefAttributes<Instance>
@@ -58,9 +59,9 @@ function hasForwardRefRender<Instance, Props>(
 
 function renderInput(
   props: InputProps,
-  ref: ForwardedRef<TextInput>,
+  ref: ForwardedRef<InputRef>,
 ): ReactNode {
-  if (!hasForwardRefRender<TextInput, InputProps>(Input)) {
+  if (!hasForwardRefRender<InputRef, InputProps>(Input)) {
     throw new Error("Input must retain a React.forwardRef render contract.");
   }
   return Input.render(props, ref);
@@ -136,7 +137,7 @@ describe("D26 shared primitives accessibility foundation", () => {
   });
 
   it("forwards a typed TextInput ref and preserves keyboard-native attributes with a compliant default placeholder", () => {
-    const ref = createRef<TextInput>();
+    const ref = createRef<InputRef>();
     const onSubmitEditing = vi.fn();
     const rendered = renderInput(
       {

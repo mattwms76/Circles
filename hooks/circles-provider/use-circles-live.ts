@@ -5,7 +5,12 @@ import {
   activeChatConversationId,
   shouldRefreshActiveChatThread,
 } from "../../lib/live-chat-refresh";
+import {
+  applyHealthyRealtimeEvent,
+  invalidateForRealtimeEvent,
+} from "../../lib/live-chat-realtime-apply";
 import { connectRealtime } from "../../lib/realtime-client";
+import type { RealtimeEvent } from "../../server/realtime-bus";
 import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 
@@ -18,6 +23,45 @@ export function useCirclesLive(
   // Stream health: true only while the web SSE stream is live. Native never
   // connects, so this stays false there and the thread keeps its fast poll.
   const [realtimeStreamHealthy, setRealtimeStreamHealthy] = useState(false);
+  const streamHealthyRef = useRef(false);
+  useEffect(() => {
+    streamHealthyRef.current = realtimeStreamHealthy;
+  }, [realtimeStreamHealthy]);
+
+  const handleRealtimeEvent = useCallback(
+    (event: RealtimeEvent) => {
+      const active = activeChatConversationId();
+      const viewerId = visibleUser?.id;
+      if (!viewerId) return;
+      if (streamHealthyRef.current) {
+        const threadConversation =
+          event.type === "message" &&
+          shouldRefreshActiveChatThread(event, active)
+            ? active
+            : null;
+        void applyHealthyRealtimeEvent(
+          utils as Parameters<typeof applyHealthyRealtimeEvent>[0],
+          event,
+          threadConversation,
+          viewerId,
+        ).catch(() => {
+          invalidateForRealtimeEvent(
+            utils as Parameters<typeof invalidateForRealtimeEvent>[0],
+            event,
+            active,
+          );
+        });
+        return;
+      }
+      invalidateForRealtimeEvent(
+        utils as Parameters<typeof invalidateForRealtimeEvent>[0],
+        event,
+        active,
+      );
+    },
+    [utils, visibleUser?.id],
+  );
+
   useEffect(() => {
     if (authState !== "authenticated" || !visibleUser?.id) return;
     const userId = visibleUser.id;
@@ -28,28 +72,16 @@ export function useCirclesLive(
       );
     }
     if (Platform.OS !== "web") return;
-    // Realtime stream (web): refetch the affected lists the moment the server
-    // reports a change. Polling stays on as the fallback everywhere.
-    const connection = connectRealtime((event) => {
-      if (event.type === "message") {
-        void utils.social.conversations.invalidate();
-        // The thread on screen refreshes immediately; other conversations
-        // ride the next inbox refetch.
-        if (shouldRefreshActiveChatThread(event, activeChatConversationId())) {
-          void utils.social.messages.invalidate();
-        }
-      } else {
-        void utils.activity.list.invalidate();
-        void utils.activity.unreadCount.invalidate();
-      }
-    }, setRealtimeStreamHealthy);
+    const connection = connectRealtime(
+      handleRealtimeEvent,
+      setRealtimeStreamHealthy,
+    );
     return () => {
       connection.close();
       setRealtimeStreamHealthy(false);
     };
-  }, [authState, visibleUser?.id, utils]);
+  }, [authState, visibleUser?.id, utils, handleRealtimeEvent]);
 
-  // Logout forgets the registration so the next account registers its own device token.
   const forgetPushRegistration = useCallback(() => {
     pushRegisteredFor.current = null;
   }, []);

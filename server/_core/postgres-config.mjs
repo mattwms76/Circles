@@ -98,6 +98,12 @@ export function getPostgresConnectionOptions(
   // Retain only the exact legacy principal during credential cutover and the
   // separately provisioned dedicated app principal. Query options are ignored:
   // the returned config pins host, port, database, CA, and TLS server name.
+  if (env.NODE_ENV === "production" && sourceUser === LEGACY_LOGIN_ROLE) {
+    throw configurationError(
+      "SUPABASE_DATABASE_URL must use the circles_app_login role in production, not the postgres superuser",
+    );
+  }
+
   const sessionPoolerUser = isKnownDirectHost
     ? SESSION_POOLER_USERS.get(sourceUser)
     : [...SESSION_POOLER_USERS.values()].find(
