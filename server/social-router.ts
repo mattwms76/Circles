@@ -54,6 +54,9 @@ import {
 import {
   approveMember,
   createCircle,
+  updateCircle,
+  transferCircleOwnership,
+  deleteCircle,
   createComment,
   createPost,
   deletePost,
@@ -650,6 +653,34 @@ export const socialRouter = router({
     .mutation(({ ctx, input }): Promise<Circle> =>
       createCircle(ctx.user.id, input),
     ),
+
+  /** Owner-only: rename, re-describe, re-categorise or change privacy. */
+  updateCircle: spaceProcedure
+    .input(
+      z
+        .object({
+          circleId: id,
+          name: z.string().trim().min(2).max(140).optional(),
+          description: z.string().trim().min(1).max(5_000).optional(),
+          category: z.string().trim().min(1).max(80).optional(),
+          privacy: z.enum(["public", "private"]).optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }): Promise<Circle> => {
+      const { circleId, ...changes } = input;
+      return updateCircle(ctx.user.id, circleId, changes);
+    }),
+
+  transferCircle: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      transferCircleOwnership(ctx.user.id, input.circleId, input.userId),
+    ),
+
+  deleteCircle: spaceProcedure
+    .input(z.object({ circleId: id }))
+    .mutation(({ ctx, input }) => deleteCircle(ctx.user.id, input.circleId)),
 
   joinCircle: spaceProcedure
     .input(z.object({ circleId: id }))

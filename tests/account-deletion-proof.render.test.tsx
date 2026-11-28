@@ -11,7 +11,9 @@ describe("account deletion requires a second factor", () => {
     // The old flow asked for the literal string and nothing else.
     expect(controls).toContain("password: proof");
     expect(controls).toContain("confirmEmail: proof");
-    expect(controls).not.toContain('deleteAccount.mutateAsync({ confirm: "DELETE" });');
+    expect(controls).not.toContain(
+      'deleteAccount.mutateAsync({ confirm: "DELETE" });',
+    );
   });
 
   it("refuses deletion without a verified proof on the server", () => {
@@ -19,7 +21,9 @@ describe("account deletion requires a second factor", () => {
     expect(service).toContain("requireDeletionReauthentication(userId, proof)");
     expect(service).toContain("authenticateSupabasePassword");
     // A provider-less account still has to name itself.
-    expect(service).toContain("Confirm your account email to delete this account.");
+    expect(service).toContain(
+      "Confirm your account email to delete this account.",
+    );
   });
 
   it("reports provider-side erasure instead of assuming it", () => {
