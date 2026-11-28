@@ -24,7 +24,11 @@ vi.mock("@/components/circles-ui", () => ({
   IconButton: "IconButton",
   Logo: "Logo",
   // Mirror the real control closely enough to assert the label and the press wiring.
-  Button: ({ title, accessibilityLabel, onPress }: {
+  Button: ({
+    title,
+    accessibilityLabel,
+    onPress,
+  }: {
     title: string;
     accessibilityLabel?: string;
     onPress: () => void;

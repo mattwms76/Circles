@@ -859,3 +859,123 @@ export async function setCirclePrompt(
   });
   return { success: true };
 }
+
+/**
+ * Owner-only circle settings. Rename, description and privacy are the properties a creator could
+ * previously only choose once, at creation, with no way back. Every field is optional so a caller
+ * can change one thing without resending the rest.
+ */
+export async function updateCircle(
+  actorId: number,
+  circleId: number,
+  input: {
+    name?: string;
+    description?: string;
+    category?: string;
+    privacy?: "public" | "private";
+  },
+): Promise<Circle> {
+  const db = await requireDb();
+  const next = {
+    ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+    ...(input.description !== undefined
+      ? { description: input.description.trim() }
+      : {}),
+    ...(input.category !== undefined
+      ? { category: input.category.trim() }
+      : {}),
+    ...(input.privacy !== undefined ? { privacy: input.privacy } : {}),
+  };
+  if (Object.keys(next).length === 0) {
+    apiError("BAD_REQUEST", "No circle changes were supplied");
+  }
+  await db.transaction(async (tx) => {
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    if (circle.ownerId !== actorId) {
+      apiError("FORBIDDEN", "Only the circle owner may change its settings");
+    }
+    await tx
+      .update(circles)
+      .set({ ...next, updatedAt: new Date() })
+      .where(eq(circles.id, circleId));
+  });
+  return circleOutputWithDb(db, circleId, actorId);
+}
+
+/**
+ * Hands the circle to another approved member. The owner becomes a moderator so they keep a
+ * presence but no authority; a circle can never be left without exactly one owner.
+ */
+export async function transferCircleOwnership(
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    if (circle.ownerId !== actorId) {
+      apiError("FORBIDDEN", "Only the circle owner may transfer it");
+    }
+    if (targetUserId === actorId) {
+      apiError("BAD_REQUEST", "You already own this circle");
+    }
+    const { targetRole } = await getActorAndTargetRoles(
+      tx,
+      actorId,
+      circleId,
+      targetUserId,
+    );
+    if (targetRole !== "member" && targetRole !== "moderator") {
+      apiError(
+        "PRECONDITION_FAILED",
+        "Only an approved member can take ownership",
+      );
+    }
+    await tx
+      .update(memberships)
+      .set({ role: "moderator", updatedAt: new Date() })
+      .where(
+        and(
+          eq(memberships.circleId, circleId),
+          eq(memberships.userId, actorId),
+        ),
+      );
+    await tx
+      .update(memberships)
+      .set({ role: "owner", updatedAt: new Date() })
+      .where(
+        and(
+          eq(memberships.circleId, circleId),
+          eq(memberships.userId, targetUserId),
+        ),
+      );
+    await tx
+      .update(circles)
+      .set({ ownerId: targetUserId, updatedAt: new Date() })
+      .where(eq(circles.id, circleId));
+  });
+  return { success: true };
+}
+
+/**
+ * Deletes a circle and everything hanging off it. Owner-only, and deliberately unambiguous: the
+ * rows cascade, so this is offered only for a circle the owner actually wants gone.
+ */
+export async function deleteCircle(
+  actorId: number,
+  circleId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    if (circle.ownerId !== actorId) {
+      apiError("FORBIDDEN", "Only the circle owner may delete it");
+    }
+    await tx.delete(circles).where(eq(circles.id, circleId));
+  });
+  return { success: true };
+}

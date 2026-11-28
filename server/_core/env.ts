@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 const MAX_OAUTH_PROVIDER_ORIGIN_LENGTH = 2_048;
 
 /**
@@ -68,9 +69,23 @@ export function assertCanonicalOAuthProviderConfiguration(): string {
   return ENV.oAuthServerUrl;
 }
 
+/**
+ * Outside production an unset secret used to fall through to "", which makes HS256 tokens
+ * forgeable with a known empty key. Preview and staging deployments are not production, so they
+ * were needlessly weak. Generate a per-process random secret instead: it keeps local development
+ * working, invalidates sessions on restart as any dev key should, and never signs with "".
+ */
+function resolveCookieSecret(): string {
+  const configured =
+    process.env.MANUS_JWT_SECRET ?? process.env.JWT_SECRET ?? "";
+  if (configured.trim().length > 0) return configured;
+  if (process.env.NODE_ENV === "production") return "";
+  return randomBytes(32).toString("base64url");
+}
+
 export const ENV = {
   appId: process.env.MANUS_PROJECT_ID ?? process.env.VITE_APP_ID ?? "",
-  cookieSecret: process.env.MANUS_JWT_SECRET ?? process.env.JWT_SECRET ?? "",
+  cookieSecret: resolveCookieSecret(),
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: configuredOAuthProviderOrigin(),
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
