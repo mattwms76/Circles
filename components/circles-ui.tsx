@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle as SvgCircle } from "react-native-svg";
 import { buttonVisualTokens } from "@/lib/ui-accessibility";
 import { LiveAvatarRing } from "@/components/live-avatar-ring";
-import { formatRelativeTime } from "@/lib/relative-time";
+import { formatRelativeTime } from "../lib/relative-time";
 
 import { C, useResolvedColorValue } from "../lib/circles-theme";
 import { TYPE, SPACE, textMetrics, type TypeRole } from "../lib/ui-scales";

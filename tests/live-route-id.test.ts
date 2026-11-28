@@ -33,12 +33,8 @@ describe("live route id", () => {
   it("renders a bad-link state instead of claiming the moment has ended", () => {
     expect(liveRoute).toContain("That live link doesn’t look right.");
     // The ended state stays reserved for a valid id whose stream is gone.
-    const endedStateIndex = liveRoute.indexOf(
-      "This live moment has ended.",
-    );
-    const invalidStateIndex = liveRoute.indexOf(
-      "function InvalidLiveRoute",
-    );
+    const endedStateIndex = liveRoute.indexOf("This live moment has ended.");
+    const invalidStateIndex = liveRoute.indexOf("function InvalidLiveRoute");
     expect(invalidStateIndex).toBeGreaterThanOrEqual(0);
     expect(endedStateIndex).toBeGreaterThan(invalidStateIndex);
   });
