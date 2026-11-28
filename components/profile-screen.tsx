@@ -67,6 +67,7 @@ import {
   s,
   T,
 } from "./circles-ui";
+import { displayUri } from "../lib/display-uri";
 import { useProfileFeed } from "../hooks/server/use-profile-feed";
 import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
@@ -790,7 +791,7 @@ export default function ProfileScreen({
             }}
           >
             <Image
-              source={{ uri: p.cover || photo.mountains }}
+              source={{ uri: displayUri(p.cover || photo.mountains) }}
               style={{ width: "100%", height: "100%", opacity: 0.8 }}
               contentFit="cover"
             />

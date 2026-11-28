@@ -11,10 +11,7 @@ import { SignJWT, compactVerify, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { logWarning, errorKind } from "../log";
-import {
-  AuthInfrastructureError,
-  isAuthInfrastructureError,
-} from "./auth-errors";
+import { AuthInfrastructureError } from "./auth-errors";
 import { LAST_SIGNED_IN_REFRESH_MS } from "../../shared/limits";
 import {
   applicationSessionStore,
@@ -32,7 +29,7 @@ import type {
   GetUserInfoResponse,
   GetUserInfoWithJwtRequest,
   GetUserInfoWithJwtResponse,
-} from "./types/manusTypes";
+} from "./types/oauthTypes";
 // Utility function
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
@@ -184,7 +181,7 @@ class OAuthService {
   }
 
   private decodeState(state: string): string {
-    // Manus state is base64 JSON ({ redirectUri, nonce }). The nonce is verified
+    // Wire state is base64 JSON ({ redirectUri, nonce }). The nonce is verified
     // by the callback route before this exchange; the OAuth API needs only the
     // redirect URI. Retain legacy base64 redirect-only state decoding for any
     // in-flight pre-hardening login started before this deployment.
@@ -318,7 +315,7 @@ export class SDKServer {
   }
 
   /**
-   * Create a session token for a Manus user openId
+   * Create a session token for a user openId
    * @example
    * const sessionToken = await sdk.createSessionToken(userInfo.openId);
    */
@@ -623,12 +620,7 @@ export class SDKServer {
     }
 
     if (session.openId.startsWith(CRON_OPEN_ID_PREFIX)) {
-      const userInfo = await this.getUserInfoWithJwt(sessionCookie ?? "");
-      const taskUid = userInfo.taskUid ?? null;
-      if (!taskUid) {
-        throw ForbiddenError("Cron session missing task_uid");
-      }
-      return buildCronUser(userInfo);
+      throw ForbiddenError("Scheduled task sessions are not supported");
     }
 
     const sessionUserId = session.openId;
@@ -638,33 +630,10 @@ export class SDKServer {
     if (session.userId !== undefined && (!user || user.id !== session.userId)) {
       throw ForbiddenError("Session actor binding is no longer valid");
     }
-    // If user not in DB, sync from OAuth server automatically
+    // Missing local users are not rehydrated from an external identity provider.
+    // Email sign-in creates the local row before it issues a session.
     if (!user) {
-      try {
-        const userInfo = await this.getUserInfoWithJwt(sessionCookie ?? "");
-        // A legacy signed session has no numeric actor claim, so its verified
-        // openId remains the authority for fallback rehydration. Do not let an
-        // inconsistent provider response select a different local identity.
-        if (
-          !isNonEmptyString(userInfo.openId) ||
-          userInfo.openId !== session.openId
-        ) {
-          throw new Error("Provider identity does not match signed session");
-        }
-        await db.upsertUser({
-          openId: session.openId,
-          name: userInfo.name || null,
-          email: userInfo.email ?? null,
-          loginMethod: userInfo.loginMethod ?? userInfo.platform ?? null,
-          lastSignedIn: signedInAt,
-        });
-        user = await db.getUserByOpenId(session.openId);
-      } catch (error) {
-        console.error("[Auth] Failed to sync user from OAuth");
-        if (isAuthInfrastructureError(error))
-          throw new AuthInfrastructureError();
-        throw ForbiddenError("Failed to sync user info");
-      }
+      throw ForbiddenError("Failed to sync user info");
     }
 
     if (!user) {
@@ -700,24 +669,5 @@ export type AuthenticatedUser = User & {
   taskUid?: string;
   isCron?: boolean;
 };
-
-function buildCronUser(
-  userInfo: GetUserInfoWithJwtResponse,
-): AuthenticatedUser {
-  const now = new Date();
-  return {
-    id: -1,
-    openId: userInfo.openId,
-    name: userInfo.name || "Manus Scheduled Task",
-    email: null,
-    loginMethod: null,
-    role: "user",
-    createdAt: now,
-    updatedAt: now,
-    lastSignedIn: now,
-    taskUid: userInfo.taskUid ?? undefined,
-    isCron: true,
-  } as AuthenticatedUser;
-}
 
 export const sdk = new SDKServer();

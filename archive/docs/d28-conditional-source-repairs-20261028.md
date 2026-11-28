@@ -57,6 +57,6 @@ Browser focus, CSS text pressure, screenshots, JavaScript exports and a mocked k
 
 ## Register and safety
 
-The complete `conditional-repair-register.json` attached to this Manus task retains all 24 canonical IDs and aliases D28-025/026→006,027→007,028/029→008. Current source statuses are repaired, while physical/native gaps remain open. Historical per-owner counts overlap and are not summed into a fictitious total.
+The complete `conditional-repair-register.json` attached to this the previous platform task retains all 24 canonical IDs and aliases D28-025/026→006,027→007,028/029→008. Current source statuses are repaired, while physical/native gaps remain open. Historical per-owner counts overlap and are not summed into a fictitious total.
 
 No production records, providers, grants, migrations, dependency versions, native identifiers, encrypted upload/publication contracts, API/Metro ports or publication settings were changed. Only the owned invalid auxiliary fixture listener was stopped; the Circles app services were preserved. Canonical save status is appended after the actual Git result; no Version-history card is inferred from a shell exit code.

@@ -14,10 +14,10 @@ import { LEGACY_COOKIE_NAME, SESSION_COOKIE_SUFFIX } from "../shared/const";
 
 vi.hoisted(() => {
   // Synthetic test-only settings; no deployment configuration is read.
-  process.env.MANUS_PROJECT_ID = "cba15-cookie-cutover";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "cba15-cookie-cutover";
+  process.env.CIRCLES_SESSION_SECRET =
     "cba15-synthetic-cookie-cutover-signing-secret";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
 });
 
 function secureRequest(cookie?: string): Request {
@@ -38,7 +38,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
     const request = secureRequest();
     const hostCookieName = getSessionCookieName(request);
     expect(hostCookieName).toBe(
-      `__Host-manus_session_${SESSION_COOKIE_SUFFIX}`,
+      `__Host-circles_session_${SESSION_COOKIE_SUFFIX}`,
     );
 
     const server = new SDKServer();
@@ -94,7 +94,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
     );
     expect(issued).toEqual([
       {
-        name: `__Host-manus_session_${SESSION_COOKIE_SUFFIX}`,
+        name: `__Host-circles_session_${SESSION_COOKIE_SUFFIX}`,
         value: "secure-token",
         options: {
           httpOnly: true,
@@ -127,7 +127,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
       true,
     );
     expect(issued[1]).toEqual({
-      name: `manus_local_session_${SESSION_COOKIE_SUFFIX}`,
+      name: `circles_local_session_${SESSION_COOKIE_SUFFIX}`,
       value: "local-token",
       options: {
         httpOnly: true,
@@ -143,11 +143,11 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
     // Synthetic Preview configuration only; no deployment configuration is read.
     vi.stubEnv(
       "EXPO_PACKAGER_PROXY_URL",
-      "https://8081-cba15.preview.manus.com",
+      "https://8081-cba15.preview.example.test",
     );
     const request = {
       protocol: "https",
-      hostname: "3000-cba15.preview.manus.com",
+      hostname: "3000-cba15.preview.example.test",
       headers: {},
     } as Request;
     const cleared: { name: string; options: Record<string, unknown> }[] = [];
@@ -172,7 +172,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
       {
         name: LEGACY_APPLICATION_SESSION_COOKIE_NAME,
         options: {
-          domain: ".manus.com",
+          domain: ".example.test",
           httpOnly: true,
           path: "/",
           sameSite: "none",
@@ -191,7 +191,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
       {
         name: LEGACY_COOKIE_NAME,
         options: {
-          domain: ".manus.com",
+          domain: ".example.test",
           httpOnly: true,
           path: "/",
           sameSite: "none",
@@ -199,7 +199,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
         },
       },
       {
-        name: `__Host-manus_session_${SESSION_COOKIE_SUFFIX}`,
+        name: `__Host-circles_session_${SESSION_COOKIE_SUFFIX}`,
         options: {
           httpOnly: true,
           path: "/",
@@ -225,7 +225,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
       {
         name: LEGACY_COOKIE_NAME,
         options: {
-          domain: ".manus.com",
+          domain: ".example.test",
           httpOnly: true,
           path: "/",
           sameSite: "none",
@@ -246,7 +246,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
     expect(cleared.map((entry) => entry.name)).toEqual([
       LEGACY_APPLICATION_SESSION_COOKIE_NAME,
       LEGACY_COOKIE_NAME,
-      `__Host-manus_session_${SESSION_COOKIE_SUFFIX}`,
+      `__Host-circles_session_${SESSION_COOKIE_SUFFIX}`,
     ]);
     for (const entry of cleared) {
       expect(entry.options).toMatchObject({

@@ -1,6 +1,6 @@
-// Preconfigured storage helpers for Manus WebDev templates.
-// All signer and signed-object transfers use explicit configured HTTPS origins and a fresh
-// DNS-pinned TLS connection. A signed URL is not an authority to contact an arbitrary host.
+// Object storage helpers. Uploads and signed downloads use Supabase Storage on an
+// explicit configured HTTPS origin and a fresh DNS-pinned TLS connection. A signed
+// URL is not an authority to contact an arbitrary host.
 
 import { lookup } from "node:dns/promises";
 import type { IncomingMessage } from "node:http";
@@ -8,6 +8,7 @@ import { Agent, request as httpsRequest } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import { ENV } from "./_core/env";
+import { MANAGED_MEDIA_URL_PREFIX } from "../shared/media";
 import {
   BoundedOperationTimeoutError,
   withOperationDeadline,
@@ -142,31 +143,42 @@ export function configuredStorageObjectOrigins(
   return parseStorageObjectOrigins(configured);
 }
 
-export function forgeStorageIsConfigured(): boolean {
-  const forgeKey = ENV.forgeApiKey;
-  const signerOrigin = configuredOrigin(ENV.forgeApiUrl);
+export function objectStorageIsConfigured(): boolean {
+  const storageKey = ENV.storageSecret;
+  const signerOrigin = configuredOrigin(ENV.storageUrl);
+  const bucket = ENV.storageBucket;
   const objectOrigins = configuredStorageObjectOrigins();
-  return Boolean(forgeKey && signerOrigin && objectOrigins);
+  return Boolean(storageKey && signerOrigin && bucket && objectOrigins);
+}
+
+/** @deprecated Use objectStorageIsConfigured. Kept so older call sites keep compiling. */
+export function forgeStorageIsConfigured(): boolean {
+  return objectStorageIsConfigured();
 }
 
 /** Private ciphertext is used only when managed object storage is not configured. */
 export function privateMediaStoreActive(): boolean {
   return (
-    !forgeStorageIsConfigured() &&
+    !objectStorageIsConfigured() &&
     process.env.CIRCLES_PRIVATE_MEDIA_STORE === "database"
   );
 }
 
-function getForgeConfig() {
-  const forgeKey = ENV.forgeApiKey;
-  const signerOrigin = configuredOrigin(ENV.forgeApiUrl);
+function getObjectStorageConfig() {
+  const storageSecret = ENV.storageSecret;
+  const signerOrigin = configuredOrigin(ENV.storageUrl);
+  const bucket = ENV.storageBucket;
   const objectOrigins = configuredStorageObjectOrigins();
 
-  if (!forgeKey || !signerOrigin || !objectOrigins) {
+  if (!storageSecret || !signerOrigin || !bucket || !objectOrigins) {
     throw new StorageOperationError("Storage service is unavailable");
   }
 
-  return { forgeUrl: signerOrigin, forgeKey, objectOrigins };
+  return { storageUrl: signerOrigin, storageSecret, bucket, objectOrigins };
+}
+
+function encodedObjectKey(key: string): string {
+  return key.split("/").map(encodeURIComponent).join("/");
 }
 
 function normalizeKey(relKey: string): string {
@@ -480,28 +492,16 @@ async function discardErrorResponse(response: Response): Promise<void> {
   await response.body?.cancel().catch(() => undefined);
 }
 
-async function parsePresignedUrl(
-  response: Response,
-  objectOrigins: Set<string>,
-): Promise<string> {
-  try {
-    const responseBody = await readBoundedResponseBody(
-      response.body,
-      MAX_PRESIGN_RESPONSE_BYTES,
-    );
-    const body = JSON.parse(responseBody.toString("utf8")) as { url?: unknown };
-    if (typeof body.url !== "string") throw new Error("missing url");
-    const target = await resolveConfiguredStorageTarget(
-      body.url,
-      objectOrigins,
-    );
-    return target.url.toString();
-  } catch (error) {
-    if (error instanceof StorageOperationError) throw error;
-    throw new StorageOperationError(
-      "Storage service returned an invalid response",
-    );
-  }
+/** Resolves a Supabase Storage sign response into an absolute object URL. */
+export function absoluteSupabaseSignedUrl(
+  storageUrl: string,
+  signed: string,
+): string {
+  if (signed.startsWith("https://")) return signed;
+  return new URL(
+    signed.startsWith("/object/") ? `/storage/v1${signed}` : signed,
+    storageUrl,
+  ).toString();
 }
 
 /** Fetches a configured signed object with DNS pinning and redirect refusal for media consumers. */
@@ -541,41 +541,28 @@ export async function storagePut(
     const { putPrivateMedia } = await import("./private-media-store");
     return putPrivateMedia(key, body);
   }
-  const { forgeUrl, forgeKey, objectOrigins } = getForgeConfig();
-
-  const presignUrl = new URL("v1/storage/presign/put", `${forgeUrl}/`);
-  presignUrl.searchParams.set("path", key);
-
-  const presignResp = await storageFetch(
-    presignUrl,
-    {
-      headers: {
-        Authorization: `Bearer ${forgeKey}`,
-        "Accept-Encoding": "identity",
-      },
-      signal: options.signal,
-    },
-    new Set([forgeUrl]),
+  const { storageUrl, storageSecret, bucket } = getObjectStorageConfig();
+  const uploadUrl = new URL(
+    `storage/v1/object/${encodeURIComponent(bucket)}/${encodedObjectKey(key)}`,
+    `${storageUrl}/`,
   );
-  if (!presignResp.ok) {
-    await discardErrorResponse(presignResp);
-    throw new StorageOperationError("Storage upload could not be prepared");
-  }
-  const s3Url = await parsePresignedUrl(presignResp, objectOrigins);
 
   const uploadResp = await storageFetch(
-    s3Url,
+    uploadUrl,
     {
-      method: "PUT",
+      method: "POST",
       headers: {
+        Authorization: `Bearer ${storageSecret}`,
+        apikey: storageSecret,
         "Content-Type": contentType,
         "Content-Length": String(body.length),
+        "x-upsert": "false",
         "Accept-Encoding": "identity",
       },
       body,
       signal: options.signal,
     },
-    objectOrigins,
+    new Set([storageUrl]),
   );
   if (!uploadResp.ok) {
     await discardErrorResponse(uploadResp);
@@ -583,39 +570,78 @@ export async function storagePut(
   }
   await uploadResp.body?.cancel().catch(() => undefined);
 
-  return { key, url: `/manus-storage/${key}` };
+  return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
 }
 
 export async function storageGet(
   relKey: string,
 ): Promise<{ key: string; url: string }> {
   const key = normalizeKey(relKey);
-  return { key, url: `/manus-storage/${key}` };
+  return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
 }
 
 export async function storageGetSignedUrl(
   relKey: string,
   options: StorageRequestOptions = {},
 ): Promise<string> {
-  const { forgeUrl, forgeKey, objectOrigins } = getForgeConfig();
+  const { storageUrl, storageSecret, bucket, objectOrigins } =
+    getObjectStorageConfig();
   const key = normalizeKey(relKey);
-  const getUrl = new URL("v1/storage/presign/get", `${forgeUrl}/`);
-  getUrl.searchParams.set("path", key);
+  const signUrl = new URL(
+    `storage/v1/object/sign/${encodeURIComponent(bucket)}/${encodedObjectKey(key)}`,
+    `${storageUrl}/`,
+  );
 
   const response = await storageFetch(
-    getUrl,
+    signUrl,
     {
+      method: "POST",
       headers: {
-        Authorization: `Bearer ${forgeKey}`,
+        Authorization: `Bearer ${storageSecret}`,
+        apikey: storageSecret,
+        "Content-Type": "application/json",
         "Accept-Encoding": "identity",
       },
+      body: Buffer.from(JSON.stringify({ expiresIn: 120 })),
       signal: options.signal,
     },
-    new Set([forgeUrl]),
+    new Set([storageUrl]),
   );
   if (!response.ok) {
     await discardErrorResponse(response);
     throw new StorageOperationError("Storage download could not be prepared");
   }
-  return parsePresignedUrl(response, objectOrigins);
+  return parseSupabaseSignedUrl(response, storageUrl, objectOrigins);
+}
+
+async function parseSupabaseSignedUrl(
+  response: Response,
+  storageUrl: string,
+  objectOrigins: Set<string>,
+): Promise<string> {
+  try {
+    const responseBody = await readBoundedResponseBody(
+      response.body,
+      MAX_PRESIGN_RESPONSE_BYTES,
+    );
+    const body = JSON.parse(responseBody.toString("utf8")) as {
+      signedURL?: unknown;
+      signedUrl?: unknown;
+    };
+    const signed = body.signedURL ?? body.signedUrl;
+    if (typeof signed !== "string" || signed.length === 0) {
+      throw new Error("missing url");
+    }
+    const absolute = absoluteSupabaseSignedUrl(storageUrl, signed);
+    const target = await resolveConfiguredStorageTarget(
+      absolute,
+      objectOrigins,
+    );
+    return target.url.toString();
+  } catch (error) {
+    if (error instanceof StorageOperationError) throw error;
+    throw new StorageOperationError(
+      "Storage service returned an invalid response",
+    );
+  }
 }

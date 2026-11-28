@@ -36,8 +36,8 @@ export const OWNER_NAME = env.ownerName;
 export const API_BASE_URL = env.apiBaseUrl;
 
 export const SESSION_TOKEN_KEY = "app_session_token";
-export const USER_INFO_KEY = "manus-runtime-user-info";
-const NATIVE_OAUTH_FLOW_KEY = "manus_oauth_pending_flow";
+export const USER_INFO_KEY = "circles-user-info";
+const NATIVE_OAUTH_FLOW_KEY = "circles_oauth_pending_flow";
 
 type NativeOAuthPreparation = {
   authorizationUrl: string;
@@ -147,7 +147,7 @@ function getWebFrontendOrigin(): string {
 /**
  * Get the redirect URI for OAuth callback.
  * - Web: the public API callback endpoint
- * - Native: the app's fixed Manus deep link
+ * - Native: the app's fixed the previous platform deep link
  */
 export const getRedirectUri = () => {
   if (ReactNative.Platform.OS === "web") return apiUrl("/api/oauth/callback");
@@ -156,7 +156,7 @@ export const getRedirectUri = () => {
 
 /**
  * The web login entrypoint. It does not construct OAuth state in the client;
- * the server sets an HttpOnly state/nonce cookie and redirects to Manus.
+ * the server sets an HttpOnly state/nonce cookie and redirects to the previous platform.
  */
 export const getLoginUrl = (options?: StartOAuthLoginOptions) => {
   if (ReactNative.Platform.OS !== "web") {

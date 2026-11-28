@@ -117,7 +117,7 @@ async function publish(actor = 1, circleId?: number) {
 }
 const mediaKey =
   "social-encrypted/1/11111111-1111-4111-8111-111111111111.jpg.enc";
-const mediaUrl = `/manus-storage/${mediaKey}`;
+const mediaUrl = `/media/${mediaKey}`;
 async function uploadFixture() {
   await admin.query(
     `INSERT INTO circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes)

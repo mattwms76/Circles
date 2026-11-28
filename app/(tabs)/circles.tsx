@@ -31,6 +31,7 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { displayUri } from "../../lib/display-uri";
 import { useCirclesScreenData } from "../../hooks/server/use-circles-screen-data";
 
 export default function CirclesScreen() {
@@ -88,7 +89,7 @@ export default function CirclesScreen() {
           }}
         >
           <Image
-            source={{ uri: photo.mountains }}
+            source={{ uri: displayUri(photo.mountains) }}
             style={{
               position: "absolute",
               width: "100%",

@@ -81,7 +81,7 @@ export const SOCIAL_MEDIA_FRAME_OVERHEAD =
 
 export function encryptSocialMedia(
   plaintext: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
+  secret: string | undefined = process.env.CIRCLES_SESSION_SECRET,
 ): Buffer {
   if (!secret) throw new SocialMediaEncryptionUnavailableError();
   const key = createHash("sha256")
@@ -101,7 +101,7 @@ export function encryptSocialMedia(
 
 export function decryptSocialMedia(
   framed: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
+  secret: string | undefined = process.env.CIRCLES_SESSION_SECRET,
 ): Buffer {
   if (!secret) throw new SocialMediaEncryptionUnavailableError();
   if (

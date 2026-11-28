@@ -19,7 +19,7 @@
       "matchesUpload": true
     },
     {
-      "path": ".manus-starter-init.json",
+      "path": ".starter-init.json",
       "mode": "100644",
       "gitBlobSha": "1bb137c39653c0b78d84d09bcc48d5f6b11c2f80",
       "sha256": "18add3c764f5fd23eebc7d865d3975aac83177cd64df305c7a0514d96fe101e0",
@@ -803,7 +803,7 @@
       "matchesUpload": true
     },
     {
-      "path": "lib/_core/manus-runtime.ts",
+      "path": "lib/_core/removed-preview-bridge.ts",
       "mode": "100644",
       "gitBlobSha": "e798fba3e4e1987d14b63d9a41b0f48270e12727",
       "sha256": "0cbdbc6c4aff179d4e9bd9880b12600e04fd8966e8acd01911c6c99f6540306a",
@@ -1075,7 +1075,7 @@
       "matchesUpload": true
     },
     {
-      "path": "server/_core/types/manusTypes.ts",
+      "path": "server/_core/types/oauthTypes.ts",
       "mode": "100644",
       "gitBlobSha": "7f8e30076d3e9f3ec7cc5d96a27e2af228cae9a6",
       "sha256": "d073995b792a4376177bf7270cbcf3a670d4e72efb8eb6a83ecb55043cc729c3",

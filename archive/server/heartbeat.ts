@@ -43,21 +43,21 @@ export type HeartbeatJobInfo = {
 const SERVICE = "webdevtoken.v1.WebDevService";
 
 const buildEndpoint = (rpc: string): string => {
-  if (!ENV.forgeApiUrl) {
+  if (!ENV.storageUrl) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message:
-        "Heartbeat service URL is not configured (BUILT_IN_FORGE_API_URL).",
+        "Heartbeat service URL is not configured (CIRCLES_STORAGE_URL).",
     });
   }
-  if (!ENV.forgeApiKey) {
+  if (!ENV.storageSecret) {
     throw new TRPCError({
       code: "INTERNAL_SERVER_ERROR",
       message:
-        "Heartbeat service API key is not configured (BUILT_IN_FORGE_API_KEY).",
+        "Heartbeat service API key is not configured (CIRCLES_STORAGE_SECRET).",
     });
   }
-  const baseUrl = ENV.forgeApiUrl;
+  const baseUrl = ENV.storageUrl;
   const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   return new URL(`${SERVICE}/${rpc}`, normalizedBase).toString();
 };
@@ -70,14 +70,14 @@ const callForge = async <T>(
   const endpoint = buildEndpoint(rpc);
   const headers: Record<string, string> = {
     accept: "application/json",
-    authorization: `Bearer ${ENV.forgeApiKey}`,
+    authorization: `Bearer ${ENV.storageSecret}`,
     "content-type": "application/json",
     "connect-protocol-version": "1",
   };
   // userSession is the decoded project-scoped session cookie value (NOT the raw
   // Cookie header). Empty string falls back to the project owner identity.
   if (userSession) {
-    headers["x-manus-user-session"] = userSession;
+    headers["x-circles-user-session"] = userSession;
   }
 
   let response: Response;
@@ -198,7 +198,7 @@ export async function deleteHeartbeatJob(
  *
  * `actorUserId` in the response echoes whose cron list you got back. End-users
  * cannot list other users' crons via this SDK; cross-user inspection is
- * owner-only via the sandbox CLI (`manus-heartbeat list --user-id <uid>`).
+ * owner-only via the sandbox CLI (`the previous platform-heartbeat list --user-id <uid>`).
  */
 export async function listHeartbeatJobs(
   userSession: string,

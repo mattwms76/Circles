@@ -2,11 +2,11 @@
 
 ## Result
 
-Committed on `manus/backup-scope-2026-11-12` in the `mattwms76/Circles-backups` repository (later merged into `manus/backup-hardening-2026-11-12`, which is pushed):
+Committed on `the previous platform/backup-scope-2026-11-12` in the `mattwms76/Circles-backups` repository (later merged into `the previous platform/backup-hardening-2026-11-12`, which is pushed):
 
 **`b9efedcb8c2770c07541ad7c00e4f631c3d05d46`** — `Extend encrypted backup scope with private media ledger recovery`
 
-Author and committer: `Manus <dev-agent@manus.ai>`. The commit has exactly one `Co-authored-by: Manus <dev-agent@manus.ai>` trailer. The worktree is clean. No pushes, workflow dispatches, production/database/provider access, credential rotations, secret updates or release publication were performed.
+Author and committer: `the previous platform <dev-agent@the previous platform.ai>`. The commit has exactly one `Co-authored-by: the previous platform <dev-agent@the previous platform.ai>` trailer. The worktree is clean. No pushes, workflow dispatches, production/database/provider access, credential rotations, secret updates or release publication were performed.
 
 ## Review and implemented scope
 
@@ -73,7 +73,7 @@ Required owner actions, in coordination with parent review/integration:
 1. Rotate the database password through the approved owner process and update the stale repository `SUPABASE_DATABASE_URL` Actions secret; coordinate authorized consumers without exposing credentials.
 2. Manually run **Encrypted Circles backup** on trusted integrated `main`; verify the latest-scope export/isolated restore/encryption/private Release, exact three assets, checksums and immutable producer/tag. Confirm the watchdog's own **issue #1 closes after recovery**.
 3. Observe a subsequent successful **scheduled** 03:35 UTC backup and healthy 05:05 UTC watchdog result; retain actual hosted run/Release/source receipts privately.
-4. Preserve the offline age identity (`Circles-Backup-Restore-Key.txt`) and all needed old identities, plus the existing signing/media derivation material. Current social-media keys derive from `MANUS_JWT_SECRET` with `circles-media-v1`; do not confuse database-password rotation with signing/media-key rotation or lose old-ciphertext readability.
+4. Preserve the offline age identity (`Circles-Backup-Restore-Key.txt`) and all needed old identities, plus the existing signing/media derivation material. Current social-media keys derive from `CIRCLES_SESSION_SECRET` with `circles-media-v1`; do not confuse database-password rotation with signing/media-key rotation or lose old-ciphertext readability.
 5. Supply an approved **all-user provider-ciphertext storage export capability** and complete key/size/SHA256 inventory with an authorized consistency/completeness procedure against the database checkpoint. Authenticated plaintext proxy responses are insufficient. Obtain separate approval for protected key-custody, decryption and application-authorization recovery tests.
 
 There are no unresolved local test failures. Intentional historical skips and the independent hosted/provider/key-custody owner gates remain explicit.
