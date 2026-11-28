@@ -73,14 +73,20 @@ async function dispatchApiCall<T>(
       );
     }
 
-    const contentType = response.headers.get("content-type");
-    if (contentType && contentType.includes("application/json")) {
-      const data = await response.json();
-      return data as T;
-    }
-
+    const contentType = response.headers.get("content-type") ?? "";
     const text = await response.text();
-    return (text ? JSON.parse(text) : {}) as T;
+    if (!text) return {} as T;
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      // A typed JSON success that will not parse, or a 200 that is not JSON at
+      // all (proxy or dev-server interstitial), must surface as a normal Error
+      // with context rather than a bare SyntaxError, so callers keep the
+      // failure in their usual recovery path.
+      throw new Error(
+        `API returned an unparseable${contentType.includes("application/json") ? " JSON" : " non-JSON"} response from ${cleanEndpoint} (HTTP ${response.status})`,
+      );
+    }
   } catch (error) {
     console.error("[API] Request failed");
     if (error instanceof Error) {

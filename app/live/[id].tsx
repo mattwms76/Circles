@@ -26,6 +26,7 @@ import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
 import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
+import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import {
   createLiveOperationScope,
   isCurrentLiveOperationScope,
@@ -101,17 +102,47 @@ function RetryableLiveError({
 }
 
 export default function LiveScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const streamId = Number(id);
+  const { id } = useLocalSearchParams<{ id: string | string[] }>();
+  const streamId = parsePositiveSafeId(id);
 
   // A new account or route owns fresh pending/error state as well as a fresh
   // effect lifecycle. This avoids showing an old account's pending mutation if
   // an account changes and later changes back.
   const { user } = useCircles();
-  const liveSessionKey = `${user?.id ?? "guest"}:${id}`;
+  const liveSessionKey = `${user?.id ?? "guest"}:${String(id)}`;
+
+  if (streamId === undefined) {
+    return <InvalidLiveRoute />;
+  }
 
   return (
-    <LiveSessionScreen key={liveSessionKey} streamId={streamId} routeId={id} />
+    <LiveSessionScreen
+      key={liveSessionKey}
+      streamId={streamId}
+      routeId={String(id)}
+    />
+  );
+}
+
+/**
+ * A link that does not carry a canonical stream id is rejected as a bad link,
+ * never coerced through Number() into an unrelated numeric stream, and never
+ * reported as an ended moment.
+ */
+function InvalidLiveRoute() {
+  const router = useRouter();
+  return (
+    <AppShell sidebar={false} scroll={false}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+        <Empty
+          icon="radio-outline"
+          title="That live link doesn’t look right."
+          text="The link is missing a valid stream. Find another connection."
+          action="Find live streams"
+          onAction={() => router.replace("/live")}
+        />
+      </View>
+    </AppShell>
   );
 }
 
