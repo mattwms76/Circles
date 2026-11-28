@@ -356,9 +356,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
   "CIRCLES_APP_ID",
-  "CIRCLES_OAUTH_PORTAL_URL",
-  "CIRCLES_OAUTH_API_URL",
   "CIRCLES_SESSION_SECRET",
+  "CIRCLES_EMAIL_AUTH_ENABLED",
+  "SUPABASE_AUTH_URL",
+  "SUPABASE_AUTH_PUBLISHABLE_KEY",
   "SUPABASE_DATABASE_URL",
   "CIRCLES_STORAGE_URL",
   "CIRCLES_STORAGE_SECRET",
@@ -377,6 +378,7 @@ const SAFE_RUNTIME_KEYS = new Set([
   "EXPO_PUBLIC_APP_ID",
   "EXPO_PUBLIC_OAUTH_PORTAL_URL",
   "EXPO_PUBLIC_OAUTH_SERVER_URL",
+  "EXPO_PUBLIC_SUPABASE_AUTH_URL",
   "EXPO_PUBLIC_OWNER_NAME",
   "EXPO_PUBLIC_OWNER_OPEN_ID",
   "EXPO_PUBLIC_WEB_URL",
@@ -386,6 +388,11 @@ const SAFE_RUNTIME_KEYS = new Set([
   "CIRCLES_SESSION_SECRET",
   "CIRCLES_OAUTH_API_URL",
   "CIRCLES_OAUTH_PORTAL_URL",
+  "CIRCLES_STORAGE_BUCKET",
+  "CIRCLES_STORAGE_OBJECT_ORIGINS",
+  "CIRCLES_OWNER_NOTIFY_URL",
+  "CIRCLES_OWNER_NOTIFY_TOKEN",
+  "SUPABASE_POOLER_HOST",
   "CIRCLES_APP_ID",
   "NODE_ENV",
   "OAUTH_CALLBACK_ORIGIN",
@@ -857,6 +864,35 @@ export function validateRefreshConfiguration(
   ) {
     errors.push(
       issue("CIRCLES_SESSION_SECRET", "must contain at least 32 characters"),
+    );
+  }
+  if (
+    hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) &&
+    configuration.CIRCLES_EMAIL_AUTH_ENABLED !== "true"
+  ) {
+    errors.push(issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be true"));
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_URL) &&
+    !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(
+      configuration.SUPABASE_AUTH_URL,
+    )
+  ) {
+    errors.push(
+      issue("SUPABASE_AUTH_URL", "must be the exact Supabase project origin"),
+    );
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_PUBLISHABLE_KEY) &&
+    !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(
+      configuration.SUPABASE_AUTH_PUBLISHABLE_KEY,
+    )
+  ) {
+    errors.push(
+      issue(
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+        "must be a Supabase publishable key",
+      ),
     );
   }
   for (const key of [

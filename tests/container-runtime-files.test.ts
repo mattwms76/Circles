@@ -17,6 +17,9 @@ describe("production container TLS files", () => {
     expect(runtime).toContain(
       "COPY --chown=circles:circles server/certificates ./server/certificates",
     );
+    expect(runtime).toContain(
+      "COPY --chown=circles:circles public/starter ./public/starter",
+    );
     expect(runtime).toContain("USER circles");
     const certificate = new X509Certificate(
       readFileSync(resolve("server/certificates/supabase-root-2021.crt")),

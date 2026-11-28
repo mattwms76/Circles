@@ -8,6 +8,7 @@ import {
   requiresNativeMediaAuthorization,
   resolveMediaUrlForRenderer,
 } from "../shared/media";
+import { LEGACY_STARTER_MEDIA_PATHS } from "../shared/legacy-starter-media";
 
 // Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
 // the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
@@ -89,6 +90,21 @@ describe("MED-001 canonical managed-media references", () => {
     expect(resolveMediaUrlForRenderer(canonicalUrl, rendererOptions)).toBe(
       `https://api.example/api/media/${canonicalKey}`,
     );
+    const [legacyStarter, starterPath] = Object.entries(
+      LEGACY_STARTER_MEDIA_PATHS,
+    )[0];
+    expect(resolveMediaUrlForRenderer(legacyStarter, rendererOptions)).toBe(
+      `https://api.example${starterPath}`,
+    );
+    expect(
+      resolveMediaUrlForRenderer("/starter/portrait-1.jpeg", rendererOptions),
+    ).toBe("https://api.example/starter/portrait-1.jpeg");
+    expect(
+      resolveMediaUrlForRenderer("/starter/portrait-1.jpeg", {
+        ...rendererOptions,
+        isWeb: true,
+      }),
+    ).toBe("/starter/portrait-1.jpeg");
     expect(requiresNativeMediaAuthorization(canonicalUrl, false)).toBe(true);
   });
 });

@@ -20,6 +20,7 @@ import {
   parseCliArguments,
   restartKnownApiService,
   runRecovery,
+  validateRefreshConfiguration,
   validateVerificationConfiguration,
   verifyReadOnlyEndpoints,
   waitForApiReadiness,
@@ -44,8 +45,9 @@ afterEach(() => {
 function configuration() {
   return {
     CIRCLES_APP_ID: "synthetic-project",
-    CIRCLES_OAUTH_PORTAL_URL: "https://oauth.example.test",
-    CIRCLES_OAUTH_API_URL: "https://oauth-api.example.test",
+    CIRCLES_EMAIL_AUTH_ENABLED: "true",
+    SUPABASE_AUTH_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    SUPABASE_AUTH_PUBLISHABLE_KEY: "sb_publishable_synthetic_test_key",
     CIRCLES_SESSION_SECRET: "s".repeat(32),
     SUPABASE_DATABASE_URL:
       "postgresql://postgres.vvclcsqletcxzoaayqzq:synthetic-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
@@ -301,6 +303,25 @@ function mockTrpcFetch(calls: MockCall[]) {
 }
 
 describe("guarded API recovery", () => {
+  it("accepts email auth when the legacy token-exchange URLs are blank", () => {
+    expect(validateRefreshConfiguration(configuration()).ok).toBe(true);
+    const missing = {
+      ...configuration(),
+      CIRCLES_EMAIL_AUTH_ENABLED: "",
+      SUPABASE_AUTH_URL: "",
+      SUPABASE_AUTH_PUBLISHABLE_KEY: "",
+    };
+    const rejected = validateRefreshConfiguration(missing);
+    expect(rejected.ok).toBe(false);
+    expect(rejected.errors.map((error) => error.name)).toEqual(
+      expect.arrayContaining([
+        "CIRCLES_EMAIL_AUTH_ENABLED",
+        "SUPABASE_AUTH_URL",
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+      ]),
+    );
+  });
+
   it("restarts only the named API and verifies every current query with synthetic responses", async () => {
     const calls: MockCall[] = [];
     let restartCalls = 0;

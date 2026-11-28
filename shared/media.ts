@@ -1,4 +1,7 @@
-import { LEGACY_STARTER_MEDIA_PATHS } from "./legacy-starter-media";
+import {
+  LEGACY_STARTER_MEDIA_PATHS,
+  rewriteLegacyStarterMediaUrl,
+} from "./legacy-starter-media";
 
 /**
  * Managed social uploads are stored under this route after the server encrypts and records them.
@@ -107,6 +110,15 @@ export function resolveMediaUrlForRenderer(
     apiRequestUrl: (path: string) => string;
   },
 ): string {
+  const starter = rewriteLegacyStarterMediaUrl(uri);
+  if (
+    starter.startsWith("/starter/") &&
+    TRUSTED_STARTER_MEDIA_URLS.has(starter)
+  ) {
+    if (options.isWeb) return starter;
+    const base = options.apiBaseUrl.replace(/\/$/, "");
+    return base ? `${base}${starter}` : starter;
+  }
   const key = managedSocialMediaKeyFromUrl(uri);
   if (!key) {
     // Do not allow a historic or malformed attachment to turn an attacker-controlled origin into
