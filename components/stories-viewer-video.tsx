@@ -8,7 +8,11 @@ import { styles } from "./stories-viewer-styles";
 import { storyPlaybackDuration } from "../lib/stories-viewer";
 
 /** Readiness of one piece of story media, reported by whichever player is mounted. */
-export type MediaReadiness = { ready: boolean; error: boolean; durationMs: number };
+export type MediaReadiness = {
+  ready: boolean;
+  error: boolean;
+  durationMs: number;
+};
 
 /** Only the currently displayed video's authorized source is mounted. The hook releases its player on unmount. */
 export function StoryVideoMedia({

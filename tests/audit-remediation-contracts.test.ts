@@ -49,7 +49,9 @@ describe("shares are recorded", () => {
   it("exposes a share procedure authorized like any other post write", () => {
     expect(Boolean(procedures["social.sharePost"])).toBe(true);
     const posts = read("server/social-posts.ts");
-    const share = posts.slice(posts.indexOf("export async function recordPostShare"));
+    const share = posts.slice(
+      posts.indexOf("export async function recordPostShare"),
+    );
     expect(share).toContain("assertPostAccessForProtectedMutation");
     // Bounded per person per day so the count cannot be inflated by repeated taps.
     expect(share).toContain("24 * 60 * 60 * 1000");
@@ -68,7 +70,9 @@ describe("typing is ephemeral", () => {
     const bus = read("server/realtime-bus.ts");
     expect(bus).toContain('type: "typing"');
     const messages = read("server/social-messages.ts");
-    const typing = messages.slice(messages.indexOf("export async function broadcastTyping"));
+    const typing = messages.slice(
+      messages.indexOf("export async function broadcastTyping"),
+    );
     expect(typing).toContain("publishRealtime");
     // Never persisted: no insert into a typing table.
     expect(typing).not.toContain(".insert(");
@@ -78,7 +82,9 @@ describe("typing is ephemeral", () => {
 
   it("will not reveal a conversation to someone who cannot read it", () => {
     const messages = read("server/social-messages.ts");
-    const typing = messages.slice(messages.indexOf("export async function broadcastTyping"));
+    const typing = messages.slice(
+      messages.indexOf("export async function broadcastTyping"),
+    );
     expect(typing).toContain("assertConversationAccess");
   });
 });
@@ -105,8 +111,12 @@ describe("reaction kinds", () => {
   it("declares bans and shares in a guarded, prepared migration", () => {
     const sql = read("operations/migrations/0047_circles_bans_and_shares.sql");
     expect(sql).toContain("DBPOLICY_OWNER_APPROVED_V1");
-    expect(sql).toContain('CREATE TABLE IF NOT EXISTS circles_app."circleBans"');
-    expect(sql).toContain('CREATE TABLE IF NOT EXISTS circles_app."postShares"');
+    expect(sql).toContain(
+      'CREATE TABLE IF NOT EXISTS circles_app."circleBans"',
+    );
+    expect(sql).toContain(
+      'CREATE TABLE IF NOT EXISTS circles_app."postShares"',
+    );
     expect(sql).toContain("GRANT");
     expect(sql).toContain("ENABLE ROW LEVEL SECURITY");
   });
