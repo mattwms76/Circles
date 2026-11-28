@@ -35,9 +35,7 @@ describe("migration chain manifest", () => {
     expect(listed.indexOf("0003_circles_ops_history_fallback.sql")).toBe(
       listed.indexOf("0005_circles_message_trigger_least_privilege.sql") + 1,
     );
-    expect(
-      listed.filter((name: string) => /^001[67]_/.test(name)),
-    ).toEqual([
+    expect(listed.filter((name: string) => /^001[67]_/.test(name))).toEqual([
       "0016_circles_validate_constraints.sql",
       "0017_circles_dedicated_app_login.sql",
       "0016_audit_remediation.sql",
@@ -56,9 +54,9 @@ describe("migration chain manifest", () => {
 
   it("rejects a file that is not in the manifest", () => {
     const extra = "0099_circles_unlisted.sql";
-    expect(
-      chainManifestProblems(manifest, [...files, extra].sort()),
-    ).toContain(`${extra} is not in the manifest`);
+    expect(chainManifestProblems(manifest, [...files, extra].sort())).toContain(
+      `${extra} is not in the manifest`,
+    );
   });
 
   it("rejects a new migration slotted in before the end", () => {
