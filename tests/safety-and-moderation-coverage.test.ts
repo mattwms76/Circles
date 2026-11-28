@@ -34,8 +34,8 @@ describe("block and mute are enforced on every read path", () => {
     expect(safety).toContain("unblockUser");
     // The shared visibility predicate must consider a block in either direction.
     const space = read("server/age-space.ts");
-    expect(space).toContain("block_pair.\"blockerId\"");
-    expect(space).toContain("block_pair.\"blockedId\"");
+    expect(space).toContain('block_pair."blockerId"');
+    expect(space).toContain('block_pair."blockedId"');
   });
 
   it("mute is one-way, silent, and never hides content", () => {
@@ -52,7 +52,9 @@ describe("reactions are authorized per resource", () => {
     expect(posts).toContain("export async function toggleLike");
     expect(posts).toContain("export async function toggleSave");
     // Both resolve the post through the access-checking read first.
-    const likes = posts.slice(posts.indexOf("export async function toggleLike"));
+    const likes = posts.slice(
+      posts.indexOf("export async function toggleLike"),
+    );
     expect(likes).toContain("assertPostAccessForProtectedMutation");
   });
 });
@@ -66,7 +68,9 @@ describe("moderation decisions are recorded and reversible", () => {
 
   it("an appeal can only be filed and decided by the affected viewer", () => {
     const router = read("server/moderation-router.ts");
-    expect(router).toContain("assertViewerScope(ctx.user.id, input.viewerScope)");
+    expect(router).toContain(
+      "assertViewerScope(ctx.user.id, input.viewerScope)",
+    );
   });
 });
 
