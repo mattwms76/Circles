@@ -28,7 +28,7 @@ const service = [
   )
   .join("\n");
 
-test("DB-11 guards the established receipt contract before adding a separate composite primary key", () => {
+test("DB-11 converges on the primary key the live catalog and Drizzle already declare", () => {
   assert.match(migration, /BEGIN;[\s\S]*SET LOCAL lock_timeout = '5s';/);
   assert.match(migration, /SET LOCAL statement_timeout = '30s';/);
   assert.match(
@@ -45,10 +45,16 @@ test("DB-11 guards the established receipt contract before adding a separate com
   );
   assert.match(migration, /post_publish_receipts_operation_id_check/);
   assert.match(migration, /post_publish_receipts_payload_hash_check/);
+  // The live catalog and drizzle/post-publish-receipt-schema.ts both carry
+  // post_publish_receipts_pkey on the identity column id. Moving the primary key
+  // onto the business key contradicted both and could never run after 0018, so
+  // the migration converges on id and leaves business-key uniqueness to the
+  // named UNIQUE constraint the application's ON CONFLICT target already uses.
   assert.match(
     migration,
-    /ADD CONSTRAINT post_publish_receipts_pkey[\s\S]*PRIMARY KEY \("actorId", "operationId"\)/,
+    /ADD CONSTRAINT post_publish_receipts_pkey[\s\S]*PRIMARY KEY \(id\)/,
   );
+  assert.doesNotMatch(migration, /PRIMARY KEY \("actorId", "operationId"\)/);
   assert.match(migration, /primary_key_index = unique_constraint_index/);
 });
 
@@ -58,10 +64,8 @@ test("DB-11 never replaces the named unique constraint or tries to promote its o
     migration,
     /USING\s+INDEX\s+post_publish_receipts_actor_operation_unique/i,
   );
-  assert.match(
-    migration,
-    /ADD PRIMARY KEY intentionally creates a separate PK-owned index/,
-  );
+  // The primary key owns its own index; the named UNIQUE constraint keeps its own.
+  assert.match(migration, /primary_key_index = unique_constraint_index/);
 });
 
 test("DB-11 preserves legacy migration SQL while Drizzle reflects the captured surrogate receipt primary key", () => {

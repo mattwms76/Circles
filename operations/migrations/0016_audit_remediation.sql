@@ -30,10 +30,10 @@ BEGIN
     JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
     JOIN pg_index AS index_ ON index_.indexrelid = constraint_.conindid
     CROSS JOIN LATERAL (
-      SELECT array_agg(attribute.attname ORDER BY ordinality.key.ord) AS columns_
-      FROM unnest(index_.indkey::bigint[]) WITH ORDINALITY AS ordinality.key(attnum, ord)
+      SELECT array_agg(attribute.attname ORDER BY key_columns.ord) AS columns_
+      FROM unnest(index_.indkey::bigint[]) WITH ORDINALITY AS key_columns(attnum, ord)
       JOIN pg_attribute AS attribute
-        ON attribute.attrelid = relation.oid AND attribute.attnum = ordinality.key.attnum
+        ON attribute.attrelid = relation.oid AND attribute.attnum = key_columns.attnum
     ) AS index_columns
     WHERE constraint_.contype = 'p'
       AND constraint_.conname = 'post_publish_receipts_pkey'
@@ -82,7 +82,15 @@ $pinned_post_index$;
 
 -- circles_app_login owns no objects. postgres and supabase_admin remain the
 -- only trusted holders of circles_app_runtime.
-REVOKE circles_app_runtime FROM circles_app_login;
+-- 0017 creates circles_app_login, so a fresh rebuild reaches this file first.
+-- Revoke only when the role is present; 0017 never grants the membership back.
+DO $revoke_app_login$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'circles_app_login') THEN
+    EXECUTE 'REVOKE circles_app_runtime FROM circles_app_login';
+  END IF;
+END
+$revoke_app_login$;
 
 -- These tables already have row-level security and no policy. A restrictive
 -- deny does not grant a privilege and does not open a row to API roles.

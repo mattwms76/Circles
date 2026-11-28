@@ -417,7 +417,8 @@ export const circleBans = circlesApp.table(
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
     circleId: integer("circleId").notNull(),
     userId: integer("userId").notNull(),
-    bannedBy: integer("bannedBy").notNull(),
+    // Nullable: the banning moderator's account can be deleted while the ban stays.
+    bannedBy: integer("bannedBy"),
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -437,7 +438,7 @@ export const circleBans = circlesApp.table(
       name: "circleBans_bannedBy_fkey",
       columns: [table.bannedBy],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     unique("circle_bans_pair_unique").on(table.circleId, table.userId),
     index("circle_bans_user_idx").on(table.userId),
   ],
@@ -486,8 +487,9 @@ export const circleMemberAudit = circlesApp.table(
   {
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
     circleId: integer("circleId").notNull(),
-    actorId: integer("actorId").notNull(),
-    subjectId: integer("subjectId").notNull(),
+    // Nullable: an audit trail outlives the accounts it names.
+    actorId: integer("actorId"),
+    subjectId: integer("subjectId"),
     action: varchar("action", { length: 32 })
       .$type<
         "role_granted" | "role_revoked" | "member_removed" | "ban_lifted"
@@ -508,12 +510,12 @@ export const circleMemberAudit = circlesApp.table(
       name: "circleMemberAudit_actorId_fkey",
       columns: [table.actorId],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       name: "circleMemberAudit_subjectId_fkey",
       columns: [table.subjectId],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     index("circle_member_audit_circle_created_idx").on(
       table.circleId,
       table.createdAt,

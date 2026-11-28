@@ -10,12 +10,16 @@
   },
   "migration": {
     "path": "operations/migrations/0033_circles_stories.sql",
-    "sha256": "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2",
+    "sha256": "7dcb4fcc1d74f92363997df3044f947361cd4fec0c5055cd0f38e7d71190cfe2",
     "schema": "circles_stories",
     "owner": "postgres",
     "runtime_role": "circles_app_runtime",
     "readiness_contract": "server/stories-readiness.ts",
-    "api_roles_denied": ["anon", "authenticated", "service_role"],
+    "api_roles_denied": [
+      "anon",
+      "authenticated",
+      "service_role"
+    ],
     "public_access_denied": true,
     "forced_rls": true,
     "core_table_count_changed": false,
@@ -47,11 +51,18 @@
         "media",
         "mediaType"
       ],
-      "runtime_update_columns": ["deletedAt"],
+      "runtime_update_columns": [
+        "deletedAt"
+      ],
       "runtime_delete": false,
       "sequence": "circles_stories.stories_id_seq",
-      "sequence_runtime_privileges": ["USAGE"],
-      "unique_identity": ["authorId", "operationId"],
+      "sequence_runtime_privileges": [
+        "USAGE"
+      ],
+      "unique_identity": [
+        "authorId",
+        "operationId"
+      ],
       "foreign_keys_cascade": {
         "authorId": "circles_app.users.id",
         "circleId": "circles_app.circles.id"
@@ -80,18 +91,34 @@
     },
     {
       "name": "circles_stories.story_views",
-      "columns": ["storyId", "viewerId", "watchedAt"],
+      "columns": [
+        "storyId",
+        "viewerId",
+        "watchedAt"
+      ],
       "runtime_select": true,
-      "runtime_insert_columns": ["storyId", "viewerId"],
+      "runtime_insert_columns": [
+        "storyId",
+        "viewerId"
+      ],
       "runtime_update_columns": [],
       "runtime_delete": false,
-      "primary_key": ["storyId", "viewerId"],
+      "primary_key": [
+        "storyId",
+        "viewerId"
+      ],
       "foreign_keys_cascade": {
         "storyId": "circles_stories.stories.id",
         "viewerId": "circles_app.users.id"
       },
-      "indexes": ["story_views_pkey", "story_views_viewer_idx"],
-      "policies": ["story_views_runtime_select", "story_views_runtime_insert"]
+      "indexes": [
+        "story_views_pkey",
+        "story_views_viewer_idx"
+      ],
+      "policies": [
+        "story_views_runtime_select",
+        "story_views_runtime_insert"
+      ]
     }
   ],
   "expiry": {

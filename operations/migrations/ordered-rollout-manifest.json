@@ -1,0 +1,272 @@
+{
+  "format": "circles-ordered-migration-manifest-v1",
+  "state": "source_prepared_unapplied",
+  "purpose": "Exact apply order for operations/migrations. scripts/replay-migrations.mjs applies these in this order onto a disposable PostgreSQL 17 cluster; operations/tests/ordered-migration-manifest.node.mjs keeps it in sync with the directory.",
+  "duplicate_prefix_notes": {
+    "0016": "Two files share this prefix. The manifest order below is authoritative; alphabetical order happens to match it, and the guard test pins it.",
+    "0017": "Two files share this prefix. The manifest order below is authoritative; alphabetical order happens to match it, and the guard test pins it.",
+    "0047": "Two files share this prefix. The manifest order below is authoritative; alphabetical order happens to match it, and the guard test pins it."
+  },
+  "migrations": [
+    {
+      "sequence": 1,
+      "file": "0001_circles_ops_daily_migration_health.sql",
+      "sha256": "0df6a1076b9adc01e180bb06fca3cb242711038e7b36e5bf36188819ea2ad888"
+    },
+    {
+      "sequence": 2,
+      "file": "0002_circles_auth_oauth_pending.sql",
+      "sha256": "b644cf8e2d2671168c436ecb59f9706fac8cb57ce2eed6fb3cf813acfe76b89c"
+    },
+    {
+      "sequence": 3,
+      "file": "0003_circles_ops_history_fallback.sql",
+      "sha256": "bb4901932d159c19bca2388cdbc2876f3b865152e2e3185520d9615f71d12306"
+    },
+    {
+      "sequence": 4,
+      "file": "0004_circles_app_integrity.sql",
+      "sha256": "4d4daeb0765f39571a48aeae9ad8c1b4a34c92151834bae94185df4280ff49c8"
+    },
+    {
+      "sequence": 5,
+      "file": "0005_circles_message_trigger_least_privilege.sql",
+      "sha256": "69697cb15d8791297dff85c29cba2c07e978f3908696cff73b8a0b9e558f6e0e"
+    },
+    {
+      "sequence": 6,
+      "file": "0006_circles_profile_onboarding.sql",
+      "sha256": "93906d59eb8950073498b5795352d155962c0e6bd3306f6cc0ce8df60bf459e7"
+    },
+    {
+      "sequence": 7,
+      "file": "0007_circles_ops_onboarding_health.sql",
+      "sha256": "8b6c291c9c1ba2e1b86149627902fc106de7148c69315dca65906de3e90fbf1e"
+    },
+    {
+      "sequence": 8,
+      "file": "0008_circles_home.sql",
+      "sha256": "974ac4402dfae69ccc0269eece2201c06bf10561c73b3bd69f67a0bddd2d452e"
+    },
+    {
+      "sequence": 9,
+      "file": "0009_circles_ops_circle_home_health.sql",
+      "sha256": "8a124079f999a41999d0a4bdcb81156fb9d372c55aa04c448960a03c117b410c"
+    },
+    {
+      "sequence": 10,
+      "file": "0010_circles_activity_inbox.sql",
+      "sha256": "c60dd1c1e3f2eae6f886fc4488295e9ea8e4784b0cc640be75a2a5d46ad3caf2"
+    },
+    {
+      "sequence": 11,
+      "file": "0011_circles_ops_activity_health.sql",
+      "sha256": "343ea4b65493bfd57ceed6df46fe1e5f45dffc2571f009d63072d20ff3028762"
+    },
+    {
+      "sequence": 12,
+      "file": "0012_circles_moderation.sql",
+      "sha256": "f290c0d88c12b41507b305ca03448e1cc5b5ac336ac83f0ea66bc6198ad85d8a"
+    },
+    {
+      "sequence": 13,
+      "file": "0013_circles_ops_moderation_health.sql",
+      "sha256": "65467425c0c84e902294db1e4331acc1a1a08cc5b9df085545c4ba9dbbbc483c"
+    },
+    {
+      "sequence": 14,
+      "file": "0014_circles_email_identity.sql",
+      "sha256": "3aa2fc177771c1851070f227606520f8c4ce4bb63641cd690b978a1b7d7e2e50"
+    },
+    {
+      "sequence": 15,
+      "file": "0015_circles_publish_post_receipts.sql",
+      "sha256": "20a240535e0a5f40a8504ce7368fc5ce9e05ce346be9dc89f3d2934994844bb3"
+    },
+    {
+      "sequence": 16,
+      "file": "0016_audit_remediation.sql",
+      "sha256": "ba7e0bf3f765560e3fba3b2a415ef502c6be307bcc84832a2892b1059b5c8768"
+    },
+    {
+      "sequence": 17,
+      "file": "0016_circles_validate_constraints.sql",
+      "sha256": "67f3f914627094aa100e1edb5b8db5137129330b0adbe70b3e25b9b7ddffb59f"
+    },
+    {
+      "sequence": 18,
+      "file": "0017_circles_dedicated_app_login.sql",
+      "sha256": "955d238554e6b07d3eb3604a441beb9b0c1b58d668e3add4f4ec0bf123fd431e"
+    },
+    {
+      "sequence": 19,
+      "file": "0017_member_features.sql",
+      "sha256": "aecade0c832f8b06222b981831a9825643ea60f19da87bc3431c93eb6138026f"
+    },
+    {
+      "sequence": 20,
+      "file": "0018_force_rls_and_receipt_key.sql",
+      "sha256": "3c47615244117b65b487fd119d12824d48e3bc055d8ae19ca0ce1a8bc02d74da"
+    },
+    {
+      "sequence": 21,
+      "file": "0020_circles_admin_invoker_search_paths.sql",
+      "sha256": "e21823956e549e9b23d99b26bbbb115f57d38f3d3f40d9ffe6b92659422b4d76"
+    },
+    {
+      "sequence": 22,
+      "file": "0021_circles_duplicate_policy_consolidation.sql",
+      "sha256": "4c57a419a447c2f082db856f359b056f0847397f920c2a4df9d93b9eac9f7068"
+    },
+    {
+      "sequence": 23,
+      "file": "0022_circles_publish_receipt_primary_key.sql",
+      "sha256": "20e6bd7381179e82af533b460a9136ce6ae8da5dbc4d6ffb988bc6c5f7994068"
+    },
+    {
+      "sequence": 24,
+      "file": "0023_circles_ops_policy_health.sql",
+      "sha256": "1b7796f906c954f0ec2f1aed3f232fc48eea98489c62da86f34500bb164234b3"
+    },
+    {
+      "sequence": 25,
+      "file": "0024_circles_live_chat_bounds.sql",
+      "sha256": "f8432056fc779202f27318ba4e60952367ace78573d3efa4b78693284b5a0b36"
+    },
+    {
+      "sequence": 26,
+      "file": "0025_circles_media_upload_budget.sql",
+      "sha256": "a7e9ebf38afe4e78a221edb639869217dfa011f177ed7a583ee2182090785307"
+    },
+    {
+      "sequence": 27,
+      "file": "0026_circles_inbox_snapshot.sql",
+      "sha256": "d86e19c6a3618042d55a26fac83712bdc293aa8e729fffcd2f4d6699c168030c"
+    },
+    {
+      "sequence": 28,
+      "file": "0027_circles_ops_inbox_snapshot_health.sql",
+      "sha256": "826d1f53035498ed72facd4b0871693fc5e41bf2e6a38e288828e56980f5b5a1"
+    },
+    {
+      "sequence": 29,
+      "file": "0028_circles_legacy_public_privacy.sql",
+      "sha256": "cfb8a364b6d207fce6158354d8f568fb3231cb487da70fa07039b1147f4c8861"
+    },
+    {
+      "sequence": 30,
+      "file": "0029_circles_upload_reclamation.sql",
+      "sha256": "c3e8d7808c6efc5764ff7b217eeeeb8a39844bccdf828f303f9f2f189191502c"
+    },
+    {
+      "sequence": 31,
+      "file": "0030_circles_security_retention.sql",
+      "sha256": "2367c1b65db314a4ee8241b6110222c2cced74615e289360f3691652b7153b04"
+    },
+    {
+      "sequence": 32,
+      "file": "0031_circles_live_history_policy.sql",
+      "sha256": "9c8275e3664ff0a979a7ea87b41047a67f4f3ec95fdae734d770ee1e3ac31d0a"
+    },
+    {
+      "sequence": 33,
+      "file": "0032_circles_app_login_activation.sql",
+      "sha256": "a98090427252f7a03337b03492061b59d2b8f2f959ee66946c1334a785c883ef"
+    },
+    {
+      "sequence": 34,
+      "file": "0033_circles_stories.sql",
+      "sha256": "7dcb4fcc1d74f92363997df3044f947361cd4fec0c5055cd0f38e7d71190cfe2"
+    },
+    {
+      "sequence": 35,
+      "file": "0034_media_deletion_jobs.sql",
+      "sha256": "4ae637852502f6b17317d4b63ccdf67093296541425cccf63b3f5885df9991da"
+    },
+    {
+      "sequence": 36,
+      "file": "0035_moderation_appeals.sql",
+      "sha256": "598f855e59e793cdcaf8e1d37f44cff43f47c91e3b6c42322bfe7c3c0e3b7dc6"
+    },
+    {
+      "sequence": 37,
+      "file": "0036_device_push_tokens.sql",
+      "sha256": "e2dd5d96399356559404b2923f31ff989299dca6968dc0cd6f0b53b46759d97f"
+    },
+    {
+      "sequence": 38,
+      "file": "0037_circles_age_spaces.sql",
+      "sha256": "b66bd0a73596667a7ea83658a5aabc4e51ea007c74403486d6917775ae0786cf"
+    },
+    {
+      "sequence": 39,
+      "file": "0038_circles_dm_safety.sql",
+      "sha256": "d59fc53e37b88566e34dd265d8463d9684b29c49e91da6aac3c82ea8b94d69db"
+    },
+    {
+      "sequence": 40,
+      "file": "0039_circles_platform_safety.sql",
+      "sha256": "028d6b26332d1af6f0cd57139cd3f72088bc6c1340ad96fdfce13358551eb92a"
+    },
+    {
+      "sequence": 41,
+      "file": "0040_circles_account_deletion.sql",
+      "sha256": "4d542a655cc44bf6ea42b1c44e7d96271aeef8a916148351b8cdc06456978383"
+    },
+    {
+      "sequence": 42,
+      "file": "0041_circles_push_token_unification.sql",
+      "sha256": "8da305c07eabcf88db749062c2905907986293863f64c628059544a3fe62d800"
+    },
+    {
+      "sequence": 43,
+      "file": "0042_circles_rate_limit_buckets.sql",
+      "sha256": "fbc501489a7847c22aade678dab5f704867860c95325e6f2713f0ffb8f275902"
+    },
+    {
+      "sequence": 44,
+      "file": "0043_circles_activity_moderation_kinds.sql",
+      "sha256": "b7cfea79cf8b51be32a62e0f472d03e296085e4689587db27c2fd799069b2921"
+    },
+    {
+      "sequence": 45,
+      "file": "0044_circles_deleted_live_hosts.sql",
+      "sha256": "c96f7b377e70820e977ffcdec5fe7d187c22c327c7e94c72c828834409db1f05"
+    },
+    {
+      "sequence": 46,
+      "file": "0045_circles_takedown_source.sql",
+      "sha256": "7e4f1c21830bd796e58bebd6b5f2f0e020fbb38e1cd2223e72ad3676b3c01ecd"
+    },
+    {
+      "sequence": 47,
+      "file": "0046_circles_block_cutoffs.sql",
+      "sha256": "3c5175490ee9dc9e446fd7d69a12cd1c0484784cd59229fbcfb711d8cfd09632"
+    },
+    {
+      "sequence": 48,
+      "file": "0047_circles_bans_and_shares.sql",
+      "sha256": "4a566b3666325bbd5d8343ad4f2f97c800cc40e17208b62a023c124c4c916777"
+    },
+    {
+      "sequence": 49,
+      "file": "0047_circles_media_prefix.sql",
+      "sha256": "813e9f6992ec95c9591f960cb664e4ba57979b28a0b9966bcab4540db7d460b4"
+    },
+    {
+      "sequence": 50,
+      "file": "0048_circles_reaction_kinds.sql",
+      "sha256": "6edca831f26c3cad52ff6ae3bb87a9db8b31d382db7670d824c01d90ff33687b"
+    },
+    {
+      "sequence": 51,
+      "file": "0049_circles_member_audit.sql",
+      "sha256": "f3cf5192b45eb7eeb5896a5de541a0d00b8b528ee4c4cc9daf6e69eb35e2beef"
+    },
+    {
+      "sequence": 52,
+      "file": "0050_circles_least_privilege_and_indexes.sql",
+      "sha256": "d383522f2b7a8ac7515373cd9dfd4c38d0d6ed4fa5067989bae33ca6c6183d04"
+    }
+  ]
+}
