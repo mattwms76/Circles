@@ -16,13 +16,13 @@ describe("circle management surface", () => {
   it("refuses every mutation to a non-owner", () => {
     const service = read("server/social-circles.ts");
     // Each new mutation re-reads the locked circle and checks ownership itself.
-    expect(service).toContain(
-      "Only the circle owner may change its settings",
-    );
+    expect(service).toContain("Only the circle owner may change its settings");
     expect(service).toContain("Only the circle owner may transfer it");
     expect(service).toContain("Only the circle owner may delete it");
     // And they lock the row before deciding, so a race cannot slip through.
-    const block = service.slice(service.indexOf("export async function updateCircle"));
+    const block = service.slice(
+      service.indexOf("export async function updateCircle"),
+    );
     expect(block).toContain("lockCircleForProtectedMutation");
     expect(block).toContain("assertCircleInViewerSpace");
   });

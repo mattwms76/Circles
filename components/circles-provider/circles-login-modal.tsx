@@ -7,7 +7,6 @@ import {
 } from "react-native";
 import { Button, C, IconButton, Logo } from "@/components/circles-ui";
 import { EmailAuthForm } from "@/components/email-auth-form";
-import { startOAuthLogin } from "@/constants/oauth";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
 
 export function CirclesLoginModal({
@@ -97,7 +96,11 @@ export function CirclesLoginModal({
                   accessibilityLabel="Continue with Circles account"
                   onPress={() => {
                     setLogin(false);
-                    void startOAuthLogin();
+                    // Lazy: constants/oauth pulls in Expo native modules that must not load in
+                    // node test graphs which import this screen transitively.
+                    void import("@/constants/oauth").then(
+                      ({ startOAuthLogin }) => startOAuthLogin(),
+                    );
                   }}
                 />
               </View>

@@ -50,13 +50,16 @@ describe("account deletion and export wiring (static)", () => {
     expect(source).not.toMatch(/publicProcedure/);
   });
 
-  it("offers download and delete from the profile and the age screens, with a double confirmation", () => {
+  it("offers download and delete from the profile and the age screens, with a confirm and a credential proof", () => {
     const controls = sourceWithDataHooks(
       "components/account-data-controls.tsx",
     );
     expect(controls).toMatch(/account\.exportData/);
     expect(controls).toMatch(/account\.delete/);
-    expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(2);
+    // One confirmation dialog, then a typed proof the server verifies. A second dialog asking
+    // for the same click was replaced: it proved nothing a stolen session could not also click.
+    expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(1);
+    expect(controls).toContain("password: proof");
     expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
       /own && <AccountDataControls/,
     );
