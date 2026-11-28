@@ -1,7 +1,7 @@
 import { useCircleMutations } from "../use-circle-mutations";
 import { trpc } from "@/lib/trpc";
 import { isPendingAccountResourceScope } from "@/lib/batch3-account-resource-scope";
-import { invalidateCircleDirectories } from "@/lib/source-query-invalidation";
+import { invalidateCircleMembershipViews } from "@/lib/source-query-invalidation";
 import {
   a26MembershipIntent,
   a26MembershipNotice,
@@ -62,7 +62,7 @@ export function useCircleMembership(
     void members.refetch();
     void feed.refetch();
     void utils.circleHome.get.invalidate({ circleId });
-    void invalidateCircleDirectories(utils);
+    void invalidateCircleMembershipViews(utils);
   };
   const isMembershipPending = isPendingAccountResourceScope(
     pendingMembershipScope,

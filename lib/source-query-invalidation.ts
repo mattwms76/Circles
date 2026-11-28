@@ -58,6 +58,36 @@ export async function invalidateCircleDirectories(
   await invalidateAll([utils.social.circles, utils.social.circlesPage]);
 }
 
+/** Utils surface needed after a join/leave: directories plus feed and circle detail readers. */
+export type CircleMembershipQueryUtils = SourceQueryUtils & {
+  social: SourceQueryUtils["social"] & {
+    circle: InvalidationProcedure;
+    members: InvalidationProcedure;
+    membersPage: InvalidationProcedure;
+  };
+  circleHome: { get: InvalidationProcedure };
+};
+
+/**
+ * Joining or leaving a circle changes which posts the viewer's feeds include and what the circle
+ * detail shows (role, member count, member list, home), not just the directories. Every join/leave
+ * call site uses this one policy so none of them leaves a stale feed behind.
+ */
+export async function invalidateCircleMembershipViews(
+  utils: CircleMembershipQueryUtils,
+): Promise<void> {
+  await invalidateAll([
+    utils.social.circles,
+    utils.social.circlesPage,
+    utils.social.feed,
+    utils.social.feedPage,
+    utils.social.circle,
+    utils.social.members,
+    utils.social.membersPage,
+    utils.circleHome.get,
+  ]);
+}
+
 /**
  * Invalidates every ordinary profile view affected by profile/follow changes,
  * including the legacy and paged lists and both feed generations.

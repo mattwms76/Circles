@@ -12,7 +12,7 @@ import {
   isCurrentBatch3AccountResourceOperation,
   type Batch3AccountResourceOperation,
 } from "@/lib/batch3-account-resource-scope";
-import { invalidateCircleDirectories } from "@/lib/source-query-invalidation";
+import { invalidateCircleMembershipViews } from "@/lib/source-query-invalidation";
 import type { Circle } from "@/shared/social";
 import { Button, C, Icon, s, T } from "./circles-ui";
 import { countLabel } from "../lib/count-copy";
@@ -111,7 +111,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             setPendingJoinScope((current) =>
               current === capturedScope.scope ? null : current,
             );
-            void invalidateCircleDirectories(utils);
+            void invalidateCircleMembershipViews(utils);
             notify(
               result.role === "pending"
                 ? "Your request is with the circle owner."

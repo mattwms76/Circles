@@ -117,7 +117,7 @@ describe("onboarding source contract", () => {
     expect(onboardingRoute).toContain(
       "router.replace(`/create?mode=post&circleId=${circleId}&intro=1`)",
     );
-    expect(onboardingRoute).toContain("utils.social.circlesPage.invalidate()");
+    expect(onboardingRoute).toContain("invalidateCircleMembershipViews(utils)");
     expect(onboardingRoute).not.toContain("joinCircle.useMutation");
   });
 });

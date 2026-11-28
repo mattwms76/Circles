@@ -4,6 +4,7 @@ import { Alert, Platform, View } from "react-native";
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
+import { invalidatePostFeeds } from "../lib/source-query-invalidation";
 import { useBlockedAndMutedPeopleData } from "../hooks/server/use-blocked-and-muted-people-data";
 import { useSafetyActionsData } from "../hooks/server/use-safety-actions-data";
 
@@ -92,7 +93,8 @@ export function SafetyActions({
         onChanged?.("muted");
       }
       await utils.social.mutedUsers.invalidate();
-      await utils.social.feedPage.invalidate();
+      // Both feed generations hide/show a muted author's posts.
+      await invalidatePostFeeds(utils);
     } catch {
       notify(`Couldn’t update mute for ${label}. Try again.`);
     } finally {
