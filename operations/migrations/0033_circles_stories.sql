@@ -1,5 +1,8 @@
 -- Stories v1, PREPARED ONLY. Do not apply without exact owner approval and matching backup scope.
--- Visibility expires after 24 hours. This does not physically purge rows or stored media.
+-- Visibility expires after 24 hours. This file does not itself purge rows or stored
+-- media; 0040 adds circles_stories.purge_expired_stories() and schedules it as a
+-- pg_cron job, which is what physically removes expired stories and queues their
+-- uploads for deletion.
 -- Existing circles_app tables, records, health functions and cron schedules are unchanged.
 BEGIN;
 SET LOCAL lock_timeout = '5s';

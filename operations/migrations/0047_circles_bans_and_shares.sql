@@ -54,8 +54,9 @@ CREATE TABLE IF NOT EXISTS circles_app."circleBans" (
     CONSTRAINT "circleBans_circleId_fkey" REFERENCES circles_app.circles(id) ON DELETE CASCADE,
   "userId" integer NOT NULL
     CONSTRAINT "circleBans_userId_fkey" REFERENCES circles_app.users(id) ON DELETE CASCADE,
-  "bannedBy" integer NOT NULL
-    CONSTRAINT "circleBans_bannedBy_fkey" REFERENCES circles_app.users(id) ON DELETE CASCADE,
+  -- The banning moderator's account may be deleted; the ban itself must survive it.
+  "bannedBy" integer
+    CONSTRAINT "circleBans_bannedBy_fkey" REFERENCES circles_app.users(id) ON DELETE SET NULL,
   "createdAt" timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT circle_bans_pair_unique UNIQUE ("circleId", "userId")
 );

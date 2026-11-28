@@ -1,15 +1,21 @@
--- DB-11: compatible composite primary key for durable publish receipts.
+-- DB-11: verified primary-key contract for durable publish receipts.
 --
 -- Prepared only. This additive migration is not applied by this source change. Run it once,
 -- after the DB-11 synthetic PG17 drill and explicit live approval, through the reviewed private
--- PostgreSQL migration workflow. It intentionally retains the existing named UNIQUE constraint:
--- post_publish_receipts_actor_operation_unique. Its backing index is already owned by that
--- constraint and therefore cannot be promoted with ADD PRIMARY KEY USING INDEX.
+-- PostgreSQL migration workflow.
 --
--- The new primary key creates its own btree index, post_publish_receipts_pkey, on the same two
--- non-null columns. That preserves the current named uniqueness and the application's
--- ON CONFLICT ("actorId", "operationId") inference while providing formal primary-key metadata
--- for tooling/replication consumers.
+-- The live catalog carries post_publish_receipts_pkey on the surrogate identity column id, and
+-- drizzle/post-publish-receipt-schema.ts declares exactly that named constraint. The business
+-- key (actorId, operationId) is already enforced by the named UNIQUE constraint
+-- post_publish_receipts_actor_operation_unique, which is what the application's
+-- ON CONFLICT ("actorId", "operationId") inference uses.
+--
+-- An earlier draft of this file tried to move the primary key onto (actorId, operationId). That
+-- contradicted both the live catalog and the Drizzle schema, so it could never run against a
+-- database that had 0018 applied, and it would have produced a different end state on a fresh
+-- rebuild than in production. This version converges on the state both already have: primary
+-- key on id, business-key uniqueness through the named UNIQUE constraint. It adds the receipt
+-- check constraints and verifies the whole contract, and it is safe to re-run.
 
 BEGIN;
 
@@ -23,6 +29,7 @@ DECLARE
   receipt_relation oid;
   actor_attribute smallint;
   operation_attribute smallint;
+  identity_attribute smallint;
   unique_constraint oid;
   unique_constraint_index oid;
   existing_primary_key_name name;
@@ -41,6 +48,20 @@ BEGIN
   IF receipt_relation IS NULL THEN
     RAISE EXCEPTION
       'DB-11 requires circles_publish."postPublishReceipts" to exist as an ordinary table';
+  END IF;
+
+  -- The surrogate identity column the live primary key sits on.
+  SELECT attribute_catalog.attnum
+    INTO identity_attribute
+  FROM pg_catalog.pg_attribute AS attribute_catalog
+  WHERE attribute_catalog.attrelid = receipt_relation
+    AND attribute_catalog.attname = 'id'
+    AND NOT attribute_catalog.attisdropped
+    AND attribute_catalog.attidentity = 'a';
+
+  IF identity_attribute IS NULL THEN
+    RAISE EXCEPTION
+      'DB-11 requires the publish receipt id column to be GENERATED ALWAYS AS IDENTITY';
   END IF;
 
   -- Guard the known receipt shape. The primary key cannot make a nullable business key valid.
@@ -182,30 +203,15 @@ BEGIN
   WHERE constraint_catalog.conrelid = receipt_relation
     AND constraint_catalog.contype = 'p';
 
-  IF existing_primary_key_name IS NOT NULL THEN
-    SELECT constraint_catalog.oid, constraint_catalog.conindid
-      INTO primary_key_constraint, primary_key_index
-    FROM pg_catalog.pg_constraint AS constraint_catalog
-    WHERE constraint_catalog.conrelid = receipt_relation
-      AND constraint_catalog.conname = 'post_publish_receipts_pkey'
-      AND constraint_catalog.contype = 'p'
-      AND constraint_catalog.convalidated
-      AND NOT constraint_catalog.condeferrable
-      AND NOT constraint_catalog.condeferred
-      AND constraint_catalog.conkey = ARRAY[actor_attribute, operation_attribute]::smallint[];
-
-    IF primary_key_constraint IS NULL OR primary_key_index IS NULL THEN
-      RAISE EXCEPTION
-        'DB-11 refuses to replace incompatible existing primary key % on publish receipts',
-        existing_primary_key_name;
-    END IF;
-  ELSE
-    -- Do not use the pre-existing unique index here: PostgreSQL associates it with the named
-    -- UNIQUE constraint above. ADD PRIMARY KEY intentionally creates a separate PK-owned index.
+  IF existing_primary_key_name IS NULL THEN
+    -- A database that skipped 0018 still gets the same end state as production.
     EXECUTE
       'ALTER TABLE circles_publish."postPublishReceipts" '
-      || 'ADD CONSTRAINT post_publish_receipts_pkey '
-      || 'PRIMARY KEY ("actorId", "operationId")';
+      || 'ADD CONSTRAINT post_publish_receipts_pkey PRIMARY KEY (id)';
+  ELSIF existing_primary_key_name <> 'post_publish_receipts_pkey' THEN
+    RAISE EXCEPTION
+      'DB-11 found an unexpected primary key % on publish receipts; expected post_publish_receipts_pkey on id',
+      existing_primary_key_name;
   END IF;
 
   -- Exact idempotent post-state: both constraints must exist, use the same ordered columns, and
@@ -219,13 +225,13 @@ BEGIN
     AND constraint_catalog.convalidated
     AND NOT constraint_catalog.condeferrable
     AND NOT constraint_catalog.condeferred
-    AND constraint_catalog.conkey = ARRAY[actor_attribute, operation_attribute]::smallint[];
+    AND constraint_catalog.conkey = ARRAY[identity_attribute]::smallint[];
 
   IF primary_key_constraint IS NULL
     OR primary_key_index IS NULL
     OR primary_key_index = unique_constraint_index THEN
     RAISE EXCEPTION
-      'DB-11 primary-key post-state is missing, incompatible, or reuses the named UNIQUE index';
+      'DB-11 primary-key post-state is missing, not on id, or reuses the named UNIQUE index';
   END IF;
 END
 $$;
