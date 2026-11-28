@@ -23,10 +23,10 @@ const runtime = vi.hoisted(() => ({
 }));
 
 const serverMocks = vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "a26-auth-flow-test";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "a26-auth-flow-test";
+  process.env.CIRCLES_SESSION_SECRET =
     "a26-auth-flow-cookie-signing-secret-for-isolated-tests";
-  process.env.MANUS_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
 
   return {
@@ -154,7 +154,7 @@ describe("A26 auth OAuth flow fencing", () => {
       openId: "synthetic-user",
       name: "Synthetic User",
       email: null,
-      loginMethod: "manus",
+      loginMethod: "email",
       lastSignedIn: new Date(),
     });
     serverMocks.createSessionToken.mockResolvedValue("synthetic-session");
@@ -191,7 +191,7 @@ describe("A26 auth OAuth flow fencing", () => {
     } as const;
     const second = { ...first, generation: 11 };
     runtime.secureStore.set(
-      "manus_oauth_pending_flow",
+      "circles_oauth_pending_flow",
       serializeNativeOAuthPendingFlow(second),
     );
 
@@ -250,8 +250,8 @@ describe("A26 auth OAuth flow fencing", () => {
       expect(start.status).toBe(302);
       expect(issuedState).toBeTruthy();
       const cookies = responseCookies(start);
-      expect(cookies).toContain("manus_oauth_state=");
-      expect(cookies).toContain("manus_oauth_continuation=");
+      expect(cookies).toContain("circles_oauth_state=");
+      expect(cookies).toContain("circles_oauth_continuation=");
 
       const issued = decodeOAuthState(issuedState);
       if (!issued) throw new Error("Expected a valid issued OAuth state.");

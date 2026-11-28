@@ -55,7 +55,7 @@ const inboxCreatedXid = () =>
     .default(sql`pg_catalog.pg_current_xact_id()::text::bigint`)
     .notNull();
 
-/** Core user table backing the existing Manus OAuth flow. */
+/** Core user table backing the existing the previous platform OAuth flow. */
 export const users = circlesApp.table("users", {
   id: generatedId(),
   openId: varchar("openId", { length: 64 })

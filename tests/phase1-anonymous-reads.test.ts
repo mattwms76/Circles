@@ -186,17 +186,17 @@ describe.skipIf(!hasSafetyPostgres)(
       for (const n of [1, 2]) {
         await fixture.pool.query(
           `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes,"claimedAt") values ($1,$2,$3,'image/jpeg',10,now())`,
-          [TEEN_OWNER, key(n), `/manus-storage/${key(n)}`],
+          [TEEN_OWNER, key(n), `/media/${key(n)}`],
         );
       }
       // Avatar (public discovery reference) and a global post photo.
       await fixture.pool.query(
         `insert into circles_app.profiles ("userId",name,handle,bio,avatar) values ($1,'Teen','teen1','',$2)`,
-        [TEEN_OWNER, `/manus-storage/${key(1)}`],
+        [TEEN_OWNER, `/media/${key(1)}`],
       );
       await fixture.pool.query(
         `insert into circles_app.posts (id,"authorId",text,media,"mediaType") values (300,$1,'photo',$2,'photo')`,
-        [TEEN_OWNER, `/manus-storage/${key(2)}`],
+        [TEEN_OWNER, `/media/${key(2)}`],
       );
     });
 

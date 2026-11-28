@@ -89,7 +89,7 @@ describe("CBA-06 reserve-before-PUT lifecycle", () => {
       userId: 7,
       storageKey:
         "social-encrypted/7/11111111-1111-4111-8111-111111111111.mp4.enc",
-      url: "/manus-storage/social-encrypted/7/11111111-1111-4111-8111-111111111111.mp4.enc",
+      url: "/media/social-encrypted/7/11111111-1111-4111-8111-111111111111.mp4.enc",
       objectBytes: VALID_VIDEO.length,
     };
     mocks.getDb.mockResolvedValue({});

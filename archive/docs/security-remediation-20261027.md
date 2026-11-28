@@ -49,4 +49,4 @@ Actor-aware database RLS, nonprivileged connection bootstrap/pooler transition, 
 
 There was no live SQL/grant/role/row change, provider/account activation, credential rotation, scheduler modification, service restart, deployment or publication in this remediation. The installed approved admin security bundle remains separate and unchanged; ordinary identity/optional feature-reader activation stays gated. Separate Circles-Admin source and consumer-private boundaries were preserved.
 
-Source-saving and automatic exact-revision CI receipts are recorded separately after acceptance. The known Manus-managed Git transport/checkpoint blocker is not converted into a claimed checkpoint merely because the authorized GitHub mirror accepts source.
+Source-saving and automatic exact-revision CI receipts are recorded separately after acceptance. The known the previous platform-managed Git transport/checkpoint blocker is not converted into a claimed checkpoint merely because the authorized GitHub mirror accepts source.

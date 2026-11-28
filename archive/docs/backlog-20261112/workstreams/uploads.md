@@ -2,11 +2,11 @@
 
 ## Commit and scope
 
-Committed on branch `backlog/uploads`, later merged into `manus/backlog-phases-2026-11-12`:
+Committed on branch `backlog/uploads`, later merged into `the previous platform/backlog-phases-2026-11-12`:
 
 **`35884042ff2dd953de45fa13724464066d25f1b9` — Add owner-gated abandoned upload reclamation**
 
-Author and committer: `Manus <dev-agent@manus.ai>`. The commit contains exactly one `Co-authored-by: Manus <dev-agent@manus.ai>` trailer. All 15 changed files are committed; the worktree is clean. No push, PR, publishing, production/provider access, live migration, or Preview service restart occurred.
+Author and committer: `the previous platform <dev-agent@the previous platform.ai>`. The commit contains exactly one `Co-authored-by: the previous platform <dev-agent@the previous platform.ai>` trailer. All 15 changed files are committed; the worktree is clean. No push, PR, publishing, production/provider access, live migration, or Preview service restart occurred.
 
 ### What the backlog items now satisfy
 

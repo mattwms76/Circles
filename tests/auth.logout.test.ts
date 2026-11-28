@@ -18,10 +18,10 @@ import {
 
 const memory = vi.hoisted(() => {
   // Synthetic test-only values are set before the immutable ENV module imports.
-  process.env.MANUS_PROJECT_ID = "circles-test-app";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "circles-test-app";
+  process.env.CIRCLES_SESSION_SECRET =
     "synthetic-session-signing-secret-for-auth-logout-tests";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
 
   type Stored = {
@@ -142,7 +142,7 @@ function createAuthContext(
     openId: "sample-user",
     email: "sample@example.com",
     name: "Sample User",
-    loginMethod: "manus",
+    loginMethod: "email",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),

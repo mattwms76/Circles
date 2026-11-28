@@ -183,9 +183,9 @@ try {
 
     INSERT INTO circles_app.users (id, "openId", name, email, "loginMethod", role)
       VALUES
-        (100, 'fixture-owner', 'Owner', 'owner@example.test', 'manus', 'admin'),
-        (101, 'fixture-actor-a', 'Actor A', 'actor-a@example.test', 'manus', 'user'),
-        (102, 'fixture-actor-b', 'Actor B', 'actor-b@example.test', 'manus', 'user');
+        (100, 'fixture-owner', 'Owner', 'owner@example.test', 'email', 'admin'),
+        (101, 'fixture-actor-a', 'Actor A', 'actor-a@example.test', 'email', 'user'),
+        (102, 'fixture-actor-b', 'Actor B', 'actor-b@example.test', 'email', 'user');
   `);
   await admin.query(await readFile(migrationPath, "utf8"));
 
@@ -384,7 +384,7 @@ try {
     await upsertUserInTransaction(transaction, {
       openId: "legacy:race-source",
       email: legacyEmail,
-      loginMethod: "manus",
+      loginMethod: "email",
       name: "Legacy source",
     });
   });
@@ -457,8 +457,8 @@ try {
     ORDER BY id
   `);
   assert.deepEqual(actorRoles.rows, [
-    { id: 101, role: "user", loginMethod: "manus" },
-    { id: 102, role: "user", loginMethod: "manus" },
+    { id: 101, role: "user", loginMethod: "email" },
+    { id: 102, role: "user", loginMethod: "email" },
   ]);
 
   // The real runtime role retains only the migration's private map lease.

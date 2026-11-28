@@ -49,7 +49,7 @@ After authorized migration, verify bounded metadata/health and approved guest re
 
 ## 6. Save, await exact-source CI and report boundaries
 
-Fetch/integrate canonical main, stage intended files and push normally. Keep managed Mobile Manus-canonical; synchronize separately authorized GitHub copies without ownership switches or conflicting-file overwrites. Compare actual source trees, not differing history-specific commit IDs. Follow current Git attribution guidance.
+Fetch/integrate canonical main, stage intended files and push normally. Keep managed Mobile the previous platform-canonical; synchronize separately authorized GitHub copies without ownership switches or conflicting-file overwrites. Compare actual source trees, not differing history-specific commit IDs. Follow current Git attribution guidance.
 
 Locate automatic CI for the exact saved source and await it, without duplicate dispatch. Record actual final job/step conclusions; preserve failed evidence when fixing a confirmed failure. Do not claim a checkpoint/card if transport succeeded without a receipt. Saving, Preview, unsigned JS exports and publication are distinct.
 

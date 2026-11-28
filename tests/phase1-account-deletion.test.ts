@@ -151,7 +151,7 @@ describe.skipIf(!hasSafetyPostgres)(
       });
       await social(LEAVER).block({ userId: MOD });
       await q(
-        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${LEAVER},'social-encrypted/${LEAVER}/${uuid(1)}.jpg.enc','/manus-storage/social-encrypted/${LEAVER}/${uuid(1)}.jpg.enc','image/jpeg',100)`,
+        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${LEAVER},'social-encrypted/${LEAVER}/${uuid(1)}.jpg.enc','/media/social-encrypted/${LEAVER}/${uuid(1)}.jpg.enc','image/jpeg',100)`,
       );
       await q(
         `insert into circles_stories.stories ("authorId","operationId","payloadHash",text,"mediaType") values (${LEAVER},'${uuid(2)}','${"a".repeat(64)}','my story','text')`,
@@ -523,7 +523,7 @@ describe.skipIf(!hasSafetyPostgres)(
 
     it("keeps purged story media that something else still uses", async () => {
       const media = (n: number) =>
-        `/manus-storage/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;
+        `/media/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;
       for (const n of [30, 31, 32, 33, 34]) {
         await q(
           `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${FRIEND},'social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc','${media(n)}','image/jpeg',10)`,
@@ -602,7 +602,7 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app.messages ("conversationId","authorId",text) values (900,${KID},'hi')`,
       );
       await q(
-        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${KID},'social-encrypted/${KID}/${uuid(9)}.jpg.enc','/manus-storage/social-encrypted/${KID}/${uuid(9)}.jpg.enc','image/jpeg',100)`,
+        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${KID},'social-encrypted/${KID}/${uuid(9)}.jpg.enc','/media/social-encrypted/${KID}/${uuid(9)}.jpg.enc','image/jpeg',100)`,
       );
       await q(
         `insert into circles_app."devicePushTokens" ("userId","expoPushToken",platform) values (${KID},'ExponentPushToken[kid_token-1234]','ios')`,
@@ -706,7 +706,7 @@ describe.skipIf(!hasSafetyPostgres)(
 
     it("purges stories seven days after they expire and queues their media, never touching newer ones", async () => {
       const media = (n: number) =>
-        `/manus-storage/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;
+        `/media/social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc`;
       for (const n of [10, 11]) {
         await q(
           `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (${FRIEND},'social-encrypted/${FRIEND}/${uuid(n)}.jpg.enc','${media(n)}','image/jpeg',10)`,

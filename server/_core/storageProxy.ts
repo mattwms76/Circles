@@ -429,7 +429,7 @@ async function loadMediaReferenceState(
     };
   }
 
-  const mediaUrl = `/manus-storage/${key}`;
+  const mediaUrl = `/media/${key}`;
   const [
     profileReference,
     circleCoverReference,
@@ -931,7 +931,7 @@ async function sendDecryptedSocialMedia(req: Request, res: Response) {
 }
 
 export function registerStorageProxy(app: Express) {
-  // No generic `/manus-storage/*` presigning route: the platform gateway can at most return the
+  // No generic `/media/*` presigning route: the platform gateway can at most return the
   // ciphertext object there; this endpoint alone decrypts it after reference-aware authorization.
   app.get("/api/media/*", sendDecryptedSocialMedia);
 }

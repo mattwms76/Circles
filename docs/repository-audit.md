@@ -6,9 +6,9 @@ This establishes upload completeness and byte-for-byte integrity. It does not es
 
 ## Environment findings and repairs
 
-The uploaded repository lacked an `.env.example` file. Its README described Manus-supplied runtime values without providing a configuration checklist for someone cloning the repository. The ignore rules protected `.env*.local` but did **not** ignore a plain `.env` file, leaving a path for accidentally committing local secrets.
+The uploaded repository lacked an `.env.example` file. Its README described the previous platform-supplied runtime values without providing a configuration checklist for someone cloning the repository. The ignore rules protected `.env*.local` but did **not** ignore a plain `.env` file, leaving a path for accidentally committing local secrets.
 
-The repository now includes a secret-free `.env.example`, an environment setup guide, and a configuration validator with separate template, runtime, and CI modes. The ignore rules protect real environment files while allowing the example template. Runtime configuration follows the variables actually consumed by the current app: MySQL, the canonical Manus project and signing fields, OAuth endpoints, browser/native API origins, and the storage adapter's current service URL/key fields. The API entrypoint already loads `dotenv/config`; no duplicate loader or provider migration was needed.
+The repository now includes a secret-free `.env.example`, an environment setup guide, and a configuration validator with separate template, runtime, and CI modes. The ignore rules protect real environment files while allowing the example template. Runtime configuration follows the variables actually consumed by the current app: MySQL, the canonical the previous platform project and signing fields, OAuth endpoints, browser/native API origins, and the storage adapter's current service URL/key fields. The API entrypoint already loads `dotenv/config`; no duplicate loader or provider migration was needed.
 
 The signing secret also protects server-encrypted user attachments. A legacy cookie-secret alias alone is not an adequate replacement for the canonical media key; replacing or rotating that key without a media-key migration can make old uploads unreadable. These constraints are documented beside the relevant template fields rather than obscured by CI defaults.
 
@@ -24,9 +24,9 @@ GitHub Actions is enabled for the repository. The new workflow runs environment 
 
 ## Build and launch boundaries
 
-The CI platform jobs produce app bundles, not signed APK/AAB/IPA or TestFlight releases. Signed mobile builds still use the current Manus Dashboard build setup. Native live video needs the WebRTC native module in an actual development or release build; Expo Go cannot validate it. Production OAuth, object storage, TURN connectivity, device permissions, and the app's shared database remain runtime concerns rather than CI credentials.
+The CI platform jobs produce app bundles, not signed APK/AAB/IPA or TestFlight releases. Signed mobile builds still use the current the previous platform Dashboard build setup. Native live video needs the WebRTC native module in an actual development or release build; Expo Go cannot validate it. Production OAuth, object storage, TURN connectivity, device permissions, and the app's shared database remain runtime concerns rather than CI credentials.
 
-The GitHub repository remains a separate source copy. CI configuration does not change the Manus-managed mobile repository or silently establish bidirectional synchronization.
+The GitHub repository remains a separate source copy. CI configuration does not change the the previous platform-managed mobile repository or silently establish bidirectional synchronization.
 
 ## Clean-runner integration finding
 

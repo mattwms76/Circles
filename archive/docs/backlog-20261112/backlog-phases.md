@@ -1,6 +1,6 @@
 # Circles — older backlog in phases
 
-These are the 68 unchecked `TODO.md` items from the 22–29 October sessions, reviewed against the current source (PR #7, `390ac0f`) and the live database snapshots from 11 Nov. Each item was reviewed separately. Phases are ordered by what can happen first. "TODO line" is the line number in `TODO.md` on the `manus/design-fixes-2026-11-11` branch.
+These are the 68 unchecked `TODO.md` items from the 22–29 October sessions, reviewed against the current source (PR #7, `390ac0f`) and the live database snapshots from 11 Nov. Each item was reviewed separately. Phases are ordered by what can happen first. "TODO line" is the line number in `TODO.md` on the `the previous platform/design-fixes-2026-11-11` branch.
 
 ## Overview
 

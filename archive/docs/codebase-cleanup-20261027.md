@@ -42,6 +42,6 @@ Mocked lifecycle tests are not actual React Native rendering, physical-device/as
 
 Both source trees were saved cleanly in normal histories. A later documentation-only status closure does not change tested code and deliberately avoids redundant CI. Exact receipts, failed evidence and incremental recovery bundles remain outside Git under `/home/ubuntu/circles-cleanup-20261027/`.
 
-The known managed canonical fetch protocol blocker remains unresolved. It was not retried, bypassed or treated as a recorded Manus checkpoint. Local/mirror saves are distinct from canonical acceptance; supported transport assistance belongs to [Manus help](https://help.manus.im).
+The known managed canonical fetch protocol blocker remains unresolved. It was not retried, bypassed or treated as a recorded the previous platform checkpoint. Local/mirror saves are distinct from canonical acceptance; supported transport assistance belongs to [the previous platform help](https://example.test).
 
 No live database read/write, SQL/grant, dependency, credential, backup/schedule, provider/ordinary identity/reader activation, API/Metro restart, native identifier or publication change was performed by cleanup. Fixed services remain on3000/8081 and publication stays disabled. Separate admin/consumer privacy boundaries and all prior operational gates remain intact.

@@ -692,7 +692,7 @@ describe("email auth v1 signed-in password change", () => {
     ]);
     expect(f.identityStore.listSubjectsForUser).toHaveBeenCalledWith(19);
     expect(f.sdkServer.revokeAllSessions).toHaveBeenCalledWith(linked.openId);
-    expect(result.cookies?.join("\n")).toContain("manus_local_session_");
+    expect(result.cookies?.join("\n")).toContain("circles_local_session_");
     expect(result.cookies?.join("\n")).toContain("Expires=Thu, 01 Jan 1970");
     expect(f.sdkServer.createSessionToken).not.toHaveBeenCalled();
   });
@@ -745,7 +745,7 @@ describe("email auth v1 signed-in password change", () => {
       status: 200,
       data: { sessionsRevoked: false },
       cookies: expect.arrayContaining([
-        expect.stringContaining("manus_local_session_"),
+        expect.stringContaining("circles_local_session_"),
       ]),
     });
   });

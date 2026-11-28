@@ -28,7 +28,7 @@ const USER_ID = 7;
 const CONVERSATION_ID = 50;
 const CLIENT_MESSAGE_ID = "client-message-id-0001";
 const MEDIA =
-  "/manus-storage/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc";
+  "/media/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc";
 
 type ExistingMessage = {
   id: number;

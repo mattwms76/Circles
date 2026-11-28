@@ -35,20 +35,19 @@ export function canonicalOAuthProviderOrigin(value: unknown): string | null {
 }
 
 /**
- * Server OAuth accepts the platform-owned MANUS variable. The historical
- * OAUTH_SERVER_URL alias remains available for non-production compatibility,
- * but production must explicitly use the reviewed platform variable.
+ * Optional legacy token-exchange origin. Production sign-in does not use it.
+ * Email/password through Supabase Auth is the supported login. A non-production
+ * OAUTH_SERVER_URL alias is accepted only when the canonical variable is unset.
  */
 export function configuredOAuthProviderOrigin(
   environment: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  const canonical = environment.MANUS_OAUTH_API_URL;
+  const canonical = environment.CIRCLES_OAUTH_API_URL;
   const legacy = environment.OAUTH_SERVER_URL;
 
   if (canonical) {
     const origin = canonicalOAuthProviderOrigin(canonical);
     if (!origin) return null;
-    // A supplied alias cannot silently select a different back-channel host.
     if (legacy && canonicalOAuthProviderOrigin(legacy) !== origin) return null;
     return origin;
   }
@@ -60,6 +59,7 @@ export function configuredOAuthProviderOrigin(
 /**
  * Startup callers may use this helper to turn an invalid/missing provider
  * configuration into a generic fail-closed startup error without logging it.
+ * Email sign-in does not call this. It remains for the optional legacy exchange.
  */
 export function assertCanonicalOAuthProviderConfiguration(): string {
   if (!ENV.oAuthServerUrl) {
@@ -68,13 +68,32 @@ export function assertCanonicalOAuthProviderConfiguration(): string {
   return ENV.oAuthServerUrl;
 }
 
+const STORAGE_BUCKET_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
+
+export function configuredStorageBucket(
+  environment: NodeJS.ProcessEnv = process.env,
+): string {
+  const configured = environment.CIRCLES_STORAGE_BUCKET;
+  if (configured === undefined || configured === "") return "circles-media";
+  return STORAGE_BUCKET_PATTERN.test(configured) ? configured : "";
+}
+
 export const ENV = {
-  appId: process.env.MANUS_PROJECT_ID ?? process.env.VITE_APP_ID ?? "",
-  cookieSecret: process.env.MANUS_JWT_SECRET ?? process.env.JWT_SECRET ?? "",
+  appId:
+    process.env.CIRCLES_APP_ID ??
+    process.env.EXPO_PUBLIC_APP_ID ??
+    process.env.VITE_APP_ID ??
+    "",
+  cookieSecret:
+    process.env.CIRCLES_SESSION_SECRET ??
+    (process.env.NODE_ENV === "production"
+      ? ""
+      : (process.env.JWT_SECRET ?? "")),
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: configuredOAuthProviderOrigin(),
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
   isProduction: process.env.NODE_ENV === "production",
-  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
-  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
+  storageUrl: process.env.CIRCLES_STORAGE_URL ?? "",
+  storageSecret: process.env.CIRCLES_STORAGE_SECRET ?? "",
+  storageBucket: configuredStorageBucket(),
 };

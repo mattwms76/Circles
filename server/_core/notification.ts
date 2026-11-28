@@ -1,5 +1,4 @@
 import { TRPCError } from "@trpc/server";
-import { ENV } from "./env";
 import { fetchWithDeadline } from "./runtimeSecurity";
 
 export type NotificationPayload = {
@@ -19,12 +18,22 @@ const trimValue = (value: string): string => value.trim();
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
 
-const buildEndpointUrl = (baseUrl: string): string => {
-  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return new URL(
-    "webdevtoken.v1.WebDevService/SendNotification",
-    normalizedBase,
-  ).toString();
+const buildEndpointUrl = (baseUrl: string): string | null => {
+  try {
+    const url = new URL(baseUrl);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    ) {
+      return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
 };
 
 const validatePayload = (input: NotificationPayload): NotificationPayload => {
@@ -62,29 +71,27 @@ const validatePayload = (input: NotificationPayload): NotificationPayload => {
 };
 
 /**
- * Dispatches a project-owner notification through the Manus Notification Service.
- * Returns `true` if the request was accepted, `false` when the upstream service
- * cannot be reached (callers can fall back to email/slack). Validation errors
- * bubble up as TRPC errors so callers can fix the payload.
+ * Optional owner webhook. Returns `true` when CIRCLES_OWNER_NOTIFY_URL accepts
+ * the JSON payload, and `false` when the webhook is unset or unreachable.
+ * Validation errors bubble up as TRPC errors so callers can fix the payload.
  */
 export async function notifyOwner(
   payload: NotificationPayload,
   options: NotificationRequestOptions = {},
 ): Promise<boolean> {
   const { title, content } = validatePayload(payload);
+  const endpoint = buildEndpointUrl(process.env.CIRCLES_OWNER_NOTIFY_URL ?? "");
+  const token = process.env.CIRCLES_OWNER_NOTIFY_TOKEN ?? "";
 
-  if (!ENV.forgeApiUrl || !ENV.forgeApiKey) return false;
-
-  const endpoint = buildEndpointUrl(ENV.forgeApiUrl);
+  if (!endpoint) return false;
 
   try {
     const response = await fetchWithDeadline(endpoint, {
       method: "POST",
       headers: {
         accept: "application/json",
-        authorization: `Bearer ${ENV.forgeApiKey}`,
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
         "content-type": "application/json",
-        "connect-protocol-version": "1",
       },
       body: JSON.stringify({ title, content }),
       signal: options.signal,

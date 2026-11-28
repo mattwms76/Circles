@@ -1,7 +1,7 @@
 /**
  * Quick example (matches curl usage):
  *   await callDataApi("Youtube/search", {
- *     query: { gl: "US", hl: "en", q: "manus" },
+ *     query: { gl: "US", hl: "en", q: "email" },
  *   })
  */
 import { ENV } from "./env";
@@ -17,17 +17,17 @@ export async function callDataApi(
   apiId: string,
   options: DataApiCallOptions = {},
 ): Promise<unknown> {
-  if (!ENV.forgeApiUrl) {
-    throw new Error("BUILT_IN_FORGE_API_URL is not configured");
+  if (!ENV.storageUrl) {
+    throw new Error("CIRCLES_STORAGE_URL is not configured");
   }
-  if (!ENV.forgeApiKey) {
-    throw new Error("BUILT_IN_FORGE_API_KEY is not configured");
+  if (!ENV.storageSecret) {
+    throw new Error("CIRCLES_STORAGE_SECRET is not configured");
   }
 
   // Build the full URL by appending the service path to the base URL
-  const baseUrl = ENV.forgeApiUrl.endsWith("/")
-    ? ENV.forgeApiUrl
-    : `${ENV.forgeApiUrl}/`;
+  const baseUrl = ENV.storageUrl.endsWith("/")
+    ? ENV.storageUrl
+    : `${ENV.storageUrl}/`;
   const fullUrl = new URL(
     "webdevtoken.v1.WebDevService/CallApi",
     baseUrl,
@@ -39,7 +39,7 @@ export async function callDataApi(
       accept: "application/json",
       "content-type": "application/json",
       "connect-protocol-version": "1",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${ENV.storageSecret}`,
     },
     body: JSON.stringify({
       apiId,

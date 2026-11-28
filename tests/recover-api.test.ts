@@ -43,18 +43,16 @@ afterEach(() => {
 
 function configuration() {
   return {
-    MANUS_PROJECT_ID: "synthetic-project",
-    MANUS_OAUTH_PORTAL_URL: "https://oauth.example.test",
-    MANUS_OAUTH_API_URL: "https://oauth-api.example.test",
-    MANUS_JWT_SECRET: "s".repeat(32),
-    CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
-    CIRCLES_SUPABASE_POOLER_HOST: "aws-1-example.pooler.supabase.com",
+    CIRCLES_APP_ID: "synthetic-project",
+    CIRCLES_OAUTH_PORTAL_URL: "https://oauth.example.test",
+    CIRCLES_OAUTH_API_URL: "https://oauth-api.example.test",
+    CIRCLES_SESSION_SECRET: "s".repeat(32),
     SUPABASE_DATABASE_URL:
       "postgresql://postgres.exampleprojectref000:synthetic-password@aws-1-example.pooler.supabase.com:5432/postgres",
     // Retained only to prove recovery never uses this managed MySQL source at runtime.
     DATABASE_URL: "mysql://synthetic.example.test/circles",
-    BUILT_IN_FORGE_API_URL: "https://storage.example.test",
-    BUILT_IN_FORGE_API_KEY: "synthetic-storage-key",
+    CIRCLES_STORAGE_URL: "https://storage.example.test",
+    CIRCLES_STORAGE_SECRET: "synthetic-storage-key",
     EXPO_PUBLIC_API_BASE_URL: "http://127.0.0.1:3000",
     EXPO_PACKAGER_PROXY_URL: "http://127.0.0.1:8081",
   };
@@ -72,7 +70,7 @@ function clearedEnvironment(
 
 function trustedPreviewConfiguration() {
   return {
-    EXPO_PUBLIC_API_BASE_URL: "https://current-preview.manus.computer",
+    EXPO_PUBLIC_API_BASE_URL: "https://current-preview.example.test",
   };
 }
 
@@ -446,7 +444,7 @@ describe("guarded API recovery", () => {
       strict: true,
       projectDir: PROJECT_ROOT,
       configuration: trustedPreviewConfiguration(),
-      operatorBaseUrl: "https://current-preview.manus.computer",
+      operatorBaseUrl: "https://current-preview.example.test",
       endpointManifest,
       auth: {
         bearerToken: "synthetic-bearer",
@@ -477,7 +475,7 @@ describe("guarded API recovery", () => {
       strict: true,
       projectDir: PROJECT_ROOT,
       configuration: trustedPreviewConfiguration(),
-      operatorBaseUrl: "https://current-preview.manus.computer",
+      operatorBaseUrl: "https://current-preview.example.test",
       auth: { bearerToken: "synthetic-bearer", ids: idsWithoutGeneration },
       fetchImpl: mockTrpcFetch(calls),
     });
@@ -511,7 +509,7 @@ describe("guarded API recovery", () => {
       strict: true,
       projectDir: PROJECT_ROOT,
       configuration: trustedPreviewConfiguration(),
-      operatorBaseUrl: "https://current-preview.manus.computer",
+      operatorBaseUrl: "https://current-preview.example.test",
       authFile,
       fetchImpl: mockTrpcFetch(calls),
     });
@@ -530,7 +528,10 @@ describe("guarded API recovery", () => {
     let restarted = false;
     const report = await runRecovery({
       mode: "apply",
-      configuration: { ...configuration(), MANUS_JWT_SECRET: "too-short" },
+      configuration: {
+        ...configuration(),
+        CIRCLES_SESSION_SECRET: "too-short",
+      },
       referenceEnvironment: clearedEnvironment(),
       restart: () => {
         restarted = true;
@@ -540,7 +541,7 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(false);
     expect(JSON.stringify(report.configuration.errors)).toContain(
-      "MANUS_JWT_SECRET",
+      "CIRCLES_SESSION_SECRET",
     );
     expect(restarted).toBe(false);
     expect(report.restart.attempted).toBe(false);
@@ -631,9 +632,9 @@ describe("guarded API recovery", () => {
     const secret = "do-not-print-this-token";
     const report = await runRecovery({
       mode: "dry-run",
-      configuration: { ...configuration(), MANUS_JWT_SECRET: secret },
+      configuration: { ...configuration(), CIRCLES_SESSION_SECRET: secret },
       referenceEnvironment: clearedEnvironment({
-        MANUS_JWT_SECRET: "different-stable-secret-value",
+        CIRCLES_SESSION_SECRET: "different-stable-secret-value",
       }),
       databaseReady: async () => true,
       schemaCheck: async () => true,
@@ -645,7 +646,7 @@ describe("guarded API recovery", () => {
       "different-stable-secret-value",
     );
     expect(report.configuration.errors).toContainEqual(
-      expect.objectContaining({ name: "MANUS_JWT_SECRET" }),
+      expect.objectContaining({ name: "CIRCLES_SESSION_SECRET" }),
     );
   });
 
@@ -988,7 +989,7 @@ describe("guarded API recovery", () => {
       mode: "verify-only",
       projectDir: PROJECT_ROOT,
       configuration: trustedPreviewConfiguration(),
-      operatorBaseUrl: "https://current-preview.manus.computer",
+      operatorBaseUrl: "https://current-preview.example.test",
       auth: {
         bearerToken: "synthetic-bearer",
         ids: existingIds,
@@ -1062,7 +1063,7 @@ describe("guarded API recovery", () => {
     const directory = temporaryDirectory();
     const secret = "private-file-content-must-not-appear";
     const envFile = path.join(directory, "private-path-must-not-appear.env");
-    fs.writeFileSync(envFile, `MANUS_JWT_SECRET=${secret}\n`);
+    fs.writeFileSync(envFile, `CIRCLES_SESSION_SECRET=${secret}\n`);
     fs.chmodSync(envFile, 0o640);
     const envReport = await runRecovery({
       mode: "dry-run",
@@ -1092,7 +1093,7 @@ describe("guarded API recovery", () => {
       mode: "verify-only",
       projectDir: PROJECT_ROOT,
       configuration: trustedPreviewConfiguration(),
-      operatorBaseUrl: "https://current-preview.manus.computer",
+      operatorBaseUrl: "https://current-preview.example.test",
       authFile,
     });
     expect(JSON.stringify(authReport)).not.toContain(secret);
@@ -1107,7 +1108,7 @@ describe("guarded API recovery", () => {
     const bearer = "bearer-must-not-be-reported";
     let redirectMode: RequestRedirect | undefined;
     const redirected = await callReadOnlyQuery({
-      apiBaseUrl: "https://current-preview.manus.computer",
+      apiBaseUrl: "https://current-preview.example.test",
       endpoint: "social.feed",
       input: undefined,
       bearerToken: bearer,
@@ -1122,7 +1123,7 @@ describe("guarded API recovery", () => {
     expect(JSON.stringify(redirected)).not.toContain(bearer);
 
     const malformed = await callReadOnlyQuery({
-      apiBaseUrl: "https://current-preview.manus.computer",
+      apiBaseUrl: "https://current-preview.example.test",
       endpoint: "social.feed",
       input: undefined,
       bearerToken: bearer,
@@ -1149,7 +1150,7 @@ describe("guarded API recovery", () => {
     let attempts = 0;
     let delays = 0;
     const readiness = await waitForApiReadiness({
-      apiBaseUrl: "https://current-preview.manus.computer",
+      apiBaseUrl: "https://current-preview.example.test",
       fetchImpl: (async () => {
         attempts += 1;
         if (attempts === 1) return new Response("not-ready", { status: 503 });
@@ -1183,9 +1184,9 @@ describe("guarded API recovery", () => {
       validateVerificationConfiguration(
         {},
         {
-          operatorBaseUrl: "https://current-preview.manus.computer",
+          operatorBaseUrl: "https://current-preview.example.test",
         },
       ).apiBaseUrl,
-    ).toBe("https://current-preview.manus.computer");
+    ).toBe("https://current-preview.example.test");
   });
 });

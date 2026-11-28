@@ -63,7 +63,7 @@ const NOW = "2026-11-13T09:00:00.123456Z";
 const EXPIRES = "2026-11-14T09:00:00.123456Z";
 const MEDIA_KEY =
   "social-encrypted/1/11111111-1111-4111-8111-111111111111.jpg.enc";
-const MEDIA = `/manus-storage/${MEDIA_KEY}`;
+const MEDIA = `/media/${MEDIA_KEY}`;
 function draft(overrides: Partial<StoryCreateInput> = {}): StoryCreateInput {
   return {
     viewerScope: 1,

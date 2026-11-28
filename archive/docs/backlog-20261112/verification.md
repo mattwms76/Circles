@@ -1,12 +1,12 @@
 # Circles backlog phases 1–6: implementation and verification report
 
-12 November 2026 · Branch `manus/backlog-phases-2026-11-12` · PR [#8](https://github.com/mattwms76/Circles/pull/8), stacked on design PR #7
+12 November 2026 · Branch `the previous platform/backlog-phases-2026-11-12` · PR [#8](https://github.com/mattwms76/Circles/pull/8), stacked on design PR #7
 
 ## Outcome
 
 All work in phases 1–6 that can be done in source, in tests or in rehearsals is finished. It was verified together as one source tree, both locally and in hosted CI. Every remaining item needs an owner credential, an owner approval for a live database change, or a host or provider choice. **No new migration has been applied to the live database.** Migrations 0028–0032 exist only as reviewed files, rehearsed on disposable PostgreSQL 17.
 
-Integration also found and fixed a **production-relevant OAuth defect**. The OAuth pending-state cleanup used `FOR UPDATE SKIP LOCKED`, which requires an UPDATE grant that the live runtime role does not have. As a result, every Manus OAuth start failed with SQLSTATE 42501 and returned HTTP 503. The pre-sync Preview reproduced the 503. After the sync, Preview returns 302 to Manus sign-in. `main` and PR #7 still contain the defect until PR #8 is merged and deployed.
+Integration also found and fixed a **production-relevant OAuth defect**. The OAuth pending-state cleanup used `FOR UPDATE SKIP LOCKED`, which requires an UPDATE grant that the live runtime role does not have. As a result, every the previous platform OAuth start failed with SQLSTATE 42501 and returned HTTP 503. The pre-sync Preview reproduced the 503. After the sync, Preview returns 302 to the previous platform sign-in. `main` and PR #7 still contain the defect until PR #8 is merged and deployed.
 
 ## Verification
 
@@ -30,8 +30,8 @@ Integration also found and fixed a **production-relevant OAuth defect**. The OAu
 | 5 | B08, B02 relay and OAuth | coturn deployment kit plus verifier; multi-instance OAuth proven and added to CI | Choose the TURN host and deploy it. Scalable live streaming (SFU) is still undecided. |
 | 5 | B15 upload deletion | Deletion path built; fails safe without a key | Owner-issued storage deletion key and an approved provider plugin |
 | 5 | B60 hosting | Publish build contract and docs | Choose a hosting mode and production origin, then authorize publishing |
-| 5 | B18, B24 admin interoperability | Circles-Admin branch `manus/admin-interop-2026-11-12` pushed; shared-DB drill 7/7 | Admin deployment, MFA acceptance and real-account/device checks |
-| 6 | B11, B64, B12 backups | Circles-Backups branch `manus/backup-hardening-2026-11-12` pushed; 169 passed, 3 skipped | Scheduled backups have failed daily since 30 Oct because the database secret is invalid. After the secret is repaired, run and review a manual backup and an isolated restore. |
+| 5 | B18, B24 admin interoperability | Circles-Admin branch `the previous platform/admin-interop-2026-11-12` pushed; shared-DB drill 7/7 | Admin deployment, MFA acceptance and real-account/device checks |
+| 6 | B11, B64, B12 backups | Circles-Backups branch `the previous platform/backup-hardening-2026-11-12` pushed; 169 passed, 3 skipped | Scheduled backups have failed daily since 30 Oct because the database secret is invalid. After the secret is repaired, run and review a manual backup and an isolated restore. |
 
 ## Migration hashes awaiting approval (SHA-256)
 

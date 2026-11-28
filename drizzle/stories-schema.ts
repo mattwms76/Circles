@@ -89,7 +89,7 @@ export const stories = circlesStories.table(
     ),
     check(
       "stories_media_check",
-      sql`${table.media} IS NULL OR ${table.media} ~ '^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$'`,
+      sql`${table.media} IS NULL OR ${table.media} ~ '^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$'`,
     ),
     check(
       "stories_space_check",

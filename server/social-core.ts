@@ -82,7 +82,7 @@ export const SOCIAL_MEDIA_FRAME_OVERHEAD =
 
 const MEDIA_KEY_LABEL = "circles-media-v1";
 
-/** Legacy frames were sealed with SHA-256(JWT secret || "circles-media-v1"). Decrypt still accepts them. */
+/** Legacy frames were sealed with SHA-256(session secret || "circles-media-v1"). Decrypt still accepts them. */
 export function legacyMediaEncryptionKey(secret: string): Buffer {
   return createHash("sha256").update(secret).update(MEDIA_KEY_LABEL).digest();
 }
@@ -90,7 +90,8 @@ export function legacyMediaEncryptionKey(secret: string): Buffer {
 /**
  * Dedicated key for new media. A 32-byte standard base64 value is used as-is.
  * A passphrase of at least 32 characters is hashed so operators are not forced
- * to invent raw key bytes. The JWT secret is no longer the key for new writes.
+ * to invent raw key bytes. The session secret is no longer the key for new writes,
+ * so rotating it no longer orphans stored uploads.
  */
 export function dedicatedMediaEncryptionKey(
   env: NodeJS.ProcessEnv = process.env,
@@ -149,7 +150,7 @@ function openFrame(framed: Buffer, key: Buffer): Buffer {
 
 export function encryptSocialMedia(
   plaintext: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
+  secret: string | undefined = process.env.CIRCLES_SESSION_SECRET,
 ): Buffer {
   const dedicated = dedicatedMediaEncryptionKey();
   const key = dedicated ?? (secret ? legacyMediaEncryptionKey(secret) : null);
@@ -159,7 +160,7 @@ export function encryptSocialMedia(
 
 export function decryptSocialMedia(
   framed: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
+  secret: string | undefined = process.env.CIRCLES_SESSION_SECRET,
 ): Buffer {
   const keys: Buffer[] = [];
   const dedicated = dedicatedMediaEncryptionKey();

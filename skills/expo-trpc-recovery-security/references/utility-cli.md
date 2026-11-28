@@ -12,7 +12,7 @@ node /path/to/skill/scripts/recover-api.mjs --verify-only \
   --strict
 ```
 
-Discover the origin from the actual current configuration result; never reuse a historical Preview hostname. Verify-only accepts credential-free public HTTPS, including an explicitly supplied current Manus Preview origin, or loopback HTTP. It needs no signing/database/provider secrets, performs no MySQL/session-schema lookup and never restarts. Missing existing auth/IDs/active-viewer context is incomplete and causes strict failure. Omit the auth file only when intentionally checking partial public readiness.
+Discover the origin from the actual current configuration result; never reuse a historical Preview hostname. Verify-only accepts credential-free public HTTPS, including an explicitly supplied current the previous platform Preview origin, or loopback HTTP. It needs no signing/database/provider secrets, performs no MySQL/session-schema lookup and never restarts. Missing existing auth/IDs/active-viewer context is incomplete and causes strict failure. Omit the auth file only when intentionally checking partial public readiness.
 
 ## Local-manager recovery
 
@@ -30,7 +30,7 @@ node /path/to/skill/scripts/recover-api.mjs --apply \
   --auth-file /private/path/verify-auth.json --strict
 ```
 
-The existing systemd unit must reference the selected fresh EnvironmentFile. PM2 uses `--service-manager pm2`, requires the existing manager's explicit absolute HOME and PM2_HOME and updates its environment. A finite existing-manager integration can use `--restart-adapter /absolute/trusted/executable`; it receives only the fixed service name and must not create a daemon. The script cannot control Manus Host jobs; do not substitute it for the actual Host config/job steps.
+The existing systemd unit must reference the selected fresh EnvironmentFile. PM2 uses `--service-manager pm2`, requires the existing manager's explicit absolute HOME and PM2_HOME and updates its environment. A finite existing-manager integration can use `--restart-adapter /absolute/trusted/executable`; it receives only the fixed service name and must not create a daemon. The script cannot control the previous platform Host jobs; do not substitute it for the actual Host config/job steps.
 
 Runtime settings come from exactly one owner-only regular env file or a trusted absolute exporter selected through `--env-command`; do not put provider credentials in argv. Current Circles dry-run/apply resolve the app's existing pg dependency and reviewed connection helper from project-dir for bounded catalog-only preflight. Verify private schema, role privileges, RLS, durable-session columns/indexes and sequences. No migration runs. Internal targets retain API3000/Metro8081; public proxy verification is separate. Explicit modes are mutually exclusive.
 

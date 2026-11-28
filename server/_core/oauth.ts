@@ -26,8 +26,8 @@ import {
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 
-const OAUTH_STATE_COOKIE = "manus_oauth_state";
-const OAUTH_CONTINUATION_COOKIE = "manus_oauth_continuation";
+const OAUTH_STATE_COOKIE = "circles_oauth_state";
+const OAUTH_CONTINUATION_COOKIE = "circles_oauth_continuation";
 const OAUTH_CALLBACK_PATH = "/api/oauth/callback";
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const ACCOUNT_EMAIL_CONTINUATION = "/account/email";
@@ -78,7 +78,7 @@ function randomValue(): string {
   return randomBytes(32).toString("base64url");
 }
 
-/** Encodes the Manus OAuth wire state: base64 JSON containing redirectUri and nonce. */
+/** Encodes the the previous platform OAuth wire state: base64 JSON containing redirectUri and nonce. */
 export function encodeOAuthState({
   redirectUri,
   nonce,
@@ -88,7 +88,7 @@ export function encodeOAuthState({
   );
 }
 
-/** Parses only canonical base64 Manus OAuth state values. */
+/** Parses only canonical base64 the previous platform OAuth state values. */
 export function decodeOAuthState(state: string): OAuthStatePayload | null {
   if (
     state.length === 0 ||
@@ -248,7 +248,7 @@ function issueState(
 
 function requireOAuthConfig(): { portalUrl: string; appId: string } {
   const portalUrl =
-    process.env.MANUS_OAUTH_PORTAL_URL ?? process.env.OAUTH_PORTAL_URL ?? "";
+    process.env.CIRCLES_OAUTH_PORTAL_URL ?? process.env.OAUTH_PORTAL_URL ?? "";
   const appId = ENV.appId;
   const portal = new URL(portalUrl);
   if (portal.protocol !== "https:" || !appId) {
@@ -750,7 +750,7 @@ export function registerOAuthRoutes(app: Express) {
     let pending: NativePendingOAuthState | null;
     try {
       pending = await consumeNativeOAuthFlow(
-        req.get("x-manus-oauth-flow"),
+        req.get("x-circles-oauth-flow"),
         state,
       );
     } catch {

@@ -25,7 +25,7 @@ const user: User = {
   openId: "oauth:original-account",
   name: "Original",
   email: "own-stored@example.test",
-  loginMethod: "manus",
+  loginMethod: "email",
   role: "user",
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -259,7 +259,7 @@ describe("email auth v1 protected account procedures", () => {
       status: 200,
       data: { success: true },
       cookies: expect.arrayContaining([
-        expect.stringContaining("manus_local_session_"),
+        expect.stringContaining("circles_local_session_"),
       ]),
     });
     expect(revoke).toHaveBeenCalledWith(user.openId);
@@ -277,7 +277,7 @@ describe("email auth v1 protected account procedures", () => {
       ).toMatchObject({
         status: 403,
         cookies: expect.arrayContaining([
-          expect.stringContaining("manus_local_session_"),
+          expect.stringContaining("circles_local_session_"),
         ]),
       });
       expect(revoke).not.toHaveBeenCalled();
@@ -299,7 +299,7 @@ describe("email auth v1 protected account procedures", () => {
     ).toMatchObject({
       status: 503,
       cookies: expect.arrayContaining([
-        expect.stringContaining("manus_local_session_"),
+        expect.stringContaining("circles_local_session_"),
       ]),
     });
     expect(verify).toHaveBeenCalledWith("synthetic-logout-proof");

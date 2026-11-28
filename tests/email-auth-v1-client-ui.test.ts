@@ -363,7 +363,7 @@ async function readyForm(
 }
 
 describe("email auth v1 credential form interactions", () => {
-  it("offers no ordinary Manus sign-in and closes before the existing-account email route entry", async () => {
+  it("offers no ordinary the previous platform sign-in and closes before the existing-account email route entry", async () => {
     const order: string[] = [];
     const form = await readyForm(
       () => {
@@ -374,7 +374,7 @@ describe("email auth v1 credential form interactions", () => {
         mocks.router.push("/account/email");
       },
     );
-    expect(text(form.tree)).not.toMatch(/Manus|OAuth/);
+    expect(text(form.tree)).not.toMatch(/the previous platform|OAuth/);
     expect(text(form.tree)).toContain(
       "Have an existing Circles account? Link it to email",
     );

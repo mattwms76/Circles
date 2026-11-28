@@ -30,7 +30,7 @@ const ACCOUNT_NAMES = Object.freeze([
 ]);
 const MUTABLE_ACCOUNT_NAMES = new Set(["host", "viewer", "logout"]);
 const PRIVATE_MEDIA_PATH =
-  /^\/manus-storage\/social-encrypted\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4)\.enc$/;
+  /^\/media\/social-encrypted\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4)\.enc$/;
 
 function isPlainObject(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -268,7 +268,7 @@ async function callProtectedMedia({
   try {
     const response = await fetchImpl(
       new URL(
-        `/api/media/${attachmentPath.slice("/manus-storage/".length)}`,
+        `/api/media/${attachmentPath.slice("/media/".length)}`,
         apiBaseUrl,
       ),
       {

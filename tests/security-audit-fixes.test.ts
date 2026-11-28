@@ -105,10 +105,17 @@ describe("security audit fixes", () => {
   it("refuses to boot an armed process that opts into self-declared age or omits the media key", async () => {
     vi.resetModules();
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("MANUS_PROJECT_ID", "synthetic");
-    vi.stubEnv("MANUS_JWT_SECRET", "x".repeat(48));
-    vi.stubEnv("MANUS_OAUTH_PORTAL_URL", "https://portal.example.test");
-    vi.stubEnv("MANUS_OAUTH_API_URL", "https://provider.example.test");
+    // Post host-removal the boot assertion requires the canonical CIRCLES_* names and a
+    // usable email-auth configuration, so satisfy those first and then assert on the two
+    // security switches this test is about.
+    vi.stubEnv("CIRCLES_APP_ID", "synthetic");
+    vi.stubEnv("CIRCLES_SESSION_SECRET", "x".repeat(48));
+    vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
+    vi.stubEnv("SUPABASE_AUTH_URL", "https://abcdefghijklmnopqrst.supabase.co");
+    vi.stubEnv(
+      "SUPABASE_AUTH_PUBLISHABLE_KEY",
+      "sb_publishable_synthetic_test_key",
+    );
     vi.stubEnv("SUPABASE_DATABASE_URL", "postgresql://local/unused");
     vi.stubEnv("DATABASE_URL", "");
     vi.stubEnv("CIRCLES_ALLOW_SELF_DECLARED_AGE", "true");
