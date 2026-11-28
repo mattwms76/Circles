@@ -22,6 +22,7 @@ import {
 import { SPACE } from "../lib/ui-scales";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
+  needsShellBackControl,
   resolveAppNavigationSection,
   type AppNavigationSection,
 } from "@/lib/app-navigation-state";
@@ -127,6 +128,8 @@ export function AppShell({
   const layout = appShellLayout(width, insets);
   const { wide, gutter } = layout;
   const compactBrand = layout.availableWidth <= 360;
+  // Narrow layouts hide the tab bar on non-tab routes, so the header owns the way back.
+  const showShellBack = !wide && needsShellBackControl(path);
   const selectedSection = resolveAppNavigationSection(path);
   const shortcutLabel = useSyncExternalStore(
     subscribeToPlatform,
@@ -170,6 +173,15 @@ export function AppShell({
             justifyContent: "space-between",
           }}
         >
+          {showShellBack && (
+            <IconButton
+              icon="chevron-back"
+              onPress={() =>
+                router.canGoBack() ? router.back() : router.replace("/")
+              }
+              label="Go back"
+            />
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Circles home"
