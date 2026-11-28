@@ -4,8 +4,8 @@ import { notifyOwner } from "../server/_core/notification";
 import { storageGetSignedUrl } from "../server/storage";
 
 const runtime = vi.hoisted(() => {
-  process.env.BUILT_IN_FORGE_API_URL = "https://forge.synthetic.invalid";
-  process.env.BUILT_IN_FORGE_API_KEY = "synthetic-forge-key";
+  process.env.CIRCLES_STORAGE_URL = "https://forge.synthetic.invalid";
+  process.env.CIRCLES_STORAGE_SECRET = "synthetic-forge-key";
   return { lookup: vi.fn(() => new Promise(() => undefined)) };
 });
 
@@ -52,6 +52,7 @@ describe("bounded upstream operation contracts", () => {
   });
 
   it("returns generic failed delivery when a notification transport is aborted", async () => {
+    vi.stubEnv("CIRCLES_OWNER_NOTIFY_URL", "https://notify.example.test/hook");
     const controller = new AbortController();
     const operation = notifyOwner(
       { title: "Synthetic", content: "No network delivery" },

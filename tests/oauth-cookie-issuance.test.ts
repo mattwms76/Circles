@@ -7,10 +7,10 @@ import { SESSION_COOKIE_SUFFIX } from "../shared/const";
 
 const mocks = vi.hoisted(() => {
   // Synthetic test-only settings; no deployment configuration is read.
-  process.env.MANUS_PROJECT_ID = "cba15-oauth-cookie-issuance";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "cba15-oauth-cookie-issuance";
+  process.env.CIRCLES_SESSION_SECRET =
     "cba15-synthetic-oauth-cookie-issuance-signing-secret";
-  process.env.MANUS_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
 
   return {
@@ -76,7 +76,7 @@ describe("CBA-15 OAuth session cookie issuance", () => {
       openId: "cba15-user",
       name: "CBA-15 User",
       email: null,
-      loginMethod: "manus",
+      loginMethod: "email",
       lastSignedIn: new Date("2026-10-29T00:00:00.000Z"),
     });
     mocks.exchangeCodeForToken.mockResolvedValue({ accessToken: "synthetic" });
@@ -89,7 +89,7 @@ describe("CBA-15 OAuth session cookie issuance", () => {
       openId: "cba15-user",
       name: "CBA-15 User",
       email: null,
-      loginMethod: "manus",
+      loginMethod: "email",
       lastSignedIn: new Date("2026-10-29T00:00:00.000Z"),
     });
     mocks.createSessionToken.mockResolvedValue("native-bearer-token");
@@ -109,7 +109,7 @@ describe("CBA-15 OAuth session cookie issuance", () => {
       expect(response.status).toBe(200);
       const cookie = response.headers.get("set-cookie") ?? "";
       expect(cookie).toContain(
-        `manus_local_session_${SESSION_COOKIE_SUFFIX}=browser-bridge-token`,
+        `circles_local_session_${SESSION_COOKIE_SUFFIX}=browser-bridge-token`,
       );
       expect(cookie).toContain("HttpOnly");
       expect(cookie).toContain("SameSite=Lax");
@@ -134,7 +134,7 @@ describe("CBA-15 OAuth session cookie issuance", () => {
     try {
       const response = await fetch(
         `${url}/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(state)}`,
-        { headers: { "x-manus-oauth-flow": flowToken } },
+        { headers: { "x-circles-oauth-flow": flowToken } },
       );
 
       expect(response.status).toBe(200);

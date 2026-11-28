@@ -46,6 +46,7 @@ import {
   type IconName,
 } from "./circles-ui";
 import { Image } from "@/components/media-image";
+import { displayUri } from "../lib/display-uri";
 import { ActivityBadge } from "./activity-badge";
 import { StatusMessage } from "./status-message";
 import { UserAvatar } from "./user-avatar";
@@ -799,7 +800,7 @@ export function CommunitySidebar() {
           {"Be yourself. Be kind.\nMake room for someone new."}
         </T>
         <Image
-          source={{ uri: photo.coffee }}
+          source={{ uri: displayUri(photo.coffee) }}
           style={{ height: 118, width: "100%", borderRadius: 13 }}
           contentFit="cover"
         />

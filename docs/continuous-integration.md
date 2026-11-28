@@ -1,6 +1,6 @@
 # Circles continuous integration
 
-The GitHub workflow in `.github/workflows/ci.yml` runs on pushes to `main`, pull requests, and manual dispatches. It executes in the separate [mattwms76/Circles repository](https://github.com/mattwms76/Circles/actions/workflows/ci.yml). The Manus-managed mobile repository remains the source for Dashboard native builds; saving the workflow there does not execute GitHub Actions.
+The GitHub workflow in `.github/workflows/ci.yml` runs on pushes to `main`, pull requests, and manual dispatches. It executes in the separate [mattwms76/Circles repository](https://github.com/mattwms76/Circles/actions/workflows/ci.yml). The the previous platform-managed mobile repository remains the source for Dashboard native builds; saving the workflow there does not execute GitHub Actions.
 
 ## Automated checks and build outputs
 

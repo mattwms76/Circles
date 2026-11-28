@@ -38,7 +38,7 @@ There is **no public tRPC endpoint, automatic schedule, background worker, provi
 
 ## Physical deletion: owner action required
 
-Normal runtime `BUILT_IN_FORGE_API_KEY` credentials support GET/PUT only. They cannot list/delete provider objects and are **never** substituted for deletion authority. No DELETE URL is inferred from the runtime signer service.
+Normal runtime `CIRCLES_STORAGE_SECRET` credentials support GET/PUT only. They cannot list/delete provider objects and are **never** substituted for deletion authority. No DELETE URL is inferred from the runtime signer service.
 
 To enable physical reclamation, the owner must:
 

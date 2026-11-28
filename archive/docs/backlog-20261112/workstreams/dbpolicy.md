@@ -1,6 +1,6 @@
 # Database policy migrations (B29, B37, B33, B30, B35) — summary
 
-Branch `backlog/dbpolicy`, later merged into `manus/backlog-phases-2026-11-12`. Nothing was applied to the live database; all evidence comes from a disposable local PostgreSQL 17 cluster built from the captured live catalog.
+Branch `backlog/dbpolicy`, later merged into `the previous platform/backlog-phases-2026-11-12`. Nothing was applied to the live database; all evidence comes from a disposable local PostgreSQL 17 cluster built from the captured live catalog.
 
 ## What was prepared
 

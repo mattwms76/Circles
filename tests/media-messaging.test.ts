@@ -482,7 +482,7 @@ describe("D26 media and messaging behavior", () => {
     const pendingOuter = renderDirect(() =>
       mediaModule.Image({
         source: {
-          uri: "/manus-storage/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
+          uri: "/media/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
         },
         accessible: true,
         accessibilityLabel: "Photo attachment",

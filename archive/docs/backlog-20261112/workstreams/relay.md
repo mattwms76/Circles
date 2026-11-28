@@ -1,6 +1,6 @@
 # TURN relay kit and multi-instance sign-in (B08, B02) — summary
 
-Branch `backlog/relay` (18 files), later merged into `manus/backlog-phases-2026-11-12`. No relay was deployed and no production system was touched.
+Branch `backlog/relay` (18 files), later merged into `the previous platform/backlog-phases-2026-11-12`. No relay was deployed and no production system was touched.
 
 ## Delivered
 

@@ -40,7 +40,7 @@ const FIXTURE_USERS = new Map<number, User>();
 const CIRCLE_ID = 12;
 const MEDIA_KEY =
   "social-encrypted/1/123e4567-e89b-42d3-a456-426614174099.jpg.enc";
-const MEDIA_URL = `/manus-storage/${MEDIA_KEY}`;
+const MEDIA_URL = `/media/${MEDIA_KEY}`;
 const MEDIA_TEXT = "SEC006 local private media reference";
 const SYNTHETIC_MEDIA_SECRET =
   "sec27-local-synthetic-media-secret-not-a-provider-key";
@@ -396,8 +396,8 @@ beforeAll(async () => {
     await guardPool.end();
   }
 
-  priorMediaSecret = process.env.MANUS_JWT_SECRET;
-  process.env.MANUS_JWT_SECRET = SYNTHETIC_MEDIA_SECRET;
+  priorMediaSecret = process.env.CIRCLES_SESSION_SECRET;
+  process.env.CIRCLES_SESSION_SECRET = SYNTHETIC_MEDIA_SECRET;
   const now = new Date("2026-10-27T12:00:00.000Z");
   for (const id of [1, 2, 3, 4, 5, 6]) {
     FIXTURE_USERS.set(id, {
@@ -460,8 +460,8 @@ afterAll(async () => {
   await Promise.all([runtimePool?.end(), adminPool?.end()]);
   database = null;
   dbFacade.database = null;
-  if (priorMediaSecret === undefined) delete process.env.MANUS_JWT_SECRET;
-  else process.env.MANUS_JWT_SECRET = priorMediaSecret;
+  if (priorMediaSecret === undefined) delete process.env.CIRCLES_SESSION_SECRET;
+  else process.env.CIRCLES_SESSION_SECRET = priorMediaSecret;
 });
 
 describe.sequential(

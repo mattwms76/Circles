@@ -1,6 +1,6 @@
 # App/admin interoperability (B18, B24) — summary
 
-Repository `mattwms76/Circles-Admin`, branch `manus/admin-interop-2026-11-12`, commit `c23dbdb99aaab9b6dd4ada151c92d1fc4e48a2b0` (8 files; pushed to GitHub on 12 Nov 2026). No production database, provider or deployment was touched.
+Repository `mattwms76/Circles-Admin`, branch `the previous platform/admin-interop-2026-11-12`, commit `c23dbdb99aaab9b6dd4ada151c92d1fc4e48a2b0` (8 files; pushed to GitHub on 12 Nov 2026). No production database, provider or deployment was touched.
 
 ## Delivered
 

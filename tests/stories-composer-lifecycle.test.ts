@@ -20,7 +20,7 @@ const operationId = "123e4567-e89b-42d3-a456-426614174000";
 const payload = {
   viewerScope: 71,
   text: "a retained caption",
-  media: `/manus-storage/social-encrypted/71/${operationId}.mp4.enc`,
+  media: `/media/social-encrypted/71/${operationId}.mp4.enc`,
   mediaType: "video" as const,
   circleId: 12,
 };

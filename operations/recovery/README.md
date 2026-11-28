@@ -10,15 +10,15 @@ Circles upload records are in `circles_app.socialUploads`; the application accep
 social-encrypted/<positive-user-id>/<UUID>.(jpg|png|webp|mp4).enc
 ```
 
-Each object is encrypted as one AES-256-GCM frame. Its key is derived from the existing `MANUS_JWT_SECRET` plus the literal `circles-media-v1`. **Do not rotate the existing signing key as a recovery shortcut**: doing so makes stored encrypted uploads unreadable. Application references may occur in profile avatar/cover, circle image, post media, message media, or live-stream thumbnail fields.
+Each object is encrypted as one AES-256-GCM frame. Its key is derived from the existing `CIRCLES_SESSION_SECRET` plus the literal `circles-media-v1`. **Do not rotate the existing signing key as a recovery shortcut**: doing so makes stored encrypted uploads unreadable. Application references may occur in profile avatar/cover, circle image, post media, message media, or live-stream thumbnail fields.
 
 The production database backup includes the relevant rows and canonical storage keys, but it does not include object-store bytes or the signing/encryption material. This tool inventories those records and reference counts in the private app schema, then can make a separately encrypted owner-held package of bytes that the current app media proxy authorizes.
 
 ## Safety boundary
 
 - The inventory opens `REPEATABLE READ READ ONLY`, has a 5-second lock timeout and 30-second statement timeout, reads only `socialUploads` metadata plus aggregate reference counts, and stops at configured object/byte caps (defaults: **250 objects**, **200 MiB** total; hard caps: 1,000 objects/500 MiB).
-- It accepts only exact Circles managed-upload keys, exact canonical `/manus-storage/<key>` URLs, and the application MIME allowlist. It never accepts an arbitrary storage key, URL, file path, role, or SQL identifier.
-- Byte export requests only `GET /api/media/<validated-key>` on an explicit canonical origin. A public HTTPS target must exactly equal the already-injected canonical `EXPO_PUBLIC_API_BASE_URL`; this binds a bearer-bearing export to the current app rather than every `*.manus.computer` host. Loopback HTTP(S) remains available for controlled synthetic tests. Redirects are refused; no Forge/S3/Supabase Storage provider credential is read or requested.
+- It accepts only exact Circles managed-upload keys, exact canonical `/media/<key>` URLs, and the application MIME allowlist. It never accepts an arbitrary storage key, URL, file path, role, or SQL identifier.
+- Byte export requests only `GET /api/media/<validated-key>` on an explicit canonical origin. A public HTTPS target must exactly equal the already-injected canonical `EXPO_PUBLIC_API_BASE_URL`; this binds a bearer-bearing export to the current app rather than every `*.example.test` host. Loopback HTTP(S) remains available for controlled synthetic tests. Redirects are refused; no Forge/S3/Supabase Storage provider credential is read or requested.
 - A separate owner-held bearer file is required only to call the existing protected application endpoint. It must be regular, owner-owned, non-symlinked, and `0600` (or stricter); it is never logged. The tool cannot escalate that bearer or bypass per-object authorization.
 - Plaintext inventory and input files must live in an owner-owned `0700` directory. The script creates every transient directory as `0700`, every plaintext file as `0600`, destroys transient contents, and writes only an `0600` age ciphertext as final export output.
 - The exporter validates the backup repository recipient against its currently approved public `age1…` recipient. It does **not** read an age identity. It uses `age` with the public recipient only; no plaintext package is an output artifact.
@@ -52,7 +52,7 @@ Use only in a controlled owner shell with the already approved, injected Postgre
    ```bash
    node scripts/recovery-continuity.mjs --export \
      --inventory-file /private/circles-continuity/media-inventory.json \
-     --media-origin https://CURRENT-APP-ORIGIN.manus.computer \
+     --media-origin https://CURRENT-APP-ORIGIN.example.test \
      --media-auth-file /private/circles-continuity/media-auth.json \
      --recipient-file /secure/Circles-backups/recipient.txt \
      --output-file /private/circles-continuity/circles-media-continuity.age
@@ -60,7 +60,7 @@ Use only in a controlled owner shell with the already approved, injected Postgre
 
    Export fails and removes its final ciphertext if any inventory object cannot be fetched exactly at its declared byte length. It does not produce a partial continuity package.
 
-5. Include the existing media derivation material only after an explicit owner decision and only from a separately staged, owner-only, single-line file containing the **existing unrotated** `MANUS_JWT_SECRET` value:
+5. Include the existing media derivation material only after an explicit owner decision and only from a separately staged, owner-only, single-line file containing the **existing unrotated** `CIRCLES_SESSION_SECRET` value:
 
    ```bash
    node scripts/recovery-continuity.mjs --export ... \
@@ -68,7 +68,7 @@ Use only in a controlled owner shell with the already approved, injected Postgre
      --signing-material-file /private/circles-continuity/existing-signing-material
    ```
 
-   The flag is required; the script never reads `MANUS_JWT_SECRET` from the process environment. The final age ciphertext is the only permitted place this optional material is packaged. Keep the private age identity offline with the owner; do not place it in the application, a workflow, or the recovery input directory.
+   The flag is required; the script never reads `CIRCLES_SESSION_SECRET` from the process environment. The final age ciphertext is the only permitted place this optional material is packaged. Keep the private age identity offline with the owner; do not place it in the application, a workflow, or the recovery input directory.
 
 ## Restore planning limits
 
