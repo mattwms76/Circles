@@ -15,7 +15,9 @@ describe("overturned appeals reconcile the case", () => {
     const decide = service.slice(
       service.indexOf("export async function decideModerationAppeal"),
     );
-    const overturn = decide.slice(decide.indexOf('expectedStatus === "overturned"'));
+    const overturn = decide.slice(
+      decide.indexOf('expectedStatus === "overturned"'),
+    );
     expect(overturn).toContain("restoreCircleModerationRemoval");
     // The case row must move out of "removed" too.
     expect(overturn).toContain('status: "kept"');
@@ -27,9 +29,14 @@ describe("overturned appeals reconcile the case", () => {
     const decide = service.slice(
       service.indexOf("export async function decideModerationAppeal"),
     );
-    const overturn = decide.slice(decide.indexOf('expectedStatus === "overturned"'));
+    const overturn = decide.slice(
+      decide.indexOf('expectedStatus === "overturned"'),
+    );
     // The status write lives inside the overturned branch only.
-    const beforeOverturn = decide.slice(0, decide.indexOf('expectedStatus === "overturned"'));
+    const beforeOverturn = decide.slice(
+      0,
+      decide.indexOf('expectedStatus === "overturned"'),
+    );
     expect(beforeOverturn).not.toContain('status: "kept"');
     expect(overturn).toContain('status: "kept"');
   });

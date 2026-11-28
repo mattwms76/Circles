@@ -1,0 +1,108 @@
+export type ReadReceiptParticipant = {
+  userId: number;
+  lastReadMessageId: number;
+  /** For circle conversations, only a currently approved member is an active receipt source. */
+  approved?: boolean;
+};
+
+/**
+ * Pure message helpers: read watermarks, content validation and previews.
+ *
+ * Extracted from social-messages.ts so the rules that decide "is this read", "is this a valid
+ * message" and "what does it look like in a list" can be read and tested without a database.
+ * No imports of the database layer belong in this module.
+ */
+
+function normalizedMessageReadWatermark(
+  value: number | null | undefined,
+): number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? value
+    : 0;
+}
+
+export function advanceMessageReadWatermark(
+  currentMessageId: number | null | undefined,
+  throughMessageId: number,
+): number {
+  return Math.max(
+    normalizedMessageReadWatermark(currentMessageId),
+    normalizedMessageReadWatermark(throughMessageId),
+  );
+}
+
+export function messageIsReadThroughWatermark(
+  messageId: number,
+  lastReadMessageId: number | null | undefined,
+): boolean {
+  return (
+    Number.isSafeInteger(messageId) &&
+    messageId > 0 &&
+    messageId <= normalizedMessageReadWatermark(lastReadMessageId)
+  );
+}
+
+export function messageReadForViewer(input: {
+  authorId: number;
+  viewerId: number;
+  kind: "direct" | "circle";
+  messageId: number;
+  viewerLastReadMessageId: number;
+  participants: ReadReceiptParticipant[];
+}): boolean {
+  if (input.authorId !== input.viewerId) {
+    return messageIsReadThroughWatermark(
+      input.messageId,
+      input.viewerLastReadMessageId,
+    );
+  }
+  if (input.kind === "direct") {
+    return input.participants.some(
+      (participant) =>
+        participant.userId !== input.authorId &&
+        messageIsReadThroughWatermark(
+          input.messageId,
+          participant.lastReadMessageId,
+        ),
+    );
+  }
+  return input.participants.some(
+    (participant) =>
+      participant.userId !== input.authorId &&
+      participant.approved === true &&
+      messageIsReadThroughWatermark(
+        input.messageId,
+        participant.lastReadMessageId,
+      ),
+  );
+}
+
+export function hasMessageContent(
+  text: string,
+  media?: string | null,
+): boolean {
+  return Boolean(text.trim() || media?.trim());
+}
+
+const CLIENT_MESSAGE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
+
+export function isValidClientMessageId(value: string): boolean {
+  return CLIENT_MESSAGE_ID.test(value);
+}
+
+export function messagePreview(
+  message: { text: string; media: string | null } | undefined,
+): string {
+  if (!message) return "No messages yet";
+  return (
+    message.text.trim() || (message.media ? "Attachment" : "No messages yet")
+  );
+}
+
+export type MessagePageOptions = {
+  /** Exclusive older-than message ID. Omit it to receive the newest live page. */
+  cursor?: number;
+  /** Bounded page size; router validation rejects values outside the public contract. */
+  limit?: number;
+};
+

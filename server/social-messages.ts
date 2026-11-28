@@ -42,6 +42,16 @@ import {
   MESSAGE_PAGE_DEFAULT_LIMIT,
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
+import {
+  advanceMessageReadWatermark,
+  hasMessageContent,
+  isValidClientMessageId,
+  messageIsReadThroughWatermark,
+  messagePreview,
+  messageReadForViewer,
+  type MessagePageOptions,
+  type ReadReceiptParticipant,
+} from "./social-message-rules";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import { circleRowOrThrow } from "./social-circles";
@@ -61,6 +71,18 @@ import {
   assertMediaOwnership,
 } from "./social-core";
 import type { Database, SocialTransaction } from "./social-core";
+
+// Kept on this module's public surface: existing importers and tests use these names here.
+export {
+  advanceMessageReadWatermark,
+  hasMessageContent,
+  isValidClientMessageId,
+  messageIsReadThroughWatermark,
+  messagePreview,
+  messageReadForViewer,
+  type MessagePageOptions,
+  type ReadReceiptParticipant,
+} from "./social-message-rules";
 import { assertPostAccess, claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";
 import {
@@ -685,106 +707,6 @@ export async function openCircleChat(
     return { id: createdId };
   });
 }
-
-export type ReadReceiptParticipant = {
-  userId: number;
-  lastReadMessageId: number;
-  /** For circle conversations, only a currently approved member is an active receipt source. */
-  approved?: boolean;
-};
-
-function normalizedMessageReadWatermark(
-  value: number | null | undefined,
-): number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
-    ? value
-    : 0;
-}
-
-export function advanceMessageReadWatermark(
-  currentMessageId: number | null | undefined,
-  throughMessageId: number,
-): number {
-  return Math.max(
-    normalizedMessageReadWatermark(currentMessageId),
-    normalizedMessageReadWatermark(throughMessageId),
-  );
-}
-
-export function messageIsReadThroughWatermark(
-  messageId: number,
-  lastReadMessageId: number | null | undefined,
-): boolean {
-  return (
-    Number.isSafeInteger(messageId) &&
-    messageId > 0 &&
-    messageId <= normalizedMessageReadWatermark(lastReadMessageId)
-  );
-}
-
-export function messageReadForViewer(input: {
-  authorId: number;
-  viewerId: number;
-  kind: "direct" | "circle";
-  messageId: number;
-  viewerLastReadMessageId: number;
-  participants: ReadReceiptParticipant[];
-}): boolean {
-  if (input.authorId !== input.viewerId) {
-    return messageIsReadThroughWatermark(
-      input.messageId,
-      input.viewerLastReadMessageId,
-    );
-  }
-  if (input.kind === "direct") {
-    return input.participants.some(
-      (participant) =>
-        participant.userId !== input.authorId &&
-        messageIsReadThroughWatermark(
-          input.messageId,
-          participant.lastReadMessageId,
-        ),
-    );
-  }
-  return input.participants.some(
-    (participant) =>
-      participant.userId !== input.authorId &&
-      participant.approved === true &&
-      messageIsReadThroughWatermark(
-        input.messageId,
-        participant.lastReadMessageId,
-      ),
-  );
-}
-
-export function hasMessageContent(
-  text: string,
-  media?: string | null,
-): boolean {
-  return Boolean(text.trim() || media?.trim());
-}
-
-const CLIENT_MESSAGE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
-
-export function isValidClientMessageId(value: string): boolean {
-  return CLIENT_MESSAGE_ID.test(value);
-}
-
-export function messagePreview(
-  message: { text: string; media: string | null } | undefined,
-): string {
-  if (!message) return "No messages yet";
-  return (
-    message.text.trim() || (message.media ? "Attachment" : "No messages yet")
-  );
-}
-
-export type MessagePageOptions = {
-  /** Exclusive older-than message ID. Omit it to receive the newest live page. */
-  cursor?: number;
-  /** Bounded page size; router validation rejects values outside the public contract. */
-  limit?: number;
-};
 
 export async function listMessages(
   userId: number,
