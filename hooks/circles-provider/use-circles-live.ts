@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
 import { registerForPushNotifications } from "../../lib/push-registration";
 import {
   activeChatConversationId,
@@ -20,8 +19,9 @@ export function useCirclesLive(
 ) {
   const { authState, utils, visibleUser } = ctx;
   const pushRegisteredFor = useRef<number | null>(null);
-  // Stream health: true only while the web SSE stream is live. Native never
-  // connects, so this stays false there and the thread keeps its fast poll.
+  // Stream health: true while the realtime stream is live, on web (fetch
+  // streaming) and native (XHR streaming). Polling stays as the fallback and
+  // the thread's fast poll tightens to a slow cadence while connected.
   const [realtimeStreamHealthy, setRealtimeStreamHealthy] = useState(false);
   const streamHealthyRef = useRef(false);
   useEffect(() => {
@@ -71,7 +71,6 @@ export function useCirclesLive(
         utils.client.push.register.mutate(input),
       );
     }
-    if (Platform.OS !== "web") return;
     const connection = connectRealtime(
       handleRealtimeEvent,
       setRealtimeStreamHealthy,
