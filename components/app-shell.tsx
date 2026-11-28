@@ -20,6 +20,8 @@ import {
   APP_SHELL_RAIL_WIDTH,
 } from "@/lib/app-shell-layout";
 import { SPACE } from "../lib/ui-scales";
+import { startConnectivityProbe } from "../lib/connectivity";
+import { useConnectivity } from "../hooks/use-connectivity";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
   needsShellBackControl,
@@ -131,6 +133,15 @@ export function AppShell({
   // Narrow layouts hide the tab bar on non-tab routes, so the header owns the way back.
   const showShellBack = !wide && needsShellBackControl(path);
   const selectedSection = resolveAppNavigationSection(path);
+  // One shared reachability probe for the whole shell; every screen reads the same hint.
+  useEffect(() => {
+    // Lazy: constants/oauth pulls in Expo native modules that must not load in node test graphs.
+    void import("@/constants/oauth").then(({ getApiBaseUrl }) => {
+      const origin = getApiBaseUrl();
+      if (origin) startConnectivityProbe(origin);
+    });
+  }, []);
+  const connectivity = useConnectivity();
   const shortcutLabel = useSyncExternalStore(
     subscribeToPlatform,
     getShortcutLabel,
@@ -149,6 +160,27 @@ export function AppShell({
       }}
     >
       <ScreenMetadata title={title ?? routeTitle(path)} />
+      {/*
+        An honest offline notice rather than letting each screen report a generic failure.
+        Only shown once the probe has actually failed, never on the initial unknown state.
+      */}
+      {connectivity === "offline" && (
+        <View
+          accessibilityRole="alert"
+          accessibilityLabel="You are offline"
+          style={{
+            backgroundColor: C.soft,
+            borderBottomWidth: 1,
+            borderBottomColor: C.border,
+            paddingVertical: SPACE[8],
+            paddingHorizontal: gutter,
+          }}
+        >
+          <T style={{ fontSize: 12, color: C.ink, textAlign: "center" }}>
+            You’re offline. Showing what’s already loaded.
+          </T>
+        </View>
+      )}
       <View
         style={{
           borderBottomWidth: 1,

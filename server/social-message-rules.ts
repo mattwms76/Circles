@@ -105,4 +105,3 @@ export type MessagePageOptions = {
   /** Bounded page size; router validation rejects values outside the public contract. */
   limit?: number;
 };
-
