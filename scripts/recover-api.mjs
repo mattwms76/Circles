@@ -383,6 +383,15 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "createdAt",
   ]),
   postShares: Object.freeze(["id", "postId", "userId", "createdAt"]),
+  circleMemberAudit: Object.freeze([
+    "id",
+    "circleId",
+    "actorId",
+    "subjectId",
+    "action",
+    "detail",
+    "createdAt",
+  ]),
 });
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
@@ -518,6 +527,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   postShares: Object.freeze({
     name: "runtime_post_shares_policy",
+    command: "*",
+  }),
+  circleMemberAudit: Object.freeze({
+    name: "runtime_circle_member_audit_policy",
     command: "*",
   }),
 });

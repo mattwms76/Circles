@@ -21,7 +21,7 @@ import {
 
 import { TRPCError } from "@trpc/server";
 import { circles, memberships, posts } from "../drizzle/schema";
-import { circleBans } from "../drizzle/safety-schema";
+import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
 import type { Circle, Member, Post } from "../shared/social";
 import {
   CIRCLE_HOME_ID_MAX,
@@ -772,6 +772,13 @@ export async function setMemberRole(
           eq(memberships.userId, targetUserId),
         ),
       );
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: role === "moderator" ? "role_granted" : "role_revoked",
+      detail: role,
+    });
   });
   return { success: true };
 }
@@ -800,6 +807,12 @@ export async function removeMember(
           eq(memberships.userId, targetUserId),
         ),
       );
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: "member_removed",
+    });
     // Removal is a ban: record it so the deleted row cannot be recreated by a fresh join.
     // Optional schema (0047): before it is provisioned, removal behaves as it always did.
     const bansReady = await tx.execute(
@@ -844,6 +857,12 @@ export async function unbanCircleMember(
           eq(circleBans.userId, targetUserId),
         ),
       );
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: "ban_lifted",
+    });
   });
   return { success: true };
 }
@@ -1050,4 +1069,33 @@ export async function deleteCircle(
     await tx.delete(circles).where(eq(circles.id, circleId));
   });
   return { success: true };
+}
+
+/**
+ * Records one member-management decision. Optional schema (0049): before it is provisioned this is
+ * a no-op, so deploying ahead of the migration cannot fail a role change or a removal.
+ */
+async function recordMemberAudit(
+  tx: SocialTransaction,
+  entry: {
+    circleId: number;
+    actorId: number;
+    subjectId: number;
+    action: "role_granted" | "role_revoked" | "member_removed" | "ban_lifted";
+    detail?: string;
+  },
+): Promise<void> {
+  const ready = await tx.execute(
+    sql`select pg_catalog.to_regclass('circles_app."circleMemberAudit"') is not null as present`,
+  );
+  if ((ready.rows[0] as { present?: boolean } | undefined)?.present !== true) {
+    return;
+  }
+  await tx.insert(circleMemberAudit).values({
+    circleId: entry.circleId,
+    actorId: entry.actorId,
+    subjectId: entry.subjectId,
+    action: entry.action,
+    detail: entry.detail ?? "",
+  });
 }

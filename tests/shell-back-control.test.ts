@@ -12,7 +12,13 @@ const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
 
 describe("narrow-layout escape routes", () => {
   it("needs a back control on routes that hide the tab bar", () => {
-    for (const route of ["/messages", "/chat/12", "/live", "/live/9", "/updates"]) {
+    for (const route of [
+      "/messages",
+      "/chat/12",
+      "/live",
+      "/live/9",
+      "/updates",
+    ]) {
       expect(needsShellBackControl(route), route).toBe(true);
     }
   });
@@ -31,9 +37,13 @@ describe("narrow-layout escape routes", () => {
 
   it("renders the control only on narrow layouts", () => {
     const shell = read("components/app-shell.tsx");
-    expect(shell).toContain("const showShellBack = !wide && needsShellBackControl(path);");
+    expect(shell).toContain(
+      "const showShellBack = !wide && needsShellBackControl(path);",
+    );
     // Falls back to home when there is no history to pop, so it is never a dead button.
-    expect(shell).toContain('router.canGoBack() ? router.back() : router.replace("/")');
+    expect(shell).toContain(
+      'router.canGoBack() ? router.back() : router.replace("/")',
+    );
     // And it is announced.
     expect(shell).toContain('label="Go back"');
   });

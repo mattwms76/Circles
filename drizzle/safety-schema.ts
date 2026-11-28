@@ -475,3 +475,51 @@ export const postShares = circlesApp.table(
 
 export type CircleBan = typeof circleBans.$inferSelect;
 export type PostShare = typeof postShares.$inferSelect;
+
+/**
+ * Append-only record of circle member-management decisions. Approvals already produced an
+ * activity item; role changes and removals produced nothing, so a demoted moderator or a removed
+ * member left no trace — which matters more now that removal is a ban.
+ */
+export const circleMemberAudit = circlesApp.table(
+  "circleMemberAudit",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    circleId: integer("circleId").notNull(),
+    actorId: integer("actorId").notNull(),
+    subjectId: integer("subjectId").notNull(),
+    action: varchar("action", { length: 32 })
+      .$type<
+        "role_granted" | "role_revoked" | "member_removed" | "ban_lifted"
+      >()
+      .notNull(),
+    detail: varchar("detail", { length: 64 }).notNull().default(""),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "circleMemberAudit_circleId_fkey",
+      columns: [table.circleId],
+      foreignColumns: [circles.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "circleMemberAudit_actorId_fkey",
+      columns: [table.actorId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "circleMemberAudit_subjectId_fkey",
+      columns: [table.subjectId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    index("circle_member_audit_circle_created_idx").on(
+      table.circleId,
+      table.createdAt,
+    ),
+    index("circle_member_audit_subject_idx").on(table.subjectId),
+  ],
+);
+
+export type CircleMemberAuditRow = typeof circleMemberAudit.$inferSelect;
