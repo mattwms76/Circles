@@ -144,6 +144,22 @@ describe("Batch 3 Circle and Discover integrity", () => {
       cursor: { createdAt: "2026-10-26T08:00:00.000Z", id: 71 },
     });
     expect(circlesPageInput.safeParse({ limit: 51 }).success).toBe(false);
+    // The viewer is part of the cache key for joined filtering, so it must be a
+    // positive safe integer when supplied.
+    expect(
+      circlesPageInput.safeParse({
+        joinedOnly: true,
+        viewerScope: 7,
+        limit: 20,
+      }).success,
+    ).toBe(true);
+    expect(
+      circlesPageInput.safeParse({
+        joinedOnly: true,
+        viewerScope: 0,
+        limit: 20,
+      }).success,
+    ).toBe(false);
   });
 
   it("returns no joined-circle page to a guest without opening a database read", async () => {

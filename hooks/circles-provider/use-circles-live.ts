@@ -43,7 +43,6 @@ export function useCirclesLive(
           utils as Parameters<typeof applyHealthyRealtimeEvent>[0],
           event,
           threadConversation,
-          viewerId,
         ).catch(() => {
           invalidateForRealtimeEvent(
             utils as Parameters<typeof invalidateForRealtimeEvent>[0],

@@ -10,6 +10,7 @@ import {
   parseCliArguments,
   resetIdentity,
   sourceEngineForVersion,
+  validateSourceInventory,
   WRITE_PAUSE_ACKNOWLEDGEMENT,
 } from "../scripts/migrate-to-supabase.mjs";
 import {
@@ -250,4 +251,61 @@ it("casts identity lookup parameters explicitly and restores the next numeric ID
   );
   expect(queries[0].values).toEqual(["circles_app", "users", "id"]);
   expect(queries[2].values).toEqual(["circles_app.users_id_seq", 5, true]);
+});
+
+describe("source inventory guard", () => {
+  /** A source whose manifest columns are exact and whose extra tables are given. */
+  function fakeSource(extraTables: { name: string; rows: number }[]) {
+    return {
+      query: async ({ sql }: { sql: string }) => {
+        if (sql.includes("information_schema.columns")) {
+          return [
+            LEGACY_TABLES.flatMap((table) =>
+              table.columns.map((column) => ({
+                TABLE_NAME: table.name,
+                COLUMN_NAME: column,
+              })),
+            ),
+          ];
+        }
+        if (sql.includes("information_schema.tables")) {
+          return [
+            [
+              ...LEGACY_TABLES.map((table) => ({ TABLE_NAME: table.name })),
+              ...extraTables.map((table) => ({ TABLE_NAME: table.name })),
+            ],
+          ];
+        }
+        const counted = extraTables.find((table) =>
+          sql.includes(`\`${table.name}\``),
+        );
+        return [[{ total: counted?.rows ?? 0 }]];
+      },
+    };
+  }
+
+  it("accepts a source that matches the manifest exactly", async () => {
+    await expect(
+      validateSourceInventory(fakeSource([]) as never),
+    ).resolves.toEqual({ tables: LEGACY_TABLES.length });
+  });
+
+  it("ignores an unexpected empty table and the Drizzle journal", async () => {
+    await expect(
+      validateSourceInventory(
+        fakeSource([
+          { name: "scratch_table", rows: 0 },
+          { name: "__drizzle_migrations", rows: 400 },
+        ]) as never,
+      ),
+    ).resolves.toEqual({ tables: LEGACY_TABLES.length });
+  });
+
+  it("refuses to run while an unmigrated source table holds rows", async () => {
+    await expect(
+      validateSourceInventory(
+        fakeSource([{ name: "safetyReports", rows: 12 }]) as never,
+      ),
+    ).rejects.toThrow("unmigrated_source_table");
+  });
 });

@@ -313,8 +313,12 @@ function matchesProfileRoute(
 ): boolean {
   if (descriptor.router !== "social") return false;
   if (descriptor.procedure === "profile") {
+    // The own-profile query is keyed by the actor id (getA26OwnProfileQueryInput
+    // always supplies one), so an id-less input is accepted only as a legacy
+    // shape; matching the actor id is what actually covers the /profile route.
     return profileId === null
-      ? hasNoInputId(descriptor.input)
+      ? hasNoInputId(descriptor.input) ||
+          inputIdMatches(descriptor.input, "id", accountId)
       : inputIdMatches(descriptor.input, "id", profileId);
   }
   if (

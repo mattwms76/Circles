@@ -328,7 +328,20 @@ function sourceMetadataSql() {
   return `SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name IN (${placeholders}) ORDER BY TABLE_NAME, ORDINAL_POSITION`;
 }
 
-/** Fails on unknown/missing legacy columns rather than silently dropping data. */
+/** Every base table in the source schema, so an unmigrated table cannot hide. */
+function sourceInventorySql() {
+  return `SELECT TABLE_NAME FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' ORDER BY TABLE_NAME`;
+}
+
+/**
+ * Fails on unknown/missing legacy columns rather than silently dropping data.
+ *
+ * The column query is filtered to the manifest, so it can never observe a source
+ * table the manifest does not list. Those are enumerated separately and the run
+ * is refused while any of them holds rows: otherwise a table added to the legacy
+ * source after this manifest was written would be skipped by the copy and by the
+ * parity check, and `--verify` would still report success.
+ */
 export async function validateSourceInventory(source) {
   const rows = await sourceRead(
     source,
@@ -351,6 +364,20 @@ export async function validateSourceInventory(source) {
     for (const column of table.columns)
       if (!columns.has(column)) fail("source_schema_mismatch");
   }
+
+  const migrated = new Set(LEGACY_TABLES.map((table) => table.name));
+  const inventory = await sourceRead(source, sourceInventorySql());
+  for (const row of inventory) {
+    const name = row.TABLE_NAME;
+    // The Drizzle journal is bookkeeping, never application data.
+    if (migrated.has(name) || name === "__drizzle_migrations") continue;
+    const counted = await sourceRead(
+      source,
+      `SELECT COUNT(*) AS total FROM ${mysqlIdentifier(name)}`,
+    );
+    if (Number(counted[0]?.total ?? 0) > 0) fail("unmigrated_source_table");
+  }
+
   return { tables: LEGACY_TABLES.length };
 }
 

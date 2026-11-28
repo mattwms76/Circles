@@ -384,6 +384,12 @@ export const circlesPageInput = z.object({
   // Optional preserves every legacy directory caller while making the complete joined
   // collection, rather than only the loaded client page, an explicit server filter.
   joinedOnly: z.boolean().optional(),
+  /**
+   * Actor affinity for the cache key. `joinedOnly` is answered from the caller's
+   * own memberships, so a page cached without a viewer could be replayed for the
+   * next account on the same device.
+   */
+  viewerScope: id.optional(),
   cursor: dateIdCursor
     .extend({
       createdAtExact: z
@@ -547,6 +553,12 @@ export const socialRouter = router({
   circlesPage: spaceProcedure
     .input(circlesPageInput)
     .query(async ({ ctx, input }) => {
+      if (
+        input.viewerScope !== undefined &&
+        input.viewerScope !== ctx.user.id
+      ) {
+        apiError("FORBIDDEN", "You are not allowed to access these circles");
+      }
       const page = await listCirclesPage(ctx.user.id, {
         search: input.search,
         category: input.category,

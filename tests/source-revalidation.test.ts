@@ -315,4 +315,37 @@ describe("source query revalidation policy", () => {
     accountEight.stop();
     queryClient.clear();
   });
+
+  it("refreshes the own-profile query on /profile, which is keyed by the actor id", async () => {
+    const queryClient = makeQueryClient();
+    // getA26OwnProfileQueryInput always supplies the actor id, so the sweep must
+    // match { id: accountId } and not only an id-less legacy input.
+    const ownProfile = await observeActiveQuery(
+      queryClient,
+      sourceKey("social", "profile", { id: 7 }),
+    );
+    const otherProfile = await observeActiveQuery(
+      queryClient,
+      sourceKey("social", "profile", { id: 8 }),
+    );
+
+    const controller = createSourceRevalidationController({
+      queryClient,
+      pathname: "/profile",
+      accountId: 7,
+    });
+    controller.setForeground(true);
+
+    const ownBefore = ownProfile.calls();
+    const otherBefore = otherProfile.calls();
+    await controller.refresh();
+
+    expect(ownProfile.calls()).toBeGreaterThan(ownBefore);
+    expect(otherProfile.calls()).toBe(otherBefore);
+
+    controller.dispose();
+    ownProfile.stop();
+    otherProfile.stop();
+    queryClient.clear();
+  });
 });

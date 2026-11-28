@@ -37,11 +37,16 @@ export default function CirclesScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const compactHero = width < 600;
-  const { requireAuth } = useCircles();
+  const { requireAuth, user } = useCircles();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [joinedOnly, setJoinedOnly] = useState(false);
-  const { circles } = useCirclesScreenData({ search, category, joinedOnly });
+  const { circles } = useCirclesScreenData({
+    search,
+    category,
+    joinedOnly,
+    viewerId: user?.id,
+  });
   const items = circles.data?.pages.flatMap((page) => page.items) ?? [];
   const circlesDisplayState = resolvePagedDisplayState({
     isLoading: circles.isLoading,
