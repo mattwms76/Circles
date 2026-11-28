@@ -38,7 +38,14 @@ export function connectRealtime(
   close: () => void;
 } {
   const controller = new AbortController();
+  let closed = false;
   let closeTransport: () => void = () => controller.abort();
+
+  // The stream only runs while the caller wants it. A close() that lands while
+  // the dynamic import or session-token lookup is still pending must stop the
+  // connection from being opened at all: closing only the controller afterwards
+  // would leave a live XHR fetch running with no way to stop it.
+  const isClosed = () => closed || controller.signal.aborted;
 
   void (async () => {
     try {
@@ -46,11 +53,14 @@ export function connectRealtime(
       // in tests or other non-app graphs that import this client statically.
       const { getApiRequestUrl } = await import("../constants/oauth");
       const token = await Auth.getSessionToken();
+      if (isClosed()) return;
       const url = getApiRequestUrl("/api/realtime/events");
       if (isReactNativeRuntime()) {
+        if (isClosed()) return;
         closeTransport = openXhrStream(url, token, onEvent, onStateChange);
         return;
       }
+      if (isClosed()) return;
       const response = await fetch(url, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         signal: controller.signal,
@@ -77,6 +87,7 @@ export function connectRealtime(
 
   return {
     close: () => {
+      closed = true;
       controller.abort();
       closeTransport();
     },
@@ -97,6 +108,8 @@ function openXhrStream(
 ): () => void {
   const xhr = new XMLHttpRequest();
   let consumed = 0;
+  // Unconsumed SSE bytes carried across progress ticks (see onprogress).
+  let pending = "";
   let closed = false;
   let finished = false;
 
@@ -127,9 +140,14 @@ function openXhrStream(
     if (closed) return;
     const text = xhr.responseText ?? "";
     if (text.length <= consumed) return;
-    const chunk = text.slice(consumed);
+    // Prepend any bytes left over from the previous tick: an SSE frame can be
+    // split across progress notifications, and dropping the partial tail here
+    // would lose that event permanently (the next chunk does not repeat its
+    // `data: ` prefix). consumed tracks the XHR text we still owe the parser.
+    const chunk = pending + text.slice(consumed);
     consumed = text.length;
     const parsed = parseSseEvents(chunk);
+    pending = parsed.rest;
     for (const event of parsed.events) onEvent(event);
   };
 

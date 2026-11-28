@@ -164,6 +164,95 @@ describe("realtime client stream health", () => {
     }
   });
 
+  it("keeps an SSE frame split across XHR progress events", async () => {
+    // XHR delivers responseText incrementally and may cut mid-frame. The tail
+    // must be carried into the next tick or the event is lost for good.
+    const events: RealtimeEvent[] = [];
+    const originalNavigator = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "navigator",
+    );
+    vi.stubGlobal("navigator", { product: "ReactNative" });
+
+    const full = 'data: {"type":"message","conversationId":7,"messageId":11}';
+    const fakeXhr = {
+      readyState: 0,
+      status: 0,
+      responseText: "",
+      open: () => undefined,
+      setRequestHeader: () => undefined,
+      send() {
+        this.readyState = 2;
+        this.status = 200;
+        this.onreadystatechange?.();
+        // First tick: only the opening half of the frame has arrived.
+        this.responseText = full.slice(0, 20);
+        this.onprogress?.();
+        // Second tick: the frame completes and terminates, but the next chunk
+        // does not repeat the "data: " prefix the parser already consumed.
+        this.responseText = full + "\n\n";
+        this.onprogress?.();
+      },
+      abort() {
+        this.readyState = 4;
+        this.onabort?.();
+      },
+      onreadystatechange: null as null | (() => void),
+      onprogress: null as null | (() => void),
+      onerror: null as null | (() => void),
+      onabort: null as null | (() => void),
+      ontimeout: null as null | (() => void),
+    };
+    vi.stubGlobal("XMLHttpRequest", function () {
+      return fakeXhr;
+    } as unknown as typeof XMLHttpRequest);
+
+    const connection = connectRealtime((event) => events.push(event));
+    // The frame split across the two ticks must reassemble into one event.
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect(events[0]).toEqual({
+      type: "message",
+      conversationId: 7,
+      messageId: 11,
+    });
+    connection.close();
+    if (originalNavigator) {
+      Object.defineProperty(globalThis, "navigator", originalNavigator);
+    }
+  });
+
+  it("does not open the native transport when closed while starting up", async () => {
+    // close() can land while the dynamic import or token lookup is pending.
+    // Opening an XHR afterwards would leave a stream the caller cannot stop.
+    const constructed: string[] = [];
+    const originalNavigator = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "navigator",
+    );
+    vi.stubGlobal("navigator", { product: "ReactNative" });
+    vi.stubGlobal("XMLHttpRequest", function () {
+      constructed.push("constructed");
+      return {
+        readyState: 0,
+        status: 0,
+        responseText: "",
+        open: () => undefined,
+        setRequestHeader: () => undefined,
+        send: () => undefined,
+        abort: () => undefined,
+      };
+    } as unknown as typeof XMLHttpRequest);
+
+    const connection = connectRealtime(() => undefined);
+    connection.close();
+    // Give the pending import and token lookup time to resolve.
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(constructed).toEqual([]);
+    if (originalNavigator) {
+      Object.defineProperty(globalThis, "navigator", originalNavigator);
+    }
+  });
+
   it("stays unhealthy when the stream cannot be established", async () => {
     const states: boolean[] = [];
     const originalFetch = globalThis.fetch;
