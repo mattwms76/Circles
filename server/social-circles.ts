@@ -557,16 +557,25 @@ export async function setCircleMembership(
       if (!role) {
         // A removed member stays removed. Without this the deleted membership row was simply
         // recreated on the next join tap, so removal from a public circle lasted one refresh.
-        const banned = await tx
-          .select({ one: sql`1` })
-          .from(circleBans)
-          .where(
-            and(
-              eq(circleBans.circleId, circleId),
-              eq(circleBans.userId, userId),
-            ),
-          )
-          .limit(1);
+        // Optional schema (0047): until it is provisioned, joins keep their previous
+        // behaviour instead of failing on a missing table.
+        const bansReady = await tx.execute(
+          sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+        );
+        const banned =
+          (bansReady.rows[0] as { present?: boolean } | undefined)?.present ===
+          true
+            ? await tx
+                .select({ one: sql`1` })
+                .from(circleBans)
+                .where(
+                  and(
+                    eq(circleBans.circleId, circleId),
+                    eq(circleBans.userId, userId),
+                  ),
+                )
+                .limit(1)
+            : [];
         if (banned[0]) {
           apiError(
             "FORBIDDEN",
@@ -792,12 +801,20 @@ export async function removeMember(
         ),
       );
     // Removal is a ban: record it so the deleted row cannot be recreated by a fresh join.
-    await tx
-      .insert(circleBans)
-      .values({ circleId, userId: targetUserId, bannedBy: actorId })
-      .onConflictDoNothing({
-        target: [circleBans.circleId, circleBans.userId],
-      });
+    // Optional schema (0047): before it is provisioned, removal behaves as it always did.
+    const bansReady = await tx.execute(
+      sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+    );
+    if (
+      (bansReady.rows[0] as { present?: boolean } | undefined)?.present === true
+    ) {
+      await tx
+        .insert(circleBans)
+        .values({ circleId, userId: targetUserId, bannedBy: actorId })
+        .onConflictDoNothing({
+          target: [circleBans.circleId, circleBans.userId],
+        });
+    }
   });
   return { success: true };
 }
