@@ -168,11 +168,16 @@ export async function createComment(
   if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
   if (notifyRecipientId !== null) {
     publishRealtime(notifyRecipientId, { type: "activity" });
-    void notifyUserPush(notifyRecipientId, {
-      title: "New comment",
-      body: "Someone commented on your post.",
-      data: { kind: "comment_on_your_post" },
-    });
+    // One buzz per post per window, however many comments land on it.
+    void notifyUserPush(
+      notifyRecipientId,
+      {
+        title: "New comment",
+        body: "Someone commented on your post.",
+        data: { kind: "comment_on_your_post" },
+      },
+      { coalesce: { subject: `post:${postId}`, kind: "comment_on_your_post" } },
+    );
   }
   return {
     id: row.id,

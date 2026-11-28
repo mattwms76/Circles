@@ -96,12 +96,12 @@ describe("local cache parity invalidation helpers", () => {
     expect(profile).toContain(
       "if (!profileUpdateScopeIsCurrent(scope)) return;",
     );
-    expect(circleCard).toContain("invalidateCircleDirectories(utils)");
-    expect(circleScreen).toContain("invalidateCircleDirectories(utils)");
+    expect(circleCard).toContain("invalidateCircleMembershipViews(utils)");
+    expect(circleScreen).toContain("invalidateCircleMembershipViews(utils)");
 
     const sidebar = sourceWithDataHooks("components/app-shell.tsx");
     const discover = sourceWithDataHooks("app/(tabs)/discover.tsx");
-    expect(sidebar).toContain("invalidateCircleDirectories(utils)");
+    expect(sidebar).toContain("invalidateCircleMembershipViews(utils)");
     expect(discover).toContain("invalidateProfileViews(utils)");
     expect(profile.match(/invalidateProfileViews\(utils\)/g)).toHaveLength(2);
 

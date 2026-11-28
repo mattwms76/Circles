@@ -40,6 +40,7 @@ import {
 import type { Circle } from "@/shared/social";
 import { useOnboardingScreenData } from "../hooks/server/use-onboarding-screen-data";
 import { useOnboardingWizardData } from "../hooks/server/use-onboarding-wizard-data";
+import { invalidateCircleMembershipViews } from "../lib/source-query-invalidation";
 
 export type WizardScreen = "interests" | "circles" | "first-post";
 type FinishDestination = "circles" | "intro";
@@ -515,8 +516,7 @@ function OnboardingWizard({
           "info",
         );
       }
-      void utils.social.circles.invalidate();
-      void utils.social.circlesPage.invalidate();
+      void invalidateCircleMembershipViews(utils);
       void utils.onboarding.recommendations.invalidate();
     } catch {
       if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {

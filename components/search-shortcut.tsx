@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { usePathname, useRouter } from "expo-router";
+import { dispatchWindowEvent } from "@/lib/window-events";
 import {
   FOCUS_DISCOVER_SEARCH_EVENT,
   isSearchShortcut,
@@ -31,7 +33,7 @@ export function SearchShortcut() {
         return;
       event.preventDefault();
       if (pathname === "/discover") {
-        window.dispatchEvent(new Event(FOCUS_DISCOVER_SEARCH_EVENT));
+        dispatchWindowEvent(Platform.OS, FOCUS_DISCOVER_SEARCH_EVENT);
       } else {
         router.push("/discover?focus=search");
       }

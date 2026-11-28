@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
+import { assertSocialActionAllowed } from "./social-action-limits";
 import { isAllowedMediaAttachmentReference } from "../shared/media";
 import { inspectRecordedMp4 } from "../shared/recorded-video";
 import {
@@ -687,17 +688,24 @@ export const socialRouter = router({
 
   joinCircle: spaceProcedure
     .input(z.object({ circleId: id }))
-    .mutation(({ ctx, input }) => joinCircle(ctx.user.id, input.circleId)),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "membership");
+      return joinCircle(ctx.user.id, input.circleId);
+    }),
 
   leaveCircle: spaceProcedure
     .input(z.object({ circleId: id }))
-    .mutation(({ ctx, input }) => leaveCircle(ctx.user.id, input.circleId)),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "membership");
+      return leaveCircle(ctx.user.id, input.circleId);
+    }),
 
   setMembership: spaceProcedure
     .input(z.object({ circleId: id, joined: z.boolean() }))
-    .mutation(({ ctx, input }) =>
-      setCircleMembership(ctx.user.id, input.circleId, input.joined),
-    ),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "membership");
+      return setCircleMembership(ctx.user.id, input.circleId, input.joined);
+    }),
 
   members: spaceProcedure
     .input(z.object({ circleId: id }))
@@ -771,9 +779,10 @@ export const socialRouter = router({
 
   createPost: spaceProcedure
     .input(createPostInput)
-    .mutation(({ ctx, input }): Promise<Post> =>
-      createPost(ctx.user.id, input),
-    ),
+    .mutation(async ({ ctx, input }): Promise<Post> => {
+      await assertSocialActionAllowed(ctx.user.id, "post");
+      return createPost(ctx.user.id, input);
+    }),
 
   /** Catalog-only preflight for a composer that will send a retry-safe clientPublishId. */
   publicationStatus: spaceProcedure.query(() => getPostPublicationStatus()),
@@ -787,19 +796,24 @@ export const socialRouter = router({
         kind: z.enum(["like", "love", "celebrate", "support"]).optional(),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      toggleLike(ctx.user.id, input.postId, input.liked, input.kind),
-    ),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "reaction");
+      return toggleLike(ctx.user.id, input.postId, input.liked, input.kind);
+    }),
 
   sharePost: spaceProcedure
     .input(z.object({ postId: id }))
-    .mutation(({ ctx, input }) => recordPostShare(ctx.user.id, input.postId)),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "share");
+      return recordPostShare(ctx.user.id, input.postId);
+    }),
 
   savePost: spaceProcedure
     .input(z.object({ postId: id, saved: z.boolean().optional() }))
-    .mutation(({ ctx, input }) =>
-      toggleSave(ctx.user.id, input.postId, input.saved),
-    ),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "save");
+      return toggleSave(ctx.user.id, input.postId, input.saved);
+    }),
 
   comments: spaceProcedure
     .input(z.object({ postId: id }))
@@ -836,9 +850,10 @@ export const socialRouter = router({
 
   comment: spaceProcedure
     .input(z.object({ postId: id, text: shortText }))
-    .mutation(({ ctx, input }): Promise<Comment> =>
-      createComment(ctx.user.id, input.postId, input.text),
-    ),
+    .mutation(async ({ ctx, input }): Promise<Comment> => {
+      await assertSocialActionAllowed(ctx.user.id, "comment");
+      return createComment(ctx.user.id, input.postId, input.text);
+    }),
 
   deletePost: spaceProcedure
     .input(z.object({ postId: id }))
@@ -878,7 +893,10 @@ export const socialRouter = router({
 
   openDirect: spaceProcedure
     .input(z.object({ userId: id }))
-    .mutation(({ ctx, input }) => openDirect(ctx.user.id, input.userId)),
+    .mutation(async ({ ctx, input }) => {
+      await assertSocialActionAllowed(ctx.user.id, "open-direct");
+      return openDirect(ctx.user.id, input.userId);
+    }),
 
   openCircleChat: spaceProcedure
     .input(z.object({ circleId: id }))

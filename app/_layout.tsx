@@ -1,5 +1,11 @@
 import "@/global.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
+import { reportRequestFailure } from "../lib/connectivity";
 import { router, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useMemo, useState } from "react";
@@ -50,6 +56,9 @@ export default function RootLayout() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        // Network-shaped failures re-probe the shared connectivity hint promptly.
+        queryCache: new QueryCache({ onError: reportRequestFailure }),
+        mutationCache: new MutationCache({ onError: reportRequestFailure }),
         defaultOptions: {
           queries: {
             // Disable automatic refetching on window focus for mobile

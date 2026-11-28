@@ -1,10 +1,11 @@
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { pruneFollowOverlayAgainstPeople } from "../../lib/follow-overlay";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { Image } from "@/components/media-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { FOCUS_DISCOVER_SEARCH_EVENT } from "../../lib/search-shortcut";
+import { subscribeWindowEvent } from "../../lib/window-events";
 
 import { useCircles } from "@/hooks/circles-context";
 import { d28005PeopleRowActionLayout } from "../../lib/people-row";
@@ -140,11 +141,10 @@ function DiscoverScreenInstance() {
     }, [focus]),
   );
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const focusSearch = () => searchInput.current?.focus();
-    window.addEventListener(FOCUS_DISCOVER_SEARCH_EVENT, focusSearch);
-    return () =>
-      window.removeEventListener(FOCUS_DISCOVER_SEARCH_EVENT, focusSearch);
+    // RN defines `window` without a DOM event API; only subscribe on web.
+    return subscribeWindowEvent(Platform.OS, FOCUS_DISCOVER_SEARCH_EVENT, () =>
+      searchInput.current?.focus(),
+    );
   }, []);
   const { user, requireAuth, notify } = useCircles();
   const [search, setSearch] = useState("");

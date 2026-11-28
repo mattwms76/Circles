@@ -140,9 +140,11 @@ describe("SEC27 integration configuration boundaries", () => {
     expect(() => invalid.assertTrustedProductionRuntime()).toThrow(
       "Trusted production runtime configuration is unavailable",
     );
-    await expect(invalid.startServer()).rejects.toThrow(
-      "Trusted production runtime configuration is unavailable",
-    );
+    // The boot environment gate runs first and names what is missing.
+    await expect(invalid.startServer()).rejects.toMatchObject({
+      name: "BootEnvironmentError",
+      message: expect.stringContaining("CIRCLES_EMAIL_AUTH_ENABLED"),
+    });
     vi.resetModules();
     vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
     vi.stubEnv("SUPABASE_AUTH_URL", "https://abcdefghijklmnopqrst.supabase.co");

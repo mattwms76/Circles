@@ -111,6 +111,7 @@ vi.mock("@/components/circles-ui", () => ({
 }));
 vi.mock("@/lib/source-query-invalidation", () => ({
   invalidateCircleDirectories: vi.fn(),
+  invalidateCircleMembershipViews: vi.fn(),
 }));
 const utilsProxy = vi.hoisted(() => {
   const make = (): unknown =>
