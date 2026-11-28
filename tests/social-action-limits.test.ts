@@ -55,6 +55,21 @@ describe.each(actions)("%s throttle", (action) => {
   });
 });
 
+describe("direct messages", () => {
+  it("throttles sends, and leaves first contact to the daily request quota", () => {
+    const messages = readFileSync("server/social-messages.ts", "utf8");
+    expect(messages).toContain(
+      'await assertSocialActionAllowed(userId, "direct-message")',
+    );
+    // openDirect records a request, which dm-safety-service already caps at
+    // MESSAGE_REQUESTS_PER_DAY. A second throttle there would fire first and
+    // make the 20-a-day quota unreachable.
+    expect(messages).not.toContain(
+      'assertSocialActionAllowed(userId, "open-direct")',
+    );
+  });
+});
+
 describe("social router wiring", () => {
   const source = readFileSync("server/social-router.ts", "utf8");
   const procedureBody = (name: string) => {
@@ -72,7 +87,6 @@ describe("social router wiring", () => {
     ["joinCircle", "membership"],
     ["leaveCircle", "membership"],
     ["setMembership", "membership"],
-    ["openDirect", "open-direct"],
   ])("%s is throttled as %s before it writes", (procedure, action) => {
     expect(procedureBody(procedure)).toContain(
       `await assertSocialActionAllowed(ctx.user.id, "${action}")`,

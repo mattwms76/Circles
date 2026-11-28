@@ -13,7 +13,14 @@
 // Usage: node scripts/replay-migrations.mjs [--keep] [--verbose]
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, existsSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  existsSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:net";
@@ -31,7 +38,10 @@ const keep = args.has("--keep");
 // A migration opts in to the second-run check by saying so in its header.
 const RERUNNABLE = /safe to re-run|replayable|idempotent|re-runnable/i;
 const SKIP = new Map([
-  ["0021_circles_duplicate_policy_consolidation.sql", "admin console schema is provisioned outside this repo"],
+  [
+    "0021_circles_duplicate_policy_consolidation.sql",
+    "admin console schema is provisioned outside this repo",
+  ],
 ]);
 const verbose = args.has("--verbose");
 // --twice re-applies the migrations that claim to be re-runnable. The rest are
@@ -332,19 +342,50 @@ async function main() {
   let started = false;
 
   const psql = (argsIn, options = {}) =>
-    run(join(PG_BIN, "psql"), [
-      "-X", "-q", "-v", "ON_ERROR_STOP=1", "-h", socketDir, "-p", String(port),
-      "-U", "postgres", "-d", "postgres", ...argsIn,
-    ], options);
+    run(
+      join(PG_BIN, "psql"),
+      [
+        "-X",
+        "-q",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-h",
+        socketDir,
+        "-p",
+        String(port),
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        ...argsIn,
+      ],
+      options,
+    );
 
   try {
-    const init = run(join(PG_BIN, "initdb"), ["-D", data, "-U", "postgres", "-A", "trust", "--no-sync"]);
+    const init = run(join(PG_BIN, "initdb"), [
+      "-D",
+      data,
+      "-U",
+      "postgres",
+      "-A",
+      "trust",
+      "--no-sync",
+    ]);
     if (init.status !== 0) throw new Error(`initdb failed:\n${init.stderr}`);
 
     const start = run(join(PG_BIN, "pg_ctl"), [
-      "-D", data, "-o", `-k '${socketDir}' -p ${port} -c listen_addresses=''`, "-l", join(dir, "server.log"), "-w", "start",
+      "-D",
+      data,
+      "-o",
+      `-k '${socketDir}' -p ${port} -c listen_addresses=''`,
+      "-l",
+      join(dir, "server.log"),
+      "-w",
+      "start",
     ]);
-    if (start.status !== 0) throw new Error(`pg_ctl start failed:\n${start.stderr}`);
+    if (start.status !== 0)
+      throw new Error(`pg_ctl start failed:\n${start.stderr}`);
     started = true;
 
     const boot = psql(["-f", "-"], { input: BOOTSTRAP });
@@ -356,7 +397,10 @@ async function main() {
     const drizzleFiles = readdirSync(drizzleDir)
       .filter((name) => name.endsWith(".sql") && /^\d{4}_/.test(name))
       .sort()
-      .map((name) => ({ file: `drizzle/${name}`, path: join(drizzleDir, name) }));
+      .map((name) => ({
+        file: `drizzle/${name}`,
+        path: join(drizzleDir, name),
+      }));
 
     const files = [...drizzleFiles, ...orderedFiles()];
     const failures = [];
@@ -368,9 +412,21 @@ async function main() {
         skipped += 1;
         continue;
       }
-      const result = psql(["-c", "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'", "-f", path]);
+      const result = psql([
+        "-c",
+        "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'",
+        "-f",
+        path,
+      ]);
       if (result.status !== 0) {
-        failures.push({ file, error: (result.stderr || "").trim().split("\n").slice(0, 6).join("\n") });
+        failures.push({
+          file,
+          error: (result.stderr || "")
+            .trim()
+            .split("\n")
+            .slice(0, 6)
+            .join("\n"),
+        });
         console.log(`FAIL ${file}`);
         if (verbose) console.log(result.stderr);
       } else {
@@ -383,9 +439,21 @@ async function main() {
         const base = file.split("/").pop();
         if (SKIP.get(base)) continue;
         if (!RERUNNABLE.test(readFileSync(path, "utf8"))) continue;
-        const result = psql(["-c", "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'", "-f", path]);
+        const result = psql([
+          "-c",
+          "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'",
+          "-f",
+          path,
+        ]);
         if (result.status !== 0) {
-          failures.push({ file: `${file} (second run)`, error: (result.stderr || "").trim().split("\n").slice(0, 6).join("\n") });
+          failures.push({
+            file: `${file} (second run)`,
+            error: (result.stderr || "")
+              .trim()
+              .split("\n")
+              .slice(0, 6)
+              .join("\n"),
+          });
           console.log(`FAIL ${file} (second run)`);
         }
       }
@@ -397,22 +465,37 @@ async function main() {
     // state is still broken.
     const checks = psql(["-f", "-"], { input: CONTRACT_CHECKS });
     if (checks.status !== 0) {
-      failures.push({ file: "contract checks", error: (checks.stderr || "").trim() });
+      failures.push({
+        file: "contract checks",
+        error: (checks.stderr || "").trim(),
+      });
       console.log("FAIL contract checks");
     } else {
       console.log("ok   contract checks");
     }
 
     if (failures.length) {
-      console.error(`\n${failures.length} of ${files.length} migrations failed:`);
-      for (const failure of failures) console.error(`\n${failure.file}\n${failure.error}`);
+      console.error(
+        `\n${failures.length} of ${files.length} migrations failed:`,
+      );
+      for (const failure of failures)
+        console.error(`\n${failure.file}\n${failure.error}`);
       process.exitCode = 1;
     } else {
-      console.log(`\nAll ${files.length - skipped} migrations applied cleanly, ${skipped} skipped.`);
+      console.log(
+        `\nAll ${files.length - skipped} migrations applied cleanly, ${skipped} skipped.`,
+      );
     }
   } finally {
     if (started) {
-      run(join(PG_BIN, "pg_ctl"), ["-D", data, "-m", "immediate", "-w", "stop"]);
+      run(join(PG_BIN, "pg_ctl"), [
+        "-D",
+        data,
+        "-m",
+        "immediate",
+        "-w",
+        "stop",
+      ]);
     }
     if (!keep) rmSync(dir, { recursive: true, force: true });
     else console.log(`kept: ${dir}`);

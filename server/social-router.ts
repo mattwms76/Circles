@@ -894,10 +894,9 @@ export const socialRouter = router({
 
   openDirect: spaceProcedure
     .input(z.object({ userId: id }))
-    .mutation(async ({ ctx, input }) => {
-      await assertSocialActionAllowed(ctx.user.id, "open-direct");
-      return openDirect(ctx.user.id, input.userId);
-    }),
+    // The throttle lives inside openDirect, after the block and visibility
+    // checks, so a refused attempt cannot use up the sender's quota.
+    .mutation(({ ctx, input }) => openDirect(ctx.user.id, input.userId)),
 
   openCircleChat: spaceProcedure
     .input(z.object({ circleId: id }))

@@ -52,6 +52,7 @@ import {
   type MessagePageOptions,
   type ReadReceiptParticipant,
 } from "./social-message-rules";
+import { assertSocialActionAllowed } from "./social-action-limits";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import { circleRowOrThrow } from "./social-circles";
@@ -826,6 +827,7 @@ export async function sendMessage(
   if (clientMessageId && !isValidClientMessageId(clientMessageId)) {
     apiError("BAD_REQUEST", "Invalid client message ID");
   }
+  await assertSocialActionAllowed(userId, "direct-message");
   const db = await requireDb();
   const { row, createdNew } = await db.transaction(async (tx) => {
     await lockConversationForMessageMutation(tx, conversationId);

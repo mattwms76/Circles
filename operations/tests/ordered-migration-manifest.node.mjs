@@ -14,7 +14,9 @@ const onDisk = readdirSync(DIR)
   .sort();
 
 const sha256 = (file) =>
-  createHash("sha256").update(readFileSync(join(DIR, file))).digest("hex");
+  createHash("sha256")
+    .update(readFileSync(join(DIR, file)))
+    .digest("hex");
 
 test("the manifest lists every migration on disk, exactly once", () => {
   const listed = manifest.migrations.map((entry) => entry.file);
@@ -24,13 +26,21 @@ test("the manifest lists every migration on disk, exactly once", () => {
 
 test("sequences are contiguous and the order is the apply order", () => {
   manifest.migrations.forEach((entry, index) => {
-    assert.equal(entry.sequence, index + 1, `${entry.file} has sequence ${entry.sequence}`);
+    assert.equal(
+      entry.sequence,
+      index + 1,
+      `${entry.file} has sequence ${entry.sequence}`,
+    );
   });
 });
 
 test("every manifest hash matches the file it names", () => {
   for (const entry of manifest.migrations) {
-    assert.equal(entry.sha256, sha256(entry.file), `${entry.file} changed without updating the manifest`);
+    assert.equal(
+      entry.sha256,
+      sha256(entry.file),
+      `${entry.file} changed without updating the manifest`,
+    );
   }
 });
 
@@ -51,7 +61,9 @@ test("duplicate numeric prefixes are declared, and the order is not alphabetical
     const prefix = file.slice(0, 4);
     counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
   }
-  const duplicates = [...counts].filter(([, count]) => count > 1).map(([prefix]) => prefix);
+  const duplicates = [...counts]
+    .filter(([, count]) => count > 1)
+    .map(([prefix]) => prefix);
   const declared = Object.keys(manifest.duplicate_prefix_notes ?? {});
 
   // A new duplicate prefix has to be acknowledged in the manifest, so nobody
@@ -65,6 +77,10 @@ test("duplicate numeric prefixes are declared, and the order is not alphabetical
       .filter((entry) => entry.file.startsWith(prefix))
       .map((entry) => entry.file);
     assert.ok(inOrder.length > 1);
-    assert.deepEqual(inOrder, [...inOrder].sort(), `${prefix} entries are not in a stable order`);
+    assert.deepEqual(
+      inOrder,
+      [...inOrder].sort(),
+      `${prefix} entries are not in a stable order`,
+    );
   }
 });

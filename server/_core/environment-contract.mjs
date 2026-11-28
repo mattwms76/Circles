@@ -377,7 +377,6 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
   return { ok: errors.length === 0, errors, warnings };
 }
 
-
 /**
  * Variables the API cannot run safely without. Missing any of them in production refuses boot.
  * Media storage (CIRCLES_STORAGE_*), live relay (TURN_*) and the client build URL

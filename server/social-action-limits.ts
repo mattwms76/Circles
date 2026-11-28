@@ -16,7 +16,7 @@ export type SocialAction =
   | "share"
   | "save"
   | "membership"
-  | "open-direct";
+  | "direct-message";
 
 type SocialActionLimit = { limit: number; windowMs: number; message: string };
 
@@ -56,11 +56,13 @@ export const SOCIAL_ACTION_LIMITS: Readonly<
     message:
       "You're joining and leaving circles too quickly. Wait a few minutes and try again.",
   },
-  "open-direct": {
-    limit: 30,
-    windowMs: 60 * MINUTE,
+  // First contact is already capped by the 20-a-day message-request quota in
+  // dm-safety-service, so this covers the conversation itself instead.
+  "direct-message": {
+    limit: 60,
+    windowMs: MINUTE,
     message:
-      "You've started a lot of new conversations. Try again in a little while.",
+      "You're sending messages too quickly. Wait a moment and try again.",
   },
 };
 

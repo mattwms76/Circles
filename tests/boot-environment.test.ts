@@ -68,7 +68,9 @@ describe("boot environment gate", () => {
   });
 
   it("does not enforce in development or test", () => {
-    expect(() => assertBootEnvironment({ NODE_ENV: "development" })).not.toThrow();
+    expect(() =>
+      assertBootEnvironment({ NODE_ENV: "development" }),
+    ).not.toThrow();
     expect(() => assertBootEnvironment({ NODE_ENV: "test" })).not.toThrow();
     expect(() => assertBootEnvironment({})).not.toThrow();
   });
