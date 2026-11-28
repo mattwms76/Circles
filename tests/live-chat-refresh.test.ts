@@ -260,8 +260,8 @@ describe("realtime client stream health", () => {
   it("renews the XHR stream so its buffer cannot grow without bound", async () => {
     // XHR keeps the whole response body in responseText and cannot reset it, so
     // a long-lived connection would hold every event ever received. The transport
-    // must tear the request down and open a fresh one on a fixed interval,
-    // without reporting the stream as unhealthy across the swap.
+    // must tear the request down and open a fresh one on a fixed interval, and
+    // must report the swap as a gap so the caller's fallback poll tightens.
     const events: RealtimeEvent[] = [];
     const states: boolean[] = [];
     const originalNavigator = Object.getOwnPropertyDescriptor(
@@ -273,7 +273,7 @@ describe("realtime client stream health", () => {
     // shouldAdvanceTime keeps vi.waitFor usable while the renewal deadline runs
     // on a fake clock; 30 real minutes is not a test budget.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const constructed: Array<{ aborted: boolean }> = [];
+    const constructed: { aborted: boolean }[] = [];
     vi.stubGlobal("XMLHttpRequest", function () {
       const record = { aborted: false };
       constructed.push(record);
@@ -313,12 +313,79 @@ describe("realtime client stream health", () => {
     await vi.waitFor(() => expect(constructed).toHaveLength(2));
     // The consumed request was torn down rather than left open.
     expect(constructed[0].aborted).toBe(true);
-    // A renewal is not a drop: callers must not see the stream flap.
-    expect(states.filter((healthy) => healthy === false)).toHaveLength(0);
+    // Renewal genuinely loses events sent during the swap, so the caller must see
+    // the gap and tighten its fallback poll. Reporting healthy straight through
+    // would leave the poll on its 30s backoff and delay a message by up to 30s.
+    expect(states).toContain(false);
+    expect(states.at(-1)).toBe(true);
+    // Exactly one gap, not a flapping connection.
+    expect(states.filter((healthy) => healthy === false)).toHaveLength(1);
 
     connection.close();
     expect(constructed[1].aborted).toBe(true);
     vi.useRealTimers();
+    if (originalNavigator) {
+      Object.defineProperty(globalThis, "navigator", originalNavigator);
+    }
+  });
+
+  it("never reports a dropped XHR stream healthy again from its DONE readystate", async () => {
+    // Regression: a dead connection reported healthy forever, because the DONE
+    // readystatechange still carries status 200 from the headers it received and
+    // re-ran the healthy branch after onerror had already reported the drop.
+    const states: boolean[] = [];
+    const originalNavigator = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "navigator",
+    );
+    vi.stubGlobal("navigator", { product: "ReactNative" });
+
+    let captured: Record<string, unknown> | null = null;
+    vi.stubGlobal("XMLHttpRequest", function () {
+      const self: Record<string, unknown> = {
+        readyState: 0,
+        status: 0,
+        responseText: "",
+        open: () => undefined,
+        setRequestHeader: () => undefined,
+        send() {
+          (self as { readyState: number }).readyState = 2;
+          (self as { status: number }).status = 200;
+          (self.onreadystatechange as (() => void) | null)?.();
+        },
+        abort() {
+          (self as { readyState: number }).readyState = 4;
+          (self.onabort as (() => void) | null)?.();
+        },
+        onreadystatechange: null as null | (() => void),
+        onprogress: null as null | (() => void),
+        onerror: null as null | (() => void),
+        onabort: null as null | (() => void),
+      };
+      captured = self;
+      return self;
+    } as unknown as typeof XMLHttpRequest);
+
+    const connection = connectRealtime(
+      () => undefined,
+      (connected) => states.push(connected),
+    );
+    await vi.waitFor(() => expect(captured).not.toBeNull());
+    expect(states).toEqual([true]);
+
+    // The connection dies: error fires, then the transport settles at DONE with
+    // the 200 status it already had.
+    const xhr = captured as unknown as Record<string, unknown>;
+    (xhr.onerror as () => void)();
+    (xhr as { readyState: number }).readyState = 4;
+    (xhr.onreadystatechange as () => void)();
+
+    // The final word must be unhealthy: a resurrected health flag would lock the
+    // caller's fallback poll at its slow cadence with no stream behind it.
+    expect(states.at(-1)).toBe(false);
+    expect(states.filter((healthy) => healthy === true)).toHaveLength(1);
+
+    connection.close();
     if (originalNavigator) {
       Object.defineProperty(globalThis, "navigator", originalNavigator);
     }

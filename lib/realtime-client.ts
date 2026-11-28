@@ -121,10 +121,6 @@ function openBoundedXhrStream(
   onStateChange?: (connected: boolean) => void,
 ): () => void {
   let closed = false;
-  // True for the synchronous span in which renewal tears the old request down.
-  // Without it the teardown's `false` would reach the caller and briefly relax
-  // the poll cadence for a stream that is about to be healthy again.
-  let renewing = false;
   let closeCurrent: (() => void) | null = null;
   let renewTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -135,25 +131,34 @@ function openBoundedXhrStream(
     }
   };
 
+  // Emit only on a real transition: teardown and renewal both report a drop, and
+  // a duplicated `false` is noise the caller would have to defend against.
+  let reportedHealthy: boolean | null = null;
+  const reportHealth = (connected: boolean) => {
+    if (reportedHealthy === connected) return;
+    reportedHealthy = connected;
+    onStateChange?.(connected);
+  };
+
   const open = () => {
     if (closed) return;
     closeCurrent = openXhrStream(url, token, onEvent, (connected) => {
-      // A drop ends this attempt's renewal deadline; renewal itself is not a
-      // drop and must stay silent.
-      if (!connected) {
-        clearRenewal();
-        if (renewing) return;
-      }
-      onStateChange?.(connected);
+      // A drop ends this attempt's renewal deadline.
+      if (!connected) clearRenewal();
+      reportHealth(connected);
     });
     clearRenewal();
     renewTimer = setTimeout(() => {
       renewTimer = null;
       if (closed) return;
-      renewing = true;
+      // Renewal genuinely loses events: the old request is torn down before the
+      // replacement has headers, so anything the server sends in the swap is
+      // gone. Report the gap as unhealthy so the caller's fallback poll tightens
+      // to its fast cadence for the duration instead of coasting on the backoff.
+      // The new attempt reports healthy as soon as its headers arrive.
       closeCurrent?.();
       closeCurrent = null;
-      renewing = false;
+      reportHealth(false);
       open();
     }, XHR_STREAM_MAX_LIFETIME_MS);
   };
@@ -204,8 +209,17 @@ function openXhrStream(
   const DONE = 4;
 
   xhr.onreadystatechange = () => {
-    // Headers are in as soon as we leave UNSENT/OPENED: the stream is live.
-    if (!closed && xhr.readyState >= HEADERS_RECEIVED && xhr.status === 200) {
+    // Headers are in as soon as we leave UNSENT/OPENED: the stream is live. A
+    // finished attempt must never report healthy again: when a connection dies,
+    // onerror/onabort reports false and the DONE readystatechange still fires with
+    // status 200 (headers had arrived), which would resurrect the stream and lock
+    // the caller's fallback poll at its slow cadence forever.
+    if (
+      !closed &&
+      !finished &&
+      xhr.readyState >= HEADERS_RECEIVED &&
+      xhr.status === 200
+    ) {
       onStateChange?.(true);
     }
     if (xhr.readyState === DONE) finish();
