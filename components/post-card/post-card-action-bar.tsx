@@ -19,6 +19,7 @@ export function PostCardActionBar({
   setCommentsOpen,
   toggleLike,
   toggleSave,
+  recordShare,
 }: Pick<
   PostCardModel,
   | "actionBusy"
@@ -36,6 +37,7 @@ export function PostCardActionBar({
   | "setCommentsOpen"
   | "toggleLike"
   | "toggleSave"
+  | "recordShare"
 >) {
   return (
     <View
@@ -119,6 +121,8 @@ export function PostCardActionBar({
               await Share.share({
                 message: `${post.author.name} on Circles: ${post.text}${post.media ? `\n${post.media}` : ""}`,
               });
+              // Only count a share the person actually completed the sheet for.
+              recordShare();
             } catch {
               notify("Sharing could not open.", "error");
             }

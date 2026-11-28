@@ -63,6 +63,7 @@ export {
   listMembersPage,
   setMemberRole,
   removeMember,
+  unbanCircleMember,
   approveMember,
 } from "./social-circles";
 export type { CircleMembershipState } from "./social-circles";
@@ -90,6 +91,7 @@ export {
   createPost,
   toggleLike,
   toggleSave,
+  recordPostShare,
   deletePost,
   deleteCirclePostForModeration,
   reportPost,
@@ -113,6 +115,7 @@ export {
   messagePreview,
   listMessages,
   sendMessage,
+  broadcastTyping,
   markConversationRead,
   reportableTargetSubject,
 } from "./social-messages";

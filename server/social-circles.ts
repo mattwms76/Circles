@@ -21,6 +21,7 @@ import {
 
 import { TRPCError } from "@trpc/server";
 import { circles, memberships, posts } from "../drizzle/schema";
+import { circleBans } from "../drizzle/safety-schema";
 import type { Circle, Member, Post } from "../shared/social";
 import {
   CIRCLE_HOME_ID_MAX,
@@ -554,6 +555,24 @@ export async function setCircleMembership(
     const role = await membershipRoleWithDb(tx, userId, circleId);
     if (desiredJoined) {
       if (!role) {
+        // A removed member stays removed. Without this the deleted membership row was simply
+        // recreated on the next join tap, so removal from a public circle lasted one refresh.
+        const banned = await tx
+          .select({ one: sql`1` })
+          .from(circleBans)
+          .where(
+            and(
+              eq(circleBans.circleId, circleId),
+              eq(circleBans.userId, userId),
+            ),
+          )
+          .limit(1);
+        if (banned[0]) {
+          apiError(
+            "FORBIDDEN",
+            "You were removed from this circle and cannot rejoin",
+          );
+        }
         const requestedRole: CircleRole =
           circle.privacy === "private" ? "pending" : "member";
         await tx
@@ -770,6 +789,42 @@ export async function removeMember(
         and(
           eq(memberships.circleId, circleId),
           eq(memberships.userId, targetUserId),
+        ),
+      );
+    // Removal is a ban: record it so the deleted row cannot be recreated by a fresh join.
+    await tx
+      .insert(circleBans)
+      .values({ circleId, userId: targetUserId, bannedBy: actorId })
+      .onConflictDoNothing({
+        target: [circleBans.circleId, circleBans.userId],
+      });
+  });
+  return { success: true };
+}
+
+/** Lifts a ban so a removed member may join again. Owner or moderator only, same lock order. */
+export async function unbanCircleMember(
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const { actorRole } = await lockForMemberManagement(
+      tx,
+      actorId,
+      circleId,
+      targetUserId,
+    );
+    if (!canModerateCircle(actorRole)) {
+      apiError("FORBIDDEN", "Only an owner or moderator may lift a ban");
+    }
+    await tx
+      .delete(circleBans)
+      .where(
+        and(
+          eq(circleBans.circleId, circleId),
+          eq(circleBans.userId, targetUserId),
         ),
       );
   });

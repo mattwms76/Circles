@@ -3,7 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import {
   enqueueMediaDeletion,
   type MediaDeletionReason,
@@ -21,6 +21,7 @@ import {
   reports,
   socialUploads,
 } from "../drizzle/schema";
+import { postShares } from "../drizzle/safety-schema";
 import {
   postPublishReceiptInsertProjection,
   postPublishReceipts,
@@ -480,11 +481,14 @@ export async function createPost(
   return postOutputWithDb(db, postId, userId);
 }
 
+export type ReactionKind = "like" | "love" | "celebrate" | "support";
+
 export async function toggleLike(
   userId: number,
   postId: number,
   desiredLiked?: boolean,
-): Promise<{ liked: boolean }> {
+  kind: ReactionKind = "like",
+): Promise<{ liked: boolean; kind: ReactionKind }> {
   const db = await requireDb();
   return db.transaction(async (tx) => {
     await assertPostAccessForProtectedMutation(tx, userId, postId);
@@ -498,13 +502,18 @@ export async function toggleLike(
       await tx
         .delete(reactions)
         .where(and(eq(reactions.postId, postId), eq(reactions.userId, userId)));
-      return { liked: false };
+      return { liked: false, kind };
     }
+    // Reacting again with a different kind replaces the kind rather than stacking a second row:
+    // one reaction per person per post, which the unique constraint already enforces.
     await tx
       .insert(reactions)
-      .values({ postId, userId, type: "like" })
-      .onConflictDoNothing({ target: [reactions.postId, reactions.userId] });
-    return { liked: true };
+      .values({ postId, userId, type: kind })
+      .onConflictDoUpdate({
+        target: [reactions.postId, reactions.userId],
+        set: { type: kind },
+      });
+    return { liked: true, kind };
   });
 }
 
@@ -705,4 +714,38 @@ export async function recordUpload(
     await recordSocialUploadMetadata(transaction, upload.reservation);
   });
   return { url };
+}
+
+/**
+ * Records a share. The share sheet alone left no trace, so a post could never report how often it
+ * was shared. Bounded per person per day so the count cannot be inflated by repeated taps.
+ */
+export async function recordPostShare(
+  userId: number,
+  postId: number,
+): Promise<{ shared: true; shares: number }> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    await assertPostAccessForProtectedMutation(tx, userId, postId);
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const recent = await tx
+      .select({ one: sql`1` })
+      .from(postShares)
+      .where(
+        and(
+          eq(postShares.postId, postId),
+          eq(postShares.userId, userId),
+          gte(postShares.createdAt, since),
+        ),
+      )
+      .limit(1);
+    if (!recent[0]) {
+      await tx.insert(postShares).values({ postId, userId });
+    }
+    const total = await tx
+      .select({ count: sql<number>`count(*)` })
+      .from(postShares)
+      .where(eq(postShares.postId, postId));
+    return { shared: true as const, shares: Number(total[0]?.count ?? 0) };
+  });
 }

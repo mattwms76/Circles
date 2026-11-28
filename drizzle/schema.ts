@@ -38,7 +38,12 @@ export const mediaType = circlesApp.enum("media_type", [
   "photo",
   "video",
 ]);
-export const reactionType = circlesApp.enum("reaction_type", ["like"]);
+export const reactionType = circlesApp.enum("reaction_type", [
+  "like",
+  "love",
+  "celebrate",
+  "support",
+]);
 export const conversationKind = circlesApp.enum("conversation_kind", [
   "direct",
   "circle",
