@@ -49,16 +49,16 @@ describe("dependency security resolutions", () => {
 
   it("keeps the installed framework and native module versions unchanged", () => {
     for (const [name, version] of Object.entries({
-      expo: "57.0.33",
-      react: "19.2.3",
-      "react-native": "0.86.3",
-      "expo-constants": "57.0.24",
-      "@expo/metro-runtime": "57.0.18",
+      expo: "58.0.26",
+      react: "19.3.0",
+      "react-native": "0.88.1",
+      "expo-constants": "58.0.16",
+      "@expo/metro-runtime": "58.0.17",
     })) {
       expect(rootRequire(`${name}/package.json`).version).toBe(version);
     }
-    expect(packageVersion("expo", "@expo/cli")).toBe("57.0.34");
-    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("57.0.15");
+    expect(packageVersion("expo", "@expo/cli")).toBe("58.1.21");
+    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("58.0.23");
     const cliDirectory = dirname(rootRequire.resolve("@expo/cli/package.json"));
     const cliManifest = JSON.parse(
       readFileSync(join(cliDirectory, "package.json"), "utf8"),
@@ -66,33 +66,8 @@ describe("dependency security resolutions", () => {
     expect(Object.keys(cliManifest.dependencies ?? {})).not.toContain("zod");
   });
 
-  it("executes patched glob 14 sync/async discovery through the installed Expo consumers", async () => {
-    for (const parent of [
-      "@expo/cli",
-      "@expo/config",
-      "@expo/config-plugins",
-      "@expo/metro-config",
-      "@expo/fingerprint",
-    ]) {
-      const consumerRequire = requireFromPackage(parent);
-      const glob = consumerRequire("glob") as {
-        glob(pattern: string, options: { cwd: string }): Promise<string[]>;
-        globSync(pattern: string, options: { cwd: string }): string[];
-      };
-      const version = packageVersion(parent, "glob");
-      expect(version).toMatch(/^14\./);
-      expect(atLeast(version, [14, 0, 2])).toBe(true);
-      expect(
-        glob.globSync("tests/dependency-security.test.{ts,js}", {
-          cwd: process.cwd(),
-        }),
-      ).toEqual(["tests/dependency-security.test.ts"]);
-      await expect(
-        glob.glob("tests/dependency-security.test.{ts,js}", {
-          cwd: process.cwd(),
-        }),
-      ).resolves.toEqual(["tests/dependency-security.test.ts"]);
-    }
+  it("does not install glob after Expo SDK 58 dropped CLI/config/fingerprint consumers", () => {
+    expect(() => rootRequire.resolve("glob")).toThrow();
   });
 
   it("uses minimatch 11 through Fingerprint ignore semantics and the TypeScript ESLint default-project consumer", () => {
@@ -228,17 +203,9 @@ describe("dependency security resolutions", () => {
     expect(build.css).toContain(".p-2");
   });
 
-  it("keeps the unsupported decode parent on its known malformed-URL behavior", () => {
-    const queryString = rootRequire("query-string") as {
-      parse(value: string): Record<string, string>;
-    };
-    expect(packageVersion("query-string", "decode-uri-component")).toBe(
-      "0.2.2",
-    );
-    expect(queryString.parse("url=%E0%A4%A&ok=yes")).toEqual({
-      ok: "yes",
-      url: "%E0%A4%A",
-    });
+  it("does not install query-string or decode-uri-component in the dependency tree", () => {
+    expect(() => rootRequire.resolve("query-string")).toThrow();
+    expect(() => rootRequire.resolve("decode-uri-component")).toThrow();
   });
 
   it("uses the supported Expo plist and signing-toolchain backports", () => {

@@ -1,6 +1,7 @@
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import React from "react";
 import { Tabs, useRouter } from "expo-router";
+import type { BottomTabBarProps } from "expo-router/tabs";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, Icon, T, type IconName } from "@/components/circles-ui";
@@ -8,11 +9,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { appShellLayout } from "@/lib/app-shell-layout";
 import { d28024TabCaptionMode } from "@/lib/tab-presentation";
 
-type TabBarProps = {
-  state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void };
-};
-export function TabBar({ state, navigation }: TabBarProps) {
+export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -74,7 +71,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
               accessibilityRole="tab"
               accessibilityLabel={item[3]}
               {...controlAccessibilityProps({ selected }, "tab")}
-              onPress={() => navigation.navigate(route.name)}
+              onPress={() => navigateToTab(route.key)}
               style={{
                 flex: captionMode === "selected" && selected ? 2 : 1,
                 minWidth: 44,

@@ -443,7 +443,10 @@ export type InputProps = {
   | "style"
 >;
 
-export const Input = React.forwardRef<TextInput, InputProps>(function Input(
+export const Input = React.forwardRef<
+  React.ElementRef<typeof TextInput>,
+  InputProps
+>(function Input(
   {
     value,
     onChangeText,

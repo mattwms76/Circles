@@ -1,7 +1,7 @@
 # Dependency and action update automation.
-# The decode-uri-component episode showed pins rot silently: when expo-router
-# ships a fix for a transitive advisory, an update PR should open the same day
-# rather than waiting for the next manual scan.
+# Transitive advisory pins can rot silently: when an upgrade removes a vulnerable
+# edge (for example expo-router 58 dropping query-string), dependabot should
+# still surface unrelated bumps on the same cadence.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -16,10 +16,7 @@ updates:
     open-pull-requests-limit: 5
     reviewers:
       - "mattwms76"
-    # Expo Router and the query-string 7 module-shape contract deliberately pin
-    # decode-uri-component at 0.2.2 (0.5.x breaks query-string 7 at runtime; no
-    # query-string release consumes the fixed line yet). Close automated bumps
-    # of it with that explanation until the upstream chain moves.
+    # Legacy guard if decode-uri-component re-enters the graph outside query-string 7.
     ignore:
       - dependency-name: "decode-uri-component"
         versions: ["0.3.x", "0.4.x", "0.5.x"]
