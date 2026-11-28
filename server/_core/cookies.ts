@@ -69,14 +69,14 @@ function requestHostname(req: Request): string {
 
 export function getSessionCookieName(req: Request): string | undefined {
   if (isSecureRequest(req)) {
-    return `__Host-manus_session_${SESSION_COOKIE_SUFFIX}`;
+    return `__Host-circles_session_${SESSION_COOKIE_SUFFIX}`;
   }
 
   // A Secure __Host- cookie cannot exist on plain HTTP. Retain a separately
   // named cookie only for direct loopback development; never turn an arbitrary
   // insecure deployment into a non-host-prefixed identity surface.
   return isLoopbackApiHost(requestHostname(req))
-    ? `manus_local_session_${SESSION_COOKIE_SUFFIX}`
+    ? `circles_local_session_${SESSION_COOKIE_SUFFIX}`
     : undefined;
 }
 

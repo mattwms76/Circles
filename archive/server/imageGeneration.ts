@@ -43,17 +43,17 @@ export type GenerateImageResponse = {
 export async function generateImage(
   options: GenerateImageOptions,
 ): Promise<GenerateImageResponse> {
-  if (!ENV.forgeApiUrl) {
-    throw new Error("BUILT_IN_FORGE_API_URL is not configured");
+  if (!ENV.storageUrl) {
+    throw new Error("CIRCLES_STORAGE_URL is not configured");
   }
-  if (!ENV.forgeApiKey) {
-    throw new Error("BUILT_IN_FORGE_API_KEY is not configured");
+  if (!ENV.storageSecret) {
+    throw new Error("CIRCLES_STORAGE_SECRET is not configured");
   }
 
   // Build the full URL by appending the service path to the base URL
-  const baseUrl = ENV.forgeApiUrl.endsWith("/")
-    ? ENV.forgeApiUrl
-    : `${ENV.forgeApiUrl}/`;
+  const baseUrl = ENV.storageUrl.endsWith("/")
+    ? ENV.storageUrl
+    : `${ENV.storageUrl}/`;
   const fullUrl = new URL(
     "images.v1.ImageService/GenerateImage",
     baseUrl,
@@ -70,7 +70,7 @@ export async function generateImage(
       accept: "application/json",
       "content-type": "application/json",
       "connect-protocol-version": "1",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${ENV.storageSecret}`,
     },
     body: JSON.stringify({
       prompt: options.prompt,
@@ -123,16 +123,16 @@ export type ListImageModelsResponse = {
  * Feed a returned `model` value into generateImage({ model }).
  */
 export async function listImageModels(): Promise<ListImageModelsResponse> {
-  if (!ENV.forgeApiUrl) {
-    throw new Error("BUILT_IN_FORGE_API_URL is not configured");
+  if (!ENV.storageUrl) {
+    throw new Error("CIRCLES_STORAGE_URL is not configured");
   }
-  if (!ENV.forgeApiKey) {
-    throw new Error("BUILT_IN_FORGE_API_KEY is not configured");
+  if (!ENV.storageSecret) {
+    throw new Error("CIRCLES_STORAGE_SECRET is not configured");
   }
 
-  const baseUrl = ENV.forgeApiUrl.endsWith("/")
-    ? ENV.forgeApiUrl
-    : `${ENV.forgeApiUrl}/`;
+  const baseUrl = ENV.storageUrl.endsWith("/")
+    ? ENV.storageUrl
+    : `${ENV.storageUrl}/`;
   const fullUrl = new URL(
     "images.v1.ImageService/ListModels",
     baseUrl,
@@ -144,7 +144,7 @@ export async function listImageModels(): Promise<ListImageModelsResponse> {
       accept: "application/json",
       "content-type": "application/json",
       "connect-protocol-version": "1",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${ENV.storageSecret}`,
     },
     body: "{}",
   });

@@ -13,11 +13,12 @@ export const EXIT_CODES = Object.freeze({
 const TARGETS = new Set(["internal-preview", "store"]);
 const PLATFORMS = new Set(["android", "ios"]);
 const PREVIEW_HOST_SUFFIXES = Object.freeze([
-  ".manus.computer",
   ".exp.direct",
   ".ngrok.io",
   ".ngrok.app",
   ".ngrok-free.app",
+  // Stand-in for temporary preview hosts in release checks. example.test is not a store origin.
+  ".example.test",
 ]);
 
 function isRecord(value) {

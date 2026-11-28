@@ -28,7 +28,7 @@ const nextUuid = "123e4567-e89b-42d3-a456-426614174001";
 const payload = {
   viewerScope: 71,
   text: " caption ",
-  media: `/manus-storage/social-encrypted/71/${uuid}.mp4.enc`,
+  media: `/media/social-encrypted/71/${uuid}.mp4.enc`,
   mediaType: "video" as const,
   circleId: 12,
 };
@@ -179,7 +179,7 @@ describe("Story attempt identity", () => {
   it.each([
     { viewerScope: 72 },
     { text: "changed" },
-    { media: `/manus-storage/social-encrypted/71/${nextUuid}.mp4.enc` },
+    { media: `/media/social-encrypted/71/${nextUuid}.mp4.enc` },
     { mediaType: "photo" as const },
     { circleId: 13 },
     { circleId: undefined },

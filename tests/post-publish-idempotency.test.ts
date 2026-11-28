@@ -5,7 +5,7 @@ import { postPublicationPayloadHash } from "../server/social-service";
 
 const OPERATION_ID = "123e4567-e89b-42d3-a456-426614174000";
 const MEDIA =
-  "/manus-storage/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.mp4.enc";
+  "/media/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.mp4.enc";
 
 describe("durable post publication receipt contract", () => {
   it("keeps legacy create-post input valid and accepts only bounded safe operation IDs", () => {

@@ -4,7 +4,7 @@
 
 The shared source-contract review covers **84 unique capabilities across ten domains**, with **zero remaining confirmed shared-source discrepancies** after the accepted admin-only Circle-directory privacy correction. The selected native database structure matches its reviewed source contract, including the precisely classified, separately owner-approved admin security extension. The panel remains separate; consumer-private operations are not administrator features.
 
-The latest tested app source passed **840 unit/regression tests across167 files**, all four GitHub CI jobs, isolated PostgreSQL17 feature/identity/session steps, API compilation and web/iOS/Android JavaScript exports. This is **not100% operational parity**: dedicated admin runtime/operator readiness, optional ordinary identity/reader activation, real accounts/devices/providers, deployment and the Manus canonical checkpoint remain unresolved.
+The latest tested app source passed **840 unit/regression tests across167 files**, all four GitHub CI jobs, isolated PostgreSQL17 feature/identity/session steps, API compilation and web/iOS/Android JavaScript exports. This is **not100% operational parity**: dedicated admin runtime/operator readiness, optional ordinary identity/reader activation, real accounts/devices/providers, deployment and the the previous platform canonical checkpoint remain unresolved.
 
 ## Accepted source and save identities
 
@@ -23,7 +23,7 @@ The latest tested app source passed **840 unit/regression tests across167 files*
 
 The follow-up changed only the identity test runner, two runner regressions and documentation. All production modules, source SQL, dependencies, assets and native identifiers remain unchanged from the1992245 production-contract pin. This final report/backlog closure changes documentation only; its later commit does not alter CI-covered code. The container receipt is for1992245, not a separately executed successor-container run.
 
-The canonical Manus remote was **not advanced**: fetch failed with `bad band #78 / bad pack header` after a trusted refresh and one retry. No further retry, remote/helper/ownership change, history rewrite or force-push was used. Checked local commits, the normal authorized GitHub mirror and separate recovery bundles preserve the work, but they are **not a recorded Manus checkpoint**. Managed transport assistance is routed to [Manus help](https://help.manus.im).
+The canonical the previous platform remote was **not advanced**: fetch failed with `bad band #78 / bad pack header` after a trusted refresh and one retry. No further retry, remote/helper/ownership change, history rewrite or force-push was used. Checked local commits, the normal authorized GitHub mirror and separate recovery bundles preserve the work, but they are **not a recorded the previous platform checkpoint**. Managed transport assistance is routed to [the previous platform help](https://example.test).
 
 ## App repairs and bounded proof
 
@@ -88,7 +88,7 @@ After a restricted read-only preflight, only the stale API was reloaded on3000 t
 
 Remaining outcomes require separate authorization and evidence:
 
-1. Restore supported canonical Manus Git transport and record the actual checkpoint, preserving local/mirror histories.
+1. Restore supported canonical the previous platform Git transport and record the actual checkpoint, preserving local/mirror histories.
 2. Configure the dedicated admin runtime credential and first owner/operator, then prove real session/MFA/provider/resource checks and the two-application runtime boundary.
 3. Separately approve/install ordinary identity0014 and controlled email app opt-in, then validate real email/account/device journeys. Google remains later.
 4. Separately provision the optional five-field feature reader and approve opted-in app enforcement; installed admin security SQL alone does not activate feature controls.

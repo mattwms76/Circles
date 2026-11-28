@@ -3,10 +3,10 @@ import type { Request } from "express";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "sec27-auth-project";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "sec27-auth-project";
+  process.env.CIRCLES_SESSION_SECRET =
     "sec27-auth-synthetic-session-signing-secret-with-no-real-credentials";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
 
   type SyntheticUser = {
     id: number;
@@ -113,7 +113,7 @@ function syntheticUser(id: number, openId: string) {
     openId,
     name: "SEC-27 synthetic actor",
     email: "sec27@example.test",
-    loginMethod: "manus",
+    loginMethod: "email",
     role: "user" as const,
     createdAt: now,
     updatedAt: now,

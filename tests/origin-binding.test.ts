@@ -14,7 +14,7 @@ import {
 } from "../scripts/recovery-continuity.mjs";
 
 const temporaryDirectories: string[] = [];
-const previewOrigin = "https://current-preview.manus.computer";
+const previewOrigin = "https://current-preview.example.test";
 const trustedApiOrigin = "https://trusted-api.example.test:3000";
 
 function temporaryDirectory() {
@@ -40,13 +40,13 @@ function privateFile(
 
 function refreshConfiguration(apiOrigin = trustedApiOrigin) {
   return {
-    MANUS_PROJECT_ID: "synthetic-project",
-    MANUS_OAUTH_PORTAL_URL: "https://oauth.example.test",
-    MANUS_OAUTH_API_URL: "https://oauth-api.example.test",
-    MANUS_JWT_SECRET: "s".repeat(32),
+    CIRCLES_APP_ID: "synthetic-project",
+    CIRCLES_OAUTH_PORTAL_URL: "https://oauth.example.test",
+    CIRCLES_OAUTH_API_URL: "https://oauth-api.example.test",
+    CIRCLES_SESSION_SECRET: "s".repeat(32),
     SUPABASE_DATABASE_URL: "postgresql://synthetic.example.test/postgres",
-    BUILT_IN_FORGE_API_URL: "https://storage.example.test",
-    BUILT_IN_FORGE_API_KEY: "synthetic-storage-key",
+    CIRCLES_STORAGE_URL: "https://storage.example.test",
+    CIRCLES_STORAGE_SECRET: "synthetic-storage-key",
     EXPO_PUBLIC_API_BASE_URL: apiOrigin,
     EXPO_PACKAGER_PROXY_URL: "http://127.0.0.1:8081",
   };
@@ -106,7 +106,7 @@ describe("operator origin bindings", () => {
       mode: "verify-only",
       projectDir: process.cwd(),
       configuration: { EXPO_PUBLIC_API_BASE_URL: previewOrigin },
-      operatorBaseUrl: "https://other-preview.manus.computer",
+      operatorBaseUrl: "https://other-preview.example.test",
       authFile,
       fetchImpl: (async () => {
         fetches += 1;
@@ -139,10 +139,10 @@ describe("operator origin bindings", () => {
     ).toBe(true);
 
     for (const target of [
-      "https://other-preview.manus.computer",
-      "https://operator@current-preview.manus.computer",
-      "https://current-preview.manus.computer:443",
-      "https://current-preview.manus.computer/",
+      "https://other-preview.example.test",
+      "https://operator@current-preview.example.test",
+      "https://current-preview.example.test:443",
+      "https://current-preview.example.test/",
     ]) {
       expect(
         validateVerificationConfiguration(
@@ -157,10 +157,10 @@ describe("operator origin bindings", () => {
     await withTrustedMediaOrigin(async () => {
       expect(isAllowedMediaOrigin(previewOrigin)).toBeInstanceOf(URL);
       expect(
-        isAllowedMediaOrigin("https://other-preview.manus.computer"),
+        isAllowedMediaOrigin("https://other-preview.example.test"),
       ).toBeNull();
       expect(
-        isAllowedMediaOrigin("https://operator@current-preview.manus.computer"),
+        isAllowedMediaOrigin("https://operator@current-preview.example.test"),
       ).toBeNull();
       expect(isAllowedMediaOrigin(`${previewOrigin}:443`)).toBeNull();
       expect(isAllowedMediaOrigin(`${previewOrigin}/`)).toBeNull();
@@ -179,7 +179,7 @@ describe("operator origin bindings", () => {
       let fetches = 0;
       await expect(
         fetchAppMedia({
-          origin: "https://other-preview.manus.computer",
+          origin: "https://other-preview.example.test",
           storageKey:
             "social-encrypted/1/123e4567-e89b-42d3-a456-426614174001.jpg.enc",
           bytes: 3,
@@ -206,7 +206,7 @@ describe("operator origin bindings", () => {
         media: [
           {
             storage_key: key,
-            url: `/manus-storage/${key}`,
+            url: `/media/${key}`,
             mime_type: "image/jpeg",
             bytes: 3,
             references: {
@@ -231,7 +231,7 @@ describe("operator origin bindings", () => {
       expect(
         exportContinuityPackage({
           inventoryFile,
-          mediaOrigin: "https://other-preview.manus.computer",
+          mediaOrigin: "https://other-preview.example.test",
           mediaAuthFile: rejectedAuthFile,
           recipientFile: path.join(directory, "not-read-recipient.txt"),
           outputFile: path.join(directory, "not-created.age"),

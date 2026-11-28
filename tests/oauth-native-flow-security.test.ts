@@ -5,10 +5,10 @@ import { CIRCLES_NATIVE_OAUTH_REDIRECT_URI } from "../shared/oauth-redirect-cont
 import { encodeOAuthState, registerOAuthRoutes } from "../server/_core/oauth";
 
 const mocks = vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "circles-oauth-security-test";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "circles-oauth-security-test";
+  process.env.CIRCLES_SESSION_SECRET =
     "synthetic-oauth-cookie-signing-secret-for-security-tests";
-  process.env.MANUS_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
 
   return {
@@ -88,7 +88,7 @@ describe("OAuth redirect route security", () => {
       openId: "synthetic-user",
       name: "Synthetic User",
       email: null,
-      loginMethod: "manus",
+      loginMethod: "email",
       lastSignedIn: new Date(),
     });
     mocks.createSessionToken.mockResolvedValue("synthetic-session");
@@ -124,7 +124,7 @@ describe("OAuth redirect route security", () => {
     const { server, url } = await startOAuthApp();
     try {
       const response = await fetch(
-        `${url}/api/oauth/mobile/start?redirectUri=${encodeURIComponent("manus999999999999999:///oauth/callback")}`,
+        `${url}/api/oauth/mobile/start?redirectUri=${encodeURIComponent("otherapp999999999999999:///oauth/callback")}`,
       );
       const body = (await response.json()) as { authorizationUrl: string };
 
@@ -152,7 +152,7 @@ describe("OAuth redirect route security", () => {
     try {
       const response = await fetch(
         `${url}/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(state)}`,
-        { headers: { "x-manus-oauth-flow": flowToken } },
+        { headers: { "x-circles-oauth-flow": flowToken } },
       );
 
       expect(response.status).toBe(200);
@@ -170,7 +170,7 @@ describe("OAuth redirect route security", () => {
       redirectUri: CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
       nonce: "F4s1a7B9cD2eF5gH8jK0mN3pQ6rT9vW1yZ4_AbCdEfG",
     });
-    const alternateRedirect = "manus999999999999999:///oauth/callback";
+    const alternateRedirect = "otherapp999999999999999:///oauth/callback";
     mocks.consumeNative
       .mockResolvedValueOnce(nativePending())
       .mockResolvedValueOnce(nativePending(alternateRedirect));
@@ -178,12 +178,12 @@ describe("OAuth redirect route security", () => {
     try {
       const forged = await fetch(
         `${url}/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(forgedState)}`,
-        { headers: { "x-manus-oauth-flow": flowToken } },
+        { headers: { "x-circles-oauth-flow": flowToken } },
       );
       const alternateState = encodeOAuthState(nativePending(alternateRedirect));
       const alternate = await fetch(
         `${url}/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(alternateState)}`,
-        { headers: { "x-manus-oauth-flow": flowToken } },
+        { headers: { "x-circles-oauth-flow": flowToken } },
       );
 
       expect(forged.status).toBe(400);
