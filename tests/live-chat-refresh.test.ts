@@ -9,7 +9,11 @@ import {
   setActiveChatConversation,
   shouldRefreshActiveChatThread,
 } from "../lib/live-chat-refresh";
-import { connectRealtime, parseSseEvents } from "../lib/realtime-client";
+import {
+  XHR_STREAM_MAX_LIFETIME_MS,
+  connectRealtime,
+  parseSseEvents,
+} from "../lib/realtime-client";
 import type { RealtimeEvent } from "../server/realtime-bus";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -248,6 +252,73 @@ describe("realtime client stream health", () => {
     // Give the pending import and token lookup time to resolve.
     await new Promise((resolve) => setTimeout(resolve, 25));
     expect(constructed).toEqual([]);
+    if (originalNavigator) {
+      Object.defineProperty(globalThis, "navigator", originalNavigator);
+    }
+  });
+
+  it("renews the XHR stream so its buffer cannot grow without bound", async () => {
+    // XHR keeps the whole response body in responseText and cannot reset it, so
+    // a long-lived connection would hold every event ever received. The transport
+    // must tear the request down and open a fresh one on a fixed interval,
+    // without reporting the stream as unhealthy across the swap.
+    const events: RealtimeEvent[] = [];
+    const states: boolean[] = [];
+    const originalNavigator = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "navigator",
+    );
+    vi.stubGlobal("navigator", { product: "ReactNative" });
+
+    // shouldAdvanceTime keeps vi.waitFor usable while the renewal deadline runs
+    // on a fake clock; 30 real minutes is not a test budget.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const constructed: Array<{ aborted: boolean }> = [];
+    vi.stubGlobal("XMLHttpRequest", function () {
+      const record = { aborted: false };
+      constructed.push(record);
+      const self: Record<string, unknown> = {
+        readyState: 0,
+        status: 0,
+        responseText: "",
+        open: () => undefined,
+        setRequestHeader: () => undefined,
+        send() {
+          (self as { readyState: number }).readyState = 2;
+          (self as { status: number }).status = 200;
+          (self.onreadystatechange as (() => void) | null)?.();
+        },
+        abort() {
+          record.aborted = true;
+          (self as { readyState: number }).readyState = 4;
+          (self.onabort as (() => void) | null)?.();
+        },
+        onreadystatechange: null as null | (() => void),
+        onprogress: null as null | (() => void),
+        onerror: null as null | (() => void),
+        onabort: null as null | (() => void),
+      };
+      return self;
+    } as unknown as typeof XMLHttpRequest);
+
+    const connection = connectRealtime(
+      (event) => events.push(event),
+      (connected) => states.push(connected),
+    );
+    await vi.waitFor(() => expect(constructed).toHaveLength(1));
+    expect(states).toContain(true);
+
+    // Renewal is a 30 minute deadline; only a fake clock can reach it.
+    await vi.advanceTimersByTimeAsync(XHR_STREAM_MAX_LIFETIME_MS + 1);
+    await vi.waitFor(() => expect(constructed).toHaveLength(2));
+    // The consumed request was torn down rather than left open.
+    expect(constructed[0].aborted).toBe(true);
+    // A renewal is not a drop: callers must not see the stream flap.
+    expect(states.filter((healthy) => healthy === false)).toHaveLength(0);
+
+    connection.close();
+    expect(constructed[1].aborted).toBe(true);
+    vi.useRealTimers();
     if (originalNavigator) {
       Object.defineProperty(globalThis, "navigator", originalNavigator);
     }
