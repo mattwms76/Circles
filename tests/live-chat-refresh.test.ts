@@ -104,6 +104,66 @@ describe("realtime client stream health", () => {
     globalThis.fetch = originalFetch;
   });
 
+  it("streams over XHR on a React Native runtime", async () => {
+    // React Native marks itself via navigator.product and cannot stream a
+    // fetch body, so the client must use the XHR incremental-text transport.
+    const events: RealtimeEvent[] = [];
+    const states: boolean[] = [];
+    const originalNavigator = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "navigator",
+    );
+    vi.stubGlobal("navigator", { product: "ReactNative" });
+
+    const sent: string[] = [];
+    const fakeXhr = {
+      readyState: 0,
+      status: 0,
+      responseText: "",
+      open: () => undefined,
+      setRequestHeader: () => undefined,
+      send() {
+        this.readyState = 2;
+        this.status = 200;
+        this.onreadystatechange?.();
+        this.responseText =
+          'data: {"type":"message","conversationId":3,"messageId":9}\n\n';
+        this.onprogress?.();
+      },
+      abort() {
+        this.readyState = 4;
+        this.onabort?.();
+      },
+      onreadystatechange: null as null | (() => void),
+      onprogress: null as null | (() => void),
+      onerror: null as null | (() => void),
+      onabort: null as null | (() => void),
+      ontimeout: null as null | (() => void),
+    };
+    vi.stubGlobal("XMLHttpRequest", function () {
+      sent.push("constructed");
+      return fakeXhr;
+    } as unknown as typeof XMLHttpRequest);
+
+    const connection = connectRealtime(
+      (event) => events.push(event),
+      (connected) => states.push(connected),
+    );
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect(sent).toEqual(["constructed"]);
+    expect(states).toContain(true);
+    expect(events[0]).toEqual({
+      type: "message",
+      conversationId: 3,
+      messageId: 9,
+    });
+    connection.close();
+    await vi.waitFor(() => expect(states.at(-1)).toBe(false));
+    if (originalNavigator) {
+      Object.defineProperty(globalThis, "navigator", originalNavigator);
+    }
+  });
+
   it("stays unhealthy when the stream cannot be established", async () => {
     const states: boolean[] = [];
     const originalFetch = globalThis.fetch;
