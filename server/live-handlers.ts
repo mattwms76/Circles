@@ -59,6 +59,7 @@ import {
   getProfile,
   escapeSearchLikePattern,
 } from "./social-service";
+import { canModerateCircle } from "./social-core";
 import {
   assertActiveParticipantInTransaction,
   assertCurrentLiveHostRole,
@@ -1012,6 +1013,45 @@ export async function handleLiveReact(
       avatar: profile.avatar,
       text: "❤",
     });
+  });
+  return { success: true } as const;
+}
+
+/**
+ * Removes one live chat line. Live chat was insert-only: a host could not take down abuse in their
+ * own broadcast, and there was no report path either. The host, or a circle owner or moderator,
+ * may remove a line; the row is deleted rather than flagged so the text stops being served.
+ *
+ * Authorization mirrors hosting: the caller must hold host authority on this stream, or moderate
+ * the circle the stream belongs to.
+ */
+export async function handleLiveRemoveChat(
+  ctx: LiveContext,
+  input: { streamId: number; chatId: number },
+) {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const stream = await lockLiveStream(tx, input.streamId);
+    const circleAccess = await lockLiveCircleAccess(
+      tx,
+      ctx.user.id,
+      stream.circleId,
+    );
+    const isHost = stream.hostId === ctx.user.id;
+    const moderates = canModerateCircle(circleAccess?.role ?? null);
+    if (!isHost && !moderates) {
+      forbidden("Only the host or a circle moderator can remove live chat.");
+    }
+    const removed = await tx
+      .delete(liveChat)
+      .where(
+        and(
+          eq(liveChat.id, input.chatId),
+          eq(liveChat.streamId, input.streamId),
+        ),
+      )
+      .returning({ id: liveChat.id });
+    if (!removed[0]) notFound();
   });
   return { success: true } as const;
 }

@@ -14,6 +14,7 @@ import {
   liveChatInput,
   liveSendChatInput,
   liveReactInput,
+  liveRemoveChatInput,
 } from "./live-schemas";
 import {
   handleLiveList,
@@ -28,6 +29,7 @@ import {
   handleLiveSignal,
   handleLiveChat,
   handleLiveSendChat,
+  handleLiveRemoveChat,
   handleLiveReact,
 } from "./live-handlers";
 
@@ -100,6 +102,11 @@ export const liveRouter = router({
   sendChat: spaceProcedure
     .input(liveSendChatInput)
     .mutation(({ ctx, input }) => handleLiveSendChat(ctx, input)),
+
+  /** Host or circle moderator removes one chat line from their own broadcast. */
+  removeChat: spaceProcedure
+    .input(liveRemoveChatInput)
+    .mutation(({ ctx, input }) => handleLiveRemoveChat(ctx, input)),
 
   react: spaceProcedure
     .input(liveReactInput)
