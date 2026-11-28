@@ -5,7 +5,14 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import {
+  AppState,
+  Platform,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,7 +27,10 @@ import {
   APP_SHELL_RAIL_WIDTH,
 } from "@/lib/app-shell-layout";
 import { SPACE } from "../lib/ui-scales";
-import { startConnectivityProbe } from "../lib/connectivity";
+import {
+  connectivityProbeUrl,
+  startConnectivityProbe,
+} from "../lib/connectivity";
 import { useConnectivity } from "../hooks/use-connectivity";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
@@ -35,7 +45,7 @@ import {
   createBatch1OperationInstance,
   type Batch1OperationScope,
 } from "../lib/batch1-mutation-feedback";
-import { invalidateCircleDirectories } from "../lib/source-query-invalidation";
+import { invalidateCircleMembershipViews } from "../lib/source-query-invalidation";
 import {
   Button,
   C,
@@ -139,8 +149,13 @@ export function AppShell({
     // The probe is only a hint, so a failed load must never surface as an unhandled rejection.
     void import("@/constants/oauth")
       .then(({ getApiBaseUrl }) => {
+        // Probe the API's own health route (on web: the same-origin /api proxy tRPC uses),
+        // never the page root, which only proves the static host is up.
         const origin = getApiBaseUrl();
-        if (origin) startConnectivityProbe(origin);
+        if (origin)
+          startConnectivityProbe(connectivityProbeUrl(origin), {
+            appState: Platform.OS === "web" ? undefined : AppState,
+          });
       })
       .catch(() => {});
   }, []);
@@ -616,7 +631,7 @@ function SidebarCircleRow({
         try {
           const result = await join.mutateAsync({ circleId: circle.id });
           if (!scopeIsCurrent(scope)) return;
-          void invalidateCircleDirectories(utils);
+          void invalidateCircleMembershipViews(utils);
           notify(
             result.role === "pending"
               ? "Your request is with the circle owner."
