@@ -45,6 +45,7 @@ export const moderationCases = circlesApp.table(
     resolvedAt: timestamp("resolvedAt", { withTimezone: true }),
   },
   (table) => [
+    index("circles_app_moderation_cases_subject_user_id_fk_idx").on(table.subjectUserId),
     foreignKey({
       name: "moderationCases_circleId_fkey",
       columns: [table.circleId],
@@ -148,6 +149,8 @@ export const moderationAppeals = circlesApp.table(
     decisionNote: varchar("decisionNote", { length: 500 }),
   },
   (table) => [
+    index("circles_app_moderation_appeals_author_id_fk_idx").on(table.authorId),
+    index("circles_app_moderation_appeals_decided_by_id_fk_idx").on(table.decidedById),
     foreignKey({
       name: "moderationAppeals_caseId_fkey",
       columns: [table.caseId],

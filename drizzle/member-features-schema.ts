@@ -1,4 +1,10 @@
-import { customType, integer, timestamp, varchar } from "drizzle-orm/pg-core";
+import {
+  customType,
+  index,
+  integer,
+  timestamp,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { circles, posts, users } from "./schema";
 import { circlesPublish } from "./post-publish-receipt-schema";
 
@@ -32,7 +38,11 @@ export const circlePrompts = circlesPublish.table("circlePrompts", {
   updatedAt: timestamp("updatedAt", { withTimezone: true })
     .defaultNow()
     .notNull(),
-});
+  },
+  (table) => [
+    index("circle_prompts_updated_by_fk_idx").on(table.updatedBy),
+  ],
+);
 
 export const promptPosts = circlesPublish.table("promptPosts", {
   postId: integer("postId")
@@ -42,4 +52,8 @@ export const promptPosts = circlesPublish.table("promptPosts", {
     .notNull()
     .references(() => circles.id, { onDelete: "cascade" }),
   promptBody: varchar("promptBody", { length: 180 }).notNull(),
-});
+  },
+  (table) => [
+    index("prompt_posts_circle_id_fk_idx").on(table.circleId),
+  ],
+);

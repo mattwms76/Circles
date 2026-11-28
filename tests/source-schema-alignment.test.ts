@@ -610,7 +610,8 @@ describe("remediation11 source-only schema declaration alignment", () => {
     expect(actualUniques()).toHaveLength(19);
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(39);
+      // 39 + 12 from 0052: foreign-key, feed keyset and trigram search indexes.
+    ).toBe(51);
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

@@ -269,6 +269,8 @@ export const safetyReports = circlesApp.table(
     resolutionNote: varchar("resolutionNote", { length: 500 }),
   },
   (table) => [
+    index("circles_app_safety_reports_reviewed_by_fk_idx").on(table.reviewedBy),
+    index("circles_app_safety_reports_subject_user_id_fk_idx").on(table.subjectUserId),
     foreignKey({
       name: "safetyReports_reporterId_fkey",
       columns: [table.reporterId],
@@ -335,6 +337,8 @@ export const contentTakedowns = circlesApp.table(
     liftedBy: integer("liftedBy"),
   },
   (table) => [
+    index("circles_app_content_takedowns_taken_down_by_fk_idx").on(table.takenDownBy),
+    index("circles_app_content_takedowns_lifted_by_fk_idx").on(table.liftedBy),
     foreignKey({
       name: "contentTakedowns_takenDownBy_fkey",
       columns: [table.takenDownBy],
@@ -378,6 +382,8 @@ export const accountSuspensions = circlesApp.table(
     liftedBy: integer("liftedBy"),
   },
   (table) => [
+    index("circles_app_account_suspensions_suspended_by_fk_idx").on(table.suspendedBy),
+    index("circles_app_account_suspensions_lifted_by_fk_idx").on(table.liftedBy),
     foreignKey({
       name: "accountSuspensions_userId_fkey",
       columns: [table.userId],
@@ -417,6 +423,7 @@ export const safetyAdminActions = circlesApp.table(
       .notNull(),
   },
   (table) => [
+    index("circles_app_safety_admin_actions_admin_id_fk_idx").on(table.adminId),
     foreignKey({
       name: "safetyAdminActions_adminId_fkey",
       columns: [table.adminId],

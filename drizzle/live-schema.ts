@@ -40,14 +40,23 @@ export const streams = circlesApp.table("streams", {
   hostGeneration: integer("hostGeneration").notNull().default(1),
   createdAt: createdAt(),
   endedAt: timestamp("endedAt", { withTimezone: true }),
-});
+  },
+  (table) => [
+    index("circles_app_streams_circle_id_fk_idx").on(table.circleId),
+    index("circles_app_streams_host_id_fk_idx").on(table.hostId),
+  ],
+);
 
 /** One durable lock row per host, retaining historical streams independently. */
 export const activeHostLeases = circlesApp.table("activeHostLeases", {
   hostId: integer("hostId").primaryKey(),
   streamId: integer("streamId"),
   lastHeartbeatAt: timestamp("lastHeartbeatAt", { withTimezone: true }),
-});
+  },
+  (table) => [
+    index("circles_app_active_host_leases_stream_id_fk_idx").on(table.streamId),
+  ],
+);
 
 /** Durable viewer presence; rows with null leftAt count as viewers or participants. */
 export const liveViewers = circlesApp.table(
@@ -85,7 +94,11 @@ export const liveSignals = circlesApp.table("liveSignals", {
   toGeneration: integer("toGeneration").notNull().default(1),
   payload: text("payload").notNull(),
   createdAt: createdAt(),
-});
+  },
+  (table) => [
+    index("circles_app_live_signals_stream_id_fk_idx").on(table.streamId),
+  ],
+);
 
 /** Persisted live chat. Heart reactions are represented as normal ❤ messages. */
 export const liveChat = circlesApp.table(

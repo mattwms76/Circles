@@ -229,6 +229,10 @@
     {
       "path": "operations/migrations/0051_circles_safety_record_retention.sql",
       "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0052_circles_query_indexes.sql",
+      "rerun": "idempotent"
     }
   ]
 }

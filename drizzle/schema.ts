@@ -113,6 +113,15 @@ export const profiles = circlesApp.table(
     // MySQL's legacy unique varchar comparison was case-insensitive. Keep that
     // invariant in PostgreSQL while the service normalizes newly written handles.
     uniqueIndex("profiles_handle_ci_unique").on(sql`lower(${table.handle})`),
+    // ILIKE '%term%' people search (migration 0052).
+    index("profiles_name_trgm_idx").using(
+      "gin",
+      sql`${table.name} extensions.gin_trgm_ops`,
+    ),
+    index("profiles_handle_trgm_idx").using(
+      "gin",
+      sql`${table.handle} extensions.gin_trgm_ops`,
+    ),
     check(
       "profiles_onboarding_interests_check",
       sql`CASE
@@ -242,9 +251,23 @@ export const posts = circlesApp.table(
       columns: [table.circleId],
       foreignColumns: [circles.id],
     }).onDelete("cascade"),
-    index("posts_created_at_idx").on(table.createdAt),
-    index("posts_circle_created_idx").on(table.circleId, table.createdAt),
-    index("posts_author_created_idx").on(table.authorId, table.createdAt),
+    // Keyset feeds order by ("createdAt" DESC, id DESC); migration 0052.
+    index("posts_created_id_idx").on(table.createdAt.desc(), table.id.desc()),
+    index("posts_circle_created_id_idx").on(
+      table.circleId,
+      table.createdAt.desc(),
+      table.id.desc(),
+    ),
+    index("posts_author_created_id_idx").on(
+      table.authorId,
+      table.createdAt.desc(),
+      table.id.desc(),
+    ),
+    // ILIKE '%term%' search (pg_trgm lives in the extensions schema).
+    index("posts_text_trgm_idx").using(
+      "gin",
+      sql`${table.text} extensions.gin_trgm_ops`,
+    ),
   ],
 );
 
@@ -309,6 +332,7 @@ export const comments = circlesApp.table(
     updatedAt: updatedAt(),
   },
   (table) => [
+    index("circles_app_comments_author_id_fk_idx").on(table.authorId),
     foreignKey({
       name: "comments_postId_fkey",
       columns: [table.postId],
@@ -319,7 +343,11 @@ export const comments = circlesApp.table(
       columns: [table.authorId],
       foreignColumns: [users.id],
     }).onDelete("cascade"),
-    index("comments_post_created_idx").on(table.postId, table.createdAt),
+    index("comments_post_created_id_idx").on(
+      table.postId,
+      table.createdAt,
+      table.id,
+    ),
   ],
 );
 
@@ -414,9 +442,10 @@ export const messages = circlesApp.table(
       columns: [table.authorId],
       foreignColumns: [users.id],
     }).onDelete("cascade"),
-    index("messages_conversation_created_idx").on(
+    index("messages_conversation_created_id_idx").on(
       table.conversationId,
-      table.createdAt,
+      table.createdAt.desc(),
+      table.id.desc(),
     ),
     uniqueIndex("messages_conversation_author_client_message_id_unique")
       .on(table.conversationId, table.authorId, table.clientMessageId)
@@ -474,6 +503,7 @@ export const reports = circlesApp.table(
     updatedAt: updatedAt(),
   },
   (table) => [
+    index("circles_app_reports_reporter_id_fk_idx").on(table.reporterId),
     foreignKey({
       name: "reports_postId_fkey",
       columns: [table.postId],
