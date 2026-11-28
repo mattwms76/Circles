@@ -57,7 +57,12 @@ export function connectRealtime(
       const url = getApiRequestUrl("/api/realtime/events");
       if (isReactNativeRuntime()) {
         if (isClosed()) return;
-        closeTransport = openXhrStream(url, token, onEvent, onStateChange);
+        closeTransport = openBoundedXhrStream(
+          url,
+          token,
+          onEvent,
+          onStateChange,
+        );
         return;
       }
       if (isClosed()) return;
@@ -95,10 +100,80 @@ export function connectRealtime(
 }
 
 /**
- * React Native transport. XHR exposes partial `responseText` as bytes arrive via
- * onprogress, which is the only streaming primitive RN reliably provides. We
- * keep a consumed offset so each progress tick only parses newly arrived text,
- * and we hand the unconsumed remainder to the shared SSE parser.
+ * How long one XHR stream may stay open before it is renewed.
+ *
+ * XHR accumulates the entire response body in `responseText` and offers no way
+ * to reset it, so a connection held open for hours grows without bound inside a
+ * long-lived mobile process. Renewing on a fixed interval drops the consumed
+ * transcript and starts a fresh request. Polling covers the gap.
+ */
+export const XHR_STREAM_MAX_LIFETIME_MS = 30 * 60 * 1000;
+
+/**
+ * Opens the native transport and renews it before its buffer can grow without
+ * bound. Renewal is invisible to the caller: the stream stays healthy across
+ * the swap, and only a genuine drop reports false.
+ */
+function openBoundedXhrStream(
+  url: string,
+  token: string | null,
+  onEvent: (event: RealtimeEvent) => void,
+  onStateChange?: (connected: boolean) => void,
+): () => void {
+  let closed = false;
+  // True for the synchronous span in which renewal tears the old request down.
+  // Without it the teardown's `false` would reach the caller and briefly relax
+  // the poll cadence for a stream that is about to be healthy again.
+  let renewing = false;
+  let closeCurrent: (() => void) | null = null;
+  let renewTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const clearRenewal = () => {
+    if (renewTimer !== null) {
+      clearTimeout(renewTimer);
+      renewTimer = null;
+    }
+  };
+
+  const open = () => {
+    if (closed) return;
+    closeCurrent = openXhrStream(url, token, onEvent, (connected) => {
+      // A drop ends this attempt's renewal deadline; renewal itself is not a
+      // drop and must stay silent.
+      if (!connected) {
+        clearRenewal();
+        if (renewing) return;
+      }
+      onStateChange?.(connected);
+    });
+    clearRenewal();
+    renewTimer = setTimeout(() => {
+      renewTimer = null;
+      if (closed) return;
+      renewing = true;
+      closeCurrent?.();
+      closeCurrent = null;
+      renewing = false;
+      open();
+    }, XHR_STREAM_MAX_LIFETIME_MS);
+  };
+
+  open();
+
+  return () => {
+    closed = true;
+    clearRenewal();
+    closeCurrent?.();
+    closeCurrent = null;
+  };
+}
+
+/**
+ * A single React Native connection attempt. XHR exposes partial `responseText`
+ * as bytes arrive via onprogress, which is the only streaming primitive RN
+ * reliably provides. We keep a consumed offset so each progress tick only parses
+ * newly arrived text, and we hand the unconsumed remainder to the shared SSE
+ * parser. Lifetime is bounded by openBoundedXhrStream above.
  */
 function openXhrStream(
   url: string,
@@ -151,9 +226,12 @@ function openXhrStream(
     for (const event of parsed.events) onEvent(event);
   };
 
+  // No timeout handler: a streaming request must not be cut short by a client
+  // request timeout, and XHR only fires ontimeout when `xhr.timeout` is a
+  // positive number, which it deliberately is not here. A hung connection is
+  // bounded by the renewal deadline instead.
   xhr.onerror = finish;
   xhr.onabort = finish;
-  xhr.ontimeout = finish;
 
   try {
     xhr.send();
