@@ -153,7 +153,9 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(live.react({ streamId })).rejects.toMatchObject({
         code: "FORBIDDEN",
       });
-      const chat = await q(`select count(*)::int as n from circles_app."liveChat"`);
+      const chat = await q(
+        `select count(*)::int as n from circles_app."liveChat"`,
+      );
       expect(chat.rows[0].n).toBe(0);
     });
   },

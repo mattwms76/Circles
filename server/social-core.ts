@@ -42,6 +42,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { apiError } from "./api-error";
+import { circleBans } from "../drizzle/safety-schema";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 
@@ -423,6 +424,51 @@ export async function mapBoundedDateIdPage<Row extends DateIdPageRow, Item>(
         : null,
     hasMore,
   };
+}
+
+/**
+ * True when a circle owner or moderator removed this person (removal is a ban, 0047). Before the
+ * optional table is provisioned nobody is banned, matching the join path's previous behaviour.
+ */
+export async function isBannedFromCircle(
+  tx: SocialTransaction,
+  userId: number,
+  circleId: number,
+): Promise<boolean> {
+  const ready = await tx.execute(
+    sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+  );
+  if ((ready.rows[0] as { present?: boolean } | undefined)?.present !== true) {
+    return false;
+  }
+  const rows = await tx
+    .select({ one: sql`1` })
+    .from(circleBans)
+    .where(
+      and(eq(circleBans.circleId, circleId), eq(circleBans.userId, userId)),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
+ * Public circles let any visitor react, comment and share, so a ban has to close those doors too or
+ * a removed member simply carries on in the same threads. Cleanup (unliking, deleting their own
+ * content), saving and reporting stay open.
+ */
+export async function assertNotBannedFromCircleParticipation(
+  tx: SocialTransaction,
+  userId: number,
+  circleId: number | null,
+  role: CircleRole | null,
+): Promise<void> {
+  if (circleId === null || role !== null) return;
+  if (await isBannedFromCircle(tx, userId, circleId)) {
+    apiError(
+      "FORBIDDEN",
+      "You were removed from this circle and cannot take part in it",
+    );
+  }
 }
 
 export async function assertPostAccessForProtectedMutation(

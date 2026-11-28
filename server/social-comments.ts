@@ -22,6 +22,7 @@ import {
   mapBoundedDateIdPage,
   ensureProfileWithDb,
   assertPostAccessForProtectedMutation,
+  assertNotBannedFromCircleParticipation,
 } from "./social-core";
 import type {
   CircleRole,
@@ -136,6 +137,12 @@ export async function createComment(
       tx,
       userId,
       postId,
+    );
+    await assertNotBannedFromCircleParticipation(
+      tx,
+      userId,
+      access.post.circleId,
+      access.role,
     );
     const created = await tx
       .insert(comments)

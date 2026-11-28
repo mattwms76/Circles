@@ -40,6 +40,7 @@ import {
   countValue,
   isApprovedCircleRole,
   membershipRoleWithDb,
+  isBannedFromCircle,
   requireDb,
   socialPageLimit,
   toIso,
@@ -559,24 +560,7 @@ export async function setCircleMembership(
         // recreated on the next join tap, so removal from a public circle lasted one refresh.
         // Optional schema (0047): until it is provisioned, joins keep their previous
         // behaviour instead of failing on a missing table.
-        const bansReady = await tx.execute(
-          sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
-        );
-        const banned =
-          (bansReady.rows[0] as { present?: boolean } | undefined)?.present ===
-          true
-            ? await tx
-                .select({ one: sql`1` })
-                .from(circleBans)
-                .where(
-                  and(
-                    eq(circleBans.circleId, circleId),
-                    eq(circleBans.userId, userId),
-                  ),
-                )
-                .limit(1)
-            : [];
-        if (banned[0]) {
+        if (await isBannedFromCircle(tx, userId, circleId)) {
           apiError(
             "FORBIDDEN",
             "You were removed from this circle and cannot rejoin",
@@ -840,23 +824,24 @@ export async function unbanCircleMember(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    const { actorRole } = await lockForMemberManagement(
-      tx,
-      actorId,
-      circleId,
-      targetUserId,
-    );
+    // A banned person has no membership row (removal deleted it), so this cannot go through
+    // lockForMemberManagement, which requires the target to be a current member.
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    const actorRole = await membershipRoleWithDb(tx, actorId, circleId);
     if (!canModerateCircle(actorRole)) {
       apiError("FORBIDDEN", "Only an owner or moderator may lift a ban");
     }
-    await tx
+    const lifted = await tx
       .delete(circleBans)
       .where(
         and(
           eq(circleBans.circleId, circleId),
           eq(circleBans.userId, targetUserId),
         ),
-      );
+      )
+      .returning({ id: circleBans.id });
+    if (!lifted[0]) apiError("NOT_FOUND", "No ban to lift for this person");
     await recordMemberAudit(tx, {
       circleId,
       actorId,

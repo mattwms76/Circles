@@ -48,6 +48,7 @@ import {
   lockCircleAccessForProtectedMutation,
   ensureProfileWithDb,
   assertPostAccessForProtectedMutation,
+  assertNotBannedFromCircleParticipation,
   canModerateCircle,
   SOCIAL_MEDIA_FRAME_OVERHEAD,
 } from "./social-core";
@@ -491,7 +492,11 @@ export async function toggleLike(
 ): Promise<{ liked: boolean; kind: ReactionKind }> {
   const db = await requireDb();
   return db.transaction(async (tx) => {
-    await assertPostAccessForProtectedMutation(tx, userId, postId);
+    const access = await assertPostAccessForProtectedMutation(
+      tx,
+      userId,
+      postId,
+    );
     const existing = await tx
       .select({ id: reactions.id })
       .from(reactions)
@@ -504,6 +509,12 @@ export async function toggleLike(
         .where(and(eq(reactions.postId, postId), eq(reactions.userId, userId)));
       return { liked: false, kind };
     }
+    await assertNotBannedFromCircleParticipation(
+      tx,
+      userId,
+      access.post.circleId,
+      access.role,
+    );
     // Reacting again with a different kind replaces the kind rather than stacking a second row:
     // one reaction per person per post, which the unique constraint already enforces.
     await tx
@@ -726,7 +737,17 @@ export async function recordPostShare(
 ): Promise<{ shared: true; shares: number }> {
   const db = await requireDb();
   return db.transaction(async (tx) => {
-    await assertPostAccessForProtectedMutation(tx, userId, postId);
+    const access = await assertPostAccessForProtectedMutation(
+      tx,
+      userId,
+      postId,
+    );
+    await assertNotBannedFromCircleParticipation(
+      tx,
+      userId,
+      access.post.circleId,
+      access.role,
+    );
     // Optional schema (0047): before it is provisioned a share is simply not counted. The
     // user-facing share sheet must never fail because a table is missing.
     const ready = await tx.execute(

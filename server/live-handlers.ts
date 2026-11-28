@@ -59,7 +59,7 @@ import {
   getProfile,
   escapeSearchLikePattern,
 } from "./social-service";
-import { canModerateCircle } from "./social-core";
+import { canModerateCircle, isBannedFromCircle } from "./social-core";
 import {
   assertActiveParticipantInTransaction,
   assertCurrentLiveHostRole,
@@ -102,6 +102,22 @@ import {
 import { apiError, liveHostId } from "./api-error";
 
 const LIVE_LIST_CONCURRENCY = 4;
+
+/**
+ * Removal from a circle is a ban. Public-circle streams admit any visitor, so without this a person
+ * a moderator removed could keep joining, chatting and reacting in that circle's broadcasts.
+ */
+async function assertNotBannedFromLiveCircle(
+  tx: Parameters<typeof isBannedFromCircle>[0],
+  userId: number,
+  circleId: number | null,
+  circleAccess: { role: string | null } | null,
+) {
+  if (circleId === null || circleAccess?.role) return;
+  if (await isBannedFromCircle(tx, userId, circleId)) {
+    forbidden("You were removed from this circle and cannot join its live.");
+  }
+}
 
 export async function handleLiveList(
   ctx: LiveContext,
@@ -357,6 +373,12 @@ export async function handleLiveJoin(
     // Both host restarts and viewer joins take this same stream-row lock. A
     // joining viewer therefore either appears in the restart snapshot or
     // targets the newer host generation; it can never fall between them.
+    await assertNotBannedFromLiveCircle(
+      tx,
+      ctx.user.id,
+      accessibleStream.circleId,
+      circleAccess,
+    );
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     await assertLiveHostVisible(tx, ctx.user.id, stream);
@@ -956,6 +978,12 @@ export async function handleLiveSendChat(
       ctx.user.id,
       accessibleStream.circleId,
     );
+    await assertNotBannedFromLiveCircle(
+      tx,
+      ctx.user.id,
+      accessibleStream.circleId,
+      circleAccess,
+    );
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     await assertLiveHostVisible(tx, ctx.user.id, stream);
@@ -992,6 +1020,12 @@ export async function handleLiveReact(
       tx,
       ctx.user.id,
       accessibleStream.circleId,
+    );
+    await assertNotBannedFromLiveCircle(
+      tx,
+      ctx.user.id,
+      accessibleStream.circleId,
+      circleAccess,
     );
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
