@@ -128,7 +128,7 @@ describe.skipIf(!hasSafetyPostgres)(
             cookie: () => undefined,
           } as never,
         })
-        .delete({ confirm: "DELETE" });
+        .delete({ confirm: "DELETE", confirmEmail: "l@example.test" });
     const [drainJob] = defaultMaintenanceJobs({});
 
     it("queues the file on deletion and removes it once a storage operator is configured", async () => {
