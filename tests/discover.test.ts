@@ -182,6 +182,7 @@ vi.mock("react", async () => ({
   useState: runtime.useState,
 }));
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
   Pressable: "Pressable",
   ScrollView: "ScrollView",
   TextInput: "TextInput",

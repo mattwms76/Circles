@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
+import { subscribeWindowEvent } from "../lib/window-events";
 
 function isForegroundAppState(status: string | null | undefined): boolean {
   return status === "active";
@@ -32,13 +33,13 @@ export function useForegroundState(): boolean {
     if (Platform.OS !== "web" || typeof document === "undefined") return;
     const syncForeground = () => setWebForeground(readWebForeground());
     document.addEventListener("visibilitychange", syncForeground);
-    window.addEventListener("focus", syncForeground);
-    window.addEventListener("blur", syncForeground);
+    const offFocus = subscribeWindowEvent(Platform.OS, "focus", syncForeground);
+    const offBlur = subscribeWindowEvent(Platform.OS, "blur", syncForeground);
     syncForeground();
     return () => {
       document.removeEventListener("visibilitychange", syncForeground);
-      window.removeEventListener("focus", syncForeground);
-      window.removeEventListener("blur", syncForeground);
+      offFocus();
+      offBlur();
     };
   }, []);
 
