@@ -358,12 +358,16 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "source",
     "takenDownBy",
     "createdAt",
+    "liftedAt",
+    "liftedBy",
   ]),
   accountSuspensions: Object.freeze([
     "userId",
     "reason",
     "suspendedBy",
     "createdAt",
+    "liftedAt",
+    "liftedBy",
   ]),
   safetyAdminActions: Object.freeze([
     "id",
@@ -396,6 +400,61 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
 export const REQUIRED_APPLICATION_TABLES = Object.freeze(
   Object.keys(REQUIRED_APPLICATION_COLUMNS),
 );
+/**
+ * The runtime role's table-level DML on each application table, where it is not full
+ * INSERT/UPDATE/DELETE. Table-level UPDATE is false where the migrations grant UPDATE on named
+ * columns only. Every table always needs SELECT.
+ */
+const RUNTIME_TABLE_PRIVILEGE_EXCEPTIONS = Object.freeze({
+  // Import completion markers: visible to runtime, owned by the administrator/importer.
+  _dataMigrations: Object.freeze({
+    insert: false,
+    update: false,
+    delete: false,
+  }),
+  // Append-only histories (0012, 0037, 0039, 0049).
+  moderationActions: Object.freeze({
+    insert: true,
+    update: false,
+    delete: false,
+  }),
+  safetyAdminActions: Object.freeze({
+    insert: true,
+    update: false,
+    delete: false,
+  }),
+  userAgeRecords: Object.freeze({ insert: true, update: false, delete: false }),
+  circleMemberAudit: Object.freeze({
+    insert: true,
+    update: false,
+    delete: false,
+  }),
+  // A share is an event: recorded or withdrawn, never edited (0050).
+  postShares: Object.freeze({ insert: true, update: false, delete: true }),
+  // Safety records are closed, never erased, and only named columns change (0051).
+  moderationCases: Object.freeze({ insert: true, update: true, delete: false }),
+  accountSuspensions: Object.freeze({
+    insert: true,
+    update: false,
+    delete: false,
+  }),
+  contentTakedowns: Object.freeze({
+    insert: true,
+    update: false,
+    delete: false,
+  }),
+  safetyReports: Object.freeze({ insert: true, update: false, delete: false }),
+});
+const FULL_RUNTIME_DML = Object.freeze({
+  insert: true,
+  update: true,
+  delete: true,
+});
+export function runtimeTablePrivileges(table) {
+  return Object.hasOwn(RUNTIME_TABLE_PRIVILEGE_EXCEPTIONS, table)
+    ? RUNTIME_TABLE_PRIVILEGE_EXCEPTIONS[table]
+    : FULL_RUNTIME_DML;
+}
 export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   moderationCases: Object.freeze({
     name: "runtime_moderation_cases_policy",
@@ -2328,26 +2387,11 @@ function applicationTablesAreSecured(rows) {
   return REQUIRED_APPLICATION_TABLES.every((table) => {
     const row = discovered.get(table);
     if (row?.rls_enabled !== true || row?.can_select !== true) return false;
-    // Import completion markers are visible to runtime for state awareness but
-    // remain administrator/importer-owned and cannot be changed by the API role.
-    if (table === "_dataMigrations") {
-      return (
-        row?.can_insert === false &&
-        row?.can_update === false &&
-        row?.can_delete === false
-      );
-    }
-    if (table === "moderationActions") {
-      return (
-        row?.can_insert === true &&
-        row?.can_update === false &&
-        row?.can_delete === false
-      );
-    }
+    const expected = runtimeTablePrivileges(table);
     return (
-      row?.can_insert === true &&
-      row?.can_update === true &&
-      row?.can_delete === true
+      row?.can_insert === expected.insert &&
+      row?.can_update === expected.update &&
+      row?.can_delete === expected.delete
     );
   });
 }

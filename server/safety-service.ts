@@ -1,5 +1,15 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { circles, comments, messages, posts, users } from "../drizzle/schema";
 import { activeHostLeases, liveSignals, streams } from "../drizzle/live-schema";
 import {
@@ -194,7 +204,12 @@ export async function listSafetyQueue(input: {
         : db
             .select({ userId: accountSuspensions.userId })
             .from(accountSuspensions)
-            .where(eq(accountSuspensions.userId, report.subjectUserId))
+            .where(
+              and(
+                eq(accountSuspensions.userId, report.subjectUserId),
+                isNull(accountSuspensions.liftedAt),
+              ),
+            )
             .limit(1),
       report.targetType === "user"
         ? Promise.resolve(false)
@@ -284,6 +299,9 @@ async function takedownWithTx(
         reason: reason.trim(),
         source: "admin",
         takenDownBy: adminId,
+        // A takedown that was lifted earlier is the same record, back in force.
+        liftedAt: null,
+        liftedBy: null,
       },
       setWhere: ne(contentTakedowns.source, "author_deleted"),
     });
@@ -319,10 +337,22 @@ async function suspendWithTx(
       "Admin accounts must be demoted by an operator before suspension",
     );
   }
+  // A suspension that was lifted earlier is re-opened (one record per account); one still in
+  // force is left exactly as it is.
   await tx
     .insert(accountSuspensions)
     .values({ userId, reason: reason.trim(), suspendedBy: adminId })
-    .onConflictDoNothing({ target: accountSuspensions.userId });
+    .onConflictDoUpdate({
+      target: accountSuspensions.userId,
+      set: {
+        reason: reason.trim(),
+        suspendedBy: adminId,
+        createdAt: new Date(),
+        liftedAt: null,
+        liftedBy: null,
+      },
+      setWhere: isNotNull(accountSuspensions.liftedAt),
+    });
   const live = await tx
     .select({ id: streams.id })
     .from(streams)
@@ -460,14 +490,19 @@ export async function restoreContent(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    await tx.delete(contentTakedowns).where(
-      and(
-        eq(contentTakedowns.targetType, targetType),
-        eq(contentTakedowns.targetId, targetId),
-        // Something its author deleted stays deleted.
-        ne(contentTakedowns.source, "author_deleted"),
-      ),
-    );
+    // Lifted, not erased: the takedown stays on record (the runtime role cannot delete it).
+    await tx
+      .update(contentTakedowns)
+      .set({ liftedAt: new Date(), liftedBy: adminId })
+      .where(
+        and(
+          eq(contentTakedowns.targetType, targetType),
+          eq(contentTakedowns.targetId, targetId),
+          isNull(contentTakedowns.liftedAt),
+          // Something its author deleted stays deleted.
+          ne(contentTakedowns.source, "author_deleted"),
+        ),
+      );
     await recordAdminAction(tx, {
       adminId,
       action: "restore",
@@ -499,9 +534,16 @@ export async function unsuspendAccount(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
+    // Lifted, not erased: the suspension stays on record (the runtime role cannot delete it).
     await tx
-      .delete(accountSuspensions)
-      .where(eq(accountSuspensions.userId, userId));
+      .update(accountSuspensions)
+      .set({ liftedAt: new Date(), liftedBy: adminId })
+      .where(
+        and(
+          eq(accountSuspensions.userId, userId),
+          isNull(accountSuspensions.liftedAt),
+        ),
+      );
     await recordAdminAction(tx, {
       adminId,
       action: "unsuspend",

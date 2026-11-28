@@ -327,6 +327,12 @@ export const contentTakedowns = circlesApp.table(
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /**
+     * Set when the takedown is reversed (migration 0051). The row is kept as the record; it is
+     * in force only while this is null. A fresh takedown re-opens it.
+     */
+    liftedAt: timestamp("liftedAt", { withTimezone: true }),
+    liftedBy: integer("liftedBy"),
   },
   (table) => [
     foreignKey({
@@ -334,6 +340,15 @@ export const contentTakedowns = circlesApp.table(
       columns: [table.takenDownBy],
       foreignColumns: [users.id],
     }).onDelete("set null"),
+    foreignKey({
+      name: "contentTakedowns_liftedBy_fkey",
+      columns: [table.liftedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    check(
+      "content_takedowns_lifted_by_check",
+      sql`${table.liftedBy} IS NULL OR ${table.liftedAt} IS NOT NULL`,
+    ),
     unique("content_takedowns_target_unique").on(
       table.targetType,
       table.targetId,
@@ -355,6 +370,12 @@ export const accountSuspensions = circlesApp.table(
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /**
+     * Set when the suspension is lifted (migration 0051). The row is kept as the record; the
+     * account is suspended only while this is null. A fresh suspension re-opens it.
+     */
+    liftedAt: timestamp("liftedAt", { withTimezone: true }),
+    liftedBy: integer("liftedBy"),
   },
   (table) => [
     foreignKey({
@@ -367,6 +388,15 @@ export const accountSuspensions = circlesApp.table(
       columns: [table.suspendedBy],
       foreignColumns: [users.id],
     }).onDelete("set null"),
+    foreignKey({
+      name: "accountSuspensions_liftedBy_fkey",
+      columns: [table.liftedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    check(
+      "account_suspensions_lifted_by_check",
+      sql`${table.liftedBy} IS NULL OR ${table.liftedAt} IS NOT NULL`,
+    ),
   ],
 );
 

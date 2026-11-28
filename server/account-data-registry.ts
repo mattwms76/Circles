@@ -184,7 +184,10 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
     (id) => eq(accountSuspensions.userId, id),
     {
       single: true,
-      columns: { since: accountSuspensions.createdAt },
+      columns: {
+        since: accountSuspensions.createdAt,
+        liftedAt: accountSuspensions.liftedAt,
+      },
     },
   ),
   section("posts", posts, (id) => eq(posts.authorId, id), { cursor: posts.id }),

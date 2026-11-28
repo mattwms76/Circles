@@ -5,6 +5,7 @@ import {
   eq,
   exists,
   inArray,
+  isNull,
   ne,
   notExists,
   or,
@@ -280,7 +281,12 @@ async function releaseOwnedCircles(
                   tx
                     .select({ one: sql`1` })
                     .from(accountSuspensions)
-                    .where(eq(accountSuspensions.userId, memberships.userId)),
+                    .where(
+                      and(
+                        eq(accountSuspensions.userId, memberships.userId),
+                        isNull(accountSuspensions.liftedAt),
+                      ),
+                    ),
                 ),
                 // Only someone currently in the circle's age space may inherit it.
                 exists(
@@ -561,7 +567,12 @@ export async function deleteAccount(
     const hold = await tx
       .select({ one: sql<number>`1` })
       .from(accountSuspensions)
-      .where(eq(accountSuspensions.userId, userId))
+      .where(
+        and(
+          eq(accountSuspensions.userId, userId),
+          isNull(accountSuspensions.liftedAt),
+        ),
+      )
       .limit(1);
     const openReports = await tx
       .select({ one: sql<number>`1` })

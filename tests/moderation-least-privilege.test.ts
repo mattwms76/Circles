@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { runtimeTablePrivileges } from "../scripts/recover-api.mjs";
 const { evaluateRuntimePrivileges } = await import(
   new URL("../scripts/circles-supabase-security-audit.mjs", import.meta.url)
     .href
 );
+const evaluate = (rows: ReturnType<typeof evidence>) =>
+  evaluateRuntimePrivileges(
+    ["moderationCases", "moderationActions"],
+    "_dataMigrations",
+    rows,
+    runtimeTablePrivileges,
+  ).status;
 function evidence() {
   return ["moderationCases", "moderationActions", "_dataMigrations"].map(
     (table_name) => ({
@@ -10,7 +18,8 @@ function evidence() {
       can_select: true,
       can_insert: table_name !== "_dataMigrations",
       can_update: table_name === "moderationCases",
-      can_delete: table_name === "moderationCases",
+      // Cases are closed, never erased, by the runtime role (0051).
+      can_delete: false,
       can_truncate: false,
       can_references: false,
       can_trigger: false,
@@ -19,12 +28,13 @@ function evidence() {
   );
 }
 describe("moderation action least-privilege evidence", () => {
-  it("requires history SELECT/INSERT while preserving ordinary case CRUD and read-only markers", () => {
+  it("requires history SELECT/INSERT, case insert/update without delete, and read-only markers", () => {
     expect(
       evaluateRuntimePrivileges(
         ["moderationCases", "moderationActions"],
         "_dataMigrations",
         evidence(),
+        runtimeTablePrivileges,
       ).status,
     ).toBe("pass");
   });
@@ -43,8 +53,14 @@ describe("moderation action least-privilege evidence", () => {
         ["moderationCases", "moderationActions"],
         "_dataMigrations",
         rows,
+        runtimeTablePrivileges,
       ).status,
     ).toBe("fail");
+  });
+  it("rejects a runtime role that can still delete a moderation case", () => {
+    const rows = evidence();
+    Object.assign(rows[0], { can_delete: true });
+    expect(evaluate(rows)).toBe("fail");
   });
   it("rejects missing action insert or ordinary case update", () => {
     for (const [index, privilege] of [
@@ -58,6 +74,7 @@ describe("moderation action least-privilege evidence", () => {
           ["moderationCases", "moderationActions"],
           "_dataMigrations",
           rows,
+          runtimeTablePrivileges,
         ).status,
       ).toBe("fail");
     }

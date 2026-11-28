@@ -9,6 +9,7 @@ import {
   PROJECT_ROOT,
   REQUIRED_APPLICATION_COLUMNS,
   REQUIRED_APPLICATION_TABLES,
+  runtimeTablePrivileges,
   REQUIRED_IDENTITY_SEQUENCES,
   REQUIRED_RUNTIME_POLICIES,
   callReadOnlyQuery,
@@ -800,9 +801,9 @@ describe("guarded API recovery", () => {
       table_name: table,
       rls_enabled: true,
       can_select: true,
-      can_insert: table !== "_dataMigrations",
-      can_update: !["_dataMigrations", "moderationActions"].includes(table),
-      can_delete: !["_dataMigrations", "moderationActions"].includes(table),
+      can_insert: runtimeTablePrivileges(table).insert,
+      can_update: runtimeTablePrivileges(table).update,
+      can_delete: runtimeTablePrivileges(table).delete,
     }));
     const schemaQueries: Query[] = [];
     let schemaClosed = false;

@@ -606,7 +606,7 @@ export async function decideModerationAppeal(
     if (expectedStatus === "overturned") {
       if (row.postId !== null) {
         // The removal was a soft delete, so overturning it brings the post back.
-        await restoreCircleModerationRemoval(tx, row.postId);
+        await restoreCircleModerationRemoval(tx, row.postId, viewerId);
       }
       // The case must stop claiming the content is removed. Without this the queue kept listing
       // an overturned decision under "removed", so a moderator reviewing the case saw a state the

@@ -225,6 +225,10 @@
     {
       "path": "operations/migrations/0050_circles_bans_and_shares.sql",
       "rerun": "idempotent"
+    },
+    {
+      "path": "operations/migrations/0051_circles_safety_record_retention.sql",
+      "rerun": "idempotent"
     }
   ]
 }

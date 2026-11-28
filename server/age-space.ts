@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import {
   accountSuspensions,
   contentTakedowns,
@@ -49,6 +49,7 @@ export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
       and not exists (
         select 1 from ${accountSuspensions} as viewer_suspension
         where viewer_suspension."userId" = ${viewerId}::integer
+          and viewer_suspension."liftedAt" is null
       )
   )`;
 }
@@ -78,6 +79,7 @@ export function viewerCanSeeUserSql(
   ) and not exists (
     select 1 from ${accountSuspensions} as target_suspension
     where target_suspension."userId" = ${userId}
+      and target_suspension."liftedAt" is null
   ))`;
 }
 
@@ -89,6 +91,7 @@ export function notTakenDownSql(
   return sql`not exists (
     select 1 from ${contentTakedowns} as takedown
     where takedown."targetType" = ${targetType} and takedown."targetId" = ${targetId}
+      and takedown."liftedAt" is null
   )`;
 }
 
@@ -104,6 +107,7 @@ export async function isTakenDown(
       and(
         eq(contentTakedowns.targetType, targetType),
         eq(contentTakedowns.targetId, targetId),
+        isNull(contentTakedowns.liftedAt),
       ),
     )
     .limit(1);
@@ -117,7 +121,12 @@ export async function isAccountSuspended(
   const rows = await db
     .select({ userId: accountSuspensions.userId })
     .from(accountSuspensions)
-    .where(eq(accountSuspensions.userId, userId))
+    .where(
+      and(
+        eq(accountSuspensions.userId, userId),
+        isNull(accountSuspensions.liftedAt),
+      ),
+    )
     .limit(1);
   return rows.length > 0;
 }
@@ -184,7 +193,8 @@ export async function readViewerAccess(
   const result = await db.execute(sql`
     select
       exists (select 1 from ${accountSuspensions} as access_suspension
-              where access_suspension."userId" = ${userId}::integer) as suspended,
+              where access_suspension."userId" = ${userId}::integer
+                and access_suspension."liftedAt" is null) as suspended,
       access_age."status" as "status",
       access_age."verificationStatus" as "verificationStatus",
       ${ageBandOfAlias("access_age")} as band

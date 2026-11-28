@@ -1580,7 +1580,19 @@ export function evaluateExternalPrivileges(evidence) {
   };
 }
 
-export function evaluateRuntimePrivileges(appNames, markerTable, runtimeRows) {
+/** Expectations for a project whose recover-api.mjs predates runtimeTablePrivileges. */
+function legacyRuntimeTablePrivileges(table) {
+  return table === "moderationActions"
+    ? { insert: true, update: false, delete: false }
+    : { insert: true, update: true, delete: true };
+}
+
+export function evaluateRuntimePrivileges(
+  appNames,
+  markerTable,
+  runtimeRows,
+  runtimeTablePrivileges = legacyRuntimeTablePrivileges,
+) {
   if (
     !Array.isArray(appNames) ||
     !appNames.every((name) => typeof name === "string" && name.length > 0) ||
@@ -1622,9 +1634,9 @@ export function evaluateRuntimePrivileges(appNames, markerTable, runtimeRows) {
     return (
       !row ||
       !row.can_select ||
-      !row.can_insert ||
-      (name === "moderationActions" ? row.can_update : !row.can_update) ||
-      (name === "moderationActions" ? row.can_delete : !row.can_delete) ||
+      row.can_insert !== runtimeTablePrivileges(name).insert ||
+      row.can_update !== runtimeTablePrivileges(name).update ||
+      row.can_delete !== runtimeTablePrivileges(name).delete ||
       row.can_truncate ||
       row.can_references ||
       row.can_trigger ||
@@ -1899,7 +1911,11 @@ async function loadProjectConfiguration(projectDir) {
     currentContract.REQUIRED_APPLICATION_COLUMNS,
     manifest.LEGACY_TABLE_NAMES,
   );
-  return { configuration, manifest, currentAppNames };
+  const runtimePrivileges =
+    typeof currentContract.runtimeTablePrivileges === "function"
+      ? currentContract.runtimeTablePrivileges
+      : legacyRuntimeTablePrivileges;
+  return { configuration, manifest, currentAppNames, runtimePrivileges };
 }
 
 export function currentAuditInventory(requiredColumns, legacyNames) {
@@ -3226,7 +3242,7 @@ export async function runAudit(options) {
   let report = baseReport(context);
   let client;
   try {
-    const { configuration, manifest, currentAppNames } =
+    const { configuration, manifest, currentAppNames, runtimePrivileges } =
       await loadProjectConfiguration(projectDir);
     const runtimeRole = configuration.RUNTIME_ROLE;
     if (runtimeRole !== "circles_app_runtime")
@@ -3492,6 +3508,7 @@ export async function runAudit(options) {
           expectedAppNames,
           MARKER_TABLE,
           evidence.runtime_table_privileges,
+          runtimePrivileges,
         )
       : null;
     report.checks.push(

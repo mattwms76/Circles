@@ -309,10 +309,35 @@ describe.skipIf(!hasSafetyPostgres)(
       });
       const feed = await social(ADULT_A).feedPage({ filter: "for-you" });
       expect(feed.items.map((p) => p.id).sort()).toEqual([310, 311]);
+      // Restoring lifts the takedown; the record of it stays (0051).
+      expect(
+        (
+          await q(
+            `select "liftedBy", "liftedAt" is not null lifted from circles_app."contentTakedowns" where "targetType"='post' and "targetId"=310`,
+          )
+        ).rows,
+      ).toEqual([{ liftedBy: ADMIN, lifted: true }]);
+      // Taking it down again re-opens the same record.
+      await admin(ADMIN).adminTakedown({
+        targetType: "post",
+        targetId: 310,
+        reason: "hate",
+      });
+      expect(
+        (
+          await q(
+            `select count(*)::int n, bool_and("liftedAt" is null) open from circles_app."contentTakedowns" where "targetType"='post' and "targetId"=310`,
+          )
+        ).rows[0],
+      ).toEqual({ n: 1, open: true });
       const audit = await q(
         `select action from circles_app."safetyAdminActions" order by id`,
       );
-      expect(audit.rows.map((r) => r.action)).toEqual(["takedown", "restore"]);
+      expect(audit.rows.map((r) => r.action)).toEqual([
+        "takedown",
+        "restore",
+        "takedown",
+      ]);
     });
 
     it("records an admin takedown over a circle removal, so lifting the circle removal keeps it down", async () => {
@@ -475,6 +500,14 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(
         social(ADULT_A).profile({ id: ADULT_B }),
       ).resolves.not.toBeNull();
+      // Lifted, not erased (0051): the suspension stays on record.
+      expect(
+        (
+          await q(
+            `select "liftedBy", "liftedAt" is not null lifted from circles_app."accountSuspensions" where "userId"=${ADULT_B}`,
+          )
+        ).rows,
+      ).toEqual([{ liftedBy: ADMIN, lifted: true }]);
       await expect(onboarding(ADULT_B).ageStatus()).resolves.toEqual({
         state: "accepted",
         band: "adult",

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { comments, conversations, messages, posts } from "../drizzle/schema";
 import { contentTakedowns } from "../drizzle/safety-schema";
@@ -38,8 +38,19 @@ export async function softDeleteContent(
       source: input.reason,
       takenDownBy: input.removedBy,
     })
-    .onConflictDoNothing({
+    // Already removed: nothing changes. Removed once and later restored: the same record is
+    // back in force under the new reason.
+    .onConflictDoUpdate({
       target: [contentTakedowns.targetType, contentTakedowns.targetId],
+      set: {
+        reason: input.reason,
+        source: input.reason,
+        takenDownBy: input.removedBy,
+        createdAt: new Date(),
+        liftedAt: null,
+        liftedBy: null,
+      },
+      setWhere: isNotNull(contentTakedowns.liftedAt),
     });
 }
 
@@ -50,14 +61,18 @@ export async function softDeleteContent(
 export async function restoreCircleModerationRemoval(
   db: Db,
   postId: number,
+  restoredBy: number | null = null,
 ): Promise<void> {
+  // Lifted, not erased: the removal stays on record (the runtime role cannot delete it).
   await db
-    .delete(contentTakedowns)
+    .update(contentTakedowns)
+    .set({ liftedAt: new Date(), liftedBy: restoredBy })
     .where(
       and(
         eq(contentTakedowns.targetType, "post"),
         eq(contentTakedowns.targetId, postId),
         eq(contentTakedowns.source, "circle_moderation"),
+        isNull(contentTakedowns.liftedAt),
       ),
     );
 }
