@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { publishRealtime, subscribeRealtime } from "../realtime-bus";
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
+import { createSseSender } from "../sse-sender";
 
 const HEARTBEAT_MS = 25_000;
 
@@ -32,14 +33,21 @@ export function registerRealtimeRoutes(app: Express): void {
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
     });
-    res.write(": connected\n\n");
+    const sender = createSseSender(res);
+    sender.send(": connected\n\n");
 
     const unsubscribe = subscribeRealtime(userId, (event) => {
-      res.write(`data: ${JSON.stringify(event)}\n\n`);
+      sender.send(`data: ${JSON.stringify(event)}\n\n`);
     });
     const heartbeat = setInterval(() => {
-      res.write(": heartbeat\n\n");
+      // A paused sender already has a full socket buffer, so a queued heartbeat
+      // only evicts a real event. Resume on drain carries it from there.
+      if (!sender.paused) sender.send(": heartbeat\n\n");
     }, HEARTBEAT_MS);
+
+    // A paused sender holds events behind a bounded queue until the socket
+    // accepts more, so one stalled client cannot grow the process heap.
+    res.on("drain", () => sender.flush());
 
     req.on("close", () => {
       clearInterval(heartbeat);
