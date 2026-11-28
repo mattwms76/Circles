@@ -81,7 +81,10 @@ export function startConnectivityProbe(apiUrl: string): void {
   probeUrl = apiUrl;
   if (started) return;
   started = true;
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  if (
+    typeof window !== "undefined" &&
+    typeof window.addEventListener === "function"
+  ) {
     window.addEventListener("online", () => void probeConnectivity());
     window.addEventListener("offline", () => emit("offline"));
   }
