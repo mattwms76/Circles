@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle as SvgCircle } from "react-native-svg";
 import { buttonVisualTokens } from "@/lib/ui-accessibility";
 import { LiveAvatarRing } from "@/components/live-avatar-ring";
+import { formatRelativeTime } from "../lib/relative-time";
 
 import { C, useResolvedColorValue } from "../lib/circles-theme";
 import { TYPE, SPACE, textMetrics, type TypeRole } from "../lib/ui-scales";
@@ -443,7 +444,10 @@ export type InputProps = {
   | "style"
 >;
 
-export const Input = React.forwardRef<TextInput, InputProps>(function Input(
+export const Input = React.forwardRef<
+  React.ElementRef<typeof TextInput>,
+  InputProps
+>(function Input(
   {
     value,
     onChangeText,
@@ -601,13 +605,5 @@ export const photo = {
     "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg",
 };
 export function ago(date: string) {
-  const minutes = Math.max(
-    1,
-    Math.floor((Date.now() - new Date(date).getTime()) / 60000),
-  );
-  return minutes < 60
-    ? `${minutes}m`
-    : minutes < 1440
-      ? `${Math.floor(minutes / 60)}h`
-      : `${Math.floor(minutes / 1440)}d`;
+  return formatRelativeTime(date);
 }

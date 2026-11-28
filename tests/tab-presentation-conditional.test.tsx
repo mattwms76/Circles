@@ -4,6 +4,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import type { BottomTabBarProps } from "expo-router/tabs";
 import { describe, expect, it, vi } from "vitest";
 import { d28024TabCaptionMode } from "../lib/tab-presentation";
 
@@ -78,17 +79,21 @@ function readableStyle(style: unknown): ElementProps {
 }
 
 function compactTabBar(selectedIndex = 1): Element {
+  const state: BottomTabBarProps["state"] = {
+    index: selectedIndex,
+    routes: [
+      { key: "index-1", name: "index" },
+      { key: "discover-1", name: "discover" },
+      { key: "circles-1", name: "circles" },
+      { key: "profile-1", name: "profile" },
+    ],
+  };
   return TabBar({
-    state: {
-      index: selectedIndex,
-      routes: [
-        { key: "index-1", name: "index" },
-        { key: "discover-1", name: "discover" },
-        { key: "circles-1", name: "circles" },
-        { key: "profile-1", name: "profile" },
-      ],
-    },
-    navigation: { navigate: vi.fn() },
+    state,
+    descriptors: {},
+    emitter: { emit: vi.fn() },
+    navigateToTab: vi.fn(),
+    insets: runtime.insets,
   }) as Element;
 }
 

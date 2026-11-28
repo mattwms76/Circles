@@ -1008,6 +1008,7 @@ export async function sendMessage(
       publishRealtime(other.userId, {
         type: "message",
         conversationId,
+        messageId: row.id,
       });
       void notifyUserPush(other.userId, {
         title: "New message",
