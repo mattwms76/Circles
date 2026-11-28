@@ -331,6 +331,13 @@ export async function recordMessageRequest(
 ): Promise<void> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
+    // A per-sender transaction lock serialises a sender's concurrent requests before any
+    // counting happens. The FOR UPDATE below only locks rows that already exist, so without
+    // this lock N concurrent first-contact requests would all read the same count and all
+    // pass the daily cap (the same pattern as assertMessageRateLimit).
+    await tx.execute(
+      sql`SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.message-request-rate:' || ${userId}::text, 0))`,
+    );
     const existing = await tx
       .select({
         id: directMessageRequests.id,
