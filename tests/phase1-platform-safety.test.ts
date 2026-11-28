@@ -511,5 +511,57 @@ describe.skipIf(!hasSafetyPostgres)(
         await tryChange(`delete from circles_app."safetyAdminActions"`),
       ).toMatch(/permission denied/);
     });
+
+    it("a re-report never re-opens a resolved report or erases the admin's review", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (340,${ADULT_B},'target post')`,
+      );
+      await social(ADULT_A).report({ postId: 340, reason: "hate" });
+      const [report] = await queue();
+      await admin(ADMIN).adminResolve({
+        reportId: report!.id,
+        action: "dismiss",
+        note: "not a violation",
+      });
+      expect(await queue("dismissed")).toHaveLength(1);
+
+      // Re-reporting the same target refreshes the reason but leaves the resolution alone.
+      await expect(
+        social(ADULT_A).report({ postId: 340, reason: "spam" }),
+      ).resolves.toEqual({ success: true });
+      expect(await queue("dismissed")).toHaveLength(1);
+      const [resolved] = await queue("dismissed");
+      expect(resolved?.reason).toBe("spam");
+      expect(await queue("open")).toEqual([]);
+      // The admin's review fields survive at the storage layer (the queue item shape does
+      // not expose them).
+      const stored = await fixture.db.execute(
+        (await import("drizzle-orm")).sql.raw(
+          `select "reviewedBy", "resolutionNote" from circles_app."safetyReports" where id = ${resolved?.id}`,
+        ),
+      );
+      const row = stored.rows[0] as { reviewedBy: number; resolutionNote: string };
+      expect(row.reviewedBy).toBe(ADMIN);
+      expect(row.resolutionNote).toBe("not a violation");
+    });
+
+    it("re-reports count against the reporter's daily budget", async () => {
+      await q(
+        `insert into circles_app.posts (id,"authorId",text) values (341,${ADULT_B},'post a'),(342,${ADULT_B},'post b')`,
+      );
+      await social(ADULT_A).report({ postId: 341, reason: "hate" });
+      await social(ADULT_A).report({ postId: 342, reason: "hate" });
+      // SAFETY_REPORTS_PER_DAY counts rows created in the last 24h; filing the identical
+      // pair again must consume budget, so the day can be exhausted without new reports.
+      for (let i = 0; i < 28; i++) {
+        await q(
+          `insert into circles_app.posts (id,"authorId",text) values (${350 + i},${ADULT_B},'filler ${i}')`,
+        );
+        await social(ADULT_A).report({ postId: 350 + i, reason: "hate" });
+      }
+      await expect(
+        social(ADULT_A).report({ postId: 341, reason: "spam" }),
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+    });
   },
 );
