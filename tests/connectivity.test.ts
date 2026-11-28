@@ -19,7 +19,10 @@ describe("connectivity probe", () => {
   });
 
   it("reports online when the API answers", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true })),
+    );
     startConnectivityProbe("https://api.example.test");
     await vi.waitFor(() => expect(getConnectivity()).toBe("online"));
   });
@@ -38,7 +41,10 @@ describe("connectivity probe", () => {
   it("notifies subscribers only on a real change", async () => {
     const seen: string[] = [];
     subscribeConnectivity((s) => seen.push(s));
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true })),
+    );
     startConnectivityProbe("https://api.example.test");
     await vi.waitFor(() => expect(seen).toEqual(["online"]));
     // A second successful probe is not a change.
