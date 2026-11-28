@@ -8,7 +8,7 @@ Use the repaired Circles native development build, not browser Preview or Expo G
 
 ## Access and safety
 
-1. Select an authorized Circles/testing workspace on Matts-Air in Manus. Keep the Android phone connected and unlocked; enable USB debugging and accept its authorization prompt.
+1. Select an authorized Circles/testing workspace on Matts-Air in the previous platform. Keep the Android phone connected and unlocked; enable USB debugging and accept its authorization prompt.
 2. Inspect existing `adb` resolution/version and connected-device state. If adb is absent or fails, diagnose first and obtain permission for that specific machine-level installation; do not silently install Android Studio, Java or a new SDK.
 3. If multiple phones are connected, obtain the intended target before issuing commands. Record model, Android/API version, logical display size/density, orientation, font scale, app package/version, native development-build identity and loaded source. Keep serials and raw UI dumps private.
 4. Use an existing authorized non-mutating context. Do not sign up, fabricate production users/posts/circles/counts, change provider settings, mark updates read, Follow/Join, Report/Remove, Send/Publish or start/end a real broadcast to produce a test case. Unavailable populated or role-specific contexts are blocked/skipped, never passes.

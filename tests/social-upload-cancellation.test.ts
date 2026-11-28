@@ -57,7 +57,7 @@ describe("social upload request cancellation", () => {
         reservationId: "cba06-cancellation-reservation",
         userId: input.userId,
         storageKey: input.storageKey,
-        url: `/manus-storage/${input.storageKey}`,
+        url: `/media/${input.storageKey}`,
         objectBytes: input.objectBytes,
       }),
     );
@@ -72,7 +72,7 @@ describe("social upload request cancellation", () => {
         receivedSignal = options.signal;
         return {
           key,
-          url: `/manus-storage/${key}`,
+          url: `/media/${key}`,
         };
       },
     );
@@ -94,7 +94,7 @@ describe("social upload request cancellation", () => {
       }),
     ).resolves.toEqual(
       expect.objectContaining({
-        url: expect.stringMatching(/^\/manus-storage\/social-encrypted\/7\//),
+        url: expect.stringMatching(/^\/media\/social-encrypted\/7\//),
       }),
     );
 

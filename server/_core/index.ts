@@ -1,3 +1,4 @@
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import express, {
   type ErrorRequestHandler,
@@ -23,7 +24,7 @@ import { clearLegacySessionCookie, isSecureRequest } from "./cookies";
 import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
 import { closePostgresPool } from "../db";
 import { withOperationDeadline } from "./bounded-network";
-import { assertCanonicalOAuthProviderConfiguration } from "./env";
+import { configuredEmailAuth } from "./email-auth-provider";
 import { clientLimiterIdentity } from "./client-identity";
 import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
 
@@ -347,16 +348,20 @@ const apiBodyParserFailure: ErrorRequestHandler = (error, req, res, next) => {
 export function assertTrustedProductionRuntime(): void {
   if (process.env.NODE_ENV !== "production") return;
   const required = [
-    "MANUS_PROJECT_ID",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
+    "CIRCLES_SESSION_SECRET",
     "SUPABASE_DATABASE_URL",
+    "SUPABASE_AUTH_URL",
+    "SUPABASE_AUTH_PUBLISHABLE_KEY",
   ];
-  if (required.some((name) => !process.env[name]) || process.env.DATABASE_URL) {
+  if (
+    required.some((name) => !process.env[name]) ||
+    process.env.DATABASE_URL ||
+    process.env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" ||
+    !configuredEmailAuth()
+  ) {
     throw new Error("Trusted production runtime configuration is unavailable");
   }
-  assertCanonicalOAuthProviderConfiguration();
 }
 
 function closeHttpServer(server: Server): Promise<void> {
@@ -416,6 +421,15 @@ export function installGracefulShutdown(server: Server): () => void {
 export function createApiServer() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(
+    "/starter",
+    express.static(path.resolve(process.cwd(), "public/starter"), {
+      fallthrough: false,
+      index: false,
+      dotfiles: "deny",
+      redirect: false,
+    }),
+  );
 
   const trustedProxy = configuredTrustedProxyPolicy();
   if (trustedProxy) {

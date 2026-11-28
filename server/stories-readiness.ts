@@ -43,7 +43,7 @@ WITH runtime AS (
   ('stories','stories_expiry_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'("expiresAt" = ("createdAt" + ''24:00:00''::interval))'),
   ('stories','stories_text_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'(char_length(text) <= 2000)'),
   ('stories','stories_content_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'(((("mediaType")::text = ''text''::text) AND (media IS NULL) AND (btrim(text) <> ''''::text)) OR ((("mediaType")::text = ANY ((ARRAY[''photo''::character varying, ''video''::character varying])::text[])) AND (media IS NOT NULL)))'),
-  ('stories','stories_media_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'((media IS NULL) OR ((media)::text ~ ''^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'),
+  ('stories','stories_media_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'((media IS NULL) OR ((media)::text ~ ''^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'),
   ('story_views','story_views_pkey','p',ARRAY[1,2]::smallint[],NULL::oid,NULL::smallint[],NULL::text),
   ('story_views','story_views_story_id_fkey','f',ARRAY[1]::smallint[],pg_catalog.to_regclass('circles_stories.stories'),ARRAY[1]::smallint[],NULL::text),
   ('story_views','story_views_viewer_id_fkey','f',ARRAY[2]::smallint[],pg_catalog.to_regclass('circles_app.users'),ARRAY[1]::smallint[],NULL::text)

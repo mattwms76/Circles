@@ -44,7 +44,7 @@ const FIXTURE_USER_IDS = {
 const ENCRYPTED_OBJECT_BYTES = 4 * 1024 * 1024;
 const LEGACY_STORAGE_KEY =
   "social-encrypted/3/33333333-3333-4333-8333-333333333333.jpg.enc";
-const LEGACY_URL = `/manus-storage/${LEGACY_STORAGE_KEY}`;
+const LEGACY_URL = `/media/${LEGACY_STORAGE_KEY}`;
 const MIGRATION = "operations/migrations/0025_circles_media_upload_budget.sql";
 const RECLAMATION_MIGRATION =
   "operations/migrations/0029_circles_upload_reclamation.sql";

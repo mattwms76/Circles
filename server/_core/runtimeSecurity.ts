@@ -4,8 +4,8 @@ import type { Request } from "express";
 import { ENV } from "./env";
 import { configuredFrontendOrigins } from "./frontend-origins";
 
-export const PREVIEW_LIMITER_HEADER = "x-manus-preview-limiter";
-export const PREVIEW_PROXY_HEADER = "x-manus-preview-proxy";
+export const PREVIEW_LIMITER_HEADER = "x-circles-preview-limiter";
+export const PREVIEW_PROXY_HEADER = "x-circles-preview-proxy";
 export const TRUSTED_PROXY_CIDRS_ENV = "CIRCLES_TRUSTED_PROXY_CIDRS";
 export const PREVIEW_LIMITER_TTL_SECONDS = 24 * 60 * 60;
 export const OUTBOUND_FETCH_TIMEOUT_MS = 15_000;

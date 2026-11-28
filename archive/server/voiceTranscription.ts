@@ -23,7 +23,7 @@ import { storageGetSignedUrl } from "../storage";
 const MAX_AUDIO_BYTES = 16 * 1024 * 1024;
 const MAX_TRANSCRIPTION_RESPONSE_BYTES = 1024 * 1024;
 const TRANSCRIPTION_FETCH_TIMEOUT_MS = 20_000;
-const MANAGED_STORAGE_PATH = "/manus-storage/";
+const MANAGED_STORAGE_PATH = "/media/";
 const MANAGED_STORAGE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,511}$/;
 const AUDIO_MIME_TYPES = new Set([
   "audio/webm",
@@ -37,7 +37,7 @@ const AUDIO_MIME_TYPES = new Set([
 ]);
 
 export type TranscribeOptions = {
-  /** A canonical `/manus-storage/<key>` path or its storage key, never an arbitrary URL. */
+  /** A canonical `/media/<key>` path or its storage key, never an arbitrary URL. */
   storageKey: string;
   language?: string;
   prompt?: string;
@@ -349,7 +349,7 @@ async function downloadManagedAudio(
 export async function transcribeAudio(
   options: TranscribeOptions,
 ): Promise<TranscriptionResponse | TranscriptionError> {
-  if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
+  if (!ENV.storageUrl || !ENV.storageSecret) {
     return {
       error: "Voice transcription service is not configured",
       code: "SERVICE_ERROR",
@@ -383,15 +383,15 @@ export async function transcribeAudio(
         : "Transcribe the user's voice to text");
     formData.append("prompt", prompt);
 
-    const baseUrl = ENV.forgeApiUrl.endsWith("/")
-      ? ENV.forgeApiUrl
-      : `${ENV.forgeApiUrl}/`;
+    const baseUrl = ENV.storageUrl.endsWith("/")
+      ? ENV.storageUrl
+      : `${ENV.storageUrl}/`;
     const response = await fetchWithDeadline(
       new URL("v1/audio/transcriptions", baseUrl),
       {
         method: "POST",
         headers: {
-          authorization: `Bearer ${ENV.forgeApiKey}`,
+          authorization: `Bearer ${ENV.storageSecret}`,
           "Accept-Encoding": "identity",
         },
         body: formData,

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source": {
-    "identity": "Preview repo Preview workspace commit 0c5a39e (clean); GitHub branch manus/email-auth-v1 0783db4 same tree"
+    "identity": "Preview repo Preview workspace commit 0c5a39e (clean); GitHub branch the previous platform/email-auth-v1 0783db4 same tree"
   },
   "expected_ids": [
     "DS-01",

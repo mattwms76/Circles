@@ -47,11 +47,11 @@ async function startInstance(bundle) {
       NODE_ENV: "test",
       CIRCLES_OAUTH_LOCAL_PG17: "1",
       CIRCLES_PLATFORM_SETTINGS_ENABLED: "false",
-      MANUS_PROJECT_ID: "oauth-multi-instance-fixture",
-      MANUS_JWT_SECRET:
+      CIRCLES_APP_ID: "oauth-multi-instance-fixture",
+      CIRCLES_SESSION_SECRET:
         "synthetic-local-oauth-shared-signing-key-never-production",
-      MANUS_OAUTH_API_URL: "https://oauth.synthetic.invalid",
-      MANUS_OAUTH_PORTAL_URL: "https://oauth.synthetic.invalid",
+      CIRCLES_OAUTH_API_URL: "https://oauth.synthetic.invalid",
+      CIRCLES_OAUTH_PORTAL_URL: "https://oauth.synthetic.invalid",
       FRONTEND_ORIGIN: "https://web.synthetic.invalid",
     },
     stdio: ["ignore", "ignore", "pipe", "ipc"],
@@ -139,7 +139,7 @@ async function nativeComplete(instance, flow) {
   return request(
     instance,
     `/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(flow.state)}`,
-    { "x-manus-oauth-flow": flow.flowToken },
+    { "x-circles-oauth-flow": flow.flowToken },
   );
 }
 export async function runDrill() {
@@ -370,7 +370,7 @@ export async function runDrill() {
             .some(
               (cookie) =>
                 cookie.includes("HttpOnly") &&
-                cookie.startsWith("manus_local_session_252278368451773="),
+                cookie.startsWith("circles_local_session_252278368451773="),
             ),
         );
         assert.equal(
@@ -446,7 +446,7 @@ export async function runDrill() {
         await admin.query(`INSERT INTO circles_auth.oauth_pending_states
         (state_fingerprint, flow_kind, flow_token_fingerprint, redirect_uri, nonce, created_at, expires_at)
         SELECT lpad(i::text,64,'0'), 'native', lpad(('9' || i::text),64,'0'),
-          'manus252278368451773:///oauth/callback', repeat('x',43),
+          'circles:///oauth/callback', repeat('x',43),
           now() - interval '30 minutes', now() - interval '20 minutes'
         FROM generate_series(1,40) AS i`);
         await nativeStart(a2);

@@ -87,7 +87,7 @@ export async function getDb(): Promise<CirclesDatabase | null> {
 
 /**
  * Normalizes the advisory-lock identity only. Stored email values retain their
- * established provider/Manus representation; collision SQL compares lower(email)
+ * established provider/the previous platform representation; collision SQL compares lower(email)
  * with this same value.
  */
 export function normalizedUserEmail(email: string): string {
@@ -195,7 +195,7 @@ export async function upsertUserInTransaction(
 }
 
 /**
- * Retain existing Manus OAuth user-upsert semantics using PostgreSQL's explicit
+ * Retain existing the previous platform OAuth user-upsert semantics using PostgreSQL's explicit
  * unique conflict target. The OAuth provider, session signing, and user IDs are
  * otherwise untouched.
  */

@@ -2,7 +2,7 @@
 
 **11 November 2026 · Read-only · Expo / React Native web evidence**
 
-**Source:** the Preview workspace, commit `0c5a39e` (clean, confirmed with read-only Git inspection). The owner reports GitHub branch `manus/email-auth-v1`, commit `0783db4`, has the same tree; this consolidation did not fetch or verify that mirror. No app source, service, production database, account or provider was changed. All findings are open recommendations, not approved repairs.
+**Source:** the Preview workspace, commit `0c5a39e` (clean, confirmed with read-only Git inspection). The owner reports GitHub branch `the previous platform/email-auth-v1`, commit `0783db4`, has the same tree; this consolidation did not fetch or verify that mirror. No app source, service, production database, account or provider was changed. All findings are open recommendations, not approved repairs.
 
 ## 1. Executive summary
 

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { mediaObjects } from "../drizzle/member-features-schema";
 import { getDb } from "./db";
+import { MANAGED_MEDIA_URL_PREFIX } from "../shared/media";
 import { StorageOperationError } from "./storage";
 
 const MEDIA_KEY = /^[A-Za-z0-9][A-Za-z0-9_./-]{0,511}$/;
@@ -31,7 +32,7 @@ export async function putPrivateMedia(
     .insert(mediaObjects)
     .values({ key, bytes: data })
     .onConflictDoNothing();
-  return { key, url: `/manus-storage/${key}` };
+  return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
 }
 
 export async function readPrivateMedia(key: string): Promise<Buffer> {

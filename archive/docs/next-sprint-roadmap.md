@@ -29,7 +29,7 @@ The approved private PostgreSQL architecture, current session/role authority, na
 | Planning rule | Consequence for this sprint |
 | --- | --- |
 | **No production fixtures or secrets** | Disposable PostgreSQL 17 and synthetic HTTP/tRPC identities prove implementation seams; no user content, reporter identity, screenshots, raw logs, or account fabrication enter artifacts. |
-| **Canonical source stays Manus-managed** | Normal, parent-owned canonical/mirror delivery only after the intended tree passes checks; no Git operation, publication, signing, or restart is in this roadmap task. |
+| **Canonical source stays the previous platform-managed** | Normal, parent-owned canonical/mirror delivery only after the intended tree passes checks; no Git operation, publication, signing, or restart is in this roadmap task. |
 | **Evidence levels do not collapse** | Unit/component, isolated HTTP→router→service→PG, metadata/read-only checks, native/OAuth/device proof, and store/publication proof are reported separately. |
 | **No scope substitution** | Existing onboarding, Circle Home, and Updates are implemented; the next community prompt is only a later product proposal, not a sprint feature. |
 
@@ -134,7 +134,7 @@ This is **started and source-tested branch work, not merged or published**. Actu
 
 ## Later owner-approved merge — 24 October 2026
 
-The owner subsequently requested PR #1 merge and feature-branch deletion. PR #1 was normally merged into GitHub main at `c5f4d7a671fcaa577243dc60bb548b980b3d3c8f`; Manus-canonical main was fast-forwarded to the matching reviewed tree at `45aacaefbe6abd11a41d379233412c0ea6bd8a22`. Both remote and local feature branches were deleted after their commits were reachable from main. Merge-triggered CI `40075722023` passed all four jobs, and unchanged healthy services were not restarted. This later authorization supersedes only the above unmerged/unchanged-main status: actual renderer/native/assistive-tech validation and all unrelated gates remain open. No publication or database/provider change occurred; these closure notes change no application source.
+The owner subsequently requested PR #1 merge and feature-branch deletion. PR #1 was normally merged into GitHub main at `c5f4d7a671fcaa577243dc60bb548b980b3d3c8f`; the previous platform-canonical main was fast-forwarded to the matching reviewed tree at `45aacaefbe6abd11a41d379233412c0ea6bd8a22`. Both remote and local feature branches were deleted after their commits were reachable from main. Merge-triggered CI `40075722023` passed all four jobs, and unchanged healthy services were not restarted. This later authorization supersedes only the above unmerged/unchanged-main status: actual renderer/native/assistive-tech validation and all unrelated gates remain open. No publication or database/provider change occurred; these closure notes change no application source.
 
 ## Five owner-selected follow-on app batches — 26 October 2026
 

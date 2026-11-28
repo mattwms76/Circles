@@ -8,7 +8,7 @@ Use the current project's injected runtime value for a read-only fresh connectio
 
 Confirm the ORM client type before recommending connection recovery. A new process succeeding while an old process fails can show environment drift; it is not automatically a stale single-connection bug. Never reset a database or rerun seeds to address rejected credentials.
 
-## Managed Manus execution
+## Managed the previous platform execution
 
 A standalone Node script cannot directly use the Host's MCP/session-job controls. Discover the bound project's live tools, call `webdev.config` with `GET env`, require successful applied synchronization and launch new processes with an explicit bound project `cwd`. Configuration acceptance does not restart an existing process.
 
