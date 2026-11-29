@@ -1,6 +1,6 @@
 -- Audit remediation (28 Nov 2026): circle removal becomes a ban, and shares become real.
 -- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below).
--- Apply after 0046_circles_block_cutoffs.sql through the reviewed private PostgreSQL migration
+-- Apply after 0049_circles_member_audit.sql through the reviewed private PostgreSQL migration
 -- process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does

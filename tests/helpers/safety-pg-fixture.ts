@@ -59,6 +59,12 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0044_circles_deleted_live_hosts.sql",
   "operations/migrations/0045_circles_takedown_source.sql",
   "operations/migrations/0046_circles_block_cutoffs.sql",
+  "operations/migrations/0047_circles_media_prefix.sql",
+  // 0048 (reaction kinds) is skipped here: ALTER TYPE ... ADD VALUE cannot run inside the
+  // implicit transaction a multi-statement simple query creates. Reaction kinds are not part of
+  // these fixtures' contracts.
+  "operations/migrations/0049_circles_member_audit.sql",
+  "operations/migrations/0050_circles_bans_and_shares.sql",
 ];
 
 async function freePort(): Promise<number> {
