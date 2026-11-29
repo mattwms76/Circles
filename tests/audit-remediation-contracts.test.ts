@@ -109,7 +109,7 @@ describe("reaction kinds", () => {
   });
 
   it("declares bans and shares in a guarded, prepared migration", () => {
-    const sql = read("operations/migrations/0047_circles_bans_and_shares.sql");
+    const sql = read("operations/migrations/0050_circles_bans_and_shares.sql");
     expect(sql).toContain("DBPOLICY_OWNER_APPROVED_V1");
     expect(sql).toContain(
       'CREATE TABLE IF NOT EXISTS circles_app."circleBans"',
