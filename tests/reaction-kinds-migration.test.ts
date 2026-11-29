@@ -55,8 +55,12 @@ describe.skipIf(!hasSafetyPostgres)(
     const apply = async () => {
       // Approval is session scoped, and every statement shares this connection pool entry only
       // by luck, so the guard is satisfied by setting it immediately before each statement.
-      for (const statement of statements(readFileSync(path.join(root, MIGRATION), "utf8"))) {
-        await query!("SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'");
+      for (const statement of statements(
+        readFileSync(path.join(root, MIGRATION), "utf8"),
+      )) {
+        await query!(
+          "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'",
+        );
         await query!(statement);
       }
     };
