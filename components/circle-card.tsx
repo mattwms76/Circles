@@ -41,6 +41,8 @@ export function CircleCard({ circle }: { circle: Circle }) {
 
 function CircleCardInstance({ circle }: { circle: Circle }) {
   const router = useRouter();
+  // One deliberate glyph for a cover-less circle: the first letter of its name.
+  const circleInitial = (circle.name.trim()[0] ?? "C").toUpperCase();
   const { user, requireAuth, notify } = useCircles();
   const { utils, join } = useCircleCardInstanceData();
   const circleScope = batch3AccountResourceScope(
@@ -163,11 +165,39 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
           flexShrink: 0,
         }}
       >
-        <Image
-          source={{ uri: circle.image }}
-          style={{ width: "100%", aspectRatio: 16 / 9 }}
-          contentFit="cover"
-        />
+        {/*
+          A circle without a cover used to render Image with an empty uri, which painted a bare
+          grey rectangle that read as a broken image. Cover-less circles are legitimate, so show a
+          deliberate placeholder instead: the circle's own colour, with its initial.
+        */}
+        {circle.image ? (
+          <Image
+            source={{ uri: circle.image }}
+            style={{ width: "100%", aspectRatio: 16 / 9 }}
+            contentFit="cover"
+          />
+        ) : (
+          <View
+            style={{
+              width: "100%",
+              aspectRatio: 16 / 9,
+              backgroundColor: circle.color || C.soft,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T
+              style={{
+                fontSize: 34,
+                fontWeight: "800",
+                color: C.onInk,
+                opacity: 0.9,
+              }}
+            >
+              {circleInitial}
+            </T>
+          </View>
+        )}
         <View
           style={{
             position: "absolute",
