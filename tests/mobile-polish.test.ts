@@ -43,7 +43,7 @@ describe("a circle without a cover gets a deliberate placeholder", () => {
   it("shows the circle's own colour and initial instead", () => {
     expect(card).toContain("backgroundColor: circle.color");
     expect(card).toContain("circleInitial");
-    expect(card).toContain('.toUpperCase()');
+    expect(card).toContain(".toUpperCase()");
   });
 });
 

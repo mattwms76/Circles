@@ -60,7 +60,8 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture?.stop();
     }, 30_000);
 
-    const approval = "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'";
+    const approval =
+      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'";
 
     it("applies 0047 through 0050 in order without error", async () => {
       for (const rel of CHAIN) {
