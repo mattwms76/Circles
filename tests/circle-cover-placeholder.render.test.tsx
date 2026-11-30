@@ -22,10 +22,17 @@ vi.mock("@/components/media-image", () => ({
 vi.mock("@/components/circles-ui", () => ({
   Avatar: "Avatar",
   Button: "Button",
-  C: { muted: "#999", secondary: "#666", soft: "#F1F2EB", onInk: "#fff", coral: "#ED604A" },
+  C: {
+    muted: "#999",
+    secondary: "#666",
+    soft: "#F1F2EB",
+    onInk: "#fff",
+    coral: "#ED604A",
+  },
   Icon: "Icon",
   s: new Proxy({}, { get: (_t, k) => k }),
-  T: ({ children }: { children?: unknown }) => createElement("Text", null, children as never),
+  T: ({ children }: { children?: unknown }) =>
+    createElement("Text", null, children as never),
 }));
 vi.mock("../hooks/server/use-circle-card-instance-data", () => ({
   useCircleCardInstanceData: () => ({
@@ -50,7 +57,9 @@ const base = {
 
 describe("circle cover placeholder", () => {
   it("renders the circle colour and initial when there is no cover", () => {
-    const html = renderToStaticMarkup(createElement(CircleCard, { circle: base }));
+    const html = renderToStaticMarkup(
+      createElement(CircleCard, { circle: base }),
+    );
     // No empty image element.
     expect(html).not.toContain("<img");
     // The deliberate placeholder is present.
