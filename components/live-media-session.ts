@@ -97,6 +97,8 @@ export type LivePlatform<TStream> = {
 };
 
 export type LiveMediaSessionOptions<TStream> = {
+  /** Stable for one mounted component, including account/route changes. */
+  coordinator?: LiveMediaSessionCoordinator;
   api: LiveApi;
   streamId: number;
   host: boolean;
@@ -113,15 +115,23 @@ export type LiveMediaSession = {
   stop(): Promise<void>;
 };
 
-/**
- * The newest live session per stream and role. A replaced effect's cleanup must not release a
- * membership the replacement now owns: two joins can be in flight across a remount, and the stale
- * one's generation can win the server race, so its leave/end would tear down the live session the
- * user is actually watching. A stand-down marker makes the stale cleanup skip its release instead.
- */
-const newestSessionByStreamRole = new Map<string, symbol>();
+/** Component-owned, never shared globally or keyed only by stream/role. */
+export type LiveMediaSessionCoordinator = {
+  current?: LiveMediaSession;
+  hostClaim?: {
+    api: LiveApi;
+    streamId: number;
+    currentUserId: number | null;
+    handoff(): () => Promise<void>;
+  };
+};
+
+export function createLiveMediaSessionCoordinator(): LiveMediaSessionCoordinator {
+  return {};
+}
 
 export function createLiveMediaSession<TStream>({
+  coordinator = createLiveMediaSessionCoordinator(),
   api,
   streamId,
   host,
@@ -130,11 +140,41 @@ export function createLiveMediaSession<TStream>({
   callbacks,
   setStatus,
 }: LiveMediaSessionOptions<TStream>): LiveMediaSession {
-  const registryKey = `${host ? "host" : "viewer"}:${streamId}`;
-  const selfToken = Symbol("live-media-session");
-  newestSessionByStreamRole.set(registryKey, selfToken);
-  const isSuperseded = () =>
-    newestSessionByStreamRole.get(registryKey) !== selfToken;
+  const predecessor = coordinator.current;
+  const previousClaim = coordinator.hostClaim;
+  let hostHandedOff = false;
+  let inheritedHostRelease: (() => Promise<void>) | undefined;
+  // Construction happens synchronously in the replacement effect, before an
+  // already-running cleanup reaches release after its awaited setup drains.
+  // This only protects synchronous effect replay. Once a true unmount has
+  // dispatched end, a later claim cannot retract it or resurrect the stream;
+  // the server must reject a subsequent join of that ended stream.
+  if (
+    host &&
+    previousClaim &&
+    previousClaim.api === api &&
+    previousClaim.streamId === streamId &&
+    currentUserId !== null &&
+    previousClaim.currentUserId === currentUserId
+  )
+    inheritedHostRelease = previousClaim.handoff();
+  coordinator.hostClaim = host
+    ? {
+        api,
+        streamId,
+        currentUserId,
+        handoff: () => {
+          hostHandedOff = true;
+          // Evaluated only after predecessor.stop() has drained its late join.
+          // A never-started/import-failed successor inherits the obligation.
+          return async () => {
+            if (ownedHostGeneration !== null)
+              await endHostedStream(ownedHostGeneration);
+            else await inheritedHostRelease?.();
+          };
+        },
+      }
+    : undefined;
   const callbackRef = { current: callbacks };
   const s = createLiveMediaState<unknown>();
   const peersRef = { current: new Map<number, PeerState>() };
@@ -374,7 +414,20 @@ export function createLiveMediaSession<TStream>({
    * Server resets are recoverable: close the old direct peer and replace the viewer media
    * lifecycle with exactly one fresh, generation-bound join.
    */
-  const restartViewer = async (
+  let recoveryPromise: Promise<void> | null = null;
+  const restartViewer = (hostId: number, generation: number | null) => {
+    if (recoveryPromise) return recoveryPromise;
+    const pending = restartViewerRun(hostId, generation);
+    recoveryPromise = pending;
+    const clearRecovery = () => {
+      if (recoveryPromise === pending) recoveryPromise = null;
+    };
+    // Handle both branches: detached finally() would create a rejected promise.
+    void pending.then(clearRecovery, clearRecovery);
+    return pending;
+  };
+
+  const restartViewerRun = async (
     restartedHostId: number,
     restartedHostGeneration: number | null,
   ) => {
@@ -450,6 +503,7 @@ export function createLiveMediaSession<TStream>({
       s.cursor = session.signalCursor;
       emitMediaPhase("admitted");
       await applyRelayCredentials(session.ice, false);
+      if (!s.active || s.generationOperation !== recoveryOperation) return;
       s.viewerGenerationUnavailable = false;
     } catch {
       if (!s.active || s.generationOperation !== recoveryOperation) return;
@@ -666,6 +720,7 @@ export function createLiveMediaSession<TStream>({
     }
   };
 
+  let terminalRelease: Promise<unknown> | null = null;
   const captureLifecycle = createSec27CaptureLifecycle({
     stopLocalCapture: () => {
       s.terminal = true;
@@ -683,10 +738,12 @@ export function createLiveMediaSession<TStream>({
       });
       callbackRef.current.onError?.(message);
     },
-    sendGenerationTerminal: (ownedGeneration) =>
-      host
+    sendGenerationTerminal: (ownedGeneration) => {
+      terminalRelease = host
         ? endHostedStream(ownedGeneration)
-        : api.live.leave.mutate({ streamId, generation: ownedGeneration }),
+        : api.live.leave.mutate({ streamId, generation: ownedGeneration });
+      return terminalRelease;
+    },
   });
 
   const unregisterTerminalTriggers = platform.registerTerminalTriggers(
@@ -719,6 +776,10 @@ export function createLiveMediaSession<TStream>({
       });
       if (hostLease) callbackRef.current.onHostLease?.(hostLease);
       await applyRelayCredentials(session.ice, false);
+      if (!s.active) {
+        stopTransport();
+        return ownedHostGeneration;
+      }
 
       if (host) {
         const hostCleanupGeneration = ownedHostGeneration;
@@ -794,9 +855,14 @@ export function createLiveMediaSession<TStream>({
       }
       return ownedHostGeneration;
     } catch (error) {
-      report(error);
+      if (s.active) report(error);
       if (host) stopTransport();
-      if (host && ownedHostGeneration !== null && !s.terminal) {
+      if (
+        host &&
+        ownedHostGeneration !== null &&
+        !s.terminal &&
+        !hostHandedOff
+      ) {
         void endHostedStream(ownedHostGeneration);
       }
       return ownedHostGeneration;
@@ -815,12 +881,12 @@ export function createLiveMediaSession<TStream>({
   const release = async () => {
     if (released) return;
     released = true;
-    if (s.terminal) return;
-    // A replacement session for this stream and role exists: it owns the
-    // membership now, and this cleanup's generation may already have lost the
-    // server race. Skipping here is what keeps a remount from ending a host's
-    // live stream. A true unmount never sets a newer token, so it still releases.
-    if (isSuperseded()) return;
+    if (s.terminal) {
+      await terminalRelease?.catch(() => undefined);
+      if (host && ownedHostGeneration === null && !hostHandedOff)
+        await inheritedHostRelease?.();
+      return;
+    }
     if (!host && s.joined) {
       const leavingGeneration = s.generation;
       if (leavingGeneration !== null) {
@@ -828,8 +894,10 @@ export function createLiveMediaSession<TStream>({
           .mutate({ streamId, generation: leavingGeneration })
           .catch(() => undefined);
       }
-    } else if (host && ownedHostGeneration !== null) {
-      await endHostedStream(ownedHostGeneration);
+    } else if (host && !hostHandedOff) {
+      if (ownedHostGeneration !== null)
+        await endHostedStream(ownedHostGeneration);
+      else await inheritedHostRelease?.();
     }
   };
 
@@ -841,21 +909,32 @@ export function createLiveMediaSession<TStream>({
   };
 
   const start = (): Promise<void> => {
-    startPromise ??= run();
+    startPromise ??= (async () => {
+      // Drain old setup/recovery and exact-generation release before joining.
+      await predecessor?.stop();
+      if (!disposed && s.active) await run();
+    })();
     return startPromise;
   };
 
-  const stop = async (): Promise<void> => {
-    // The registry entry is deliberately left in place: it always names the
-    // newest session for this stream and role, which is exactly what release()
-    // tests. Deleting here would make this session's own release look superseded.
+  let stopPromise: Promise<void> | null = null;
+  const stop = (): Promise<void> => {
+    disposed = true;
     s.active = false;
+    s.generationOperation += 1;
     unregisterTerminalTriggers();
     stopTransport();
-    // Setup must settle before a joined membership can be released.
-    if (startPromise) await startPromise.catch(() => undefined);
-    await release();
+    stopPromise ??= (async () => {
+      // Even a never-started intermediate effect must drain its predecessor.
+      await predecessor?.stop();
+      if (startPromise) await startPromise.catch(() => undefined);
+      if (recoveryPromise) await recoveryPromise.catch(() => undefined);
+      await release();
+    })();
+    return stopPromise;
   };
 
-  return { start, stop };
+  const session = { start, stop };
+  coordinator.current = session;
+  return session;
 }

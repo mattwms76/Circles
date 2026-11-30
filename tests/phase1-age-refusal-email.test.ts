@@ -105,58 +105,135 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(getAgeStatus(second)).resolves.toEqual({ state: "refused" });
     });
 
-    it("lets only one of two racing age steps on the same email through", async () => {
-      const first = await signUp("email:r", "race@example.com");
-      const second = await signUp("oauth:r", "race@example.com");
-      const results = await Promise.allSettled([
-        confirmAge(first, dobYearsAgo(14)),
-        confirmAge(second, dobYearsAgo(30)),
-      ]);
-      // Under suite-wide load this race can resolve in either order. When it fails,
-      // capture the actual outcome rather than reporting only "expected X to be Y".
-      const diagnostics = () =>
-        JSON.stringify(
-          results.map((result) =>
-            result.status === "fulfilled"
-              ? { status: "fulfilled" }
-              : {
-                  status: "rejected",
-                  reason:
-                    result.reason instanceof Error
-                      ? result.reason.message
-                      : String(result.reason),
-                },
-          ),
+    for (const first of ["refusal", "adult"] as const) {
+      it(`serializes overlapping age steps with ${first} committing first`, async () => {
+        const email = "race@example.com";
+        const child = await signUp("email:r", email);
+        const adult = await signUp("oauth:r", email);
+        let enterVerifier!: () => void;
+        const verifierEntered = new Promise<void>((resolve) => {
+          enterVerifier = resolve;
+        });
+        let releaseVerifier!: () => void;
+        const verifierGate = new Promise<void>((resolve) => {
+          releaseVerifier = resolve;
+        });
+        // Finish the adult's initial transaction, but hold its final decision so
+        // this exercises the refusal recheck AFTER verification, not just precheck.
+        const adultResult = confirmAge(adult, dobYearsAgo(30), {
+          verifier: {
+            method: "self_declared",
+            async verify() {
+              enterVerifier();
+              await verifierGate;
+              return { status: "self_declared" };
+            },
+          },
+        }).then(
+          (value) => ({ value, error: null }),
+          (error: unknown) => ({ value: null, error }),
         );
-      expect(results[0].status, diagnostics()).toBe("rejected");
-      await expect(getAgeStatus(first), diagnostics()).resolves.toEqual({
-        state: "refused",
-      });
-      // The adult claim is accepted only when it committed before the refusal did.
-      // `declaredAt` cannot witness that: it defaults to now(), which is
-      // transaction_timestamp - the transaction's START. A transaction that starts
-      // later can legitimately commit first, so comparing the two timestamps
-      // asserts start order and fails under load while the behaviour is correct.
-      // Assert the invariant the code actually guarantees instead: an email can
-      // never end up with two age-confirmed accounts, and the second person lands
-      // in exactly one of the two valid end states.
-      const { rows } = await fixture.pool.query(
-        `select "userId",status from circles_app."userAgeRecords"`,
-      );
-      const refusal = rows.find((row) => row.userId === first);
-      const adult = rows.find((row) => row.userId === second);
+        const pending: Promise<unknown>[] = [adultResult];
+        const blocker = await fixture.pool.connect();
+        try {
+          await verifierEntered;
+          await blocker.query("BEGIN");
+          await blocker.query(
+            `SELECT pg_catalog.pg_advisory_xact_lock(
+              pg_catalog.hashtextextended('circles.user-email:' || $1, 0))`,
+            [email],
+          );
+          const { rows: holder } = await blocker.query(
+            "SELECT pg_backend_pid() AS pid",
+          );
+          const holderPid = holder[0].pid as number;
+          // Observe actual PostgreSQL lock waits, never infer commit order from
+          // declaredAt (now() records transaction start, not commit).
+          async function waitForWaiter(
+            exclude: number[] = [],
+          ): Promise<number> {
+            let pid: number | undefined;
+            await vi.waitFor(
+              async () => {
+                const { rows } = await fixture.pool.query(
+                  `SELECT pid FROM pg_catalog.pg_stat_activity
+                 WHERE datname = current_database()
+                   AND wait_event_type = 'Lock' AND wait_event = 'advisory'
+                   AND $1 = ANY(pg_catalog.pg_blocking_pids(pid))
+                   AND NOT (pid = ANY($2::int[]))`,
+                  [holderPid, exclude],
+                );
+                expect(rows).toHaveLength(1);
+                pid = rows[0].pid as number;
+              },
+              { timeout: 5_000, interval: 10 },
+            );
+            return pid!;
+          }
+          const startRefusal = () => {
+            const result = confirmAge(child, dobYearsAgo(14)).then(
+              () => null,
+              (error: unknown) => error,
+            );
+            pending.push(result);
+            return result;
+          };
+          let refusalResult: Promise<unknown>;
+          if (first === "refusal") {
+            refusalResult = startRefusal();
+          } else {
+            releaseVerifier();
+          }
+          const firstPid = await waitForWaiter();
+          if (first === "refusal") {
+            releaseVerifier();
+          } else {
+            refusalResult = startRefusal();
+          }
+          const secondPid = await waitForWaiter([firstPid]);
+          // A queued advisory-lock waiter blocks later incompatible waiters too.
+          // This proves both operations overlap and fixes their serialization order.
+          const { rows: queue } = await fixture.pool.query(
+            "SELECT pg_catalog.pg_blocking_pids($1) AS blockers",
+            [secondPid],
+          );
+          expect(queue[0].blockers).toContain(firstPid);
+          await blocker.query("COMMIT");
 
-      expect(refusal?.status).toBe("refused_under_minimum");
-      expect(["accepted", "refused_under_minimum"]).toContain(adult?.status);
-      // Commit order is deliberately not asserted. `declaredAt` defaults to now(),
-      // which is the transaction's START: a refusal transaction that begins after
-      // an acceptance commits can still record an earlier declaredAt, so the
-      // timestamps cannot witness which claim committed first. The properties that
-      // matter are the two above: the under-16 is refused, and the other account is
-      // in exactly one of the two valid end states. Two age-confirmed accounts on
-      // one email are impossible by design (one row per user, and the email
-      // advisory lock serializes the decision).
-    });
+          expect(await refusalResult!).toMatchObject({ code: "FORBIDDEN" });
+          const result = await adultResult;
+          if (first === "refusal") {
+            expect(result.error).toMatchObject({ code: "FORBIDDEN" });
+            expect(result.value).toBeNull();
+            await expect(getAgeStatus(adult)).resolves.toEqual({
+              state: "refused",
+            });
+          } else {
+            expect(result.error).toBeNull();
+            expect(result.value).toMatchObject({ state: "accepted" });
+            await expect(getAgeStatus(adult)).resolves.toMatchObject({
+              state: "accepted",
+            });
+          }
+          const { rows } = await fixture.pool.query(
+            `SELECT "userId", status FROM circles_app."userAgeRecords" ORDER BY "userId"`,
+          );
+          expect(rows).toEqual([
+            { userId: child, status: "refused_under_minimum" },
+            {
+              userId: adult,
+              status:
+                first === "refusal" ? "refused_under_minimum" : "accepted",
+            },
+          ]);
+        } finally {
+          releaseVerifier();
+          await blocker.query("ROLLBACK");
+          blocker.release();
+          await Promise.allSettled(pending);
+        }
+      }, 20_000);
+    }
 
     it("stores only a hash of the email", async () => {
       const child = await signUp("email:h", "hash@example.com");

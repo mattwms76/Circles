@@ -196,6 +196,7 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0034_media_deletion_jobs.sql",
       "operations/migrations/0035_moderation_appeals.sql",
       "operations/migrations/0036_device_push_tokens.sql",
+      "operations/migrations/0051_circles_push_installation_ownership.sql",
       "operations/migrations/0037_circles_age_spaces.sql",
       "operations/migrations/0038_circles_dm_safety.sql",
       "operations/migrations/0039_circles_platform_safety.sql",

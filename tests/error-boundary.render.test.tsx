@@ -44,10 +44,11 @@ describe("app error boundary", () => {
       .mockImplementation(() => undefined);
     try {
       const renderer = await renderTree(
-        createElement(ErrorBoundary, {
-          name: "test",
-          children: [createElement(Boom, { key: "boom", explode: true })],
-        }),
+        createElement(
+          ErrorBoundary,
+          { name: "test" },
+          createElement(Boom, { key: "boom", explode: true }),
+        ),
       );
       expect(allText(renderer)).toContain("Something went wrong");
       // The boundary must offer a way out rather than a dead screen.
@@ -70,10 +71,11 @@ describe("app error boundary", () => {
     }
     try {
       const renderer = await renderTree(
-        createElement(ErrorBoundary, {
-          name: "test",
-          children: [createElement(Flaky, { key: "flaky" })],
-        }),
+        createElement(
+          ErrorBoundary,
+          { name: "test" },
+          createElement(Flaky, { key: "flaky" }),
+        ),
       );
       expect(allText(renderer)).toContain("Something went wrong");
 
@@ -88,10 +90,11 @@ describe("app error boundary", () => {
 
   it("renders children untouched when nothing throws", async () => {
     const renderer = await renderTree(
-      createElement(ErrorBoundary, {
-        name: "test",
-        children: [createElement(Boom, { key: "ok", explode: false })],
-      }),
+      createElement(
+        ErrorBoundary,
+        { name: "test" },
+        createElement(Boom, { key: "ok", explode: false }),
+      ),
     );
     expect(allText(renderer)).toContain("recovered content");
   });

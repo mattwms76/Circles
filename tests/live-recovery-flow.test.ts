@@ -87,7 +87,14 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
     ts.forEachChild(node, visit);
   }
   visit(ast);
-  const names = ["restartViewer", "poll", "signalIce", "handleSignal"];
+  const names = [
+    "recoveryPromise",
+    "restartViewer",
+    "restartViewerRun",
+    "poll",
+    "signalIce",
+    "handleSignal",
+  ];
   for (const name of names)
     if (!declarations.has(name))
       throw new Error(`Missing actual closure: ${name}`);
@@ -221,7 +228,7 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
       toSessionDescription: (value) => Object.assign({}, value),
       toIceCandidate: (value) => value,
     };
-    ${names.map((name) => `const ${declarations.get(name)};`).join("\n")}
+    ${names.map((name) => `${name === "recoveryPromise" ? "let" : "const"} ${declarations.get(name)};`).join("\n")}
     const heartbeat = ${heartbeat};
     return { restartViewer, poll, heartbeat, refreshRelay, signalIce, handleSignal,
       cancel: () => { s.active = false; events.push('cancel'); },

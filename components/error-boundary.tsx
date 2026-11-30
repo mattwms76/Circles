@@ -4,7 +4,8 @@ import { C } from "@/lib/circles-theme";
 import { SPACE, TYPE } from "@/lib/ui-scales";
 
 type Props = {
-  children: ReactNode;
+  // Supplied as JSX children (createElement's third argument), never as a prop.
+  children?: ReactNode;
   /** Called after a crash is captured, for logging or reporting. Never receives PII. */
   onError?: (error: Error, info: ErrorInfo) => void;
   /** Rendered instead of the default fallback. Receives the captured error. */

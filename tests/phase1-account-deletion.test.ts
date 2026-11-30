@@ -24,6 +24,7 @@ const { safetyRouter } = await import("../server/safety-router");
 const { socialRouter } = await import("../server/social-router");
 const { resetAccountExportLimiter, EXPORTS_PER_HOUR, exportAccountData } =
   await import("../server/account-service");
+const { emailIdentityStore } = await import("../server/_core/email-identity");
 const { shellScrubPlan } = await import("../server/account-data-registry");
 
 function dobYearsAgo(years: number): string {
@@ -264,6 +265,9 @@ describe.skipIf(!hasSafetyPostgres)(
         "https://vvclcsqletcxzoaayqzq.supabase.co";
       process.env.SUPABASE_AUTH_PUBLISHABLE_KEY =
         "sb_publishable_abcdefghijklmnop1234";
+      const lookup = vi
+        .spyOn(emailIdentityStore, "listSubjectsForUser")
+        .mockResolvedValue([]);
       try {
         // Reaching the fallback at all is the fix; without a linked provider
         // subject the password branch must not be demanded.
@@ -275,6 +279,7 @@ describe.skipIf(!hasSafetyPostgres)(
         ).resolves.toMatchObject({ deleted: true });
         expect(await count("circles_app.users", `id=940`)).toBe(0);
       } finally {
+        lookup.mockRestore();
         for (const [name, value] of [
           ["CIRCLES_EMAIL_AUTH_ENABLED", saved.enabled],
           ["SUPABASE_AUTH_URL", saved.url],
@@ -285,6 +290,50 @@ describe.skipIf(!hasSafetyPostgres)(
         }
       }
     });
+
+    it.each(["unavailable", "unexpected"])(
+      "rejects email confirmation without mutating account data when identity lookup is %s",
+      async (failure) => {
+        vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
+        vi.stubEnv(
+          "SUPABASE_AUTH_URL",
+          "https://vvclcsqletcxzoaayqzq.supabase.co",
+        );
+        vi.stubEnv(
+          "SUPABASE_AUTH_PUBLISHABLE_KEY",
+          "sb_publishable_abcdefghijklmnop1234",
+        );
+        const { EmailIdentityUnavailableError } =
+          await import("../server/_core/email-identity");
+        const lookup = vi
+          .spyOn(emailIdentityStore, "listSubjectsForUser")
+          .mockRejectedValue(
+            failure === "unavailable"
+              ? new EmailIdentityUnavailableError()
+              : new Error("lookup failed"),
+          );
+        const provider = vi.spyOn(globalThis, "fetch");
+        try {
+          await expect(
+            account(LEAVER).delete({
+              confirm: "DELETE",
+              confirmEmail: "p1@example.test",
+            }),
+          ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+          expect(lookup).toHaveBeenCalledWith(LEAVER);
+          expect(provider).not.toHaveBeenCalled();
+          expect(await count("circles_app.users", "id=1")).toBe(1);
+          expect(await count("circles_app.profiles", '\"userId\"=1')).toBe(1);
+          expect(await count('circles_app."mediaDeletionJobs"', "true")).toBe(
+            0,
+          );
+        } finally {
+          lookup.mockRestore();
+          provider.mockRestore();
+          vi.unstubAllEnvs();
+        }
+      },
+    );
 
     it("requires the explicit confirmation word", async () => {
       await expect(

@@ -8,6 +8,7 @@ import type { A26LiveMediaPhaseChange } from "../lib/live-media-state";
 import type { LiveHostLease } from "./live-ui";
 import {
   createLiveMediaSession,
+  createLiveMediaSessionCoordinator,
   type LiveConnection,
   type LivePlatform,
 } from "./live-media-session";
@@ -37,6 +38,7 @@ export default function LiveMedia({
 }: LiveMediaProps) {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [coordinator] = useState(createLiveMediaSessionCoordinator);
   const [api] = useState(() => createTRPCClient() as unknown as LiveApi);
   // Callbacks are read through a ref so a parent re-render never tears down and
   // rejoins the stream; only a genuine identity or route change should.
@@ -153,6 +155,7 @@ export default function LiveMedia({
       streamId,
       host,
       currentUserId,
+      coordinator,
       platform,
       callbacks,
       setStatus,
@@ -163,7 +166,7 @@ export default function LiveMedia({
     return () => {
       void session.stop();
     };
-  }, [api, callbacks, currentUserId, host, streamId]);
+  }, [api, callbacks, coordinator, currentUserId, host, streamId]);
 
   return (
     <div>

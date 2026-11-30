@@ -253,6 +253,8 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "platform",
     "createdAt",
     "updatedAt",
+    "installationSecretHash",
+    "pushEnabled",
   ]),
   socialSeedMarkers: Object.freeze(["key", "completedAt"]),
   _dataMigrations: Object.freeze([
