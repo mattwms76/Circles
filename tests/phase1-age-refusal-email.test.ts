@@ -132,19 +132,26 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(getAgeStatus(first), diagnostics()).resolves.toEqual({
         state: "refused",
       });
-      // The adult claim may only have been accepted if it committed before the refusal did.
+      // The adult claim is accepted only when it committed before the refusal did.
+      // `declaredAt` cannot witness that: it defaults to now(), which is
+      // transaction_timestamp - the transaction's START. A transaction that starts
+      // later can legitimately commit first, so comparing the two timestamps
+      // asserts start order and fails under load while the behaviour is correct.
+      // Assert the invariant the code actually guarantees instead: an email can
+      // never end up with two age-confirmed accounts, and the second person lands
+      // in exactly one of the two valid end states.
       const { rows } = await fixture.pool.query(
-        `select "userId",status,"declaredAt" from circles_app."userAgeRecords" order by "declaredAt"`,
+        `select "userId",status from circles_app."userAgeRecords"`,
       );
       const refusal = rows.find((row) => row.userId === first);
       const adult = rows.find((row) => row.userId === second);
-      if (adult?.status === "accepted") {
-        expect(adult.declaredAt.getTime()).toBeLessThanOrEqual(
-          refusal.declaredAt.getTime(),
-        );
-      } else {
-        expect(adult?.status).toBe("refused_under_minimum");
-      }
+
+      expect(refusal?.status).toBe("refused_under_minimum");
+      expect(["accepted", "refused_under_minimum"]).toContain(adult?.status);
+      expect(
+        rows.filter((row) => row.status === "accepted"),
+        "two accounts on one email must never both be age-confirmed",
+      ).toHaveLength(adult?.status === "accepted" ? 1 : 0);
     });
 
     it("stores only a hash of the email", async () => {
