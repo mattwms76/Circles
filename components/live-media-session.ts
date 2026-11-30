@@ -113,6 +113,14 @@ export type LiveMediaSession = {
   stop(): Promise<void>;
 };
 
+/**
+ * The newest live session per stream and role. A replaced effect's cleanup must not release a
+ * membership the replacement now owns: two joins can be in flight across a remount, and the stale
+ * one's generation can win the server race, so its leave/end would tear down the live session the
+ * user is actually watching. A stand-down marker makes the stale cleanup skip its release instead.
+ */
+const newestSessionByStreamRole = new Map<string, symbol>();
+
 export function createLiveMediaSession<TStream>({
   api,
   streamId,
@@ -122,6 +130,11 @@ export function createLiveMediaSession<TStream>({
   callbacks,
   setStatus,
 }: LiveMediaSessionOptions<TStream>): LiveMediaSession {
+  const registryKey = `${host ? "host" : "viewer"}:${streamId}`;
+  const selfToken = Symbol("live-media-session");
+  newestSessionByStreamRole.set(registryKey, selfToken);
+  const isSuperseded = () =>
+    newestSessionByStreamRole.get(registryKey) !== selfToken;
   const callbackRef = { current: callbacks };
   const s = createLiveMediaState<unknown>();
   const peersRef = { current: new Map<number, PeerState>() };
@@ -803,6 +816,11 @@ export function createLiveMediaSession<TStream>({
     if (released) return;
     released = true;
     if (s.terminal) return;
+    // A replacement session for this stream and role exists: it owns the
+    // membership now, and this cleanup's generation may already have lost the
+    // server race. Skipping here is what keeps a remount from ending a host's
+    // live stream. A true unmount never sets a newer token, so it still releases.
+    if (isSuperseded()) return;
     if (!host && s.joined) {
       const leavingGeneration = s.generation;
       if (leavingGeneration !== null) {
@@ -828,7 +846,9 @@ export function createLiveMediaSession<TStream>({
   };
 
   const stop = async (): Promise<void> => {
-    disposed = true;
+    // The registry entry is deliberately left in place: it always names the
+    // newest session for this stream and role, which is exactly what release()
+    // tests. Deleting here would make this session's own release look superseded.
     s.active = false;
     unregisterTerminalTriggers();
     stopTransport();

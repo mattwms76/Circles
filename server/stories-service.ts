@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
+import { consumeRateLimit } from "./rate-limit";
 import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import {
   circles,
@@ -470,6 +472,20 @@ export async function createStory(
 ): Promise<StoryCreateResult> {
   const input = parseStoriesInput(storyCreateInput, options);
   assertStoriesViewerScope(input.viewerScope, viewerId);
+  // Publishing is a storage- and rail-visible write, so it is limited per person
+  // like the other expensive member-driven writes.
+  const budget = await consumeRateLimit({
+    scope: "story-create",
+    key: String(viewerId),
+    limit: 30,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!budget.allowed) {
+    apiError(
+      "TOO_MANY_REQUESTS",
+      "Too many stories published. Try again later.",
+    );
+  }
   const db = await requireStoriesDb();
   const payloadHash = storyPublicationPayloadHash(input);
   // Receipt reconciliation does not republish or expose circle content. It requires the same
