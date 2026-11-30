@@ -189,6 +189,10 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0015_circles_publish_post_receipts.sql",
       "operations/migrations/0017_member_features.sql",
       "operations/migrations/0033_circles_stories.sql",
+      // 0047 rewrites the stories media constraint to the /media/ prefix. Without
+      // it the stories readiness contract never matches, so any code path that
+      // consults story references throws instead of running.
+      "operations/migrations/0047_circles_media_prefix.sql",
       "operations/migrations/0034_media_deletion_jobs.sql",
       "operations/migrations/0035_moderation_appeals.sql",
       "operations/migrations/0036_device_push_tokens.sql",
