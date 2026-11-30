@@ -70,16 +70,20 @@ export async function submitSafetyReport(
   reason: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  const subjectUserId =
-    targetType === "live_stream"
-      ? await liveStreamSubject(db, userId, targetId)
-      : await reportableTargetSubject(userId, targetType, targetId);
-  await upsertSafetyReport(db, {
-    reporterId: userId,
-    targetType,
-    targetId,
-    subjectUserId,
-    reason,
+  // One transaction, so the per-reporter lock taken by upsertSafetyReport holds until the
+  // filing commits. Outside a transaction the lock would release immediately.
+  await db.transaction(async (tx) => {
+    const subjectUserId =
+      targetType === "live_stream"
+        ? await liveStreamSubject(tx, userId, targetId)
+        : await reportableTargetSubject(userId, targetType, targetId);
+    await upsertSafetyReport(tx, {
+      reporterId: userId,
+      targetType,
+      targetId,
+      subjectUserId,
+      reason,
+    });
   });
   return { success: true };
 }
