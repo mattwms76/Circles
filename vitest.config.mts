@@ -10,6 +10,7 @@ const shared = {
 
 export default defineConfig({
   test: {
+    globalSetup: ["tests/helpers/require-postgres.setup.ts"],
     projects: [
       {
         // Source/contract tests: no "@/" alias, they mock "@/..." specifiers by string.
