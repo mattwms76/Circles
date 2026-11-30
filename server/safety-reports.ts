@@ -1,11 +1,15 @@
 import { and, eq, gt, sql } from "drizzle-orm";
-import { safetyReports, type SafetyTargetType } from "../drizzle/safety-schema";
+import {
+  safetyReportAttempts,
+  safetyReports,
+  type SafetyTargetType,
+} from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { apiError } from "./api-error";
 
 type Db = CirclesDatabase | CirclesTransaction;
 
-/** New platform reports one person can file in any rolling 24 hours (re-reports count too). */
+/** Reports one person can file in any rolling 24 hours. Re-reports count too. */
 export const SAFETY_REPORTS_PER_DAY = 30;
 
 /**
@@ -28,13 +32,20 @@ export async function upsertSafetyReport(
   },
 ): Promise<void> {
   const reason = report.reason.trim();
+  // Serialise one reporter's filings so two parallel reports cannot both read a count
+  // under the limit and both get through. Taken for the rest of the caller's transaction.
+  await db.execute(
+    sql`SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.safety-report-rate:' || ${report.reporterId}::text, 0))`,
+  );
+  // Every filing counts, a re-report included, so the budget measures what the reporter has
+  // actually done rather than how many distinct reports exist.
   const recent = await db
     .select({ total: sql<number>`count(*)` })
-    .from(safetyReports)
+    .from(safetyReportAttempts)
     .where(
       and(
-        eq(safetyReports.reporterId, report.reporterId),
-        gt(safetyReports.createdAt, sql`now() - interval '24 hours'`),
+        eq(safetyReportAttempts.reporterId, report.reporterId),
+        gt(safetyReportAttempts.createdAt, sql`now() - interval '24 hours'`),
       ),
     );
   if (Number(recent[0]?.total ?? 0) >= SAFETY_REPORTS_PER_DAY) {
@@ -43,6 +54,11 @@ export async function upsertSafetyReport(
       "You've sent a lot of reports today. Try again tomorrow.",
     );
   }
+  await db.insert(safetyReportAttempts).values({
+    reporterId: report.reporterId,
+    targetType: report.targetType,
+    targetId: report.targetId,
+  });
   await db
     .insert(safetyReports)
     .values({ ...report, reason, status: "open" })

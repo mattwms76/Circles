@@ -66,6 +66,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   // these fixtures' contracts.
   "operations/migrations/0049_circles_member_audit.sql",
   "operations/migrations/0050_circles_bans_and_shares.sql",
+  "operations/migrations/0051_circles_safety_report_attempts.sql",
 ];
 
 async function freePort(): Promise<number> {
