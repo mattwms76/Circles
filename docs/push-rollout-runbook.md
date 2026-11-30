@@ -10,6 +10,10 @@ Ship as a release, never as a background change. Each step has a gate; do not sk
    the stated defaults, and is idempotent on rerun.
 
 ## Order
+0. **Check schema readiness.** Export the target database catalog with the read-only query in
+   `scripts/check-schema-readiness.mjs` and run `pnpm check:schema --catalog <export.json>`. It must
+   print `ready` for `push-installation-ownership`. The release attestation must carry
+   `schema.catalogCheck: "passed"` and the current `requirementsSha256`, or the release is blocked.
 1. **Apply the migration** to the target database with the approved session. Gate: both columns exist;
    no existing row changed; `pushEnabled` defaults to false.
 2. **Deploy the server** from the release commit (`fix/audit-remediation` after this change).

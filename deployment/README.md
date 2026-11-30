@@ -22,6 +22,8 @@ The owner must configure the release account/signing path through the Dashboard,
 
 ## Readiness evidence
 
+Before a release, the target database must pass `pnpm check:schema --catalog <export.json>` for the current `deployment/schema-requirements.json`. The release attestation records `schema.catalogCheck: "passed"` and that file's SHA-256; a missing, failed, or stale value blocks the release.
+
 Run `node scripts/check-release-readiness.mjs --input deployment/release-readiness.example.json`. The example intentionally remains blocked. This checker validates value-free operator attestations; it is not a Docker build, provider request, signed-build verification or physical-device test by itself. Record real provenance only after the operation occurred. Synthetic tests, unsigned JS bundles, browser Preview and ExpoGo do not close signed/native release outcomes.
 
 A production live-enabled release additionally needs a reachable coturn-compatible relay configured with server-only `TURN_SERVER_URLS` and `TURN_SHARED_SECRET`, using the short-lived authenticated credential flow. Real host/viewer checks across networks remain mandatory before live compatibility is claimed.

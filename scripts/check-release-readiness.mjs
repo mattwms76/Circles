@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { isIP } from "node:net";
 import path from "node:path";
@@ -455,6 +456,68 @@ function validateEvidence(input, platforms, checks) {
  * Evaluates value-free release attestations. It never reads process.env, contacts external systems,
  * or accepts synthetic evidence as proof of a deployable native release.
  */
+const SCHEMA_REQUIREMENTS_FILE = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "deployment",
+  "schema-requirements.json",
+);
+
+/** SHA-256 of the schema requirements file, so an attestation cannot outlive the requirements it checked. */
+export function currentSchemaRequirementsSha256() {
+  return createHash("sha256")
+    .update(fs.readFileSync(SCHEMA_REQUIREMENTS_FILE))
+    .digest("hex");
+}
+
+// Deploying the API before its schema migrations (for example 0051 before the push routes) breaks
+// live requests. The release must attest that the target database passed `check:schema` for the
+// current requirements. Nothing here connects to a database.
+function validateSchema(input, checks) {
+  const schema = input.schema;
+  if (!isRecord(schema)) {
+    checks.push(
+      check(
+        "schema",
+        "schema",
+        "blocked",
+        "Schema readiness attestation is required: run check:schema against the target database and record the result.",
+      ),
+    );
+    return;
+  }
+  if (schema.catalogCheck !== "passed") {
+    checks.push(
+      check(
+        "schema.catalogCheck",
+        "schema",
+        "blocked",
+        "The target database must pass check:schema.",
+      ),
+    );
+    return;
+  }
+  if (schema.requirementsSha256 !== currentSchemaRequirementsSha256()) {
+    checks.push(
+      check(
+        "schema.requirementsSha256",
+        "schema",
+        "blocked",
+        "The schema attestation is stale: it does not match deployment/schema-requirements.json.",
+      ),
+    );
+    return;
+  }
+  checks.push(
+    check(
+      "schema",
+      "schema",
+      "pass",
+      "Target database has the required schema.",
+    ),
+  );
+}
+
 export function evaluateReleaseReadiness(input) {
   const checks = [];
   if (!isRecord(input) || !TARGETS.has(input.target)) {
@@ -471,6 +534,7 @@ export function evaluateReleaseReadiness(input) {
     validateManifest(input, checks);
     validateApi(input, checks);
     validateProviders(input, checks);
+    validateSchema(input, checks);
     validateEvidence(input, platforms, checks);
   }
 
