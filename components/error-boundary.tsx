@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-function DefaultFallback({
+export function DefaultFallback({
   error,
   reset,
 }: {

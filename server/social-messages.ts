@@ -1130,10 +1130,28 @@ export async function broadcastTyping(
     .select({ userId: conversationParticipants.userId })
     .from(conversationParticipants)
     .where(eq(conversationParticipants.conversationId, conversationId));
+  // A participant row outlives a member leaving or being removed from a circle, so for circle
+  // conversations only current members can be told someone is typing.
+  const [conversation] = await db
+    .select({ circleId: conversations.circleId })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .limit(1);
+  const currentMembers = conversation?.circleId
+    ? new Set(
+        (
+          await db
+            .select({ userId: memberships.userId })
+            .from(memberships)
+            .where(eq(memberships.circleId, conversation.circleId))
+        ).map((row) => row.userId),
+      )
+    : null;
   // Only participants who could actually receive the message are told about it.
   const recipients = others
     .map((other) => other.userId)
-    .filter((id) => id !== userId);
+    .filter((id) => id !== userId)
+    .filter((id) => currentMembers === null || currentMembers.has(id));
   const notifiable = new Set(
     await filterNotifiableRecipients(db, userId, recipients),
   );

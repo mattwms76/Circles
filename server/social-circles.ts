@@ -840,23 +840,28 @@ export async function unbanCircleMember(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    const { actorRole } = await lockForMemberManagement(
-      tx,
-      actorId,
-      circleId,
-      targetUserId,
-    );
+    // A banned person has no membership left and is usually not visible to the moderator, so the
+    // member-management lock (which requires the target to be visible) cannot be used here. The
+    // checks that matter for lifting a ban are: the circle is in the actor's space, the actor can
+    // moderate it, and a ban actually exists.
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    const actorRole = await membershipRoleWithDb(tx, actorId, circleId);
     if (!canModerateCircle(actorRole)) {
       apiError("FORBIDDEN", "Only an owner or moderator may lift a ban");
     }
-    await tx
+    const lifted = await tx
       .delete(circleBans)
       .where(
         and(
           eq(circleBans.circleId, circleId),
           eq(circleBans.userId, targetUserId),
         ),
-      );
+      )
+      .returning({ userId: circleBans.userId });
+    if (lifted.length === 0) {
+      apiError("NOT_FOUND", "That member is not banned from this circle");
+    }
     await recordMemberAudit(tx, {
       circleId,
       actorId,
