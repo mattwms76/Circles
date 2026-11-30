@@ -92,7 +92,7 @@ export type LivePlatform<TStream> = {
    * Returns an unregister function.
    */
   registerTerminalTriggers(
-    onTerminate: (reason: Sec27CaptureTerminalReason) => void
+    onTerminate: (reason: Sec27CaptureTerminalReason) => void,
   ): () => void;
 };
 
@@ -188,9 +188,7 @@ export function createLiveMediaSession<TStream>({
       return;
     }
     if (candidateEpoch === undefined) {
-      await peer.connection.addIceCandidate(
-        platform.toIceCandidate(candidate),
-      );
+      await peer.connection.addIceCandidate(platform.toIceCandidate(candidate));
       return;
     }
     if (

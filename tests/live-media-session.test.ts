@@ -122,8 +122,11 @@ function setup(options: { host?: boolean } = {}) {
       heartbeat: { mutate: vi.fn(async () => ({ success: true as const })) },
       signals: {
         query: vi.fn(
-          async (_input: { streamId: number; generation: number; afterId?: number }) =>
-            [] as unknown[]
+          async (_input: {
+            streamId: number;
+            generation: number;
+            afterId?: number;
+          }) => [] as unknown[],
         ),
       },
       signal: {
@@ -134,14 +137,18 @@ function setup(options: { host?: boolean } = {}) {
             kind: "offer" | "answer" | "ice";
             generation: number;
             payload: string;
-          }) => ({ success: true as const })
+          }) => ({ success: true as const }),
         ),
       },
     },
   };
 
   let terminalTrigger:
-    | ((reason: Parameters<Parameters<LivePlatform<unknown>["registerTerminalTriggers"]>[0]>[0]) => void)
+    | ((
+        reason: Parameters<
+          Parameters<LivePlatform<unknown>["registerTerminalTriggers"]>[0]
+        >[0],
+      ) => void)
     | null = null;
 
   const platform: LivePlatform<unknown> = {
@@ -214,7 +221,11 @@ function offerSignal(overrides: Partial<Record<string, unknown>> = {}) {
     toId: null,
     kind: "offer",
     fromGeneration: 1,
-    payload: JSON.stringify({ type: "offer", sdp: "remote", liveOfferEpoch: 1 }),
+    payload: JSON.stringify({
+      type: "offer",
+      sdp: "remote",
+      liveOfferEpoch: 1,
+    }),
     ...overrides,
   };
 }
@@ -245,7 +256,7 @@ describe("viewer session", () => {
     expect(connection.calls).toContain("setLocalDescription");
 
     const answer = ctx.api.live.signal.mutate.mock.calls.find(
-      (call) => call[0].kind === "answer"
+      (call) => call[0].kind === "answer",
     )?.[0];
     expect(answer).toBeTruthy();
     const payload = JSON.parse(answer!.payload);
@@ -287,7 +298,7 @@ describe("viewer session", () => {
 
     ctx.api.live.signals.query.mockResolvedValueOnce([offerSignal()]);
     await vi.waitFor(() =>
-      expect(ctx.connections[0].calls).toContain("addIceCandidate")
+      expect(ctx.connections[0].calls).toContain("addIceCandidate"),
     );
   });
 
@@ -342,7 +353,7 @@ describe("viewer recovery", () => {
     await ctx.session.start();
 
     await vi.waitFor(() =>
-      expect(ctx.api.live.join.mutate).toHaveBeenCalledTimes(2)
+      expect(ctx.api.live.join.mutate).toHaveBeenCalledTimes(2),
     );
     // The old generation is released before the replacement is joined.
     expect(ctx.api.live.leave.mutate).toHaveBeenCalledWith({
@@ -368,7 +379,7 @@ describe("viewer recovery", () => {
     // The retry budget is bounded; exhausting it terminates rather than looping.
     await vi.advanceTimersByTimeAsync(5_000);
     expect(ctx.errors.some((e) => e.includes("could not be restored"))).toBe(
-      true
+      true,
     );
   });
 });
@@ -379,10 +390,10 @@ describe("host session", () => {
     await ctx.session.start();
 
     expect(ctx.api.live.heartbeat.mutate).toHaveBeenCalledWith(
-      expect.objectContaining({ setup: true })
+      expect.objectContaining({ setup: true }),
     );
     expect(ctx.api.live.heartbeat.mutate).toHaveBeenCalledWith(
-      expect.objectContaining({ ready: true, generation: 10 })
+      expect.objectContaining({ ready: true, generation: 10 }),
     );
     expect(ctx.platform.showLocalStream).toHaveBeenCalled();
     expect(ctx.readyCalls[0]).toBe(10);
@@ -405,11 +416,11 @@ describe("host session", () => {
       offerSignal({ kind: "join", fromId: 99, fromGeneration: 1 }),
     ]);
     await vi.waitFor(() =>
-      expect(ctx.api.live.signals.query.mock.calls.length).toBeGreaterThan(1)
+      expect(ctx.api.live.signals.query.mock.calls.length).toBeGreaterThan(1),
     );
-    expect(ctx.api.live.signal.mutate.mock.calls.some(
-      (call) => call[0].toId === 99
-    )).toBe(false);
+    expect(
+      ctx.api.live.signal.mutate.mock.calls.some((call) => call[0].toId === 99),
+    ).toBe(false);
   });
 
   it("rejects an answer from a viewer outside the authority snapshot", async () => {
@@ -421,11 +432,15 @@ describe("host session", () => {
         kind: "answer",
         fromId: 42,
         fromGeneration: 1,
-        payload: JSON.stringify({ type: "answer", sdp: "a", liveOfferEpoch: 1 }),
+        payload: JSON.stringify({
+          type: "answer",
+          sdp: "a",
+          liveOfferEpoch: 1,
+        }),
       }),
     ]);
     await vi.waitFor(() =>
-      expect(ctx.api.live.signals.query.mock.calls.length).toBeGreaterThan(1)
+      expect(ctx.api.live.signals.query.mock.calls.length).toBeGreaterThan(1),
     );
 
     // No connection was ever created for the unauthorized viewer.
