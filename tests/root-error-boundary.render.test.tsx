@@ -13,7 +13,14 @@ vi.mock("react-native", () => ({
   View: "View",
 }));
 vi.mock("@/lib/circles-theme", () => ({
-  C: { bg: "#fff", ink: "#000", secondary: "#666", muted: "#999", coral: "#ED604A", onInk: "#fff" },
+  C: {
+    bg: "#fff",
+    ink: "#000",
+    secondary: "#666",
+    muted: "#999",
+    coral: "#ED604A",
+    onInk: "#fff",
+  },
 }));
 vi.mock("@/lib/ui-scales", () => ({
   SPACE: { 12: 12 },
@@ -23,7 +30,10 @@ vi.mock("@/lib/ui-scales", () => ({
 describe("root error boundary", () => {
   it("renders the fallback when the router hands it an error, instead of nothing", async () => {
     const renderer = await renderTree(
-      createElement(RootErrorBoundary, { error: new Error("boom"), retry: () => {} }),
+      createElement(RootErrorBoundary, {
+        error: new Error("boom"),
+        retry: () => {},
+      }),
     );
     expect(allText(renderer)).toContain("Something went wrong");
   });
@@ -33,7 +43,13 @@ describe("root error boundary", () => {
     const renderer = await renderTree(
       createElement(RootErrorBoundary, { error: new Error("boom"), retry }),
     );
-    await press(byProp(renderer, "accessibilityLabel", "Try loading this screen again")[0]);
+    await press(
+      byProp(
+        renderer,
+        "accessibilityLabel",
+        "Try loading this screen again",
+      )[0],
+    );
     expect(retry).toHaveBeenCalledTimes(1);
   });
 });
