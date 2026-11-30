@@ -14,7 +14,6 @@ import type {
   Circle,
   Comment,
   Conversation,
-  Member,
   Message,
   Post,
   Profile,
@@ -63,7 +62,6 @@ import {
   deletePost,
   discardUnusedUpload,
   encryptSocialMedia,
-  feed,
   feedPage,
   findProfile,
   getCircle,
@@ -72,14 +70,11 @@ import {
   leaveCircle,
   listCircles,
   listCirclesPage,
-  listComments,
   listCommentsPage,
   listConversations,
   listConversationsPage,
-  listMembers,
   listMembersPage,
   listMessages,
-  listProfiles,
   listProfilesPage,
   markConversationRead,
   openCircleChat,
@@ -470,32 +465,6 @@ export const socialRouter = router({
       return { status: result.status, conversationId: conversation.id };
     }),
 
-  feed: spaceProcedure
-    .input(
-      z.object({
-        filter: z.enum(["for-you", "following", "circles", "saved"]),
-        circleId: id.optional(),
-        authorId: id.optional(),
-        cursor: z
-          .object({ createdAt: z.string().datetime({ offset: true }), id })
-          .optional(),
-        limit: z.number().int().positive().max(100).optional(),
-      }),
-    )
-    .query(async ({ ctx, input }): Promise<Post[]> =>
-      feed(ctx.user.id, input.filter, input.circleId, input.authorId, {
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-              },
-            }
-          : {}),
-        ...(input.limit ? { limit: input.limit } : {}),
-      }),
-    ),
-
   feedPage: spaceProcedure
     .input(
       z.object({
@@ -584,12 +553,6 @@ export const socialRouter = router({
     .input(z.object({ id }))
     .query(async ({ ctx, input }): Promise<Circle> =>
       getCircle(ctx.user.id, input.id),
-    ),
-
-  profiles: spaceProcedure
-    .input(z.object({ search: z.string().trim().max(120).optional() }))
-    .query(async ({ ctx, input }): Promise<Profile[]> =>
-      listProfiles(ctx.user.id, input.search),
     ),
 
   profilesPage: spaceProcedure
@@ -699,12 +662,6 @@ export const socialRouter = router({
       setCircleMembership(ctx.user.id, input.circleId, input.joined),
     ),
 
-  members: spaceProcedure
-    .input(z.object({ circleId: id }))
-    .query(({ ctx, input }): Promise<Member[]> =>
-      listMembers(ctx.user.id, input.circleId),
-    ),
-
   membersPage: spaceProcedure
     .input(
       z.object({
@@ -799,12 +756,6 @@ export const socialRouter = router({
     .input(z.object({ postId: id, saved: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleSave(ctx.user.id, input.postId, input.saved),
-    ),
-
-  comments: spaceProcedure
-    .input(z.object({ postId: id }))
-    .query(({ ctx, input }): Promise<Comment[]> =>
-      listComments(ctx.user.id, input.postId),
     ),
 
   commentsPage: spaceProcedure
