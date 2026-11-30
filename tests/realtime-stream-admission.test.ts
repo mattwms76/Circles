@@ -66,9 +66,7 @@ describe("realtime stream admission", () => {
         };
       },
     };
-    const middleware = createTransportAdmissionMiddleware(
-      admission as never,
-    );
+    const middleware = createTransportAdmissionMiddleware(admission as never);
     let passed = 0;
     const response = {
       once: () => undefined,
