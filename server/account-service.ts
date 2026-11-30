@@ -56,6 +56,7 @@ import {
   authenticateSupabasePassword,
   configuredEmailAuth,
 } from "./_core/email-auth-provider";
+import { emailIdentityStore } from "./_core/email-identity";
 
 /** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
 export const ACCOUNT_EXPORT_VERSION = 2;
@@ -469,19 +470,36 @@ async function requireDeletionReauthentication(
   if (!row) refuse("NOT_FOUND", "Account not found");
 
   if (config && row.email) {
-    if (!proof.password) {
-      refuse("BAD_REQUEST", "Enter your password to delete this account.");
-    }
+    // A provider email alone does not mean this account can present a password.
+    // OAuth registration stores the provider email without a Supabase password
+    // identity, and circles_identity.provider_links is written only by the email
+    // path, so its presence is exactly "this account has a password to check".
+    // Without this, OAuth-only accounts could never satisfy the password branch
+    // and never reached the confirm-email fallback below - blocking erasure.
+    let hasPasswordIdentity: boolean;
     try {
-      await authenticateSupabasePassword(
-        (input, init) => fetch(input, init),
-        config,
-        row.email,
-        proof.password,
-      );
-      return;
+      hasPasswordIdentity =
+        (await emailIdentityStore.listSubjectsForUser(userId)).length > 0;
     } catch {
-      refuse("PRECONDITION_FAILED", "That password was not accepted.");
+      // Unknown must not silently weaken deletion proof; fall through to the
+      // account-identifier check exactly like an account with no password.
+      hasPasswordIdentity = false;
+    }
+    if (hasPasswordIdentity) {
+      if (!proof.password) {
+        refuse("BAD_REQUEST", "Enter your password to delete this account.");
+      }
+      try {
+        await authenticateSupabasePassword(
+          (input, init) => fetch(input, init),
+          config,
+          row.email,
+          proof.password,
+        );
+        return;
+      } catch {
+        refuse("PRECONDITION_FAILED", "That password was not accepted.");
+      }
     }
   }
 

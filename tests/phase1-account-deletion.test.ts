@@ -241,6 +241,51 @@ describe.skipIf(!hasSafetyPostgres)(
       ).resolves.toMatchObject({ section: "posts" });
     });
 
+    it("lets an OAuth-only account delete with confirmEmail despite email auth being configured", async () => {
+      // The gap this covers: with email auth configured, every account holding a
+      // provider email used to enter the password-only branch. OAuth registration
+      // stores an email but never a Supabase password identity, so those people
+      // could never satisfy it and never reached the confirm-email fallback -
+      // which blocked their right to erasure entirely.
+      const oauthOnly = await q(
+        `insert into circles_app.users (id,"openId",name,email,"loginMethod")
+         values (940,'oauth-only','OAuth Only','oauth.only@example.test','oauth')
+         returning id`,
+      );
+      expect(oauthOnly.rows).toHaveLength(1);
+
+      const saved = {
+        enabled: process.env.CIRCLES_EMAIL_AUTH_ENABLED,
+        url: process.env.SUPABASE_AUTH_URL,
+        key: process.env.SUPABASE_AUTH_PUBLISHABLE_KEY,
+      };
+      process.env.CIRCLES_EMAIL_AUTH_ENABLED = "true";
+      process.env.SUPABASE_AUTH_URL =
+        "https://vvclcsqletcxzoaayqzq.supabase.co";
+      process.env.SUPABASE_AUTH_PUBLISHABLE_KEY =
+        "sb_publishable_abcdefghijklmnop1234";
+      try {
+        // Reaching the fallback at all is the fix; without a linked provider
+        // subject the password branch must not be demanded.
+        await expect(
+          account(940).delete({
+            confirm: "DELETE",
+            confirmEmail: "oauth.only@example.test",
+          }),
+        ).resolves.toMatchObject({ deleted: true });
+        expect(await count("circles_app.users", `id=940`)).toBe(0);
+      } finally {
+        for (const [name, value] of [
+          ["CIRCLES_EMAIL_AUTH_ENABLED", saved.enabled],
+          ["SUPABASE_AUTH_URL", saved.url],
+          ["SUPABASE_AUTH_PUBLISHABLE_KEY", saved.key],
+        ] as const) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+      }
+    });
+
     it("requires the explicit confirmation word", async () => {
       await expect(
         account(LEAVER).delete({ confirm: "yes" } as never),
