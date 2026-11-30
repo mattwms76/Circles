@@ -24,7 +24,7 @@ import { SourceRevalidation } from "@/components/source-revalidation";
 import { PlatformMaintenanceNotice } from "@/components/platform-maintenance-notice";
 import { SearchShortcut } from "@/components/search-shortcut";
 import { AgeGate } from "@/components/age-gate";
-import { ErrorBoundary } from "@/components/error-boundary";
+import { ErrorBoundary as ScreenErrorBoundary } from "@/components/error-boundary";
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -33,11 +33,7 @@ export const unstable_settings = {
   anchor: "(tabs)",
 };
 
-/**
- * Expo Router renders this for a crash anywhere in the root segment. Without it a single thrown
- * render unmounts the tree and leaves a blank screen with no way back.
- */
-export { ErrorBoundary } from "@/components/error-boundary";
+export { RootErrorBoundary as ErrorBoundary } from "@/components/root-error-boundary";
 
 export default function RootLayout() {
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
@@ -90,7 +86,7 @@ export default function RootLayout() {
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ErrorBoundary name="app-shell">
+      <ScreenErrorBoundary name="app-shell">
         <trpc.Provider client={trpcClient} queryClient={queryClient}>
           <QueryClientProvider client={queryClient}>
             <CirclesProvider
@@ -129,7 +125,7 @@ export default function RootLayout() {
             </CirclesProvider>
           </QueryClientProvider>
         </trpc.Provider>
-      </ErrorBoundary>
+      </ScreenErrorBoundary>
     </GestureHandlerRootView>
   );
 
