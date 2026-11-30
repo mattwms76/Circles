@@ -3,6 +3,7 @@ import {
   EXIT_CODES,
   evaluateReleaseReadiness,
   isProductionApiOrigin,
+  currentSchemaRequirementsSha256,
 } from "../scripts/check-release-readiness.mjs";
 
 function passedChecklist(checks: string[]) {
@@ -64,6 +65,10 @@ function readyStoreInput() {
       },
     },
     live: { enabled: true },
+    schema: {
+      catalogCheck: "passed",
+      requirementsSha256: currentSchemaRequirementsSha256(),
+    },
     evidence: {
       claims: { signedBuild: true },
       apiContainer: { status: "passed", source: "real" },
@@ -385,6 +390,34 @@ describe("release readiness", () => {
     expect(isProductionApiOrigin("http://api.circles.example")).toBe(false);
     expect(isProductionApiOrigin("https://localhost:3000")).toBe(false);
     expect(isProductionApiOrigin("https://preview.exp.direct")).toBe(false);
+  });
+
+  it("blocks a release without a schema attestation, with a failed catalog check, or with a stale hash", () => {
+    const missing = readyStoreInput() as Record<string, unknown>;
+    delete missing.schema;
+    expect(evaluateReleaseReadiness(missing).status).toBe("blocked");
+    expect(evaluateReleaseReadiness(missing).checks).toContainEqual(
+      expect.objectContaining({ id: "schema", status: "blocked" }),
+    );
+
+    const failed = readyStoreInput();
+    failed.schema = {
+      catalogCheck: "blocked",
+      requirementsSha256: currentSchemaRequirementsSha256(),
+    };
+    expect(evaluateReleaseReadiness(failed).status).toBe("blocked");
+
+    const stale = readyStoreInput();
+    stale.schema = {
+      catalogCheck: "passed",
+      requirementsSha256: "0".repeat(64),
+    };
+    expect(evaluateReleaseReadiness(stale).checks).toContainEqual(
+      expect.objectContaining({
+        id: "schema.requirementsSha256",
+        status: "blocked",
+      }),
+    );
   });
 });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateReleaseReadiness,
+  currentSchemaRequirementsSha256,
   isProductionApiOrigin,
 } from "../scripts/check-release-readiness.mjs";
 
@@ -45,6 +46,10 @@ function attestation(productionOrigin: string) {
   return {
     target: "store",
     requiredPlatforms: ["ios", "android"],
+    schema: {
+      catalogCheck: "passed",
+      requirementsSha256: currentSchemaRequirementsSha256(),
+    },
     manifest: {
       appConfig: true,
       scheme: true,

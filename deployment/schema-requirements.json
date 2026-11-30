@@ -1,0 +1,14 @@
+{
+  "description": "Schema objects the API needs before a release is deployed. Each entry names the migration that creates them. Checked by scripts/check-schema-readiness.mjs against a read-only catalog export.",
+  "requirements": [
+    {
+      "id": "push-installation-ownership",
+      "migration": "0051_circles_push_installation_ownership.sql",
+      "requiredBy": "server/push-notifications.ts (registerPushToken, unregisterPushToken)",
+      "columns": [
+        { "schema": "circles_app", "table": "devicePushTokens", "column": "installationSecretHash" },
+        { "schema": "circles_app", "table": "devicePushTokens", "column": "pushEnabled" }
+      ]
+    }
+  ]
+}

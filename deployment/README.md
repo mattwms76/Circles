@@ -22,6 +22,8 @@ The owner must configure the release account/signing path through the Dashboard,
 
 ## Readiness evidence
 
+Before a release, the target database must pass `pnpm check:schema --catalog <export.json>` for the current `deployment/schema-requirements.json`. The release attestation records `schema.catalogCheck: "passed"` and that file's SHA-256; a missing, failed, or stale value blocks the release.
+
 Run `node scripts/check-release-readiness.mjs --input deployment/release-readiness.example.json`. The example intentionally remains blocked. This checker validates value-free operator attestations; it is not a Docker build, provider request, signed-build verification or physical-device test by itself. Record real provenance only after the operation occurred. Synthetic tests, unsigned JS bundles, browser Preview and ExpoGo do not close signed/native release outcomes.
 
 For native device evidence, copy `deployment/native-evidence.example.json` to a private file outside the Git tree (mode `0600`, owner-only directory), fill it in after a real run on a physical device with an installed `development-build`, `internal-distribution-build` or `release-build`, set each check to `passed`, `failed` or `blocked`, then run `pnpm verify:native -- --evidence-file <path> --project-dir .`. The source-contract half of that check runs without evidence.
