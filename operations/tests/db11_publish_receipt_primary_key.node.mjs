@@ -38,7 +38,10 @@ test("DB-11 is retired: 0022 changes nothing and only guards the established rec
     /post_publish_receipts_actor_operation_unique[\s\S]*contype = 'u'/,
   );
   assert.match(migration, /post_publish_receipts_pkey[\s\S]*contype = 'p'/);
-  assert.doesNotMatch(migration, /ADD CONSTRAINT\s+post_publish_receipts_pkey/i);
+  assert.doesNotMatch(
+    migration,
+    /ADD CONSTRAINT\s+post_publish_receipts_pkey/i,
+  );
   assert.doesNotMatch(migration, /PRIMARY KEY \("actorId", "operationId"\)/);
 });
 
