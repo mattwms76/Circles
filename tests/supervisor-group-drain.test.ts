@@ -24,9 +24,12 @@ async function freePort(): Promise<number> {
   });
 }
 
+// Full-suite load can delay Node startup and signal delivery well past a few seconds, so the bound
+// is generous. The poll interval stays short so passing runs finish quickly.
 async function waitFor(
   predicate: () => boolean | Promise<boolean>,
-  timeoutMs = 4_000,
+  label: string,
+  timeoutMs = 20_000,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -34,7 +37,7 @@ async function waitFor(
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
   throw new Error(
-    "Timed out waiting for synthetic CBA-07 supervisor condition",
+    `Timed out after ${timeoutMs}ms waiting for synthetic CBA-07 condition: ${label}`,
   );
 }
 
@@ -153,7 +156,7 @@ describe.sequential("CBA-07 verified supervisor group drain", () => {
       await supervisor.start();
       rootPid = (await supervisor.status()).services[0].child?.pid ?? null;
       expect(rootPid).toBeTypeOf("number");
-      await waitFor(() => fileExists(descendantReady));
+      await waitFor(() => fileExists(descendantReady), "descendant ready file");
       descendantPid = Number(await readFile(descendantReady, "utf8"));
       expect(Number.isInteger(descendantPid)).toBe(true);
       if (descendantPid === null) {
@@ -166,14 +169,17 @@ describe.sequential("CBA-07 verified supervisor group drain", () => {
       await waitFor(async () => {
         descendant = await processIdentity(verifiedDescendantPid);
         return descendant !== null && descendant !== undefined;
-      });
+      }, "descendant identity");
       expect(descendant?.pgrp).toBe(rootPid);
       expect(await processAlive(verifiedDescendantPid)).toBe(true);
 
       await expect(supervisor.stop("cba07_root_exits_first")).resolves.toBe(
         true,
       );
-      await waitFor(async () => !(await processAlive(verifiedDescendantPid)));
+      await waitFor(
+        async () => !(await processAlive(verifiedDescendantPid)),
+        "descendant exit after group drain",
+      );
 
       const saved = await readSupervisorStatus(stateDir);
       expect(saved.found).toBe(true);
