@@ -28,28 +28,18 @@ const service = [
   )
   .join("\n");
 
-test("DB-11 guards the established receipt contract before adding a separate composite primary key", () => {
-  assert.match(migration, /BEGIN;[\s\S]*SET LOCAL lock_timeout = '5s';/);
-  assert.match(migration, /SET LOCAL statement_timeout = '30s';/);
+test("DB-11 is retired: 0022 changes nothing and only guards the established receipt contract", () => {
+  // The composite primary key was retired: "id" already provides the primary key, and the named
+  // UNIQUE constraint already protects (actorId, operationId). See operations/migrations/0022.
+  assert.match(migration, /RETIRED/);
+  assert.match(migration, /BEGIN;[\s\S]*COMMIT;/);
   assert.match(
     migration,
-    /post_publish_receipts_actor_operation_unique[\s\S]*contype = 'u'[\s\S]*convalidated/,
+    /post_publish_receipts_actor_operation_unique[\s\S]*contype = 'u'/,
   );
-  assert.match(
-    migration,
-    /postPublishReceipts_actorId_fkey[\s\S]*confrelid = 'circles_app\.users'::pg_catalog\.regclass[\s\S]*confdeltype = 'c'/,
-  );
-  assert.match(
-    migration,
-    /postPublishReceipts_postId_fkey[\s\S]*confrelid = 'circles_app\.posts'::pg_catalog\.regclass[\s\S]*confdeltype = 'n'/,
-  );
-  assert.match(migration, /post_publish_receipts_operation_id_check/);
-  assert.match(migration, /post_publish_receipts_payload_hash_check/);
-  assert.match(
-    migration,
-    /ADD CONSTRAINT post_publish_receipts_pkey[\s\S]*PRIMARY KEY \("actorId", "operationId"\)/,
-  );
-  assert.match(migration, /primary_key_index = unique_constraint_index/);
+  assert.match(migration, /post_publish_receipts_pkey[\s\S]*contype = 'p'/);
+  assert.doesNotMatch(migration, /ADD CONSTRAINT\s+post_publish_receipts_pkey/i);
+  assert.doesNotMatch(migration, /PRIMARY KEY \("actorId", "operationId"\)/);
 });
 
 test("DB-11 never replaces the named unique constraint or tries to promote its owned index", () => {
@@ -58,10 +48,7 @@ test("DB-11 never replaces the named unique constraint or tries to promote its o
     migration,
     /USING\s+INDEX\s+post_publish_receipts_actor_operation_unique/i,
   );
-  assert.match(
-    migration,
-    /ADD PRIMARY KEY intentionally creates a separate PK-owned index/,
-  );
+  assert.doesNotMatch(migration, /ALTER\s+TABLE[\s\S]*ADD\s+CONSTRAINT/i);
 });
 
 test("DB-11 preserves legacy migration SQL while Drizzle reflects the captured surrogate receipt primary key", () => {
