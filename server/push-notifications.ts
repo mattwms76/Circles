@@ -154,7 +154,46 @@ function installationSecretHash(secret: string): string {
     .update(secret)
     .digest("hex");
 }
+/**
+ * PostgreSQL undefined_column (42703). The installation columns from migration 0051 are absent
+ * until the owner applies it, so push calls must fail with a clear, retryable error rather than a
+ * raw SQL failure. Walks the cause chain because Drizzle wraps driver errors.
+ */
+export function isPushSchemaMissing(error: unknown): boolean {
+  let current: unknown = error;
+  for (
+    let depth = 0;
+    depth < 4 && current && typeof current === "object";
+    depth++
+  ) {
+    if ((current as { code?: unknown }).code === "42703") return true;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
+const PUSH_SCHEMA_UNAVAILABLE_MESSAGE =
+  "Push notifications are not available yet. Try again later.";
+
+async function guardPushSchema<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (isPushSchemaMissing(error)) {
+      apiError("SERVICE_UNAVAILABLE", PUSH_SCHEMA_UNAVAILABLE_MESSAGE);
+    }
+    throw error;
+  }
+}
+
 export async function registerDevicePushToken(
+  userId: number,
+  input: Parameters<typeof registerDevicePushTokenUnguarded>[1],
+): Promise<{ success: true }> {
+  return guardPushSchema(() => registerDevicePushTokenUnguarded(userId, input));
+}
+
+async function registerDevicePushTokenUnguarded(
   userId: number,
   input: {
     token: string;
@@ -211,6 +250,16 @@ export async function registerDevicePushToken(
 }
 /** Disable instead of delete, retaining proof across sign-out. */
 export async function unregisterDevicePushToken(
+  userId: number,
+  token: string,
+  installationSecret?: string,
+): Promise<{ success: true }> {
+  return guardPushSchema(() =>
+    unregisterDevicePushTokenUnguarded(userId, token, installationSecret),
+  );
+}
+
+async function unregisterDevicePushTokenUnguarded(
   userId: number,
   token: string,
   installationSecret?: string,

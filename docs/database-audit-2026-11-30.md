@@ -12,8 +12,8 @@ replay. The catalog checks below cover the schema that did build.
 
 | # | Severity | Finding | Recommended fix |
 |---|----------|---------|-----------------|
-| 1 | High | `0016_audit_remediation.sql` does not parse. Line 24 opens the dollar-quoted block as `$drop_receipt_pkey$$`, with a stray `$`, so a fresh replay fails there. | Installed history must not be rewritten. Add a corrective migration after owner review, and confirm the live checksum for `0016` first. |
-| 2 | High | Prepared `0022` refuses to run on a fresh build. Migrations `0015` and `0018` create `post_publish_receipts_pkey` on `id`, and `0022`'s guard rejects that key. `0016`'s own comment says the `id` key is the correct later state. | Decide the canonical receipt key. Likely retire `0022`, or rewrite it as a new migration that matches the `id` key. |
+| 1 | High | `0016_audit_remediation.sql` cannot run as written. Its `$drop_receipt_pkey$` block uses the dotted alias `AS ordinality.key(...)`, which PostgreSQL rejects. *Correction: an earlier draft of this report blamed a stray dollar sign. That was wrong; the dollar quotes are balanced.* | Corrected alias verified on a disposable cluster. Not applied: see `operations/proposals/0016-ordinality-alias-repair.md`. Owner must confirm live text first. |
+| 2 | High | Prepared `0022` refused to run on a fresh build. Migrations `0015` and `0018` create `post_publish_receipts_pkey` on `id`, and `0022`'s guard rejects that key. `0016`'s own comment says the `id` key is the correct later state. | Decide the canonical receipt key. Likely retire `0022`, or rewrite it as a new migration that matches the `id` key. |
 | 3 | High | Server code writes `devicePushTokens.installationSecretHash` and `pushEnabled` on every push registration (`server/push-notifications.ts`). Those columns exist only after `0051`. Deploying the server first breaks push registration. | Make "apply `0051`, then deploy" an enforced gate, not just a runbook step. |
 | 4 | Medium | Two migration numbers are used twice: `0016_audit_remediation` and `0016_circles_validate_constraints`, and `0017_circles_dedicated_app_login` and `0017_member_features`. Ordering depends on filename sort. | Renumber only in new, future migrations. Document the existing order in the manifest. |
 | 5 | Medium | 16 foreign keys have no index leading on their column, including `reports.reporterId`, `comments.authorId`, `circleBans.bannedBy`, `moderationCases.subjectUserId`, and `safetyReports.subjectUserId`. User deletes cascade through these with full scans. | An additive index migration, prepared and rehearsed on a disposable cluster. |
@@ -35,3 +35,18 @@ replay. The catalog checks below cover the schema that did build.
 
 - No live database was read or changed.
 - No migration was applied, edited, or renumbered.
+
+## Resolutions (branch `fix/db-audit-findings`)
+
+| # | Resolution | Status |
+|---|------------|--------|
+| 1 | Corrected alias verified; proposal written. `0016` left unedited (installed). | Verified; owner decision |
+| 2 | `0022` rewritten as a retired guard that changes nothing. The `id` key and the unique constraint are checked, and the file refuses if either is missing. | Verified twice on the rehearsal cluster |
+| 3 | Push registration and unregistration return a retryable `SERVICE_UNAVAILABLE` when the `0051` columns are missing, instead of a raw SQL error. | Tested (push suites, 14 passing) |
+| 4 | `operations/migrations/SEQUENCE.md` documents the two duplicate pairs and the rules for new files. A test fails on any new duplicate. | Tested |
+| 5 | `0052_circles_fk_covering_indexes.sql` adds 16 indexes with `CREATE INDEX CONCURRENTLY IF NOT EXISTS`. | Prepared; rehearsed twice; 0 keys left unindexed |
+| 6 | `0053_circles_validate_stream_host_fk.sql` validates the constraint only after an orphan check. `NOT VALID` was deliberate in `0044`, and new rows are already enforced. | Prepared; rehearsed; orphan refusal exercised |
+| 7 | `0054_circles_health_runs_force_rls.sql` forces RLS. The health job still writes after forcing (row count 1 to 2). | Prepared; rehearsed twice |
+
+The orphan refusal branch in `0053` was exercised: with one orphan row, it stopped and changed nothing,
+and the rolled-back test left no residue. Live application of `0052` to `0054` needs owner approval.
