@@ -84,7 +84,7 @@ describe.skipIf(!hasSafetyPostgres)(
     it("lets an author delete their own comment, keeps the row as evidence, and hides it from everyone", async () => {
       await social(AUTHOR).deleteComment({ commentId: 600 });
       for (const viewer of [AUTHOR, OTHER]) {
-        const list = await social(viewer).comments({ postId: 500 });
+        const list = (await social(viewer).commentsPage({ postId: 500 })).items;
         expect(list.map((c) => c.id)).toEqual([601]);
       }
       expect(
@@ -111,7 +111,9 @@ describe.skipIf(!hasSafetyPostgres)(
         social(AUTHOR).deleteComment({ commentId: 601 }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
       expect(
-        (await social(OTHER).comments({ postId: 500 })).map((c) => c.id).sort(),
+        (await social(OTHER).commentsPage({ postId: 500 })).items
+          .map((c) => c.id)
+          .sort(),
       ).toEqual([600, 601]);
     });
 

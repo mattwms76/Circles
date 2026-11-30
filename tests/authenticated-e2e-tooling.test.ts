@@ -96,15 +96,19 @@ function authenticatedFetch(calls: { path: string; method: string }[]) {
         role: userId === 102 ? "moderator" : "member",
       });
     }
-    if (procedure === "social.members") {
-      return trpcResponse(
-        userId === 102
-          ? [{ user: { id: 203 }, role: "pending" }]
-          : [{ user: { id: 101 }, role: "member" }],
-      );
+    if (procedure === "social.membersPage") {
+      return trpcResponse({
+        items:
+          userId === 102
+            ? [{ user: { id: 203 }, role: "pending" }]
+            : [{ user: { id: 101 }, role: "member" }],
+        nextCursor: null,
+      });
     }
-    if (procedure === "social.feed") return trpcResponse([{ id: 202 }]);
-    if (procedure === "social.comments") return trpcResponse([]);
+    if (procedure === "social.feedPage")
+      return trpcResponse({ items: [{ id: 202 }], nextCursor: null });
+    if (procedure === "social.commentsPage")
+      return trpcResponse({ items: [], nextCursor: null });
     if (procedure === "social.conversations") {
       const encoded = url.searchParams.get("input");
       const queryInput = encoded ? JSON.parse(encoded).json : undefined;
