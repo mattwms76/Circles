@@ -68,8 +68,8 @@ export function DefaultFallback({
     <View style={styles.root} accessibilityRole="alert">
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.body}>
-        This screen could not be shown. Your posts, messages and circles are
-        safe.
+        This screen didn’t load properly. Your posts, messages and circles are
+        safe. Try again, and if it keeps happening, close the app and reopen it.
       </Text>
       <Pressable
         onPress={reset}
