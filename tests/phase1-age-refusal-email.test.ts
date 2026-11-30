@@ -112,8 +112,26 @@ describe.skipIf(!hasSafetyPostgres)(
         confirmAge(first, dobYearsAgo(14)),
         confirmAge(second, dobYearsAgo(30)),
       ]);
-      expect(results[0].status).toBe("rejected");
-      await expect(getAgeStatus(first)).resolves.toEqual({ state: "refused" });
+      // Under suite-wide load this race can resolve in either order. When it fails,
+      // capture the actual outcome rather than reporting only "expected X to be Y".
+      const diagnostics = () =>
+        JSON.stringify(
+          results.map((result) =>
+            result.status === "fulfilled"
+              ? { status: "fulfilled" }
+              : {
+                  status: "rejected",
+                  reason:
+                    result.reason instanceof Error
+                      ? result.reason.message
+                      : String(result.reason),
+                },
+          ),
+        );
+      expect(results[0].status, diagnostics()).toBe("rejected");
+      await expect(getAgeStatus(first), diagnostics()).resolves.toEqual({
+        state: "refused",
+      });
       // The adult claim may only have been accepted if it committed before the refusal did.
       const { rows } = await fixture.pool.query(
         `select "userId",status,"declaredAt" from circles_app."userAgeRecords" order by "declaredAt"`,
