@@ -57,14 +57,6 @@ export function initializeCredentialAdmission(): Promise<void> {
   return credentialAdmissionInitialization;
 }
 
-export function getCredentialAdmissionSnapshot(): CredentialAdmissionSnapshot {
-  return credentialAdmission.getSnapshot();
-}
-
-export function subscribeCredentialAdmission(listener: () => void): () => void {
-  return credentialAdmission.subscribe(listener);
-}
-
 /**
  * This is deliberately synchronous. It closes memory admission before logout
  * marks React pending state or waits for email/OAuth transition draining.
@@ -290,21 +282,6 @@ export async function getUserInfo(): Promise<User | null> {
   } catch {
     console.error("[Auth] Failed to get user info");
     return null;
-  }
-}
-
-export async function setUserInfo(user: User): Promise<void> {
-  try {
-    if (Platform.OS === "web") {
-      // Use localStorage for web
-      window.localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
-      return;
-    }
-
-    // Use SecureStore for native
-    await SecureStore.setItemAsync(USER_INFO_KEY, JSON.stringify(user));
-  } catch {
-    console.error("[Auth] Failed to set user info");
   }
 }
 

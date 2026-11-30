@@ -1,5 +1,4 @@
 // Stories are separate from feed moments. The server owns publication and expiry times.
-export const STORY_LIFETIME_HOURS = 24;
 export const STORY_LIFETIME_MS = 24 * 60 * 60 * 1_000;
 export const STORY_TEXT_MAX_CODE_POINTS = 2_000;
 export const STORY_AUTHOR_LIMIT = 30;
