@@ -26,6 +26,7 @@ import {
 } from "./runtime-role-pool";
 import { assertPlatformFeature } from "./platform-settings";
 import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
+import { runDatabaseShutdownHooks } from "./database-shutdown-hooks";
 
 export const databaseSchema = {
   ...coreSchema,
@@ -246,5 +247,6 @@ export async function closePostgresPool(): Promise<void> {
   const activePool = pool;
   pool = null;
   database = null;
+  await runDatabaseShutdownHooks();
   if (activePool) await activePool.end();
 }

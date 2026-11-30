@@ -825,9 +825,21 @@ export async function getCirclePrompt(
   circleId: number,
 ) {
   const normalizedCircleId = normalizeCircleHomeId(circleId);
-  await getCircleHome(viewerId, normalizedCircleId);
   const db = await requireDb();
-  return readCirclePrompt(db, normalizedCircleId);
+  return db.transaction(async (tx) => {
+    const { circle, role } = await lockCircleAccessForProtectedRead(
+      tx,
+      viewerId,
+      normalizedCircleId,
+    );
+    if (!canReadCircleContent(circle.privacy, role)) {
+      apiError(
+        "FORBIDDEN",
+        "You must be an approved member to access this private circle",
+      );
+    }
+    return readCirclePrompt(tx, normalizedCircleId, viewerId);
+  });
 }
 
 export async function setCirclePrompt(

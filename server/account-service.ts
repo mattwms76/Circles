@@ -165,7 +165,10 @@ async function loadSectionSafely(
   }
 }
 
-export type AccountExportRequest = { section?: string; afterId?: number };
+export type AccountExportRequest = {
+  section?: string;
+  afterId?: number | string;
+};
 
 /**
  * Everything the app holds about one person, as plain JSON, for "Download my data".
@@ -194,6 +197,14 @@ export async function exportAccountData(
         "A section request needs the cursor to continue from",
       );
     }
+    const expectedCursorType = target.cursorType ?? "number";
+    if (
+      (expectedCursorType === "string" &&
+        typeof request.afterId !== "string") ||
+      (expectedCursorType === "number" && typeof request.afterId !== "number")
+    ) {
+      refuse("BAD_REQUEST", "Invalid export continuation cursor");
+    }
     await assertExportPageAllowed(userId);
     return db.transaction(async (tx) => {
       const result = await target.load(tx, userId, {
@@ -212,7 +223,7 @@ export async function exportAccountData(
   await assertExportAllowed(userId);
   return db.transaction(async (tx) => {
     const exported: Record<string, unknown> = {};
-    const truncated: Record<string, number | null> = {};
+    const truncated: Record<string, number | string | null> = {};
     const unavailable: string[] = [];
     for (const entry of EXPORT_SECTIONS) {
       const result = await loadSectionSafely(tx, entry, userId, pageSize);

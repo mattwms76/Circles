@@ -2,6 +2,7 @@ import { isAuthInfrastructureError } from "./auth-errors";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
 import { assertPlatformFeature } from "../platform-settings";
+import { removeAllPushTokensForUser } from "../push-notifications";
 import {
   EMAIL_AUTH_ROUTES,
   EMAIL_AUTH_RETURN_PATHS,
@@ -214,16 +215,24 @@ export function createEmailRegistrationGate(
 
 const assertEmailRegistrationsOpen = createEmailRegistrationGate(getDb);
 
+/** Password updates succeed only after both durable revocation steps complete. */
 async function revokeUpdatedAccount(
   sdkServer: EmailAuthSdk,
-  resolveOpenId: () => Promise<string | null>,
-): Promise<boolean> {
+  resolveAccount: () => Promise<Pick<
+    LinkedEmailIdentity,
+    "userId" | "openId"
+  > | null>,
+): Promise<void> {
+  const account = await resolveAccount();
+  // A provider identity that has never been linked has no Circles devices or sessions.
+  if (!account) return;
   try {
-    const openId = await resolveOpenId();
-    if (openId) await sdkServer.revokeAllSessions(openId);
-    return true;
-  } catch {
-    return false;
+    // Stop admitting old sessions before removing their independent push authority.
+    await sdkServer.revokeAllSessions(account.openId);
+  } finally {
+    // Even a failed watermark write must not prevent us from stopping private previews.
+    // Neither failure is best-effort: let the route report unavailable, never success.
+    await removeAllPushTokensForUser(account.userId);
   }
 }
 
@@ -577,18 +586,18 @@ export function registerEmailAuthRoutes(
         body.accessToken,
         lifetime.signal,
       );
-      const sessionsRevoked = await revokeUpdatedAccount(
-        sdkServer,
-        async () =>
-          (await identityStore.findLinkedUserBySubject(verified.subject))
-            ?.openId ?? null,
-      );
+      try {
+        await revokeUpdatedAccount(sdkServer, () =>
+          identityStore.findLinkedUserBySubject(verified.subject),
+        );
+      } finally {
+        if (body.client === "web") clearAcceptedSessionCookies(req, res);
+      }
       const result: PasswordUpdateResult = {
         success: true,
         signInRequired: true,
-        sessionsRevoked,
+        sessionsRevoked: true,
       };
-      if (body.client === "web") clearAcceptedSessionCookies(req, res);
       if (!res.destroyed) {
         res.setHeader("Cache-Control", "no-store");
         res.json(result);
@@ -650,15 +659,18 @@ export function registerEmailAuthRoutes(
         verified.accessToken,
         lifetime.signal,
       );
-      const sessionsRevoked = await revokeUpdatedAccount(
-        sdkServer,
-        async () => actor.openId,
-      );
-      if (body.client === "web") clearAcceptedSessionCookies(req, res);
+      try {
+        await revokeUpdatedAccount(sdkServer, async () => ({
+          userId: actor.id,
+          openId: actor.openId,
+        }));
+      } finally {
+        if (body.client === "web") clearAcceptedSessionCookies(req, res);
+      }
       const result: PasswordUpdateResult = {
         success: true,
         signInRequired: true,
-        sessionsRevoked,
+        sessionsRevoked: true,
       };
       if (!res.destroyed) {
         res.setHeader("Cache-Control", "no-store");

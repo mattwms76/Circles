@@ -33,8 +33,6 @@ const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
     "The data-export registry reads only the signed-in person's own rows, filtered by their user id.",
   "server/activity-events.ts":
     "Writes notifications addressed to a specific recipient; recipients are chosen by callers that already apply the space helpers.",
-  "server/circle-prompt.ts":
-    "Reads/writes a circle's weekly prompt for a circle the caller has already been authorised for.",
   "server/media-upload-attachments.ts":
     "Checks whether a storage key is referenced anywhere; returns a boolean, never content.",
   "server/story-media-references.ts":

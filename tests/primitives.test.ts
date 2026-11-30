@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type RefAttributes,
 } from "react";
+import type { TextInputInstance } from "react-native";
 import { describe, expect, it, vi } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
@@ -137,7 +138,7 @@ describe("D26 shared primitives accessibility foundation", () => {
   });
 
   it("forwards a typed TextInput ref and preserves keyboard-native attributes with a compliant default placeholder", () => {
-    const ref = createRef<InputRef>();
+    const ref = createRef<TextInputInstance>();
     const onSubmitEditing = vi.fn();
     const rendered = renderInput(
       {

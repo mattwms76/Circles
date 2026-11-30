@@ -6,6 +6,12 @@ vi.mock("../server/db", () => ({
   getDb: async () => ({ $client: { query: mocks.query } }),
 }));
 vi.mock("../server/turn-config", () => ({ loadTurnConfiguration: () => null }));
+vi.mock("../server/rate-limit", () => ({
+  describeRateLimitStore: () => ({
+    configured: "database",
+    fellBackToMemory: false,
+  }),
+}));
 vi.mock("../server/_core/email-auth", () => ({
   isEmailAuthEnabled: () => false,
   getEmailAuthStatus: () => mocks.status(),
@@ -27,6 +33,7 @@ describe("optional email-auth deployment readiness", () => {
           runtime_role: "circles_app_runtime",
           app_table_count: 27,
           oauth_store_ready: true,
+          rate_limit_store_ready: true,
           critical_contract_ready: true,
         },
       ],
@@ -39,6 +46,7 @@ describe("optional email-auth deployment readiness", () => {
       ok: true,
       database: true,
       oauthState: true,
+      rateLimitStore: true,
       liveRelay: false,
       mediaUploadBudget: false,
     });
@@ -50,6 +58,7 @@ describe("optional email-auth deployment readiness", () => {
       ok: true,
       database: true,
       oauthState: true,
+      rateLimitStore: true,
       liveRelay: false,
       mediaUploadBudget: false,
       emailAuth: true,
@@ -63,6 +72,7 @@ describe("optional email-auth deployment readiness", () => {
       ok: false,
       database: true,
       oauthState: true,
+      rateLimitStore: true,
       liveRelay: false,
       mediaUploadBudget: false,
       emailAuth: false,

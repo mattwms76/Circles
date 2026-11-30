@@ -93,6 +93,7 @@ function visibleStoryPredicate(viewerId: number): SQL {
 async function displayAuthor(
   tx: CirclesTransaction,
   authorId: number,
+  viewerId: number,
 ): Promise<StoryAuthor> {
   const [row] = await tx
     .select({
@@ -104,13 +105,23 @@ async function displayAuthor(
     })
     .from(users)
     .leftJoin(profiles, eq(profiles.userId, users.id))
-    .where(eq(users.id, authorId))
+    .where(
+      and(
+        eq(users.id, authorId),
+        // Metadata needs its own current visibility check even when no stories are visible.
+        // As with exact-profile reads, self metadata remains available without initializing it.
+        viewerId === authorId
+          ? undefined
+          : viewerCanSeeUserSql(viewerId, users.id),
+      ),
+    )
     .limit(1);
+  if (!row) fail("NOT_FOUND", "Story author is unavailable");
   return {
     id: authorId,
-    name: row?.profileName?.trim() || row?.userName?.trim() || "Circles member",
-    handle: row?.handle || `member-${authorId}`,
-    avatar: row?.avatar || null,
+    name: row.profileName?.trim() || row.userName?.trim() || "Circles member",
+    handle: row.handle || `member-${authorId}`,
+    avatar: row.avatar || null,
   };
 }
 
@@ -264,7 +275,7 @@ export async function getStoriesRail(
       : [];
     const groups: StoryGroup[] = await Promise.all(
       current.map(async (row) => ({
-        author: await displayAuthor(tx, row.authorId),
+        author: await displayAuthor(tx, row.authorId, viewerId),
         count: Number(row.count),
         watchedCount: Number(row.watchedCount),
         hasUnwatched: Number(row.watchedCount) < Number(row.count),
@@ -323,7 +334,7 @@ export async function getStoriesAuthor(
     return {
       viewerId,
       serverTime: await serverTime(tx),
-      author: await displayAuthor(tx, input.authorId),
+      author: await displayAuthor(tx, input.authorId, viewerId),
       items: rows as StoryItem[],
     };
   });

@@ -136,6 +136,7 @@ describe("SEC27 bounded transport boundary", () => {
       ok: ready.status === 200,
       liveRelay: false,
       liveReady: false,
+      rateLimitStore: expect.any(Boolean),
       mediaUploadBudget: false,
       mediaUploadReady: false,
     });

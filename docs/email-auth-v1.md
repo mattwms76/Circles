@@ -93,4 +93,4 @@ Preview runs this source with `CIRCLES_EMAIL_AUTH_ENABLED`, `SUPABASE_AUTH_URL` 
 
 **Still unproven:** real confirmation and reset email delivery (this requires the dashboard redirect URLs and custom SMTP above), a full real-account sign-up and reset journey, and physical iOS/Android journeys.
 
-**Operating assumptions:** session and watermark timestamps use the application clock, so multi-instance deployments need synchronized clocks. Request throttling is per process, so a multi-instance deployment needs a shared limiter. Provider-wide logout is best effort, and `sessionsRevoked` describes Circles sessions only.
+**Operating assumptions:** session and watermark timestamps use the application clock, so multi-instance deployments need synchronized clocks. Sign-in, sign-up and reset throttles use the shared PostgreSQL rate-limit table in production and fail closed until it is installed; the temporary in-memory fallback is development-only. Provider-wide logout is best effort, and `sessionsRevoked` describes Circles sessions only.

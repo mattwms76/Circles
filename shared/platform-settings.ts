@@ -26,6 +26,8 @@ export type PlatformStatus = {
   integration: "inactive" | "active";
   feature_readiness: boolean;
   settings: MobileFeatureSettings | null;
+  /** Production Live stays off until explicit release acceptance and the admin flag pass. */
+  liveAvailability?: "available" | "unavailable";
 };
 
 /** The existing upload ceiling remains authoritative even if an admin setting is higher. */

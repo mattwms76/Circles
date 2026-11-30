@@ -214,9 +214,17 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y coturn
 cleanup_policy_rc
 trap - EXIT
 
-id -u coturn >/dev/null 2>&1 || die "coturn package did not create its service user."
-runuser -u coturn -- test -r "$TLS_CERT" || die "the coturn user cannot read --tls-cert."
-runuser -u coturn -- test -r "$TLS_KEY" || die "the coturn user cannot read --tls-key."
+SERVICE_USER=
+for candidate in turnserver coturn; do
+  if getent passwd "$candidate" >/dev/null 2>&1; then
+    SERVICE_USER="$candidate"
+    break
+  fi
+done
+[[ -n "$SERVICE_USER" ]] || die "coturn package did not create its turnserver or coturn service user."
+SERVICE_GROUP="$(id -gn "$SERVICE_USER")" || die "could not resolve the coturn service group."
+runuser -u "$SERVICE_USER" -- test -r "$TLS_CERT" || die "the coturn service user cannot read --tls-cert."
+runuser -u "$SERVICE_USER" -- test -r "$TLS_KEY" || die "the coturn service user cannot read --tls-key."
 
 install -d -o root -g root -m 0755 /etc/coturn /usr/local/libexec
 install -o root -g root -m 0644 "$SCRIPT_DIR/circles-turnserver.conf.template" /etc/coturn/circles-turnserver.conf.template
@@ -244,7 +252,24 @@ if "__" in text and "__TURN_STATIC_AUTH_SECRET__" not in text:
     raise SystemExit(1)
 pathlib.Path(dst).write_text(text, encoding="utf-8")
 PY
-install -o root -g root -m 0644 "$SCRIPT_DIR/circles-coturn.service.template" /etc/systemd/system/circles-coturn.service
+python3 - "$SCRIPT_DIR/circles-coturn.service.template" "$SERVICE_USER" "$SERVICE_GROUP" /etc/systemd/system/circles-coturn.service <<'PY'
+import pathlib
+import sys
+source, service_user, service_group, destination = sys.argv[1:]
+text = pathlib.Path(source).read_text(encoding="utf-8")
+for token, value in {
+    "__COTURN_USER__": service_user,
+    "__COTURN_GROUP__": service_group,
+}.items():
+    if token not in text:
+        raise SystemExit(1)
+    text = text.replace(token, value)
+if "__COTURN_" in text:
+    raise SystemExit(1)
+pathlib.Path(destination).write_text(text, encoding="utf-8")
+PY
+chown root:root /etc/systemd/system/circles-coturn.service
+chmod 0644 /etc/systemd/system/circles-coturn.service
 
 # Prevent the vendor unit from starting with its separate default configuration.
 systemctl disable coturn.service

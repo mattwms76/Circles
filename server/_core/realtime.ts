@@ -7,11 +7,9 @@ import { createSseSender } from "../sse-sender";
 const HEARTBEAT_MS = 25_000;
 
 /**
- * Path of the streaming endpoint. It is excluded from the ordinary request
- * admission gate (see _core/index.ts): a healthy long-lived stream would
- * otherwise hold one of the process-wide concurrent-request slots for its whole
- * lifetime, so ~100 signed-in apps with the app open exhaust the global cap and
- * every ordinary API call starts returning 429.
+ * Path of the streaming endpoint. It uses an independent bounded transport
+ * admission budget (see _core/index.ts), never an ordinary concurrent-request
+ * slot: long-lived streams must not starve ordinary API or authentication calls.
  */
 export const REALTIME_EVENTS_PATH = "/api/realtime/events";
 
@@ -27,10 +25,9 @@ export type RealtimeStreamAdmissionResult =
   | { kind: "rejected"; retryAfterSeconds: number };
 
 /**
- * Process-local cap on open streams. Streams are long-lived and do not hold the
- * request-admission slots, so they need their own bound: without one, a single
- * account can open unlimited sockets and a busy deployment can hold unlimited
- * connections. Like the request gate this bounds one process only; the proxy or
+ * Process-local cap on authenticated streams, in addition to the independent
+ * pre-authentication transport budget. This prevents one account spreading its
+ * streams across client identities to evade a per-client limit. The proxy or
  * edge remains the deployment-wide limit.
  */
 export class RealtimeStreamAdmission {
@@ -70,16 +67,20 @@ export const realtimeStreamAdmission = new RealtimeStreamAdmission();
 /**
  * Server-sent events stream for signed-in clients. Authentication reuses the same
  * request authentication as every other API route; the stream carries only
- * change notifications ({type:"activity"} / {type:"message", conversationId}) —
+ * routing metadata ({type:"activity"} / {type:"message", conversationId, messageId}) —
  * never content — and clients refetch through the ordinary authorized queries.
  * Polling remains the fallback for clients that cannot stream.
  */
 export function registerRealtimeRoutes(app: Express): void {
   app.get(REALTIME_EVENTS_PATH, async (req: Request, res: Response) => {
     let userId: number;
+    let openId: string;
     try {
-      userId = (await sdk.authenticateRequest(req)).id;
+      const user = await sdk.authenticateRequest(req);
+      userId = user.id;
+      openId = user.openId;
     } catch (error) {
+      if (res.destroyed || res.writableEnded) return;
       if (isAuthInfrastructureError(error)) {
         res.status(503).json({ error: "Temporarily unavailable" });
         return;
@@ -88,6 +89,8 @@ export function registerRealtimeRoutes(app: Express): void {
       return;
     }
 
+    // Authentication may finish after the client has already disconnected.
+    if (req.aborted || res.destroyed || res.writableEnded) return;
     const admission = realtimeStreamAdmission.tryAcquire(userId);
     if (admission.kind === "rejected") {
       res.setHeader("Retry-After", String(admission.retryAfterSeconds));
@@ -95,33 +98,109 @@ export function registerRealtimeRoutes(app: Express): void {
       return;
     }
 
-    res.writeHead(200, {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-    });
+    let closed = false;
+    let checkingSession = false;
+    let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let unsubscribe: (() => void) | undefined;
     const sender = createSseSender(res);
-    sender.send(": connected\n\n");
 
-    const unsubscribe = subscribeRealtime(userId, (event) => {
-      sender.send(`data: ${JSON.stringify(event)}\n\n`);
-    });
-    const heartbeat = setInterval(() => {
-      // A paused sender already has a full socket buffer, so a queued heartbeat
-      // only evicts a real event. Resume on drain carries it from there.
-      if (!sender.paused) sender.send(": heartbeat\n\n");
-    }, HEARTBEAT_MS);
+    const onRequestClose = () => {
+      // IncomingMessage.close also fires after a normal request has been consumed.
+      if (!req.complete) close();
+    };
 
-    // A paused sender holds events behind a bounded queue until the socket
-    // accepts more, so one stalled client cannot grow the process heap.
-    res.on("drain", () => sender.flush());
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      if (heartbeat !== undefined) clearInterval(heartbeat);
+      req.off("close", onRequestClose);
+      req.off("aborted", close);
+      req.off("error", close);
+      res.off("close", close);
+      res.off("finish", close);
+      res.off("error", close);
+      res.off("drain", onDrain);
+      try {
+        unsubscribe?.();
+      } finally {
+        admission.release();
+        if (!res.destroyed && !res.writableEnded) res.end();
+      }
+    };
 
-    req.on("close", () => {
-      clearInterval(heartbeat);
-      unsubscribe();
-      admission.release();
-    });
+    const write = (frame: string) => {
+      if (closed) return;
+      if (res.destroyed || res.writableEnded) {
+        close();
+        return;
+      }
+      try {
+        sender.send(frame);
+      } catch {
+        close();
+      }
+    };
+    const onDrain = () => {
+      if (closed) return;
+      if (res.destroyed || res.writableEnded) {
+        close();
+        return;
+      }
+      try {
+        sender.flush();
+      } catch {
+        close();
+      }
+    };
+
+    req.once("close", onRequestClose);
+    req.once("aborted", close);
+    req.once("error", close);
+    res.once("close", close);
+    res.once("finish", close);
+    res.once("error", close);
+    // A stalled client holds only the sender's bounded queue until drain.
+    res.on("drain", onDrain);
+
+    try {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      });
+      write(": connected\n\n");
+      if (closed) return;
+
+      unsubscribe = subscribeRealtime(userId, (event) => {
+        write(`data: ${JSON.stringify(event)}\n\n`);
+      });
+      heartbeat = setInterval(async () => {
+        // Never overlap slow session-store/provider calls on a long-lived stream.
+        if (closed || checkingSession) return;
+        checkingSession = true;
+        try {
+          // Reuse this exact request's credential, not another live session for
+          // the same account. This rechecks JWT expiry and durable revocation,
+          // even while socket backpressure has paused event delivery.
+          const user = await sdk.authenticateRequest(req);
+          if (closed) return;
+          if (user.id !== userId || user.openId !== openId) {
+            close();
+            return;
+          }
+          // Do not let a heartbeat evict a real event from a paused sender's queue.
+          if (!sender.paused) write(": heartbeat\n\n");
+        } catch {
+          // Headers are already sent; even an auth-store outage must fail closed.
+          close();
+        } finally {
+          checkingSession = false;
+        }
+      }, HEARTBEAT_MS);
+    } catch {
+      close();
+    }
   });
 }
 

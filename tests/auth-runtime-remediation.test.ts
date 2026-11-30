@@ -99,6 +99,20 @@ describe("auth/runtime remediation contracts", () => {
     cancellation.dispose();
   });
 
+  it("observes a response already destroyed before cancellation listeners are installed", () => {
+    const request = Object.assign(new EventEmitter(), { aborted: false });
+    const response = Object.assign(new EventEmitter(), {
+      destroyed: true,
+      writableEnded: false,
+    });
+    const cancellation = requestCancellation(
+      request as never,
+      response as never,
+    );
+    expect(cancellation.signal.aborted).toBe(true);
+    cancellation.dispose();
+  });
+
   it("drains a synthetic listener and its pool exactly once when shutdown is called repeatedly", async () => {
     const app = express();
     const server = await new Promise<ReturnType<typeof app.listen>>(

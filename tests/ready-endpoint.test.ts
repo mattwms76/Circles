@@ -18,6 +18,7 @@ beforeAll(async () => {
     ok: true,
     database: true,
     oauthState: true,
+    rateLimitStore: true,
     liveRelay: false,
     mediaUploadBudget: false,
   });
@@ -46,6 +47,7 @@ describe("CBA-11 /api/ready live deployment signal", () => {
       ok: true,
       liveRelay: false,
       liveReady: false,
+      rateLimitStore: true,
       mediaUploadBudget: false,
       mediaUploadReady: false,
     });

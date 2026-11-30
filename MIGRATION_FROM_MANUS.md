@@ -51,9 +51,9 @@ If the database is not the historical `eu-west-1` project, set `SUPABASE_POOLER_
 
 ## Database
 
-Apply `operations/migrations/0047_circles_media_prefix.sql` as the `postgres` role, in a session where `circles.dbpolicy_approval` is `DBPOLICY_OWNER_APPROVED_V1`, after `0046`. Take a backup first. The script is idempotent and is not run by CI or by this repository's tests.
+Apply `operations/migrations/0047_circles_media_prefix.sql` as the `postgres` role, in a session where `circles.dbpolicy_approval` is `DBPOLICY_OWNER_APPROVED_V1`, after `0046`. Take a backup first. The script is idempotent and is not automatically applied to a configured or remote database. Tests that need the post-migration contract apply it only to disposable loopback PostgreSQL fixtures using the fixture's explicit owner-approval session.
 
-Until `0047` is applied:
+Until `0047` is applied to a deployed database:
 
 - New story inserts fail the old `stories_media_check`, which still requires the historical prefix.
 - Story readiness stays failed for the same reason.

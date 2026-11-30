@@ -582,9 +582,15 @@ async function deletePostWithAuthority(
       .where(eq(socialUploads.storageKey, storageKey))
       .limit(1)
       .for("update");
-    if (!upload[0] || !(await hasMediaUploadAttachment(tx, media))) {
-      await enqueueMediaDeletion(tx, { storageKey, reason });
+    if (await hasMediaUploadAttachment(tx, media)) return;
+    // Remove the claimable upload row in the same transaction as the job. This
+    // prevents a new attachment from racing an already queued physical delete.
+    if (upload[0]) {
+      await tx
+        .delete(socialUploads)
+        .where(eq(socialUploads.storageKey, storageKey));
     }
+    await enqueueMediaDeletion(tx, { storageKey, reason });
   }
 }
 

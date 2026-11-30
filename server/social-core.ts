@@ -23,6 +23,7 @@ import {
   comments,
   follows,
   memberships,
+  mediaDeletionJobs,
   posts,
   profiles,
   reactions,
@@ -568,6 +569,14 @@ export async function assertMediaOwnership(
   const upload = owned[0];
   if (!upload)
     apiError("FORBIDDEN", "You can only attach your own uploaded media");
+  const deletion = await db
+    .select({ id: mediaDeletionJobs.id })
+    .from(mediaDeletionJobs)
+    .where(eq(mediaDeletionJobs.storageKey, key))
+    .limit(1);
+  if (deletion.length) {
+    apiError("CONFLICT", "This upload is pending or has completed deletion");
+  }
   if (upload.storageKey !== key || upload.url !== media) {
     apiError("FORBIDDEN", "Media must match the recorded managed upload URL");
   }
