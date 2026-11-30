@@ -6,7 +6,6 @@ import { logoutCredentialFromSession } from "../logout-recovery";
 import {
   credentialAdmission,
   type CredentialAdmissionLogoutAttempt,
-  type CredentialAdmissionSnapshot,
   type CredentialAdmissionStorage,
 } from "../credential-admission";
 

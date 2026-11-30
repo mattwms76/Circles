@@ -21,10 +21,13 @@ vi.mock("../server/db", async () => {
       values: (value: unknown) => ({
         onConflictDoUpdate: (conflict: { setWhere?: unknown }) => {
           state.lastConflict = conflict;
+          // Ownership is enforced by the database: the conflict row is updated
+          // only when setWhere matches, and returning() reports whether a row changed.
+          // Model one changed row so the success path is exercised.
           return {
-            then: (resolve: (v: unknown) => void) => {
+            returning: async () => {
               state.inserted.push(value);
-              resolve(undefined);
+              return [{ id: 1 }];
             },
           };
         },
@@ -34,6 +37,16 @@ vi.mock("../server/db", async () => {
       where: async () => {
         state.deleted += 1;
       },
+    }),
+    // Unregister and sign-out disable the row (pushEnabled=false) and keep the
+    // installation proof, so they are updates, not deletes. Report one row changed.
+    update: () => ({
+      set: () => ({
+        where: () => ({
+          returning: async () => [{ id: 1 }],
+          then: (resolve: (v: unknown) => void) => resolve(undefined),
+        }),
+      }),
     }),
     select: () => ({
       from: () => ({ where: async () => state.selectRows }),
@@ -58,14 +71,20 @@ describe("push token service fails honestly", () => {
       registerDevicePushToken(7, {
         token: "ExponentPushToken[abcdefgh]",
         platform: "ios",
+        installationSecret: "2a".repeat(32),
       }),
     ).resolves.toEqual({ success: true });
     expect(state.inserted).toHaveLength(1);
     await expect(
-      unregisterDevicePushToken(7, "ExponentPushToken[abcdefgh]"),
+      unregisterDevicePushToken(
+        7,
+        "ExponentPushToken[abcdefgh]",
+        "2a".repeat(32),
+      ),
     ).resolves.toEqual({ success: true });
+    // Sign-out disables rows and keeps their installation proof; it never deletes.
     await removeAllPushTokensForUser(7);
-    expect(state.deleted).toBe(2);
+    expect(state.deleted).toBe(0);
   });
 
   it("re-registering keeps the token with its existing owner, not the caller", async () => {
@@ -77,6 +96,7 @@ describe("push token service fails honestly", () => {
       registerDevicePushToken(7, {
         token: "ExponentPushToken[abcdefgh]",
         platform: "ios",
+        installationSecret: "2a".repeat(32),
       }),
     ).resolves.toEqual({ success: true });
     const where = (state.lastConflict as { setWhere?: unknown })?.setWhere;
@@ -89,10 +109,15 @@ describe("push token service fails honestly", () => {
       registerDevicePushToken(7, {
         token: "ExponentPushToken[abcdefgh]",
         platform: "ios",
+        installationSecret: "2a".repeat(32),
       }),
     ).rejects.toMatchObject({ name: "DatabaseUnavailableError" });
     await expect(
-      unregisterDevicePushToken(7, "ExponentPushToken[abcdefgh]"),
+      unregisterDevicePushToken(
+        7,
+        "ExponentPushToken[abcdefgh]",
+        "2a".repeat(32),
+      ),
     ).rejects.toMatchObject({ name: "DatabaseUnavailableError" });
     await expect(removeAllPushTokensForUser(7)).rejects.toMatchObject({
       name: "DatabaseUnavailableError",

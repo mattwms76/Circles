@@ -3,6 +3,7 @@ import {
   check,
   type PgTableExtraConfigValue,
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -572,6 +573,8 @@ export const devicePushTokens = circlesApp.table(
     platform: varchar("platform", { length: 16 }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    installationSecretHash: varchar("installationSecretHash", { length: 64 }),
+    pushEnabled: boolean("pushEnabled").default(false).notNull(),
   },
   (table) => [
     foreignKey({

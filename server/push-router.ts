@@ -12,10 +12,23 @@ const registerInput = z
   .object({
     token: z.string().max(255),
     platform: z.enum(["ios", "android"]),
+    previousUserId: z.number().int().positive().nullable().optional(),
+    installationSecret: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   })
   .strict();
 
-const unregisterInput = z.object({ token: z.string().max(255) }).strict();
+const unregisterInput = z
+  .object({
+    token: z.string().max(255),
+    installationSecret: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
+  })
+  .strict();
 
 export const pushRouter = router({
   register: protectedProcedure
@@ -43,6 +56,10 @@ export const pushRouter = router({
   unregister: protectedProcedure
     .input(unregisterInput)
     .mutation(({ ctx, input }) =>
-      unregisterDevicePushToken(ctx.user.id, input.token),
+      unregisterDevicePushToken(
+        ctx.user.id,
+        input.token,
+        input.installationSecret,
+      ),
     ),
 });

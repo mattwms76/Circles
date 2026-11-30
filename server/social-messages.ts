@@ -46,11 +46,9 @@ import {
   advanceMessageReadWatermark,
   hasMessageContent,
   isValidClientMessageId,
-  messageIsReadThroughWatermark,
   messagePreview,
   messageReadForViewer,
   type MessagePageOptions,
-  type ReadReceiptParticipant,
 } from "./social-message-rules";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
@@ -71,18 +69,6 @@ import {
   assertMediaOwnership,
 } from "./social-core";
 import type { Database, SocialTransaction } from "./social-core";
-
-// Kept on this module's public surface: existing importers and tests use these names here.
-export {
-  advanceMessageReadWatermark,
-  hasMessageContent,
-  isValidClientMessageId,
-  messageIsReadThroughWatermark,
-  messagePreview,
-  messageReadForViewer,
-  type MessagePageOptions,
-  type ReadReceiptParticipant,
-} from "./social-message-rules";
 import { assertPostAccess, claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";
 import {
@@ -103,6 +89,18 @@ import {
   recordMessageRequest,
 } from "./dm-safety-service";
 import { apiError } from "./api-error";
+
+// Kept on this module's public surface: existing importers and tests use these names here.
+export {
+  advanceMessageReadWatermark,
+  hasMessageContent,
+  isValidClientMessageId,
+  messageIsReadThroughWatermark,
+  messagePreview,
+  messageReadForViewer,
+  type MessagePageOptions,
+  type ReadReceiptParticipant,
+} from "./social-message-rules";
 
 type ConversationMutationTransaction = CirclesTransaction;
 

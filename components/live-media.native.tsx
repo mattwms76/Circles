@@ -19,6 +19,7 @@ import type { A26LiveMediaPhaseChange } from "../lib/live-media-state";
 import type { LiveHostLease } from "./live-ui";
 import {
   createLiveMediaSession,
+  createLiveMediaSessionCoordinator,
   type LiveConnection,
   type LivePlatform,
 } from "./live-media-session";
@@ -128,6 +129,7 @@ export default function LiveMedia({
   onHostLease,
   onMediaPhaseChange,
 }: LiveMediaProps) {
+  const [coordinator] = useState(createLiveMediaSessionCoordinator);
   const [api] = useState<LiveApi>(
     () => createTRPCClient() as unknown as LiveApi,
   );
@@ -272,6 +274,7 @@ export default function LiveMedia({
       streamId,
       host,
       currentUserId,
+      coordinator,
       platform,
       callbacks,
       setStatus,
@@ -308,7 +311,15 @@ export default function LiveMedia({
       active = false;
       void session.stop();
     };
-  }, [api, callbacks, currentUserId, expoGoMessage, host, streamId]);
+  }, [
+    api,
+    callbacks,
+    coordinator,
+    currentUserId,
+    expoGoMessage,
+    host,
+    streamId,
+  ]);
 
   return (
     <View>

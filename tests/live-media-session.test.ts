@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createLiveMediaSession,
+  createLiveMediaSessionCoordinator,
+  type LiveMediaSessionCoordinator,
   type LiveConnection,
   type LivePlatform,
 } from "../components/live-media-session";
@@ -98,13 +100,20 @@ const JOIN = {
   ice: RELAY,
 };
 
-function setup(options: { host?: boolean } = {}) {
+function setup(
+  options: {
+    host?: boolean;
+    currentUserId?: number;
+    coordinator?: LiveMediaSessionCoordinator;
+    api?: LiveApi;
+  } = {},
+) {
   const host = options.host ?? false;
   const connections: FakeConnection[] = [];
   const phases: string[] = [];
   const errors: string[] = [];
   const statuses: string[] = [];
-  const readyCalls: Array<number | undefined> = [];
+  const readyCalls: (number | undefined)[] = [];
 
   const api = {
     live: {
@@ -114,7 +123,7 @@ function setup(options: { host?: boolean } = {}) {
       },
       peerAuthority: {
         query: vi.fn(async () => ({
-          viewers: [] as Array<{ userId: number; generation: number }>,
+          viewers: [] as { userId: number; generation: number }[],
         })),
       },
       leave: { mutate: vi.fn(async () => ({ success: true as const })) },
@@ -187,10 +196,11 @@ function setup(options: { host?: boolean } = {}) {
   };
 
   const session = createLiveMediaSession<unknown>({
-    api: api as unknown as LiveApi,
+    api: options.api ?? (api as unknown as LiveApi),
     streamId: 7,
     host,
-    currentUserId: 1,
+    currentUserId: options.currentUserId ?? 1,
+    coordinator: options.coordinator,
     platform,
     callbacks: {
       onError: (message) => errors.push(message),
@@ -384,37 +394,227 @@ describe("viewer recovery", () => {
   });
 });
 
-describe("remount supersession", () => {
-  it("a replaced same-stream session stands down instead of releasing", async () => {
-    // Two joins race across a remount; if the stale session's generation wins the
-    // server race, its release would end the host's stream or remove the
-    // viewer's current membership. The replacement must own the release instead.
-    const first = setup({ host: true });
+describe("replacement coordination", () => {
+  it.each([false, true])(
+    "drains initial join and exact release before an account replacement (host=%s)",
+    async (host) => {
+      const coordinator = createLiveMediaSessionCoordinator();
+      const first = setup({ host, coordinator });
+      const join = deferred<typeof JOIN>();
+      const release = deferred<{ success: true }>();
+      first.api.live.join.mutate.mockReturnValueOnce(join.promise);
+      const mutation = host
+        ? first.api.live.end.mutate
+        : first.api.live.leave.mutate;
+      mutation.mockReturnValueOnce(release.promise);
+      const starting = first.session.start();
+      await Promise.resolve();
+      const second = setup({ host, coordinator, currentUserId: 2 });
+      const replacement = second.session.start();
+      await Promise.resolve();
+      expect(second.api.live.join.mutate).not.toHaveBeenCalled();
+      join.resolve({ ...JOIN, generation: 12 });
+      await vi.waitFor(() =>
+        expect(mutation).toHaveBeenCalledWith({ streamId: 7, generation: 12 }),
+      );
+      expect(second.api.live.join.mutate).not.toHaveBeenCalled();
+      release.resolve({ success: true });
+      await starting;
+      await replacement;
+      expect(second.api.live.join.mutate).toHaveBeenCalledTimes(1);
+      expect(first.readyCalls).toEqual([]);
+      await second.session.stop();
+    },
+  );
+
+  it("StrictMode host cleanup/replay preserves a live server stream", async () => {
+    const coordinator = createLiveMediaSessionCoordinator();
+    const first = setup({ host: true, coordinator });
+    let ended = false;
+    first.api.live.end.mutate.mockImplementation(async () => {
+      ended = true;
+      return { success: true };
+    });
     await first.session.start();
-
-    const second = setup({ host: true });
-    // Same stream and role: the first session is now superseded.
+    const stopping = first.session.stop();
+    const second = setup({
+      host: true,
+      coordinator,
+      api: first.api as unknown as LiveApi,
+    });
+    first.api.live.join.mutate.mockImplementation(async () => {
+      if (ended) throw new Error("Stream is ended");
+      return { ...JOIN, generation: 11 };
+    });
     await second.session.start();
-    await first.session.stop();
-
+    await stopping;
+    expect(ended).toBe(false);
     expect(first.api.live.end.mutate).not.toHaveBeenCalled();
-    // The replacement still releases its own membership when it stops.
+    expect(second.readyCalls).toEqual([11]);
     await second.session.stop();
-    expect(second.api.live.end.mutate).toHaveBeenCalledWith({
+    expect(first.api.live.end.mutate).toHaveBeenCalledWith({
       streamId: 7,
-      generation: 10,
+      generation: 11,
     });
   });
 
-  it("a true unmount with no replacement still releases", async () => {
+  it.each([1, 3])(
+    "releases inherited host ownership through %s never-started successors",
+    async (count) => {
+      const coordinator = createLiveMediaSessionCoordinator();
+      const first = setup({ host: true, coordinator });
+      await first.session.start();
+      const stopping = first.session.stop();
+      let last = first;
+      for (let index = 0; index < count; index++)
+        last = setup({
+          host: true,
+          coordinator,
+          api: first.api as unknown as LiveApi,
+        });
+      await last.session.stop();
+      await stopping;
+      expect(first.api.live.join.mutate).toHaveBeenCalledTimes(1);
+      expect(first.api.live.end.mutate).toHaveBeenCalledExactlyOnceWith({
+        streamId: 7,
+        generation: 10,
+      });
+    },
+  );
+
+  it("does not resurrect a host after a completed true unmount", async () => {
+    const coordinator = createLiveMediaSessionCoordinator();
+    const first = setup({ host: true, coordinator });
+    let ended = false;
+    first.api.live.end.mutate.mockImplementation(async () => {
+      ended = true;
+      return { success: true };
+    });
+    first.api.live.join.mutate.mockImplementation(async () => {
+      if (ended) throw new Error("Stream is ended");
+      return { ...JOIN };
+    });
+    await first.session.start();
+    await first.session.stop();
+    const second = setup({
+      host: true,
+      coordinator,
+      api: first.api as unknown as LiveApi,
+    });
+    await second.session.start();
+    expect(ended).toBe(true);
+    expect(first.api.live.end.mutate).toHaveBeenCalledTimes(1);
+    expect(second.readyCalls).toEqual([]);
+    expect(second.errors).toHaveLength(1);
+    expect(second.phases).toContain("error");
+    await second.session.stop();
+  });
+
+  it("does not suppress release across unrelated components or accounts", async () => {
+    const first = setup({ currentUserId: 1 });
+    const second = setup({ currentUserId: 2 });
+    await Promise.all([first.session.start(), second.session.start()]);
+    await first.session.stop();
+    expect(first.api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 10,
+    });
+    expect(second.api.live.leave.mutate).not.toHaveBeenCalled();
+    await second.session.stop();
+  });
+
+  it("drains recovery and its late generation before an account replacement", async () => {
+    vi.useFakeTimers();
+    const coordinator = createLiveMediaSessionCoordinator();
+    const first = setup({ coordinator });
+    first.api.live.signals.query.mockResolvedValueOnce([offerSignal()]);
+    await first.session.start();
+    const join = deferred<typeof JOIN>();
+    const release = deferred<{ success: true }>();
+    first.api.live.join.mutate.mockReturnValueOnce(join.promise);
+    first.connections[0].emitConnectionState("failed");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(first.api.live.join.mutate).toHaveBeenCalledTimes(2);
+    first.api.live.leave.mutate.mockReturnValueOnce(release.promise);
+    const second = setup({ coordinator, currentUserId: 2 });
+    const replacement = second.session.start();
+    join.resolve({ ...JOIN, generation: 13 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(first.api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 13,
+    });
+    expect(second.api.live.join.mutate).not.toHaveBeenCalled();
+    release.resolve({ success: true });
+    await replacement;
+    await second.session.stop();
+  });
+
+  it("waits for terminal release before starting a replacement", async () => {
+    const coordinator = createLiveMediaSessionCoordinator();
+    const first = setup({ coordinator });
+    await first.session.start();
+    const release = deferred<{ success: true }>();
+    first.api.live.leave.mutate.mockReturnValueOnce(release.promise);
+    first.terminate();
+    const second = setup({ coordinator });
+    const starting = second.session.start();
+    await Promise.resolve();
+    expect(second.api.live.join.mutate).not.toHaveBeenCalled();
+    release.resolve({ success: true });
+    await starting;
+    expect(first.api.live.leave.mutate).toHaveBeenCalledTimes(1);
+    await second.session.stop();
+  });
+
+  it("drains through a never-started intermediate replacement", async () => {
+    const coordinator = createLiveMediaSessionCoordinator();
+    const first = setup({ coordinator });
+    await first.session.start();
+    const release = deferred<{ success: true }>();
+    first.api.live.leave.mutate.mockReturnValueOnce(release.promise);
+    const skipped = setup({ coordinator });
+    const last = setup({ coordinator });
+    const starting = last.session.start();
+    await Promise.resolve();
+    expect(last.api.live.join.mutate).not.toHaveBeenCalled();
+    release.resolve({ success: true });
+    await starting;
+    expect(skipped.api.live.join.mutate).not.toHaveBeenCalled();
+    expect(first.api.live.leave.mutate).toHaveBeenCalledTimes(1);
+    await last.session.stop();
+  });
+
+  it("stopping before start never joins, including repeated start/stop", async () => {
     const ctx = setup();
+    await ctx.session.stop();
     await ctx.session.start();
     await ctx.session.stop();
-    expect(ctx.api.live.leave.mutate).toHaveBeenCalledWith({
-      streamId: 7,
-      generation: 10,
-    });
+    expect(ctx.api.live.join.mutate).not.toHaveBeenCalled();
   });
+
+  it.each([false, true])(
+    "cancellation during relay application installs no transport work (terminal=%s)",
+    async (terminal) => {
+      vi.useFakeTimers();
+      const ctx = setup({ host: true });
+      const acquire = vi.spyOn(ctx.platform, "acquireLocalStream");
+      let stopping: Promise<void> | undefined;
+      ctx.platform.iceConfigurationFor = () => {
+        // Stop synchronously before the await of applyRelayCredentials resumes.
+        if (terminal) ctx.terminate();
+        else stopping = ctx.session.stop();
+        return { iceServers: [] };
+      };
+      await ctx.session.start();
+      await stopping;
+      expect(acquire).not.toHaveBeenCalled();
+      expect(ctx.api.live.heartbeat.mutate).not.toHaveBeenCalled();
+      expect(ctx.api.live.signals.query).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+      await ctx.session.stop();
+    },
+  );
 });
 
 describe("host session", () => {

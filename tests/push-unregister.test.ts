@@ -5,6 +5,11 @@ import { unregisterForPushNotifications } from "../lib/push-registration";
 const platform = vi.hoisted(() => ({ OS: "ios" as string }));
 vi.mock("react-native", () => ({ Platform: platform }));
 
+vi.mock("expo-secure-store", () => ({
+  getItemAsync: async () => "a".repeat(64),
+  setItemAsync: async () => undefined,
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: "device",
+}));
 const notifications = vi.hoisted(() => ({
   granted: true,
   token: "ExponentPushToken[abcdefgh]",
@@ -38,6 +43,7 @@ describe("unregisterForPushNotifications (sign-out)", () => {
     );
     expect(unregister).toHaveBeenCalledWith({
       token: "ExponentPushToken[abcdefgh]",
+      installationSecret: "a".repeat(64),
     });
   });
 

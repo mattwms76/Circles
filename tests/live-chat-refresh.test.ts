@@ -273,7 +273,7 @@ describe("realtime client stream health", () => {
     // shouldAdvanceTime keeps vi.waitFor usable while the renewal deadline runs
     // on a fake clock; 30 real minutes is not a test budget.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const constructed: Array<{ aborted: boolean }> = [];
+    const constructed: { aborted: boolean }[] = [];
     vi.stubGlobal("XMLHttpRequest", function () {
       const record = { aborted: false };
       constructed.push(record);

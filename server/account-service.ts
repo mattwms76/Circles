@@ -481,9 +481,11 @@ async function requireDeletionReauthentication(
       hasPasswordIdentity =
         (await emailIdentityStore.listSubjectsForUser(userId)).length > 0;
     } catch {
-      // Unknown must not silently weaken deletion proof; fall through to the
-      // account-identifier check exactly like an account with no password.
-      hasPasswordIdentity = false;
+      // A failed lookup is not proof that this is an OAuth-only account.
+      refuse(
+        "PRECONDITION_FAILED",
+        "Unable to verify your sign-in method. Try deleting your account again later.",
+      );
     }
     if (hasPasswordIdentity) {
       if (!proof.password) {
