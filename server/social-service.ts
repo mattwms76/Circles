@@ -117,8 +117,8 @@ export {
   sendMessage,
   broadcastTyping,
   markConversationRead,
-  reportableTargetSubject,
 } from "./social-messages";
+export { reportableTargetSubject } from "./social-report-targets";
 export type {
   ReadReceiptParticipant,
   MessagePageOptions,
