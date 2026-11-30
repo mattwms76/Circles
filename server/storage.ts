@@ -573,13 +573,6 @@ export async function storagePut(
   return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
 }
 
-export async function storageGet(
-  relKey: string,
-): Promise<{ key: string; url: string }> {
-  const key = normalizeKey(relKey);
-  return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
-}
-
 export async function storageGetSignedUrl(
   relKey: string,
   options: StorageRequestOptions = {},
