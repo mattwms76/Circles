@@ -523,3 +523,33 @@ export const circleMemberAudit = circlesApp.table(
 );
 
 export type CircleMemberAuditRow = typeof circleMemberAudit.$inferSelect;
+
+/**
+ * One row per report a reporter files, re-reports included. The daily budget counts these rows,
+ * so a re-report spends budget exactly like a new one. See 0051_circles_safety_report_attempts.
+ */
+export const safetyReportAttempts = circlesApp.table(
+  "safetyReportAttempts",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    reporterId: integer("reporterId").notNull(),
+    targetType: varchar("targetType", { length: 16 })
+      .$type<SafetyTargetType>()
+      .notNull(),
+    targetId: integer("targetId").notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "safetyReportAttempts_reporterId_fkey",
+      columns: [table.reporterId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    index("safety_report_attempts_reporter_time_idx").on(
+      table.reporterId,
+      table.createdAt,
+    ),
+  ],
+);
