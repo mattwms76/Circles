@@ -1779,7 +1779,7 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
       roles: ["circles_admin_runtime"],
       command: "INSERT",
       using_qualification: null,
-      with_check_qualification: "((auth_provider)::text = 'manus'::text)",
+      with_check_qualification: "((auth_provider)::text = 'email'::text)",
     },
     {
       schema_name: "circles_admin",
@@ -1800,7 +1800,7 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
       command: "UPDATE",
       using_qualification: "true",
       with_check_qualification:
-        "((auth_provider)::text = ANY ((ARRAY['manus'::character varying, 'supabase'::character varying])::text[]))",
+        "((auth_provider)::text = ANY ((ARRAY['email'::character varying, 'supabase'::character varying])::text[]))",
     },
     {
       schema_name: "circles_admin",
@@ -3004,7 +3004,7 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
       roles: ["circles_admin_runtime"],
       command: "INSERT",
       using_qualification: null,
-      with_check_qualification: "((auth_provider)::text = 'manus'::text)",
+      with_check_qualification: "((auth_provider)::text = 'email'::text)",
     },
     {
       schema_name: "circles_admin",
@@ -3025,7 +3025,7 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
       command: "UPDATE",
       using_qualification: "true",
       with_check_qualification:
-        "((auth_provider)::text = ANY ((ARRAY['manus'::character varying, 'supabase'::character varying])::text[]))",
+        "((auth_provider)::text = ANY ((ARRAY['email'::character varying, 'supabase'::character varying])::text[]))",
     },
     {
       schema_name: "circles_admin",
@@ -4129,7 +4129,7 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
       roles: ["circles_admin_runtime"],
       command: "INSERT",
       using_qualification: null,
-      with_check_qualification: "((auth_provider)::text = 'manus'::text)",
+      with_check_qualification: "((auth_provider)::text = 'email'::text)",
     },
     {
       schema_name: "circles_admin",
@@ -4150,7 +4150,7 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
       command: "UPDATE",
       using_qualification: "true",
       with_check_qualification:
-        "((auth_provider)::text = ANY ((ARRAY['manus'::character varying, 'supabase'::character varying])::text[]))",
+        "((auth_provider)::text = ANY ((ARRAY['email'::character varying, 'supabase'::character varying])::text[]))",
     },
     {
       schema_name: "circles_admin",
