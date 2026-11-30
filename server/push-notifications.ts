@@ -136,7 +136,11 @@ export async function registerDevicePushToken(
   // Fails with the typed "database unavailable" error (a 503) rather than reporting a
   // registration that never happened.
   const db = await requireDb();
-  // A token belongs to exactly one account: re-registering moves it.
+  // A token belongs to exactly one account. Re-registration moves it only when
+  // the caller already owns it; a token held by someone else is left alone, so
+  // knowing (or guessing) another person's Expo token cannot detach their device
+  // or bind it to a different account. The caller silently keeps no registration,
+  // which is the safe outcome for a value they should not have had.
   await db
     .insert(devicePushTokens)
     .values({
@@ -147,6 +151,7 @@ export async function registerDevicePushToken(
     .onConflictDoUpdate({
       target: devicePushTokens.expoPushToken,
       set: { userId, platform: input.platform, updatedAt: new Date() },
+      setWhere: eq(devicePushTokens.userId, userId),
     });
   return { success: true };
 }

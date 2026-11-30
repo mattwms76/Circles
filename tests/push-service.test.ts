@@ -12,14 +12,21 @@ const state = vi.hoisted(() => ({
   inserted: [] as unknown[],
   deleted: 0,
   selectRows: [] as { expoPushToken: string }[],
+  lastConflict: null as unknown,
 }));
 
 vi.mock("../server/db", async () => {
   const db = {
     insert: () => ({
       values: (value: unknown) => ({
-        onConflictDoUpdate: async () => {
-          state.inserted.push(value);
+        onConflictDoUpdate: (conflict: { setWhere?: unknown }) => {
+          state.lastConflict = conflict;
+          return {
+            then: (resolve: (v: unknown) => void) => {
+              state.inserted.push(value);
+              resolve(undefined);
+            },
+          };
         },
       }),
     }),
@@ -59,6 +66,21 @@ describe("push token service fails honestly", () => {
     ).resolves.toEqual({ success: true });
     await removeAllPushTokensForUser(7);
     expect(state.deleted).toBe(2);
+  });
+
+  it("re-registering keeps the token with its existing owner, not the caller", async () => {
+    // The upsert must constrain the update to the calling account: knowing or
+    // guessing another person's Expo token must not detach their device or move
+    // it onto the caller's account.
+    state.lastConflict = null;
+    await expect(
+      registerDevicePushToken(7, {
+        token: "ExponentPushToken[abcdefgh]",
+        platform: "ios",
+      }),
+    ).resolves.toEqual({ success: true });
+    const where = (state.lastConflict as { setWhere?: unknown })?.setWhere;
+    expect(where).toBeDefined();
   });
 
   it("rejects register, unregister and remove-all instead of reporting success when the database is down", async () => {

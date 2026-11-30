@@ -384,6 +384,39 @@ describe("viewer recovery", () => {
   });
 });
 
+describe("remount supersession", () => {
+  it("a replaced same-stream session stands down instead of releasing", async () => {
+    // Two joins race across a remount; if the stale session's generation wins the
+    // server race, its release would end the host's stream or remove the
+    // viewer's current membership. The replacement must own the release instead.
+    const first = setup({ host: true });
+    await first.session.start();
+
+    const second = setup({ host: true });
+    // Same stream and role: the first session is now superseded.
+    await second.session.start();
+    await first.session.stop();
+
+    expect(first.api.live.end.mutate).not.toHaveBeenCalled();
+    // The replacement still releases its own membership when it stops.
+    await second.session.stop();
+    expect(second.api.live.end.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 10,
+    });
+  });
+
+  it("a true unmount with no replacement still releases", async () => {
+    const ctx = setup();
+    await ctx.session.start();
+    await ctx.session.stop();
+    expect(ctx.api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 10,
+    });
+  });
+});
+
 describe("host session", () => {
   it("sends setup heartbeats, captures, then marks ready with its own generation", async () => {
     const ctx = setup({ host: true });
