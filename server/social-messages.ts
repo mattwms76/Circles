@@ -19,7 +19,6 @@ import {
 import { TRPCError } from "@trpc/server";
 import {
   circles,
-  comments,
   conversationParticipants,
   conversations,
   memberships,
@@ -66,14 +65,12 @@ import {
   assertMediaOwnership,
 } from "./social-core";
 import type { Database, SocialTransaction } from "./social-core";
-import { assertPostAccess, claimMediaOwnership } from "./social-posts";
+import { claimMediaOwnership } from "./social-posts";
 import type { CirclesTransaction } from "./db";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
   circleInViewerSpaceSql,
-  isTakenDown,
-  isUserVisibleToViewer,
   notTakenDownSql,
   viewerCanSeeUserSql,
 } from "./age-space";
@@ -81,7 +78,6 @@ import {
   assertMessageRateLimit,
   filterNotifiableRecipients,
   hasDirectMessageConsent,
-  isBlockedEitherWay,
   MESSAGE_REQUEST_SENT_MESSAGE,
   recordMessageRequest,
 } from "./dm-safety-service";
