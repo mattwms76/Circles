@@ -114,7 +114,8 @@ describe.skipIf(!hasSafetyPostgres)(
         expect(people.items.map((p) => p.id)).not.toContain(other);
         const feed = await caller(viewer).feedPage({ filter: "for-you" });
         expect(feed.items.map((p) => p.author.id)).not.toContain(other);
-        const comments = await caller(viewer).comments({ postId: 201 });
+        const comments = (await caller(viewer).commentsPage({ postId: 201 }))
+          .items;
         expect(comments.map((c) => c.author.id)).not.toContain(other);
         const inbox = await caller(viewer).conversationsPage({});
         expect(inbox.items.map((c) => c.id)).not.toContain(thread.id);

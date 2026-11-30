@@ -663,11 +663,6 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     input: { limit: 6 },
   },
-  "social.feed": {
-    expected: "array",
-    requiresAuth: true,
-    input: { filter: "for-you" },
-  },
   "social.feedPage": {
     expected: "paged-object",
     requiresAuth: true,
@@ -695,21 +690,10 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "circleId", field: "id" },
   },
-  "social.profiles": { expected: "array", requiresAuth: true, input: {} },
   "social.profile": {
     expected: "object-or-null",
     requiresAuth: true,
     identifier: { source: "profileId", field: "id" },
-  },
-  "social.members": {
-    expected: "array",
-    requiresAuth: true,
-    identifier: { source: "circleId", field: "circleId" },
-  },
-  "social.comments": {
-    expected: "array",
-    requiresAuth: true,
-    identifier: { source: "postId", field: "postId" },
   },
   "social.commentsPage": {
     expected: "paged-object",
@@ -2236,15 +2220,15 @@ export async function waitForApiReadiness({
   for (let attempt = 1; attempt <= READINESS_ATTEMPTS; attempt += 1) {
     const response = await callReadOnlyQuery({
       apiBaseUrl,
-      endpoint: "social.feed",
-      input: { filter: "for-you" },
+      endpoint: "social.feedPage",
+      input: { filter: "for-you", limit: 20 },
       fetchImpl,
     });
     const payload = response.ok ? trpcPayload(response.text) : null;
-    if (payload?.ok && Array.isArray(payload.value)) {
+    if (payload?.ok && Array.isArray(payload.value?.items)) {
       return { ok: true, attempts: attempt };
     }
-    // Phase 1.6: social.feed requires sign-in, so an anonymous probe gets the tRPC
+    // Phase 1.6: the feed reader requires sign-in, so an anonymous probe gets the tRPC
     // UNAUTHORIZED error from the running API. Only a real tRPC error body counts (a bare
     // proxy 401 does not); database readiness is checked separately before restart.
     if (isTrpcUnauthorizedBody(response.text)) {
