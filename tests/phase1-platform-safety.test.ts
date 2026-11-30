@@ -550,16 +550,18 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await social(ADULT_A).report({ postId: 341, reason: "hate" });
       await social(ADULT_A).report({ postId: 342, reason: "hate" });
-      // SAFETY_REPORTS_PER_DAY counts rows created in the last 24h; filing the identical
-      // pair again must consume budget, so the day can be exhausted without new reports.
+      // Re-filing the same target creates no new report row. It must still spend budget:
+      // 28 re-reports of one target bring the day to the limit with no new reports at all.
       for (let i = 0; i < 28; i++) {
-        await q(
-          `insert into circles_app.posts (id,"authorId",text) values (${350 + i},${ADULT_B},'filler ${i}')`,
-        );
-        await social(ADULT_A).report({ postId: 350 + i, reason: "hate" });
+        await social(ADULT_A).report({ postId: 341, reason: `hate ${i}` });
       }
+      const reports = await q(
+        `select count(*)::int as total from circles_app."safetyReports" where "reporterId" = ${ADULT_A}`,
+      );
+      expect(reports.rows[0].total).toBe(2);
+      // The next filing is refused, even though it is only another re-report.
       await expect(
-        social(ADULT_A).report({ postId: 341, reason: "spam" }),
+        social(ADULT_A).report({ postId: 342, reason: "spam" }),
       ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
     });
   },

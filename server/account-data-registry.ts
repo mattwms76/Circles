@@ -47,6 +47,7 @@ import {
   accountSuspensions,
   directMessageRequests,
   safetyReports,
+  safetyReportAttempts,
   userAgeRecords,
   userBlocks,
   userMutes,
@@ -354,6 +355,20 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
         targetId: safetyReports.targetId,
         reason: safetyReports.reason,
         createdAt: safetyReports.createdAt,
+      },
+    },
+  ),
+  section(
+    "reportFilingHistory",
+    safetyReportAttempts,
+    (id) => eq(safetyReportAttempts.reporterId, id),
+    {
+      cursor: safetyReportAttempts.id,
+      columns: {
+        id: safetyReportAttempts.id,
+        targetType: safetyReportAttempts.targetType,
+        targetId: safetyReportAttempts.targetId,
+        createdAt: safetyReportAttempts.createdAt,
       },
     },
   ),
