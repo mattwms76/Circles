@@ -199,16 +199,17 @@ describe("LIVE-02 public SDP wire serialization", () => {
       sdpMid: "0",
       liveOfferEpoch: 3,
     });
-    for (const platform of ["native", "web"]) {
-      const source = readFileSync(
-        new URL(`../components/live-media.${platform}.tsx`, import.meta.url),
-        "utf8",
-      );
-      expect(
-        source.match(
-          /serializeLiveSessionDescription\(\s*peer\.connection\.localDescription\s*,?\s*\)/g,
-        ),
-      ).toHaveLength(3);
-    }
+    // Both transports now route SDP through the one shared session module, so
+    // every caller is normalized in a single place: the host offer plus the two
+    // tagged/untagged answer branches.
+    const sessionSource = readFileSync(
+      new URL("../components/live-media-session.ts", import.meta.url),
+      "utf8",
+    );
+    expect(
+      sessionSource.match(
+        /serializeLiveSessionDescription\(\s*peer\.connection\.localDescription\s*,?\s*\)/g,
+      ),
+    ).toHaveLength(3);
   });
 });

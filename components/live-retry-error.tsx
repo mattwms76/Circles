@@ -40,7 +40,12 @@ export function LiveRetryError({
       <T style={{ color: C.secondary, textAlign: "center", maxWidth: 330 }}>
         {text}
       </T>
-      <Button title="Try again" secondary loading={retrying} onPress={onRetry} />
+      <Button
+        title="Try again"
+        secondary
+        loading={retrying}
+        onPress={onRetry}
+      />
     </View>
   );
 }
