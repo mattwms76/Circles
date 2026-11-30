@@ -53,53 +53,10 @@ import {
   type LiveHostLease,
 } from "@/components/live-ui";
 import LiveMedia from "@/components/live-media";
+import { LiveRetryError } from "@/components/live-retry-error";
 import { ReportButton } from "@/components/report-controls";
 import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
-
-function RetryableLiveError({
-  title,
-  text,
-  retrying,
-  onRetry,
-}: {
-  title: string;
-  text: string;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={{ alignItems: "center", paddingVertical: 32, gap: 12 }}
-    >
-      <View
-        style={{
-          width: 66,
-          height: 66,
-          borderRadius: 33,
-          backgroundColor: C.soft,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Icon name="radio-outline" size={28} color={C.action} />
-      </View>
-      <T style={{ fontSize: 19, fontWeight: "700", textAlign: "center" }}>
-        {title}
-      </T>
-      <T style={{ color: C.secondary, textAlign: "center", maxWidth: 330 }}>
-        {text}
-      </T>
-      <Button
-        title="Try again"
-        secondary
-        loading={retrying}
-        onPress={onRetry}
-      />
-    </View>
-  );
-}
 
 export default function LiveScreen() {
   const { id } = useLocalSearchParams<{ id: string | string[] }>();
@@ -477,7 +434,7 @@ function LiveSessionScreen({
           ) : livesDisplayState === "loading" ? (
             <Loading />
           ) : livesDisplayState === "error" ? (
-            <RetryableLiveError
+            <LiveRetryError
               title="We couldn’t load this live moment."
               text="Check your connection and try again."
               retrying={livesRetrying}
@@ -672,7 +629,7 @@ function LiveSessionScreen({
                   ) : chatDisplayState === "loading" ? (
                     <Loading />
                   ) : chatDisplayState === "error" ? (
-                    <RetryableLiveError
+                    <LiveRetryError
                       title="We couldn’t load the conversation."
                       text="Check your connection and try again."
                       retrying={chatRetrying}
