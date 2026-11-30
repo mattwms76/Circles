@@ -6,7 +6,6 @@
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 
 import { TRPCError } from "@trpc/server";
-import { createHash } from "node:crypto";
 import {
   circles,
   conversationParticipants,
@@ -16,8 +15,6 @@ import {
   users,
 } from "../drizzle/schema";
 import {
-  INBOX_PAGE_DEFAULT_LIMIT,
-  INBOX_PAGE_MAX_LIMIT,
   INBOX_PROJECTION_CONCURRENCY,
   isInboxSnapshot,
   mapInboxBounded,
@@ -36,6 +33,7 @@ import {
   MESSAGE_REQUEST_SENT_MESSAGE,
   recordMessageRequest,
 } from "./dm-safety-service";
+import { normalizeInboxPageOptions } from "./social-inbox-rules";
 import {
   ensureProfileWithDb,
   isApprovedCircleRole,
@@ -97,39 +95,10 @@ export async function listConversationsPage(
   options: InboxPageOptions = {},
 ): Promise<InboxPage> {
   const db = await requireDb();
-  const limit = options.limit ?? INBOX_PAGE_DEFAULT_LIMIT;
-  const search = options.search?.trim() ?? "";
-  if (
-    !Number.isInteger(limit) ||
-    limit < 1 ||
-    limit > INBOX_PAGE_MAX_LIMIT ||
-    search.length > 120 ||
-    (options.kind !== undefined &&
-      options.kind !== "direct" &&
-      options.kind !== "circle")
-  )
-    apiError("BAD_REQUEST", "Invalid inbox page");
-  const scope = createHash("sha256")
-    .update(
-      JSON.stringify([userId, options.kind ?? null, search.toLowerCase()]),
-    )
-    .digest("hex");
-  const cursor = options.cursor;
-  if (
-    cursor &&
-    (!isInboxSnapshot(cursor.snapshot) ||
-      cursor.scope !== scope ||
-      ![
-        cursor.messageCeiling,
-        cursor.conversationCeiling,
-        cursor.activityId,
-        cursor.id,
-      ].every((value) => Number.isSafeInteger(value) && value >= 0) ||
-      cursor.id < 1 ||
-      cursor.id > cursor.conversationCeiling ||
-      cursor.activityId > cursor.messageCeiling)
-  )
-    apiError("BAD_REQUEST", "Inbox cursor belongs to different criteria");
+  const { limit, search, scope, cursor } = normalizeInboxPageOptions(
+    userId,
+    options,
+  );
   const snapshotRows = cursor
     ? []
     : await db

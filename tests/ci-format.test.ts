@@ -48,6 +48,58 @@ describe("CBA-12 CI tracked formatting gate", () => {
     expect(workflow).not.toContain("prettier --check .");
   });
 
+  it("discovers tracked and untracked source while excluding ignored files", () => {
+    const root = temporaryRoot();
+    mkdirSync(path.join(root, "scripts"));
+    mkdirSync(path.join(root, "server"));
+    mkdirSync(path.join(root, "node_modules"));
+    copyFileSync(
+      path.join(workspaceRoot, "scripts", "format-source.mjs"),
+      path.join(root, "scripts", "format-source.mjs"),
+    );
+    symlinkSync(
+      path.join(workspaceRoot, "node_modules", "prettier"),
+      path.join(root, "node_modules", "prettier"),
+      "dir",
+    );
+    const git = (...args: string[]) => {
+      const result = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+      expect(result.status, result.stderr).toBe(0);
+    };
+    git("init", "--quiet");
+    writeFileSync(
+      path.join(root, ".gitignore"),
+      "node_modules/\nserver/ignored.ts\n",
+    );
+    writeFileSync(
+      path.join(root, "server", "tracked.ts"),
+      "export const tracked = true;\n",
+    );
+    git("add", "server/tracked.ts");
+    const malformed = 'export const title={name:"Circles",};\n';
+    writeFileSync(path.join(root, "server", "untracked.ts"), malformed);
+    writeFileSync(path.join(root, "server", "ignored.ts"), malformed);
+    const run = (mode: string) =>
+      spawnSync(process.execPath, ["scripts/format-source.mjs", mode], {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, CI: "true" },
+      });
+    const check = run("--check");
+    expect(check.status).toBe(1);
+    expect(`${check.stdout}${check.stderr}`).toContain("server/untracked.ts");
+    expect(`${check.stdout}${check.stderr}`).not.toContain("server/ignored.ts");
+    const write = run("--write");
+    expect(write.status, write.stderr).toBe(0);
+    expect(
+      readFileSync(path.join(root, "server", "untracked.ts"), "utf8"),
+    ).not.toBe(malformed);
+    expect(readFileSync(path.join(root, "server", "ignored.ts"), "utf8")).toBe(
+      malformed,
+    );
+    expect(run("--check").status).toBe(0);
+  });
+
   it("fails a formatting-only defect in a synthetic tracked checkout without rewriting it", () => {
     const root = temporaryRoot();
     const bin = path.join(root, "bin");
