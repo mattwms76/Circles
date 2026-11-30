@@ -85,7 +85,7 @@ function inboxPositive(
 describe("remediation11 integrated inbox/tooling contracts", () => {
   it("recognizes every current query and keeps exact lookup separate from bounded browse", () => {
     const inventory = deriveEndpointInventory(PROJECT_ROOT);
-    expect(inventory.endpoints).toHaveLength(40);
+    expect(inventory.endpoints).toHaveLength(36);
     expect(
       inventory.endpoints.every(
         (endpoint: { supported: boolean }) => endpoint.supported,

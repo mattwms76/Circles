@@ -29,12 +29,10 @@ function makeSourceUtils(): InvalidationCalls {
     calls,
     utils: {
       social: {
-        feed: procedure("social.feed"),
         feedPage: procedure("social.feedPage"),
         circles: procedure("social.circles"),
         circlesPage: procedure("social.circlesPage"),
         profile: procedure("social.profile"),
-        profiles: procedure("social.profiles"),
         profilesPage: procedure("social.profilesPage"),
         conversations: procedure("social.conversations"),
         conversationsPage: procedure("social.conversationsPage"),
@@ -48,10 +46,10 @@ function makeSourceUtils(): InvalidationCalls {
 }
 
 describe("local cache parity invalidation helpers", () => {
-  it("invalidates every paired paged and legacy source reader", async () => {
+  it("invalidates every paged source reader", async () => {
     const post = makeSourceUtils();
     await invalidatePostFeeds(post.utils);
-    expect(post.calls.sort()).toEqual(["social.feed", "social.feedPage"]);
+    expect(post.calls.sort()).toEqual(["social.feedPage"]);
 
     const circles = makeSourceUtils();
     await invalidateCircleDirectories(circles.utils);
@@ -65,10 +63,8 @@ describe("local cache parity invalidation helpers", () => {
     expect(profile.calls.sort()).toEqual([
       "social.conversations",
       "social.conversationsPage",
-      "social.feed",
       "social.feedPage",
       "social.profile",
-      "social.profiles",
       "social.profilesPage",
     ]);
 

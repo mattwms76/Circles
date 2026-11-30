@@ -15,7 +15,7 @@ import {
 } from "./email-auth";
 import { EMAIL_AUTH_REQUEST_REJECTION } from "./email-auth-response";
 import { registerStorageProxy } from "./storageProxy";
-import { registerRealtimeRoutes } from "./realtime";
+import { REALTIME_EVENTS_PATH, registerRealtimeRoutes } from "./realtime";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { startMaintenanceScheduler } from "../maintenance-scheduler";
@@ -273,6 +273,16 @@ export function createTransportAdmissionMiddleware(
     }
     if (!declaredBodyWithinLimit(req, path)) {
       setRejectedRequestResponse(req, res, 413);
+      return;
+    }
+
+    // A long-lived event stream is not a request: it would hold one of the
+    // process-wide concurrent-request slots for its entire lifetime, so ~100
+    // signed-in apps with the app open exhaust the global cap and every other
+    // API call starts returning 429. Streams are bounded by their own
+    // per-user and process-wide cap instead (see realtime.ts).
+    if (path === REALTIME_EVENTS_PATH) {
+      next();
       return;
     }
 

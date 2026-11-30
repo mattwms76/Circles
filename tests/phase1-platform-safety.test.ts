@@ -288,7 +288,7 @@ describe.skipIf(!hasSafetyPostgres)(
         const feed = await social(viewer).feedPage({ filter: "for-you" });
         expect(feed.items.map((p) => p.id)).toEqual([311]);
         await expect(
-          social(viewer).comments({ postId: 310 }),
+          social(viewer).commentsPage({ postId: 310 }),
         ).rejects.toMatchObject({
           code: "NOT_FOUND",
         });
@@ -376,7 +376,8 @@ describe.skipIf(!hasSafetyPostgres)(
         targetId: 420,
         reason: "abuse",
       });
-      const comments = await social(ADULT_A).comments({ postId: 320 });
+      const comments = (await social(ADULT_A).commentsPage({ postId: 320 }))
+        .items;
       expect(comments.map((c) => c.id)).toEqual([421]);
       const feed = await social(ADULT_A).feedPage({ filter: "for-you" });
       expect(feed.items[0]?.comments).toBe(1);
