@@ -56,16 +56,19 @@ async function settle() {
 // Execute the real adapter closures, not a separately reimplemented recovery
 // model. This deterministic host is synthetic: no React/native/network runtime.
 function makeHarness(platform: "native" | "web", deferredRequests = false) {
+  // The join/signal/recovery closures live in the shared session module now.
+  // Both transports execute the same implementation, so the platform only picks
+  // which adapter's wiring is exercised below.
   const source = readFileSync(
-    new URL(`../components/live-media.${platform}.tsx`, import.meta.url),
+    new URL("../components/live-media-session.ts", import.meta.url),
     "utf8",
   );
   const ast = ts.createSourceFile(
-    "adapter.tsx",
+    "live-media-session.ts",
     source,
     ts.ScriptTarget.Latest,
     true,
-    ts.ScriptKind.TSX,
+    ts.ScriptKind.TS,
   );
   const declarations = new Map<string, string>();
   let heartbeat = "";
@@ -212,8 +215,12 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
     const report = (error) => { events.push('report'); core.report(error); };
     const addQueuedIce = async () => {};
     const receiveIce = async () => events.push('receiveIce');
-    const parseDescription = (payload) => JSON.parse(payload);
-    const webRtc = { RTCSessionDescription: class { constructor(value) { Object.assign(this, value); } } };
+    const parseDescriptionFields = (payload) => JSON.parse(payload);
+    const platform = {
+      showRemoteStream: () => {},
+      toSessionDescription: (value) => Object.assign({}, value),
+      toIceCandidate: (value) => value,
+    };
     ${names.map((name) => `const ${declarations.get(name)};`).join("\n")}
     const heartbeat = ${heartbeat};
     return { restartViewer, poll, heartbeat, refreshRelay, signalIce, handleSignal,
