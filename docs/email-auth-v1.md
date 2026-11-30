@@ -68,8 +68,8 @@ These are Supabase dashboard settings. The app cannot verify them; the Managemen
 3. **Server environment.** Set `CIRCLES_EMAIL_AUTH_ENABLED=true`, `SUPABASE_AUTH_URL=https://vvclcsqletcxzoaayqzq.supabase.co` and `SUPABASE_AUTH_PUBLISHABLE_KEY=<sb_publishable_…>`, plus optionally `CIRCLES_EMAIL_REDIRECT_ORIGIN`.
 
 4. **Two settings that fail silently if left blank.** Both were missing in practice and each made sign-in return `503 UNAVAILABLE` with no logged cause:
-   - **The session signing key.** `CIRCLES_SESSION_SECRET` (formerly `MANUS_JWT_SECRET`) must be a stable, random value. Empty means the token cannot be signed, so every sign-in fails after the password is correctly verified.
-   - **The application id.** `CIRCLES_APP_ID` (formerly `MANUS_PROJECT_ID`) must be a non-empty, stable identifier; sessions are bound to it and verification rejects an empty claim. Changing it signs everyone out.
+   - **The session signing key.** `CIRCLES_SESSION_SECRET` must be a stable, random value. Empty means the token cannot be signed, so every sign-in fails after the password is correctly verified.
+   - **The application id.** `CIRCLES_APP_ID` must be a non-empty, stable identifier; sessions are bound to it and verification rejects an empty claim. Changing it signs everyone out.
 
    `GET /api/auth/email/status` reporting `enabled: true, ready: true` does **not** prove sign-in works: it only describes configuration and storage readiness. The only real check is a completed sign-up, confirmation, and sign-in.
 

@@ -3,15 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { configuredEmailAuth } from "../server/_core/email-auth-provider";
 import { absoluteSupabaseSignedUrl } from "../server/storage";
 import {
-  LEGACY_MANAGED_MEDIA_URL_PREFIX,
   MANAGED_MEDIA_URL_PREFIX,
+  isTrustedStarterMediaUrl,
   managedSocialMediaKeyFromUrl,
   managedSocialMediaUrlForKey,
+  TRUSTED_STARTER_MEDIA_URLS,
 } from "../shared/media";
-import {
-  LEGACY_STARTER_MEDIA_PATHS,
-  rewriteLegacyStarterMediaUrl,
-} from "../shared/legacy-starter-media";
 
 const ENCRYPTED_KEY =
   "social-encrypted/12/12345678-1234-4234-8234-123456789abc.jpg.enc";
@@ -36,11 +33,11 @@ describe("buyer handoff auth and storage", () => {
     ).toBeNull();
   });
 
-  it("reads the historical media prefix and writes the new one", () => {
+  it("maps managed media keys to the single /media/ prefix", () => {
     expect(MANAGED_MEDIA_URL_PREFIX).toBe("/media/");
     expect(
       managedSocialMediaKeyFromUrl(
-        `${LEGACY_MANAGED_MEDIA_URL_PREFIX}${ENCRYPTED_KEY}`,
+        `${MANAGED_MEDIA_URL_PREFIX}${ENCRYPTED_KEY}`,
       ),
     ).toBe(ENCRYPTED_KEY);
     expect(managedSocialMediaUrlForKey(ENCRYPTED_KEY)).toBe(
@@ -76,12 +73,11 @@ describe("buyer handoff auth and storage", () => {
     vi.unstubAllEnvs();
   });
 
-  it("rewrites a stored starter photograph to the in-repo path", () => {
-    const [legacy, path] = Object.entries(LEGACY_STARTER_MEDIA_PATHS)[0];
-    expect(path.startsWith("/starter/")).toBe(true);
-    expect(rewriteLegacyStarterMediaUrl(legacy)).toBe(path);
-    expect(rewriteLegacyStarterMediaUrl("/starter/mountains.jpg")).toBe(
-      "/starter/mountains.jpg",
-    );
+  it("trusts only in-repo starter paths, with no remote host URLs", () => {
+    expect(isTrustedStarterMediaUrl("/starter/mountains.jpg")).toBe(true);
+    expect(isTrustedStarterMediaUrl("https://example.test/a.jpg")).toBe(false);
+    expect(
+      [...TRUSTED_STARTER_MEDIA_URLS].every((u) => u.startsWith("/starter/")),
+    ).toBe(true);
   });
 });
