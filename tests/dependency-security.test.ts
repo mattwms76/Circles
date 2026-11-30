@@ -66,8 +66,18 @@ describe("dependency security resolutions", () => {
     expect(Object.keys(cliManifest.dependencies ?? {})).not.toContain("zod");
   });
 
-  it("does not install glob after Expo SDK 58 dropped CLI/config/fingerprint consumers", () => {
+  it("does not restore glob to the SDK 58 Expo tooling graph", () => {
     expect(() => rootRequire.resolve("glob")).toThrow();
+    for (const parent of [
+      "@expo/cli",
+      "@expo/config",
+      "@expo/config-plugins",
+      "@expo/metro-config",
+      "@expo/fingerprint",
+    ]) {
+      const consumerRequire = requireFromPackage(parent);
+      expect(() => consumerRequire.resolve("glob/package.json")).toThrow();
+    }
   });
 
   it("uses minimatch 11 through Fingerprint ignore semantics and the TypeScript ESLint default-project consumer", () => {
@@ -203,9 +213,20 @@ describe("dependency security resolutions", () => {
     expect(build.css).toContain(".p-2");
   });
 
-  it("does not install query-string or decode-uri-component in the dependency tree", () => {
+  it("does not restore the removed Expo Router query-string decoder path", () => {
     expect(() => rootRequire.resolve("query-string")).toThrow();
     expect(() => rootRequire.resolve("decode-uri-component")).toThrow();
+    const expoRouter = rootRequire("expo-router/package.json") as {
+      dependencies?: Record<string, string>;
+    };
+    const lockfile = readFileSync(
+      join(process.cwd(), "pnpm-lock.yaml"),
+      "utf8",
+    );
+
+    expect(expoRouter.dependencies?.["query-string"]).toBeUndefined();
+    expect(lockfile).not.toMatch(/^\s*query-string@/m);
+    expect(lockfile).not.toMatch(/^\s*decode-uri-component@/m);
   });
 
   it("uses the supported Expo plist and signing-toolchain backports", () => {

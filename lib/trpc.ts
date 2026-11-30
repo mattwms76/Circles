@@ -34,11 +34,27 @@ export async function trpcCredentialAdmissionHeaders(): Promise<
  * logout can begin between `getSessionToken()` resolving and fetch dispatch,
  * so this removes a stale bearer and omits browser cookies at that last point.
  */
-export function fetchWithCredentialAdmission(
+export async function fetchWithCredentialAdmission(
   url: RequestInfo | URL,
   options?: RequestInit,
 ): Promise<Response> {
-  return fetch(url, credentialAdmission.prepareRequest(options));
+  const response = await fetch(
+    url,
+    credentialAdmission.prepareRequest(options),
+  );
+  const mediaType = response.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    ?.trim()
+    .toLowerCase();
+  // A static preview, gateway, or login page can respond with HTML rather than
+  // tRPC JSON. Avoid exposing an opaque JSON parser exception (or page content).
+  if (mediaType === "text/html" || mediaType === "application/xhtml+xml") {
+    throw new Error(
+      "Unable to reach the API. Check your connection and try again.",
+    );
+  }
+  return response;
 }
 
 /**

@@ -7,10 +7,10 @@ import { clientNetworkAddress } from "./client-identity";
  * Sign-in / sign-up / reset admission control.
  *
  * The default in production is `SharedEmailAuthThrottle`, which counts in the shared rate-limit
- * store (database table, with an explicit in-memory fallback; see server/rate-limit.ts), so the
- * budgets hold across server instances and restarts. `EmailAuthThrottle` is the synchronous
- * in-process variant with its own capacity bound; it remains for tests and as an injectable
- * dependency.
+ * store (database table; see server/rate-limit.ts), so the budgets hold across server instances
+ * and restarts. Only non-production auto mode may use the temporary in-memory fallback.
+ * `EmailAuthThrottle` is the synchronous in-process variant with its own capacity bound; it
+ * remains for tests and as an injectable dependency.
  */
 
 export const EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT = 8;

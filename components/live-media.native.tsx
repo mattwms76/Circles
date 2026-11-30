@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Text,
   View,
-  type AppStateStatus,
   type HostComponent,
   type StyleProp,
   type ViewStyle,
@@ -821,7 +820,7 @@ export default function LiveMedia({
               generation: ownedGeneration,
             }),
     });
-    const terminateForAppState = (nextAppState: AppStateStatus) => {
+    const terminateForAppState = (nextAppState: string | null | undefined) => {
       if (nextAppState === "inactive" || nextAppState === "background") {
         captureLifecycle.terminate(
           nextAppState === "inactive" ? "native-inactive" : "native-background",

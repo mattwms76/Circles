@@ -508,8 +508,7 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
   "CIRCLES_APP_ID",
-  "CIRCLES_OAUTH_PORTAL_URL",
-  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_EMAIL_AUTH_ENABLED",
   "CIRCLES_SESSION_SECRET",
   "SUPABASE_DATABASE_URL",
   "CIRCLES_STORAGE_URL",
@@ -519,11 +518,15 @@ const REQUIRED_RUNTIME_KEYS = Object.freeze([
 
 const SAFE_RUNTIME_KEYS = new Set([
   ...REQUIRED_RUNTIME_KEYS,
+  "CIRCLES_EMAIL_AUTH_ENABLED",
+  "CIRCLES_EMAIL_REDIRECT_ORIGIN",
   "API_BASE_URL",
   "API_ORIGIN",
   "CIRCLES_STORAGE_SECRET",
   "CIRCLES_STORAGE_URL",
   "SUPABASE_DATABASE_URL",
+  "SUPABASE_AUTH_URL",
+  "SUPABASE_AUTH_PUBLISHABLE_KEY",
   "EXPO_PACKAGER_PROXY_URL",
   "EXPO_PUBLIC_API_BASE_URL",
   "EXPO_PUBLIC_APP_ID",
@@ -1060,6 +1063,53 @@ export function validateRefreshConfiguration(
   for (const key of REQUIRED_RUNTIME_KEYS) {
     if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
   }
+  const emailAuthEnabled = configuration.CIRCLES_EMAIL_AUTH_ENABLED === "true";
+  if (
+    hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) &&
+    !["true", "false"].includes(configuration.CIRCLES_EMAIL_AUTH_ENABLED)
+  ) {
+    errors.push(
+      issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be exactly true or false"),
+    );
+  }
+  if (hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) && !emailAuthEnabled) {
+    errors.push(
+      issue(
+        "CIRCLES_EMAIL_AUTH_ENABLED",
+        "must be true for production API recovery",
+      ),
+    );
+  }
+  const authModeRequiredKeys = [
+    "SUPABASE_AUTH_URL",
+    "SUPABASE_AUTH_PUBLISHABLE_KEY",
+  ];
+  for (const key of authModeRequiredKeys) {
+    if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_URL) &&
+    !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(
+      configuration.SUPABASE_AUTH_URL,
+    )
+  ) {
+    errors.push(
+      issue("SUPABASE_AUTH_URL", "must be a canonical Supabase project origin"),
+    );
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_PUBLISHABLE_KEY) &&
+    !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(
+      configuration.SUPABASE_AUTH_PUBLISHABLE_KEY,
+    )
+  ) {
+    errors.push(
+      issue(
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+        "must be a valid Supabase publishable key",
+      ),
+    );
+  }
   if (
     hasValue(configuration.CIRCLES_SESSION_SECRET) &&
     Array.from(configuration.CIRCLES_SESSION_SECRET).length < 32
@@ -1156,7 +1206,7 @@ export function validateRefreshConfiguration(
 function extractProcedureBlocks(sourceText, namespace, indent) {
   const spaces = " ".repeat(indent);
   const startPattern = new RegExp(
-    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|spaceProcedure|adminProcedure)(?=\\.|\\s)`,
+    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z][A-Za-z0-9_]*Procedure)(?=\\.|\\s)`,
     "gm",
   );
   const starts = [...sourceText.matchAll(startPattern)];

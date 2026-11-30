@@ -171,7 +171,11 @@ export async function unregisterDevicePushToken(
   return { success: true };
 }
 
-/** Removes every device token an account has registered (sign out everywhere). */
+/**
+ * Removes every device token an account has registered (password recovery or sign out
+ * everywhere). Unlike delivery, revocation is not best-effort: callers must handle a
+ * rejected cleanup and must not claim that the account's push authority was removed.
+ */
 export async function removeAllPushTokensForUser(
   userId: number,
 ): Promise<void> {

@@ -41,8 +41,6 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
       "CIRCLES_APP_ID",
       "CIRCLES_SESSION_SECRET",
       "CIRCLES_EMAIL_AUTH_ENABLED",
-      "SUPABASE_AUTH_URL",
-      "SUPABASE_AUTH_PUBLISHABLE_KEY",
       "SUPABASE_DATABASE_URL",
       "CIRCLES_STORAGE_URL",
       "CIRCLES_STORAGE_SECRET",
@@ -72,6 +70,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_OWNER_NOTIFY_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
+    "CIRCLES_LIVE_RELEASE_ACCEPTED",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
@@ -121,6 +120,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_OWNER_NOTIFY_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
+    "CIRCLES_LIVE_RELEASE_ACCEPTED",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
@@ -204,6 +204,7 @@ const PUBLIC_URL_KEYS = new Set([
   "FRONTEND_ORIGIN",
   "CIRCLES_OAUTH_API_URL",
   "CIRCLES_OAUTH_PORTAL_URL",
+  "SUPABASE_AUTH_URL",
   "OAUTH_CALLBACK_ORIGIN",
   "OAUTH_PORTAL_URL",
   "OAUTH_SERVER_URL",
@@ -223,6 +224,7 @@ const ORIGIN_ONLY_KEYS = new Set([
   "FRONTEND_ORIGIN",
   "OAUTH_CALLBACK_ORIGIN",
   "PUBLIC_URL",
+  "SUPABASE_AUTH_URL",
   "WEB_ORIGIN",
 ]);
 
@@ -307,6 +309,14 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
 
   const errors = validatePublicUrls(env);
   const warnings = [];
+  if (
+    hasValue(env.CIRCLES_EMAIL_AUTH_ENABLED) &&
+    !["true", "false"].includes(env.CIRCLES_EMAIL_AUTH_ENABLED)
+  ) {
+    errors.push(
+      issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be exactly true or false"),
+    );
+  }
 
   if (
     hasValue(env.CIRCLES_STORAGE_OBJECT_ORIGINS) &&
@@ -327,7 +337,11 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
       ),
     );
   }
-  if (hasValue(env.CIRCLES_OAUTH_API_URL) && hasValue(env.OAUTH_SERVER_URL)) {
+  if (
+    env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" &&
+    hasValue(env.CIRCLES_OAUTH_API_URL) &&
+    hasValue(env.OAUTH_SERVER_URL)
+  ) {
     try {
       if (
         new URL(env.CIRCLES_OAUTH_API_URL).origin !==
@@ -346,6 +360,7 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
   }
   if (
     env.NODE_ENV === "production" &&
+    env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" &&
     !hasValue(env.CIRCLES_OAUTH_API_URL) &&
     hasValue(env.OAUTH_SERVER_URL)
   ) {
@@ -363,6 +378,55 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
         errors.push(issue(name, "is required at runtime"));
     }
 
+    const emailAuthEnabled = env.CIRCLES_EMAIL_AUTH_ENABLED === "true";
+    const production = env.NODE_ENV === "production";
+    if (
+      production &&
+      hasValue(env.CIRCLES_EMAIL_AUTH_ENABLED) &&
+      !emailAuthEnabled
+    ) {
+      errors.push(
+        issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be true in production"),
+      );
+    }
+    const emailAuthRequired = emailAuthEnabled || production;
+    const authModeRequired = emailAuthRequired
+      ? ["SUPABASE_AUTH_URL", "SUPABASE_AUTH_PUBLISHABLE_KEY"]
+      : ["CIRCLES_OAUTH_PORTAL_URL", "CIRCLES_OAUTH_API_URL"];
+    for (const name of authModeRequired) {
+      if (!hasValue(env[name])) {
+        errors.push(
+          issue(name, "is required for the selected authentication mode"),
+        );
+      }
+    }
+    if (
+      emailAuthRequired &&
+      hasValue(env.SUPABASE_AUTH_URL) &&
+      !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(env.SUPABASE_AUTH_URL)
+    ) {
+      errors.push(
+        issue(
+          "SUPABASE_AUTH_URL",
+          "must be a canonical Supabase project origin",
+        ),
+      );
+    }
+    if (
+      emailAuthRequired &&
+      hasValue(env.SUPABASE_AUTH_PUBLISHABLE_KEY) &&
+      !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(
+        env.SUPABASE_AUTH_PUBLISHABLE_KEY,
+      )
+    ) {
+      errors.push(
+        issue(
+          "SUPABASE_AUTH_PUBLISHABLE_KEY",
+          "must be a valid Supabase publishable key",
+        ),
+      );
+    }
+
     if (env.NODE_ENV === "production") {
       for (const name of ENVIRONMENT_CONTRACT.runtime.productionLive) {
         if (!hasValue(env[name]))
@@ -378,6 +442,15 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
           issue("TURN_SHARED_SECRET", "must contain at least 32 bytes"),
         );
       }
+    }
+
+    if (
+      hasValue(env.CIRCLES_LIVE_RELEASE_ACCEPTED) &&
+      !["true", "false"].includes(env.CIRCLES_LIVE_RELEASE_ACCEPTED)
+    ) {
+      errors.push(
+        issue("CIRCLES_LIVE_RELEASE_ACCEPTED", "must be exactly true or false"),
+      );
     }
 
     const signingSecret = env.CIRCLES_SESSION_SECRET;

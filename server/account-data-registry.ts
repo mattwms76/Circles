@@ -7,7 +7,7 @@
  * `tests/account-export-coverage.test.ts` walks every table in the Drizzle schema and fails when a
  * table with a user column is in neither list, so a new table cannot be forgotten.
  *
- * Each section is read in pages (ordered by a numeric cursor column) so an account with years of
+ * Each section is read in pages (ordered by a stable cursor column) so an account with years of
  * history cannot make one request load unbounded rows into memory.
  */
 
@@ -57,16 +57,18 @@ import type { CirclesTransaction } from "./db";
 /** Rows per section per request. Larger histories continue with `afterId`. */
 export const EXPORT_PAGE_SIZE = 2_000;
 
-export type SectionPage = { afterId: number | null; limit: number };
+export type SectionPage = { afterId: number | string | null; limit: number };
 export type SectionResult = {
   rows: unknown[];
-  nextAfterId: number | null;
+  nextAfterId: number | string | null;
   truncated: boolean;
 };
 
 export type ExportSection = {
   /** Key in the exported JSON. */
   key: string;
+  /** Cursor type required for continuation requests; numeric by default. */
+  cursorType?: "number" | "string";
   /** `schema.table` names this section accounts for (checked by the coverage test). */
   covers: readonly string[];
   /** The tables behind `covers`; they also drive the under-16 shell scrub. */
@@ -86,8 +88,9 @@ export function tableId(table: AnyPgTable): string {
 }
 
 type OwnRowsOptions = {
-  /** Integer column used to continue after a full page. Unique per person within this query. */
+  /** Stable column used to continue after a full page; unique within this query. */
   cursor?: PgColumn;
+  cursorType?: "number" | "string";
   columns?: Record<string, PgColumn | SQL>;
 };
 
@@ -105,7 +108,14 @@ function ownRows(
     const cursor = options.cursor;
     const condition = and(
       where(userId),
-      cursor && page.afterId !== null ? gt(cursor, page.afterId) : undefined,
+      cursor && page.afterId !== null
+        ? gt(
+            cursor,
+            (options.cursorType === "string"
+              ? String(page.afterId)
+              : Number(page.afterId)) as never,
+          )
+        : undefined,
     );
     const base = options.columns ? tx.select(options.columns) : tx.select();
     const query = (
@@ -124,9 +134,12 @@ function ownRows(
     const truncated = rows.length > page.limit;
     const visible = truncated ? rows.slice(0, page.limit) : rows;
     const last = visible[visible.length - 1];
+    const cursorValue =
+      cursor && last ? (last[cursor.name] ?? last["id"]) : null;
     const nextAfterId =
-      truncated && cursor && last
-        ? Number(last[cursor.name] ?? last["id"])
+      truncated &&
+      (typeof cursorValue === "string" || typeof cursorValue === "number")
+        ? cursorValue
         : null;
     return { rows: visible, nextAfterId, truncated };
   };
@@ -144,6 +157,7 @@ function section(
     covers: [tableId(table)],
     tables: [table],
     single,
+    cursorType: rest.cursorType ?? "number",
     load: ownRows(table, where, rest),
   };
 }
@@ -213,7 +227,7 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
           and(
             eq(conversationParticipants.userId, userId),
             page.afterId !== null
-              ? gt(conversationParticipants.id, page.afterId)
+              ? gt(conversationParticipants.id, Number(page.afterId))
               : undefined,
           ),
         )
@@ -365,8 +379,9 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
     postPublishReceipts,
     (id) => eq(postPublishReceipts.actorId, id),
     {
-      // postId is unique per receipt; the receipts table has no dependable serial id column.
-      cursor: postPublishReceipts.postId,
+      // A deleted post leaves a null postId; use the immutable receipt identity for pagination.
+      cursor: postPublishReceipts.operationId,
+      cursorType: "string",
       columns: {
         operationId: postPublishReceipts.operationId,
         postId: postPublishReceipts.postId,

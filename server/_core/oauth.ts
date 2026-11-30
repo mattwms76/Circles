@@ -11,6 +11,7 @@ import {
   canIssueSessionCookie,
   clearAcceptedSessionCookies,
   getSessionCookieOptions,
+  isSecureRequest,
   setSessionCookie,
 } from "./cookies";
 import { ENV } from "./env";
@@ -20,9 +21,14 @@ import {
 } from "./frontend-origins";
 import { isLoopbackApiHost, trustedFrontendWebOrigins } from "./cors";
 import {
+  fingerprintOAuthPendingStateSecret,
   oauthPendingStateStore,
   type ConsumedWebOAuthPendingState,
 } from "./oauth-pending-state";
+import {
+  createNativeOAuthHandoff,
+  readNativeOAuthHandoff,
+} from "./oauth-native-handoff";
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 
@@ -203,6 +209,41 @@ function configuredCallbackOrigins(): Set<string> {
   }
 
   return new Set(explicit);
+}
+
+function isConfiguredNativeServerCallback(redirectUri: string): boolean {
+  try {
+    const url = new URL(redirectUri);
+    return (
+      (url.protocol === "https:" ||
+        (url.protocol === "http:" && isLoopbackApiHost(url.hostname))) &&
+      configuredCallbackOrigins().has(url.origin) &&
+      redirectUri === `${url.origin}${OAUTH_CALLBACK_PATH}`
+    );
+  } catch {
+    return false;
+  }
+}
+
+function nativeServerCallbackUri(): string {
+  // Only operator-injected backend origins (including the existing derived
+  // local proxy origin) can receive a provider code. Never infer one from Host,
+  // forwarded headers, query parameters, or a caller-selected custom scheme.
+  for (const origin of configuredCallbackOrigins()) {
+    const callback = `${origin}${OAUTH_CALLBACK_PATH}`;
+    if (isConfiguredNativeServerCallback(callback)) return callback;
+  }
+  throw new Error("OAuth callback configuration is unavailable");
+}
+
+function canUseNativeOAuthTransport(req: Request): boolean {
+  return (
+    isSecureRequest(req) ||
+    (!req.headers["x-forwarded-proto"] &&
+      req.protocol === "http" &&
+      isLoopbackApiHost(req.hostname) &&
+      isLoopbackApiHost(req.socket.remoteAddress ?? ""))
+  );
 }
 
 function isTrustedWebCallbackRedirect(
@@ -402,24 +443,6 @@ async function issueNativeOAuthFlow(redirectUri: string): Promise<{
   return { flowToken, state: issued.state };
 }
 
-async function consumeNativeOAuthFlow(
-  flowToken: string | undefined,
-  state: string,
-): Promise<NativePendingOAuthState | null> {
-  if (!flowToken || !/^[A-Za-z0-9_-]{32,128}$/.test(flowToken)) return null;
-  // DELETE ... RETURNING consumes the valid code/state/flow tuple before exchange.
-  const pending = await oauthPendingStateStore.consumeNative({
-    state,
-    flowToken,
-  });
-  if (!pending) return null;
-  return {
-    ...pending,
-    state: encodeOAuthState(pending),
-    expiresAt: pending.expiresAt.getTime(),
-  };
-}
-
 async function syncUser(userInfo: {
   openId?: string | null;
   name?: string | null;
@@ -557,6 +580,63 @@ function presentedBearer(req: Request): string | null {
   return match?.[1] ?? null;
 }
 
+async function completeNativeServerCallback(
+  req: Request,
+  res: Response,
+  code: string,
+  state: string,
+): Promise<void> {
+  try {
+    nativeServerCallbackUri(); // Fail closed before consuming/exchanging if unconfigured.
+    if (!ENV.cookieSecret) throw new Error("OAuth handoff is unavailable");
+  } catch {
+    res.status(503).json({ error: "OAuth is temporarily unavailable" });
+    return;
+  }
+  if (!canUseNativeOAuthTransport(req)) {
+    res.status(400).json({ error: "OAuth requires HTTPS" });
+    return;
+  }
+
+  let consumed;
+  try {
+    // One atomic DELETE ... RETURNING, shared by every API instance. The native
+    // flow token never goes to the provider or the browser callback.
+    consumed = await oauthPendingStateStore.consumeNativeCallback({ state });
+  } catch {
+    res.status(503).json({ error: "OAuth is temporarily unavailable" });
+    return;
+  }
+  if (
+    !consumed ||
+    !isConfiguredNativeServerCallback(consumed.redirectUri) ||
+    !validateOAuthState(state, {
+      ...consumed,
+      state: encodeOAuthState(consumed),
+      expiresAt: consumed.expiresAt.getTime(),
+    })
+  ) {
+    res.status(400).json({ error: "Invalid OAuth state" });
+    return;
+  }
+
+  try {
+    const { sessionToken, user } = await completeOAuthLogin(code, state);
+    const handoff = createNativeOAuthHandoff(
+      { sessionToken, userId: user.id, openId: user.openId },
+      consumed.flowTokenFingerprint,
+    );
+    // The custom scheme carries only ciphertext, never provider credentials,
+    // OAuth state, or a usable Circles session. Only the initiating flow can
+    // redeem it over HTTPS; interception/substitution cannot sign in a victim.
+    const redirect = new URL(CIRCLES_NATIVE_OAUTH_REDIRECT_URI);
+    redirect.searchParams.set("handoff", handoff);
+    res.redirect(302, redirect.toString());
+  } catch {
+    res.status(500).json({ error: "OAuth callback failed" });
+  }
+}
+
 /**
  * Browser cookie logout needs an explicit origin check beyond CORS. Origin-less
  * traffic is reserved for native callers and must prove an exact signed session
@@ -648,19 +728,19 @@ export function registerOAuthRoutes(app: Express) {
     }
   });
 
-  app.get("/api/oauth/mobile/start", async (_req: Request, res: Response) => {
+  app.get("/api/oauth/mobile/start", async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
     try {
-      // Never accept a callback receiver from the initiating request. The
-      // provider is sent only the immutable URI owned by this Circles build.
-      const { flowToken, state } = await issueNativeOAuthFlow(
-        CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
-      );
-      res.setHeader("Cache-Control", "no-store");
+      const redirectUri = nativeServerCallbackUri();
+      if (!ENV.cookieSecret) throw new Error("OAuth handoff is unavailable");
+      requireOAuthConfig();
+      if (!canUseNativeOAuthTransport(req)) {
+        res.status(400).json({ error: "OAuth requires HTTPS" });
+        return;
+      }
+      const { flowToken, state } = await issueNativeOAuthFlow(redirectUri);
       res.json({
-        authorizationUrl: buildAuthorizationUrl(
-          CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
-          state,
-        ),
+        authorizationUrl: buildAuthorizationUrl(redirectUri, state),
         flowToken,
         expiresIn: Math.floor(OAUTH_STATE_TTL_MS / 1000),
       });
@@ -670,17 +750,25 @@ export function registerOAuthRoutes(app: Express) {
   });
 
   app.get("/api/oauth/callback", async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
     const cookie = readPendingState(req);
-    const continuationCookie = readOAuthContinuation(req);
-    clearOAuthStateCookie(req, res);
-    clearOAuthContinuationCookie(req, res);
-
-    if (!code || !state || !cookie || !constantTimeEqual(state, cookie.state)) {
+    if (!code || !state || decodeOAuthState(state) === null) {
+      clearOAuthStateCookie(req, res);
+      clearOAuthContinuationCookie(req, res);
       res.status(400).json({ error: "Invalid OAuth state" });
       return;
     }
+    if (!cookie || !constantTimeEqual(state, cookie.state)) {
+      await completeNativeServerCallback(req, res, code, state);
+      return;
+    }
+
+    const continuationCookie = readOAuthContinuation(req);
+    clearOAuthStateCookie(req, res);
+    clearOAuthContinuationCookie(req, res);
 
     let consumed: ConsumedWebOAuthPendingState | null;
     try {
@@ -738,46 +826,66 @@ export function registerOAuthRoutes(app: Express) {
     }
   });
 
-  app.get("/api/oauth/mobile", async (req: Request, res: Response) => {
-    const code = getQueryParam(req, "code");
-    const state = getQueryParam(req, "state");
-
-    if (!code || !state) {
-      res.status(400).json({ error: "Invalid OAuth state" });
-      return;
-    }
-
-    let pending: NativePendingOAuthState | null;
-    try {
-      pending = await consumeNativeOAuthFlow(
-        req.get("x-circles-oauth-flow"),
-        state,
-      );
-    } catch {
-      res.status(503).json({ error: "OAuth is temporarily unavailable" });
-      return;
-    }
-
-    if (
-      !pending ||
-      !isSafeNativeRedirectUri(pending.redirectUri) ||
-      !validateOAuthState(state, pending)
-    ) {
-      res.status(400).json({ error: "Invalid OAuth state" });
-      return;
-    }
-
-    try {
-      const { sessionToken, user } = await completeOAuthLogin(code, state);
-      res.setHeader("Cache-Control", "no-store");
-      res.json({
-        app_session_id: sessionToken,
-        user: buildUserResponse(user),
-      });
-    } catch {
-      res.status(500).json({ error: "OAuth mobile exchange failed" });
-    }
+  // Older clients must upgrade/restart sign-in; accepting code/state here would
+  // restore the custom-scheme interception/substitution attack.
+  app.all("/api/oauth/mobile", (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(410).json({ error: "OAuth flow is no longer supported" });
   });
+
+  app.post(
+    "/api/oauth/mobile/exchange",
+    async (req: Request, res: Response) => {
+      res.setHeader("Cache-Control", "no-store");
+      if (!canUseNativeOAuthTransport(req)) {
+        res.status(400).json({ error: "OAuth requires HTTPS" });
+        return;
+      }
+      const flowToken = requestHeader(req, "x-circles-oauth-flow");
+      if (
+        !flowToken ||
+        !/^[A-Za-z0-9_-]{32,128}$/.test(flowToken) ||
+        Object.keys(req.query).length !== 0 ||
+        !req.body ||
+        typeof req.body !== "object" ||
+        Array.isArray(req.body) ||
+        Object.keys(req.body).some((key) => key !== "handoff")
+      ) {
+        res.status(400).json({ error: "Invalid OAuth handoff" });
+        return;
+      }
+      if (!ENV.cookieSecret) {
+        res.status(503).json({ error: "OAuth is temporarily unavailable" });
+        return;
+      }
+      const session = readNativeOAuthHandoff(
+        req.body.handoff,
+        fingerprintOAuthPendingStateSecret(flowToken),
+      );
+      if (!session) {
+        res.status(400).json({ error: "Invalid OAuth handoff" });
+        return;
+      }
+
+      try {
+        const user = await getUserByOpenId(session.openId);
+        if (
+          !user ||
+          user.id !== session.userId ||
+          user.openId !== session.openId
+        ) {
+          res.status(400).json({ error: "Invalid OAuth handoff" });
+          return;
+        }
+        res.json({
+          app_session_id: session.sessionToken,
+          user: buildUserResponse(user),
+        });
+      } catch {
+        res.status(503).json({ error: "OAuth is temporarily unavailable" });
+      }
+    },
+  );
 
   app.post("/api/auth/logout", async (req: Request, res: Response) => {
     try {

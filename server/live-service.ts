@@ -24,6 +24,7 @@ import {
 } from "../shared/live-peer-authority";
 import type { CirclesDatabase } from "./db";
 import { requireDb } from "./require-db";
+import { assertPlatformFeature } from "./platform-settings";
 
 import {
   createTurnIceConfiguration,
@@ -614,6 +615,7 @@ export async function renewHostLeaseAtomically(
   expectedGeneration: number,
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       hostId,

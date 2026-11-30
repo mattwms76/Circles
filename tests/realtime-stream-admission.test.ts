@@ -55,20 +55,20 @@ describe("realtime stream admission", () => {
     expect(rejected.kind).toBe("rejected");
   });
 
-  it("does not spend a request-admission slot on the stream endpoint", () => {
+  it("routes streams through the isolated realtime admission budget", () => {
     const admission = {
       acquired: 0,
-      tryAcquire: () => {
+      kinds: [] as string[],
+      tryAcquire: (_identity: string, kind: string) => {
         admission.acquired += 1;
+        admission.kinds.push(kind);
         return {
           kind: "allowed" as const,
           release: () => undefined,
         };
       },
     };
-    const middleware = createTransportAdmissionMiddleware(
-      admission as never,
-    );
+    const middleware = createTransportAdmissionMiddleware(admission as never);
     let passed = 0;
     const response = {
       once: () => undefined,
@@ -78,9 +78,12 @@ describe("realtime stream admission", () => {
     for (let i = 0; i < 150; i++) {
       middleware(
         {
+          baseUrl: "",
           originalUrl: REALTIME_EVENTS_PATH,
+          path: REALTIME_EVENTS_PATH,
           url: REALTIME_EVENTS_PATH,
           headers: { cookie: "session=abc" },
+          ip: "203.0.113.9",
           socket: { remoteAddress: "203.0.113.9" },
           once: () => undefined,
         } as never,
@@ -91,7 +94,10 @@ describe("realtime stream admission", () => {
       );
     }
     expect(passed).toBe(150);
-    expect(admission.acquired).toBe(0);
+    expect(admission.acquired).toBe(150);
+    expect(admission.kinds).toEqual(
+      Array.from({ length: 150 }, () => "realtime"),
+    );
   });
 });
 

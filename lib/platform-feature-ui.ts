@@ -12,6 +12,9 @@ export function platformCreationIssue(
       ? "Checking creation availability. Please try again shortly."
       : null;
   }
+  if (mode === "live" && status.liveAvailability === "unavailable") {
+    return "Live is unavailable until signed iOS and Android builds, real account-flow checks, backup and restore rehearsal, and TURN testing across networks and devices pass.";
+  }
   if (status.integration === "inactive") return null;
   if (!status.feature_readiness || !status.settings) {
     return (mode !== "post" && mode !== "story") || hasMedia

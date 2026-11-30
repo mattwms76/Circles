@@ -198,6 +198,13 @@ export function createLiveMediaCore<
     s.terminal = true;
     s.active = false;
     platform().stopTransport();
+    const generation = s.generation;
+    if (generation !== null) {
+      const cleanup = host
+        ? endHostedStream(generation)
+        : api.live.leave.mutate({ streamId, generation });
+      void cleanup.catch(() => undefined);
+    }
     setStatus(state.message);
     callbackRef.current.onError?.(state.message);
   };

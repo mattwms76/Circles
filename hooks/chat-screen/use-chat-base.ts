@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { ScrollView, useWindowDimensions } from "react-native";
+import { useWindowDimensions, type ScrollViewInstance } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,7 +26,7 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const compactThread = windowWidth - insets.left - insets.right <= 360;
-  const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   // Transcript anchoring: a prepended history page must keep the reader anchored
   // instead of jumping to the newest message; see lib/transcript-anchor.
   const transcriptAnchor = useRef(createTranscriptAnchor());

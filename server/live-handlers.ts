@@ -115,6 +115,7 @@ export async function handleLiveList(
   }
 
   const db = await requireDb();
+  await assertPlatformFeature(db, "liveStreamingEnabled");
 
   const search = input?.search;
   const now = Date.now();
@@ -279,6 +280,7 @@ export async function handleLiveHeartbeat(
   input: z.infer<typeof liveHeartbeatInput>,
 ) {
   const db = await requireDb();
+  await assertPlatformFeature(db, "liveStreamingEnabled");
   const stream = await getStreamOrThrow(input.streamId);
   const now = new Date();
 
@@ -302,6 +304,7 @@ export async function handleLiveHeartbeat(
   }
   const viewerGeneration = input.generation;
   await db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     await lockLiveCircleAccess(tx, ctx.user.id, stream.circleId);
     const lockedStream = await lockLiveStream(tx, stream.id);
     assertLockedLiveStreamCircle(lockedStream, stream.circleId);
@@ -348,6 +351,7 @@ export async function handleLiveJoin(
   const now = new Date();
 
   return db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -512,6 +516,7 @@ export async function handleLiveRelay(
   const db = await requireDb();
   const accessibleStream = await getStreamOrThrow(input.streamId);
   return db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -574,6 +579,7 @@ export async function handleLivePeerAuthority(
   const accessibleStream = await getStreamOrThrow(input.streamId);
 
   return db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -700,6 +706,7 @@ export async function handleLiveSignals(
   const db = await requireDb();
   const accessibleStream = await getStreamOrThrow(input.streamId);
   return db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -774,6 +781,7 @@ export async function handleLiveSignal(
   const accessibleStream = await getStreamOrThrow(input.streamId);
 
   await db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const senderCircleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -905,6 +913,7 @@ export async function handleLiveChat(
   const db = await requireDb();
   const accessibleStream = await getStreamOrThrow(input.streamId);
   return db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -950,6 +959,7 @@ export async function handleLiveSendChat(
   const accessibleStream = await getStreamOrThrow(input.streamId);
   const profile = await getProfile(ctx.user.id);
   await db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
@@ -987,6 +997,7 @@ export async function handleLiveReact(
   const accessibleStream = await getStreamOrThrow(input.streamId);
   const profile = await getProfile(ctx.user.id);
   await db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,

@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
   type TextProps,
+  type TextInputInstance,
   type ViewStyle,
 } from "react-native";
 import { Image } from "@/components/media-image";
@@ -444,10 +445,8 @@ export type InputProps = {
   | "style"
 >;
 
-export const Input = React.forwardRef<
-  React.ElementRef<typeof TextInput>,
-  InputProps
->(function Input(
+type InputRef = TextInputInstance;
+export const Input = React.forwardRef<InputRef, InputProps>(function Input(
   {
     value,
     onChangeText,

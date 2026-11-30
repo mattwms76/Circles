@@ -108,7 +108,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     );
     expect(oauthCallback).toContain("color: C.action");
     expect(oauthCallback).toMatch(
-      /await exchangeNativeOAuthCode\(\s*code,\s*state,\s*flow\.flowToken/,
+      /await OAuth\.exchangeNativeOAuthHandoff\(\s*handoff,\s*flow\.flowToken/,
     );
     expect(oauthCallback).toContain("await completeNativeLoginWithResult()");
     expect(oauthCallback).toContain(

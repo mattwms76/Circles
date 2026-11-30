@@ -15,7 +15,9 @@ export const accountRouter = router({
       z
         .object({
           section: z.string().min(1).max(60).optional(),
-          afterId: z.number().int().min(0).optional(),
+          afterId: z
+            .union([z.number().int().min(0), z.string().min(1).max(96)])
+            .optional(),
         })
         .strict()
         .optional(),

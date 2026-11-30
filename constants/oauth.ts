@@ -177,7 +177,6 @@ async function prepareNativeOAuthLogin(
   (NativeOAuthPreparation & { pendingFlow: NativeOAuthPendingFlow }) | null
 > {
   const url = new URL(apiUrl("/api/oauth/mobile/start"));
-  url.searchParams.set("redirectUri", getRedirectUri());
 
   const response = await fetch(url.toString(), {
     method: "GET",
@@ -231,9 +230,9 @@ async function setNativeOAuthPendingFlow(
 }
 
 /**
- * Returns the full native flow identity for the callback's server-side code
- * exchange. Raw legacy values remain readable only to finish a flow already
- * started by an older client.
+ * Returns the full native flow identity for encrypted handoff redemption.
+ * Legacy storage may be read for cleanup, but legacy code/state callbacks are
+ * never exchanged by either the client or server.
  */
 export async function getNativeOAuthPendingFlow(): Promise<NativeOAuthPendingFlow | null> {
   if (ReactNative.Platform.OS === "web") return null;
@@ -256,6 +255,43 @@ export async function isNativeOAuthPendingFlowCurrent(
     await getNativeOAuthPendingFlow(),
     expected,
   );
+}
+
+/** The flow token stays in SecureStore/this header, never the browser or URL. */
+export async function exchangeNativeOAuthHandoff(
+  handoff: string,
+  flowToken: string,
+): Promise<{ app_session_id?: string; error?: string }> {
+  if (
+    handoff.length > 8_192 ||
+    !/^v1\.[A-Za-z0-9_-]+$/.test(handoff) ||
+    !/^[A-Za-z0-9_-]{32,128}$/.test(flowToken)
+  )
+    throw new Error("Invalid OAuth handoff");
+  const response = await fetch(apiUrl("/api/oauth/mobile/exchange"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-Circles-OAuth-Flow": flowToken,
+    },
+    body: JSON.stringify({ handoff }),
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    app_session_id?: string;
+    error?: string;
+  };
+  if (!response.ok) throw new Error("Unable to complete secure sign in");
+  if (
+    typeof payload.app_session_id !== "string" ||
+    !payload.app_session_id ||
+    payload.app_session_id.length > 4_096
+  )
+    throw new Error("Secure sign in did not return a session");
+  return payload;
 }
 
 /** Deletes only a matching token-generation pair, never a newer native flow. */
@@ -331,6 +367,7 @@ export async function startOAuthLogin(
     throw new Error("Unable to open the secure sign-in page");
   }
 
-  // The OAuth provider returns to /oauth/callback through Expo Linking.
+  // The server returns only an encrypted handoff through Expo Linking after
+  // the provider code has been exchanged at its configured HTTPS callback.
   return null;
 }

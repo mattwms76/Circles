@@ -11,7 +11,13 @@ import {
   type SQL,
   type SQLWrapper,
 } from "drizzle-orm";
-import { conversations, follows, messages, users } from "../drizzle/schema";
+import {
+  conversations,
+  follows,
+  messages,
+  profiles,
+  users,
+} from "../drizzle/schema";
 import {
   directMessageRequests,
   userBlockCutoffs,
@@ -191,11 +197,12 @@ export async function listBlockedUsers(userId: number): Promise<BlockedUser[]> {
   const rows = await db
     .select({
       userId: userBlocks.blockedId,
-      name: users.name,
+      name: profiles.name,
       createdAt: userBlocks.createdAt,
     })
     .from(userBlocks)
     .innerJoin(users, eq(users.id, userBlocks.blockedId))
+    .leftJoin(profiles, eq(profiles.userId, userBlocks.blockedId))
     .where(eq(userBlocks.blockerId, userId))
     .orderBy(desc(userBlocks.createdAt))
     .limit(200);
@@ -331,6 +338,11 @@ export async function recordMessageRequest(
 ): Promise<void> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
+    // Serialize first-contact admissions for this sender before the existing-row check and count.
+    // Different recipients otherwise race on the same daily cap and can both spend its last slot.
+    await tx.execute(
+      sql`SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.message-requests:' || ${userId}::text, 0))`,
+    );
     const existing = await tx
       .select({
         id: directMessageRequests.id,
@@ -352,7 +364,10 @@ export async function recordMessageRequest(
       .where(
         and(
           eq(directMessageRequests.senderId, userId),
-          gt(directMessageRequests.createdAt, sql`now() - interval '24 hours'`),
+          gt(
+            directMessageRequests.createdAt,
+            sql`pg_catalog.clock_timestamp() - interval '24 hours'`,
+          ),
         ),
       );
     if (Number(recent[0]?.total ?? 0) >= MESSAGE_REQUESTS_PER_DAY) {
@@ -363,7 +378,11 @@ export async function recordMessageRequest(
     }
     await tx
       .insert(directMessageRequests)
-      .values({ senderId: userId, recipientId: targetUserId })
+      .values({
+        senderId: userId,
+        recipientId: targetUserId,
+        createdAt: sql`pg_catalog.clock_timestamp()`,
+      })
       .onConflictDoNothing({
         target: [
           directMessageRequests.senderId,
@@ -388,11 +407,12 @@ export async function listIncomingMessageRequests(
     .select({
       id: directMessageRequests.id,
       senderId: directMessageRequests.senderId,
-      name: users.name,
+      name: profiles.name,
       createdAt: directMessageRequests.createdAt,
     })
     .from(directMessageRequests)
     .innerJoin(users, eq(users.id, directMessageRequests.senderId))
+    .leftJoin(profiles, eq(profiles.userId, directMessageRequests.senderId))
     .where(
       and(
         eq(directMessageRequests.recipientId, userId),
@@ -520,11 +540,12 @@ export async function listMutedUsers(userId: number): Promise<MutedUser[]> {
   const rows = await db
     .select({
       userId: userMutes.mutedId,
-      name: users.name,
+      name: profiles.name,
       createdAt: userMutes.createdAt,
     })
     .from(userMutes)
     .innerJoin(users, eq(users.id, userMutes.mutedId))
+    .leftJoin(profiles, eq(profiles.userId, userMutes.mutedId))
     .where(eq(userMutes.muterId, userId))
     .orderBy(desc(userMutes.createdAt))
     .limit(200);

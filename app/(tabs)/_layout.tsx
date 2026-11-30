@@ -9,7 +9,8 @@ import { useCircles } from "@/hooks/circles-context";
 import { appShellLayout } from "@/lib/app-shell-layout";
 import { d28024TabCaptionMode } from "@/lib/tab-presentation";
 
-export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+type TabBarProps = Pick<BottomTabBarProps, "state" | "navigateToTab">;
+export function TabBar({ state, navigateToTab }: TabBarProps) {
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
