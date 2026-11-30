@@ -10,7 +10,7 @@ import {
   UI_COLLECTION_PAGE_SIZE,
   validateComposerDraft,
 } from "../lib/feed-ui-helpers";
-import { isCircleCoverImageMime } from "../server/social-service";
+import { isCircleCoverImageMime } from "../server/social-circle-rules";
 
 describe("feed UI pure safety contracts", () => {
   it("keeps composer routes in the closed post, circle, live union", () => {

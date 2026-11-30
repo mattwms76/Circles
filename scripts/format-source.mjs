@@ -104,27 +104,22 @@ export function runSourceFormatting(argv = process.argv.slice(2)) {
   );
   // Tracked AND untracked-but-not-ignored files. Newly created files were previously
   // skipped by both write and check, so an unformatted new file passed the gate.
-  const gitList = (extra) =>
-    execFileSync(
-      "git",
-      [
-        `--git-dir=${path.join(root, ".git")}`,
-        `--work-tree=${root}`,
-        "ls-files",
-        "-z",
-        ...extra,
-      ],
-      { cwd: root, env, encoding: "utf8" },
-    )
-      .split("\0")
-      .filter(Boolean);
-  const tracked = [
-    ...new Set([
-      ...gitList([]),
-      ...gitList(["--others", "--exclude-standard"]),
-    ]),
-  ];
-  const files = collectSourceFormattingFiles(root, tracked);
+  const candidates = execFileSync(
+    "git",
+    [
+      `--git-dir=${path.join(root, ".git")}`,
+      `--work-tree=${root}`,
+      "ls-files",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "-z",
+    ],
+    { cwd: root, env, encoding: "utf8" },
+  )
+    .split("\0")
+    .filter(Boolean);
+  const files = collectSourceFormattingFiles(root, candidates);
   if (!files.length) return 0;
   const require = createRequire(import.meta.url);
   const prettier = path.join(

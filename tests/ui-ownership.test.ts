@@ -366,10 +366,12 @@ function fixture() {
     .PostCard as Component;
   const profileExports = load(
     resolve(root, "components/profile-screen.tsx"),
-    "\nexport { OwnProfileActions, ProfileEditModal };",
+    "\nexport { OwnProfileActions };",
   );
   const OwnProfileActions = profileExports.OwnProfileActions as Component;
-  const ProfileEditModal = profileExports.ProfileEditModal as Component;
+  const ProfileEditModal = load(
+    resolve(root, "components/profile-edit-modal.tsx"),
+  ).ProfileEditModal as Component;
   const post: Props = {
     id: 44,
     author: { id: 8, name: "Synthetic", handle: "synthetic" },
@@ -764,6 +766,32 @@ describe("UI-03 comments authority versus retained pages", () => {
 });
 
 describe("UI-02 profile editor generation and draft revision", () => {
+  it("blocks invalid modal drafts and clears the edited field error before a normalized save", () => {
+    const f = fixture();
+    f.openProfile();
+    input(f.renderEditor(), "YOUR NAME", "   ");
+    input(f.renderEditor(), "YOUR HANDLE", "not allowed!");
+    f.saveProfile();
+    expect(f.profileMutation.mutateAsync).not.toHaveBeenCalled();
+    expect(labeled(f.renderEditor(), "YOUR NAME").props.accessibilityHint).toBe(
+      "Enter your name.",
+    );
+    input(f.renderEditor(), "YOUR NAME", "  Updated name  ");
+    expect(labeled(f.renderEditor(), "YOUR NAME").props.accessibilityHint).toBe(
+      "Required. Up to 120 characters.",
+    );
+    expect(
+      labeled(f.renderEditor(), "YOUR HANDLE").props.accessibilityHint,
+    ).toContain("Use letters, numbers, underscores");
+    input(f.renderEditor(), "YOUR HANDLE", "  updated.name  ");
+    input(f.renderEditor(), "A LITTLE ABOUT YOU", "  Updated bio  ");
+    f.saveProfile();
+    expect(f.profileMutation.mutateAsync).toHaveBeenCalledWith({
+      name: "Updated name",
+      handle: "updated.name",
+      bio: "Updated bio",
+    });
+  });
   it("dismisses only the unchanged submitting editor and refreshes the account cache", async () => {
     const f = fixture();
     f.openProfile();
