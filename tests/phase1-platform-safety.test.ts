@@ -540,7 +540,10 @@ describe.skipIf(!hasSafetyPostgres)(
           `select "reviewedBy", "resolutionNote" from circles_app."safetyReports" where id = ${resolved?.id}`,
         ),
       );
-      const row = stored.rows[0] as { reviewedBy: number; resolutionNote: string };
+      const row = stored.rows[0] as {
+        reviewedBy: number;
+        resolutionNote: string;
+      };
       expect(row.reviewedBy).toBe(ADMIN);
       expect(row.resolutionNote).toBe("not a violation");
     });
