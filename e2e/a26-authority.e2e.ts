@@ -203,11 +203,10 @@ function isQueryProcedure(procedure: string): boolean {
     "activity.preferences",
     "activity.resolveTarget",
     "circleHome.get",
-    "social.comments",
+    "social.commentsPage",
     "social.conversations",
     "social.circlesPage",
     "social.feedPage",
-    "social.members",
     "social.membersPage",
     "social.messages",
     "live.list",
@@ -1171,8 +1170,8 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
         actorId,
       );
       const members = await trpc(
-        "social.members",
-        { circleId: CIRCLE_ID },
+        "social.membersPage",
+        { circleId: CIRCLE_ID, limit: 20 },
         actorId,
       );
       for (const denied of [home, members]) {
@@ -1292,10 +1291,10 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
         label: "private comments projection",
         actorId: 3,
         barrierTable: "profiles",
-        read: () => trpc("social.comments", { postId: 105 }, 3),
+        read: () => trpc("social.commentsPage", { postId: 105, limit: 20 }, 3),
         assertBeforeRemoval: (result) => {
           expect(
-            resultData<{ id: number; text: string }[]>(result),
+            resultData<{ items: { id: number; text: string }[] }>(result).items,
           ).toContainEqual(
             expect.objectContaining({
               id: insertedComment.rows[0]?.id,
@@ -1333,10 +1332,13 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
         label: "private member projection",
         actorId: 3,
         barrierTable: "profiles",
-        read: () => trpc("social.members", { circleId: CIRCLE_ID }, 3),
+        read: () =>
+          trpc("social.membersPage", { circleId: CIRCLE_ID, limit: 20 }, 3),
         assertBeforeRemoval: (result) => {
           expect(
-            resultData<MemberWire[]>(result).map((member) => member.user.id),
+            resultData<MemberPageWire>(result).items.map(
+              (member) => member.user.id,
+            ),
           ).toContain(3);
         },
         assertAfterRemoval: (result) => {
