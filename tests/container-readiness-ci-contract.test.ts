@@ -24,6 +24,7 @@ describe("container readiness CI contract", () => {
       "ok",
       "liveRelay",
       "liveReady",
+      "rateLimitStore",
       "mediaUploadBudget",
       "mediaUploadReady",
     ]) {
@@ -35,6 +36,7 @@ describe("container readiness CI contract", () => {
     );
     expect(workflow).toContain('assert response["ok"] is False');
     expect(workflow).toContain('assert response["liveReady"] is False');
+    expect(workflow).toContain('assert response["rateLimitStore"] is False');
     expect(workflow).toContain('assert response["mediaUploadReady"] is False');
   });
 
