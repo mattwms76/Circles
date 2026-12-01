@@ -608,9 +608,12 @@ describe("remediation11 source-only schema declaration alignment", () => {
       sortRows([...EXPECTED_UNIQUES].map((row) => [...row])),
     );
     expect(actualUniques()).toHaveLength(19);
+    // 39 baseline indexes plus the three added for two hot paths: liveSignals had no
+    // secondary index at all while being polled per viewer and bulk-deleted by stream,
+    // and the message rate limiter counts by authorId inside the send transaction.
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(39);
+    ).toBe(42);
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)
