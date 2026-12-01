@@ -73,19 +73,38 @@ export const liveViewers = circlesApp.table(
 );
 
 /** Authenticated, persisted WebRTC signaling messages. */
-export const liveSignals = circlesApp.table("liveSignals", {
-  id: generatedId(),
-  streamId: integer("streamId").notNull(),
-  fromId: integer("fromId").notNull(),
-  toId: integer("toId"),
-  kind: liveSignalKind("kind").notNull(),
-  /** Sender media lifecycle that produced this signal. */
-  fromGeneration: integer("fromGeneration").notNull().default(1),
-  /** Recipient media lifecycle allowed to consume this signal. */
-  toGeneration: integer("toGeneration").notNull().default(1),
-  payload: text("payload").notNull(),
-  createdAt: createdAt(),
-});
+export const liveSignals = circlesApp.table(
+  "liveSignals",
+  {
+    id: generatedId(),
+    streamId: integer("streamId").notNull(),
+    fromId: integer("fromId").notNull(),
+    toId: integer("toId"),
+    kind: liveSignalKind("kind").notNull(),
+    /** Sender media lifecycle that produced this signal. */
+    fromGeneration: integer("fromGeneration").notNull().default(1),
+    /** Recipient media lifecycle allowed to consume this signal. */
+    toGeneration: integer("toGeneration").notNull().default(1),
+    payload: text("payload").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // Every viewer polls this table with WHERE streamId AND toId AND toGeneration
+    // ORDER BY id, and teardown/TTL sweeps delete by streamId. It had no secondary
+    // index at all, so each poll was a sequential scan of an append-only table that
+    // grows with every offer/answer/ICE between every pair of participants.
+    index("live_signals_stream_to_id_idx").on(
+      table.streamId,
+      table.toId,
+      table.toGeneration,
+      table.id,
+    ),
+    index("live_signals_stream_created_idx").on(
+      table.streamId,
+      table.createdAt,
+    ),
+  ],
+);
 
 /** Persisted live chat. Heart reactions are represented as normal ❤ messages. */
 export const liveChat = circlesApp.table(
