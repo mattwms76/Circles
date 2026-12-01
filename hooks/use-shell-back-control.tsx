@@ -1,9 +1,4 @@
-import {
-  createContext,
-  createElement,
-  useContext,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, type ReactNode } from "react";
 
 /**
  * True when the AppShell header is rendering the back control for this route
@@ -22,7 +17,9 @@ export function useShellOwnsBackControl(): boolean {
  * Uses the context consumer (not a hook) so screens called as plain functions still work.
  */
 export function InPageBackControl({ children }: { children: ReactNode }) {
-  return createElement(ShellBackControlContext.Consumer, {
-    children: (owned: boolean) => (owned ? null : children),
-  });
+  return (
+    <ShellBackControlContext.Consumer>
+      {(owned) => (owned ? null : children)}
+    </ShellBackControlContext.Consumer>
+  );
 }
