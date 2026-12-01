@@ -634,8 +634,12 @@ export function isApiEntrypoint(
 }
 
 if (isApiEntrypoint(process.argv[1])) {
-  void startServer().catch(() => {
-    console.error("[api] server failed to start");
+  void startServer().catch((error: unknown) => {
+    // Log the reason (configuration or listen error) so the host shows why startup failed.
+    // Messages are configuration-level and never carry DSNs or secrets by construction.
+    const reason =
+      error instanceof Error ? error.message : "unknown startup error";
+    console.error("[api] server failed to start:", reason);
     process.exitCode = 1;
   });
 }
