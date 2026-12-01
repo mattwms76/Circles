@@ -268,13 +268,20 @@ function rfc1918BlockContaining(address: bigint): { prefix: number } | null {
   return null;
 }
 
-function singleForwardedAddress(
-  header: string | string[] | undefined,
-): boolean {
+/**
+ * A short chain of syntactically valid addresses. Managed edges (e.g. Cloudflare in front of a
+ * platform load balancer) append more than one hop. Only the protocol decision uses this; client
+ * identity comes from Express `trust proxy`, which takes the address the trusted hop appended.
+ */
+export const MAX_FORWARDED_CHAIN = 4;
+
+function validForwardedChain(header: string | string[] | undefined): boolean {
+  if (typeof header !== "string") return false;
+  const parts = header.split(",").map((part) => part.trim());
   return (
-    typeof header === "string" &&
-    !header.includes(",") &&
-    parseIpAddress(header) !== null
+    parts.length >= 1 &&
+    parts.length <= MAX_FORWARDED_CHAIN &&
+    parts.every((part) => part !== "" && parseIpAddress(part) !== null)
   );
 }
 
@@ -397,7 +404,7 @@ export function isTrustedPreviewProxyRequest(
 
 /**
  * A generic TLS terminator is trusted only when its immediate socket address matches the reviewed
- * CIDR policy and it supplies one, syntactically valid client hop. This is deliberately separate
+ * CIDR policy and it supplies a short chain of valid client hops. This is deliberately separate
  * from the owned Preview marker: no loopback CIDR can promote arbitrary forwarded headers.
  */
 export function isTrustedExternalProxyRequest(
@@ -412,7 +419,7 @@ export function isTrustedExternalProxyRequest(
     typeof forwardedProto === "string" &&
     forwardedProto === protocol &&
     !forwardedProto.includes(",") &&
-    singleForwardedAddress(req.headers["x-forwarded-for"])
+    validForwardedChain(req.headers["x-forwarded-for"])
   );
 }
 

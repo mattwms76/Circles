@@ -172,13 +172,30 @@ describe("SEC27 bounded transport boundary", () => {
     expect(
       isTrustedExternalProxyRequest(trustedRequest as never, "https", policy),
     ).toBe(true);
+    const withXff = (xff: string) =>
+      isTrustedExternalProxyRequest(
+        {
+          ...trustedRequest,
+          headers: { ...trustedRequest.headers, "x-forwarded-for": xff },
+        } as never,
+        "https",
+        policy,
+      );
+    // Managed edges (Cloudflare + platform load balancer) append more than one hop.
+    expect(withXff("198.51.100.23, 162.158.1.1")).toBe(true);
+    // Every entry must be an address, and the chain stays short.
+    expect(withXff("198.51.100.23, not-an-ip")).toBe(false);
+    expect(withXff("198.51.100.23,,162.158.1.1")).toBe(false);
+    expect(withXff("1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, 5.5.5.5")).toBe(false);
+    // An untrusted socket peer is never promoted, whatever the chain.
     expect(
       isTrustedExternalProxyRequest(
         {
           ...trustedRequest,
+          socket: { remoteAddress: "10.99.0.1" },
           headers: {
             ...trustedRequest.headers,
-            "x-forwarded-for": "198.51.100.23, 198.51.100.24",
+            "x-forwarded-for": "198.51.100.23, 162.158.1.1",
           },
         } as never,
         "https",
