@@ -45,6 +45,13 @@ CREATE TABLE IF NOT EXISTS circles_app."teenGraduationChoices" (
 CREATE INDEX IF NOT EXISTS "teen_graduation_user_idx"
   ON circles_app."teenGraduationChoices" ("userId");
 
+-- One row per teen once their graduation reminder has been sent. The reminder job claims the row
+-- before sending, so overlapping runs cannot send the same reminder twice.
+CREATE TABLE IF NOT EXISTS circles_app."teenGraduationReminders" (
+  "userId" integer PRIMARY KEY REFERENCES circles_app.users("id") ON DELETE CASCADE,
+  "sentAt" timestamptz NOT NULL DEFAULT now()
+);
+
 ALTER TABLE circles_app."teenGraduationChoices" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE circles_app."teenGraduationChoices" FORCE ROW LEVEL SECURITY;
 
@@ -57,5 +64,13 @@ CREATE POLICY runtime_teen_graduation_choices_policy ON circles_app."teenGraduat
 REVOKE ALL ON TABLE circles_app."teenGraduationChoices" FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE circles_app."teenGraduationChoices" TO circles_app_runtime;
 GRANT USAGE ON SEQUENCE circles_app."teenGraduationChoices_id_seq" TO circles_app_runtime;
+
+ALTER TABLE circles_app."teenGraduationReminders" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE circles_app."teenGraduationReminders" FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS runtime_teen_graduation_reminders_policy ON circles_app."teenGraduationReminders";
+CREATE POLICY runtime_teen_graduation_reminders_policy ON circles_app."teenGraduationReminders"
+  FOR ALL TO circles_app_runtime USING (true) WITH CHECK (true);
+REVOKE ALL ON TABLE circles_app."teenGraduationReminders" FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE circles_app."teenGraduationReminders" TO circles_app_runtime;
 
 COMMIT;

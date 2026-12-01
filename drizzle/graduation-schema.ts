@@ -29,3 +29,12 @@ export const teenGraduationChoices = circlesApp.table(
     index("teen_graduation_user_idx").on(table.userId),
   ],
 );
+
+/** One row per teen once their graduation reminder has gone out. Mirrors migration 0053. */
+export const teenGraduationReminders = circlesApp.table(
+  "teenGraduationReminders",
+  {
+    userId: integer("userId").primaryKey(),
+    sentAt: timestamp("sentAt", { withTimezone: true }).defaultNow().notNull(),
+  },
+);
