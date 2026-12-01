@@ -155,6 +155,38 @@ function canonicalMediaUrl(key) {
   return `/media/${key}`;
 }
 
+function normalizeInventoryMediaUrl(value, key) {
+  const canonical = canonicalMediaUrl(key);
+  const historical = `/manus-storage/${key}`;
+  if (value === canonical || value === historical) return value;
+  if (
+    typeof value !== "string" ||
+    value.length > 2_048 ||
+    value !== value.trim() ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  ) {
+    return null;
+  }
+  try {
+    const absolute = new URL(value);
+    const trustedOrigin = strictOrigin(process.env.EXPO_PUBLIC_API_BASE_URL);
+    if (
+      !trustedOrigin ||
+      absolute.origin !== trustedOrigin.origin ||
+      ![canonical, historical].includes(absolute.pathname) ||
+      absolute.username ||
+      absolute.password ||
+      absolute.search ||
+      absolute.hash
+    ) {
+      return null;
+    }
+    return absolute.pathname;
+  } catch {
+    return null;
+  }
+}
+
 function strictOrigin(value) {
   if (
     typeof value !== "string" ||
@@ -252,11 +284,11 @@ export function validateInventoryDocument(
     const url = entry.url;
     const mimeType = entry.mime_type;
     const bytes = numberFromDatabase(entry.bytes);
+    const normalizedUrl = normalizeInventoryMediaUrl(url, key);
     if (
       typeof key !== "string" ||
       !MANAGED_STORAGE_KEY.test(key) ||
-      typeof url !== "string" ||
-      url !== canonicalMediaUrl(key) ||
+      !normalizedUrl ||
       typeof mimeType !== "string" ||
       !ALLOWED_MIME_TYPES.has(mimeType) ||
       !Number.isSafeInteger(bytes) ||
@@ -289,7 +321,13 @@ export function validateInventoryDocument(
     totalBytes += bytes;
     if (!Number.isSafeInteger(totalBytes) || totalBytes > maxTotalBytes)
       fail("inventory_byte_limit_exceeded");
-    return { storage_key: key, url, mime_type: mimeType, bytes, references };
+    return {
+      storage_key: key,
+      url: normalizedUrl,
+      mime_type: mimeType,
+      bytes,
+      references,
+    };
   });
   return {
     format: INVENTORY_FORMAT,

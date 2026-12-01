@@ -30,6 +30,8 @@ vi.mock("../constants/oauth", () => ({
 
 afterEach(() => {
   setActiveChatConversation(null);
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -90,6 +92,9 @@ describe("realtime client stream health", () => {
       "fetch",
       vi.fn(async () => ({
         ok: true,
+        headers: new Headers({
+          "content-type": "text/event-stream; charset=utf-8",
+        }),
         body: sseBody([
           'data: {"type":"message","conversationId":3,"messageId":9}\n\n',
         ]),
@@ -106,6 +111,31 @@ describe("realtime client stream health", () => {
       { type: "message", conversationId: 3, messageId: 9 },
     ]);
     globalThis.fetch = originalFetch;
+  });
+
+  it("delivers every complete event in one fetch chunk", async () => {
+    const events: RealtimeEvent[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        headers: new Headers({ "content-type": "text/event-stream" }),
+        body: sseBody([
+          'data: {"type":"activity"}\n\ndata: {"type":"message","conversationId":3,"messageId":9}\n\ndata: {"type":"message","conversationId":3,"messageId":10}\n\n',
+        ]),
+      })),
+    );
+    const connection = connectRealtime((event) => events.push(event));
+    try {
+      await vi.waitFor(() => expect(events).toHaveLength(3));
+      expect(events).toEqual([
+        { type: "activity" },
+        { type: "message", conversationId: 3, messageId: 9 },
+        { type: "message", conversationId: 3, messageId: 10 },
+      ]);
+    } finally {
+      connection.close();
+    }
   });
 
   it("streams over XHR on a React Native runtime", async () => {
@@ -273,7 +303,7 @@ describe("realtime client stream health", () => {
     // shouldAdvanceTime keeps vi.waitFor usable while the renewal deadline runs
     // on a fake clock; 30 real minutes is not a test budget.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const constructed: Array<{ aborted: boolean }> = [];
+    const constructed: { aborted: boolean }[] = [];
     vi.stubGlobal("XMLHttpRequest", function () {
       const record = { aborted: false };
       constructed.push(record);
@@ -321,6 +351,64 @@ describe("realtime client stream health", () => {
     vi.useRealTimers();
     if (originalNavigator) {
       Object.defineProperty(globalThis, "navigator", originalNavigator);
+    }
+  });
+
+  it("retries a dropped native stream without retaining its renewal timer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.stubGlobal("navigator", { product: "ReactNative" });
+    const requests: { drop: () => void; aborted: boolean }[] = [];
+    const states: boolean[] = [];
+    vi.stubGlobal("XMLHttpRequest", function () {
+      const record: { drop: () => void; aborted: boolean } = {
+        drop: () => undefined,
+        aborted: false,
+      };
+      requests.push(record);
+      const xhr = {
+        readyState: 0,
+        status: 0,
+        responseText: "",
+        open: () => undefined,
+        setRequestHeader: () => undefined,
+        send() {
+          this.readyState = 2;
+          this.status = 200;
+          this.onreadystatechange?.();
+        },
+        abort() {
+          record.aborted = true;
+          this.onabort?.();
+        },
+        onreadystatechange: null as null | (() => void),
+        onprogress: null as null | (() => void),
+        onerror: null as null | (() => void),
+        onabort: null as null | (() => void),
+      };
+      record.drop = () => xhr.onerror?.();
+      return xhr;
+    } as unknown as typeof XMLHttpRequest);
+    const connection = connectRealtime(
+      () => undefined,
+      (connected) => states.push(connected),
+    );
+    try {
+      await vi.waitFor(() => expect(requests).toHaveLength(1));
+      requests[0].drop();
+      await vi.advanceTimersByTimeAsync(499);
+      expect(requests).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(requests).toHaveLength(2);
+      expect(requests[0].aborted).toBe(true);
+      expect(states).toEqual([true, false, true]);
+      connection.close();
+      expect(requests[1].aborted).toBe(true);
+      await vi.advanceTimersByTimeAsync(XHR_STREAM_MAX_LIFETIME_MS + 1);
+      expect(requests).toHaveLength(2);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      connection.close();
     }
   });
 

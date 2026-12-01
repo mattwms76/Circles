@@ -72,6 +72,9 @@ const EXPECTED_TABLE_EXPORTS = {
     ["contentTakedowns", "contentTakedowns"],
     ["accountSuspensions", "accountSuspensions"],
     ["safetyAdminActions", "safetyAdminActions"],
+    ["circleBans", "circleBans"],
+    ["postShares", "postShares"],
+    ["circleMemberAudit", "circleMemberAudit"],
     ["safetyReportAttempts", "safetyReportAttempts"],
   ],
 } as const;
@@ -119,7 +122,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(41);
+    expect(sourceTables).toHaveLength(44);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );
@@ -155,7 +158,7 @@ describe("current private database schema parity", () => {
       unsupported: [],
       classificationMismatch: [],
     });
-    expect(inventory.endpoints).toHaveLength(40);
+    expect(inventory.endpoints).toHaveLength(36);
     expect(documentedCount).toBe(String(inventory.endpoints.length));
   });
 });

@@ -8,6 +8,7 @@ import {
 } from "../shared/platform-settings";
 import { getDb } from "./db";
 import { apiError } from "./api-error";
+import { loadTurnConfiguration } from "./turn-config";
 
 /**
  * The narrow common surface implemented by both a Drizzle database and its
@@ -33,6 +34,21 @@ const readMobileFeatureSettingsSql = sql`
 /** Only the exact string "true" activates the integration; every other value is off. */
 function platformSettingsIntegrationEnabled(): boolean {
   return process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED === "true";
+}
+
+function liveReleaseAccepted(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.CIRCLES_LIVE_RELEASE_ACCEPTED === "true"
+  );
+}
+
+function liveRelayConfigured(): boolean {
+  try {
+    return loadTurnConfiguration() !== null;
+  } catch {
+    return false;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -129,6 +145,18 @@ async function readMobileFeatureSettings(
   return settings;
 }
 
+/** Read the admin Live switch without defaulting to enabled on missing settings. */
+export async function isLiveFeatureEnabled(
+  executor: PlatformSettingsExecutor,
+): Promise<boolean> {
+  if (!platformSettingsIntegrationEnabled()) return false;
+  try {
+    return (await readMobileFeatureSettings(executor)).liveStreamingEnabled;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Safely reports whether the optional integration can currently read its
  * bounded feature DTO. Status is observational only and never enables a write.
@@ -139,6 +167,9 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "inactive",
       feature_readiness: false,
       settings: null,
+      ...(process.env.NODE_ENV === "production"
+        ? { liveAvailability: "unavailable" as const }
+        : {}),
     };
   }
 
@@ -149,6 +180,9 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
         integration: "active",
         feature_readiness: false,
         settings: null,
+        ...(process.env.NODE_ENV === "production"
+          ? { liveAvailability: "unavailable" as const }
+          : {}),
       };
     }
     const settings = await readMobileFeatureSettings(db);
@@ -156,12 +190,25 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "active",
       feature_readiness: true,
       settings,
+      ...(process.env.NODE_ENV === "production"
+        ? {
+            liveAvailability:
+              liveReleaseAccepted() &&
+              settings.liveStreamingEnabled &&
+              liveRelayConfigured()
+                ? ("available" as const)
+                : ("unavailable" as const),
+          }
+        : {}),
     };
   } catch {
     return {
       integration: "active",
       feature_readiness: false,
       settings: null,
+      ...(process.env.NODE_ENV === "production"
+        ? { liveAvailability: "unavailable" as const }
+        : {}),
     };
   }
 }
@@ -174,6 +221,13 @@ export async function assertPlatformFeature(
   executor: PlatformSettingsExecutor,
   key: PlatformFeature,
 ): Promise<void> {
+  if (
+    key === "liveStreamingEnabled" &&
+    process.env.NODE_ENV === "production" &&
+    (!platformSettingsIntegrationEnabled() || !liveReleaseAccepted())
+  ) {
+    featureUnavailable();
+  }
   if (!platformSettingsIntegrationEnabled()) return;
 
   const settings = await readMobileFeatureSettings(executor);

@@ -41,9 +41,13 @@ function privateFile(
 function refreshConfiguration(apiOrigin = trustedApiOrigin) {
   return {
     CIRCLES_APP_ID: "synthetic-project",
+    CIRCLES_EMAIL_AUTH_ENABLED: "true",
     CIRCLES_OAUTH_PORTAL_URL: "https://oauth.example.test",
     CIRCLES_OAUTH_API_URL: "https://oauth-api.example.test",
     CIRCLES_SESSION_SECRET: "s".repeat(32),
+    SUPABASE_AUTH_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    SUPABASE_AUTH_PUBLISHABLE_KEY:
+      "sb_publishable_synthetic_email_auth_fixture",
     SUPABASE_DATABASE_URL: "postgresql://synthetic.example.test/postgres",
     CIRCLES_STORAGE_URL: "https://storage.example.test",
     CIRCLES_STORAGE_SECRET: "synthetic-storage-key",

@@ -35,6 +35,7 @@ COPY --from=production-dependencies --chown=circles:circles /app/node_modules ./
 COPY --from=build --chown=circles:circles /app/dist ./dist
 COPY --chown=circles:circles package.json ./package.json
 COPY --chown=circles:circles server/certificates ./server/certificates
+COPY --chown=circles:circles public/starter ./public/starter
 
 USER circles
 EXPOSE 3000

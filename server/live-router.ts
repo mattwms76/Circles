@@ -1,5 +1,7 @@
 import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
+import { requireDb } from "./require-db";
+import { assertPlatformFeature } from "./platform-settings";
 import {
   liveListInput,
   liveCreateInput,
@@ -14,6 +16,7 @@ import {
   liveChatInput,
   liveSendChatInput,
   liveReactInput,
+  liveRemoveChatInput,
 } from "./live-schemas";
 import {
   handleLiveList,
@@ -28,8 +31,14 @@ import {
   handleLiveSignal,
   handleLiveChat,
   handleLiveSendChat,
+  handleLiveRemoveChat,
   handleLiveReact,
 } from "./live-handlers";
+
+const liveEnabledProcedure = spaceProcedure.use(async ({ next }) => {
+  await assertPlatformFeature(await requireDb(), "liveStreamingEnabled");
+  return next();
+});
 
 // Tests and callers have always imported the live limits and pure helpers from here.
 export * from "./live-limits";
@@ -53,6 +62,8 @@ export {
  * `live-service.ts`, as `social-router.ts` does for the social code.
  */
 export const liveRouter = router({
+  // handleLiveList validates viewer scope before requiring the database, then
+  // enforces the same feature gate before issuing its query.
   list: spaceProcedure
     .input(liveListInput)
     .query(({ ctx, input }) => handleLiveList(ctx, input)),
@@ -65,19 +76,19 @@ export const liveRouter = router({
     .input(liveEndInput)
     .mutation(({ ctx, input }) => handleLiveEnd(ctx, input)),
 
-  heartbeat: spaceProcedure
+  heartbeat: liveEnabledProcedure
     .input(liveHeartbeatInput)
     .mutation(({ ctx, input }) => handleLiveHeartbeat(ctx, input)),
 
-  join: spaceProcedure
+  join: liveEnabledProcedure
     .input(liveJoinInput)
     .mutation(({ ctx, input }) => handleLiveJoin(ctx, input)),
 
-  relay: spaceProcedure
+  relay: liveEnabledProcedure
     .input(liveRelayInput)
     .query(({ ctx, input }) => handleLiveRelay(ctx, input)),
 
-  peerAuthority: spaceProcedure
+  peerAuthority: liveEnabledProcedure
     .input(livePeerAuthorityInput)
     .query(({ ctx, input }) => handleLivePeerAuthority(ctx, input)),
 
@@ -85,23 +96,31 @@ export const liveRouter = router({
     .input(liveLeaveInput)
     .mutation(({ ctx, input }) => handleLiveLeave(ctx, input)),
 
-  signals: spaceProcedure
+  signals: liveEnabledProcedure
     .input(liveSignalsInput)
     .query(({ ctx, input }) => handleLiveSignals(ctx, input)),
 
-  signal: spaceProcedure
+  signal: liveEnabledProcedure
     .input(liveSignalInput)
     .mutation(({ ctx, input }) => handleLiveSignal(ctx, input)),
 
-  chat: spaceProcedure
+  chat: liveEnabledProcedure
     .input(liveChatInput)
     .query(({ ctx, input }) => handleLiveChat(ctx, input)),
 
-  sendChat: spaceProcedure
+  sendChat: liveEnabledProcedure
     .input(liveSendChatInput)
     .mutation(({ ctx, input }) => handleLiveSendChat(ctx, input)),
 
-  react: spaceProcedure
+  /**
+   * Host or circle moderator removes one chat line from their own broadcast. Like end/leave this
+   * is wind-down moderation, so it stays available when live streaming is switched off.
+   */
+  removeChat: spaceProcedure
+    .input(liveRemoveChatInput)
+    .mutation(({ ctx, input }) => handleLiveRemoveChat(ctx, input)),
+
+  react: liveEnabledProcedure
     .input(liveReactInput)
     .mutation(({ ctx, input }) => handleLiveReact(ctx, input)),
 });

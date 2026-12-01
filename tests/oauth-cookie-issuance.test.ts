@@ -1,8 +1,8 @@
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CIRCLES_NATIVE_OAUTH_REDIRECT_URI } from "../shared/oauth-redirect-contract";
 import { encodeOAuthState, registerOAuthRoutes } from "../server/_core/oauth";
+import { fingerprintOAuthPendingStateSecret } from "../server/_core/oauth-pending-state";
 import { SESSION_COOKIE_SUFFIX } from "../shared/const";
 
 const mocks = vi.hoisted(() => {
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
 
   return {
     authenticateRequest: vi.fn(),
-    consumeNative: vi.fn(),
+    consumeNativeCallback: vi.fn(),
     createSessionToken: vi.fn(),
     exchangeCodeForToken: vi.fn(),
     getUserByOpenId: vi.fn(),
@@ -24,9 +24,12 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("../server/_core/oauth-pending-state", () => ({
+vi.mock("../server/_core/oauth-pending-state", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../server/_core/oauth-pending-state")
+  >()),
   oauthPendingStateStore: {
-    consumeNative: mocks.consumeNative,
+    consumeNativeCallback: mocks.consumeNativeCallback,
     consumeWeb: vi.fn(),
     createNative: vi.fn(),
     createWeb: vi.fn(),
@@ -54,6 +57,7 @@ const flowToken = "native-flow-token-abcdefghijklmnopqrstuvwxyz";
 
 async function startOAuthApp() {
   const app = express();
+  app.use(express.json());
   registerOAuthRoutes(app);
   const server = await new Promise<ReturnType<typeof app.listen>>((resolve) => {
     const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
@@ -71,6 +75,7 @@ async function close(server: ReturnType<express.Express["listen"]>) {
 describe("CBA-15 OAuth session cookie issuance", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("OAUTH_CALLBACK_ORIGIN", "https://api.synthetic.invalid");
     mocks.authenticateRequest.mockResolvedValue({
       id: 9,
       openId: "cba15-user",
@@ -96,7 +101,10 @@ describe("CBA-15 OAuth session cookie issuance", () => {
     mocks.upsertUser.mockResolvedValue(undefined);
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it("issues only the distinct loopback browser cookie from the OAuth session bridge", async () => {
     const { server, url } = await startOAuthApp();
@@ -122,20 +130,34 @@ describe("CBA-15 OAuth session cookie issuance", () => {
 
   it("returns the native durable bearer without also issuing a browser cookie", async () => {
     const state = encodeOAuthState({
-      redirectUri: CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
+      redirectUri: "https://api.synthetic.invalid/api/oauth/callback",
       nonce,
     });
-    mocks.consumeNative.mockResolvedValueOnce({
-      redirectUri: CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
+    mocks.consumeNativeCallback.mockResolvedValueOnce({
+      redirectUri: "https://api.synthetic.invalid/api/oauth/callback",
       nonce,
       expiresAt: new Date(Date.now() + 60_000),
+      flowTokenFingerprint: fingerprintOAuthPendingStateSecret(flowToken),
     });
     const { server, url } = await startOAuthApp();
     try {
-      const response = await fetch(
-        `${url}/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(state)}`,
-        { headers: { "x-circles-oauth-flow": flowToken } },
+      const callback = await fetch(
+        `${url}/api/oauth/callback?code=synthetic-code&state=${encodeURIComponent(state)}`,
+        { redirect: "manual" },
       );
+      expect(callback.status).toBe(302);
+      expect(callback.headers.get("set-cookie")).toBeNull();
+      const handoff = new URL(
+        callback.headers.get("location")!,
+      ).searchParams.get("handoff");
+      const response = await fetch(`${url}/api/oauth/mobile/exchange`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Circles-OAuth-Flow": flowToken,
+        },
+        body: JSON.stringify({ handoff }),
+      });
 
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toMatchObject({

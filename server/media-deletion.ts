@@ -12,7 +12,10 @@
  */
 
 import { and, asc, eq, lte } from "drizzle-orm";
-import { mediaDeletionJobs } from "../drizzle/schema";
+import { mediaDeletionJobs, socialUploads } from "../drizzle/schema";
+import { managedSocialMediaUrlForKey } from "../shared/media";
+import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { hasMediaUploadAttachment } from "./media-upload-attachments";
 import { storageOperatorDeletion } from "./storage";
 
 export const MEDIA_DELETION_MAX_ATTEMPTS = 8;
@@ -75,13 +78,12 @@ export type MediaDeletionStore = {
     nextAttemptAt: Date,
     failed: boolean,
   ) => Promise<void>;
+  hasAttachment: (storageKey: string) => Promise<boolean>;
+  defer: (id: number, nextAttemptAt: Date) => Promise<void>;
 };
 
 export function drizzleMediaDeletionStore(
-  db: {
-    select: (...args: never[]) => unknown;
-    update: (table: typeof mediaDeletionJobs) => unknown;
-  } & Record<string, unknown>,
+  db: CirclesDatabase,
 ): MediaDeletionStore {
   const typed = db as unknown as {
     select: () => {
@@ -102,6 +104,9 @@ export function drizzleMediaDeletionStore(
         where: (condition: unknown) => Promise<unknown>;
       };
     };
+    transaction: <T>(
+      callback: (tx: CirclesTransaction) => Promise<T>,
+    ) => Promise<T>;
   };
   return {
     async listDue({ limit, now }) {
@@ -131,6 +136,25 @@ export function drizzleMediaDeletionStore(
           nextAttemptAt,
           status: failed ? "failed" : "pending",
         })
+        .where(eq(mediaDeletionJobs.id, id));
+    },
+    async hasAttachment(storageKey) {
+      const media = managedSocialMediaUrlForKey(storageKey);
+      if (!media) return true;
+      return typed.transaction(async (tx) => {
+        await tx
+          .select({ id: socialUploads.id })
+          .from(socialUploads)
+          .where(eq(socialUploads.storageKey, storageKey))
+          .limit(1)
+          .for("update");
+        return hasMediaUploadAttachment(tx, media);
+      });
+    },
+    async defer(id, nextAttemptAt) {
+      await typed
+        .update(mediaDeletionJobs)
+        .set({ status: "pending", nextAttemptAt })
         .where(eq(mediaDeletionJobs.id, id));
     },
   };
@@ -166,6 +190,15 @@ export async function drainMediaDeletionJobs(input: {
 
   const jobs = await input.store.listDue({ limit: input.limit ?? 25, now });
   for (const job of jobs) {
+    if (await input.store.hasAttachment(job.storageKey)) {
+      // An older queued row may predate attachment protection. Keep it for a
+      // later check, but never consume retry budget or delete a live object.
+      await input.store.defer(
+        job.id,
+        new Date(now.getTime() + MEDIA_DELETION_BASE_DELAY_MS),
+      );
+      continue;
+    }
     const controller = new AbortController();
     const timer = setTimeout(
       () => controller.abort(),

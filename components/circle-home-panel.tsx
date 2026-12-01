@@ -103,14 +103,17 @@ export function CircleHomePanel({
     !home.pinnedPost
   ) {
     return (
-      <Empty
-        headingLevel={2}
-        icon="people-outline"
-        title="Get to know this circle."
-        text="Explore shared moments and meet the people who make this circle."
-        action={onOpenFeed ? "Explore moments" : undefined}
-        onAction={onOpenFeed}
-      />
+      <View style={{ gap: 16 }}>
+        <Empty
+          headingLevel={2}
+          icon="people-outline"
+          title="Get to know this circle."
+          text="Explore shared moments and meet the people who make this circle."
+          action={onOpenFeed ? "Explore moments" : undefined}
+          onAction={onOpenFeed}
+        />
+        <CirclePromptSection home={home} />
+      </View>
     );
   }
 

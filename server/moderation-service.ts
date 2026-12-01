@@ -603,9 +603,18 @@ export async function decideModerationAppeal(
       .where(eq(moderationAppeals.id, appeal.id));
     decidedAuthorId = appeal.authorId;
     decidedOutcome = expectedStatus;
-    if (expectedStatus === "overturned" && row.postId !== null) {
-      // The removal was a soft delete, so overturning it brings the post back.
-      await restoreCircleModerationRemoval(tx, row.postId);
+    if (expectedStatus === "overturned") {
+      if (row.postId !== null) {
+        // The removal was a soft delete, so overturning it brings the post back.
+        await restoreCircleModerationRemoval(tx, row.postId);
+      }
+      // The case must stop claiming the content is removed. Without this the queue kept listing
+      // an overturned decision under "removed", so a moderator reviewing the case saw a state the
+      // post was no longer in.
+      await tx
+        .update(moderationCases)
+        .set({ status: "kept", resolvedAt: new Date() })
+        .where(eq(moderationCases.id, row.id));
     }
     if (appeal.authorId !== null) {
       await recordModerationAppealDecidedActivity(tx, {

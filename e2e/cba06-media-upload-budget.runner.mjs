@@ -34,8 +34,8 @@ const MIGRATIONS = [
 ];
 
 // Phase 1 safety schema (age spaces, DM safety, platform safety, account deletion, rate limits,
-// stories, media deletion jobs). Applied after the synthetic seed like a production rollout over
-// existing rows; every seeded account then gets an accepted adult age record in the adult space.
+// stories, media deletion jobs), followed by block cutoffs and the current media-prefix contract.
+// Applied after the synthetic seed; only this runner-owned disposable DB receives owner approval.
 const PHASE1_MIGRATIONS = [
   "operations/migrations/0008_circles_home.sql",
   "operations/migrations/0010_circles_activity_inbox.sql",
@@ -55,6 +55,9 @@ const PHASE1_MIGRATIONS = [
   "operations/migrations/0043_circles_activity_moderation_kinds.sql",
   "operations/migrations/0044_circles_deleted_live_hosts.sql",
   "operations/migrations/0045_circles_takedown_source.sql",
+  "operations/migrations/0046_circles_block_cutoffs.sql",
+  // Stories reference readiness requires the current /media/ constraint from prepared 0047.
+  "operations/migrations/0047_circles_media_prefix.sql",
 ];
 
 async function applyPhase1Schema(database, fail, fixtureStepSetter) {

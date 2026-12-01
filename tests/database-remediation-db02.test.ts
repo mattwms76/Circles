@@ -60,6 +60,24 @@ describe("DB-02 dedicated application login connection contract", () => {
     ).toBe(`postgres.${projectRef}`);
   });
 
+  it("rejects both superuser principal forms in production", () => {
+    const productionOptions = (url: string) =>
+      getPostgresConnectionOptions(
+        { SUPABASE_DATABASE_URL: url, NODE_ENV: "production" },
+        projectRoot,
+      );
+    expect(() =>
+      productionOptions(
+        `postgresql://postgres:synthetic@db.${projectRef}.supabase.co/postgres`,
+      ),
+    ).toThrow("circles_app_login");
+    expect(() =>
+      productionOptions(
+        `postgresql://postgres.${projectRef}:synthetic@${poolerHost}:5432/postgres`,
+      ),
+    ).toThrow("circles_app_login");
+  });
+
   it("rejects lookalike dedicated principals instead of accepting arbitrary database users", () => {
     expect(() =>
       connectionFor(

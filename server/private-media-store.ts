@@ -11,10 +11,6 @@ export function isPrivateMediaKey(value: string): boolean {
   return MEDIA_KEY.test(value) && !value.includes("..");
 }
 
-export function privateMediaStoreRequested(): boolean {
-  return process.env.CIRCLES_PRIVATE_MEDIA_STORE === "database";
-}
-
 export async function putPrivateMedia(
   key: string,
   data: Buffer,

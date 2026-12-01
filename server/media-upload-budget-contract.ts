@@ -310,9 +310,6 @@ export const MEDIA_UPLOAD_BUDGET_AUDIT_SQL = `
   LIMIT 1
 `;
 
-/** Backward-compatible name for safe one-row capability checks. */
-export const MEDIA_UPLOAD_BUDGET_READINESS_SQL = MEDIA_UPLOAD_BUDGET_AUDIT_SQL;
-
 export function mediaUploadBudgetStatusFromEvidence(
   evidence: MediaUploadBudgetContractEvidence | null,
 ): MediaUploadBudgetStatus {

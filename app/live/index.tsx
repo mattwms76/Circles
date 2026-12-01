@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
+import { LiveRetryError } from "@/components/live-retry-error";
 import { UserAvatar } from "@/components/user-avatar";
 import { resolveA26LiveCreationAvailability } from "@/lib/live-lobby-state";
 import {
@@ -87,39 +88,14 @@ export default function LiveLobby() {
         {lives.isLoading ? (
           <Loading />
         ) : lives.error ? (
-          <View
-            accessibilityLiveRegion="polite"
-            style={{ alignItems: "center", paddingVertical: 32, gap: 12 }}
-          >
-            <View
-              style={{
-                width: 66,
-                height: 66,
-                borderRadius: 33,
-                backgroundColor: C.soft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Icon name="radio-outline" size={28} color={C.action} />
-            </View>
-            <T style={{ fontSize: 19, fontWeight: "700", textAlign: "center" }}>
-              Live connections are unavailable.
-            </T>
-            <T
-              style={{ color: C.secondary, textAlign: "center", maxWidth: 330 }}
-            >
-              {lives.error.message}
-            </T>
-            <Button
-              title="Try again"
-              secondary
-              loading={liveRetrying}
-              onPress={() => {
-                void lives.refetch();
-              }}
-            />
-          </View>
+          <LiveRetryError
+            title="Live connections are unavailable."
+            text={lives.error.message}
+            retrying={liveRetrying}
+            onRetry={() => {
+              void lives.refetch();
+            }}
+          />
         ) : !lives.data?.length ? (
           <Empty
             headingLevel={2}

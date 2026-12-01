@@ -9,6 +9,7 @@ export type DatabaseReadinessEvidence = {
   runtime_role: string;
   app_table_count: number;
   oauth_store_ready: boolean;
+  rate_limit_store_ready: boolean;
   critical_contract_ready: boolean;
 };
 
@@ -37,10 +38,44 @@ export const DATABASE_READINESS_SQL = `
       FROM pg_catalog.pg_class AS relation_catalog
       JOIN app_schema ON app_schema.namespace_oid = relation_catalog.relnamespace
       WHERE relation_catalog.relkind = 'r'::pg_catalog."char"
+        AND relation_catalog.relname <> 'rateLimitBuckets'::pg_catalog.name
         AND relation_catalog.relrowsecurity
         AND pg_catalog.has_schema_privilege(current_user, app_schema.namespace_oid, 'USAGE')
         AND pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'SELECT')
     ) AS app_table_count,
+    EXISTS (
+      SELECT 1
+      FROM pg_catalog.pg_class AS relation_catalog
+      JOIN pg_catalog.pg_namespace AS namespace_catalog
+        ON namespace_catalog.oid = relation_catalog.relnamespace
+      JOIN pg_catalog.pg_roles AS owner_catalog
+        ON owner_catalog.oid = relation_catalog.relowner
+      WHERE namespace_catalog.nspname = 'circles_app'::pg_catalog.name
+        AND relation_catalog.relname = 'rateLimitBuckets'::pg_catalog.name
+        AND relation_catalog.relkind = 'r'::pg_catalog."char"
+        AND relation_catalog.relrowsecurity
+        AND relation_catalog.relforcerowsecurity
+        AND owner_catalog.rolname = 'postgres'::pg_catalog.name
+        AND pg_catalog.has_schema_privilege(current_user, namespace_catalog.oid, 'USAGE')
+        AND pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'SELECT')
+        AND pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'INSERT')
+        AND pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'UPDATE')
+        AND pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'DELETE')
+        AND NOT pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'TRUNCATE')
+        AND NOT pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'REFERENCES')
+        AND NOT pg_catalog.has_table_privilege(current_user, relation_catalog.oid, 'TRIGGER')
+        AND EXISTS (
+          SELECT 1
+          FROM pg_catalog.pg_policy AS policy_catalog
+          WHERE policy_catalog.polname = 'runtime_rate_limit_buckets_policy'::pg_catalog.name
+            AND policy_catalog.polrelid = relation_catalog.oid
+            AND policy_catalog.polpermissive
+            AND policy_catalog.polcmd = '*'::pg_catalog."char"
+            AND policy_catalog.polroles = ARRAY[(SELECT role_oid FROM runtime_role)]::pg_catalog.oid[]
+            AND pg_catalog.pg_get_expr(policy_catalog.polqual, policy_catalog.polrelid) = 'true'::pg_catalog.text
+            AND pg_catalog.pg_get_expr(policy_catalog.polwithcheck, policy_catalog.polrelid) = 'true'::pg_catalog.text
+        )
+    ) AS rate_limit_store_ready,
     EXISTS (
       SELECT 1
       FROM pg_catalog.pg_class AS relation_catalog

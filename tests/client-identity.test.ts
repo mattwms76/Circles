@@ -75,6 +75,29 @@ describe("client identity", () => {
     ).toHaveLength(1);
   });
 
+  it("reports each distinct proxy peer once, never the forwarded client, and stays bounded", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const from = (peer: string) =>
+      ({
+        ip: "10.0.0.1",
+        headers: { "x-forwarded-for": "198.51.100.23" },
+        socket: { remoteAddress: peer },
+      }) as unknown as Request;
+    clientNetworkAddress(from("10.1.2.3"));
+    clientNetworkAddress(from("10.1.2.3"));
+    clientNetworkAddress(from("10.1.2.4"));
+    for (let i = 0; i < 20; i++) clientNetworkAddress(from(`10.2.0.${i}`));
+    const calls = vi
+      .mocked(logWarning)
+      .mock.calls.filter(
+        (c) => c[0] === "client_identity.untrusted_forwarded_for",
+      );
+    expect(calls).toHaveLength(8);
+    const peers = calls.map((c) => (c[1] as { proxyPeer: string }).proxyPeer);
+    expect(peers.slice(0, 2)).toEqual(["10.1.2.3", "10.1.2.4"]);
+    expect(JSON.stringify(calls)).not.toContain("198.51.100.23");
+  });
+
   it("does not warn when there is no forwarding header", () => {
     vi.stubEnv("NODE_ENV", "production");
     clientNetworkAddress(req("10.0.0.1"));

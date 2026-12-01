@@ -1,10 +1,16 @@
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { pruneFollowOverlayAgainstPeople } from "../../lib/follow-overlay";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { Image } from "@/components/media-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { FOCUS_DISCOVER_SEARCH_EVENT } from "../../lib/search-shortcut";
+import { listenForDiscoverSearchFocus } from "../../lib/search-shortcut";
 
 import { useCircles } from "@/hooks/circles-context";
 import { d28005PeopleRowActionLayout } from "../../lib/people-row";
@@ -133,18 +139,15 @@ export default function DiscoverScreen() {
 function DiscoverScreenInstance() {
   const router = useRouter();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const searchInput = useRef<React.ElementRef<typeof TextInput>>(null);
+  const searchInput = useRef<TextInputInstance>(null);
   useFocusEffect(
     useCallback(() => {
       if (focus === "search") searchInput.current?.focus();
     }, [focus]),
   );
   useEffect(() => {
-    if (typeof window === "undefined") return;
     const focusSearch = () => searchInput.current?.focus();
-    window.addEventListener(FOCUS_DISCOVER_SEARCH_EVENT, focusSearch);
-    return () =>
-      window.removeEventListener(FOCUS_DISCOVER_SEARCH_EVENT, focusSearch);
+    return listenForDiscoverSearchFocus(focusSearch);
   }, []);
   const { user, requireAuth, notify } = useCircles();
   const [search, setSearch] = useState("");
@@ -209,8 +212,8 @@ function DiscoverScreenInstance() {
   // every overlay entry that now agrees with the refetched row, so follow state
   // changed elsewhere (e.g. from a profile page) is not stuck as stale UI here.
   // Entries that disagree with the fresh row are kept until the next refetch:
-  // the row may predate the just-applied mutation.
-  // Compute pruned overlay as derived state to avoid setState during render.
+  // the row may predate the just-applied mutation. Keep pruning derived so this
+  // synchronization does not trigger a second state update and render.
   const prunedFollowingByPersonId = useMemo(() => {
     if (
       !followingByPersonId ||
