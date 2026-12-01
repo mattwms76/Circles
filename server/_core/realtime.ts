@@ -84,7 +84,9 @@ export type RealtimeViewerAccessCheck = (userId: number) => Promise<boolean>;
 async function viewerMayContinue(userId: number): Promise<boolean> {
   const db = await requireDb();
   const state = await readViewerAccess(db, userId);
-  return state.suspended !== true && state.status === "accepted" && !!state.band;
+  return (
+    state.suspended !== true && state.status === "accepted" && !!state.band
+  );
 }
 
 export type RealtimeRouteOptions = {
