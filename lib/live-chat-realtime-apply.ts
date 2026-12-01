@@ -25,9 +25,8 @@ export type LiveChatRealtimeUtils = {
       ): void;
       invalidate(): void | Promise<void>;
     };
+    /** Exact-thread metadata, keyed by { conversationId, viewerScope }. */
     conversations: {
-      fetch(input?: { viewerScope?: number }): Promise<unknown>;
-      setData(input: { viewerScope?: number } | undefined, data: unknown): void;
       invalidate(): void | Promise<void>;
     };
     conversationsPage: {
@@ -35,14 +34,11 @@ export type LiveChatRealtimeUtils = {
     };
   };
   activity: {
+    /** Both are viewer-scoped queries; invalidate() matches every input variant. */
     list: {
-      fetch(): Promise<unknown>;
-      setData(input: undefined, data: unknown): void;
       invalidate(): void | Promise<void>;
     };
     unreadCount: {
-      fetch(): Promise<unknown>;
-      setData(input: undefined, data: unknown): void;
       invalidate(): void | Promise<void>;
     };
   };
@@ -86,26 +82,37 @@ async function refreshActiveThread(
   );
 }
 
-async function refreshInboxSnapshot(
+/**
+ * The inbox is an infinite page query whose cache key is the full input object
+ * ({ viewerScope, search, kind, limit, cursor }), and exact-thread metadata is keyed
+ * by { conversationId, viewerScope }. Writing a snapshot under a hand-built key
+ * creates an entry no observer reads, so both are invalidated instead: that refetches
+ * only the mounted screens, which costs the same as the unhealthy fallback without
+ * dropping the open transcript.
+ *
+ * The previous implementation also fetched `social.conversations` with only
+ * { viewerScope }, but that procedure requires conversationId, so every message event
+ * was a guaranteed BAD_REQUEST and the precise transcript patch below never ran.
+ */
+function refreshInboxSnapshot(
   utils: LiveChatRealtimeUtils,
-  viewerId: number,
-): Promise<void> {
-  const inbox = await utils.social.conversations.fetch({
-    viewerScope: viewerId,
-  });
-  utils.social.conversations.setData({ viewerScope: viewerId }, inbox);
-  // Filtered/paginated inbox views still poll or navigate; avoid invalidating every variant.
+  activeConversationId: number | null,
+  eventConversationId: number,
+): void {
+  void utils.social.conversationsPage.invalidate();
+  if (activeConversationId === eventConversationId) {
+    void utils.social.conversations.invalidate();
+  }
 }
 
-async function refreshActivitySnapshot(
-  utils: LiveChatRealtimeUtils,
-): Promise<void> {
-  const [list, unreadCount] = await Promise.all([
-    utils.activity.list.fetch(),
-    utils.activity.unreadCount.fetch(),
-  ]);
-  utils.activity.list.setData(undefined, list);
-  utils.activity.unreadCount.setData(undefined, unreadCount);
+/**
+ * Activity list and unread count are viewer-scoped queries. invalidate() matches every
+ * input variant, so the badge and inbox refetch for the mounted viewer instead of
+ * being written to an orphan `undefined`-keyed entry that nothing reads.
+ */
+function refreshActivitySnapshot(utils: LiveChatRealtimeUtils): void {
+  void utils.activity.list.invalidate();
+  void utils.activity.unreadCount.invalidate();
 }
 
 /** Refetch-based fallback used while the SSE stream is down (or native). */
@@ -134,14 +141,15 @@ export async function applyHealthyRealtimeEvent(
   utils: LiveChatRealtimeUtils,
   event: RealtimeEvent,
   activeConversationId: number | null,
-  viewerId: number,
 ): Promise<void> {
   if (event.type === "message") {
-    await refreshInboxSnapshot(utils, viewerId);
+    refreshInboxSnapshot(utils, activeConversationId, event.conversationId);
     if (activeConversationId === event.conversationId) {
+      // The transcript is patched precisely so an open thread does not refetch its
+      // whole history for one arrival.
       await refreshActiveThread(utils, event.conversationId);
     }
     return;
   }
-  await refreshActivitySnapshot(utils);
+  refreshActivitySnapshot(utils);
 }
