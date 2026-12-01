@@ -5,33 +5,34 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  drizzle-kit>@esbuild-kit/esm-loader: '-'
+  '@babel/core@7.28.5': 7.29.6
   '@expo/cli>glob': 14.0.3
-  '@expo/config@57.0.9': 57.0.11
-  '@expo/config-plugins@57.0.9': 57.0.12
-  '@expo/metro-config@57.0.12': 57.0.14
   '@expo/cli>node-forge': 1.4.3
   '@expo/code-signing-certificates>node-forge': 1.4.3
+  '@expo/config-plugins@57.0.9': 57.0.12
+  '@expo/config@57.0.9': 57.0.11
   '@expo/fingerprint>glob': 14.0.3
   '@expo/fingerprint>minimatch': 11.0.2
-  '@typescript-eslint/typescript-estree>minimatch': 11.0.2
+  '@expo/metro-config@57.0.12': 57.0.14
   '@expo/ngrok>uuid': 13.0.1
-  expo>@ungap/structured-clone: 1.4.0
-  '@babel/core@7.28.5': 7.29.6
   '@humanfs/node@0.16.7': 0.16.8
+  '@typescript-eslint/typescript-estree>minimatch': 11.0.2
   '@xmldom/xmldom@0.8.11': 0.8.15
   ajv@6.12.6: 6.14.0
   baseline-browser-mapping@2.9.8: 2.11.0
   brace-expansion@1.1.12: 1.1.21
   browserslist@4.28.1: 4.28.7
   compression@1.8.1: 1.8.2
+  cross-spawn: 7.1.0
+  drizzle-kit>@esbuild-kit/esm-loader: '-'
+  expo>@ungap/structured-clone: 1.4.0
   flatted@3.3.3: 3.4.2
   js-yaml@4.1.1: 4.3.2
   minimatch@3.1.2: 3.1.4
   nanoid@3.3.11: 3.3.18
   picomatch@2.3.1: 2.3.2
-  postcss@8.5.6: 8.5.23
   postcss-nested>postcss-selector-parser: 7.1.6
+  postcss@8.5.6: 8.5.23
   proxy-addr: 2.0.8
   shell-quote: 1.12.0
   source-map-js@1.2.1: 1.2.2
@@ -2711,8 +2712,8 @@ packages:
   cross-fetch@3.2.0:
     resolution: {integrity: sha512-Q+xVJLoGOeIMXZmbUK4HYk+69cQH6LudR0Vu/pRm2YlU/hDV9CiS0gKUMaWY5f2NeUH9C1nV3bsTlCo0FsTV1Q==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.0:
+    resolution: {integrity: sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==}
     engines: {node: '>= 8'}
 
   css-in-js-utils@3.1.0:
@@ -6840,7 +6841,7 @@ snapshots:
 
   '@expo/spawn-async@1.8.0':
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
 
   '@expo/sudo-prompt@9.3.2': {}
 
@@ -7289,7 +7290,7 @@ snapshots:
 
   '@react-native/debugger-shell@0.88.1':
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       debug: 4.4.3
       fb-dotslash: 0.5.8
     transitivePeerDependencies:
@@ -8278,7 +8279,7 @@ snapshots:
 
   cross-env@7.0.3:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
 
   cross-fetch@3.2.0:
     dependencies:
@@ -8286,7 +8287,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.0:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -8775,7 +8776,7 @@ snapshots:
       '@types/estree': 1.0.8
       ajv: 6.14.0
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
