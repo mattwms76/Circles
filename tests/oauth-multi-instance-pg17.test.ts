@@ -5,10 +5,7 @@ const enabled = process.env.CIRCLES_OAUTH_LOCAL_PG17 === "1";
 describe.skipIf(!enabled)(
   "shared OAuth across independent API processes / disposable PG17",
   () => {
-    // TODO(follow-up): this scenario still drives the retired /api/oauth/mobile route (now 410).
-    // It must be rewritten against /api/oauth/mobile/start + /api/oauth/callback + /exchange before
-    // it is trusted again. Skipped rather than deleted so the gap stays visible.
-    it.skip("persists web/native state and sessions, rejects replay/expiry, and cleans up", () => {
+    it("persists web/native state and sessions, rejects replay/expiry, and cleans up", () => {
       const output = execFileSync(
         process.execPath,
         ["scripts/run-oauth-multi-instance-pg17.mjs"],
