@@ -210,6 +210,13 @@ vi.mock("@/lib/trpc", () => ({
       likePost: { useMutation: () => runtime.mutation },
       report: { useMutation: () => runtime.mutation },
       savePost: { useMutation: () => runtime.mutation },
+      sharePost: {
+        useMutation: () => ({
+          mutate: () => undefined,
+          mutateAsync: async () => ({ shared: true, shares: 0 }),
+          isPending: false,
+        }),
+      },
     },
   },
 }));

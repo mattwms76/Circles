@@ -74,3 +74,8 @@ export const liveSendChatInput = idInput.extend({
 });
 
 export const liveReactInput = idInput;
+
+/** Removing one live chat line: the stream it belongs to, and the line itself. */
+export const liveRemoveChatInput = idInput.extend({
+  chatId: z.number().int().positive(),
+});

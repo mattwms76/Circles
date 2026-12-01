@@ -342,7 +342,11 @@ describe.sequential("development supervisor", { timeout: 30_000 }, () => {
   });
 
   it("restarts an owned HTTP 500 child after consecutive liveness failures", async () => {
-    const value = await harness({ mode: "health500" });
+    // This tests HTTP failure, not child startup speed under DB-suite load.
+    const value = await harness(
+      { mode: "health500" },
+      { startupGraceMs: 2_000, probeTimeoutMs: 500 },
+    );
     try {
       await waitFor(
         async () =>

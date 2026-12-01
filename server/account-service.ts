@@ -52,6 +52,11 @@ import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { requireDb } from "./social-core";
 import { ageBandSql, eligibleAgeRecord } from "./age-space";
 import type { CirclesTransaction } from "./db";
+import {
+  authenticateSupabasePassword,
+  configuredEmailAuth,
+} from "./_core/email-auth-provider";
+import { emailIdentityStore } from "./_core/email-identity";
 
 /** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
 export const ACCOUNT_EXPORT_VERSION = 2;
@@ -428,6 +433,15 @@ export type AccountDeletionResult = {
   circlesDeleted: number;
   /** Under-16 accounts keep an empty shell so the refusal cannot be dodged by signing up again. */
   retainedAgeRefusal: boolean;
+  /**
+   * Whether the upstream identity provider also erased the person's credential record.
+   *
+   * Local rows cascade away, but the provider keeps the email and password hash unless an admin
+   * delete is issued with a service-role credential. That is reported here rather than assumed:
+   * `false` means the local erasure completed and the provider record remains, so an operator
+   * must finish the request. Never silently claim a full GDPR erasure.
+   */
+  providerErased: boolean;
 };
 
 /**
@@ -444,11 +458,128 @@ export type AccountDeletionResult = {
  * A declared under-16 keeps a bare shell (no name, email, profile or content) so a second sign-up
  * with the same sign-in cannot enter a different birth date.
  */
+/**
+ * Second proof for a destructive action. A stolen live session must not be enough to erase an
+ * account just because the caller can type a constant.
+ *
+ * Accounts that hold a provider password prove ownership with that password. Accounts without one
+ * (OAuth-only) cannot re-prove a credential from a live session, so they must retype the exact
+ * account email — weaker than a password, but tied to this account rather than to a literal anyone
+ * can copy, and it does not block the person's right to erasure.
+ */
+async function requireDeletionReauthentication(
+  userId: number,
+  proof: { password?: string; confirmEmail?: string },
+): Promise<void> {
+  const config = configuredEmailAuth();
+  const db = await requireDb();
+  const [row] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!row) refuse("NOT_FOUND", "Account not found");
+
+  if (config && row.email) {
+    // A provider email alone does not mean this account can present a password.
+    // OAuth registration stores the provider email without a Supabase password
+    // identity, and circles_identity.provider_links is written only by the email
+    // path, so its presence is exactly "this account has a password to check".
+    // Without this, OAuth-only accounts could never satisfy the password branch
+    // and never reached the confirm-email fallback below - blocking erasure.
+    let hasPasswordIdentity: boolean;
+    try {
+      hasPasswordIdentity =
+        (await emailIdentityStore.listSubjectsForUser(userId)).length > 0;
+    } catch {
+      // A failed lookup is not proof that this is an OAuth-only account.
+      refuse(
+        "PRECONDITION_FAILED",
+        "Unable to verify your sign-in method. Try deleting your account again later.",
+      );
+    }
+    if (hasPasswordIdentity) {
+      if (!proof.password) {
+        refuse("BAD_REQUEST", "Enter your password to delete this account.");
+      }
+      try {
+        await authenticateSupabasePassword(
+          (input, init) => fetch(input, init),
+          config,
+          row.email,
+          proof.password,
+        );
+        return;
+      } catch {
+        refuse("PRECONDITION_FAILED", "That password was not accepted.");
+      }
+    }
+  }
+
+  // No provider password to verify: require the account identifier itself.
+  const expected = (row.email ?? "").trim().toLowerCase();
+  const supplied = (proof.confirmEmail ?? "").trim().toLowerCase();
+  if (!expected || supplied !== expected) {
+    refuse(
+      "PRECONDITION_FAILED",
+      "Confirm your account email to delete this account.",
+    );
+  }
+}
+
+/** Deletes the provider-side credential record. Returns false when it cannot be attempted. */
+async function eraseProviderIdentity(openId: string): Promise<boolean> {
+  const subject = openId.startsWith("supabase:")
+    ? openId.slice("supabase:".length)
+    : "";
+  if (!subject) return false;
+  const config = configuredEmailAuth();
+  const serviceRoleKey =
+    process.env.CIRCLES_SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  // The publishable key cannot administer users; only a service-role credential can. Without it
+  // the request is reported as outstanding instead of being counted as done.
+  if (!config || !serviceRoleKey) return false;
+  try {
+    const response = await fetch(
+      `${config.authUrl}/auth/v1/admin/users/${encodeURIComponent(subject)}`,
+      {
+        method: "DELETE",
+        headers: {
+          authorization: `Bearer ${serviceRoleKey}`,
+          apikey: serviceRoleKey,
+        },
+      },
+    );
+    if (!response.ok && response.status !== 404) {
+      console.error(
+        `[account] provider identity erasure failed with ${response.status}`,
+      );
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("[account] provider identity erasure could not be reached");
+    return false;
+  }
+}
+
 export async function deleteAccount(
   userId: number,
+  proof: { password?: string; confirmEmail?: string } = {},
 ): Promise<AccountDeletionResult> {
+  // Verify the second factor before any state changes.
+  await requireDeletionReauthentication(userId, proof);
   const db = await requireDb();
-  return db.transaction(async (tx) => {
+  // Read the provider subject before the row is deleted: the erasure call must happen after the
+  // local transaction commits, and the row is gone by then.
+  const [existing] = await db
+    .select({ openId: users.openId })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const openId = existing?.openId ?? "";
+
+  const result = await db.transaction(async (tx) => {
     const locked = await tx
       .select({ id: users.id, openId: users.openId, role: users.role })
       .from(users)
@@ -552,6 +683,14 @@ export async function deleteAccount(
       circlesTransferred: handed.transferred,
       circlesDeleted: handed.deleted,
       retainedAgeRefusal,
+      // The provider call must happen outside the transaction, so the caller completes it and
+      // patches the flag; see deleteAccountAndEraseProvider below.
+      providerErased: false,
     };
   });
+
+  // Local erasure is committed. Now retire the provider credential so the person's email and
+  // password hash do not outlive the request; report the truth when it could not be done.
+  const providerErased = await eraseProviderIdentity(openId);
+  return { ...result, providerErased };
 }

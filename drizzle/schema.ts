@@ -3,6 +3,7 @@ import {
   check,
   type PgTableExtraConfigValue,
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -38,7 +39,12 @@ export const mediaType = circlesApp.enum("media_type", [
   "photo",
   "video",
 ]);
-export const reactionType = circlesApp.enum("reaction_type", ["like"]);
+export const reactionType = circlesApp.enum("reaction_type", [
+  "like",
+  "love",
+  "celebrate",
+  "support",
+]);
 export const conversationKind = circlesApp.enum("conversation_kind", [
   "direct",
   "circle",
@@ -567,6 +573,8 @@ export const devicePushTokens = circlesApp.table(
     platform: varchar("platform", { length: 16 }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    installationSecretHash: varchar("installationSecretHash", { length: 64 }),
+    pushEnabled: boolean("pushEnabled").default(false).notNull(),
   },
   (table) => [
     foreignKey({

@@ -436,7 +436,3 @@ async function sourceUserById(
 }
 
 export const emailIdentityStore = new EmailIdentityStore();
-export const emailIdentityInternals = {
-  SUPABASE_OPEN_ID_PREFIX,
-  providerOpenId,
-};

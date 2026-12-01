@@ -67,8 +67,9 @@ export function useCirclesLive(
     const userId = visibleUser.id;
     if (pushRegisteredFor.current !== userId) {
       pushRegisteredFor.current = userId;
-      void registerForPushNotifications((input) =>
-        utils.client.push.register.mutate(input),
+      void registerForPushNotifications(
+        (input) => utils.client.push.register.mutate(input),
+        userId,
       );
     }
     const connection = connectRealtime(

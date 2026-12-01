@@ -16,10 +16,17 @@ import {
 } from "../server/_core/email-auth";
 import { EmailIdentityUnavailableError } from "../server/_core/email-identity";
 
+/** Tokens still able to receive previews. Disabled rows keep proof and are not deliveries. */
+function enabledPushTokens() {
+  return pushStorage.tokens
+    .filter((row) => row.enabled !== false)
+    .map(({ enabled: _enabled, ...rest }) => rest);
+}
+
 const pushStorage = vi.hoisted(() => ({
   available: true,
   deleteFails: false,
-  tokens: [] as { userId: number; expoPushToken: string }[],
+  tokens: [] as { userId: number; expoPushToken: string; enabled?: boolean }[],
   order: [] as string[],
 }));
 vi.mock("../server/db", async (importOriginal) => {
@@ -36,20 +43,25 @@ vi.mock("../server/db", async (importOriginal) => {
   // Keep the real push service, including its user-scoped Drizzle predicate. Only
   // storage is replaced, so failing to invoke deletion leaves live registrations.
   const db = {
-    delete: (table: unknown) => {
-      expect(table).toBe(devicePushTokens);
-      return {
+    update: (table: unknown) => ({
+      set: (values: { pushEnabled: boolean }) => ({
         where: async (predicate: Parameters<typeof dialect.sqlToQuery>[0]) => {
+          expect(table).toBe(devicePushTokens);
+          expect(values).toEqual({
+            pushEnabled: false,
+            updatedAt: expect.any(Date),
+          });
           const userId = scopedUserId(predicate);
           pushStorage.order.push("remove-push");
           if (pushStorage.deleteFails)
             throw new Error("private cleanup failure");
-          pushStorage.tokens = pushStorage.tokens.filter(
-            (row) => row.userId !== userId,
+          // Disable, do not delete: the row keeps its installation proof for a later handover.
+          pushStorage.tokens = pushStorage.tokens.map((row) =>
+            row.userId === userId ? { ...row, enabled: false } : row,
           );
         },
-      };
-    },
+      }),
+    }),
     select: () => ({
       from: (table: unknown) => {
         expect(table).toBe(devicePushTokens);
@@ -57,8 +69,17 @@ vi.mock("../server/db", async (importOriginal) => {
           where: async (
             predicate: Parameters<typeof dialect.sqlToQuery>[0],
           ) => {
-            const userId = scopedUserId(predicate);
-            return pushStorage.tokens.filter((row) => row.userId === userId);
+            // The send path adds pushEnabled and installation-proof conditions; the user scope
+            // is the one this mock must match. Anything else in the predicate is the real filter.
+            const { sql: text, params } = dialect.sqlToQuery(predicate);
+            expect(text).toContain(
+              '"circles_app"."devicePushTokens"."userId" = $1',
+            );
+            const userId = params[0];
+            // Mirror the real query: a device only receives pushes while pushEnabled is true.
+            return pushStorage.tokens.filter(
+              (row) => row.userId === userId && row.enabled !== false,
+            );
           },
         };
       },
@@ -656,7 +677,7 @@ describe("email auth v1 password reset completion", () => {
         expect(pushStorage.tokens).toEqual(registeredTokens);
       }
       if (scenario === "revocation failure")
-        expect(pushStorage.tokens).toEqual([registeredTokens[2]]);
+        expect(enabledPushTokens()).toEqual([registeredTokens[2]]);
       expect(f.sdkServer.createSessionToken).not.toHaveBeenCalled();
     },
   );
@@ -818,7 +839,7 @@ describe("email auth v1 signed-in password change", () => {
         expect.stringContaining("circles_local_session_"),
       ]),
     });
-    expect(pushStorage.tokens).toEqual([registeredTokens[2]]);
+    expect(enabledPushTokens()).toEqual([registeredTokens[2]]);
   });
 });
 
@@ -835,7 +856,7 @@ describe("password update push revocation", () => {
         status: 200,
         data: { success: true, sessionsRevoked: true },
       });
-      expect(pushStorage.tokens).toEqual([registeredTokens[2]]);
+      expect(enabledPushTokens()).toEqual([registeredTokens[2]]);
       const send = vi
         .spyOn(globalThis, "fetch")
         .mockResolvedValue(json({ data: [{ status: "ok" }] }));

@@ -27,7 +27,7 @@
     "format": "node scripts/format-source.mjs --write",
     "format:check": "node scripts/format-source.mjs --check",
     "test": "vitest run",
-    "test:ci": "vitest run --reporter=default --reporter=junit --outputFile=artifacts/test-results/junit.xml",
+    "test:ci": "CIRCLES_REQUIRE_POSTGRES=1 vitest run --reporter=default --reporter=junit --outputFile=artifacts/test-results/junit.xml",
     "test:e2e:circle-home": "/usr/bin/python3 scripts/run-circle-home-e2e.py",
     "check:env": "node scripts/check-env.mjs",
     "build:app": "expo export --platform all --no-bytecode --output-dir artifacts/bundles/all --max-workers 1",
@@ -42,7 +42,8 @@
     "test:e2e:moderation": "/usr/bin/python3 scripts/run-circle-home-e2e.py --suite moderation",
     "test:e2e:post-publish": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite post-publish-idempotency",
     "test:e2e:people-recommendations": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite people-recommendations",
-    "test:e2e:stories": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite stories"
+    "test:e2e:stories": "/usr/bin/python3 -B scripts/run-circle-home-e2e.py --suite stories",
+    "test:live": "CIRCLES_REQUIRE_POSTGRES=1 vitest run tests/live-media-session.test.ts tests/live-recovery-flow.test.ts tests/live-recovery.test.ts tests/live-media-adapter-contract.test.ts tests/capture-lifecycle.test.ts"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "15.0.2",

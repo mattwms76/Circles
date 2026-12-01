@@ -972,7 +972,7 @@
       "schema_name": "circles_admin",
       "table_name": "sessions",
       "using_qualification": null,
-      "with_check_qualification": "((auth_provider)::text = 'manus'::text)"
+      "with_check_qualification": "((auth_provider)::text = 'email'::text)"
     },
     {
       "command": "SELECT",
@@ -992,7 +992,7 @@
       "schema_name": "circles_admin",
       "table_name": "sessions",
       "using_qualification": "true",
-      "with_check_qualification": "((auth_provider)::text = ANY ((ARRAY['manus'::character varying, 'supabase'::character varying])::text[]))"
+      "with_check_qualification": "((auth_provider)::text = ANY ((ARRAY['email'::character varying, 'supabase'::character varying])::text[]))"
     },
     {
       "command": "SELECT",

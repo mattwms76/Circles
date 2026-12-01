@@ -12,7 +12,18 @@ import { registerDatabaseShutdownHook } from "./database-shutdown-hooks";
 export type RealtimeEvent =
   | { type: "activity" }
   // Older instances publish conversation-only invalidations during rolling upgrades.
-  | { type: "message"; conversationId: number; messageId?: number };
+  | { type: "message"; conversationId: number; messageId?: number }
+  /**
+   * Ephemeral: someone is composing in a conversation you are in. Deliberately not persisted —
+   * typing state has no value once it is stale, and a table would take a write per keystroke.
+   * Carries only who and where, never any draft text.
+   */
+  | {
+      type: "typing";
+      conversationId: number;
+      userId: number;
+      expiresAt: number;
+    };
 
 type RealtimeListener = (event: RealtimeEvent) => void;
 

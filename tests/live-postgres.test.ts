@@ -40,7 +40,10 @@ vi.mock("../server/social-service", () => ({
 
 const enabled = process.env.CIRCLES_REMEDIATION11_LIVE_PG16 === "1";
 const fixtureRoot = process.env.CIRCLES_REMEDIATION11_LIVE_PG16_DIR;
-const bin = "/usr/lib/postgresql/16/bin";
+// Hosted CI has PostgreSQL 16 at this path; CIRCLES_PG16_BIN lets a local run
+// point at any 16 install (matching the sibling fixtures), instead of silently
+// skipping because the binary is somewhere else.
+const bin = process.env.CIRCLES_PG16_BIN || "/usr/lib/postgresql/16/bin";
 const fixtureUser = "circles_remediation11_live";
 let pool: Pool | undefined;
 let dataDir: string | undefined;

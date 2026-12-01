@@ -25,9 +25,21 @@ export const accountRouter = router({
     .mutation(({ ctx, input }) => exportAccountData(ctx.user.id, input ?? {})),
 
   delete: protectedProcedure
-    .input(z.object({ confirm: z.literal("DELETE") }).strict())
-    .mutation(async ({ ctx }) => {
-      const result = await deleteAccount(ctx.user.id);
+    .input(
+      z
+        .object({
+          confirm: z.literal("DELETE"),
+          /** Password when the account has one; otherwise the exact account email. */
+          password: z.string().min(1).max(200).optional(),
+          confirmEmail: z.string().min(3).max(320).optional(),
+        })
+        .strict(),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const result = await deleteAccount(ctx.user.id, {
+        password: input.password,
+        confirmEmail: input.confirmEmail,
+      });
       // The session rows are gone; also drop the browser cookie so the app signs out cleanly.
       clearAcceptedSessionCookies(ctx.req, ctx.res);
       return result;

@@ -9,7 +9,9 @@
  * claims delivery proof.
  */
 
-import { and, eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
+import { apiError } from "./api-error";
+import { and, eq, isNull, or, isNotNull } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
 import { requireDb } from "./require-db";
 import { errorKind, logWarning } from "./log";
@@ -129,80 +131,146 @@ export async function sendExpoPush(
   return summary;
 }
 
+/** Installation credential is a bearer proof, never a push token or account secret. */
+export function installationSecretHash(secret: string): string {
+  if (!/^[a-f0-9]{64}$/.test(secret))
+    apiError("BAD_REQUEST", "Invalid push installation credential");
+  return createHash("sha256")
+    .update("circles-push-installation-v1:")
+    .update(secret)
+    .digest("hex");
+}
 export async function registerDevicePushToken(
   userId: number,
-  input: { token: string; platform: string },
+  input: {
+    token: string;
+    platform: string;
+    installationSecret?: string;
+    previousUserId?: number | null;
+  },
 ): Promise<{ success: true }> {
-  // Fails with the typed "database unavailable" error (a 503) rather than reporting a
-  // registration that never happened.
   const db = await requireDb();
-  // A token belongs to exactly one account: re-registering moves it.
-  await db
+  if (!input.installationSecret)
+    apiError(
+      "PRECONDITION_FAILED",
+      "Update this app to register push notifications securely",
+    );
+  const hash = installationSecretHash(input.installationSecret);
+  // Proof plus atomic owner comparison protects account handover and stale requests.
+  // Only the authenticated existing owner can bootstrap a legacy unproven row.
+  const rows = await db
     .insert(devicePushTokens)
     .values({
       userId,
       expoPushToken: input.token,
       platform: input.platform,
+      installationSecretHash: hash,
+      pushEnabled: true,
     })
     .onConflictDoUpdate({
       target: devicePushTokens.expoPushToken,
-      set: { userId, platform: input.platform, updatedAt: new Date() },
-    });
+      set: {
+        userId,
+        platform: input.platform,
+        installationSecretHash: hash,
+        pushEnabled: true,
+        updatedAt: new Date(),
+      },
+      setWhere: or(
+        and(
+          eq(devicePushTokens.installationSecretHash, hash),
+          or(
+            eq(devicePushTokens.userId, userId),
+            eq(devicePushTokens.userId, input.previousUserId ?? -1),
+          ),
+        ),
+        and(
+          isNull(devicePushTokens.installationSecretHash),
+          eq(devicePushTokens.userId, userId),
+        ),
+      ),
+    })
+    .returning({ id: devicePushTokens.id });
+  if (rows.length !== 1)
+    apiError("CONFLICT", "Push installation ownership could not be verified");
   return { success: true };
 }
-
-/**
- * Removes one device token from the signed-in account. Throws when the database is
- * unavailable: a sign-out that cannot remove the token must not look clean.
- */
+/** Disable instead of delete, retaining proof across sign-out. */
 export async function unregisterDevicePushToken(
   userId: number,
   token: string,
+  installationSecret?: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db
-    .delete(devicePushTokens)
+  if (!installationSecret)
+    apiError("PRECONDITION_FAILED", "Push installation credential required");
+  const hash = installationSecretHash(installationSecret);
+  const rows = await db
+    .update(devicePushTokens)
+    .set({ pushEnabled: false, updatedAt: new Date() })
     .where(
       and(
         eq(devicePushTokens.expoPushToken, token),
         eq(devicePushTokens.userId, userId),
+        eq(devicePushTokens.installationSecretHash, hash),
       ),
-    );
+    )
+    .returning({ id: devicePushTokens.id });
+  if (rows.length !== 1)
+    apiError("CONFLICT", "Push installation ownership could not be verified");
   return { success: true };
 }
 
 /**
- * Removes every device token an account has registered (password recovery or sign out
- * everywhere). Unlike delivery, revocation is not best-effort: callers must handle a
- * rejected cleanup and must not claim that the account's push authority was removed.
+ * Disables every device token an account has registered (password recovery or sign out
+ * everywhere), keeping installation proof so a later handover stays verifiable. Unlike
+ * delivery, revocation is not best-effort: callers must handle a rejected cleanup and must
+ * not claim that the account's push authority was removed.
  */
 export async function removeAllPushTokensForUser(
   userId: number,
 ): Promise<void> {
   const db = await requireDb();
-  await db.delete(devicePushTokens).where(eq(devicePushTokens.userId, userId));
+  await db
+    .update(devicePushTokens)
+    .set({ pushEnabled: false, updatedAt: new Date() })
+    .where(eq(devicePushTokens.userId, userId));
 }
 
 /** Best-effort notification to every device a user has registered. Never throws. */
 export async function notifyUserPush(
   userId: number,
-  payload: PushPayload,
+  _payload: PushPayload,
 ): Promise<void> {
   try {
     const db = await requireDb();
     const rows = await db
       .select({ expoPushToken: devicePushTokens.expoPushToken })
       .from(devicePushTokens)
-      .where(eq(devicePushTokens.userId, userId));
+      .where(
+        and(
+          eq(devicePushTokens.userId, userId),
+          eq(devicePushTokens.pushEnabled, true),
+          isNotNull(devicePushTokens.installationSecretHash),
+        ),
+      );
     if (rows.length === 0) return;
     const summary = await sendExpoPush(
       rows.map((row) => row.expoPushToken),
-      payload,
+      // Queued sends cannot be recalled after handover. Never expose private
+      // previews, account IDs, resource IDs, or event kinds on this wire.
+      { title: "Circles", body: "Open Circles to check for updates." },
     );
     for (const token of summary.invalidTokens) {
       await db
-        .delete(devicePushTokens)
-        .where(eq(devicePushTokens.expoPushToken, token));
+        .update(devicePushTokens)
+        .set({ pushEnabled: false })
+        .where(
+          and(
+            eq(devicePushTokens.expoPushToken, token),
+            eq(devicePushTokens.userId, userId),
+          ),
+        );
     }
   } catch (error) {
     // Push is an enhancement; the mutation that triggered it already succeeded. Log the
