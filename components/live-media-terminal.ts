@@ -1,4 +1,4 @@
-export type LiveTerminalState = {
+type LiveTerminalState = {
   kind: "access-revoked" | "ended";
   message: string;
 };

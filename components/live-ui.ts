@@ -26,7 +26,7 @@ type CurrentLiveHostEndInput = Readonly<{
   lease: LiveHostLease | null;
 }>;
 
-export type LiveMediaStatusPresentation = Readonly<{
+type LiveMediaStatusPresentation = Readonly<{
   message: string | null;
   tone: StatusTone;
   backplateColor: string;

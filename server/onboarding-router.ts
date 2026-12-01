@@ -33,11 +33,11 @@ export const saveOnboardingInput = z.object({
   step: z.enum(["circles", "first-post"]).optional(),
 });
 
-export const recommendationsInput = z.object({
+const recommendationsInput = z.object({
   limit: z.number().int().positive().max(12).default(6),
 });
 
-export const confirmAgeInput = z.object({
+const confirmAgeInput = z.object({
   dateOfBirth: z
     .string()
     .trim()

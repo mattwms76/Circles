@@ -1,14 +1,14 @@
 export type StatusTone = "info" | "success" | "error";
 
-export type StatusLiveRegion = "polite" | "assertive";
+type StatusLiveRegion = "polite" | "assertive";
 
-export type StatusAccessibilityProps = Readonly<{
+type StatusAccessibilityProps = Readonly<{
   accessibilityRole?: "alert";
   accessibilityLiveRegion?: StatusLiveRegion;
   "aria-live"?: StatusLiveRegion;
 }>;
 
-export type StatusNativeAnnouncer = Readonly<{
+type StatusNativeAnnouncer = Readonly<{
   announceForAccessibility?: (message: string) => void;
   announceForAccessibilityWithOptions?: (
     message: string,
@@ -16,7 +16,7 @@ export type StatusNativeAnnouncer = Readonly<{
   ) => void;
 }>;
 
-export type StatusAnnouncementInput = Readonly<{
+type StatusAnnouncementInput = Readonly<{
   platform: string;
   message: string | null | undefined;
   tone: StatusTone;
@@ -31,7 +31,7 @@ export function normalizeStatusMessage(
   return normalized ? normalized : null;
 }
 
-export function statusLiveRegionForTone(tone: StatusTone): StatusLiveRegion {
+function statusLiveRegionForTone(tone: StatusTone): StatusLiveRegion {
   return tone === "error" ? "assertive" : "polite";
 }
 

@@ -13,8 +13,8 @@ export type DatabaseReadinessEvidence = {
   critical_contract_ready: boolean;
 };
 
-export type PostPublicationContractEvidence = { ready: boolean };
-export type PostPublicationStatus = { ready: boolean };
+type PostPublicationContractEvidence = { ready: boolean };
+type PostPublicationStatus = { ready: boolean };
 
 /**
  * Catalog/privilege aggregates only. The query intentionally reads neither application
@@ -664,7 +664,7 @@ export function postPublicationStatusFromEvidence(
   return { ready: evidence?.ready === true };
 }
 
-export type PostPublicationStatusDependencies = {
+type PostPublicationStatusDependencies = {
   getDatabase?: typeof getDb;
   databaseDeadlineMs?: number;
 };
