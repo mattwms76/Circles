@@ -27,7 +27,8 @@ export function emailSignInDiagnostics(): RequestHandler {
           headerNames: Object.keys(req.headers).sort().join(","),
           hasOrigin: typeof origin === "string",
           originAllowed:
-            typeof origin === "string" && trustedFrontendWebOrigins().has(origin),
+            typeof origin === "string" &&
+            trustedFrontendWebOrigins().has(origin),
           secFetchSite: typeof req.headers["sec-fetch-site"] === "string",
           secFetchMode: typeof req.headers["sec-fetch-mode"] === "string",
           secFetchDest: typeof req.headers["sec-fetch-dest"] === "string",
