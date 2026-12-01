@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { SafetyActions } from "@/components/safety-actions";
 import { ReportButton } from "@/components/report-controls";
 import { SPACE } from "../../lib/ui-scales";
+import { InPageBackControl } from "../../hooks/use-shell-back-control";
 import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
 import { webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
@@ -35,13 +36,16 @@ export function ChatHeader({
           },
         ]}
       >
-        <IconButton
-          icon="arrow-back"
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace("/messages")
-          }
-          label="Back to inbox"
-        />
+        {/* On narrow layouts the shell header already shows the one back control. */}
+        <InPageBackControl>
+          <IconButton
+            icon="arrow-back"
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/messages")
+            }
+            label="Back to inbox"
+          />
+        </InPageBackControl>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${identityExpanded ? "Hide" : "Show"} full conversation name: ${authorizedConversation?.name || "Your conversation"}`}
