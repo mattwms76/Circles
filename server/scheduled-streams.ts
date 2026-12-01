@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
 import { scheduledStreams } from "../drizzle/live-schema";
-import { memberships } from "../drizzle/schema";
+import { circles, memberships } from "../drizzle/schema";
+import { assertCircleInViewerSpace } from "./age-space";
 import { notifyUserPush } from "./push-notifications";
 import { requireDb } from "./require-db";
 import { isLiveCircleParticipantRole } from "../shared/live-peer-authority";
@@ -55,6 +56,14 @@ export async function scheduleStream(
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (input.circleId != null) {
+      const [circle] = await tx
+        .select({ id: circles.id, space: circles.space })
+        .from(circles)
+        .where(eq(circles.id, input.circleId))
+        .limit(1);
+      if (!circle) apiError("NOT_FOUND", "Circle not found.");
+      // The host must be in the circle's age space, the same rule every circle read uses.
+      await assertCircleInViewerSpace(tx, hostId, circle);
       const [membership] = await tx
         .select({ role: memberships.role })
         .from(memberships)
