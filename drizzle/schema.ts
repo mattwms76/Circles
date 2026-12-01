@@ -419,6 +419,11 @@ export const messages = circlesApp.table(
       table.conversationId,
       table.createdAt,
     ),
+    // The per-sender rate limiter counts WHERE authorId AND createdAt > now() - 60s
+    // inside the send transaction, while holding the conversation row and an advisory
+    // lock. The only other index leads on conversationId, so that count was a full scan
+    // of the largest table and stretched lock hold time for every concurrent sender.
+    index("messages_author_created_idx").on(table.authorId, table.createdAt),
     uniqueIndex("messages_conversation_author_client_message_id_unique")
       .on(table.conversationId, table.authorId, table.clientMessageId)
       .where(sql`${table.clientMessageId} IS NOT NULL`),
