@@ -474,3 +474,57 @@ describe("separate bounded realtime admission", () => {
     ).toBe("allowed");
   });
 });
+
+describe("LiveKit webhook admission", () => {
+  const webhookSecret = "synthetic-webhook-admission-secret-0123456789";
+
+  async function postWebhook(body: string, authorization: string) {
+    return fetch(`${origin}/api/livekit/webhook`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/webhook+json",
+        authorization,
+      },
+      body,
+    });
+  }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("admits LiveKit's bare-JWT Authorization header only on the webhook path", async () => {
+    const { createHash } = await import("node:crypto");
+    const { AccessToken } = await import("livekit-server-sdk");
+    vi.stubEnv("LIVEKIT_URL", "ws://127.0.0.1:7880");
+    vi.stubEnv("LIVEKIT_API_KEY", "devkey");
+    vi.stubEnv("LIVEKIT_API_SECRET", webhookSecret);
+    const body = JSON.stringify({
+      event: "room_finished",
+      room: { name: "circles-live-1" },
+    });
+    const token = new AccessToken("devkey", webhookSecret);
+    token.sha256 = createHash("sha256").update(body).digest("base64");
+    const jwt = await token.toJwt();
+
+    const accepted = await postWebhook(body, jwt);
+    expect(accepted.status).toBe(200);
+    expect(accepted.headers.get("cache-control")).toBe("no-store");
+
+    const forged = await postWebhook(`${body} `, jwt);
+    expect(forged.status).toBe(401);
+
+    const elsewhere = await fetch(`${origin}/api/trpc/platform.status`, {
+      headers: { authorization: jwt },
+    });
+    expect(elsewhere.status).toBe(431);
+  });
+
+  it("is absent while LiveKit is not configured", async () => {
+    vi.stubEnv("LIVEKIT_URL", "");
+    vi.stubEnv("LIVEKIT_API_KEY", "");
+    vi.stubEnv("LIVEKIT_API_SECRET", "");
+    const response = await postWebhook("{}", "a.b.c");
+    expect(response.status).toBe(404);
+  });
+});

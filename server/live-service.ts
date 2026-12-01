@@ -27,11 +27,21 @@ import { requireDb } from "./require-db";
 import { assertPlatformFeature } from "./platform-settings";
 
 import {
-  createTurnIceConfiguration,
   loadTurnConfiguration,
   TurnConfigurationError,
   type TurnConfiguration,
 } from "./turn-config";
+import { issueTurnIceConfiguration } from "./turn-credentials";
+import {
+  createLiveSfuCredentials,
+  LiveKitConfigurationError,
+  type LiveSfuCredentials,
+} from "./livekit-config";
+import {
+  loadLiveMediaTransport,
+  type LiveMediaTransport,
+  type LiveMediaTransportKind,
+} from "./live-transport";
 import {
   assertUserVisibleToViewer,
   isCircleSpaceVisibleToViewer,
@@ -192,26 +202,88 @@ export function isLiveSignalVisibleToSession(
   );
 }
 
-/**
- * Relay credentials are issued only after the caller has passed the existing
- * authenticated join path. The server-only helper never exposes its shared
- * secret; development receives null and retains the direct/STUN transport.
- */
-export function createLiveJoinSession(input: {
+/** The generation-bound lifecycle a join transaction committed, before media credentials. */
+export type LiveJoinGrant = Readonly<{
+  streamId: number;
   hostId: number;
   generation: number;
   hostGeneration: number;
   signalCursor: number;
   userId: number;
-  turnConfiguration: TurnConfiguration | null;
-}) {
-  return {
-    hostId: input.hostId,
-    generation: input.generation,
-    hostGeneration: input.hostGeneration,
-    signalCursor: input.signalCursor,
-    ice: createTurnIceConfiguration(input.userId, input.turnConfiguration),
+}>;
+
+export type LiveJoinSession = Readonly<{
+  hostId: number;
+  generation: number;
+  hostGeneration: number;
+  signalCursor: number;
+  /** Server-selected media transport; the client never chooses. */
+  transport: LiveMediaTransportKind;
+  /** Short-lived P2P relay credentials (null for SFU and non-production STUN). */
+  ice: Awaited<ReturnType<typeof issueTurnIceConfiguration>>;
+  /** Short-lived, room-scoped LiveKit credentials (null for P2P). */
+  sfu: LiveSfuCredentials | null;
+}>;
+
+/**
+ * Media credentials are minted only after the join transaction committed the
+ * caller's authorized generation, and outside it, so a provider request never
+ * holds stream or circle row locks. Neither path exposes a server secret.
+ */
+export async function issueLiveJoinSession(
+  grant: LiveJoinGrant,
+  transport: LiveMediaTransport,
+): Promise<LiveJoinSession> {
+  const base = {
+    hostId: grant.hostId,
+    generation: grant.generation,
+    hostGeneration: grant.hostGeneration,
+    signalCursor: grant.signalCursor,
   };
+  try {
+    if (transport.kind === "sfu") {
+      return {
+        ...base,
+        transport: "sfu",
+        ice: null,
+        sfu: await createLiveSfuCredentials({
+          config: transport.livekit,
+          streamId: grant.streamId,
+          userId: grant.userId,
+          hostId: grant.hostId,
+          role: grant.userId === grant.hostId ? "host" : "viewer",
+          generation: grant.generation,
+        }),
+      };
+    }
+    return {
+      ...base,
+      transport: "p2p",
+      ice: await issueTurnIceConfiguration(grant.userId, transport.turn),
+      sfu: null,
+    };
+  } catch (error) {
+    if (
+      error instanceof TurnConfigurationError ||
+      error instanceof LiveKitConfigurationError
+    ) {
+      unavailable();
+    }
+    throw error;
+  }
+}
+
+/** Relay-only refresh for a P2P session, with the same error mapping as join. */
+export async function issueLiveRelayIceConfiguration(
+  userId: number,
+  turn: TurnConfiguration | null,
+) {
+  try {
+    return await issueTurnIceConfiguration(userId, turn);
+  } catch (error) {
+    if (error instanceof TurnConfigurationError) unavailable();
+    throw error;
+  }
 }
 
 export function unavailable(): never {
@@ -228,6 +300,24 @@ export function loadLiveTurnConfiguration(): TurnConfiguration | null {
     return loadTurnConfiguration();
   } catch (error) {
     if (error instanceof TurnConfigurationError) unavailable();
+    throw error;
+  }
+}
+
+/**
+ * Selects the media transport for one live operation. Malformed provider
+ * settings disable live calls only, like the relay loader above.
+ */
+export function loadLiveTransport(): LiveMediaTransport {
+  try {
+    return loadLiveMediaTransport();
+  } catch (error) {
+    if (
+      error instanceof TurnConfigurationError ||
+      error instanceof LiveKitConfigurationError
+    ) {
+      unavailable();
+    }
     throw error;
   }
 }
@@ -752,6 +842,7 @@ export async function currentLivePeerAuthorityInTransaction(
   stream: Stream,
   circleAccess: LockedLiveCircleAccess | null,
   now: number,
+  limit: number = P2P_VIEWER_LIMIT,
 ): Promise<LivePeerAuthorityViewer[]> {
   const viewers = await tx
     .select({
@@ -771,9 +862,10 @@ export async function currentLivePeerAuthorityInTransaction(
       ),
     )
     .orderBy(liveViewers.userId)
-    // P2P admission already makes this a maximum-four collection. Keeping the
-    // snapshot explicitly bounded fails closed if historical data violates it.
-    .limit(P2P_VIEWER_LIMIT);
+    // Admission already bounds this collection (four for P2P, the configured
+    // SFU cap otherwise). Keeping the snapshot explicitly bounded fails closed
+    // if historical data violates it.
+    .limit(limit);
 
   const privateCircle = circleAccess?.privacy === "private";
   const membershipsForViewers =
