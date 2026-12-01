@@ -7,6 +7,7 @@ import {
 } from "../shared/stories";
 import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { apiError } from "./api-error";
+import { infiniteQueryDirection } from "./infinite-query-input";
 
 export const storyIdentifier = z.number().int().positive().max(2_147_483_647);
 export const storyOperationId = z
@@ -71,6 +72,7 @@ export const storiesRailInput = z
       .max(STORY_RAIL_MAX_PAGE_SIZE)
       .default(STORY_RAIL_PAGE_SIZE),
     cursor: storyCursorInput.optional(),
+    direction: infiniteQueryDirection,
   })
   .strict();
 export const storiesAuthorInput = z
