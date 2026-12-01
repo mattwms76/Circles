@@ -28,6 +28,12 @@ import {
   type LiveApi,
   type LiveMediaProps,
 } from "./live-media-shared";
+import {
+  liveConnectionQualityLabel,
+  type LiveConnectionQuality,
+  type LiveKitClientModule,
+  type LiveSfuRemoteTrack,
+} from "./live-sfu-room";
 export type { LiveMediaProps } from "./live-media-shared";
 
 type NativeDescription = {
@@ -62,7 +68,44 @@ type NativeIceConfiguration = {
 type NativeRTCView =
   React.ComponentType<RTCViewProps> | HostComponent<RTCViewProps>;
 
-/** The subset of react-native-webrtc this adapter touches. */
+type NativeVideoViewProps = {
+  videoTrack?: unknown;
+  style?: ViewStyle;
+  objectFit?: "contain" | "cover";
+  mirror?: boolean;
+};
+type NativeVideoView = React.ComponentType<NativeVideoViewProps>;
+
+/** The subset of @livekit/react-native this adapter touches. */
+type NativeLiveKit = {
+  registerGlobals(): void;
+  AudioSession: {
+    startAudioSession(): Promise<void>;
+    stopAudioSession(): Promise<void>;
+  };
+  VideoView: NativeVideoView;
+};
+
+function isNativeLiveKit(value: unknown): value is NativeLiveKit {
+  if (!value || typeof value !== "object") return false;
+  const audioSession = Reflect.get(value, "AudioSession");
+  return (
+    typeof Reflect.get(value, "registerGlobals") === "function" &&
+    typeof Reflect.get(value, "VideoView") === "function" &&
+    !!audioSession &&
+    typeof Reflect.get(audioSession, "startAudioSession") === "function" &&
+    typeof Reflect.get(audioSession, "stopAudioSession") === "function"
+  );
+}
+
+// registerGlobals() installs LiveKit's WebRTC globals once per JS runtime.
+let liveKitGlobalsRegistered = false;
+
+/**
+ * The subset of @livekit/react-native-webrtc (LiveKit's maintained fork of
+ * react-native-webrtc, required by the LiveKit SDK) this adapter touches. The
+ * P2P fallback uses the same module, so only one WebRTC native library ships.
+ */
 type NativeWebRTC = {
   RTCPeerConnection: new (configuration: NativeIceConfiguration) => {
     signalingState: string;
@@ -111,7 +154,8 @@ function isNativeWebRTC(value: unknown): value is NativeWebRTC {
     typeof Reflect.get(value, "RTCIceCandidate") === "function" &&
     typeof Reflect.get(value, "RTCSessionDescription") === "function" &&
     (typeof Reflect.get(value, "RTCView") === "function" ||
-      Reflect.get(value, "RTCView") === "RTCVideoView") &&
+      Reflect.get(value, "RTCView") === "RTCVideoView" ||
+      Reflect.get(value, "RTCView") === "LKRNRTCVideoView") &&
     !!mediaDevices &&
     typeof mediaDevices === "object" &&
     typeof Reflect.get(mediaDevices, "getUserMedia") === "function"
@@ -160,13 +204,18 @@ export default function LiveMedia({
   }, [onError, onHostLease, onMediaPhaseChange, onReady]);
   const [RTCView, setRTCView] = useState<NativeRTCView | null>(null);
   const [streamURL, setStreamURL] = useState<string | null>(null);
+  const [VideoView, setVideoView] = useState<NativeVideoView | null>(null);
+  const [remoteVideoTrack, setRemoteVideoTrack] =
+    useState<LiveSfuRemoteTrack | null>(null);
+  const [connectionQuality, setConnectionQuality] =
+    useState<LiveConnectionQuality | null>(null);
   const [status, setStatus] = useState(
     host ? "Preparing camera…" : "Joining live stream…",
   );
   const expoGoMessage =
     Constants.appOwnership === "expo" ||
     Constants.executionEnvironment === "storeClient"
-      ? "Live video needs a development or release build; Expo Go cannot load react-native-webrtc."
+      ? "Live video needs a development or release build; Expo Go cannot load the native WebRTC module."
       : null;
   const displayedStatus = expoGoMessage ?? status;
   const statusPresentation = liveMediaStatusPresentation(
@@ -197,8 +246,32 @@ export default function LiveMedia({
     let active = true;
     // Assigned by the dynamic import below and read only after start() begins.
     let webRtc: NativeWebRTC | null = null;
+    let audioSessionStarted = false;
+    let liveKitRuntime: NativeLiveKit | null = null;
 
     const platform: LivePlatform<NativeStream> = {
+      sfu: {
+        async loadClient() {
+          const liveKit: unknown = await import("@livekit/react-native");
+          if (!isNativeLiveKit(liveKit)) {
+            throw new Error("The LiveKit native module is incomplete.");
+          }
+          liveKitRuntime = liveKit;
+          if (!liveKitGlobalsRegistered) {
+            liveKit.registerGlobals();
+            liveKitGlobalsRegistered = true;
+          }
+          await liveKit.AudioSession.startAudioSession();
+          audioSessionStarted = true;
+          if (active) setVideoView(() => liveKit.VideoView);
+          return (await import("livekit-client")) as unknown as LiveKitClientModule;
+        },
+        showRemoteTracks(tracks) {
+          // Remote audio plays through the started audio session; video
+          // renders via LiveKit's VideoView so adaptive streaming sees it.
+          setRemoteVideoTrack(tracks?.video ?? null);
+        },
+      },
       createConnection(configuration) {
         const runtime = webRtc;
         if (!runtime)
@@ -278,13 +351,15 @@ export default function LiveMedia({
       platform,
       callbacks,
       setStatus,
+      setConnectionQuality,
     });
 
     void (async () => {
       try {
         // Dynamic loading remains behind the Expo Go guard, so the stock Expo
         // client never evaluates an unlinked react-native-webrtc module.
-        const nativeModule: unknown = await import("react-native-webrtc");
+        const nativeModule: unknown =
+          await import("@livekit/react-native-webrtc");
         if (!isNativeWebRTC(nativeModule)) {
           throw new Error("The native WebRTC module is incomplete.");
         }
@@ -309,7 +384,13 @@ export default function LiveMedia({
 
     return () => {
       active = false;
-      void session.stop();
+      void session.stop().then(() => {
+        if (audioSessionStarted) {
+          void liveKitRuntime?.AudioSession.stopAudioSession().catch(
+            () => undefined,
+          );
+        }
+      });
     };
   }, [
     api,
@@ -324,7 +405,13 @@ export default function LiveMedia({
   return (
     <View>
       <View style={styles.frame}>
-        {RTCView && streamURL ? (
+        {VideoView && remoteVideoTrack && !host ? (
+          <VideoView
+            videoTrack={remoteVideoTrack}
+            style={styles.video}
+            objectFit="cover"
+          />
+        ) : RTCView && streamURL ? (
           <RTCView
             streamURL={streamURL}
             style={styles.video}
@@ -353,8 +440,17 @@ export default function LiveMedia({
         ) : null}
       </View>
       <View style={styles.networkNote}>
-        <Text style={styles.networkNoteText}>
-          Some networks need a TURN relay for reliable video.
+        <Text
+          style={styles.networkNoteText}
+          accessibilityLabel={
+            connectionQuality
+              ? liveConnectionQualityLabel(connectionQuality)
+              : undefined
+          }
+        >
+          {connectionQuality
+            ? liveConnectionQualityLabel(connectionQuality)
+            : "Some networks need a TURN relay for reliable video."}
         </Text>
       </View>
     </View>

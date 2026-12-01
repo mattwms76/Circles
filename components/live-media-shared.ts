@@ -11,6 +11,7 @@ import {
 import type { A26LiveMediaPhaseChange } from "../lib/live-media-state";
 import type { LivePeerAuthorityViewer } from "../shared/live-peer-authority";
 import type { LiveHostLease } from "./live-ui";
+import type { LiveSfuCredentials } from "./live-sfu-room";
 
 export type LiveMediaProps = {
   streamId: number;
@@ -131,6 +132,9 @@ export type LiveApi = {
         hostGeneration: number;
         signalCursor: number;
         ice: LiveTurnCredentials | null;
+        /** Server-selected media transport; absent from legacy servers (P2P). */
+        transport?: "sfu" | "p2p";
+        sfu?: LiveSfuCredentials | null;
       }>;
     };
     relay: {
