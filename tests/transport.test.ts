@@ -185,6 +185,26 @@ describe("SEC27 bounded transport boundary", () => {
         policy,
       ),
     ).toBe(false);
+    // Private RFC 1918 space may be trusted as a whole, for platforms whose internal network rotates.
+    const privateWide = parseTrustedProxyPolicy("10.0.0.0/8");
+    expect(privateWide?.trustsAddress("10.25.154.139")).toBe(true);
+    expect(privateWide?.trustsAddress("11.0.0.1")).toBe(false);
+    expect(
+      parseTrustedProxyPolicy("172.16.0.0/12")?.trustsAddress("172.20.1.1"),
+    ).toBe(true);
+    expect(
+      parseTrustedProxyPolicy("192.168.0.0/16")?.trustsAddress("192.168.3.4"),
+    ).toBe(true);
+    // Public ranges wider than /24 and private ranges wider than their RFC 1918 block stay refused.
+    expect(() => parseTrustedProxyPolicy("8.0.0.0/8")).toThrow(
+      "Trusted proxy policy is invalid",
+    );
+    expect(() => parseTrustedProxyPolicy("10.0.0.0/7")).toThrow(
+      "Trusted proxy policy is invalid",
+    );
+    expect(() => parseTrustedProxyPolicy("192.168.0.0/15")).toThrow(
+      "Trusted proxy policy is invalid",
+    );
     expect(() => parseTrustedProxyPolicy("0.0.0.0/0")).toThrow(
       "Trusted proxy policy is invalid",
     );

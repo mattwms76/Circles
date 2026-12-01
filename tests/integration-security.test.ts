@@ -109,7 +109,7 @@ describe("SEC27 integration configuration boundaries", () => {
       "::ffff:127.0.0.1/128",
       "10.12.0.1/24",
       "2001:db8::1/64",
-      "10.0.0.0/16",
+      "8.0.0.0/16",
       "proxy",
       "10.12.0.0/24,",
     ]) {
