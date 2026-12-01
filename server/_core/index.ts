@@ -21,7 +21,6 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { startMaintenanceScheduler } from "../maintenance-scheduler";
 import { createCorsMiddleware } from "./cors";
-import { emailSignInDiagnostics } from "./email-auth-diagnostics";
 import { clearLegacySessionCookie, isSecureRequest } from "./cookies";
 import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
 import { closePostgresPool } from "../db";
@@ -513,7 +512,6 @@ export function createApiServer() {
   // social-upload exception is the sole route permitted to carry encrypted 20 MiB media JSON.
   app.use("/api", apiResponseSecurityHeaders);
   app.use("/api", createTransportAdmissionMiddleware());
-  app.use(emailSignInDiagnostics()); // TEMPORARY: remove after Render sign-in works
   app.use(createCorsMiddleware());
   app.use(clearLegacySessionCookie());
 
