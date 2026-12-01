@@ -24,6 +24,7 @@ import { SourceRevalidation } from "@/components/source-revalidation";
 import { PlatformMaintenanceNotice } from "@/components/platform-maintenance-notice";
 import { SearchShortcut } from "@/components/search-shortcut";
 import { AgeGate } from "@/components/age-gate";
+import { ErrorBoundary as ScreenErrorBoundary } from "@/components/error-boundary";
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -31,6 +32,8 @@ const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
 export const unstable_settings = {
   anchor: "(tabs)",
 };
+
+export { RootErrorBoundary as ErrorBoundary } from "@/components/root-error-boundary";
 
 export default function RootLayout() {
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
@@ -83,44 +86,46 @@ export default function RootLayout() {
 
   const content = (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <trpc.Provider client={trpcClient} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>
-          <CirclesProvider
-            queryClient={queryClient}
-            resetProtectedNavigation={resetProtectedNavigation}
-          >
-            <LiveAvatarProvider>
-              <SourceRevalidation />
-              <OnboardingNavigation />
-              <SearchShortcut />
-              {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
-              {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
-              {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-              <PlatformMaintenanceNotice>
-                <AgeGate>
-                  <Stack screenOptions={{ headerShown: false }}>
-                    <Stack.Screen name="(tabs)" />
-                    <Stack.Screen name="oauth/callback" />
-                    <Stack.Screen name="onboarding" />
-                    <Stack.Screen name="updates/index" />
-                    <Stack.Screen name="updates/preferences" />
-                    <Stack.Screen name="updates/[id]" />
-                    <Stack.Screen name="moderation/[circleId]" />
-                    <Stack.Screen
-                      name="stories/[authorId]"
-                      options={{
-                        presentation: "fullScreenModal",
-                        animation: "fade",
-                      }}
-                    />
-                  </Stack>
-                </AgeGate>
-              </PlatformMaintenanceNotice>
-              <StatusBar style="dark" />
-            </LiveAvatarProvider>
-          </CirclesProvider>
-        </QueryClientProvider>
-      </trpc.Provider>
+      <ScreenErrorBoundary name="app-shell">
+        <trpc.Provider client={trpcClient} queryClient={queryClient}>
+          <QueryClientProvider client={queryClient}>
+            <CirclesProvider
+              queryClient={queryClient}
+              resetProtectedNavigation={resetProtectedNavigation}
+            >
+              <LiveAvatarProvider>
+                <SourceRevalidation />
+                <OnboardingNavigation />
+                <SearchShortcut />
+                {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
+                {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
+                {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
+                <PlatformMaintenanceNotice>
+                  <AgeGate>
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen name="(tabs)" />
+                      <Stack.Screen name="oauth/callback" />
+                      <Stack.Screen name="onboarding" />
+                      <Stack.Screen name="updates/index" />
+                      <Stack.Screen name="updates/preferences" />
+                      <Stack.Screen name="updates/[id]" />
+                      <Stack.Screen name="moderation/[circleId]" />
+                      <Stack.Screen
+                        name="stories/[authorId]"
+                        options={{
+                          presentation: "fullScreenModal",
+                          animation: "fade",
+                        }}
+                      />
+                    </Stack>
+                  </AgeGate>
+                </PlatformMaintenanceNotice>
+                <StatusBar style="dark" />
+              </LiveAvatarProvider>
+            </CirclesProvider>
+          </QueryClientProvider>
+        </trpc.Provider>
+      </ScreenErrorBoundary>
     </GestureHandlerRootView>
   );
 

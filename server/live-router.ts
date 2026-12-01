@@ -16,6 +16,7 @@ import {
   liveChatInput,
   liveSendChatInput,
   liveReactInput,
+  liveRemoveChatInput,
 } from "./live-schemas";
 import {
   handleLiveList,
@@ -30,6 +31,7 @@ import {
   handleLiveSignal,
   handleLiveChat,
   handleLiveSendChat,
+  handleLiveRemoveChat,
   handleLiveReact,
 } from "./live-handlers";
 
@@ -109,6 +111,14 @@ export const liveRouter = router({
   sendChat: liveEnabledProcedure
     .input(liveSendChatInput)
     .mutation(({ ctx, input }) => handleLiveSendChat(ctx, input)),
+
+  /**
+   * Host or circle moderator removes one chat line from their own broadcast. Like end/leave this
+   * is wind-down moderation, so it stays available when live streaming is switched off.
+   */
+  removeChat: spaceProcedure
+    .input(liveRemoveChatInput)
+    .mutation(({ ctx, input }) => handleLiveRemoveChat(ctx, input)),
 
   react: liveEnabledProcedure
     .input(liveReactInput)

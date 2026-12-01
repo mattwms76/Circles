@@ -108,6 +108,8 @@ type FixtureOptions = {
   uploadOwner?: number;
   mime?: string;
   ledgerState?: string;
+  /** Author visibility for the age-space stand-in; defaults to visible. */
+  authorVisible?: boolean;
   onCircleLock?: () => void;
   rail?: {
     authorId: number;
@@ -176,6 +178,9 @@ function fixture(options: FixtureOptions = {}) {
               profileName: null,
               handle: null,
               avatar: null,
+              // The age-space stand-in is permissive, so the author is always visible here.
+              // Real Teen/Adult separation is covered against PostgreSQL in tests/phase1-*.
+              visible: options.authorVisible ?? true,
             },
           ];
         return [{ id: condition ? compiled(condition).params[0] : 1 }];
@@ -521,6 +526,15 @@ describe("Stories optional readiness and read-only projections", () => {
     expect(f.limits.every((n) => Number.isInteger(n) && n > 0 && n <= 30)).toBe(
       true,
     );
+
+    // Privacy: an author the viewer may not see is not distinguishable from a missing one.
+    // The private provider name must never reach a payload the viewer is not entitled to.
+    const hidden = fixture({ authorVisible: false });
+    facade.getDb.mockResolvedValue(hidden.database);
+    await expect(
+      getStoriesAuthor(1, { viewerScope: 1, authorId: 1 }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
     const unavailable = fixture({ ready: false });
     facade.getDb.mockResolvedValue(unavailable.database);
     await expect(getStoriesRail(1)).resolves.toMatchObject({

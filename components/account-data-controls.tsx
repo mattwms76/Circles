@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Platform, Share, View } from "react-native";
 
 import { useCircles } from "@/hooks/circles-context";
-import { Button, C, T } from "@/components/circles-ui";
+import { Button, C, Input, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
 import { SPACE } from "../lib/ui-scales";
 import { useAccountDataControlsData } from "../hooks/server/use-account-data-controls-data";
@@ -36,6 +36,8 @@ export function AccountDataControls() {
   const { exportData, deleteAccount, fetchExportSection } =
     useAccountDataControlsData();
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const [proof, setProof] = useState("");
 
   async function download() {
     setMessage(null);
@@ -64,14 +66,19 @@ export function AccountDataControls() {
       "Continue",
     );
     if (!first) return;
-    const second = await confirmAction(
-      "This can’t be undone",
-      "Download your data first if you want a copy. Delete your account now?",
-      "Delete my account",
-    );
-    if (!second) return;
+    // A destructive action needs a real second factor, not a constant anyone can type.
+    // The server decides whether this is checked as a password or as the account email.
+    setConfirmingDeletion(true);
+  }
+
+  async function confirmDeletion() {
+    setMessage(null);
     try {
-      await deleteAccount.mutateAsync({ confirm: "DELETE" });
+      await deleteAccount.mutateAsync({
+        confirm: "DELETE",
+        password: proof,
+        confirmEmail: proof,
+      });
       notify("Your account has been deleted.", "success");
       void Promise.resolve(logout()).catch(() => undefined);
     } catch (error) {
@@ -103,6 +110,33 @@ export function AccountDataControls() {
         loading={deleteAccount.isPending}
         onPress={() => void remove()}
       />
+      {confirmingDeletion ? (
+        <View style={{ gap: SPACE[8] }}>
+          <Input
+            label="Confirm to delete"
+            placeholder="Your password, or your account email"
+            secureTextEntry
+            value={proof}
+            onChangeText={setProof}
+            accessibilityLabel="Confirm to delete"
+          />
+          <Button
+            title="Delete my account now"
+            accessibilityLabel="Delete my account now"
+            loading={deleteAccount.isPending}
+            disabled={proof.trim().length < 3}
+            onPress={() => void confirmDeletion()}
+          />
+          <Button
+            title="Cancel"
+            secondary
+            onPress={() => {
+              setConfirmingDeletion(false);
+              setProof("");
+            }}
+          />
+        </View>
+      ) : null}
       {message ? (
         <T variant="meta" style={{ color: C.coral }}>
           {message}

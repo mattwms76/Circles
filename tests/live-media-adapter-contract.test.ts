@@ -26,7 +26,7 @@ describe("LIV-ADAPTER-001 live-media transport parity", () => {
   });
 
   it("has native failed-viewer cleanup release the owned generation before rejoin and cancel all owned timers", () => {
-    const restartStart = nativeSource.indexOf("const restartViewer = async");
+    const restartStart = nativeSource.indexOf("const restartViewerRun = async");
     const restartEnd = nativeSource.indexOf("const handleSignal", restartStart);
     const recovery = nativeSource.slice(restartStart, restartEnd);
 

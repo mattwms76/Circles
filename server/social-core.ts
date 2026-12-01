@@ -33,6 +33,7 @@ import {
 import type { Post, Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { notMutedByViewerSql } from "./dm-safety-service";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
@@ -486,6 +487,11 @@ export async function postOutputWithDb(
             eq(comments.postId, post.id),
             viewerCanSeeUserSql(viewerId, comments.authorId),
             notTakenDownSql("comment", comments.id),
+            // The list excludes muted authors, so the count must too or the post shows a
+            // number nobody can reconcile against the thread.
+            viewerId
+              ? notMutedByViewerSql(viewerId, comments.authorId)
+              : sql`true`,
           ),
         ),
       viewerId

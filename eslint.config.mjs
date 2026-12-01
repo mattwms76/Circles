@@ -11,8 +11,6 @@ export default defineConfig([
     // scripts/build-published-web.sh writes the generated publish bundle to dist-web.
     ignores: [
       "dist/*",
-      // Archived (not deleted) code: kept in git for reference, never linted or shipped.
-      "archive/**",
       "dist-web/**",
       ".expo/**",
       "artifacts/**",

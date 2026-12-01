@@ -31,6 +31,7 @@ const fixture = vi.hoisted(() => ({
     comment: vi.fn(async (_input: unknown) => ({ id: 1 })),
     report: vi.fn(),
     remove: vi.fn(),
+    share: vi.fn(),
   },
   router: { push: vi.fn(), back: vi.fn(), replace: vi.fn() },
   notify: vi.fn(),
@@ -128,6 +129,7 @@ vi.mock("@/lib/trpc", () => {
       social: {
         likePost: mutation("like"),
         savePost: mutation("save"),
+        sharePost: mutation("share"),
         comment: mutation("comment"),
         report: mutation("report"),
         deletePost: mutation("remove"),

@@ -4,7 +4,7 @@
 
 The owner requested matching shared data, permissions and behaviour while keeping Circles-Admin separate. The mobile app does not acquire an operator console, administrative credentials, global analytics, Team/Audit access or broader private-data permissions.
 
-This work compares app source `07b869eab78b18b3cbc8366ab4089beac48987d0` with admin source `b1d81cc42e0784ab7c942a63eab0a8ef04c079c1`. The admin task owns its newer authentication and panel fixes; its unpublished work is not part of this pinned baseline.
+This work compares app source `07b869eab78b18b3cbc8366ab4089beac48987d0` with admin source `db0843e` (previously pinned to `b1d81cc42e0784ab7c942a63eab0a8ef04c079c1`; 117 admin commits and 456 changed files separate the two, so the earlier classifications are not valid for `db0843e` until re-derived). The admin task owns its newer authentication and panel fixes; its unpublished work is not part of this pinned baseline.
 
 ## App changes
 
@@ -54,3 +54,11 @@ Accepted app source is canonical `a58e83d4a390343a397a6a309374292f9e972941`, Git
 After trusted environment synchronization and a fresh restricted read-only connection preflight, only the stale API was reloaded. Metro was preserved. API3000 and same-origin Metro8081 both return ready200/database=true and the exact public platform status `integration: inactive`, `feature_readiness: false`, `settings: null`. No reader was provisioned, switch enabled, production record/schema/RLS/schedule altered, secret rotated or app published. These checks are not signed-native, real-account or active-control-plane evidence.
 
 Full **live** cross-product parity still requires separately approved control-plane provisioning and function/grant installation, the restricted application reader and opted-in deployments, a linked approved operator, correct origin and real-account/session/native-action verification. Actual native foreground/rendering/assistive-technology journeys remain distinct from unit tests and JavaScript exports. Durable historical analytics and global moderation require their own approved contracts; existing privacy/cascade/session behaviour is not weakened to fabricate parity.
+
+## Parity status at re-pin (`db0843e`)
+
+- App tables and enums named by the admin panel exist in the live database (checked by name).
+- The admin control-plane schema `circles_admin` is NOT installed in the live database: none of its 10 tables (operators, sessions, audit, settings, supabase_sessions, auth_subjects, entity_state, report_reviews, review_handoffs, saved_views) exist. The admin panel's operator features therefore cannot work against live data yet.
+- Column-level parity is not yet verified for either schema.
+- The 50 proposed classifications have not been re-derived for `db0843e` and have no owner approval.
+

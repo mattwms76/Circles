@@ -253,6 +253,8 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "platform",
     "createdAt",
     "updatedAt",
+    "installationSecretHash",
+    "pushEnabled",
   ]),
   socialSeedMarkers: Object.freeze(["key", "completedAt"]),
   _dataMigrations: Object.freeze([
@@ -373,6 +375,23 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "targetId",
     "reportId",
     "note",
+    "createdAt",
+  ]),
+  circleBans: Object.freeze([
+    "id",
+    "circleId",
+    "userId",
+    "bannedBy",
+    "createdAt",
+  ]),
+  postShares: Object.freeze(["id", "postId", "userId", "createdAt"]),
+  circleMemberAudit: Object.freeze([
+    "id",
+    "circleId",
+    "actorId",
+    "subjectId",
+    "action",
+    "detail",
     "createdAt",
   ]),
 });
@@ -502,6 +521,18 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   safetyAdminActions: Object.freeze({
     name: "runtime_safety_admin_actions_policy",
+    command: "*",
+  }),
+  circleBans: Object.freeze({
+    name: "runtime_circle_bans_policy",
+    command: "*",
+  }),
+  postShares: Object.freeze({
+    name: "runtime_post_shares_policy",
+    command: "*",
+  }),
+  circleMemberAudit: Object.freeze({
+    name: "runtime_circle_member_audit_policy",
     command: "*",
   }),
 });

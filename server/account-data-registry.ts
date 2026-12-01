@@ -50,6 +50,9 @@ import {
   userAgeRecords,
   userBlocks,
   userMutes,
+  circleBans,
+  postShares,
+  circleMemberAudit,
 } from "../drizzle/safety-schema";
 import { stories, storyViews } from "../drizzle/stories-schema";
 import type { CirclesTransaction } from "./db";
@@ -267,6 +270,20 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   section("savedPosts", bookmarks, (id) => eq(bookmarks.userId, id), {
     cursor: bookmarks.id,
   }),
+  // A removal that sticks is a record about the person removed, so it is theirs to see.
+  section("circleRemovals", circleBans, (id) => eq(circleBans.userId, id), {
+    cursor: circleBans.id,
+  }),
+  section("sharedPosts", postShares, (id) => eq(postShares.userId, id), {
+    cursor: postShares.id,
+  }),
+  // Decisions taken about this person in a circle are theirs to see.
+  section(
+    "circleMemberDecisions",
+    circleMemberAudit,
+    (id) => eq(circleMemberAudit.subjectId, id),
+    { cursor: circleMemberAudit.id },
+  ),
   section("likes", reactions, (id) => eq(reactions.userId, id), {
     cursor: reactions.id,
   }),

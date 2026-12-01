@@ -1,10 +1,15 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { circleScreenSource } from "./helpers/circle-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 const circle = circleScreenSource();
 const home = sourceWithDataHooks("components/circle-home-panel.tsx");
-const profile = sourceWithDataHooks("components/profile-screen.tsx");
+const profile = [
+  sourceWithDataHooks("components/profile-screen.tsx"),
+  // The profile editor moved to its own file; its layout contracts still apply.
+  readFileSync("components/profile/profile-edit-modal.tsx", "utf8"),
+].join("\n");
 
 describe("o3 Circle/profile responsive source contracts", () => {
   it("stacks form labels and counts at 360 and enlarged text without shrinking copy", () => {

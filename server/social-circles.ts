@@ -21,6 +21,7 @@ import {
 
 import { TRPCError } from "@trpc/server";
 import { circles, memberships, posts } from "../drizzle/schema";
+import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
 import type { Circle, Member, Post } from "../shared/social";
 import {
   CIRCLE_HOME_ID_MAX,
@@ -554,6 +555,33 @@ export async function setCircleMembership(
     const role = await membershipRoleWithDb(tx, userId, circleId);
     if (desiredJoined) {
       if (!role) {
+        // A removed member stays removed. Without this the deleted membership row was simply
+        // recreated on the next join tap, so removal from a public circle lasted one refresh.
+        // Optional schema (0047): until it is provisioned, joins keep their previous
+        // behaviour instead of failing on a missing table.
+        const bansReady = await tx.execute(
+          sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+        );
+        const banned =
+          (bansReady.rows[0] as { present?: boolean } | undefined)?.present ===
+          true
+            ? await tx
+                .select({ one: sql`1` })
+                .from(circleBans)
+                .where(
+                  and(
+                    eq(circleBans.circleId, circleId),
+                    eq(circleBans.userId, userId),
+                  ),
+                )
+                .limit(1)
+            : [];
+        if (banned[0]) {
+          apiError(
+            "FORBIDDEN",
+            "You were removed from this circle and cannot rejoin",
+          );
+        }
         const requestedRole: CircleRole =
           circle.privacy === "private" ? "pending" : "member";
         await tx
@@ -744,6 +772,13 @@ export async function setMemberRole(
           eq(memberships.userId, targetUserId),
         ),
       );
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: role === "moderator" ? "role_granted" : "role_revoked",
+      detail: role,
+    });
   });
   return { success: true };
 }
@@ -772,6 +807,67 @@ export async function removeMember(
           eq(memberships.userId, targetUserId),
         ),
       );
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: "member_removed",
+    });
+    // Removal is a ban: record it so the deleted row cannot be recreated by a fresh join.
+    // Optional schema (0047): before it is provisioned, removal behaves as it always did.
+    const bansReady = await tx.execute(
+      sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+    );
+    if (
+      (bansReady.rows[0] as { present?: boolean } | undefined)?.present === true
+    ) {
+      await tx
+        .insert(circleBans)
+        .values({ circleId, userId: targetUserId, bannedBy: actorId })
+        .onConflictDoNothing({
+          target: [circleBans.circleId, circleBans.userId],
+        });
+    }
+  });
+  return { success: true };
+}
+
+/** Lifts a ban so a removed member may join again. Owner or moderator only, same lock order. */
+export async function unbanCircleMember(
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    // A banned person has no membership left and is usually not visible to the moderator, so the
+    // member-management lock (which requires the target to be visible) cannot be used here. The
+    // checks that matter for lifting a ban are: the circle is in the actor's space, the actor can
+    // moderate it, and a ban actually exists.
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    const actorRole = await membershipRoleWithDb(tx, actorId, circleId);
+    if (!canModerateCircle(actorRole)) {
+      apiError("FORBIDDEN", "Only an owner or moderator may lift a ban");
+    }
+    const lifted = await tx
+      .delete(circleBans)
+      .where(
+        and(
+          eq(circleBans.circleId, circleId),
+          eq(circleBans.userId, targetUserId),
+        ),
+      )
+      .returning({ userId: circleBans.userId });
+    if (lifted.length === 0) {
+      apiError("NOT_FOUND", "That member is not banned from this circle");
+    }
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: "ban_lifted",
+    });
   });
   return { success: true };
 }
@@ -870,4 +966,153 @@ export async function setCirclePrompt(
     await writeCirclePrompt(tx, normalizedCircleId, userId, body);
   });
   return { success: true };
+}
+
+/**
+ * Owner-only circle settings. Rename, description and privacy are the properties a creator could
+ * previously only choose once, at creation, with no way back. Every field is optional so a caller
+ * can change one thing without resending the rest.
+ */
+export async function updateCircle(
+  actorId: number,
+  circleId: number,
+  input: {
+    name?: string;
+    description?: string;
+    category?: string;
+    privacy?: "public" | "private";
+  },
+): Promise<Circle> {
+  const db = await requireDb();
+  const next = {
+    ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+    ...(input.description !== undefined
+      ? { description: input.description.trim() }
+      : {}),
+    ...(input.category !== undefined
+      ? { category: input.category.trim() }
+      : {}),
+    ...(input.privacy !== undefined ? { privacy: input.privacy } : {}),
+  };
+  if (Object.keys(next).length === 0) {
+    apiError("BAD_REQUEST", "No circle changes were supplied");
+  }
+  await db.transaction(async (tx) => {
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    if (circle.ownerId !== actorId) {
+      apiError("FORBIDDEN", "Only the circle owner may change its settings");
+    }
+    await tx
+      .update(circles)
+      .set({ ...next, updatedAt: new Date() })
+      .where(eq(circles.id, circleId));
+  });
+  return circleOutputWithDb(db, circleId, actorId);
+}
+
+/**
+ * Hands the circle to another approved member. The owner becomes a moderator so they keep a
+ * presence but no authority; a circle can never be left without exactly one owner.
+ */
+export async function transferCircleOwnership(
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    if (circle.ownerId !== actorId) {
+      apiError("FORBIDDEN", "Only the circle owner may transfer it");
+    }
+    if (targetUserId === actorId) {
+      apiError("BAD_REQUEST", "You already own this circle");
+    }
+    const { targetRole } = await getActorAndTargetRoles(
+      tx,
+      actorId,
+      circleId,
+      targetUserId,
+    );
+    if (targetRole !== "member" && targetRole !== "moderator") {
+      apiError(
+        "PRECONDITION_FAILED",
+        "Only an approved member can take ownership",
+      );
+    }
+    await tx
+      .update(memberships)
+      .set({ role: "moderator", updatedAt: new Date() })
+      .where(
+        and(
+          eq(memberships.circleId, circleId),
+          eq(memberships.userId, actorId),
+        ),
+      );
+    await tx
+      .update(memberships)
+      .set({ role: "owner", updatedAt: new Date() })
+      .where(
+        and(
+          eq(memberships.circleId, circleId),
+          eq(memberships.userId, targetUserId),
+        ),
+      );
+    await tx
+      .update(circles)
+      .set({ ownerId: targetUserId, updatedAt: new Date() })
+      .where(eq(circles.id, circleId));
+  });
+  return { success: true };
+}
+
+/**
+ * Deletes a circle and everything hanging off it. Owner-only, and deliberately unambiguous: the
+ * rows cascade, so this is offered only for a circle the owner actually wants gone.
+ */
+export async function deleteCircle(
+  actorId: number,
+  circleId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const circle = await lockCircleForProtectedMutation(tx, circleId);
+    await assertCircleInViewerSpace(tx, actorId, circle);
+    if (circle.ownerId !== actorId) {
+      apiError("FORBIDDEN", "Only the circle owner may delete it");
+    }
+    await tx.delete(circles).where(eq(circles.id, circleId));
+  });
+  return { success: true };
+}
+
+/**
+ * Records one member-management decision. Optional schema (0049): before it is provisioned this is
+ * a no-op, so deploying ahead of the migration cannot fail a role change or a removal.
+ */
+async function recordMemberAudit(
+  tx: SocialTransaction,
+  entry: {
+    circleId: number;
+    actorId: number;
+    subjectId: number;
+    action: "role_granted" | "role_revoked" | "member_removed" | "ban_lifted";
+    detail?: string;
+  },
+): Promise<void> {
+  const ready = await tx.execute(
+    sql`select pg_catalog.to_regclass('circles_app."circleMemberAudit"') is not null as present`,
+  );
+  if ((ready.rows[0] as { present?: boolean } | undefined)?.present !== true) {
+    return;
+  }
+  await tx.insert(circleMemberAudit).values({
+    circleId: entry.circleId,
+    actorId: entry.actorId,
+    subjectId: entry.subjectId,
+    action: entry.action,
+    detail: entry.detail ?? "",
+  });
 }

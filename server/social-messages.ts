@@ -42,6 +42,14 @@ import {
   MESSAGE_PAGE_DEFAULT_LIMIT,
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
+import {
+  advanceMessageReadWatermark,
+  hasMessageContent,
+  isValidClientMessageId,
+  messagePreview,
+  messageReadForViewer,
+  type MessagePageOptions,
+} from "./social-message-rules";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import { circleRowOrThrow } from "./social-circles";
@@ -81,6 +89,18 @@ import {
   recordMessageRequest,
 } from "./dm-safety-service";
 import { apiError } from "./api-error";
+
+// Kept on this module's public surface: existing importers and tests use these names here.
+export {
+  advanceMessageReadWatermark,
+  hasMessageContent,
+  isValidClientMessageId,
+  messageIsReadThroughWatermark,
+  messagePreview,
+  messageReadForViewer,
+  type MessagePageOptions,
+  type ReadReceiptParticipant,
+} from "./social-message-rules";
 
 type ConversationMutationTransaction = CirclesTransaction;
 
@@ -686,106 +706,6 @@ export async function openCircleChat(
   });
 }
 
-export type ReadReceiptParticipant = {
-  userId: number;
-  lastReadMessageId: number;
-  /** For circle conversations, only a currently approved member is an active receipt source. */
-  approved?: boolean;
-};
-
-function normalizedMessageReadWatermark(
-  value: number | null | undefined,
-): number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
-    ? value
-    : 0;
-}
-
-export function advanceMessageReadWatermark(
-  currentMessageId: number | null | undefined,
-  throughMessageId: number,
-): number {
-  return Math.max(
-    normalizedMessageReadWatermark(currentMessageId),
-    normalizedMessageReadWatermark(throughMessageId),
-  );
-}
-
-export function messageIsReadThroughWatermark(
-  messageId: number,
-  lastReadMessageId: number | null | undefined,
-): boolean {
-  return (
-    Number.isSafeInteger(messageId) &&
-    messageId > 0 &&
-    messageId <= normalizedMessageReadWatermark(lastReadMessageId)
-  );
-}
-
-export function messageReadForViewer(input: {
-  authorId: number;
-  viewerId: number;
-  kind: "direct" | "circle";
-  messageId: number;
-  viewerLastReadMessageId: number;
-  participants: ReadReceiptParticipant[];
-}): boolean {
-  if (input.authorId !== input.viewerId) {
-    return messageIsReadThroughWatermark(
-      input.messageId,
-      input.viewerLastReadMessageId,
-    );
-  }
-  if (input.kind === "direct") {
-    return input.participants.some(
-      (participant) =>
-        participant.userId !== input.authorId &&
-        messageIsReadThroughWatermark(
-          input.messageId,
-          participant.lastReadMessageId,
-        ),
-    );
-  }
-  return input.participants.some(
-    (participant) =>
-      participant.userId !== input.authorId &&
-      participant.approved === true &&
-      messageIsReadThroughWatermark(
-        input.messageId,
-        participant.lastReadMessageId,
-      ),
-  );
-}
-
-export function hasMessageContent(
-  text: string,
-  media?: string | null,
-): boolean {
-  return Boolean(text.trim() || media?.trim());
-}
-
-const CLIENT_MESSAGE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
-
-export function isValidClientMessageId(value: string): boolean {
-  return CLIENT_MESSAGE_ID.test(value);
-}
-
-export function messagePreview(
-  message: { text: string; media: string | null } | undefined,
-): string {
-  if (!message) return "No messages yet";
-  return (
-    message.text.trim() || (message.media ? "Attachment" : "No messages yet")
-  );
-}
-
-export type MessagePageOptions = {
-  /** Exclusive older-than message ID. Omit it to receive the newest live page. */
-  cursor?: number;
-  /** Bounded page size; router validation rejects values outside the public contract. */
-  limit?: number;
-};
-
 export async function listMessages(
   userId: number,
   conversationId: number,
@@ -1186,4 +1106,62 @@ async function assertReportableUser(
   if (await isUserVisibleToViewer(db, userId, targetUserId)) return;
   if (await isBlockedEitherWay(db, userId, targetUserId)) return;
   apiError("NOT_FOUND", message);
+}
+
+/**
+ * Broadcasts "is composing" to the other participants of a conversation. Ephemeral by design: it
+ * is published on the realtime bus, never stored, and carries no draft text. Access is checked
+ * the same way a send is, so typing cannot be used to probe a conversation you cannot read.
+ */
+const TYPING_TTL_MS = 6_000;
+
+export async function broadcastTyping(
+  userId: number,
+  conversationId: number,
+): Promise<{ typing: true }> {
+  const db = await requireDb();
+  // Typing must not reveal that a conversation exists to anyone who cannot read it.
+  await assertConversationAccess(db, userId, conversationId, {
+    ensureCircleParticipant: true,
+  });
+  const others = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId));
+  // A participant row outlives a member leaving or being removed from a circle, so for circle
+  // conversations only current members can be told someone is typing.
+  const [conversation] = await db
+    .select({ circleId: conversations.circleId })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .limit(1);
+  const currentMembers = conversation?.circleId
+    ? new Set(
+        (
+          await db
+            .select({ userId: memberships.userId })
+            .from(memberships)
+            .where(eq(memberships.circleId, conversation.circleId))
+        ).map((row) => row.userId),
+      )
+    : null;
+  // Only participants who could actually receive the message are told about it.
+  const recipients = others
+    .map((other) => other.userId)
+    .filter((id) => id !== userId)
+    .filter((id) => currentMembers === null || currentMembers.has(id));
+  const notifiable = new Set(
+    await filterNotifiableRecipients(db, userId, recipients),
+  );
+  const expiresAt = Date.now() + TYPING_TTL_MS;
+  for (const recipient of recipients) {
+    if (!notifiable.has(recipient)) continue;
+    publishRealtime(recipient, {
+      type: "typing",
+      conversationId,
+      userId,
+      expiresAt,
+    });
+  }
+  return { typing: true as const };
 }
