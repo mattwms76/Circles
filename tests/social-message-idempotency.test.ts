@@ -4,6 +4,7 @@ import {
   conversations,
   follows,
   messages,
+  mediaDeletionJobs,
   profiles,
   socialUploads,
 } from "../drizzle/schema";
@@ -83,6 +84,7 @@ function createMessageTransactionFixture(
               },
             ]);
           }
+          if (table === mediaDeletionJobs) return query([]);
           if (table === profiles) {
             return query([
               {

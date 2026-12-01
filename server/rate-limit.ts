@@ -13,14 +13,13 @@ import { logWarning } from "./log";
  * `circles_app."rateLimitBuckets"` (migration 0042): one atomic upsert per attempt, so the
  * count is exact across server instances and survives restarts. The in-memory store is an
  * explicit fallback, never a silent one:
- *   - `RATE_LIMIT_STORE=memory` selects it on purpose (local development, single instance).
+ *   - `RATE_LIMIT_STORE=memory` selects it on purpose for local, single-instance development;
+ *     production rejects this mode because it splits the protection budget by instance.
  *   - `RATE_LIMIT_STORE=database` never falls back: a missing table or database is an error.
- *   - unset: the database is used; if the table has not been installed yet, one warning
- *     (`rate_limit.store_fallback`) is logged and the in-memory store is used; the database is
- *     tried again after five minutes, so applying the migration needs no restart.
- *     If there is no database at all, development uses memory and production fails closed with
- *     the typed `DatabaseUnavailableError` (a 503), because sign-in and export need the database
- *     anyway.
+ *   - unset: the database is used; if the table has not been installed yet, development logs one
+ *     warning (`rate_limit.store_fallback`) and temporarily uses memory, retrying after five
+ *     minutes. Production fails closed with `DatabaseUnavailableError` until the shared table is
+ *     installed; it never silently weakens the limit to per-process storage.
  * Transport admission and the media work budget are different: they bound concurrency and CPU
  * of one process, so they stay per-process by design (see server/_core/index.ts).
  */
@@ -200,10 +199,20 @@ async function hitWithPolicy(
   environment: NodeJS.ProcessEnv,
 ): Promise<RateLimitHit> {
   const mode = configuredStore(environment);
-  if (fellBackAt !== null && now - fellBackAt >= FALLBACK_RETRY_MS) {
+  const allowMemory = environment.NODE_ENV !== "production";
+  if (mode === "memory") {
+    if (!allowMemory) {
+      throw new DatabaseUnavailableError("configuration_invalid");
+    }
+    return consumeFrom(memoryStore, key, windowMs, now);
+  }
+  if (
+    fellBackAt !== null &&
+    (!allowMemory || now - fellBackAt >= FALLBACK_RETRY_MS)
+  ) {
     fellBackAt = null;
   }
-  if (mode === "memory" || fellBackAt !== null) {
+  if (allowMemory && fellBackAt !== null) {
     return consumeFrom(memoryStore, key, windowMs, now);
   }
   const db = await getDb();
@@ -223,13 +232,16 @@ async function hitWithPolicy(
       now,
     );
   } catch (error) {
-    if (error instanceof TableMissingError && mode === "auto") {
+    if (error instanceof TableMissingError && mode === "auto" && allowMemory) {
       fellBackAt = now;
       logWarning("rate_limit.store_fallback", {
         reason: "rateLimitBuckets_table_missing",
         migration: "0042_circles_rate_limit_buckets",
       });
       return consumeFrom(memoryStore, key, windowMs, now);
+    }
+    if (error instanceof TableMissingError && !allowMemory) {
+      throw new DatabaseUnavailableError("query_failed");
     }
     throw error;
   }

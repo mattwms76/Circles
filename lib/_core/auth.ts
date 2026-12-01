@@ -6,7 +6,6 @@ import { logoutCredentialFromSession } from "../logout-recovery";
 import {
   credentialAdmission,
   type CredentialAdmissionLogoutAttempt,
-  type CredentialAdmissionSnapshot,
   type CredentialAdmissionStorage,
 } from "../credential-admission";
 
@@ -55,14 +54,6 @@ export function initializeCredentialAdmission(): Promise<void> {
     );
   }
   return credentialAdmissionInitialization;
-}
-
-export function getCredentialAdmissionSnapshot(): CredentialAdmissionSnapshot {
-  return credentialAdmission.getSnapshot();
-}
-
-export function subscribeCredentialAdmission(listener: () => void): () => void {
-  return credentialAdmission.subscribe(listener);
 }
 
 /**
@@ -290,21 +281,6 @@ export async function getUserInfo(): Promise<User | null> {
   } catch {
     console.error("[Auth] Failed to get user info");
     return null;
-  }
-}
-
-export async function setUserInfo(user: User): Promise<void> {
-  try {
-    if (Platform.OS === "web") {
-      // Use localStorage for web
-      window.localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
-      return;
-    }
-
-    // Use SecureStore for native
-    await SecureStore.setItemAsync(USER_INFO_KEY, JSON.stringify(user));
-  } catch {
-    console.error("[Auth] Failed to set user info");
   }
 }
 

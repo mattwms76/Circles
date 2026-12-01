@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
@@ -713,27 +714,77 @@ async function checkPostgresIdentity(target) {
     fail("unexpected_postgres_database");
 }
 
-async function openMySqlSource(env, projectRoot, mysqlModule) {
+/**
+ * Do not pass a URI to mysql2: its query options can change transport, TLS,
+ * authentication, or enable debug output. Only authority/path fields are used.
+ * @param {Pick<NodeJS.ProcessEnv, "DATABASE_URL">} [env]
+ */
+export function getMySqlSourceConnectionOptions(env = process.env) {
   const sourceUrl = env.DATABASE_URL;
   if (typeof sourceUrl !== "string" || !sourceUrl.trim())
     fail("legacy_mysql_database_url_required");
   let parsed;
+  let host;
+  let user;
+  let password;
+  let database;
   try {
     parsed = new URL(sourceUrl);
+    const hostname = parsed.hostname;
+    host = decodeURIComponent(
+      hostname.startsWith("[") ? hostname.slice(1, -1) : hostname,
+    ).toLowerCase();
+    user = decodeURIComponent(parsed.username);
+    password = decodeURIComponent(parsed.password);
+    database = decodeURIComponent(parsed.pathname.slice(1));
   } catch {
     fail("legacy_mysql_database_url_invalid");
   }
-  if (!["mysql:", "mysql2:"].includes(parsed.protocol))
+  if (
+    !["mysql:", "mysql2:"].includes(parsed.protocol) ||
+    !host ||
+    (parsed.port && Number(parsed.port) < 1)
+  )
     fail("legacy_mysql_database_url_invalid");
+
+  // Never trust DNS (including a hosts-file entry) for a plaintext exception.
+  // Pin exact localhost to IPv4 loopback; accept only these two IP literals.
+  if (host === "localhost") host = "127.0.0.1";
+  const loopback = host === "127.0.0.1" || host === "::1";
+  // mysql2 omits TLS servername for IPs; Node can then check "localhost"
+  // instead of the intended IP. Require a DNS certificate identity remotely.
+  if (!loopback && isIP(host)) fail("legacy_mysql_tls_hostname_required");
+
+  return {
+    host,
+    port: parsed.port ? Number(parsed.port) : 3306,
+    user,
+    password,
+    database,
+    ssl: loopback
+      ? false
+      : {
+          rejectUnauthorized: true,
+          verifyIdentity: true,
+          minVersion: "TLSv1.2",
+        },
+    // Preserve timestamp text until explicit UTC normalization.
+    dateStrings: true,
+    connectTimeout: STATEMENT_TIMEOUT_MS,
+  };
+}
+
+async function openMySqlSource(env, projectRoot, mysqlModule) {
+  const options = getMySqlSourceConnectionOptions(env);
   const mysql = mysqlModule ?? (await import("mysql2/promise"));
   if (typeof mysql.createConnection !== "function")
     fail("mysql_driver_unavailable");
-  // Preserve timestamp text until explicit UTC normalization; no URI or error is logged.
-  return mysql.createConnection({
-    uri: sourceUrl,
-    dateStrings: true,
-    connectTimeout: STATEMENT_TIMEOUT_MS,
-  });
+  try {
+    return await mysql.createConnection(options);
+  } catch {
+    // Driver messages may contain source identifiers or credentials.
+    fail("legacy_mysql_connection_failed");
+  }
 }
 
 async function openPostgresTarget(env, projectRoot, pgModule) {
@@ -986,6 +1037,7 @@ function usage() {
     "  node scripts/migrate-to-supabase.mjs --verify [--batch-size 1..500]",
     "",
     "Uses DATABASE_URL only as the legacy MySQL/TiDB read source and SUPABASE_DATABASE_URL only through the shared private PostgreSQL TLS helper. It never creates schemas/tables, truncates, seeds, exports rows, or writes to the source.",
+    "Remote MySQL requires certificate- and hostname-verified TLS using a DNS hostname. Only exact localhost (pinned to 127.0.0.1), 127.0.0.1 and ::1 allow plaintext. DATABASE_URL query options are ignored.",
   ].join("\n");
 }
 

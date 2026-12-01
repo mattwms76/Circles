@@ -14,7 +14,6 @@ import type {
   Circle,
   Comment,
   Conversation,
-  Member,
   Message,
   Post,
   Profile,
@@ -53,13 +52,16 @@ import {
 } from "./dm-safety-service";
 import {
   approveMember,
+  unbanCircleMember,
   createCircle,
+  updateCircle,
+  transferCircleOwnership,
+  deleteCircle,
   createComment,
   createPost,
   deletePost,
   discardUnusedUpload,
   encryptSocialMedia,
-  feed,
   feedPage,
   findProfile,
   getCircle,
@@ -68,14 +70,11 @@ import {
   leaveCircle,
   listCircles,
   listCirclesPage,
-  listComments,
   listCommentsPage,
   listConversations,
   listConversationsPage,
-  listMembers,
   listMembersPage,
   listMessages,
-  listProfiles,
   listProfilesPage,
   markConversationRead,
   openCircleChat,
@@ -84,11 +83,13 @@ import {
   removeMember,
   reportPost,
   sendMessage,
+  broadcastTyping,
   setCircleMembership,
   setMemberRole,
   toggleFollow,
   toggleLike,
   toggleSave,
+  recordPostShare,
   updateProfile,
 } from "./social-service";
 import { apiError } from "./api-error";
@@ -464,32 +465,6 @@ export const socialRouter = router({
       return { status: result.status, conversationId: conversation.id };
     }),
 
-  feed: spaceProcedure
-    .input(
-      z.object({
-        filter: z.enum(["for-you", "following", "circles", "saved"]),
-        circleId: id.optional(),
-        authorId: id.optional(),
-        cursor: z
-          .object({ createdAt: z.string().datetime({ offset: true }), id })
-          .optional(),
-        limit: z.number().int().positive().max(100).optional(),
-      }),
-    )
-    .query(async ({ ctx, input }): Promise<Post[]> =>
-      feed(ctx.user.id, input.filter, input.circleId, input.authorId, {
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-              },
-            }
-          : {}),
-        ...(input.limit ? { limit: input.limit } : {}),
-      }),
-    ),
-
   feedPage: spaceProcedure
     .input(
       z.object({
@@ -580,12 +555,6 @@ export const socialRouter = router({
       getCircle(ctx.user.id, input.id),
     ),
 
-  profiles: spaceProcedure
-    .input(z.object({ search: z.string().trim().max(120).optional() }))
-    .query(async ({ ctx, input }): Promise<Profile[]> =>
-      listProfiles(ctx.user.id, input.search),
-    ),
-
   profilesPage: spaceProcedure
     .input(
       z.object({
@@ -651,6 +620,34 @@ export const socialRouter = router({
       createCircle(ctx.user.id, input),
     ),
 
+  /** Owner-only: rename, re-describe, re-categorise or change privacy. */
+  updateCircle: spaceProcedure
+    .input(
+      z
+        .object({
+          circleId: id,
+          name: z.string().trim().min(2).max(140).optional(),
+          description: z.string().trim().min(1).max(5_000).optional(),
+          category: z.string().trim().min(1).max(80).optional(),
+          privacy: z.enum(["public", "private"]).optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }): Promise<Circle> => {
+      const { circleId, ...changes } = input;
+      return updateCircle(ctx.user.id, circleId, changes);
+    }),
+
+  transferCircle: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      transferCircleOwnership(ctx.user.id, input.circleId, input.userId),
+    ),
+
+  deleteCircle: spaceProcedure
+    .input(z.object({ circleId: id }))
+    .mutation(({ ctx, input }) => deleteCircle(ctx.user.id, input.circleId)),
+
   joinCircle: spaceProcedure
     .input(z.object({ circleId: id }))
     .mutation(({ ctx, input }) => joinCircle(ctx.user.id, input.circleId)),
@@ -663,12 +660,6 @@ export const socialRouter = router({
     .input(z.object({ circleId: id, joined: z.boolean() }))
     .mutation(({ ctx, input }) =>
       setCircleMembership(ctx.user.id, input.circleId, input.joined),
-    ),
-
-  members: spaceProcedure
-    .input(z.object({ circleId: id }))
-    .query(({ ctx, input }): Promise<Member[]> =>
-      listMembers(ctx.user.id, input.circleId),
     ),
 
   membersPage: spaceProcedure
@@ -717,6 +708,12 @@ export const socialRouter = router({
       setMemberRole(ctx.user.id, input.circleId, input.userId, input.role),
     ),
 
+  unbanMember: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      unbanCircleMember(ctx.user.id, input.circleId, input.userId),
+    ),
+
   removeMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
@@ -739,21 +736,26 @@ export const socialRouter = router({
   publicationStatus: spaceProcedure.query(() => getPostPublicationStatus()),
 
   likePost: spaceProcedure
-    .input(z.object({ postId: id, liked: z.boolean().optional() }))
+    .input(
+      z.object({
+        postId: id,
+        liked: z.boolean().optional(),
+        // Defaults to like so every existing caller keeps working unchanged.
+        kind: z.enum(["like", "love", "celebrate", "support"]).optional(),
+      }),
+    )
     .mutation(({ ctx, input }) =>
-      toggleLike(ctx.user.id, input.postId, input.liked),
+      toggleLike(ctx.user.id, input.postId, input.liked, input.kind),
     ),
+
+  sharePost: spaceProcedure
+    .input(z.object({ postId: id }))
+    .mutation(({ ctx, input }) => recordPostShare(ctx.user.id, input.postId)),
 
   savePost: spaceProcedure
     .input(z.object({ postId: id, saved: z.boolean().optional() }))
     .mutation(({ ctx, input }) =>
       toggleSave(ctx.user.id, input.postId, input.saved),
-    ),
-
-  comments: spaceProcedure
-    .input(z.object({ postId: id }))
-    .query(({ ctx, input }): Promise<Comment[]> =>
-      listComments(ctx.user.id, input.postId),
     ),
 
   commentsPage: spaceProcedure
@@ -850,6 +852,13 @@ export const socialRouter = router({
         media: input.media,
         clientMessageId: input.clientMessageId,
       }),
+    ),
+
+  /** Ephemeral: "is composing" for the other participants. Never stored, no draft text. */
+  typing: spaceProcedure
+    .input(z.object({ conversationId: id }))
+    .mutation(({ ctx, input }) =>
+      broadcastTyping(ctx.user.id, input.conversationId),
     ),
 
   markRead: spaceProcedure

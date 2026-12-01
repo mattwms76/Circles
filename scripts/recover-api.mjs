@@ -253,6 +253,8 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "platform",
     "createdAt",
     "updatedAt",
+    "installationSecretHash",
+    "pushEnabled",
   ]),
   socialSeedMarkers: Object.freeze(["key", "completedAt"]),
   _dataMigrations: Object.freeze([
@@ -381,6 +383,23 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "targetId",
     "reportId",
     "note",
+    "createdAt",
+  ]),
+  circleBans: Object.freeze([
+    "id",
+    "circleId",
+    "userId",
+    "bannedBy",
+    "createdAt",
+  ]),
+  postShares: Object.freeze(["id", "postId", "userId", "createdAt"]),
+  circleMemberAudit: Object.freeze([
+    "id",
+    "circleId",
+    "actorId",
+    "subjectId",
+    "action",
+    "detail",
     "createdAt",
   ]),
 });
@@ -516,12 +535,23 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     name: "runtime_safety_admin_actions_policy",
     command: "*",
   }),
+  circleBans: Object.freeze({
+    name: "runtime_circle_bans_policy",
+    command: "*",
+  }),
+  postShares: Object.freeze({
+    name: "runtime_post_shares_policy",
+    command: "*",
+  }),
+  circleMemberAudit: Object.freeze({
+    name: "runtime_circle_member_audit_policy",
+    command: "*",
+  }),
 });
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
   "CIRCLES_APP_ID",
-  "CIRCLES_OAUTH_PORTAL_URL",
-  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_EMAIL_AUTH_ENABLED",
   "CIRCLES_SESSION_SECRET",
   "SUPABASE_DATABASE_URL",
   "CIRCLES_STORAGE_URL",
@@ -531,11 +561,15 @@ const REQUIRED_RUNTIME_KEYS = Object.freeze([
 
 const SAFE_RUNTIME_KEYS = new Set([
   ...REQUIRED_RUNTIME_KEYS,
+  "CIRCLES_EMAIL_AUTH_ENABLED",
+  "CIRCLES_EMAIL_REDIRECT_ORIGIN",
   "API_BASE_URL",
   "API_ORIGIN",
   "CIRCLES_STORAGE_SECRET",
   "CIRCLES_STORAGE_URL",
   "SUPABASE_DATABASE_URL",
+  "SUPABASE_AUTH_URL",
+  "SUPABASE_AUTH_PUBLISHABLE_KEY",
   "EXPO_PACKAGER_PROXY_URL",
   "EXPO_PUBLIC_API_BASE_URL",
   "EXPO_PUBLIC_APP_ID",
@@ -646,11 +680,6 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     input: { limit: 6 },
   },
-  "social.feed": {
-    expected: "array",
-    requiresAuth: true,
-    input: { filter: "for-you" },
-  },
   "social.feedPage": {
     expected: "paged-object",
     requiresAuth: true,
@@ -678,21 +707,10 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "circleId", field: "id" },
   },
-  "social.profiles": { expected: "array", requiresAuth: true, input: {} },
   "social.profile": {
     expected: "object-or-null",
     requiresAuth: true,
     identifier: { source: "profileId", field: "id" },
-  },
-  "social.members": {
-    expected: "array",
-    requiresAuth: true,
-    identifier: { source: "circleId", field: "circleId" },
-  },
-  "social.comments": {
-    expected: "array",
-    requiresAuth: true,
-    identifier: { source: "postId", field: "postId" },
   },
   "social.commentsPage": {
     expected: "paged-object",
@@ -1088,6 +1106,53 @@ export function validateRefreshConfiguration(
   for (const key of REQUIRED_RUNTIME_KEYS) {
     if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
   }
+  const emailAuthEnabled = configuration.CIRCLES_EMAIL_AUTH_ENABLED === "true";
+  if (
+    hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) &&
+    !["true", "false"].includes(configuration.CIRCLES_EMAIL_AUTH_ENABLED)
+  ) {
+    errors.push(
+      issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be exactly true or false"),
+    );
+  }
+  if (hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) && !emailAuthEnabled) {
+    errors.push(
+      issue(
+        "CIRCLES_EMAIL_AUTH_ENABLED",
+        "must be true for production API recovery",
+      ),
+    );
+  }
+  const authModeRequiredKeys = [
+    "SUPABASE_AUTH_URL",
+    "SUPABASE_AUTH_PUBLISHABLE_KEY",
+  ];
+  for (const key of authModeRequiredKeys) {
+    if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_URL) &&
+    !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(
+      configuration.SUPABASE_AUTH_URL,
+    )
+  ) {
+    errors.push(
+      issue("SUPABASE_AUTH_URL", "must be a canonical Supabase project origin"),
+    );
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_PUBLISHABLE_KEY) &&
+    !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(
+      configuration.SUPABASE_AUTH_PUBLISHABLE_KEY,
+    )
+  ) {
+    errors.push(
+      issue(
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+        "must be a valid Supabase publishable key",
+      ),
+    );
+  }
   if (
     hasValue(configuration.CIRCLES_SESSION_SECRET) &&
     Array.from(configuration.CIRCLES_SESSION_SECRET).length < 32
@@ -1184,7 +1249,7 @@ export function validateRefreshConfiguration(
 function extractProcedureBlocks(sourceText, namespace, indent) {
   const spaces = " ".repeat(indent);
   const startPattern = new RegExp(
-    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|spaceProcedure|adminProcedure)(?=\\.|\\s)`,
+    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z][A-Za-z0-9_]*Procedure)(?=\\.|\\s)`,
     "gm",
   );
   const starts = [...sourceText.matchAll(startPattern)];
@@ -2219,15 +2284,15 @@ export async function waitForApiReadiness({
   for (let attempt = 1; attempt <= READINESS_ATTEMPTS; attempt += 1) {
     const response = await callReadOnlyQuery({
       apiBaseUrl,
-      endpoint: "social.feed",
-      input: { filter: "for-you" },
+      endpoint: "social.feedPage",
+      input: { filter: "for-you", limit: 20 },
       fetchImpl,
     });
     const payload = response.ok ? trpcPayload(response.text) : null;
-    if (payload?.ok && Array.isArray(payload.value)) {
+    if (payload?.ok && Array.isArray(payload.value?.items)) {
       return { ok: true, attempts: attempt };
     }
-    // Phase 1.6: social.feed requires sign-in, so an anonymous probe gets the tRPC
+    // Phase 1.6: the feed reader requires sign-in, so an anonymous probe gets the tRPC
     // UNAUTHORIZED error from the running API. Only a real tRPC error body counts (a bare
     // proxy 401 does not); database readiness is checked separately before restart.
     if (isTrpcUnauthorizedBody(response.text)) {

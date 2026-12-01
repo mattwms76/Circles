@@ -324,8 +324,10 @@ describe.skipIf(!hasSafetyPostgres)(
     it("keeps the people directory, exact profiles and follows inside each space", async () => {
       const teenView = await caller(TEEN_A).profilesPage({});
       expect(teenView.items.map((p) => p.id)).toEqual([TEEN_B]);
-      const adultView = await caller(ADULT_A).profiles({});
-      expect(adultView.map((p) => p.id).sort()).toEqual([ADULT_A, ADULT_B]);
+      const adultView = (await caller(ADULT_A).profilesPage({})).items;
+      // The paged people directory excludes the viewer's own profile; the
+      // separation contract under test is that no teen appears in it.
+      expect(adultView.map((p) => p.id).sort()).toEqual([ADULT_B]);
       await expect(caller(ADULT_A).profile({ id: TEEN_A })).resolves.toBeNull();
       await expect(caller(TEEN_A).profile({ id: ADULT_A })).resolves.toBeNull();
       await expect(
@@ -370,7 +372,8 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       const teenFeed = await caller(TEEN_B).feedPage({ filter: "for-you" });
       expect(teenFeed.items.map((p) => p.id)).toEqual([100]);
-      const adultFeed = await caller(ADULT_B).feed({ filter: "for-you" });
+      const adultFeed = (await caller(ADULT_B).feedPage({ filter: "for-you" }))
+        .items;
       expect(adultFeed.map((p) => p.id)).toEqual([101]);
       await expect(
         caller(ADULT_A).likePost({ postId: 100 }),
@@ -383,7 +386,7 @@ describe.skipIf(!hasSafetyPostgres)(
         code: "NOT_FOUND",
       });
       await expect(
-        caller(ADULT_A).comments({ postId: 100 }),
+        caller(ADULT_A).commentsPage({ postId: 100 }),
       ).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
@@ -391,7 +394,8 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture.pool.query(
         `insert into circles_app.comments ("postId","authorId",text) values (100,${ADULT_A},'legacy'),(100,${TEEN_B},'ok')`,
       );
-      const comments = await caller(TEEN_A).comments({ postId: 100 });
+      const comments = (await caller(TEEN_A).commentsPage({ postId: 100 }))
+        .items;
       expect(comments.map((c) => c.author.id)).toEqual([TEEN_B]);
       expect(
         (await caller(TEEN_A).feedPage({ filter: "for-you" })).items[0]

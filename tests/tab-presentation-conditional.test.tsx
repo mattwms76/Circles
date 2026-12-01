@@ -88,13 +88,14 @@ function compactTabBar(selectedIndex = 1): Element {
       { key: "profile-1", name: "profile" },
     ],
   };
-  return TabBar({
+  const props: BottomTabBarProps = {
     state,
     descriptors: {},
     emitter: { emit: vi.fn() },
     navigateToTab: vi.fn(),
     insets: runtime.insets,
-  }) as Element;
+  };
+  return TabBar(props) as Element;
 }
 
 describe("D28-024 compact enlarged-text tab presentation", () => {

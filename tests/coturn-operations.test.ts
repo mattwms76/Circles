@@ -153,9 +153,10 @@ describe("coturn Ubuntu 24 operations tooling", () => {
   });
 
   it("keeps the coturn template authenticated, bounded, TLS-capable, and closed to private peers", async () => {
-    const [config, unit] = await Promise.all([
+    const [config, unit, installer] = await Promise.all([
       readFile(CONFIG_TEMPLATE, "utf8"),
       readFile(UNIT_TEMPLATE, "utf8"),
+      readFile(INSTALLER, "utf8"),
     ]);
     expect(config.includes("use-auth-secret")).toBe(true);
     expect(
@@ -193,5 +194,10 @@ describe("coturn Ubuntu 24 operations tooling", () => {
     ).toBe(true);
     expect(unit.includes("ExecReload=/bin/kill -USR2 $MAINPID")).toBe(true);
     expect(unit.includes("NoNewPrivileges=true")).toBe(true);
+    expect(unit.includes("User=__COTURN_USER__")).toBe(true);
+    expect(unit.includes("Group=__COTURN_GROUP__")).toBe(true);
+    expect(installer.includes('getent passwd "$candidate"')).toBe(true);
+    expect(installer.includes("for candidate in turnserver coturn")).toBe(true);
+    expect(installer.includes("--owner __COTURN_USER__")).toBe(false);
   });
 });

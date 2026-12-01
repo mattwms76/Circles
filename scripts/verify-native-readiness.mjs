@@ -150,11 +150,19 @@ export function verifySourceContracts(
     [
       "source.native_transport_cleanup",
       "components/live-media.native.tsx",
-      [
-        "getTracks().forEach((track) => track.stop())",
-        "api.live.leave.mutate",
-        "api.live.end.mutate",
-      ],
+      ["getTracks().forEach((track) => track.stop())"],
+    ],
+    [
+      // Teardown that releases server membership lives in the shared modules
+      // both transports use, so it is checked there rather than per adapter.
+      "source.live_membership_release",
+      "components/live-media-session.ts",
+      ["api.live.leave"],
+    ],
+    [
+      "source.live_host_end_release",
+      "components/live-media-core.ts",
+      ["api.live.end"],
     ],
     [
       "source.native_permissions",

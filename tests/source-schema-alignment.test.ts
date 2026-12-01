@@ -555,12 +555,12 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 34 canonical tables, 232 columns, eight enums, 41 FKs, 34 PKs and 21 checks", () => {
+  it("retains exactly 34 canonical tables, 234 columns, eight enums, 41 FKs, 34 PKs and 21 checks", () => {
     expect(configs).toHaveLength(34);
     expect(byName.size).toBe(34);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(232);
+    ).toBe(234);
     expect(actualForeignKeys()).toHaveLength(41);
     expect(
       configs.reduce(
@@ -589,9 +589,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           );
       }
     expect(enums.size).toBe(8);
+    // reaction_type gained love/celebrate/support in the 0048 migration: 21 + 3 labels.
     expect(
       [...enums.values()].reduce((total, labels) => total + labels.length, 0),
-    ).toBe(21);
+    ).toBe(24);
   });
 
   it("retains every exact FK column/target/action with installed names and no inline duplicates", () => {

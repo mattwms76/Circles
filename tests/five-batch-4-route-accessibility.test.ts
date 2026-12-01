@@ -48,7 +48,9 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(liveLobby).toContain(
       "const liveRetrying = lives.isFetching && !lives.isLoading;",
     );
-    expect(liveLobby).toContain("loading={liveRetrying}");
+    // The recovery panel is shared with the single-stream route, so the lobby
+    // passes its truthful retry state into it rather than rendering it inline.
+    expect(liveLobby).toContain("retrying={liveRetrying}");
     expect(liveLobby).toContain('accessibilityRole="button"');
     expect(liveLobby).toContain("accessibilityLabel={actionLabel}");
     expect(liveLobby).toContain("Continue camera setup");
@@ -108,7 +110,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     );
     expect(oauthCallback).toContain("color: C.action");
     expect(oauthCallback).toMatch(
-      /await exchangeNativeOAuthCode\(\s*code,\s*state,\s*flow\.flowToken/,
+      /await OAuth\.exchangeNativeOAuthHandoff\(\s*handoff,\s*flow\.flowToken/,
     );
     expect(oauthCallback).toContain("await completeNativeLoginWithResult()");
     expect(oauthCallback).toContain(

@@ -104,6 +104,60 @@ describe("environment configuration contract", () => {
     expect(result).toMatchObject({ ok: true, errors: [] });
   });
 
+  it("accepts a valid Supabase email-auth runtime without legacy OAuth URLs", () => {
+    const environment = canonicalRuntimeEnvironment();
+    environment.CIRCLES_EMAIL_AUTH_ENABLED = "true";
+    environment.SUPABASE_AUTH_URL = "https://abcdefghijklmnopqrst.supabase.co";
+    environment.SUPABASE_AUTH_PUBLISHABLE_KEY =
+      "sb_publishable_synthetic_email_auth_fixture";
+
+    expect(validateEnvironment(environment, "runtime")).toMatchObject({
+      ok: true,
+      errors: [],
+    });
+  });
+
+  it("rejects a production runtime with email authentication disabled", () => {
+    const environment = {
+      ...canonicalRuntimeEnvironment(),
+      CIRCLES_EMAIL_AUTH_ENABLED: "false",
+      NODE_ENV: "production",
+    };
+    const result = validateEnvironment(environment, "runtime");
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContainEqual({
+      name: "CIRCLES_EMAIL_AUTH_ENABLED",
+      reason: "must be true in production",
+    });
+  });
+
+  it("rejects a noncanonical Supabase project URL", () => {
+    const environment = canonicalRuntimeEnvironment();
+    environment.SUPABASE_AUTH_URL = "https://supabase.com";
+    const result = validateEnvironment(environment, "runtime");
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContainEqual(
+      expect.objectContaining({ name: "SUPABASE_AUTH_URL" }),
+    );
+  });
+
+  it("requires valid Supabase values when email authentication is enabled", () => {
+    const environment = canonicalRuntimeEnvironment();
+    delete environment.SUPABASE_AUTH_URL;
+    delete environment.SUPABASE_AUTH_PUBLISHABLE_KEY;
+
+    const result = validateEnvironment(environment, "runtime");
+    expect(result.ok).toBe(false);
+    expect(result.errors.map((entry) => entry.name)).toEqual(
+      expect.arrayContaining([
+        "SUPABASE_AUTH_URL",
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+      ]),
+    );
+  });
+
   it("requires server-only Supabase PostgreSQL and rejects DATABASE_URL as a runtime substitute", () => {
     const environment = canonicalRuntimeEnvironment();
     delete environment.SUPABASE_DATABASE_URL;

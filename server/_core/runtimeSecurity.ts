@@ -189,7 +189,23 @@ export function parseTrustedProxyPolicy(
     if (!parsed || !Number.isSafeInteger(prefix) || prefix > parsed.bits) {
       throw new Error("Trusted proxy policy is invalid");
     }
-    const narrowestAllowedPrefix = parsed.bits === 32 ? 24 : 64;
+    // IPv4 proxy ranges must be /24 or narrower. The one exception is an RFC 1918 block, which a
+    // platform's internal network (e.g. Render) uses and rotates within; such a range may be trusted
+    // as a whole, but only when it lies entirely inside its own private block.
+    const privateBlock =
+      parsed.bits === 32 ? rfc1918BlockContaining(parsed.address) : null;
+    const narrowestAllowedPrefix = privateBlock
+      ? privateBlock.prefix
+      : parsed.bits === 32
+        ? 24
+        : 64;
+    if (
+      privateBlock &&
+      (prefix < privateBlock.prefix ||
+        (parsed.address & cidrMask(32, prefix)) !== parsed.address)
+    ) {
+      throw new Error("Trusted proxy policy is invalid");
+    }
     const cidr = { ...parsed, prefix };
     const includesIpv6Loopback =
       parsed.bits === 128 &&
@@ -236,13 +252,36 @@ export function configuredTrustedProxyPolicy(): TrustedProxyPolicy | null {
   return parseTrustedProxyPolicy(process.env[TRUSTED_PROXY_CIDRS_ENV]);
 }
 
-function singleForwardedAddress(
-  header: string | string[] | undefined,
-): boolean {
+/** RFC 1918 private blocks as [network, prefix]. Used only to allow a whole private range. */
+const RFC1918_BLOCKS: readonly { network: bigint; prefix: number }[] = [
+  { network: 0x0a000000n, prefix: 8 },
+  { network: 0xac100000n, prefix: 12 },
+  { network: 0xc0a80000n, prefix: 16 },
+];
+
+function rfc1918BlockContaining(address: bigint): { prefix: number } | null {
+  for (const block of RFC1918_BLOCKS) {
+    if ((address & cidrMask(32, block.prefix)) === block.network) {
+      return { prefix: block.prefix };
+    }
+  }
+  return null;
+}
+
+/**
+ * A short chain of syntactically valid addresses. Managed edges (e.g. Cloudflare in front of a
+ * platform load balancer) append more than one hop. Only the protocol decision uses this; client
+ * identity comes from Express `trust proxy`, which takes the address the trusted hop appended.
+ */
+export const MAX_FORWARDED_CHAIN = 4;
+
+function validForwardedChain(header: string | string[] | undefined): boolean {
+  if (typeof header !== "string") return false;
+  const parts = header.split(",").map((part) => part.trim());
   return (
-    typeof header === "string" &&
-    !header.includes(",") &&
-    parseIpAddress(header) !== null
+    parts.length >= 1 &&
+    parts.length <= MAX_FORWARDED_CHAIN &&
+    parts.every((part) => part !== "" && parseIpAddress(part) !== null)
   );
 }
 
@@ -365,7 +404,7 @@ export function isTrustedPreviewProxyRequest(
 
 /**
  * A generic TLS terminator is trusted only when its immediate socket address matches the reviewed
- * CIDR policy and it supplies one, syntactically valid client hop. This is deliberately separate
+ * CIDR policy and it supplies a short chain of valid client hops. This is deliberately separate
  * from the owned Preview marker: no loopback CIDR can promote arbitrary forwarded headers.
  */
 export function isTrustedExternalProxyRequest(
@@ -380,7 +419,7 @@ export function isTrustedExternalProxyRequest(
     typeof forwardedProto === "string" &&
     forwardedProto === protocol &&
     !forwardedProto.includes(",") &&
-    singleForwardedAddress(req.headers["x-forwarded-for"])
+    validForwardedChain(req.headers["x-forwarded-for"])
   );
 }
 

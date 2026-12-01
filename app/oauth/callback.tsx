@@ -12,11 +12,6 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-type MobileExchangeResponse = {
-  app_session_id?: string;
-  error?: string;
-};
-
 function friendlyOAuthError(value: string | null | undefined): string {
   const error = value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
   if (error.includes("access_denied") || error.includes("access denied")) {
@@ -62,39 +57,12 @@ function confirmationFailureMessage(
   return base;
 }
 
-async function exchangeNativeOAuthCode(
-  code: string,
-  state: string,
-  flowToken: string,
-): Promise<MobileExchangeResponse> {
-  const apiBaseUrl = OAuth.getApiBaseUrl();
-  if (!apiBaseUrl) throw new Error("OAuth API URL is unavailable");
-
-  const url = new URL("/api/oauth/mobile", `${apiBaseUrl}/`);
-  url.searchParams.set("code", code);
-  url.searchParams.set("state", state);
-
-  const response = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "X-Circles-OAuth-Flow": flowToken,
-    },
-    cache: "no-store",
-  });
-  const payload = (await response
-    .json()
-    .catch(() => ({}))) as MobileExchangeResponse;
-  if (!response.ok)
-    throw new Error(payload.error || "Unable to complete secure sign in");
-  return payload;
-}
-
 export default function OAuthCallback() {
   const router = useRouter();
   const { completeNativeLogin, completeNativeLoginWithResult } = useCircles();
   const callbackGeneration = useRef(0);
   const params = useLocalSearchParams<{
+    handoff?: string | string[];
     code?: string | string[];
     state?: string | string[];
     error?: string | string[];
@@ -122,26 +90,47 @@ export default function OAuthCallback() {
       > = null;
       let completed = false;
       try {
-        let code = firstRouteValue(params.code);
-        let state = firstRouteValue(params.state);
+        let handoff = firstRouteValue(params.handoff);
+        let legacy = params.code !== undefined || params.state !== undefined;
         let error = firstRouteValue(params.error);
 
-        if (!code && !state && !error) {
+        if (
+          params.handoff === undefined &&
+          !legacy &&
+          params.error === undefined
+        ) {
           const initialUrl = await Linking.getInitialURL();
           if (!isCurrent()) return;
           if (initialUrl) {
             const callbackUrl = new URL(initialUrl);
-            code = callbackUrl.searchParams.get("code");
-            state = callbackUrl.searchParams.get("state");
+            handoff =
+              callbackUrl.searchParams.getAll("handoff").length === 1
+                ? callbackUrl.searchParams.get("handoff")
+                : null;
+            legacy =
+              callbackUrl.searchParams.has("code") ||
+              callbackUrl.searchParams.has("state");
             error = callbackUrl.searchParams.get("error");
           }
         }
 
+        // Never send provider code/state from a custom-scheme callback to an
+        // exchange endpoint, even when a handoff is also supplied.
+        if (legacy) {
+          setCurrentError(
+            "This sign-in link is no longer supported. Please return to Circles and start sign-in again.",
+          );
+          return;
+        }
         if (error) {
           setCurrentError(friendlyOAuthError(error));
           return;
         }
-        if (!code || !state) {
+        if (
+          !handoff ||
+          handoff.length > 8_192 ||
+          !/^v1\.[A-Za-z0-9_-]+$/.test(handoff)
+        ) {
           setCurrentError(
             "This sign-in link is missing information. Please return to Circles and try again.",
           );
@@ -150,7 +139,10 @@ export default function OAuthCallback() {
 
         const flow = await OAuth.getNativeOAuthPendingFlow();
         pendingFlow = flow;
-        if (!flow) {
+        if (
+          !flow ||
+          (flow.expiresAt !== null && flow.expiresAt <= Date.now())
+        ) {
           throw new Error(
             "This sign-in request has expired. Please try again.",
           );
@@ -162,12 +154,10 @@ export default function OAuthCallback() {
           return;
         }
 
-        // exchangeNativeOAuthCode(code, state) now also binds the exact local
-        // pending-flow token, so the server's state/nonce authority cannot be
-        // reused by a superseded callback generation.
-        const result = await exchangeNativeOAuthCode(
-          code,
-          state,
+        // A ticket is useless without this exact local initiating secret; an
+        // intercepted ticket from another flow cannot substitute a session.
+        const result = await OAuth.exchangeNativeOAuthHandoff(
+          handoff,
           flow.flowToken,
         );
         if (
@@ -245,6 +235,7 @@ export default function OAuthCallback() {
   }, [
     completeNativeLogin,
     completeNativeLoginWithResult,
+    params.handoff,
     params.code,
     params.state,
     params.error,

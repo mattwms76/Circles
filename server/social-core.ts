@@ -23,6 +23,7 @@ import {
   comments,
   follows,
   memberships,
+  mediaDeletionJobs,
   posts,
   profiles,
   reactions,
@@ -32,6 +33,7 @@ import {
 import type { Post, Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { notMutedByViewerSql } from "./dm-safety-service";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
@@ -485,6 +487,11 @@ export async function postOutputWithDb(
             eq(comments.postId, post.id),
             viewerCanSeeUserSql(viewerId, comments.authorId),
             notTakenDownSql("comment", comments.id),
+            // The list excludes muted authors, so the count must too or the post shows a
+            // number nobody can reconcile against the thread.
+            viewerId
+              ? notMutedByViewerSql(viewerId, comments.authorId)
+              : sql`true`,
           ),
         ),
       viewerId
@@ -568,6 +575,14 @@ export async function assertMediaOwnership(
   const upload = owned[0];
   if (!upload)
     apiError("FORBIDDEN", "You can only attach your own uploaded media");
+  const deletion = await db
+    .select({ id: mediaDeletionJobs.id })
+    .from(mediaDeletionJobs)
+    .where(eq(mediaDeletionJobs.storageKey, key))
+    .limit(1);
+  if (deletion.length) {
+    apiError("CONFLICT", "This upload is pending or has completed deletion");
+  }
   if (upload.storageKey !== key || upload.url !== media) {
     apiError("FORBIDDEN", "Media must match the recorded managed upload URL");
   }

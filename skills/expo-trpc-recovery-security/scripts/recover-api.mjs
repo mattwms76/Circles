@@ -225,6 +225,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "completedAt",
     "summary",
   ]),
+  devicePushTokens: Object.freeze(["id", "userId", "expoPushToken", "platform", "createdAt", "updatedAt", "installationSecretHash", "pushEnabled"]),
   applicationSessions: Object.freeze([
     "sessionFingerprint",
     "userOpenId",

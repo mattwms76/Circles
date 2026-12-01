@@ -21,6 +21,7 @@ import {
   restartKnownApiService,
   runRecovery,
   validateVerificationConfiguration,
+  validateRefreshConfiguration,
   verifyReadOnlyEndpoints,
   waitForApiReadiness,
 } from "../scripts/recover-api.mjs";
@@ -44,9 +45,13 @@ afterEach(() => {
 function configuration() {
   return {
     CIRCLES_APP_ID: "synthetic-project",
+    CIRCLES_EMAIL_AUTH_ENABLED: "true",
     CIRCLES_OAUTH_PORTAL_URL: "https://oauth.example.test",
     CIRCLES_OAUTH_API_URL: "https://oauth-api.example.test",
     CIRCLES_SESSION_SECRET: "s".repeat(32),
+    SUPABASE_AUTH_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    SUPABASE_AUTH_PUBLISHABLE_KEY:
+      "sb_publishable_synthetic_email_auth_fixture",
     SUPABASE_DATABASE_URL:
       "postgresql://postgres.vvclcsqletcxzoaayqzq:synthetic-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
     // Retained only to prove recovery never uses this managed MySQL source at runtime.
@@ -65,7 +70,7 @@ function clearedEnvironment(
     NODE_ENV: "test",
     PATH: process.env.PATH ?? "/usr/bin:/bin",
     ...overrides,
-  };
+  } as NodeJS.ProcessEnv;
 }
 
 function trustedPreviewConfiguration() {
@@ -329,11 +334,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(36);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 40,
+      completedPositiveQueries: 36,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -937,7 +942,15 @@ describe("guarded API recovery", () => {
     const preserved = restartKnownApiService({
       serviceName: "circles-api",
       serviceManager: "pm2",
-      configuration: { ...configuration(), HOME: "/unsafe/from-config" },
+      configuration: {
+        ...configuration(),
+        HOME: "/unsafe/from-config",
+        CIRCLES_EMAIL_AUTH_ENABLED: "true",
+        SUPABASE_AUTH_URL: "https://vvclcsqletcxzoaayqzq.supabase.co",
+        SUPABASE_AUTH_PUBLISHABLE_KEY:
+          "sb_publishable_synthetic_email_auth_fixture",
+        CIRCLES_EMAIL_REDIRECT_ORIGIN: "https://app.example.test",
+      },
       referenceEnvironment: clearedEnvironment({
         HOME: "/home/synthetic-operator",
         PM2_HOME: "/home/synthetic-operator/.pm2-existing",
@@ -960,6 +973,16 @@ describe("guarded API recovery", () => {
       "pooler.supabase.com",
     );
     expect(spawnOptions?.env.DATABASE_URL).toBeUndefined();
+    expect(spawnOptions?.env.CIRCLES_EMAIL_AUTH_ENABLED).toBe("true");
+    expect(spawnOptions?.env.SUPABASE_AUTH_URL).toBe(
+      "https://vvclcsqletcxzoaayqzq.supabase.co",
+    );
+    expect(spawnOptions?.env.SUPABASE_AUTH_PUBLISHABLE_KEY).toBe(
+      "sb_publishable_synthetic_email_auth_fixture",
+    );
+    expect(spawnOptions?.env.CIRCLES_EMAIL_REDIRECT_ORIGIN).toBe(
+      "https://app.example.test",
+    );
 
     let spawned = false;
     const ambiguous = restartKnownApiService({
@@ -1021,7 +1044,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(36);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1054,7 +1077,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(36);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });
@@ -1154,8 +1177,10 @@ describe("guarded API recovery", () => {
       fetchImpl: (async () => {
         attempts += 1;
         if (attempts === 1) return new Response("not-ready", { status: 503 });
+        // The readiness probe reads the paged feed, so it expects an object
+        // with an `items` array rather than a bare array.
         return new Response(
-          JSON.stringify({ result: { data: { json: [] } } }),
+          JSON.stringify({ result: { data: { json: { items: [] } } } }),
           {
             status: 200,
           },
@@ -1188,5 +1213,59 @@ describe("guarded API recovery", () => {
         },
       ).apiBaseUrl,
     ).toBe("https://current-preview.example.test");
+  });
+
+  it("rejects recovery configuration with email auth disabled", () => {
+    const result = validateRefreshConfiguration(
+      {
+        ...configuration(),
+        CIRCLES_EMAIL_AUTH_ENABLED: "false",
+        SUPABASE_AUTH_URL: "",
+        SUPABASE_AUTH_PUBLISHABLE_KEY: "",
+      },
+      { referenceEnvironment: clearedEnvironment() },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContainEqual({
+      name: "CIRCLES_EMAIL_AUTH_ENABLED",
+      reason: "must be true for production API recovery",
+    });
+    expect(result.errors.map((entry) => entry.name)).toEqual(
+      expect.arrayContaining([
+        "SUPABASE_AUTH_URL",
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+      ]),
+    );
+  });
+
+  it("accepts email-auth refresh configuration without legacy OAuth URLs", () => {
+    const emailConfiguration: Record<string, string> = {
+      ...configuration(),
+      CIRCLES_EMAIL_AUTH_ENABLED: "true",
+      SUPABASE_AUTH_URL: "https://abcdefghijklmnopqrst.supabase.co",
+      SUPABASE_AUTH_PUBLISHABLE_KEY:
+        "sb_publishable_synthetic_email_auth_fixture",
+    };
+    delete emailConfiguration.CIRCLES_OAUTH_PORTAL_URL;
+    delete emailConfiguration.CIRCLES_OAUTH_API_URL;
+
+    const result = validateRefreshConfiguration(emailConfiguration, {
+      referenceEnvironment: clearedEnvironment(),
+    });
+    expect(result.ok).toBe(true);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("rejects noncanonical Supabase auth origins during recovery", () => {
+    const result = validateRefreshConfiguration(
+      { ...configuration(), SUPABASE_AUTH_URL: "https://supabase.com" },
+      { referenceEnvironment: clearedEnvironment() },
+    );
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContainEqual(
+      expect.objectContaining({ name: "SUPABASE_AUTH_URL" }),
+    );
   });
 });

@@ -116,15 +116,19 @@ export function getPostgresConnectionOptions(
     );
   }
 
-  // Retain only the exact legacy principal during credential cutover and the
-  // separately provisioned dedicated app principal. Query options are ignored:
-  // the returned config pins host, port, database, CA, and TLS server name.
-  if (env.NODE_ENV === "production" && sourceUser === LEGACY_LOGIN_ROLE) {
+  const isLegacySuperuser =
+    sourceUser === LEGACY_LOGIN_ROLE ||
+    (isKnownSessionPooler &&
+      sourceUser === `${LEGACY_LOGIN_ROLE}.${projectRef}`);
+  if (env.NODE_ENV === "production" && isLegacySuperuser) {
     throw configurationError(
       "SUPABASE_DATABASE_URL must use the circles_app_login role in production, not the postgres superuser",
     );
   }
 
+  // Retain only the exact legacy principal during credential cutover and the
+  // separately provisioned dedicated app principal. Query options are ignored:
+  // the returned config pins host, port, database, CA, and TLS server name.
   const allowedPoolerUsers = new Set([
     `${LEGACY_LOGIN_ROLE}.${projectRef}`,
     `${DEDICATED_APP_LOGIN_ROLE}.${projectRef}`,

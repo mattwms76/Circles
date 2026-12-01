@@ -123,6 +123,52 @@ describe("data export covers every table that holds personal data", () => {
       expect(keys).toContain(required);
     }
   });
+
+  it("uses the receipt operation ID as a legacy-safe string pagination cursor", async () => {
+    const receiptsSection = EXPORT_SECTIONS.find(
+      (section) => section.key === "publishReceipts",
+    );
+    expect(receiptsSection?.cursorType).toBe("string");
+    expect(receiptsSection).toBeDefined();
+
+    let selectedColumns: Record<string, unknown> | undefined;
+    let orderedBy: unknown;
+    const tx = {
+      select(columns: Record<string, unknown>) {
+        selectedColumns = columns;
+        return {
+          from() {
+            return {
+              where() {
+                return {
+                  orderBy(column: unknown) {
+                    orderedBy = column;
+                    return {
+                      async limit() {
+                        return [
+                          { operationId: "publish-a", postId: null },
+                          { operationId: "publish-b", postId: null },
+                        ];
+                      },
+                    };
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    };
+
+    const page = await receiptsSection!.load(tx as never, 7, {
+      afterId: "publish-before",
+      limit: 1,
+    });
+    expect(page.nextAfterId).toBe("publish-a");
+    expect(orderedBy).toBeDefined();
+    expect(selectedColumns).not.toHaveProperty("id");
+    expect(selectedColumns).toHaveProperty("operationId");
+  });
 });
 
 describe("collectFullExport follows every continuation cursor", () => {

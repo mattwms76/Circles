@@ -1,12 +1,11 @@
 import { Platform } from "react-native";
-import { rewriteLegacyStarterMediaUrl } from "../shared/legacy-starter-media";
 
 /**
- * Turns a stored starter path or historical absolute URL into an image URI.
+ * Turns a stored starter path into an image URI.
  * Native builds need an absolute URL. Expo inlines EXPO_PUBLIC_API_BASE_URL.
  */
 export function displayUri(value: string): string {
-  const next = rewriteLegacyStarterMediaUrl(value);
+  const next = value;
   if (next.startsWith("/starter/") && Platform.OS !== "web") {
     const base = (process.env.EXPO_PUBLIC_API_BASE_URL ?? "").replace(
       /\/$/,

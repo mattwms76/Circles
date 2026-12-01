@@ -1,4 +1,6 @@
 import { getDb, type CirclesDatabase } from "../db";
+import { isLiveFeatureEnabled } from "../platform-settings";
+import { describeRateLimitStore } from "../rate-limit";
 import { loadTurnConfiguration } from "../turn-config";
 import { getMediaUploadBudgetStatus } from "../media-upload-budget-contract";
 import { withOperationDeadline } from "./bounded-network";
@@ -16,6 +18,7 @@ export type BackendReadinessStatus = {
   ok: boolean;
   database: boolean;
   oauthState: boolean;
+  rateLimitStore: boolean;
   liveRelay: boolean;
   mediaUploadBudget: boolean;
   emailAuth?: boolean;
@@ -25,6 +28,7 @@ export type PublicReadinessStatus = {
   ok: boolean;
   liveRelay: boolean;
   liveReady: boolean;
+  rateLimitStore: boolean;
   mediaUploadBudget: boolean;
   mediaUploadReady: boolean;
 };
@@ -35,7 +39,13 @@ export function readinessFromEvidence(evidence: ReadinessEvidence | null) {
     Number(evidence.app_table_count) === 27 &&
     evidence.critical_contract_ready === true;
   const oauthState = database && evidence?.oauth_store_ready === true;
-  return { ok: database && oauthState, database, oauthState };
+  const rateLimitStore = evidence?.rate_limit_store_ready === true;
+  return {
+    ok: database && oauthState && rateLimitStore,
+    database,
+    oauthState,
+    rateLimitStore,
+  };
 }
 
 /**
@@ -45,13 +55,14 @@ export function readinessFromEvidence(evidence: ReadinessEvidence | null) {
 export function publicReadinessFromStatus(
   status: Pick<
     BackendReadinessStatus,
-    "ok" | "liveRelay" | "mediaUploadBudget"
+    "ok" | "liveRelay" | "rateLimitStore" | "mediaUploadBudget"
   >,
 ): PublicReadinessStatus {
   return {
     ok: status.ok,
     liveRelay: status.liveRelay,
     liveReady: status.ok && status.liveRelay,
+    rateLimitStore: status.rateLimitStore,
     mediaUploadBudget: status.mediaUploadBudget,
     mediaUploadReady: status.ok && status.mediaUploadBudget,
   };
@@ -65,6 +76,8 @@ export type ReadinessDependencies = {
   databaseDeadlineMs?: number;
   emailAuthEnabled?: boolean;
   getEmailStatus?: typeof getEmailAuthStatus;
+  isLiveFeatureEnabled?: typeof isLiveFeatureEnabled;
+  describeRateLimitStore?: typeof describeRateLimitStore;
 };
 
 export async function checkBackendReadiness(
@@ -98,13 +111,39 @@ export async function checkBackendReadiness(
   ).ready;
   let liveRelay = false;
   try {
-    liveRelay = loadTurnConfiguration() !== null;
+    const liveReleaseAccepted =
+      process.env.NODE_ENV !== "production" ||
+      (process.env.CIRCLES_LIVE_RELEASE_ACCEPTED === "true" &&
+        process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED === "true");
+    const liveAdminEnabled =
+      process.env.NODE_ENV !== "production" ||
+      (liveReleaseAccepted &&
+        database !== null &&
+        (await (dependencies.isLiveFeatureEnabled ?? isLiveFeatureEnabled)(
+          database,
+        )));
+    liveRelay =
+      liveReleaseAccepted &&
+      liveAdminEnabled &&
+      loadTurnConfiguration() !== null;
   } catch {
-    // Missing/unsafe relay disables live, not unrelated auth/feed/DM routes.
+    // Missing acceptance, admin enablement, or safe relay disables Live, not unrelated API routes.
   }
   const baseline = readinessFromEvidence(evidence);
+  const rateLimitStoreConfiguration = (
+    dependencies.describeRateLimitStore ?? describeRateLimitStore
+  )();
+  const rateLimitStore =
+    baseline.rateLimitStore &&
+    rateLimitStoreConfiguration.configured !== "memory" &&
+    !rateLimitStoreConfiguration.fellBackToMemory;
+  const coreBaseline = {
+    ...baseline,
+    ok: baseline.ok && rateLimitStore,
+    rateLimitStore,
+  };
   if (!(dependencies.emailAuthEnabled ?? isEmailAuthEnabled())) {
-    return { ...baseline, liveRelay, mediaUploadBudget };
+    return { ...coreBaseline, liveRelay, mediaUploadBudget };
   }
   let emailAuth = false;
   try {
@@ -118,7 +157,10 @@ export async function checkBackendReadiness(
   }
   return {
     ...baseline,
-    ok: baseline.ok && emailAuth,
+    ok: coreBaseline.ok && emailAuth,
+    database: coreBaseline.database,
+    oauthState: coreBaseline.oauthState,
+    rateLimitStore: coreBaseline.rateLimitStore,
     liveRelay,
     mediaUploadBudget,
     emailAuth,

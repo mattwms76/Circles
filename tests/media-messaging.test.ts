@@ -300,6 +300,13 @@ vi.mock("@/lib/trpc", () => ({
       messages: { useInfiniteQuery: () => scenario.messages },
       report: { useMutation: () => scenario.report },
       savePost: { useMutation: () => scenario.mutation },
+      sharePost: {
+        useMutation: () => ({
+          mutate: () => undefined,
+          mutateAsync: async () => ({ shared: true, shares: 0 }),
+          isPending: false,
+        }),
+      },
       sendMessage: { useMutation: () => scenario.mutation },
       upload: { useMutation: () => scenario.mutation },
     },

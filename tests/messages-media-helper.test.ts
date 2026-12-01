@@ -102,12 +102,12 @@ describe("messages/profile/media UI retry controls", () => {
       policy.indexOf("export async function invalidateProfileViews"),
       policy.indexOf("export async function invalidateModerationViews"),
     );
+    // Only the paged readers exist: the legacy unbounded list procedures were
+    // removed because one call could exhaust the database pool.
     for (const reader of [
-      "feed",
       "feedPage",
       "conversations",
       "profile",
-      "profiles",
       "profilesPage",
     ]) {
       expect(profilePolicy).toContain(`utils.social.${reader},`);

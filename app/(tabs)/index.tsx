@@ -1,7 +1,7 @@
 import { SPACE } from "../../lib/ui-scales";
 import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { resolvePagedDisplayState } from "../../lib/paged-display";
@@ -121,13 +121,16 @@ export default function HomeScreen() {
         }
       />
       <View style={[s.divider, { marginBottom: 19 }]} />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        horizontal
-        showsHorizontalScrollIndicator={false}
+      {/*
+        These are a fixed set of four controls, so they wrap instead of scrolling. In a horizontal
+        rail the fourth item sat 81px past a 390px viewport: "Live now" was almost entirely hidden
+        and read as a broken, half-cut button. A rail also hides options from anyone who does not
+        think to swipe. Wrapping keeps every control visible at every width, which matters more
+        here than preserving a scroll gesture for four short labels.
+      */}
+      <View
         accessibilityLabel="Feed filters"
-        accessibilityHint="Swipe sideways to choose another feed filter"
-        contentContainerStyle={{ gap: 7, paddingBottom: 20, paddingRight: 20 }}
+        style={[s.row, { gap: 7, flexWrap: "wrap", paddingBottom: 20 }]}
       >
         <Pill
           title="For you"
@@ -171,7 +174,7 @@ export default function HomeScreen() {
             {liveControlCopy.visibleText}
           </T>
         </Pressable>
-      </ScrollView>
+      </View>
       {feedDisplayState.kind === "loading" ? (
         <Loading />
       ) : feedDisplayState.kind === "error" ? (
