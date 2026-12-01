@@ -244,6 +244,10 @@ beforeEach(async () => {
   await admin.query(
     "TRUNCATE circles_stories.stories RESTART IDENTITY CASCADE",
   );
+  // The hourly limiter survives story truncation; isolate only this suite's synthetic counters.
+  await admin.query(
+    `DELETE FROM circles_app."rateLimitBuckets" WHERE "bucketKey" LIKE 'story-create:%'`,
+  );
   await admin.query('DELETE FROM circles_app."applicationSessions"');
   for (const actor of users.values())
     await admin.query(
