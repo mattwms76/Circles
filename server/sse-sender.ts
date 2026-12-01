@@ -16,7 +16,7 @@
 
 export const SSE_MAX_QUEUED_CHUNKS = 128;
 
-export type SseSender = {
+type SseSender = {
   /** Queue or write a chunk, pausing delivery if the socket buffer is full. */
   send(chunk: string): void;
   /** Resume delivery after a `drain`; no-op while not paused. */

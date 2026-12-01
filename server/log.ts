@@ -7,7 +7,7 @@
  * error messages. That keeps logs useful for operations without becoming a privacy leak.
  */
 
-export type LogFields = Record<string, string | number | boolean | null>;
+type LogFields = Record<string, string | number | boolean | null>;
 
 function emit(level: "warn" | "error", event: string, fields?: LogFields) {
   try {

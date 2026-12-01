@@ -15,7 +15,7 @@ function normalizedPathname(pathname: string | null | undefined): string {
 }
 
 /** These are the routes rendered by the actual `(tabs)` navigator. */
-export function isNarrowTabRoute(pathname: string | null | undefined): boolean {
+function isNarrowTabRoute(pathname: string | null | undefined): boolean {
   const path = normalizedPathname(pathname);
   return (
     path === "/" ||

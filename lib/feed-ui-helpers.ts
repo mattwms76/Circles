@@ -16,7 +16,7 @@ export const UI_COLLECTION_PAGE_SIZE = 20;
  * not yet expose a continuation cursor. Never label a capped response as the
  * end of a collection.
  */
-export const LEGACY_COLLECTION_RESPONSE_CAP = 100;
+const LEGACY_COLLECTION_RESPONSE_CAP = 100;
 
 export type AuthGateState = "checking" | "authenticated" | "guest" | "error";
 

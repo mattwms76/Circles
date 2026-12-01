@@ -5,15 +5,15 @@ import {
   type Batch1OperationScope,
 } from "./batch1-mutation-feedback";
 
-export type StoryPublishStage = "uploading" | "publishing" | null;
-export type StoryPublishLifecycle = {
+type StoryPublishStage = "uploading" | "publishing" | null;
+type StoryPublishLifecycle = {
   pendingScope: Batch1OperationScope | null;
   stage: StoryPublishStage;
   // Unlike focus-only feedback, preparation stays fenced until its own finally.
   // Once submitted, the immutable attempt is safe to reconcile from a new focus.
   preparingScope: Batch1OperationScope | null;
 };
-export type StoryPublishLifecycleEvent =
+type StoryPublishLifecycleEvent =
   | { type: "start"; scope: Batch1OperationScope; fencePreparation: boolean }
   | { type: "stage"; scope: Batch1OperationScope; stage: StoryPublishStage }
   | { type: "submitted"; scope: Batch1OperationScope }
