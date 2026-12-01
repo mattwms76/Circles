@@ -1,12 +1,16 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { circles, memberships } from "../drizzle/schema";
-import { teenGraduationChoices } from "../drizzle/graduation-schema";
+import {
+  teenGraduationChoices,
+  teenGraduationReminders,
+} from "../drizzle/graduation-schema";
 import { userAgeRecords } from "../drizzle/safety-schema";
 import { ADULT_AGE } from "../shared/age";
 import { viewerAgeBand } from "./age-space";
 import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { notifyUserPush } from "./push-notifications";
 import { createCircle } from "./social-circles";
 
 /** Teens can choose for their circles this many days before their 18th birthday. */
@@ -226,4 +230,64 @@ export async function runGraduationMoves(
     moved += 1;
   }
   return { moved } as const;
+}
+
+/**
+ * The graduation reminder job. A teen whose 18th birthday falls inside the notice window, and who
+ * owns at least one Teen Space circle, gets one push. The reminder is claimed by inserting its log
+ * row first, so overlapping runs cannot send it twice.
+ */
+export async function sendGraduationReminders(now: Date = new Date()) {
+  const db = await requireDb();
+  const candidates = await db
+    .select({
+      userId: userAgeRecords.userId,
+      dateOfBirth: userAgeRecords.dateOfBirth,
+    })
+    .from(userAgeRecords)
+    .where(
+      and(
+        eq(userAgeRecords.status, "accepted"),
+        // Birthdays between today and one week away: the date of birth is 18 years earlier.
+        sql`${userAgeRecords.dateOfBirth} between (current_date - make_interval(years => ${ADULT_AGE}))::date
+          and (current_date - make_interval(years => ${ADULT_AGE}) + interval '${sql.raw(String(GRADUATION_NOTICE_DAYS))} days')::date`,
+      ),
+    )
+    .limit(200);
+
+  let sent = 0;
+  for (const candidate of candidates) {
+    if (!candidate.dateOfBirth) continue;
+    const dob = String(candidate.dateOfBirth);
+    if (!graduationNoticeOpen(dob, now)) continue;
+
+    const [owned] = await db
+      .select({ id: circles.id })
+      .from(memberships)
+      .innerJoin(circles, eq(circles.id, memberships.circleId))
+      .where(
+        and(
+          eq(memberships.userId, candidate.userId),
+          eq(memberships.role, "owner"),
+          eq(circles.space, "teen"),
+        ),
+      )
+      .limit(1);
+    if (!owned) continue;
+
+    const [claimed] = await db
+      .insert(teenGraduationReminders)
+      .values({ userId: candidate.userId, sentAt: now })
+      .onConflictDoNothing({ target: teenGraduationReminders.userId })
+      .returning({ userId: teenGraduationReminders.userId });
+    if (!claimed) continue;
+
+    await notifyUserPush(candidate.userId, {
+      title: "Teen Space closes on your birthday",
+      body: "Choose what happens to your circles before then.",
+      data: { kind: "teen_graduation_reminder" },
+    });
+    sent += 1;
+  }
+  return { sent } as const;
 }

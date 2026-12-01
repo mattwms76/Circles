@@ -3,6 +3,7 @@ import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import drizzleConfig from "../drizzle.config";
 import * as activitySchema from "../drizzle/activity-schema";
+import * as graduationSchema from "../drizzle/graduation-schema";
 import * as liveSchema from "../drizzle/live-schema";
 import * as moderationSchema from "../drizzle/moderation-schema";
 import * as coreSchema from "../drizzle/schema";
@@ -16,6 +17,7 @@ import {
 const SOURCE_MODULES = [
   { file: "drizzle/schema.ts", exports: coreSchema },
   { file: "drizzle/live-schema.ts", exports: liveSchema },
+  { file: "drizzle/graduation-schema.ts", exports: graduationSchema },
   { file: "drizzle/session-schema.ts", exports: sessionSchema },
   { file: "drizzle/activity-schema.ts", exports: activitySchema },
   { file: "drizzle/moderation-schema.ts", exports: moderationSchema },
@@ -50,6 +52,12 @@ const EXPECTED_TABLE_EXPORTS = {
     ["liveViewers", "liveViewers"],
     ["liveSignals", "liveSignals"],
     ["liveChat", "liveChat"],
+    ["liveViewerMutes", "liveViewerMutes"],
+    ["scheduledStreams", "scheduledStreams"],
+  ],
+  "drizzle/graduation-schema.ts": [
+    ["teenGraduationChoices", "teenGraduationChoices"],
+    ["teenGraduationReminders", "teenGraduationReminders"],
   ],
   "drizzle/session-schema.ts": [["applicationSessions", "applicationSessions"]],
   "drizzle/activity-schema.ts": [
@@ -121,7 +129,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(43);
+    expect(sourceTables).toHaveLength(47);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );
@@ -157,7 +165,7 @@ describe("current private database schema parity", () => {
       unsupported: [],
       classificationMismatch: [],
     });
-    expect(inventory.endpoints).toHaveLength(36);
+    expect(inventory.endpoints).toHaveLength(38);
     expect(documentedCount).toBe(String(inventory.endpoints.length));
   });
 });

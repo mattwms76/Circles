@@ -40,6 +40,64 @@ import {
   type Signal,
 } from "./live-media-shared";
 import { liveHostLeaseFromJoin } from "./live-ui";
+import {
+  INITIAL_QUALITY_STATE,
+  nextQualityState,
+  qualitySampleFromStats,
+  settingsFor,
+  type QualityState,
+  type VideoTier,
+} from "./live-quality-policy";
+
+/** How often the host reads the outgoing video path. */
+export const QUALITY_SAMPLE_INTERVAL_MS = 3000;
+
+/**
+ * Keeps one host connection's outgoing video within what the network can carry: it reads round trip
+ * and loss, steps the video down when the path struggles, and steps back up when it recovers. The
+ * timer stops by itself once the connection closes or fails, so no cleanup hook is needed. A failed
+ * read is ignored rather than ending the call.
+ */
+export function startAdaptiveQuality(connection: LiveConnection): void {
+  let state: QualityState = INITIAL_QUALITY_STATE;
+  let applied: VideoTier | null = null;
+  const timer = setInterval(async () => {
+    if (
+      connection.connectionState === "closed" ||
+      connection.connectionState === "failed"
+    ) {
+      clearInterval(timer);
+      return;
+    }
+    if (!connection.getStats || !connection.getSenders) return;
+    try {
+      const sample = qualitySampleFromStats(await connection.getStats());
+      if (!sample) return;
+      state = nextQualityState(state, sample);
+      const settings = settingsFor(state);
+      if (settings.tier === applied) return;
+      applied = settings.tier;
+      for (const sender of connection.getSenders()) {
+        if (sender.track?.kind !== "video" || !sender.setParameters) continue;
+        const parameters = sender.getParameters?.() ?? {};
+        const encodings = parameters.encodings?.length
+          ? parameters.encodings
+          : [{}];
+        await sender.setParameters({
+          ...parameters,
+          encodings: encodings.map((encoding) => ({
+            ...encoding,
+            maxBitrate: settings.maxBitrate,
+            scaleResolutionDownBy: settings.scaleResolutionDownBy,
+          })),
+          degradationPreference: "maintain-framerate",
+        });
+      }
+    } catch {
+      // A failed stats read or parameter change must never end the broadcast.
+    }
+  }, QUALITY_SAMPLE_INTERVAL_MS);
+}
 
 /** The RTCPeerConnection surface this module drives. Both adapters satisfy it. */
 export type LiveConnection = {
@@ -58,6 +116,19 @@ export type LiveConnection = {
   onicecandidate: ((event: { candidate: unknown }) => void) | null;
   ontrack: ((event: { streams: unknown[]; track?: unknown }) => void) | null;
   onconnectionstatechange: (() => void) | null;
+  /** Optional: present on real connections, so adaptive quality can read and set video. */
+  getStats?: () => Promise<Iterable<unknown>>;
+  getSenders?: () => LiveSender[];
+};
+
+/** The part of an RTCRtpSender that adaptive quality uses. */
+export type LiveSender = {
+  track?: { kind?: string } | null;
+  getParameters?: () => {
+    encodings?: Record<string, unknown>[];
+    degradationPreference?: string;
+  };
+  setParameters?: (parameters: unknown) => Promise<unknown>;
 };
 
 type PeerState = {
@@ -333,6 +404,7 @@ export function createLiveMediaSession<TStream>({
     for (const track of platform.streamTracks(stream)) {
       peer.connection.addTrack(track, stream);
     }
+    startAdaptiveQuality(peer.connection);
   };
 
   const hostPeer = async (

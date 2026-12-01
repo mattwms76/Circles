@@ -35,9 +35,17 @@ describe("teen graduation window", () => {
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
+const push = vi.hoisted(() => ({
+  notifyUserPush: vi.fn(async (_userId: number, _payload: unknown) => {}),
+}));
+vi.mock("../server/push-notifications", () => push);
 
-const { getTeenGraduationStatus, recordGraduationChoice, runGraduationMoves } =
-  await import("../server/teen-graduation");
+const {
+  getTeenGraduationStatus,
+  recordGraduationChoice,
+  runGraduationMoves,
+  sendGraduationReminders,
+} = await import("../server/teen-graduation");
 
 const DAY = 24 * 60 * 60 * 1000;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -223,6 +231,31 @@ describe.skipIf(!hasSafetyPostgres)(
         [TEEN, ADULT_DOB],
       );
       expect(await runGraduationMoves(TEEN)).toEqual({ moved: 0 });
+    });
+
+    it("sends a teen one graduation reminder when the birthday is inside the window", async () => {
+      push.notifyUserPush.mockClear();
+      expect(await sendGraduationReminders()).toEqual({ sent: 1 });
+      expect(push.notifyUserPush).toHaveBeenCalledTimes(1);
+      expect(push.notifyUserPush.mock.calls[0][0]).toBe(TEEN);
+      // A second run, even overlapping, claims nothing new.
+      expect(await sendGraduationReminders()).toEqual({ sent: 0 });
+      expect(push.notifyUserPush).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not remind a teen who owns no Teen Space circle", async () => {
+      push.notifyUserPush.mockClear();
+      // MEMBER is a teen with the same birthday window, but only as a member, not an owner.
+      await sendGraduationReminders();
+      const reminded = push.notifyUserPush.mock.calls.map((call) => call[0]);
+      expect(reminded).not.toContain(MEMBER);
+    });
+
+    it("does not remind an adult whose birthday has already passed", async () => {
+      push.notifyUserPush.mockClear();
+      await sendGraduationReminders();
+      const reminded = push.notifyUserPush.mock.calls.map((call) => call[0]);
+      expect(reminded).not.toContain(ADULT);
     });
 
     it("refuses to run moves while the account is still a teen", async () => {

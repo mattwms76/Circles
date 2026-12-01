@@ -84,3 +84,15 @@ export const liveRemoveChatInput = idInput.extend({
 export const liveViewerMuteInput = idInput.extend({
   userId: z.number().int().positive(),
 });
+
+/** A host schedules a stream: a title, a start time in ISO form, and an optional circle. */
+export const liveScheduleInput = z.object({
+  title: z.string().max(160),
+  startsAt: z.string().datetime({ offset: true }),
+  circleId: z.number().int().positive().nullable().optional(),
+});
+
+/** Cancel one of the host's own schedules. */
+export const liveCancelScheduleInput = z.object({
+  id: z.number().int().positive(),
+});

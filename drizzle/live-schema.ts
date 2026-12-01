@@ -138,5 +138,29 @@ export const liveViewerMutes = circlesApp.table(
   ],
 );
 
+/**
+ * A host's scheduled stream. The reminder job sends one push before start and records
+ * reminderSentAt, so a stream is never reminded twice. Mirrors migration 0052.
+ */
+export const scheduledStreams = circlesApp.table(
+  "scheduledStreams",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    hostId: integer("hostId").notNull(),
+    circleId: integer("circleId"),
+    title: varchar("title", { length: 160 }).notNull(),
+    startsAt: timestamp("startsAt", { withTimezone: true }).notNull(),
+    reminderSentAt: timestamp("reminderSentAt", { withTimezone: true }),
+    startedStreamId: integer("startedStreamId"),
+    cancelledAt: timestamp("cancelledAt", { withTimezone: true }),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("scheduled_streams_host_idx").on(table.hostId, table.startsAt),
+  ],
+);
+
 export type Stream = typeof streams.$inferSelect;
 export type LiveSignal = typeof liveSignals.$inferSelect;
