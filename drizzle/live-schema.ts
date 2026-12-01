@@ -5,6 +5,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   varchar,
 } from "drizzle-orm/pg-core";
 
@@ -110,6 +111,30 @@ export const liveChat = circlesApp.table(
       table.userId,
       table.createdAt.desc().nullsFirst(),
     ),
+  ],
+);
+
+/**
+ * A host mutes one viewer on one stream. It stops that viewer sending chat there; it does not
+ * remove them from the stream. Mirrors operations/migrations/0052_circles_live_mutes_and_schedules.sql.
+ */
+export const liveViewerMutes = circlesApp.table(
+  "liveViewerMutes",
+  {
+    id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+    streamId: integer("streamId").notNull(),
+    userId: integer("userId").notNull(),
+    mutedBy: integer("mutedBy").notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique("live_viewer_mutes_stream_user_unique").on(
+      table.streamId,
+      table.userId,
+    ),
+    index("live_viewer_mutes_user_idx").on(table.userId),
   ],
 );
 

@@ -17,6 +17,7 @@ import {
   liveSendChatInput,
   liveReactInput,
   liveRemoveChatInput,
+  liveViewerMuteInput,
 } from "./live-schemas";
 import {
   handleLiveList,
@@ -31,7 +32,9 @@ import {
   handleLiveSignal,
   handleLiveChat,
   handleLiveSendChat,
+  handleLiveMuteViewer,
   handleLiveRemoveChat,
+  handleLiveUnmuteViewer,
   handleLiveReact,
 } from "./live-handlers";
 
@@ -119,6 +122,16 @@ export const liveRouter = router({
   removeChat: spaceProcedure
     .input(liveRemoveChatInput)
     .mutation(({ ctx, input }) => handleLiveRemoveChat(ctx, input)),
+
+  /** Host-only: stop one viewer sending chat on this stream. */
+  muteViewer: liveEnabledProcedure
+    .input(liveViewerMuteInput)
+    .mutation(({ ctx, input }) => handleLiveMuteViewer(ctx, input)),
+
+  /** Host-only: lift a viewer's chat mute on this stream. */
+  unmuteViewer: liveEnabledProcedure
+    .input(liveViewerMuteInput)
+    .mutation(({ ctx, input }) => handleLiveUnmuteViewer(ctx, input)),
 
   react: liveEnabledProcedure
     .input(liveReactInput)

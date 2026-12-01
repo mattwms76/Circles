@@ -79,3 +79,8 @@ export const liveReactInput = idInput;
 export const liveRemoveChatInput = idInput.extend({
   chatId: z.number().int().positive(),
 });
+
+/** A host mutes or unmutes one viewer on one of their streams. */
+export const liveViewerMuteInput = idInput.extend({
+  userId: z.number().int().positive(),
+});
