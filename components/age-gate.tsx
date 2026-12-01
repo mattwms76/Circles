@@ -43,14 +43,20 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
   if (status.data?.state === "suspended") return <SuspendedScreen />;
   if (status.data?.state === "pending_verification")
     return <AgePendingScreen />;
-  if (status.error) {
+  if (status.data?.state === "required")
+    return <AgeStepScreen onDone={() => void status.refetch()} />;
+  if (status.error || !status.data) {
     return (
       <AgeShell title="We couldn't check your account">
         <Button title="Try again" onPress={() => void status.refetch()} />
       </AgeShell>
     );
   }
-  return <AgeStepScreen onDone={() => void status.refetch()} />;
+  return (
+    <AgeShell title="We couldn't check your account">
+      <Button title="Try again" onPress={() => void status.refetch()} />
+    </AgeShell>
+  );
 }
 
 function AgeShell({

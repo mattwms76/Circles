@@ -101,24 +101,27 @@ export default function RootLayout() {
                 {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
                 {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
                 <PlatformMaintenanceNotice>
-                  <AgeGate>
-                    <Stack screenOptions={{ headerShown: false }}>
-                      <Stack.Screen name="(tabs)" />
-                      <Stack.Screen name="oauth/callback" />
-                      <Stack.Screen name="onboarding" />
-                      <Stack.Screen name="updates/index" />
-                      <Stack.Screen name="updates/preferences" />
-                      <Stack.Screen name="updates/[id]" />
-                      <Stack.Screen name="moderation/[circleId]" />
-                      <Stack.Screen
-                        name="stories/[authorId]"
-                        options={{
-                          presentation: "fullScreenModal",
-                          animation: "fade",
-                        }}
-                      />
-                    </Stack>
-                  </AgeGate>
+                  <Stack
+                    screenOptions={{ headerShown: false }}
+                    screenLayout={({ children }) => (
+                      <AgeGate>{children}</AgeGate>
+                    )}
+                  >
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="oauth/callback" />
+                    <Stack.Screen name="onboarding" />
+                    <Stack.Screen name="updates/index" />
+                    <Stack.Screen name="updates/preferences" />
+                    <Stack.Screen name="updates/[id]" />
+                    <Stack.Screen name="moderation/[circleId]" />
+                    <Stack.Screen
+                      name="stories/[authorId]"
+                      options={{
+                        presentation: "fullScreenModal",
+                        animation: "fade",
+                      }}
+                    />
+                  </Stack>
                 </PlatformMaintenanceNotice>
                 <StatusBar style="dark" />
               </LiveAvatarProvider>
