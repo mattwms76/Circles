@@ -36,11 +36,8 @@ import { PostCard } from "./post-card";
 import { StatusMessage } from "./status-message";
 import { UserAvatar } from "./user-avatar";
 import { SPACE } from "../lib/ui-scales";
-import {
-  BlockedAndMutedPeople,
-  SafetyActions,
-} from "@/components/safety-actions";
-import { ReportButton } from "@/components/report-controls";
+import { BlockedAndMutedPeople } from "@/components/safety-actions";
+import { PersonSafetyMenu } from "@/components/person-safety-menu";
 import { AccountDataControls } from "@/components/account-data-controls";
 import { countLabel, countNoun } from "../lib/count-copy";
 import {
@@ -608,6 +605,16 @@ export default function ProfileScreen({
             <T style={s.eyebrow}>
               {own ? "YOUR LITTLE CORNER" : "MEET YOUR PEOPLE"}
             </T>
+            {!own && accountId !== null && (
+              <PersonSafetyMenu
+                key={`safety:${accountId}:${profileResourceId ?? "none"}`}
+                targetUserId={p.id}
+                targetName={p.name}
+                onChanged={(change) => {
+                  if (change === "blocked") onBack?.();
+                }}
+              />
+            )}
             {own && (
               <IconButton
                 icon="log-out-outline"
@@ -678,6 +685,16 @@ export default function ProfileScreen({
             <T variant="body" style={{ color: C.muted }}>
               {p.bio || "A new face. A new connection."}
             </T>
+            {!own && (
+              <ProfileFollowActions
+                key={`${accountId ?? "anonymous"}:${profileResourceId ?? "none"}`}
+                accountId={accountId}
+                target={p}
+                onRefetch={() => void profile.refetch()}
+                requireAuth={requireAuth}
+                notify={notify}
+              />
+            )}
             <View
               testID="profile-stats"
               style={{
@@ -715,32 +732,6 @@ export default function ProfileScreen({
                 </View>
               ))}
             </View>
-            {!own && accountId !== null && (
-              <SafetyActions
-                key={`safety:${accountId}:${profileResourceId ?? "none"}`}
-                targetUserId={p.id}
-                targetName={p.name}
-                onChanged={(change) => {
-                  if (change === "blocked") onBack?.();
-                }}
-              >
-                <ReportButton
-                  targetType="user"
-                  targetId={p.id}
-                  targetLabel={p.name}
-                />
-              </SafetyActions>
-            )}
-            {!own && (
-              <ProfileFollowActions
-                key={`${accountId ?? "anonymous"}:${profileResourceId ?? "none"}`}
-                accountId={accountId}
-                target={p}
-                onRefetch={() => void profile.refetch()}
-                requireAuth={requireAuth}
-                notify={notify}
-              />
-            )}
           </View>
           {own && profileEditorScope && accountId !== null && (
             <OwnProfileActions
