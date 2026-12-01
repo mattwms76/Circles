@@ -66,7 +66,11 @@ describe("account deletion and export wiring (static)", () => {
     );
     const gate = sourceWithDataHooks("components/age-gate.tsx");
     expect(gate).toMatch(/accountData \? <AccountDataControls/);
-    expect(gate).toMatch(/Sign in to Circles" accountData=\{false\}/);
+    // The signed-out welcome is its own screen and never offers account data controls.
+    expect(gate).toContain("<SignedOutWelcome onSignIn={showLogin} />");
+    expect(
+      sourceWithDataHooks("components/signed-out-welcome.tsx"),
+    ).not.toContain("AccountDataControls");
   });
 
   it("ships a guarded migration that purges stories and keeps filed reports", () => {
