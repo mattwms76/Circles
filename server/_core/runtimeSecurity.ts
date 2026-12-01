@@ -189,7 +189,23 @@ export function parseTrustedProxyPolicy(
     if (!parsed || !Number.isSafeInteger(prefix) || prefix > parsed.bits) {
       throw new Error("Trusted proxy policy is invalid");
     }
-    const narrowestAllowedPrefix = parsed.bits === 32 ? 24 : 64;
+    // IPv4 proxy ranges must be /24 or narrower. The one exception is an RFC 1918 block, which a
+    // platform's internal network (e.g. Render) uses and rotates within; such a range may be trusted
+    // as a whole, but only when it lies entirely inside its own private block.
+    const privateBlock =
+      parsed.bits === 32 ? rfc1918BlockContaining(parsed.address) : null;
+    const narrowestAllowedPrefix = privateBlock
+      ? privateBlock.prefix
+      : parsed.bits === 32
+        ? 24
+        : 64;
+    if (
+      privateBlock &&
+      (prefix < privateBlock.prefix ||
+        (parsed.address & cidrMask(32, prefix)) !== parsed.address)
+    ) {
+      throw new Error("Trusted proxy policy is invalid");
+    }
     const cidr = { ...parsed, prefix };
     const includesIpv6Loopback =
       parsed.bits === 128 &&
@@ -234,6 +250,22 @@ export function parseTrustedProxyPolicy(
  */
 export function configuredTrustedProxyPolicy(): TrustedProxyPolicy | null {
   return parseTrustedProxyPolicy(process.env[TRUSTED_PROXY_CIDRS_ENV]);
+}
+
+/** RFC 1918 private blocks as [network, prefix]. Used only to allow a whole private range. */
+const RFC1918_BLOCKS: readonly { network: bigint; prefix: number }[] = [
+  { network: 0x0a000000n, prefix: 8 },
+  { network: 0xac100000n, prefix: 12 },
+  { network: 0xc0a80000n, prefix: 16 },
+];
+
+function rfc1918BlockContaining(address: bigint): { prefix: number } | null {
+  for (const block of RFC1918_BLOCKS) {
+    if ((address & cidrMask(32, block.prefix)) === block.network) {
+      return { prefix: block.prefix };
+    }
+  }
+  return null;
 }
 
 function singleForwardedAddress(
