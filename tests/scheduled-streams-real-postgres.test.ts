@@ -49,9 +49,17 @@ describe.skipIf(!hasSafetyPostgres)(
                 ($3,'member','Member','member@example.test','email')`,
         [HOST, OTHER, MEMBER_HOST],
       );
+      // Visibility is age-band gated, so every user needs an accepted adult record and the circle a space.
       await fixture.pool.query(
-        `insert into circles_app.circles (id, name, description, category, privacy, "ownerId")
-         values ($1,'Crew','d','social','private',$2)`,
+        `insert into circles_app."userAgeRecords" ("userId","dateOfBirth",status,"verificationMethod","verificationStatus")
+         values ($1,'1990-01-01','accepted','self_declared','self_declared'),
+                ($2,'1991-01-01','accepted','self_declared','self_declared'),
+                ($3,'1992-01-01','accepted','self_declared','self_declared')`,
+        [HOST, OTHER, MEMBER_HOST],
+      );
+      await fixture.pool.query(
+        `insert into circles_app.circles (id, name, description, category, privacy, space, "ownerId")
+         values ($1,'Crew','d','social','private','adult',$2)`,
         [CIRCLE, OTHER],
       );
       await fixture.pool.query(
