@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -19,8 +20,22 @@ const REQUIRED = [
   },
 ];
 
+/**
+ * `age` backs the encrypted recovery continuity drill. Without it that test skipped silently in
+ * the strict gate, so it is required alongside PostgreSQL.
+ */
+function ageCliAvailable(): boolean {
+  const result = spawnSync("age", ["--version"], { encoding: "utf8" });
+  return result.status === 0;
+}
+
 export default function setup(): void {
   if (process.env.CIRCLES_REQUIRE_POSTGRES !== "1") return;
+  if (!ageCliAvailable()) {
+    throw new Error(
+      "CIRCLES_REQUIRE_POSTGRES=1 but the `age` CLI is missing. Recovery continuity must not skip silently; install age.",
+    );
+  }
   const missing = REQUIRED.filter(({ env, fallback }) => {
     const bin = process.env[env] || fallback;
     return !(
