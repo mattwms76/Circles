@@ -1,3 +1,4 @@
+import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
 import { isPositiveSafeId } from "../shared/guards";
 import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryFilters, QueryKey } from "@tanstack/react-query";
@@ -88,6 +89,7 @@ export async function resetActorScopedClientState(
   queryClient: ActorBoundaryQueryClient,
 ): Promise<void> {
   clearOfflineQueryCache();
+  clearOfflineDraftOutbox();
   let cancellation: Promise<void> | undefined;
   try {
     cancellation = queryClient.cancelQueries(protectedCacheFilter);
