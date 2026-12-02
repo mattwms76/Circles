@@ -3,6 +3,7 @@ import { getDb } from "./db";
 import {
   DatabaseUnavailableError,
   getDatabaseUnavailableReason,
+  pgErrorCode,
 } from "./db-errors";
 import { logWarning } from "./log";
 import { securityControlsArmed } from "./_core/strict-runtime";
@@ -93,12 +94,7 @@ type RateLimitDatabase = {
 
 /** PostgreSQL `undefined_table`: migration 0042 has not been applied. */
 function isMissingTable(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current; depth += 1) {
-    if ((current as { code?: unknown }).code === "42P01") return true;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return false;
+  return pgErrorCode(error) === "42P01";
 }
 
 class TableMissingError extends Error {
