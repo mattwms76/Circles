@@ -17,6 +17,8 @@ import {
   normalizeExpression,
   overallStatusFromChecks,
   parseArgs,
+  REVIEWED_RUNTIME_EXECUTABLE_ROUTINES,
+  REVIEWED_RUNTIME_TABLE_DML,
 } from "../../scripts/circles-supabase-security-audit.mjs";
 import {
   ADMIN_FUNCTION_CONTRACT_VARIANTS,
@@ -923,4 +925,108 @@ test("DB-13 unknown evidence produces a non-passing overall audit status", () =>
     overallStatusFromChecks([{ status: "unknown" }, { status: "fail" }]),
     "fail",
   );
+});
+
+test("runtime table check accepts each reviewed narrower DML set exactly, in both directions", () => {
+  const names = Object.keys(REVIEWED_RUNTIME_TABLE_DML);
+  const rows = () => [
+    ...names.map((table_name) => ({
+      table_name,
+      can_select: true,
+      can_insert: true,
+      can_update: REVIEWED_RUNTIME_TABLE_DML[table_name].update,
+      can_delete: REVIEWED_RUNTIME_TABLE_DML[table_name].delete,
+      can_truncate: false,
+      can_references: false,
+      can_trigger: false,
+      can_maintain: false,
+    })),
+    {
+      table_name: "_dataMigrations",
+      can_select: true,
+      can_insert: false,
+      can_update: false,
+      can_delete: false,
+      can_truncate: false,
+      can_references: false,
+      can_trigger: false,
+      can_maintain: false,
+    },
+  ];
+  assert.equal(
+    evaluateRuntimePrivileges(names, "_dataMigrations", rows()).status,
+    "pass",
+  );
+  for (const [index, name] of names.entries()) {
+    for (const privilege of ["can_update", "can_delete"]) {
+      const flipped = rows();
+      flipped[index][privilege] = !flipped[index][privilege];
+      const result = evaluateRuntimePrivileges(
+        names,
+        "_dataMigrations",
+        flipped,
+      );
+      assert.equal(result.status, "fail", `${name} ${privilege}`);
+      assert.deepEqual(result.missing_app_privileges, [name]);
+    }
+  }
+});
+
+test("runtime routine check allows only the reviewed executable routines", () => {
+  const [reviewed] = REVIEWED_RUNTIME_EXECUTABLE_ROUTINES;
+  assert.equal(reviewed, "erase_refused_account_rows(target_user integer)");
+  const routines = [
+    { routine_name: reviewed, owner: "postgres" },
+    { routine_name: "private_helper()", owner: "postgres" },
+  ];
+  const allowed = evaluateRuntimeRoutinePrivileges(routines, [
+    { routine_name: reviewed, can_execute: true },
+    { routine_name: "private_helper()", can_execute: false },
+  ]);
+  assert.equal(allowed.status, "pass");
+  assert.deepEqual(allowed.reviewed_executable_routines, [reviewed]);
+  const extra = evaluateRuntimeRoutinePrivileges(routines, [
+    { routine_name: reviewed, can_execute: true },
+    { routine_name: "private_helper()", can_execute: true },
+  ]);
+  assert.equal(extra.status, "fail");
+  assert.deepEqual(extra.executable_routines, ["private_helper()"]);
+});
+
+test("default ACL evaluator records only the provider superuser's built-in global function default", () => {
+  const contexts = ["postgres", "supabase_admin"].flatMap((defining_owner) =>
+    ["tables", "sequences", "functions", "types"].map((object_type) => ({
+      defining_owner,
+      object_type,
+      global_override_configured: defining_owner === "postgres",
+      schema_additive_acl_configured: false,
+    })),
+  );
+  const providerDefault = {
+    defining_owner: "supabase_admin",
+    object_type: "functions",
+    acl_source: "global",
+    grantee: "PUBLIC",
+    privilege_type: "EXECUTE",
+    is_grantable: false,
+  };
+  const recorded = evaluateDefaultPrivileges(contexts, [providerDefault]);
+  assert.equal(recorded.status, "pass");
+  assert.deepEqual(recorded.hazardous_default_grants, []);
+  assert.equal(
+    recorded.provider_managed_default_grants[0].classification,
+    "provider_managed_superuser_function_default",
+  );
+  for (const change of [
+    { acl_source: "schema_additive" },
+    { grantee: "anon" },
+    { object_type: "tables", privilege_type: "SELECT" },
+    { is_grantable: true },
+    { defining_owner: "postgres" },
+  ]) {
+    const result = evaluateDefaultPrivileges(contexts, [
+      { ...providerDefault, ...change },
+    ]);
+    assert.equal(result.status, "fail", JSON.stringify(change));
+  }
 });

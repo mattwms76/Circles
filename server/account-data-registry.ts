@@ -11,7 +11,7 @@
  * history cannot make one request load unbounded rows into memory.
  */
 
-import { and, asc, eq, gt, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, or, type SQL } from "drizzle-orm";
 import {
   getTableConfig,
   type AnyPgTable,
@@ -39,7 +39,17 @@ import {
   activityItems,
   activityPreferences,
 } from "../drizzle/activity-schema";
-import { liveChat, liveViewers, streams } from "../drizzle/live-schema";
+import {
+  liveChat,
+  liveViewerMutes,
+  liveViewers,
+  scheduledStreams,
+  streams,
+} from "../drizzle/live-schema";
+import {
+  teenGraduationChoices,
+  teenGraduationReminders,
+} from "../drizzle/graduation-schema";
 import { moderationAppeals } from "../drizzle/moderation-schema";
 import { circlePrompts } from "../drizzle/member-features-schema";
 import { postPublishReceipts } from "../drizzle/post-publish-receipt-schema";
@@ -366,6 +376,31 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   section("liveChatMessages", liveChat, (id) => eq(liveChat.userId, id), {
     cursor: liveChat.id,
   }),
+  // Mutes name both the muted viewer and the host who muted them, so both see their side.
+  section(
+    "liveViewerMutes",
+    liveViewerMutes,
+    (id) => or(eq(liveViewerMutes.userId, id), eq(liveViewerMutes.mutedBy, id)),
+    { cursor: liveViewerMutes.id },
+  ),
+  section(
+    "scheduledStreams",
+    scheduledStreams,
+    (id) => eq(scheduledStreams.hostId, id),
+    { cursor: scheduledStreams.id },
+  ),
+  section(
+    "teenGraduationChoices",
+    teenGraduationChoices,
+    (id) => eq(teenGraduationChoices.userId, id),
+    { cursor: teenGraduationChoices.id },
+  ),
+  section(
+    "teenGraduationReminders",
+    teenGraduationReminders,
+    (id) => eq(teenGraduationReminders.userId, id),
+    { cursor: teenGraduationReminders.userId },
+  ),
   section(
     "appeals",
     moderationAppeals,

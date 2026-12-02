@@ -32,8 +32,8 @@ const RESTORE_CHECKS = Object.freeze([
 const CORE_PROVIDER_CONTRACTS = Object.freeze([
   { name: "oauth", secrets: [] },
   { name: "database", secrets: ["SUPABASE_DATABASE_URL"] },
-  { name: "forge-api", secrets: ["BUILT_IN_FORGE_API_KEY"] },
-  { name: "session-signing", secrets: ["MANUS_JWT_SECRET"] },
+  { name: "forge-api", secrets: ["CIRCLES_STORAGE_SECRET"] },
+  { name: "session-signing", secrets: ["CIRCLES_SESSION_SECRET"] },
 ]);
 const LIVE_NETWORK_CHECKS = Object.freeze([
   "turnCredentials",

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "execution": {
+    "platform": "ios",
+    "surface": "release-build",
+    "deviceKind": "physical",
+    "buildId": "",
+    "deviceId": "",
+    "evidenceRef": "",
+    "executedAt": ""
+  },
+  "checks": {
+    "nativeModule": "",
+    "login": "",
+    "deepLink": "",
+    "secureStore": "",
+    "privateReads": "",
+    "camera": "",
+    "microphone": "",
+    "hostViewer": "",
+    "teardown": ""
+  }
+}

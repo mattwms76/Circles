@@ -1,6 +1,6 @@
 -- Safety report attempts (re-report budget). STATUS: PREPARED ONLY, NOT applied. Needs explicit
 -- postgres owner approval, the same approval as 0039_circles_platform_safety.sql, which it
--- depends on. Apply after 0047 through the reviewed private migration process.
+-- depends on. Apply after 0055 through the reviewed private migration process.
 --
 -- What it does
 --   * circles_app."safetyReportAttempts": one row for every report a reporter files, including
@@ -46,6 +46,12 @@ END;
 $safety_attempts_grants$;
 
 GRANT SELECT, INSERT ON TABLE circles_app."safetyReportAttempts" TO circles_app_runtime;
+-- Same convention as 0054: the runtime inserts identity values through the sequence, and the
+-- restrictive deny keeps the Data API roles out even if a grant is added by mistake later.
+GRANT USAGE, SELECT ON SEQUENCE circles_app."safetyReportAttempts_id_seq" TO circles_app_runtime;
+DROP POLICY IF EXISTS circles_app_deny_anon_authenticated ON circles_app."safetyReportAttempts";
+CREATE POLICY circles_app_deny_anon_authenticated ON circles_app."safetyReportAttempts" AS RESTRICTIVE
+  FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 DROP POLICY IF EXISTS runtime_safety_report_attempts_policy ON circles_app."safetyReportAttempts";
 CREATE POLICY runtime_safety_report_attempts_policy ON circles_app."safetyReportAttempts"
   FOR ALL TO circles_app_runtime USING (true) WITH CHECK (true);
