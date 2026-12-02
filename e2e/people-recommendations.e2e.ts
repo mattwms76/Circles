@@ -272,110 +272,116 @@ afterAll(async () => {
   dbFacade.database = null;
 });
 
-describe.sequential("People recommendations isolated HTTP E2E", () => {
-  const viewerOneOrder = [4, 9, 6, 11, 13, 8, 10, 2, 3, 5, 12, 7, 14, 15];
+describe(
+  "People recommendations isolated HTTP E2E",
+  { concurrent: false },
+  () => {
+    const viewerOneOrder = [4, 9, 6, 11, 13, 8, 10, 2, 3, 5, 12, 7, 14, 15];
 
-  it("ranks exact overlap, capped two-hop paths, and followed fallback deterministically", async () => {
-    const result = page(await profilesPage({ limit: 50 }, 1));
-    expect(ids(result)).toEqual(viewerOneOrder);
-    expect(result.items.find((item) => item.id === 4)).toMatchObject({
-      isFollowing: false,
-    });
-    expect(result.items.find((item) => item.id === 7)).toMatchObject({
-      isFollowing: true,
-    });
-    // Candidate 9 combines one exact interest with one two-hop path. Candidate 8 has twelve
-    // paths but is capped at nine, so it cannot displace the 100-point exact-overlap tier.
-    expect(ids(result).indexOf(9)).toBeLessThan(ids(result).indexOf(6));
-    expect(ids(result).indexOf(13)).toBeLessThan(ids(result).indexOf(8));
-    // Candidate 13 has duplicate/unknown legacy array values, yet ties the one-interest tier.
-    expect(ids(result).slice(2, 5)).toEqual([6, 11, 13]);
-  });
-
-  it("changes order for contrasting viewers and still lets a cold-start viewer use social paths", async () => {
-    const gaming = page(await profilesPage({ limit: 50 }, 2));
-    const coldStart = page(await profilesPage({ limit: 50 }, 3));
-    expect(ids(gaming)[0]).toBe(5);
-    expect(ids(gaming).at(-1)).toBe(6);
-    expect(gaming.items.find((item) => item.id === 6)?.isFollowing).toBe(true);
-    expect(ids(coldStart).slice(0, 2)).toEqual([8, 9]);
-    expect(ids(coldStart).at(-1)).toBe(14);
-  });
-
-  it("traverses a static ranked result without duplicate or skipped profiles", async () => {
-    const collected: number[] = [];
-    const cursors: (number | null)[] = [];
-    let cursor: { id: number } | undefined;
-    do {
-      const current = page(
-        await profilesPage({ limit: 2, ...(cursor ? { cursor } : {}) }, 1),
-      );
-      collected.push(...ids(current));
-      cursors.push(current.nextCursor?.id ?? null);
-      cursor = current.nextCursor ?? undefined;
-    } while (cursor);
-    expect(collected).toEqual(viewerOneOrder);
-    expect(new Set(collected).size).toBe(collected.length);
-    expect(cursors).toEqual([9, 11, 8, 2, 5, 7, null]);
-  });
-
-  it("rejects a missing, self, or search-ineligible cursor with a refresh-safe bad request", async () => {
-    for (const input of [
-      { cursor: { id: 999 } },
-      { cursor: { id: 1 } },
-      { search: "Lumen Atlas", cursor: { id: 5 } },
-    ]) {
-      const result = await profilesPage(input, 1);
-      expect(result).toMatchObject({
-        status: 400,
-        errorCode: "BAD_REQUEST",
-        errorMessage: "People recommendations changed. Refresh to continue.",
+    it("ranks exact overlap, capped two-hop paths, and followed fallback deterministically", async () => {
+      const result = page(await profilesPage({ limit: 50 }, 1));
+      expect(ids(result)).toEqual(viewerOneOrder);
+      expect(result.items.find((item) => item.id === 4)).toMatchObject({
+        isFollowing: false,
       });
-    }
-  });
-
-  it("rejects guests (Phase 1: no anonymous reads) and keeps search and public DTO behavior while hiding recommendation inputs", async () => {
-    expect(await profilesPage({ limit: 50 }, null)).toMatchObject({
-      status: 401,
-      errorCode: "UNAUTHORIZED",
+      expect(result.items.find((item) => item.id === 7)).toMatchObject({
+        isFollowing: true,
+      });
+      // Candidate 9 combines one exact interest with one two-hop path. Candidate 8 has twelve
+      // paths but is capped at nine, so it cannot displace the 100-point exact-overlap tier.
+      expect(ids(result).indexOf(9)).toBeLessThan(ids(result).indexOf(6));
+      expect(ids(result).indexOf(13)).toBeLessThan(ids(result).indexOf(8));
+      // Candidate 13 has duplicate/unknown legacy array values, yet ties the one-interest tier.
+      expect(ids(result).slice(2, 5)).toEqual([6, 11, 13]);
     });
-    const nameSearch = page(
-      await profilesPage({ search: "  lUmEn aTlAs  ", limit: 50 }, 1),
-    );
-    const handleSearch = page(
-      await profilesPage({ search: "  @mUsIc-dUp  ", limit: 50 }, 1),
-    );
-    const privateInterestSearch = page(
-      await profilesPage({ search: "technology", limit: 50 }, 1),
-    );
-    expect(ids(nameSearch)).toEqual([4]);
-    expect(ids(handleSearch)).toEqual([13]);
-    expect(ids(privateInterestSearch)).toEqual([]);
 
-    const publicItem = page(await profilesPage({ limit: 50 }, 1)).items[0]!;
-    expect(Object.keys(publicItem).sort()).toEqual([
-      "avatar",
-      "bio",
-      "followers",
-      "following",
-      "handle",
-      "id",
-      "isFollowing",
-      "name",
-    ]);
-    expect(JSON.stringify(publicItem)).not.toMatch(
-      /interest|score|two.?hop|intermediate/i,
-    );
-  });
+    it("changes order for contrasting viewers and still lets a cold-start viewer use social paths", async () => {
+      const gaming = page(await profilesPage({ limit: 50 }, 2));
+      const coldStart = page(await profilesPage({ limit: 50 }, 3));
+      expect(ids(gaming)[0]).toBe(5);
+      expect(ids(gaming).at(-1)).toBe(6);
+      expect(gaming.items.find((item) => item.id === 6)?.isFollowing).toBe(
+        true,
+      );
+      expect(ids(coldStart).slice(0, 2)).toEqual([8, 9]);
+      expect(ids(coldStart).at(-1)).toBe(14);
+    });
 
-  it("treats a historical non-array JSON interest value as no overlap without failing the page", async () => {
-    const malformed = await adminPool!.query<{ interests: unknown }>(
-      'SELECT interests FROM circles_app.profiles WHERE "userId" = $1',
-      [12],
-    );
-    expect(malformed.rows[0]?.interests).toEqual({ music: true });
-    const result = page(await profilesPage({ limit: 50 }, 1));
-    expect(ids(result).indexOf(12)).toBeGreaterThan(ids(result).indexOf(5));
-    expect(ids(result).indexOf(12)).toBeLessThan(ids(result).indexOf(7));
-  });
-});
+    it("traverses a static ranked result without duplicate or skipped profiles", async () => {
+      const collected: number[] = [];
+      const cursors: (number | null)[] = [];
+      let cursor: { id: number } | undefined;
+      do {
+        const current = page(
+          await profilesPage({ limit: 2, ...(cursor ? { cursor } : {}) }, 1),
+        );
+        collected.push(...ids(current));
+        cursors.push(current.nextCursor?.id ?? null);
+        cursor = current.nextCursor ?? undefined;
+      } while (cursor);
+      expect(collected).toEqual(viewerOneOrder);
+      expect(new Set(collected).size).toBe(collected.length);
+      expect(cursors).toEqual([9, 11, 8, 2, 5, 7, null]);
+    });
+
+    it("rejects a missing, self, or search-ineligible cursor with a refresh-safe bad request", async () => {
+      for (const input of [
+        { cursor: { id: 999 } },
+        { cursor: { id: 1 } },
+        { search: "Lumen Atlas", cursor: { id: 5 } },
+      ]) {
+        const result = await profilesPage(input, 1);
+        expect(result).toMatchObject({
+          status: 400,
+          errorCode: "BAD_REQUEST",
+          errorMessage: "People recommendations changed. Refresh to continue.",
+        });
+      }
+    });
+
+    it("rejects guests (Phase 1: no anonymous reads) and keeps search and public DTO behavior while hiding recommendation inputs", async () => {
+      expect(await profilesPage({ limit: 50 }, null)).toMatchObject({
+        status: 401,
+        errorCode: "UNAUTHORIZED",
+      });
+      const nameSearch = page(
+        await profilesPage({ search: "  lUmEn aTlAs  ", limit: 50 }, 1),
+      );
+      const handleSearch = page(
+        await profilesPage({ search: "  @mUsIc-dUp  ", limit: 50 }, 1),
+      );
+      const privateInterestSearch = page(
+        await profilesPage({ search: "technology", limit: 50 }, 1),
+      );
+      expect(ids(nameSearch)).toEqual([4]);
+      expect(ids(handleSearch)).toEqual([13]);
+      expect(ids(privateInterestSearch)).toEqual([]);
+
+      const publicItem = page(await profilesPage({ limit: 50 }, 1)).items[0]!;
+      expect(Object.keys(publicItem).sort()).toEqual([
+        "avatar",
+        "bio",
+        "followers",
+        "following",
+        "handle",
+        "id",
+        "isFollowing",
+        "name",
+      ]);
+      expect(JSON.stringify(publicItem)).not.toMatch(
+        /interest|score|two.?hop|intermediate/i,
+      );
+    });
+
+    it("treats a historical non-array JSON interest value as no overlap without failing the page", async () => {
+      const malformed = await adminPool!.query<{ interests: unknown }>(
+        'SELECT interests FROM circles_app.profiles WHERE "userId" = $1',
+        [12],
+      );
+      expect(malformed.rows[0]?.interests).toEqual({ music: true });
+      const result = page(await profilesPage({ limit: 50 }, 1));
+      expect(ids(result).indexOf(12)).toBeGreaterThan(ids(result).indexOf(5));
+      expect(ids(result).indexOf(12)).toBeLessThan(ids(result).indexOf(7));
+    });
+  },
+);

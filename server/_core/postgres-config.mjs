@@ -13,10 +13,10 @@ export const RUNTIME_ROLE = "circles_app_runtime";
 export const CURRENT_CONNECTION_PRINCIPAL = "postgres";
 /** Prepared only: activation requires owner-provisioned provider access and a reviewed DSN change. */
 export const PROPOSED_RUNTIME_BOOTSTRAP_PRINCIPAL = "circles_app_bootstrap";
-export const POSTGRES_CONNECTION_TIMEOUT_MS = 5_000;
-export const POSTGRES_QUERY_TIMEOUT_MS = 8_000;
-export const POSTGRES_STATEMENT_TIMEOUT_MS = 8_000;
-export const POSTGRES_IDLE_TRANSACTION_TIMEOUT_MS = 10_000;
+const POSTGRES_CONNECTION_TIMEOUT_MS = 5_000;
+const POSTGRES_QUERY_TIMEOUT_MS = 8_000;
+const POSTGRES_STATEMENT_TIMEOUT_MS = 8_000;
+const POSTGRES_IDLE_TRANSACTION_TIMEOUT_MS = 10_000;
 
 const DEFAULT_PROJECT_REF = "vvclcsqletcxzoaayqzq";
 const DATABASE_NAME = "postgres";
@@ -116,15 +116,19 @@ export function getPostgresConnectionOptions(
     );
   }
 
-  // Retain only the exact legacy principal during credential cutover and the
-  // separately provisioned dedicated app principal. Query options are ignored:
-  // the returned config pins host, port, database, CA, and TLS server name.
-  if (env.NODE_ENV === "production" && sourceUser === LEGACY_LOGIN_ROLE) {
+  const isLegacySuperuser =
+    sourceUser === LEGACY_LOGIN_ROLE ||
+    (isKnownSessionPooler &&
+      sourceUser === `${LEGACY_LOGIN_ROLE}.${projectRef}`);
+  if (env.NODE_ENV === "production" && isLegacySuperuser) {
     throw configurationError(
       "SUPABASE_DATABASE_URL must use the circles_app_login role in production, not the postgres superuser",
     );
   }
 
+  // Retain only the exact legacy principal during credential cutover and the
+  // separately provisioned dedicated app principal. Query options are ignored:
+  // the returned config pins host, port, database, CA, and TLS server name.
   const allowedPoolerUsers = new Set([
     `${LEGACY_LOGIN_ROLE}.${projectRef}`,
     `${DEDICATED_APP_LOGIN_ROLE}.${projectRef}`,

@@ -32,6 +32,7 @@ import {
   T,
 } from "@/components/circles-ui";
 import { useActivityInboxData } from "../../hooks/server/use-activity-inbox-data";
+import { t } from "../../lib/i18n";
 
 const ACTIVITY_LABEL_PART_MAX = 120;
 
@@ -58,8 +59,8 @@ export function activityRowLabels(item: ActivityItem): {
     .join(" — ");
 
   return {
-    open: `Open update: ${context}`,
-    markRead: `Mark update as read: ${context}`,
+    open: t("activity.openUpdate", { context }),
+    markRead: t("activity.markUpdateAsRead", { context }),
   };
 }
 
@@ -94,7 +95,9 @@ export function ActivityRow({
         pressed && !disabled && !marking && styles.pressed,
       ]}
     >
-      <T style={styles.readButtonText}>{marking ? "Marking…" : "Mark read"}</T>
+      <T style={styles.readButtonText}>
+        {marking ? t("activity.marking") : t("activity.markRead")}
+      </T>
     </Pressable>
   ) : null;
 
@@ -133,7 +136,7 @@ export function ActivityRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={labels.open}
-        accessibilityHint="Opens the current update destination."
+        accessibilityHint={t("activity.opensTheCurrentUpdateDestination")}
         {...controlAccessibilityProps({ disabled, busy: marking })}
         disabled={disabled}
         onPress={onOpen}
@@ -239,15 +242,14 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
           });
           if (isCurrent(capturedScope)) {
             setOutcome({
-              message: "Update marked as read.",
+              message: t("activity.updateMarkedAsRead"),
               tone: "success",
             });
           }
         } catch {
           if (isCurrent(capturedScope)) {
             setOutcome({
-              message:
-                "We couldn’t mark that update as read. Please try again.",
+              message: t("activity.weCouldntMarkThatUpdateAs"),
               tone: "error",
             });
           }
@@ -296,15 +298,14 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
         await utils.activity.unreadCount.invalidate({ viewerScope: viewerId });
         if (isCurrent(capturedScope)) {
           setOutcome({
-            message: "All updates marked as read.",
+            message: t("activity.allUpdatesMarkedAsRead"),
             tone: "success",
           });
         }
       } catch {
         if (isCurrent(capturedScope)) {
           setOutcome({
-            message:
-              "We couldn’t mark those updates as read. Please try again.",
+            message: t("activity.weCouldntMarkThoseUpdatesAs"),
             tone: "error",
           });
         }
@@ -344,14 +345,14 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
   return (
     <View style={{ gap: SPACE[16] }}>
       <View style={{ gap: SPACE[6] }}>
-        <T variant="eyebrow">YOUR ACTIVITY</T>
+        <T variant="eyebrow">{t("activity.yourActivity")}</T>
         <View style={[s.between, { gap: SPACE[12], alignItems: "flex-start" }]}>
           <Heading variant="title" style={{ flex: 1, minWidth: 0 }}>
-            Updates
+            {t("activity.updates")}
           </Heading>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Update preferences"
+            accessibilityLabel={t("activity.updatePreferences")}
             onPress={() => router.push("/updates/preferences")}
             style={({ pressed }) => [
               styles.preferencesLink,
@@ -359,11 +360,13 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
             ]}
           >
             <Icon name="options-outline" size={20} color={C.action} />
-            <T style={styles.preferencesLinkText}>Preferences</T>
+            <T style={styles.preferencesLinkText}>
+              {t("activity.preferences")}
+            </T>
           </Pressable>
         </View>
         <T style={styles.headingCopy}>
-          A quiet place for new moments around your circles.
+          {t("activity.aQuietPlaceForNewMoments")}
         </T>
       </View>
 
@@ -379,30 +382,30 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
         <Empty
           headingLevel={2}
           icon="notifications-outline"
-          title="We couldn’t load your Updates."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("activity.weCouldntLoadYourUpdates")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void refreshActivity()}
         />
       ) : listState.items.length === 0 ? (
         <Empty
           headingLevel={2}
           icon="notifications-outline"
-          title="Nothing new yet."
-          text="When someone comments on one of your moments or approves a circle request, it will appear here."
+          title={t("activity.nothingNewYet")}
+          text={t("activity.whenSomeoneCommentsOnOneOf")}
         />
       ) : (
         <View style={{ gap: 10 }}>
           {unreadControls.showRecovery ? (
             <View style={styles.unreadRecovery}>
               <StatusMessage
-                message="We couldn’t check unread updates. Mark all read is unavailable until it refreshes."
+                message={t("activity.weCouldntCheckUnreadUpdatesMark")}
                 tone="error"
                 style={styles.outcome}
               />
               <Button
-                title="Try again"
-                accessibilityLabel="Try checking unread updates again"
+                title={t("common.tryAgain")}
+                accessibilityLabel={t("activity.tryCheckingUnreadUpdatesAgain")}
                 secondary
                 disabled={unread.isFetching}
                 loading={unread.isFetching}
@@ -412,7 +415,11 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
             </View>
           ) : unreadControls.showMarkAll ? (
             <Button
-              title={markingAll ? "Marking updates…" : "Mark all read"}
+              title={
+                markingAll
+                  ? t("activity.markingUpdates")
+                  : t("activity.markAllRead")
+              }
               secondary
               disabled={interactionsDisabled || pendingId !== null}
               loading={markingAll}
@@ -435,7 +442,7 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
           ))}
           {nextCursor ? (
             <Button
-              title="Show more updates"
+              title={t("activity.showMoreUpdates")}
               secondary
               disabled={
                 !listState.isAuthorityAvailable || list.isFetchingNextPage
@@ -445,7 +452,7 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
               style={{ alignSelf: "center", marginTop: 4 }}
             />
           ) : (
-            <T style={styles.endCopy}>You’re all caught up.</T>
+            <T style={styles.endCopy}>{t("activity.youreAllCaughtUp")}</T>
           )}
         </View>
       )}
@@ -467,16 +474,16 @@ export default function UpdatesScreen() {
       ) : routeGate === "auth-error" ? (
         <View style={{ gap: 10 }}>
           <StatusMessage
-            message="We couldn’t confirm your sign-in. Try again."
+            message={t("activity.weCouldntConfirmYourSignIn")}
             tone="error"
             style={styles.outcome}
           />
           <Empty
             headingLevel={2}
             icon="alert-circle-outline"
-            title="We couldn’t check your sign-in."
-            text="Check your connection, then try again before opening Updates."
-            action="Try again"
+            title={t("activity.weCouldntCheckYourSignIn")}
+            text={t("activity.checkYourConnectionThenTryAgain2")}
+            action={t("common.tryAgain")}
             onAction={refresh}
           />
         </View>
@@ -484,9 +491,9 @@ export default function UpdatesScreen() {
         <Empty
           headingLevel={2}
           icon="notifications-outline"
-          title="Updates are waiting for you."
-          text="Sign in to see activity around your moments and circle requests."
-          action="Sign in"
+          title={t("activity.updatesAreWaitingForYou")}
+          text={t("activity.signInToSeeActivityAround")}
+          action={t("common.signIn")}
           onAction={showLogin}
         />
       ) : (

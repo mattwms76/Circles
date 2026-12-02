@@ -4,6 +4,7 @@ import { StatusMessage } from "@/components/status-message";
 import { SPACE } from "../../lib/ui-scales";
 import { Heading, Button, C, Icon, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleHeader({
   circleActionScope,
@@ -74,10 +75,14 @@ export function CircleHeader({
             lineHeight: 18,
           }}
         >
-          {group.privacy === "private" ? "Private circle" : "Public circle"} ·{" "}
-          {countLabel(group.memberCount, "member")}
+          {group.privacy === "private"
+            ? t("circle.privateCircle")
+            : t("circle.publicCircle")}{" "}
+          · {countLabel(group.memberCount, "member")}
           {group.role && group.role !== "pending"
-            ? ` · You’re ${group.role === "owner" ? "the owner" : `a ${group.role}`}`
+            ? t("circle.youre", {
+                value: group.role === "owner" ? "the owner" : `a ${group.role}`,
+              })
             : ""}
         </T>
       </View>
@@ -100,8 +105,8 @@ export function CircleHeader({
             accessibilityRole="button"
             accessibilityLabel={
               descriptionExpanded
-                ? "Collapse circle description"
-                : "Read the full circle description"
+                ? t("circle.collapseCircleDescription")
+                : t("circle.readTheFullCircleDescription")
             }
             accessibilityState={{ expanded: descriptionExpanded }}
             onPress={() => setDescriptionExpanded((expanded) => !expanded)}
@@ -119,8 +124,8 @@ export function CircleHeader({
           >
             <T variant="bodyStrong" style={{ textAlign: "center" }}>
               {descriptionExpanded
-                ? "Show less about this circle"
-                : "Read about this circle"}
+                ? t("circle.showLessAboutThisCircle")
+                : t("circle.readAboutThisCircle")}
             </T>
           </Pressable>
         )}
@@ -129,7 +134,7 @@ export function CircleHeader({
         {group.joined ? (
           <>
             <Button
-              title="Circle chat"
+              title={t("circle.circleChat")}
               icon="chatbubble-ellipses-outline"
               onPress={openCircleChat}
               loading={isChatPending}
@@ -137,7 +142,7 @@ export function CircleHeader({
               style={{ flex: 1 }}
             />
             <Button
-              title="Share"
+              title={t("circle.share")}
               secondary
               icon="add"
               onPress={() => router.push(`/create?circleId=${circleId}`)}
@@ -148,10 +153,10 @@ export function CircleHeader({
           <Button
             title={
               group.role === "pending"
-                ? "Membership requested"
+                ? t("circle.membershipRequested")
                 : group.privacy === "private"
-                  ? "Request to join"
-                  : "Join this circle"
+                  ? t("circle.requestToJoin")
+                  : t("circle.joinThisCircle")
             }
             icon={group.role === "pending" ? "time-outline" : "add"}
             loading={isMembershipPending}
@@ -163,7 +168,7 @@ export function CircleHeader({
       </View>
       {group.role === "pending" && (
         <Button
-          title="Cancel membership request"
+          title={t("circle.cancelMembershipRequest")}
           secondary
           loading={isMembershipPending}
           disabled={isMembershipPending}
@@ -172,7 +177,9 @@ export function CircleHeader({
       )}
       {membershipError?.scope === circleActionScope && (
         <StatusMessage
-          message={`${membershipError.message} Try again when you’re ready.`}
+          message={t("circle.tryAgainWhenYoureReady", {
+            message: membershipError.message,
+          })}
           tone="error"
           style={{ fontSize: 12, lineHeight: 18 }}
         />

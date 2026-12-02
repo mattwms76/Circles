@@ -7,7 +7,6 @@
 import { sql, type SQL } from "drizzle-orm";
 
 export const ageBandSql = (): SQL => sql`'adult'`;
-export const viewerAgeBandSql = (): SQL => sql`'adult'`;
 export const viewerCanSeeUserSql = (): SQL => sql`true`;
 export const circleInViewerSpaceSql = (): SQL => sql`true`;
 export const contentInViewerSpaceSql = (): SQL => sql`true`;
@@ -16,6 +15,8 @@ export const readViewerAgeState = async () => ({
   status: "accepted" as const,
   band: "adult" as const,
 });
+export const viewerRefCanSeeUserSql = (): SQL => sql`true`;
+export const circleInViewerRefSpaceSql = (): SQL => sql`true`;
 export const viewerAgeBand = async () => "adult" as const;
 export const isUserVisibleToViewer = async () => true;
 export const assertContentInViewerSpace = async () => undefined;
@@ -24,4 +25,3 @@ export const isCircleSpaceVisibleToViewer = async () => true;
 export const assertCircleInViewerSpace = async () => undefined;
 export const notTakenDownSql = (): SQL => sql`true`;
 export const isTakenDown = async () => false;
-export const isAccountSuspended = async () => false;

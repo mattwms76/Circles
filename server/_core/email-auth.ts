@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
 import { assertPlatformFeature } from "../platform-settings";
 import { securityControlsArmed } from "./strict-runtime";
+import { removeAllPushTokensForUser } from "../push-notifications";
 import {
   EMAIL_AUTH_ROUTES,
   EMAIL_AUTH_RETURN_PATHS,
@@ -27,19 +28,10 @@ import {
 
 import { sdk } from "./sdk";
 import {
-  EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
-  EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
-  EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
-  EMAIL_AUTH_THROTTLE_WINDOW_MS,
   EmailAuthThrottle,
   SharedEmailAuthThrottle,
   emailAdmissionKeys,
   throttleKey,
-  type EmailAuthAdmission,
-  type EmailAuthAdmissionKeys,
-  type EmailAuthThrottleLimits,
 } from "./email-auth-throttle";
 import {
   AuthenticatedActor,
@@ -82,33 +74,14 @@ import {
 // importable from here because routes, the server entry point and tests use them.
 export {
   EMAIL_AUTH_JSON_BODY_LIMIT,
-  EMAIL_AUTH_SETTINGS_CACHE_TTL_MS,
   EMAIL_AUTH_TIMEOUT_MS,
   MAX_EMAIL_AUTH_BODY_BYTES,
-  MAX_EMAIL_LENGTH,
-  MAX_PASSWORD_LENGTH,
   MAX_PROVIDER_RESPONSE_BYTES,
-  supabaseAuthOrigin,
+  SUPABASE_AUTH_URL,
 } from "./email-auth-types";
-export type {
-  EmailAuthRouteDependencies,
-  EmailAuthStatusDependencies,
-} from "./email-auth-types";
+export type { EmailAuthRouteDependencies } from "./email-auth-types";
 
-export {
-  EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
-  EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
-  EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
-  EMAIL_AUTH_THROTTLE_WINDOW_MS,
-  EmailAuthThrottle,
-  SharedEmailAuthThrottle,
-  type EmailAuthAdmission,
-  type EmailAuthAdmissionKeys,
-  type EmailAuthThrottleLimits,
-};
-export type { EmailAuthStatus } from "../../shared/email-auth-contract";
+export { EmailAuthThrottle };
 
 /** Feature state alone; configuration/provider/storage readiness is checked separately. */
 export function isEmailAuthEnabled(
@@ -118,7 +91,7 @@ export function isEmailAuthEnabled(
 }
 
 /** Checks only the private mapping table through the restricted runtime role. */
-export async function checkEmailIdentityReadiness(
+async function checkEmailIdentityReadiness(
   identityStore: EmailAuthIdentityStore = emailIdentityStore,
 ): Promise<boolean> {
   try {
@@ -220,16 +193,24 @@ export function createEmailRegistrationGate(
 
 const assertEmailRegistrationsOpen = createEmailRegistrationGate(getDb);
 
+/** Password updates succeed only after both durable revocation steps complete. */
 async function revokeUpdatedAccount(
   sdkServer: EmailAuthSdk,
-  resolveOpenId: () => Promise<string | null>,
-): Promise<boolean> {
+  resolveAccount: () => Promise<Pick<
+    LinkedEmailIdentity,
+    "userId" | "openId"
+  > | null>,
+): Promise<void> {
+  const account = await resolveAccount();
+  // A provider identity that has never been linked has no Circles devices or sessions.
+  if (!account) return;
   try {
-    const openId = await resolveOpenId();
-    if (openId) await sdkServer.revokeAllSessions(openId);
-    return true;
-  } catch {
-    return false;
+    // Stop admitting old sessions before removing their independent push authority.
+    await sdkServer.revokeAllSessions(account.openId);
+  } finally {
+    // Even a failed watermark write must not prevent us from stopping private previews.
+    // Neither failure is best-effort: let the route report unavailable, never success.
+    await removeAllPushTokensForUser(account.userId);
   }
 }
 
@@ -583,18 +564,18 @@ export function registerEmailAuthRoutes(
         body.accessToken,
         lifetime.signal,
       );
-      const sessionsRevoked = await revokeUpdatedAccount(
-        sdkServer,
-        async () =>
-          (await identityStore.findLinkedUserBySubject(verified.subject))
-            ?.openId ?? null,
-      );
+      try {
+        await revokeUpdatedAccount(sdkServer, () =>
+          identityStore.findLinkedUserBySubject(verified.subject),
+        );
+      } finally {
+        if (body.client === "web") clearAcceptedSessionCookies(req, res);
+      }
       const result: PasswordUpdateResult = {
         success: true,
         signInRequired: true,
-        sessionsRevoked,
+        sessionsRevoked: true,
       };
-      if (body.client === "web") clearAcceptedSessionCookies(req, res);
       if (!res.destroyed) {
         res.setHeader("Cache-Control", "no-store");
         res.json(result);
@@ -656,15 +637,18 @@ export function registerEmailAuthRoutes(
         verified.accessToken,
         lifetime.signal,
       );
-      const sessionsRevoked = await revokeUpdatedAccount(
-        sdkServer,
-        async () => actor.openId,
-      );
-      if (body.client === "web") clearAcceptedSessionCookies(req, res);
+      try {
+        await revokeUpdatedAccount(sdkServer, async () => ({
+          userId: actor.id,
+          openId: actor.openId,
+        }));
+      } finally {
+        if (body.client === "web") clearAcceptedSessionCookies(req, res);
+      }
       const result: PasswordUpdateResult = {
         success: true,
         signInRequired: true,
-        sessionsRevoked,
+        sessionsRevoked: true,
       };
       if (!res.destroyed) {
         res.setHeader("Cache-Control", "no-store");

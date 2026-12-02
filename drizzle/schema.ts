@@ -3,6 +3,7 @@ import {
   check,
   type PgTableExtraConfigValue,
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -38,7 +39,12 @@ export const mediaType = circlesApp.enum("media_type", [
   "photo",
   "video",
 ]);
-export const reactionType = circlesApp.enum("reaction_type", ["like"]);
+export const reactionType = circlesApp.enum("reaction_type", [
+  "like",
+  "love",
+  "celebrate",
+  "support",
+]);
 export const conversationKind = circlesApp.enum("conversation_kind", [
   "direct",
   "circle",
@@ -253,6 +259,33 @@ export const posts = circlesApp.table(
   ],
 );
 
+/**
+ * One poster image per video post, linked by createPost. The poster is a managed image upload
+ * authorized exactly like the post's video. Mirrors operations/migrations/0058 (prepared; the
+ * server probes for the table and skips posters until it exists).
+ */
+export const postVideoPosters = circlesApp.table(
+  "postVideoPosters",
+  {
+    postId: integer("postId").primaryKey(),
+    poster: varchar("poster", { length: 2048 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: "postVideoPosters_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    index("post_video_posters_poster_idx").on(table.poster),
+    // Only a managed encrypted upload can be a poster (migration 0058).
+    check(
+      "post_video_posters_poster_check",
+      sql`${table.poster} LIKE '/media/social-encrypted/%'`,
+    ),
+  ],
+);
+
 /** A single reaction per person/post currently represents the Circles “like”. */
 export const reactions = circlesApp.table(
   "reactions",
@@ -423,6 +456,11 @@ export const messages = circlesApp.table(
       table.conversationId,
       table.createdAt,
     ),
+    // The per-sender rate limiter counts WHERE authorId AND createdAt > now() - 60s
+    // inside the send transaction, while holding the conversation row and an advisory
+    // lock. The only other index leads on conversationId, so that count was a full scan
+    // of the largest table and stretched lock hold time for every concurrent sender.
+    index("messages_author_created_idx").on(table.authorId, table.createdAt),
     uniqueIndex("messages_conversation_author_client_message_id_unique")
       .on(table.conversationId, table.authorId, table.clientMessageId)
       .where(sql`${table.clientMessageId} IS NOT NULL`),
@@ -583,6 +621,8 @@ export const devicePushTokens = circlesApp.table(
     platform: varchar("platform", { length: 16 }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    installationSecretHash: varchar("installationSecretHash", { length: 64 }),
+    pushEnabled: boolean("pushEnabled").default(false).notNull(),
   },
   (table) => [
     foreignKey({

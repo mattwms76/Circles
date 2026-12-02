@@ -4,7 +4,7 @@ type AuthRefetchResult<TUser> = {
   data: TUser | null | undefined;
 };
 
-export type NativeLoginTransitionOptions<TUser> = {
+type NativeLoginTransitionOptions<TUser> = {
   queryClient: QueryClient;
   resetLoginModal: () => void;
   resetSigning: () => void;
@@ -14,24 +14,24 @@ export type NativeLoginTransitionOptions<TUser> = {
   refetchAuth: () => Promise<AuthRefetchResult<TUser>>;
 };
 
-export type FailedNativeConfirmationCleanupOptions = {
+type FailedNativeConfirmationCleanupOptions = {
   capturedBearer: string;
   clearLocalCredentials: () => Promise<void>;
   remoteLogout: (capturedBearer: string) => Promise<void>;
 };
 
-export type FailedNativeConfirmationCleanupResult = {
+type FailedNativeConfirmationCleanupResult = {
   localCleanupFailed: boolean;
   remoteRevocationFailed: boolean;
 };
 
-export type NativeLogoutAfterEmailAuthDrainOptions = {
+type NativeLogoutAfterEmailAuthDrainOptions = {
   drainEmailAuthRequests: () => Promise<void>;
   getNativeBearer: () => Promise<string | null>;
   logoutAndPurge: (capturedBearer: string | null) => Promise<void>;
 };
 
-export type NativeLoginConfirmationOptions<TUser> = {
+type NativeLoginConfirmationOptions<TUser> = {
   drainEmailAuthRequests: () => Promise<void>;
   getNativeBearer: () => Promise<string | null>;
   completeTransition: () => Promise<TUser | null>;
@@ -39,19 +39,19 @@ export type NativeLoginConfirmationOptions<TUser> = {
   remoteLogout: (capturedBearer: string) => Promise<void>;
 };
 
-export type NativeLoginConfirmationResult<TUser> = {
+type NativeLoginConfirmationResult<TUser> = {
   authenticatedUser: TUser | null;
   cleanup: FailedNativeConfirmationCleanupResult | null;
 };
 
-export type PersistNativeBearerAfterEmailAuthDrainOptions = {
+type PersistNativeBearerAfterEmailAuthDrainOptions = {
   drainEmailAuthRequests: () => Promise<void>;
   setNativeBearer: (bearer: string) => Promise<void>;
   bearer: string;
   isCurrent?: () => boolean | Promise<boolean>;
 };
 
-export type ClearCapturedNativeCredentialsOptions = {
+type ClearCapturedNativeCredentialsOptions = {
   capturedBearer: string;
   getCurrentBearer: () => Promise<string | null>;
   clearLocalCredentials: () => Promise<void>;
@@ -64,7 +64,7 @@ let nativeCredentialTransitionTail: Promise<void> = Promise.resolve();
  * writes remain outside this lease, so callers drain them before entering it.
  * This is process-local coordination, not a SecureStore compare-and-swap API.
  */
-export async function runNativeCredentialTransition<T>(
+async function runNativeCredentialTransition<T>(
   operation: () => Promise<T>,
 ): Promise<T> {
   const prior = nativeCredentialTransitionTail;

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { request as httpRequest, type Server } from "node:http";
 import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyUserPush } from "../server/push-notifications";
 import {
   EMAIL_AUTH_ROUTES,
   EMAIL_AUTH_RETURN_PATHS,
@@ -14,6 +15,81 @@ import {
 } from "../server/_core/email-auth";
 import { EmailIdentityUnavailableError } from "../server/_core/email-identity";
 
+/** Tokens still able to receive previews. Disabled rows keep proof and are not deliveries. */
+function enabledPushTokens() {
+  return pushStorage.tokens
+    .filter((row) => row.enabled !== false)
+    .map(({ enabled: _enabled, ...rest }) => rest);
+}
+
+const pushStorage = vi.hoisted(() => ({
+  available: true,
+  deleteFails: false,
+  tokens: [] as { userId: number; expoPushToken: string; enabled?: boolean }[],
+  order: [] as string[],
+}));
+vi.mock("../server/db", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../server/db")>();
+  const { PgDialect } = await import("drizzle-orm/pg-core");
+  const { devicePushTokens } = await import("../drizzle/schema");
+  const dialect = new PgDialect();
+  function scopedUserId(predicate: Parameters<typeof dialect.sqlToQuery>[0]) {
+    const query = dialect.sqlToQuery(predicate);
+    expect(query.sql).toBe('"circles_app"."devicePushTokens"."userId" = $1');
+    expect(query.params).toHaveLength(1);
+    return query.params[0];
+  }
+  // Keep the real push service, including its user-scoped Drizzle predicate. Only
+  // storage is replaced, so failing to invoke deletion leaves live registrations.
+  const db = {
+    update: (table: unknown) => ({
+      set: (values: { pushEnabled: boolean }) => ({
+        where: async (predicate: Parameters<typeof dialect.sqlToQuery>[0]) => {
+          expect(table).toBe(devicePushTokens);
+          expect(values).toEqual({
+            pushEnabled: false,
+            updatedAt: expect.any(Date),
+          });
+          const userId = scopedUserId(predicate);
+          pushStorage.order.push("remove-push");
+          if (pushStorage.deleteFails)
+            throw new Error("private cleanup failure");
+          // Disable, do not delete: the row keeps its installation proof for a later handover.
+          pushStorage.tokens = pushStorage.tokens.map((row) =>
+            row.userId === userId ? { ...row, enabled: false } : row,
+          );
+        },
+      }),
+    }),
+    select: () => ({
+      from: (table: unknown) => {
+        expect(table).toBe(devicePushTokens);
+        return {
+          where: async (
+            predicate: Parameters<typeof dialect.sqlToQuery>[0],
+          ) => {
+            // The send path adds pushEnabled and installation-proof conditions; the user scope
+            // is the one this mock must match. Anything else in the predicate is the real filter.
+            const { sql: text, params } = dialect.sqlToQuery(predicate);
+            expect(text).toContain(
+              '"circles_app"."devicePushTokens"."userId" = $1',
+            );
+            const userId = params[0];
+            // Mirror the real query: a device only receives pushes while pushEnabled is true.
+            return pushStorage.tokens.filter(
+              (row) => row.userId === userId && row.enabled !== false,
+            );
+          },
+        };
+      },
+    }),
+  };
+  return {
+    ...original,
+    getDb: async () => (pushStorage.available ? db : null),
+  };
+});
+
 const subject = "4a8b4821-a2bf-4a84-8dd7-e9f2723e5eb1";
 const otherSubject = "7f9ad046-2ba1-48b2-bb14-d649015c80a7";
 const email = "member@example.test";
@@ -22,6 +98,11 @@ const origin = "https://web.synthetic.invalid";
 const password = "synthetic-new-password";
 const linked = { userId: 19, openId: "oauth:original-account", name: "Member" };
 const SUPABASE_AUTH_URL = "https://exampleprojectref000.supabase.co";
+const registeredTokens = [
+  { userId: linked.userId, expoPushToken: "ExponentPushToken[old-device-one]" },
+  { userId: linked.userId, expoPushToken: "ExpoPushToken[old-device-two]" },
+  { userId: 29, expoPushToken: "ExponentPushToken[other-account]" },
+];
 const environment: NodeJS.ProcessEnv = {
   NODE_ENV: "test",
   CIRCLES_EMAIL_AUTH_ENABLED: "true",
@@ -36,6 +117,8 @@ function json(value: unknown, status = 200) {
 }
 function fixture() {
   const order: string[] = [];
+  pushStorage.order = order;
+  pushStorage.tokens = registeredTokens.map((row) => ({ ...row }));
   const fetchImpl = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input));
@@ -184,6 +267,8 @@ const newRoutes = [
   EMAIL_AUTH_ROUTES.changePassword,
 ];
 beforeEach(() => {
+  pushStorage.available = true;
+  pushStorage.deleteFails = false;
   vi.stubEnv("FRONTEND_ORIGIN", origin);
   vi.stubEnv("EXPO_PACKAGER_PROXY_URL", "");
   vi.stubEnv("EXPO_WEB_PREVIEW_URL", "");
@@ -540,6 +625,7 @@ describe("email auth v1 password reset completion", () => {
       "POST /auth/v1/logout",
       "find-linked",
       "revoke-all",
+      "remove-push",
     ]);
     expect(f.identityStore.findLinkedUserBySubject).toHaveBeenCalledWith(
       subject,
@@ -578,16 +664,21 @@ describe("email auth v1 password reset completion", () => {
         EMAIL_AUTH_ROUTES.completePasswordReset,
         resetBody,
       );
+      const failed =
+        scenario === "revocation failure" || scenario === "lookup failure";
       expect(result).toMatchObject({
-        status: 200,
-        data: {
-          sessionsRevoked:
-            scenario !== "revocation failure" && scenario !== "lookup failure",
-          signInRequired: true,
-        },
+        status: failed ? 503 : 200,
+        data: failed
+          ? { code: "UNAVAILABLE" }
+          : { success: true, sessionsRevoked: true, signInRequired: true },
       });
-      if (scenario === "unlinked")
+      if (failed) expect(result.data).not.toHaveProperty("success");
+      if (scenario === "unlinked") {
         expect(f.sdkServer.revokeAllSessions).not.toHaveBeenCalled();
+        expect(pushStorage.tokens).toEqual(registeredTokens);
+      }
+      if (scenario === "revocation failure")
+        expect(enabledPushTokens()).toEqual([registeredTokens[2]]);
       expect(f.sdkServer.createSessionToken).not.toHaveBeenCalled();
     },
   );
@@ -689,6 +780,7 @@ describe("email auth v1 signed-in password change", () => {
       "PUT /auth/v1/user",
       "POST /auth/v1/logout",
       "revoke-all",
+      "remove-push",
     ]);
     expect(f.identityStore.listSubjectsForUser).toHaveBeenCalledWith(19);
     expect(f.sdkServer.revokeAllSessions).toHaveBeenCalledWith(linked.openId);
@@ -731,7 +823,7 @@ describe("email auth v1 signed-in password change", () => {
       expect(f.fetchImpl).not.toHaveBeenCalled();
     },
   );
-  it("reports failed Circles revocation truthfully and still clears current browser cookies", async () => {
+  it("fails closed on session revocation failure, still removes push tokens and clears current browser cookies", async () => {
     const f = fixture();
     f.sdkServer.revokeAllSessions.mockRejectedValue(new Error("synthetic"));
     expect(
@@ -742,11 +834,80 @@ describe("email auth v1 signed-in password change", () => {
         { origin },
       ),
     ).toMatchObject({
-      status: 200,
-      data: { sessionsRevoked: false },
+      status: 503,
+      data: { code: "UNAVAILABLE" },
       cookies: expect.arrayContaining([
         expect.stringContaining("circles_local_session_"),
       ]),
     });
+    expect(enabledPushTokens()).toEqual([registeredTokens[2]]);
   });
+});
+
+describe("password update push revocation", () => {
+  const routes = [
+    EMAIL_AUTH_ROUTES.completePasswordReset,
+    EMAIL_AUTH_ROUTES.changePassword,
+  ];
+  it.each(routes)(
+    "removes all existing devices, preserves other accounts and stops previews after %s",
+    async (route) => {
+      const f = fixture();
+      expect(await post(await start(f), route, bodyFor(route))).toMatchObject({
+        status: 200,
+        data: { success: true, sessionsRevoked: true },
+      });
+      expect(enabledPushTokens()).toEqual([registeredTokens[2]]);
+      const send = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(json({ data: [{ status: "ok" }] }));
+      await notifyUserPush(linked.userId, {
+        title: "Message",
+        body: "private preview",
+      });
+      expect(send).not.toHaveBeenCalled();
+      await notifyUserPush(29, {
+        title: "Message",
+        body: "other account's preview",
+      });
+      expect(send).toHaveBeenCalledOnce();
+      const messages = JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+      expect(messages.map((message: { to: string }) => message.to)).toEqual([
+        registeredTokens[2].expoPushToken,
+      ]);
+    },
+  );
+  it.each(routes)(
+    "does not report success on failed or unavailable push storage after %s",
+    async (route) => {
+      for (const failure of ["delete", "database"] as const) {
+        const f = fixture();
+        pushStorage.deleteFails = failure === "delete";
+        pushStorage.available = failure !== "database";
+        const result = await post(
+          await start(f),
+          route,
+          { ...bodyFor(route), client: "web" },
+          { origin },
+        );
+        expect(result).toMatchObject({
+          status: 503,
+          cache: "no-store",
+          data: { code: "UNAVAILABLE" },
+          cookies: expect.arrayContaining([
+            expect.stringContaining("Expires=Thu, 01 Jan 1970"),
+          ]),
+        });
+        expect(result.data).not.toHaveProperty("success");
+        expect(JSON.stringify(result.data)).not.toContain(
+          "private cleanup failure",
+        );
+        expect(f.sdkServer.revokeAllSessions).toHaveBeenCalledWith(
+          linked.openId,
+        );
+        expect(f.sdkServer.createSessionToken).not.toHaveBeenCalled();
+        expect(pushStorage.tokens).toEqual(registeredTokens);
+      }
+    },
+  );
 });

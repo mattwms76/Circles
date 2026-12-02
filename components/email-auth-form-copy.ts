@@ -4,31 +4,34 @@ import {
 } from "@/lib/email-auth-ui";
 
 import { EmailFormMode } from "./email-auth-form-mode";
+import { t } from "../lib/i18n";
 
 export function dialogTitle(
   mode: EmailAuthDialogMode,
   formMode: EmailFormMode,
 ): string {
-  if (formMode === "forgotPassword") return "Reset your password";
+  if (formMode === "forgotPassword") return t("auth.resetYourPassword");
   if (mode === "connect") {
     return formMode === "signUp"
-      ? "Create email credentials"
-      : "Add email sign-in";
+      ? t("auth.createEmailCredentials")
+      : t("auth.addEmailSignIn");
   }
-  return formMode === "signUp" ? "Create your account" : "Sign in with email";
+  return formMode === "signUp"
+    ? t("auth.createYourAccount")
+    : t("auth.signInWithEmail");
 }
 
 export function submitTitle(
   mode: EmailAuthDialogMode,
   formMode: EmailFormMode,
 ): string {
-  if (formMode === "forgotPassword") return "Send reset link";
+  if (formMode === "forgotPassword") return t("auth.sendResetLink");
   if (mode === "connect") {
     return formMode === "signUp"
-      ? "Create email credentials"
-      : "Verify and add email";
+      ? t("auth.createEmailCredentials")
+      : t("auth.verifyAndAddEmail");
   }
-  return formMode === "signUp" ? "Create account" : "Sign in";
+  return formMode === "signUp" ? t("auth.createAccount") : t("common.signIn");
 }
 
 export function availabilityCopy(
@@ -37,22 +40,20 @@ export function availabilityCopy(
   switch (availability) {
     case "retry":
       return {
-        title: "Email sign-in is unavailable",
-        detail:
-          "We couldn't check email sign-in right now. Check your connection and try again.",
+        title: t("auth.weCouldntLoadEmailSignIn"),
+        detail: t("auth.weCouldntCheckEmailSignIn"),
         retry: true,
       };
     case "notReady":
       return {
-        title: "Email sign-in isn't ready yet",
-        detail:
-          "This sign-in option still needs setup. Please try again later or use another available sign-in method.",
+        title: t("auth.emailSignInIsntReadyYet"),
+        detail: t("auth.emailSignInIsntSwitchedOn"),
         retry: true,
       };
     case "disabled":
       return {
-        title: "Email sign-in is unavailable",
-        detail: "Email sign-in is not enabled for this Circles environment.",
+        title: t("auth.emailSignInIsntAvailable"),
+        detail: t("auth.youCantSignInWithEmail"),
         retry: false,
       };
     default:

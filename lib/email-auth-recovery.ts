@@ -8,42 +8,66 @@ import {
   type EmailAuthFailureCode,
   type LogoutAllResult,
 } from "../shared/email-auth-contract";
+import { t } from "./i18n";
 
-export const PASSWORD_RESET_REQUEST_MESSAGE =
-  "If an account exists for that email, we've sent a link to reset your password.";
-export const CONFIRMATION_REQUEST_MESSAGE =
-  "If confirmation is needed for that email, we've sent a confirmation link.";
-export const PASSWORD_RESET_SUCCESS_MESSAGE =
-  "Password updated. Sign in with your new password.";
-export const PASSWORD_CHANGE_SUCCESS_MESSAGE =
-  "Password changed. Sign in with your new password.";
-export const SESSIONS_NOT_REVOKED_WARNING =
-  'We couldn’t end all existing sessions. Sign in and use "Sign out of all devices" in Account & security.';
+export const PASSWORD_RESET_REQUEST_MESSAGE = t(
+  "auth.ifAnAccountExistsForThat",
+);
+export const CONFIRMATION_REQUEST_MESSAGE = t(
+  "auth.ifConfirmationIsNeededForThat",
+);
+export const PASSWORD_RESET_SUCCESS_MESSAGE = t(
+  "auth.passwordUpdatedSignInWithYour",
+);
+export const PASSWORD_CHANGE_SUCCESS_MESSAGE = t(
+  "auth.passwordChangedSignInWithYour",
+);
+export const SESSIONS_NOT_REVOKED_WARNING = t(
+  "auth.weCouldntEndAllExistingSessions",
+);
 
 /** This exhaustive map contains only owned copy, never provider descriptions. */
 export const EMAIL_AUTH_FAILURE_MESSAGES: Record<EmailAuthFailureCode, string> =
   {
-    INVALID_CREDENTIALS:
-      "Email or current password is incorrect. Please try again.",
-    INVALID_EMAIL: "Enter a valid email address.",
-    EMAIL_NOT_CONFIRMED:
-      "Confirm your email before signing in. You can request a new confirmation link below.",
-    REQUEST_NOT_ACCEPTED:
-      "This request could not be accepted. Please try again.",
-    RATE_LIMITED: "Too many attempts. Please wait and try again later.",
-    LINK_REQUIRED:
-      "This verified email must be connected to your existing Circles account. Open Account & security → Connect email sign-in.",
-    UNAVAILABLE:
-      "Email authentication is unavailable right now. Please try again later.",
-    WEAK_PASSWORD: "Choose a stronger password with at least 8 characters.",
-    SAME_PASSWORD: "Choose a password different from your current password.",
-    NOT_AUTHENTICATED: "Sign in again before changing your account security.",
-    REGISTRATION_CLOSED:
-      "New account registration is closed right now. Existing accounts can still sign in.",
-    RESET_LINK_INVALID:
-      "This reset link is invalid or has expired. Request a new link below.",
-    EMAIL_NOT_LINKED:
-      "Email sign-in is not linked to this Circles account. Connect email sign-in first.",
+    get INVALID_CREDENTIALS() {
+      return t("auth.emailOrCurrentPasswordIsIncorrect");
+    },
+    get INVALID_EMAIL() {
+      return t("auth.enterAValidEmailAddress");
+    },
+    get EMAIL_NOT_CONFIRMED() {
+      return t("auth.confirmYourEmailBeforeSigningIn");
+    },
+    get REQUEST_NOT_ACCEPTED() {
+      return t("auth.thisRequestCouldNotBeAccepted");
+    },
+    get RATE_LIMITED() {
+      return t("auth.tooManyAttemptsPleaseWaitAnd");
+    },
+    get LINK_REQUIRED() {
+      return t("auth.thisVerifiedEmailMustBeConnected2");
+    },
+    get UNAVAILABLE() {
+      return t("auth.emailAuthenticationIsUnavailableRightNow");
+    },
+    get WEAK_PASSWORD() {
+      return t("auth.chooseAStrongerPasswordWithAt");
+    },
+    get SAME_PASSWORD() {
+      return t("auth.chooseAPasswordDifferentFromYour");
+    },
+    get NOT_AUTHENTICATED() {
+      return t("auth.signInAgainBeforeChangingYour");
+    },
+    get REGISTRATION_CLOSED() {
+      return t("auth.newAccountRegistrationIsClosedRight");
+    },
+    get RESET_LINK_INVALID() {
+      return t("auth.thisResetLinkIsInvalidOr");
+    },
+    get EMAIL_NOT_LINKED() {
+      return t("auth.emailSignInIsNotLinked");
+    },
   };
 
 export function isEmailAuthFailureCode(
@@ -60,7 +84,7 @@ export function emailDeliveryInputError(email: string): string | null {
   return !trimmed ||
     trimmed.length > EMAIL_AUTH_MAX_EMAIL_LENGTH ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
-    ? "Enter a valid email address."
+    ? t("auth.enterAValidEmailAddress")
     : null;
 }
 
@@ -69,10 +93,12 @@ export function newPasswordInputError(
   confirmation: string,
 ): string | null {
   if (password.length < EMAIL_AUTH_MIN_PASSWORD_LENGTH)
-    return `Use at least ${EMAIL_AUTH_MIN_PASSWORD_LENGTH} characters for your password.`;
+    return t("auth.useAtLeastCharactersForYour", {
+      EMAIL_AUTH_MIN_PASSWORD_LENGTH,
+    });
   if (password.length > EMAIL_AUTH_MAX_PASSWORD_LENGTH)
-    return "Your password is too long.";
-  if (password !== confirmation) return "Your passwords don’t match.";
+    return t("auth.yourPasswordIsTooLong");
+  if (password !== confirmation) return t("auth.yourPasswordsDontMatch");
   return null;
 }
 
@@ -201,6 +227,6 @@ export async function logoutEverywhereThenLocally(
 ): Promise<void> {
   const result = await revokeAll();
   if (result.success !== true)
-    throw new Error("Sign out of all devices was not confirmed.");
+    throw new Error(t("auth.signOutOfAllDevicesWas"));
   await localSignOut();
 }

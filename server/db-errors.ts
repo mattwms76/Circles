@@ -4,7 +4,7 @@
  */
 
 /** Why the application database could not be used. Never carries connection material. */
-export type DatabaseUnavailableReason =
+type DatabaseUnavailableReason =
   "configuration_invalid" | "connection_failed" | "query_failed";
 
 /**
@@ -19,12 +19,6 @@ export class DatabaseUnavailableError extends Error {
     this.name = "DatabaseUnavailableError";
     this.reason = reason;
   }
-}
-
-export function isDatabaseUnavailableError(
-  error: unknown,
-): error is DatabaseUnavailableError {
-  return error instanceof DatabaseUnavailableError;
 }
 
 let lastUnavailableReason: DatabaseUnavailableReason | null = null;

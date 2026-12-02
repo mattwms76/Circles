@@ -1,10 +1,15 @@
 import { SPACE } from "../../lib/ui-scales";
 import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { resolvePagedDisplayState } from "../../lib/paged-display";
+import {
+  requestFeedRefresh,
+  requestNextFeedPage,
+  resolveFeedPagingControls,
+} from "../../lib/feed-ui-helpers";
 import {
   getA26CurrentAvatar,
   getA26LiveControlCopy,
@@ -14,6 +19,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
 import { StoriesRail } from "@/components/stories-rail";
+import { GraduationBanner } from "@/components/graduation-banner";
 import {
   Heading,
   Button,
@@ -28,6 +34,7 @@ import {
 import { useCircles } from "@/hooks/circles-context";
 import { OnboardingEntry } from "@/components/onboarding-entry";
 import { useHomeScreenData } from "../../hooks/server/use-home-screen-data";
+import { t } from "../../lib/i18n";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -55,6 +62,12 @@ export default function HomeScreen() {
     isRefetchError: feed.isRefetchError,
     error: feed.error,
   });
+  const feedControls = resolveFeedPagingControls({
+    displayState: feedDisplayState,
+    hasNextPage: feed.hasNextPage,
+    isFetching: feed.isFetching,
+    isFetchingNextPage: feed.isFetchingNextPage,
+  });
   const liveControlCopy = getA26LiveControlCopy({
     count: lives.data?.length,
     isLoading: lives.isLoading,
@@ -66,6 +79,7 @@ export default function HomeScreen() {
   );
   return (
     <AppShell>
+      <GraduationBanner />
       <View
         onLayout={(event) => setIntroWidth(event.nativeEvent.layout.width)}
         style={{ gap: SPACE[6] }}
@@ -81,7 +95,7 @@ export default function HomeScreen() {
           ]}
         >
           <T variant="eyebrow" style={{ color: C.secondary }}>
-            LESS SCROLLING. MORE BELONGING.
+            {t("feed.lessScrollingMoreBelonging")}
           </T>
           <View style={[s.row, { gap: SPACE[6], flexShrink: 0 }]}>
             <View
@@ -93,27 +107,29 @@ export default function HomeScreen() {
               }}
             />
             <T variant="meta" style={{ color: C.secondary }}>
-              Your daily connection
+              {t("feed.yourDailyConnection")}
             </T>
           </View>
         </View>
         <Heading
           style={[s.title, { marginTop: 4, fontSize: width < 450 ? 28 : 31 }]}
         >
-          Your world, a little closer
+          {t("feed.yourWorldALittleCloser")}
           <T style={{ color: C.coral, fontSize: 31 }}>.</T>
         </Heading>
         <T
           style={{ color: C.muted, fontSize: 14, lineHeight: 21, marginTop: 2 }}
         >
-          Good people. Shared passions. Real moments.
+          {t("feed.goodPeopleSharedPassionsRealMoments")}
         </T>
       </View>
       <OnboardingEntry />
       <StoriesRail
         key={storyViewerId ?? "guest"}
         viewerId={storyViewerId}
-        ownName={storyViewerId === null ? "You" : user?.name || "You"}
+        ownName={
+          storyViewerId === null ? t("feed.you") : user?.name || t("feed.you")
+        }
         ownAvatar={ownAvatar}
         onAdd={() => requireAuth(() => router.push("/create?mode=story"))}
         onAuthor={(authorId) =>
@@ -121,27 +137,30 @@ export default function HomeScreen() {
         }
       />
       <View style={[s.divider, { marginBottom: 19 }]} />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel="Feed filters"
-        accessibilityHint="Swipe sideways to choose another feed filter"
-        contentContainerStyle={{ gap: 7, paddingBottom: 20, paddingRight: 20 }}
+      {/*
+        These are a fixed set of four controls, so they wrap instead of scrolling. In a horizontal
+        rail the fourth item sat 81px past a 390px viewport: "Live now" was almost entirely hidden
+        and read as a broken, half-cut button. A rail also hides options from anyone who does not
+        think to swipe. Wrapping keeps every control visible at every width, which matters more
+        here than preserving a scroll gesture for four short labels.
+      */}
+      <View
+        accessibilityLabel={t("feed.feedFilters")}
+        style={[s.row, { gap: 7, flexWrap: "wrap", paddingBottom: 20 }]}
       >
         <Pill
-          title="For you"
+          title={t("feed.forYou")}
           selected={filter === "for-you"}
           onPress={() => setFilter("for-you")}
           icon="sparkles-outline"
         />
         <Pill
-          title="Following"
+          title={t("common.following")}
           selected={filter === "following"}
           onPress={() => setFilter("following")}
         />
         <Pill
-          title="Your circles"
+          title={t("common.yourCircles")}
           selected={filter === "circles"}
           onPress={() => setFilter("circles")}
         />
@@ -171,18 +190,19 @@ export default function HomeScreen() {
             {liveControlCopy.visibleText}
           </T>
         </Pressable>
-      </ScrollView>
+      </View>
       {feedDisplayState.kind === "loading" ? (
         <Loading />
       ) : feedDisplayState.kind === "error" ? (
         <Empty
           headingLevel={2}
-          title="A small pause in the connection."
-          text={feed.error?.message || "Check your connection and try again."}
-          action="Reconnect"
-          onAction={() => {
-            void feed.refetch();
-          }}
+          title={t("feed.aSmallPauseInTheConnection")}
+          text={
+            feed.error?.message || t("common.checkYourConnectionAndTryAgain")
+          }
+          action={t("feed.reconnect")}
+          actionLoading={feedControls.retryPending}
+          onAction={() => requestFeedRefresh(feed)}
         />
       ) : feedDisplayState.kind === "empty" ? (
         <Empty
@@ -190,19 +210,21 @@ export default function HomeScreen() {
           icon="leaf-outline"
           title={
             filter === "following"
-              ? "Follow your kind of people."
+              ? t("feed.followYourKindOfPeople")
               : filter === "circles"
-                ? "Your circle starts here."
-                : "Room for your first moment."
+                ? t("feed.yourCircleStartsHere")
+                : t("feed.roomForYourFirstMoment")
           }
           text={
             filter === "following"
-              ? "Discover creators and follow them to bring their posts here."
+              ? t("feed.discoverCreatorsAndFollowThemTo")
               : filter === "circles"
-                ? "Join a circle to see what your community is sharing."
-                : "Be the first to share something that brings people together."
+                ? t("feed.joinACircleToSeeWhat")
+                : t("feed.beTheFirstToShareSomething")
           }
-          action={filter === "circles" ? "Find a circle" : "Explore"}
+          action={
+            filter === "circles" ? t("feed.findACircle") : t("feed.explore")
+          }
           onAction={() =>
             router.push(filter === "circles" ? "/circles" : "/discover")
           }
@@ -218,40 +240,41 @@ export default function HomeScreen() {
               style={{ fontSize: 12, lineHeight: 18, textAlign: "center" }}
             >
               {feedDisplayState.retryMode === "next"
-                ? "We couldn’t load more moments. Your loaded moments are still here."
-                : "We couldn’t refresh moments. Your loaded moments are still here."}
+                ? t("feed.weCouldntLoadMoreMomentsYour")
+                : t("feed.weCouldntRefreshMomentsYourLoaded")}
             </T>
             <Button
               title={
                 feedDisplayState.retryMode === "next"
-                  ? "Retry loading more moments"
-                  : "Refresh moments"
+                  ? t("feed.retryLoadingMoreMoments")
+                  : t("common.refreshMoments")
               }
               secondary
+              loading={feedControls.retryPending}
               onPress={() => {
                 if (feedDisplayState.retryMode === "next") {
-                  void feed.fetchNextPage();
+                  requestNextFeedPage(feed);
                   return;
                 }
-                void feed.refetch();
+                requestFeedRefresh(feed);
               }}
               style={{ alignSelf: "center" }}
             />
           </View>
         )}
-      {feedDisplayState.kind === "content" &&
-        (feed.hasNextPage ? (
-          <Button
-            title="Show more moments"
-            secondary
-            loading={feed.isFetchingNextPage}
-            onPress={() => void feed.fetchNextPage()}
-            style={{ alignSelf: "center", marginVertical: 14 }}
-          />
-        ) : (
+      {feedControls.showMore ? (
+        <Button
+          title={t("feed.showMoreMoments")}
+          secondary
+          loading={feed.isFetchingNextPage}
+          onPress={() => requestNextFeedPage(feed)}
+          style={{ alignSelf: "center", marginVertical: 14 }}
+        />
+      ) : (
+        feedControls.showEnd && (
           <View
             accessible
-            accessibilityLabel="End of feed. Example community content. Your own story starts with sign-in."
+            accessibilityLabel={t("feed.endOfFeedExampleCommunityContent")}
             style={{
               alignItems: "center",
               paddingVertical: SPACE[14],
@@ -263,7 +286,7 @@ export default function HomeScreen() {
               variant="meta"
               style={{ color: C.secondary, textAlign: "center" }}
             >
-              You’re all caught up. Go make a moment.
+              {t("feed.youreAllCaughtUpGoMake")}
             </T>
             <T
               variant="caption"
@@ -275,11 +298,12 @@ export default function HomeScreen() {
               }}
             >
               {keepHyphenatedWordsTogether(
-                "Example community content · Your own story starts with sign-in.",
+                t("feed.exampleCommunityContentYourOwnStory"),
               )}
             </T>
           </View>
-        ))}
+        )
+      )}
     </AppShell>
   );
 }

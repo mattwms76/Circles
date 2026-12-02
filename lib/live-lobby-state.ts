@@ -1,7 +1,8 @@
 import { platformCreationIssue } from "./platform-feature-ui";
 import type { PlatformStatus } from "../shared/platform-settings";
+import { t } from "./i18n";
 
-export type A26LiveCreationAvailability = Readonly<{
+type A26LiveCreationAvailability = Readonly<{
   kind: "available" | "checking" | "error" | "unavailable";
   message: string | null;
 }>;
@@ -18,14 +19,14 @@ export function resolveA26LiveCreationAvailability({
   if (isError) {
     return {
       kind: "error",
-      message: "We couldn’t check live creation availability. Try again.",
+      message: t("live.weCouldntCheckLiveCreationAvailability"),
     };
   }
 
   if (!status || isLoading) {
     return {
       kind: "checking",
-      message: "Checking creation availability. Please try again shortly.",
+      message: t("live.checkingCreationAvailabilityPleaseTryAgain"),
     };
   }
 

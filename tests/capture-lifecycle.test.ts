@@ -1,16 +1,20 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   createSec27CaptureLifecycle,
   type Sec27CaptureTerminalReason,
 } from "../components/capture-lifecycle";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
-const nativeAdapterSource = readFileSync(
+const sessionSource = readLocalizedSource(
+  new URL("../components/live-media-session.ts", import.meta.url),
+  "utf8",
+);
+const nativeAdapterSource = readLocalizedSource(
   new URL("../components/live-media.native.tsx", import.meta.url),
   "utf8",
 );
-const webAdapterSource = readFileSync(
+const webAdapterSource = readLocalizedSource(
   new URL("../components/live-media.web.tsx", import.meta.url),
   "utf8",
 );
@@ -108,33 +112,35 @@ describe("SEC014 background capture lifecycle", () => {
   });
 
   it("wires the coordinator to native AppState, web visibility/pagehide, and a user-only keyed rejoin", () => {
-    for (const source of [nativeAdapterSource, webAdapterSource]) {
-      const lifecycleStart = source.indexOf(
-        "const captureLifecycle = createSec27CaptureLifecycle",
-      );
-      const lifecycleEnd = source.indexOf(
-        "const initialise = async",
-        lifecycleStart,
-      );
-      const lifecycle = source.slice(lifecycleStart, lifecycleEnd);
+    // The coordinator is created once, in the shared session module.
+    const lifecycleStart = sessionSource.indexOf(
+      "const captureLifecycle = createSec27CaptureLifecycle",
+    );
+    const lifecycleEnd = sessionSource.indexOf(
+      "const initialise = async",
+      lifecycleStart,
+    );
+    expect(lifecycleStart).toBeGreaterThan(-1);
+    const lifecycle = sessionSource.slice(lifecycleStart, lifecycleEnd);
 
-      expect(lifecycle).toContain("stopTransport();");
-      expect(lifecycle).toContain("sendGenerationTerminal");
-      expect(lifecycle.indexOf("stopTransport();")).toBeLessThan(
-        lifecycle.indexOf("sendGenerationTerminal"),
-      );
-      expect(source).toContain(
-        "bindGenerationAfterTerminal(session.generation)",
-      );
-    }
+    expect(lifecycle).toContain("stopTransport();");
+    expect(lifecycle).toContain("sendGenerationTerminal");
+    // Local capture must stop before any terminal request is sent.
+    expect(lifecycle.indexOf("stopTransport();")).toBeLessThan(
+      lifecycle.indexOf("sendGenerationTerminal"),
+    );
+    expect(sessionSource).toContain(
+      "bindGenerationAfterTerminal(session.generation)",
+    );
     expect(nativeAdapterSource).toContain("AppState.addEventListener");
-    expect(nativeAdapterSource).toContain("appStateSubscription.remove()");
+    // The registered listener must be removable on teardown.
+    expect(nativeAdapterSource).toContain("subscription.remove()");
     expect(nativeAdapterSource).toContain('"native-inactive"');
     expect(nativeAdapterSource).toContain('"native-background"');
     expect(webAdapterSource).toContain('window.addEventListener("pagehide"');
-    expect(webAdapterSource).toContain(
-      'document.addEventListener("visibilitychange", visibilityChangeHandler)',
-    );
+    // Formatting may wrap the call; assert the listener and event name separately.
+    expect(webAdapterSource).toContain("document.addEventListener(");
+    expect(webAdapterSource).toContain('"visibilitychange"');
     expect(webAdapterSource).toContain('document.visibilityState === "hidden"');
     expect(liveRouteSource).toContain("key={mediaAttempt}");
     expect(liveRouteSource).toContain("const rejoinLiveMedia = useCallback");

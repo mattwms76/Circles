@@ -2,11 +2,10 @@ import type {
   RecordedVideoDraft,
   RecordingDuration,
 } from "../shared/recorded-video";
+import { t } from "./i18n";
 
 function unsupported(): Error {
-  return new Error(
-    "Recording is available in the native app. On web, upload an existing MP4 video.",
-  );
+  return new Error(t("recording.recordingIsAvailableInTheNative"));
 }
 
 /** Web has no native CameraView cache output to inspect or adopt. */

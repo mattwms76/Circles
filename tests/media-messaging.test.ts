@@ -73,11 +73,19 @@ const scenario = vi.hoisted(() => ({
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
+  ContentActionsMenu: () => null,
 }));
 vi.mock("@/components/safety-actions", () => ({
-  SafetyActions: () => null,
+  usePersonSafety: () => ({}),
   BlockedAndMutedPeople: () => null,
   confirmAction: async () => true,
+}));
+vi.mock("@/components/person-safety-menu", () => ({
+  PersonSafetyMenu: () => null,
+}));
+vi.mock("@/components/action-menu", () => ({
+  ActionMenu: () => null,
+  MoreButton: () => null,
 }));
 vi.mock("@/components/message-requests", () => ({
   MessageRequests: () => null,
@@ -300,6 +308,13 @@ vi.mock("@/lib/trpc", () => ({
       messages: { useInfiniteQuery: () => scenario.messages },
       report: { useMutation: () => scenario.report },
       savePost: { useMutation: () => scenario.mutation },
+      sharePost: {
+        useMutation: () => ({
+          mutate: () => undefined,
+          mutateAsync: async () => ({ shared: true, shares: 0 }),
+          isPending: false,
+        }),
+      },
       sendMessage: { useMutation: () => scenario.mutation },
       upload: { useMutation: () => scenario.mutation },
     },

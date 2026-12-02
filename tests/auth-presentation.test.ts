@@ -37,11 +37,19 @@ vi.mock("@/components/account-data-controls", () => ({
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
+  ContentActionsMenu: () => null,
 }));
 vi.mock("@/components/safety-actions", () => ({
-  SafetyActions: () => null,
+  usePersonSafety: () => ({}),
   BlockedAndMutedPeople: () => null,
   confirmAction: async () => true,
+}));
+vi.mock("@/components/person-safety-menu", () => ({
+  PersonSafetyMenu: () => null,
+}));
+vi.mock("@/components/action-menu", () => ({
+  ActionMenu: () => null,
+  MoreButton: () => null,
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -257,6 +265,12 @@ vi.mock("@/lib/post-publish-error", () => ({
 vi.mock("@/lib/recorded-video-files", () => ({
   deleteRecordedVideo: vi.fn(),
   recordedVideoBase64: vi.fn(),
+}));
+vi.mock("@/lib/video-compression", () => ({
+  compressedVideoBase64: vi.fn(async () => null),
+}));
+vi.mock("@/lib/video-poster", () => ({
+  createVideoPosterBase64: vi.fn(async () => null),
 }));
 vi.mock("@/lib/source-query-invalidation", () => ({
   invalidateCircleDirectories: vi.fn(),

@@ -1,21 +1,16 @@
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 
-// archive/ keeps retired code (and its old tests) for reference only; it is never run.
 // Rate limits count in memory under test; tests of the database store pass their own
 // environment to the limiter (tests/rate-limit.test.ts).
 const shared = {
-  env: {
-    RATE_LIMIT_STORE: "memory",
-    // Offline fixtures still use accepted self-declared age rows. Production boot
-    // refuses this flag; the suite never points at Supabase cloud.
-    CIRCLES_ALLOW_SELF_DECLARED_AGE: "true",
-  },
-  exclude: [...configDefaults.exclude, "archive/**"],
+  env: { RATE_LIMIT_STORE: "memory" },
+  exclude: [...configDefaults.exclude],
 };
 
 export default defineConfig({
   test: {
+    globalSetup: ["tests/helpers/require-postgres.setup.ts"],
     projects: [
       {
         // Source/contract tests: no "@/" alias, they mock "@/..." specifiers by string.

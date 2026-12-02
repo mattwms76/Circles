@@ -44,7 +44,7 @@ export type LiveMediaCallbacks = {
 };
 
 /** Mutable session state shared by the core and the adapter that owns the RTC objects. */
-export type LiveMediaState<TConfig> = {
+type LiveMediaState<TConfig> = {
   active: boolean;
   joined: boolean;
   polling: boolean;
@@ -104,7 +104,7 @@ export function createLiveMediaState<TConfig>(): LiveMediaState<TConfig> {
 }
 
 /** Adapter-owned operations the core calls back into once the adapter has defined them. */
-export type LivePlatformBindings<TPeer> = {
+type LivePlatformBindings<TPeer> = {
   stopTransport(): void;
   sendHostOffer(
     viewerId: number,
@@ -117,7 +117,7 @@ export type LivePlatformBindings<TPeer> = {
   ): Promise<TPeer | null>;
 };
 
-export type LiveMediaCoreEnv<TPeer, TConfig> = {
+type LiveMediaCoreEnv<TPeer, TConfig> = {
   api: LiveApi;
   callbackRef: { current: LiveMediaCallbacks };
   host: boolean;
@@ -198,6 +198,13 @@ export function createLiveMediaCore<
     s.terminal = true;
     s.active = false;
     platform().stopTransport();
+    const generation = s.generation;
+    if (generation !== null) {
+      const cleanup = host
+        ? endHostedStream(generation)
+        : api.live.leave.mutate({ streamId, generation });
+      void cleanup.catch(() => undefined);
+    }
     setStatus(state.message);
     callbackRef.current.onError?.(state.message);
   };

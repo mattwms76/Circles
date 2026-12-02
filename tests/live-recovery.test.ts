@@ -15,7 +15,7 @@ const nativeAdapterSource = liveMediaSource("native");
 const liveRouterSource = liveServerSource();
 
 function viewerRestartSource(source: string): string {
-  const start = source.indexOf("const restartViewer = async");
+  const start = source.indexOf("const restartViewerRun = async");
   const end = source.indexOf("const handleSignal", start);
   if (start < 0 || end < 0) {
     throw new Error("Expected viewer restart implementation was not found.");

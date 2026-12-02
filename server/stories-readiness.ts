@@ -5,6 +5,10 @@ import type { StoriesStatus } from "../shared/stories";
 /**
  * The sole admitted catalog contract is the parent-owned 0033 migration plus the
  * content-space column from drizzle/0005_content_space.sql, not live-row sampling.
+ *
+ * The stories media check is admitted in either the historical /manus-storage/ form or the
+ * current /media/ form, because the prefix rewrite is a separate owner-approved migration
+ * (0047): a database between the two is a valid deployed state, not drift.
  * The MAINTAIN privilege only exists from PostgreSQL 17; older servers are treated as not holding it.
  */
 export const STORIES_READINESS_SQL = `
@@ -45,7 +49,6 @@ WITH runtime AS (
   ('stories','stories_expiry_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'("expiresAt" = ("createdAt" + ''24:00:00''::interval))'),
   ('stories','stories_text_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'(char_length(text) <= 2000)'),
   ('stories','stories_content_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'(((("mediaType")::text = ''text''::text) AND (media IS NULL) AND (btrim(text) <> ''''::text)) OR ((("mediaType")::text = ANY ((ARRAY[''photo''::character varying, ''video''::character varying])::text[])) AND (media IS NOT NULL)))'),
-  ('stories','stories_media_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'((media IS NULL) OR ((media)::text ~ ''^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'),
   ('stories','stories_space_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'((space IS NULL) OR ((space)::text = ANY ((ARRAY[''teen''::character varying, ''adult''::character varying])::text[])))'),
   ('story_views','story_views_pkey','p',ARRAY[1,2]::smallint[],NULL::oid,NULL::smallint[],NULL::text),
   ('story_views','story_views_story_id_fkey','f',ARRAY[1]::smallint[],pg_catalog.to_regclass('circles_stories.stories'),ARRAY[1]::smallint[],NULL::text),
@@ -111,6 +114,21 @@ SELECT COALESCE((
       OR EXISTS (SELECT 1 FROM pg_catalog.aclexplode(CASE WHEN pg_catalog.cardinality(a.attacl) > 0 THEN a.attacl ELSE NULL::aclitem[] END) acl
         WHERE acl.is_grantable OR acl.grantee <> (SELECT oid FROM runtime)
           OR acl.privilege_type NOT IN ('INSERT','UPDATE'))
+  )
+  AND EXISTS (
+    -- The media check is admitted in either shape. 0033 creates it and the prefix
+    -- rewrite is a separate owner-approved migration (0047), so a database with 0033
+    -- applied and 0047 pending is a legitimate deployed state, not drift. Treating it
+    -- as drift made readiness false, which turned the fail-closed branch in
+    -- server/story-media-references.ts into a throw inside every media authorization
+    -- and every deletion of a post holding managed media.
+    SELECT 1 FROM relations r
+    JOIN pg_catalog.pg_constraint c ON c.conrelid = r.oid AND c.conname = 'stories_media_check' AND c.contype = 'c'
+    WHERE c.convalidated AND NOT c.condeferrable AND NOT c.condeferred
+      AND pg_catalog.pg_get_expr(c.conbin,c.conrelid) IN (
+        '((media IS NULL) OR ((media)::text ~ ''^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))',
+        '((media IS NULL) OR ((media)::text ~ ''^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'
+      )
   )
   AND NOT EXISTS (
     SELECT 1 FROM relations r

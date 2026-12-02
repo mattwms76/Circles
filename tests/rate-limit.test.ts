@@ -76,14 +76,14 @@ describe("policy without a database", () => {
     ).rejects.toBeInstanceOf(DatabaseUnavailableError);
   });
 
-  it("uses memory when asked to explicitly, even in production", async () => {
+  it("rejects explicit per-process memory storage in production", async () => {
     const env = {
       NODE_ENV: "production",
       RATE_LIMIT_STORE: "memory",
     } as NodeJS.ProcessEnv;
     await expect(
       consumeRateLimit(rule(), { environment: env }),
-    ).resolves.toMatchObject({ allowed: true });
+    ).rejects.toBeInstanceOf(DatabaseUnavailableError);
   });
 
   it("treats a malformed rule as limited, never unlimited", async () => {
@@ -143,18 +143,17 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
     expect(fresh).toMatchObject({ allowed: true, attempts: 1 });
   });
 
-  it("falls back to memory with one warning when the table is not installed, unless controls are armed", async () => {
-    const env = { NODE_ENV: "development" } as NodeJS.ProcessEnv;
+  it("fails closed in production when the shared counter table is missing", async () => {
+    const env = { NODE_ENV: "production" } as NodeJS.ProcessEnv;
     await fixture.pool.query(
       'alter table circles_app."rateLimitBuckets" rename to "rateLimitBucketsHidden"',
     );
     try {
       await expect(
         consumeRateLimit(rule("fb"), { environment: env }),
-      ).resolves.toMatchObject({ allowed: true, attempts: 1 });
-      await consumeRateLimit(rule("fb"), { environment: env });
-      expect(vi.mocked(logWarning)).toHaveBeenCalledTimes(1);
-      expect(describeRateLimitStore(env).fellBackToMemory).toBe(true);
+      ).rejects.toBeInstanceOf(DatabaseUnavailableError);
+      expect(vi.mocked(logWarning)).not.toHaveBeenCalled();
+      expect(describeRateLimitStore(env).fellBackToMemory).toBe(false);
 
       resetRateLimitsForTests();
       await expect(
@@ -166,6 +165,36 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
       await expect(
         consumeRateLimit(rule("armed"), {
           environment: { NODE_ENV: "production" },
+        }),
+      ).rejects.toBeInstanceOf(DatabaseUnavailableError);
+    } finally {
+      await fixture.pool.query(
+        'alter table circles_app."rateLimitBucketsHidden" rename to "rateLimitBuckets"',
+      );
+    }
+  });
+
+  it("uses the warned memory fallback only in development when the shared table is missing", async () => {
+    const env = { NODE_ENV: "development" } as NodeJS.ProcessEnv;
+    await fixture.pool.query(
+      'alter table circles_app."rateLimitBuckets" rename to "rateLimitBucketsHidden"',
+    );
+    try {
+      await expect(
+        consumeRateLimit(rule("dev-fb"), { environment: env }),
+      ).resolves.toMatchObject({ allowed: true, attempts: 1 });
+      expect(vi.mocked(logWarning)).toHaveBeenCalledTimes(1);
+      expect(describeRateLimitStore(env).fellBackToMemory).toBe(true);
+
+      // A development process pointed at Supabase cloud is armed: no memory fallback.
+      resetRateLimitsForTests();
+      await expect(
+        consumeRateLimit(rule("armed-dev"), {
+          environment: {
+            NODE_ENV: "development",
+            SUPABASE_DATABASE_URL:
+              "postgresql://user:pass@aws-0-eu-west-1.pooler.supabase.com:6543/postgres",
+          },
         }),
       ).rejects.toBeInstanceOf(DatabaseUnavailableError);
     } finally {

@@ -8,8 +8,8 @@ After=network-online.target
 
 [Service]
 Type=exec
-User=coturn
-Group=coturn
+User=__COTURN_USER__
+Group=__COTURN_GROUP__
 UMask=0077
 
 # The protected root-owned source file is loaded only for this service. The
@@ -18,7 +18,7 @@ UMask=0077
 LoadCredential=turn_static_auth_secret:/etc/coturn/circles-turn.secret
 RuntimeDirectory=circles-coturn
 RuntimeDirectoryMode=0750
-ExecStartPre=+/usr/local/libexec/circles-coturn-render-config --template /etc/coturn/circles-turnserver.conf.template --output /run/circles-coturn/turnserver.conf --credential %d/turn_static_auth_secret --owner coturn:coturn
+ExecStartPre=+/usr/local/libexec/circles-coturn-render-config --template /etc/coturn/circles-turnserver.conf.template --output /run/circles-coturn/turnserver.conf --credential %d/turn_static_auth_secret --owner __COTURN_USER__:__COTURN_GROUP__
 ExecStart=/usr/bin/turnserver -c /run/circles-coturn/turnserver.conf
 # Coturn handles SIGUSR2 by reloading TLS certificates and keys. This does not
 # change relay auth configuration; secret changes require a deliberate restart.

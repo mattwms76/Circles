@@ -6,13 +6,13 @@ import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { isTakenDown } from "./age-space";
 import {
   canModerateCircle,
-  membershipRoleWithDb,
+  lockCircleAccessForProtectedMutation,
   requireDb,
 } from "./social-core";
 
 type Db = CirclesDatabase | CirclesTransaction;
 
-export type RemovalReason =
+type RemovalReason =
   "author_deleted" | "moderator_removed" | "circle_moderation";
 
 /**
@@ -68,7 +68,7 @@ function notFound(message: string): never {
 
 /**
  * An author may delete their own comment. A moderator or owner of the circle the post belongs to
- * may remove any comment on it.
+ * may remove any comment on it only while still in the circle's age space.
  */
 export async function deleteComment(
   userId: number,
@@ -90,13 +90,15 @@ export async function deleteComment(
       notFound("Comment not found");
     }
     const isAuthor = comment.authorId === userId;
-    let byModerator = false;
     if (!isAuthor) {
-      const role = comment.circleId
-        ? await membershipRoleWithDb(tx, userId, comment.circleId)
-        : null;
-      byModerator = canModerateCircle(role);
-      if (!byModerator) notFound("Comment not found");
+      if (comment.circleId === null) notFound("Comment not found");
+      // Match membership mutations: lock the circle, check the current space, then re-read role.
+      const { role } = await lockCircleAccessForProtectedMutation(
+        tx,
+        userId,
+        comment.circleId,
+      );
+      if (!canModerateCircle(role)) notFound("Comment not found");
     }
     await softDeleteContent(tx, {
       targetType: "comment",
@@ -110,7 +112,7 @@ export async function deleteComment(
 
 /**
  * An author may delete their own message (direct or circle chat). A moderator or owner of a
- * circle may remove messages in that circle's chat.
+ * circle may remove messages in that circle's chat only while still in its age space.
  */
 export async function deleteMessage(
   userId: number,
@@ -134,10 +136,13 @@ export async function deleteMessage(
     }
     const isAuthor = message.authorId === userId;
     if (!isAuthor) {
-      const role =
-        message.kind === "circle" && message.circleId
-          ? await membershipRoleWithDb(tx, userId, message.circleId)
-          : null;
+      if (message.kind !== "circle" || message.circleId === null)
+        notFound("Message not found");
+      const { role } = await lockCircleAccessForProtectedMutation(
+        tx,
+        userId,
+        message.circleId,
+      );
       if (!canModerateCircle(role)) notFound("Message not found");
     }
     await softDeleteContent(tx, {

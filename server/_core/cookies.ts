@@ -1,4 +1,4 @@
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie as parseCookieHeader } from "cookie";
 import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import {
   LEGACY_COOKIE_NAME,
@@ -15,10 +15,6 @@ import {
  * logout; it must never establish request identity after the host-cookie cutover.
  */
 export const LEGACY_APPLICATION_SESSION_COOKIE_NAME = "webdev_app_session";
-
-/** @deprecated Logout compatibility export; do not use for authentication or issuance. */
-export const APPLICATION_SESSION_COOKIE_NAME =
-  LEGACY_APPLICATION_SESSION_COOKIE_NAME;
 
 export function isSecureRequest(req: Request) {
   // A direct TLS server reports https without a forwarding header. Once a forwarding header is

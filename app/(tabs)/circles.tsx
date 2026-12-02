@@ -33,6 +33,8 @@ import {
 } from "@/components/circles-ui";
 import { displayUri } from "../../lib/display-uri";
 import { useCirclesScreenData } from "../../hooks/server/use-circles-screen-data";
+import { t } from "../../lib/i18n";
+import { circleCategoryLabel } from "../../lib/i18n/labels";
 
 export default function CirclesScreen() {
   const router = useRouter();
@@ -62,15 +64,15 @@ export default function CirclesScreen() {
       <View style={{ gap: compactHero ? 14 : 21 }}>
         <View style={[s.between, { alignItems: "flex-start", gap: 12 }]}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T style={s.eyebrow}>A PLACE TO BELONG</T>
+            <T style={s.eyebrow}>{t("circle.aPlaceToBelong")}</T>
             <Heading style={[s.title, { marginTop: 6 }]}>
-              Find your people.
+              {t("circle.findYourPeople")}
             </Heading>
           </View>
           <IconButton
             icon="add"
             color={C.action}
-            label="Create a circle"
+            label={t("circle.createACircle")}
             onPress={() =>
               requireAuth(() => router.push("/create?mode=circle"))
             }
@@ -89,6 +91,7 @@ export default function CirclesScreen() {
           }}
         >
           <Image
+            accessible={false}
             source={{ uri: displayUri(photo.mountains) }}
             style={{
               position: "absolute",
@@ -117,7 +120,7 @@ export default function CirclesScreen() {
                     color: "#EEF6E9",
                   }}
                 >
-                  LIFE IS BETTER TOGETHER
+                  {t("circle.lifeIsBetterTogether")}
                 </T>
               )}
               <T
@@ -128,8 +131,8 @@ export default function CirclesScreen() {
                 }}
               >
                 {compactHero
-                  ? "Your kind of people."
-                  : "Big passions.\nYour kind of people."}
+                  ? t("circle.yourKindOfPeople")
+                  : t("circle.bigPassionsYourKindOfPeople")}
               </T>
               <Pressable
                 onPress={() => {
@@ -137,7 +140,7 @@ export default function CirclesScreen() {
                   setJoinedOnly(false);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Explore outdoor circles"
+                accessibilityLabel={t("circle.exploreOutdoorCircles")}
                 style={{
                   alignSelf: "flex-start",
                   minHeight: 44,
@@ -145,7 +148,7 @@ export default function CirclesScreen() {
                 }}
               >
                 <T variant="meta" style={{ color: C.onInk, fontWeight: "600" }}>
-                  Explore the outdoors ↗
+                  {t("circle.exploreTheOutdoors")}
                 </T>
               </Pressable>
             </View>
@@ -167,11 +170,11 @@ export default function CirclesScreen() {
         >
           <Icon name="search-outline" color={C.muted} size={18} />
           <TextInput
-            placeholder="Find a circle for your thing…"
+            placeholder={t("circle.findACircleForYourThing")}
             value={search}
             onChangeText={setSearch}
             maxLength={120}
-            accessibilityLabel="Search circles"
+            accessibilityLabel={t("circle.searchCircles")}
             placeholderTextColor={C.muted}
             style={{
               flex: 1,
@@ -186,8 +189,8 @@ export default function CirclesScreen() {
           showsVerticalScrollIndicator={false}
           horizontal
           showsHorizontalScrollIndicator={false}
-          accessibilityLabel="Circle categories"
-          accessibilityHint="Swipe sideways to browse all circle categories"
+          accessibilityLabel={t("circle.circleCategories")}
+          accessibilityHint={t("circle.swipeSidewaysToBrowseAllCircle")}
           contentContainerStyle={{ gap: 7, paddingRight: 20 }}
         >
           {[
@@ -201,7 +204,7 @@ export default function CirclesScreen() {
           ].map((item) => (
             <Pill
               key={item}
-              title={item}
+              title={circleCategoryLabel(item)}
               selected={category === item}
               onPress={() => setCategory(item)}
             />
@@ -227,7 +230,7 @@ export default function CirclesScreen() {
                   color: !joinedOnly ? C.ink : C.muted,
                 }}
               >
-                Discover circles
+                {t("circle.discoverCircles")}
               </T>
             </Pressable>
             <Pressable
@@ -243,7 +246,7 @@ export default function CirclesScreen() {
                   color: joinedOnly ? C.ink : C.muted,
                 }}
               >
-                Your circles
+                {t("common.yourCircles")}
               </T>
             </Pressable>
           </View>
@@ -264,11 +267,12 @@ export default function CirclesScreen() {
           <Loading />
         ) : circlesDisplayState.kind === "error" ? (
           <Empty
-            title="We couldn’t load your circles."
+            title={t("circle.weCouldntLoadYourCircles")}
             text={
-              circles.error?.message || "Check your connection and try again."
+              circles.error?.message ||
+              t("common.checkYourConnectionAndTryAgain")
             }
-            action="Try again"
+            action={t("common.tryAgain")}
             actionLoading={circles.isFetching}
             actionDisabled={circles.isFetching}
             onAction={() => {
@@ -279,14 +283,20 @@ export default function CirclesScreen() {
           <Empty
             icon="ellipse-outline"
             title={
-              joinedOnly ? "Your people are out there." : "No circles found."
+              joinedOnly
+                ? t("circle.yourPeopleAreOutThere")
+                : t("circle.noCirclesFound")
             }
             text={
               joinedOnly
-                ? "Join a community that feels like you, or make a new one."
-                : "Try a different search or start a circle for this passion."
+                ? t("circle.joinACommunityThatFeelsLike")
+                : t("circle.tryADifferentSearchOrStart")
             }
-            action={joinedOnly ? "Explore circles" : "Create a circle"}
+            action={
+              joinedOnly
+                ? t("common.exploreCircles")
+                : t("circle.createACircle")
+            }
             onAction={() =>
               joinedOnly
                 ? setJoinedOnly(false)
@@ -304,14 +314,14 @@ export default function CirclesScreen() {
                 style={{ fontSize: 12, lineHeight: 18, textAlign: "center" }}
               >
                 {circlesDisplayState.retryMode === "next"
-                  ? "We couldn’t load more circles. Your loaded circles are still here."
-                  : "We couldn’t refresh circles. Your loaded circles are still here."}
+                  ? t("circle.weCouldntLoadMoreCirclesYour")
+                  : t("circle.weCouldntRefreshCirclesYourLoaded")}
               </T>
               <Button
                 title={
                   circlesDisplayState.retryMode === "next"
-                    ? "Retry loading more circles"
-                    : "Refresh circles"
+                    ? t("circle.retryLoadingMoreCircles")
+                    : t("circle.refreshCircles")
                 }
                 secondary
                 loading={retainedRetryLoading}
@@ -330,7 +340,7 @@ export default function CirclesScreen() {
         {circlesDisplayState.kind === "content" &&
           (circles.hasNextPage ? (
             <Button
-              title="Show more circles"
+              title={t("circle.showMoreCircles")}
               secondary
               loading={circles.isFetchingNextPage}
               onPress={() => void circles.fetchNextPage()}
@@ -345,7 +355,7 @@ export default function CirclesScreen() {
                 paddingVertical: 14,
               }}
             >
-              You’ve reached the end of these circles.
+              {t("circle.youveReachedTheEndOfThese")}
             </T>
           ))}
       </View>

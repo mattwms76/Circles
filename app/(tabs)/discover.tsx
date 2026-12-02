@@ -1,10 +1,16 @@
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { pruneFollowOverlayAgainstPeople } from "../../lib/follow-overlay";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { Image } from "@/components/media-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { FOCUS_DISCOVER_SEARCH_EVENT } from "../../lib/search-shortcut";
+import { listenForDiscoverSearchFocus } from "../../lib/search-shortcut";
 
 import { useCircles } from "@/hooks/circles-context";
 import { d28005PeopleRowActionLayout } from "../../lib/people-row";
@@ -41,6 +47,8 @@ import {
   T,
 } from "@/components/circles-ui";
 import { useDiscoverScreenInstanceData } from "../../hooks/server/use-discover-screen-instance-data";
+import { t } from "../../lib/i18n";
+import { tabLabel } from "../../lib/i18n/labels";
 
 type ScopedFollowValues = { scope: string; values: Record<number, boolean> };
 type ScopedFollowPending = { scope: string; ids: Set<number> };
@@ -62,7 +70,7 @@ function CollectionFooter({
   if (canAppend) {
     return (
       <Button
-        title={`Show more ${itemLabel}`}
+        title={t("discover.showMore", { itemLabel })}
         secondary
         loading={isLoading}
         disabled={isLoading}
@@ -82,8 +90,8 @@ function CollectionFooter({
       }}
     >
       {endState === "continuation-unavailable"
-        ? `This loaded ${itemLabel} page is full. Refine your search or try again for a fresh page.`
-        : `You’ve reached the end of these ${itemLabel}.`}
+        ? t("discover.thisLoadedPageIsFullRefine", { itemLabel })
+        : t("discover.youveReachedTheEndOfThese", { itemLabel })}
     </T>
   );
 }
@@ -103,8 +111,8 @@ function RetainedPagedError({
       <StatusMessage
         message={
           isNextPageRetry
-            ? `We couldn’t load more ${itemLabel}. Your loaded ${itemLabel} are still here.`
-            : `We couldn’t refresh ${itemLabel}. Your loaded ${itemLabel} are still here.`
+            ? t("discover.weCouldntLoadMoreYourLoaded", { itemLabel })
+            : t("discover.weCouldntRefreshYourLoadedAre", { itemLabel })
         }
         tone="error"
         style={{ fontSize: 12, lineHeight: 18, textAlign: "center" }}
@@ -112,8 +120,8 @@ function RetainedPagedError({
       <Button
         title={
           isNextPageRetry
-            ? `Retry loading more ${itemLabel}`
-            : `Refresh ${itemLabel}`
+            ? t("discover.retryLoadingMore", { itemLabel })
+            : t("discover.refresh", { itemLabel })
         }
         secondary
         onPress={onRetry}
@@ -133,18 +141,15 @@ export default function DiscoverScreen() {
 function DiscoverScreenInstance() {
   const router = useRouter();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
-  const searchInput = useRef<React.ElementRef<typeof TextInput>>(null);
+  const searchInput = useRef<TextInputInstance>(null);
   useFocusEffect(
     useCallback(() => {
       if (focus === "search") searchInput.current?.focus();
     }, [focus]),
   );
   useEffect(() => {
-    if (typeof window === "undefined") return;
     const focusSearch = () => searchInput.current?.focus();
-    window.addEventListener(FOCUS_DISCOVER_SEARCH_EVENT, focusSearch);
-    return () =>
-      window.removeEventListener(FOCUS_DISCOVER_SEARCH_EVENT, focusSearch);
+    return listenForDiscoverSearchFocus(focusSearch);
   }, []);
   const { user, requireAuth, notify } = useCircles();
   const [search, setSearch] = useState("");
@@ -209,8 +214,8 @@ function DiscoverScreenInstance() {
   // every overlay entry that now agrees with the refetched row, so follow state
   // changed elsewhere (e.g. from a profile page) is not stuck as stale UI here.
   // Entries that disagree with the fresh row are kept until the next refetch:
-  // the row may predate the just-applied mutation.
-  // Compute pruned overlay as derived state to avoid setState during render.
+  // the row may predate the just-applied mutation. Keep pruning derived so this
+  // synchronization does not trigger a second state update and render.
   const prunedFollowingByPersonId = useMemo(() => {
     if (
       !followingByPersonId ||
@@ -309,13 +314,12 @@ function DiscoverScreenInstance() {
               return { scope: capturedScope.scope, ids };
             });
             void invalidateProfileViews(utils);
-            notify("Your connections have been updated.", "success");
+            notify(t("discover.yourConnectionsHaveBeenUpdated"), "success");
           },
           onError: () => {
             followFlight.current.finish(capturedScope);
             if (!isCurrentDiscoverScope(capturedScope)) return;
-            const message =
-              "We couldn’t update this connection. Check your connection and try again.";
+            const message = t("discover.weCouldntUpdateThisConnectionCheck");
             setPendingFollow((current) => {
               if (current?.scope !== capturedScope.scope) return current;
               const ids = new Set<number>(current.ids);
@@ -341,8 +345,8 @@ function DiscoverScreenInstance() {
   return (
     <AppShell>
       <View style={[contentWidth, { gap: 19 }]}>
-        <T style={s.eyebrow}>FOLLOW YOUR CURIOSITY</T>
-        <Heading style={s.title}>There’s more out there.</Heading>
+        <T style={s.eyebrow}>{t("discover.followYourCuriosity")}</T>
+        <Heading style={s.title}>{t("discover.theresMoreOutThere")}</Heading>
         <View
           style={[
             s.row,
@@ -360,11 +364,11 @@ function DiscoverScreenInstance() {
           <TextInput
             ref={searchInput}
             testID="discover-search"
-            placeholder="People, passions, places…"
+            placeholder={t("discover.peoplePassionsPlaces")}
             value={search}
             onChangeText={changeSearch}
             maxLength={80}
-            accessibilityLabel="Search people, circles, moments, and live conversations"
+            accessibilityLabel={t("discover.searchPeopleCirclesMomentsAndLive")}
             placeholderTextColor={C.secondary}
             style={{
               flex: 1,
@@ -379,7 +383,7 @@ function DiscoverScreenInstance() {
               icon="close-circle"
               size={18}
               color={C.secondary}
-              label="Clear search"
+              label={t("discover.clearSearch")}
               onPress={() => changeSearch("")}
             />
           )}
@@ -388,13 +392,13 @@ function DiscoverScreenInstance() {
           showsVerticalScrollIndicator={false}
           horizontal
           showsHorizontalScrollIndicator={false}
-          accessibilityLabel="Discover categories"
-          accessibilityHint="Swipe sideways to browse all discover categories"
+          accessibilityLabel={t("discover.discoverCategories")}
+          accessibilityHint={t("discover.swipeSidewaysToBrowseAllDiscover")}
           contentContainerStyle={{ gap: 8, paddingRight: 20 }}
         >
           {["For you", "People", "Circles", "Posts", "Live"].map((item) => (
             <Pill
-              title={item === "Posts" ? "Moments" : item}
+              title={item === "Posts" ? t("common.moments") : tabLabel(item)}
               key={item}
               selected={tab === item}
               onPress={() => changeTab(item)}
@@ -406,17 +410,17 @@ function DiscoverScreenInstance() {
         <View style={[contentWidth, { marginTop: 25, gap: 15 }]}>
           <View style={s.between}>
             <Heading level={2} style={{ fontSize: 17, fontWeight: "700" }}>
-              People to know
+              {t("discover.peopleToKnow")}
             </Heading>
             <T style={{ fontSize: 12, lineHeight: 18, color: C.secondary }}>
-              MAKE A CONNECTION
+              {t("discover.makeAConnection")}
             </T>
           </View>
           {isRouteFollowPending && (
             <StatusMessage
               testID="discover-follow-flight-status"
               tone="info"
-              message="Updating a connection. Other Follow actions are temporarily unavailable."
+              message={t("discover.updatingAConnectionOtherFollowActions")}
               style={{ fontSize: 12, lineHeight: 18 }}
             />
           )}
@@ -426,16 +430,16 @@ function DiscoverScreenInstance() {
             <Empty
               headingLevel={2}
               icon="people-outline"
-              title="We couldn’t load people to know."
-              text="Check your connection and try again."
-              action="Try again"
+              title={t("discover.weCouldntLoadPeopleToKnow")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => void people.refetch()}
             />
           ) : peopleDisplayState.kind === "empty" ? (
             <Empty
               headingLevel={2}
-              title="No people found."
-              text="Try another name or handle."
+              title={t("discover.noPeopleFound")}
+              text={t("discover.tryAnotherNameOrHandle")}
             />
           ) : (
             peopleItems.map((person) => {
@@ -451,18 +455,23 @@ function DiscoverScreenInstance() {
                 pendingFollow?.scope === discoverScope &&
                 pendingFollow.ids.has(person.id);
               const isFollowBlocked = isRouteFollowPending && !isFollowPending;
-              const followAction = isFollowing ? "Unfollow" : "Follow";
+              const followAction = isFollowing
+                ? t("discover.unfollow")
+                : t("discover.follow");
               const followTitle = isFollowPending
-                ? "Updating"
+                ? t("discover.updating")
                 : isFollowBlocked
-                  ? "Please wait"
+                  ? t("discover.pleaseWait")
                   : isFollowing
-                    ? "Following"
-                    : "Follow";
+                    ? t("common.following")
+                    : t("discover.follow");
               const followAccessibilityLabel = isFollowPending
-                ? `Updating connection with ${person.name}`
+                ? t("discover.updatingConnectionWith", { name: person.name })
                 : isFollowBlocked
-                  ? `${followAction} ${person.name} unavailable while another connection is updating`
+                  ? t("discover.unavailableWhileAnotherConnectionIsUpdating", {
+                      followAction,
+                      name: person.name,
+                    })
                   : `${followAction} ${person.name}`;
               const followErrorText =
                 followError?.scope === discoverScope &&
@@ -499,7 +508,9 @@ function DiscoverScreenInstance() {
                   <Pressable
                     onPress={() => router.push(`/person/${person.id}`)}
                     accessibilityRole="button"
-                    accessibilityLabel={`View ${person.name}'s profile`}
+                    accessibilityLabel={t("discover.viewSProfile", {
+                      name: person.name,
+                    })}
                     style={{
                       flexGrow: peopleActionLayout === "full-width" ? 0 : 1,
                       flexShrink: 1,
@@ -548,15 +559,17 @@ function DiscoverScreenInstance() {
                             lineHeight: 18,
                           }}
                         >
-                          {followErrorText} Try again when you’re ready.
+                          {t("discover.tryAgainWhenYoureReady", {
+                            followErrorText,
+                          })}
                         </T>
                       )}
                     </View>
                   </Pressable>
                   {isOwnProfile ? (
                     <Button
-                      title="Your profile"
-                      accessibilityLabel="Open your profile"
+                      title={t("common.yourProfile")}
+                      accessibilityLabel={t("discover.openYourProfile")}
                       secondary
                       onPress={() => router.push("/profile")}
                       style={{
@@ -622,7 +635,7 @@ function DiscoverScreenInstance() {
             level={2}
             style={{ fontSize: 17, fontWeight: "700", marginBottom: 16 }}
           >
-            A circle for your thing
+            {t("discover.aCircleForYourThing")}
           </Heading>
           {circlesDisplayState.kind === "loading" ? (
             <Loading />
@@ -630,16 +643,16 @@ function DiscoverScreenInstance() {
             <Empty
               headingLevel={2}
               icon="ellipse-outline"
-              title="We couldn’t load circles."
-              text="Check your connection and try again."
-              action="Try again"
+              title={t("discover.weCouldntLoadCircles")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => void circles.refetch()}
             />
           ) : circlesDisplayState.kind === "empty" ? (
             <Empty
               headingLevel={2}
-              title="No circles found."
-              text="A new passion deserves a new circle."
+              title={t("discover.noCirclesFound")}
+              text={t("discover.aNewPassionDeservesANew")}
             />
           ) : (
             circleItems
@@ -680,16 +693,16 @@ function DiscoverScreenInstance() {
             <Empty
               headingLevel={2}
               icon="images-outline"
-              title="We couldn’t load moments."
-              text="Check your connection and try again."
-              action="Try again"
+              title={t("discover.weCouldntLoadMoments")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => void feed.refetch()}
             />
           ) : feedDisplayState.kind === "empty" ? (
             <Empty
               headingLevel={2}
-              title="No moments found."
-              text="Try another word or explore a circle."
+              title={t("discover.noMomentsFound")}
+              text={t("discover.tryAnotherWordOrExploreA")}
             />
           ) : (
             feedItems.map((post) => <PostCard key={post.id} post={post} />)
@@ -728,9 +741,9 @@ function DiscoverScreenInstance() {
             <Empty
               headingLevel={2}
               icon="radio-outline"
-              title="We couldn’t load live moments."
-              text="Check your connection and try again."
-              action="Try again"
+              title={t("discover.weCouldntLoadLiveMoments")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => void lives.refetch()}
             />
           ) : livesDisplayState === "content" ? (
@@ -739,8 +752,12 @@ function DiscoverScreenInstance() {
                 key={live.id}
                 onPress={() => router.push(`/live/${live.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open live moment: ${live.title} by ${live.host.name}, ${live.viewers} watching`}
-                accessibilityHint="Open this live moment"
+                accessibilityLabel={t("discover.openLiveMomentByWatching", {
+                  title: live.title,
+                  name: live.host.name,
+                  viewers: live.viewers,
+                })}
+                accessibilityHint={t("discover.openThisLiveMoment")}
                 style={[
                   s.card,
                   { overflow: "hidden", marginBottom: 15, minHeight: 44 },
@@ -757,7 +774,10 @@ function DiscoverScreenInstance() {
                     {live.title}
                   </Heading>
                   <T variant="meta" style={{ color: C.secondary }}>
-                    {live.host.name} · {live.viewers} watching
+                    {t("discover.watching", {
+                      name: live.host.name,
+                      viewers: live.viewers,
+                    })}
                   </T>
                 </View>
               </Pressable>
@@ -766,9 +786,9 @@ function DiscoverScreenInstance() {
             <Empty
               headingLevel={2}
               icon="radio-outline"
-              title="A quiet moment, for now."
-              text="No one is live right now. Start a conversation in real time."
-              action="Go live"
+              title={t("discover.aQuietMomentForNow")}
+              text={t("discover.noOneIsLiveRightNow")}
+              action={t("common.goLive")}
               onAction={() =>
                 requireAuth(() => router.push("/create?mode=live"))
               }
@@ -776,7 +796,7 @@ function DiscoverScreenInstance() {
           )}
           {livesDisplayState === "content" && (
             <CollectionFooter
-              itemLabel="live moments"
+              itemLabel={t("discover.liveMoments")}
               canAppend={livesPage.canAppend}
               endState={livesPage.endState}
               onAppend={() => setLivesVisibleCount(livesPage.nextVisibleCount)}

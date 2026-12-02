@@ -6,6 +6,7 @@ import { Button, C, T } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
 import { useBlockedAndMutedPeopleData } from "../hooks/server/use-blocked-and-muted-people-data";
 import { useSafetyActionsData } from "../hooks/server/use-safety-actions-data";
+import { t } from "../lib/i18n";
 
 /** Native alert on phones, window.confirm on the web preview. Resolves true when confirmed. */
 export function confirmAction(
@@ -21,7 +22,11 @@ export function confirmAction(
       title,
       message,
       [
-        { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+        {
+          text: t("common.cancel"),
+          style: "cancel",
+          onPress: () => resolve(false),
+        },
         {
           text: confirmLabel,
           style: "destructive",
@@ -34,45 +39,43 @@ export function confirmAction(
 }
 
 /**
- * Block and mute for one person, shown on their profile and in a direct conversation.
- * Block hides you from each other everywhere and stops messages; mute is silent and one-way.
- * Both are applied by the server, which is the only authority on who can see whom.
+ * Block and mute for one person, offered from the "⋯" menu on their profile and in a direct
+ * conversation. Block hides you from each other everywhere and stops messages, and is always
+ * confirmed first; mute is silent and one-way. Both are applied by the server, which is the
+ * only authority on who can see whom.
  */
-export function SafetyActions({
+export function usePersonSafety({
   targetUserId,
   targetName,
   onChanged,
-  children,
 }: {
   targetUserId: number;
   targetName: string;
   /** Called after a block succeeds so the screen can leave a conversation that no longer exists. */
   onChanged?: (change: "blocked" | "muted" | "unmuted") => void;
-  /** Extra actions rendered after block and mute, such as Report. */
-  children?: React.ReactNode;
 }) {
   const { user, notify } = useCircles();
   const { utils, muted, block, mute, unmute } = useSafetyActionsData({ user });
   const [busy, setBusy] = useState(false);
   const isMuted = (muted.data ?? []).some((m) => m.userId === targetUserId);
-  const label = targetName || "this person";
+  const label = targetName || t("safety.thisPerson");
 
   async function onBlock() {
     if (busy) return;
     const ok = await confirmAction(
-      `Block ${label}?`,
-      "You will not see each other anywhere in Circles, and you cannot message each other. You can unblock them later from your profile.",
-      "Block",
+      t("safety.block", { label }),
+      t("safety.youWillNotSeeEachOther"),
+      t("safety.block2"),
     );
     if (!ok) return;
     setBusy(true);
     try {
       await block.mutateAsync({ userId: targetUserId });
       await utils.invalidate();
-      notify(`Blocked ${label}.`);
+      notify(t("safety.blocked2", { label }));
       onChanged?.("blocked");
     } catch {
-      notify(`Couldn’t block ${label}. Check your connection and try again.`);
+      notify(t("safety.couldntBlockCheckYourConnectionAnd", { label }));
     } finally {
       setBusy(false);
     }
@@ -84,45 +87,23 @@ export function SafetyActions({
     try {
       if (isMuted) {
         await unmute.mutateAsync({ userId: targetUserId });
-        notify(`Unmuted ${label}.`);
+        notify(t("safety.unmuted", { label }));
         onChanged?.("unmuted");
       } else {
         await mute.mutateAsync({ userId: targetUserId });
-        notify(`Muted ${label}. They won’t be told.`);
+        notify(t("safety.mutedTheyWontBeTold", { label }));
         onChanged?.("muted");
       }
       await utils.social.mutedUsers.invalidate();
       await utils.social.feedPage.invalidate();
     } catch {
-      notify(`Couldn’t update mute for ${label}. Try again.`);
+      notify(t("safety.couldntUpdateMuteForTryAgain", { label }));
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <View
-      accessibilityRole="toolbar"
-      accessibilityLabel={`Safety actions for ${label}`}
-      style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE[8] }}
-    >
-      <Button
-        title={isMuted ? "Unmute" : "Mute"}
-        accessibilityLabel={`${isMuted ? "Unmute" : "Mute"} ${label}`}
-        secondary
-        disabled={busy}
-        onPress={() => void onMute()}
-      />
-      <Button
-        title="Block"
-        accessibilityLabel={`Block ${label}`}
-        secondary
-        disabled={busy}
-        onPress={() => void onBlock()}
-      />
-      {children}
-    </View>
-  );
+  return { label, isMuted, busy, onBlock, onMute };
 }
 
 /** People the viewer has blocked or muted, with a way to undo each. */
@@ -137,7 +118,7 @@ export function BlockedAndMutedPeople() {
   return (
     <View style={{ gap: SPACE[12], marginTop: SPACE[20] }}>
       <T variant="eyebrow" style={{ color: C.muted }}>
-        BLOCKED AND MUTED
+        {t("safety.blockedAndMuted")}
       </T>
       {blockedItems.map((item) => (
         <View
@@ -145,17 +126,17 @@ export function BlockedAndMutedPeople() {
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE[12] }}
         >
           <T variant="body" style={{ flex: 1 }}>
-            {item.name} · blocked
+            {t("safety.blocked", { name: item.name })}
           </T>
           <Button
-            title="Unblock"
-            accessibilityLabel={`Unblock ${item.name}`}
+            title={t("safety.unblock")}
+            accessibilityLabel={t("safety.unblock2", { name: item.name })}
             secondary
             onPress={() =>
               void unblock
                 .mutateAsync({ userId: item.userId })
                 .then(() => utils.invalidate())
-                .catch(() => notify("Couldn’t unblock. Try again."))
+                .catch(() => notify(t("safety.couldntUnblockTryAgain")))
             }
           />
         </View>
@@ -166,17 +147,17 @@ export function BlockedAndMutedPeople() {
           style={{ flexDirection: "row", alignItems: "center", gap: SPACE[12] }}
         >
           <T variant="body" style={{ flex: 1 }}>
-            {item.name} · muted
+            {t("safety.muted", { name: item.name })}
           </T>
           <Button
-            title="Unmute"
-            accessibilityLabel={`Unmute ${item.name}`}
+            title={t("safety.unmute")}
+            accessibilityLabel={t("safety.unmute2", { name: item.name })}
             secondary
             onPress={() =>
               void unmute
                 .mutateAsync({ userId: item.userId })
                 .then(() => utils.invalidate())
-                .catch(() => notify("Couldn’t unmute. Try again."))
+                .catch(() => notify(t("safety.couldntUnmuteTryAgain")))
             }
           />
         </View>

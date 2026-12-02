@@ -30,8 +30,6 @@ import { assertPostAccessForProtectedRead } from "./social-comments";
 import {
   postOutputWithDb,
   requireDb,
-  isApprovedCircleRole,
-  membershipRoleWithDb,
   socialPageLimit,
   escapeSearchLikePattern,
 } from "./social-core";
@@ -91,7 +89,7 @@ function feedScanCursorFromCandidate(
   };
 }
 
-export type FeedPageOptions = {
+type FeedPageOptions = {
   /** Exclusive compound cursor from the last returned post. */
   cursor?: FeedScanCursor;
   /** Optional bounded page size; omission preserves the historical 100-item array response. */
@@ -112,7 +110,7 @@ export async function collectEligibleFeedPostIds(
   return (await collectEligibleFeedPage(readPage, isEligible, options)).items;
 }
 
-export type EligibleFeedPage = CursorPage<number, FeedScanCursor>;
+type EligibleFeedPage = CursorPage<number, FeedScanCursor>;
 
 export async function collectEligibleFeedPage(
   readPage: (cursor: FeedScanCursor | null) => Promise<FeedScanCandidate[]>,
@@ -246,124 +244,6 @@ function visibleFeedPostCondition(viewerId: number | null): SQL {
       )`,
     ),
   )!;
-}
-
-export async function feed(
-  viewerId: number | null,
-  filter: FeedFilter,
-  circleId?: number,
-  authorId?: number,
-  options: FeedPageOptions = {},
-): Promise<Post[]> {
-  const db = await requireDb();
-  const clauses: SQL[] = [];
-
-  if (circleId) clauses.push(eq(posts.circleId, circleId));
-  if (authorId) clauses.push(eq(posts.authorId, authorId));
-  // Muted people drop out of feeds, but stay reachable on their own profile.
-  if (!authorId) clauses.push(notMutedByViewerSql(viewerId, posts.authorId));
-  clauses.push(visibleFeedPostCondition(viewerId));
-
-  if (filter === "following") {
-    if (!viewerId) return [];
-    const followRows = await db
-      .select({ followingId: follows.followingId })
-      .from(follows)
-      .where(eq(follows.followerId, viewerId));
-    if (!followRows.length) return [];
-    clauses.push(
-      inArray(
-        posts.authorId,
-        followRows.map((row) => row.followingId),
-      ),
-    );
-  }
-
-  if (filter === "circles") {
-    if (!viewerId) return [];
-    const membershipRows = await db
-      .select({ circleId: memberships.circleId })
-      .from(memberships)
-      .where(
-        and(
-          eq(memberships.userId, viewerId),
-          inArray(memberships.role, ["owner", "moderator", "member"]),
-        ),
-      );
-    if (!membershipRows.length) return [];
-    clauses.push(
-      inArray(
-        posts.circleId,
-        membershipRows.map((row) => row.circleId),
-      ),
-    );
-  }
-
-  if (filter === "saved") {
-    if (!viewerId) return [];
-    const savedRows = await db
-      .select({ postId: bookmarks.postId })
-      .from(bookmarks)
-      .where(eq(bookmarks.userId, viewerId));
-    if (!savedRows.length) return [];
-    clauses.push(
-      inArray(
-        posts.id,
-        savedRows.map((row) => row.postId),
-      ),
-    );
-  }
-
-  const visiblePostIds = await collectEligibleFeedPostIds(
-    async (cursor) => {
-      const cursorClause = cursor
-        ? cursor.createdAtExact
-          ? or(
-              lt(posts.createdAt, sql`${cursor.createdAtExact}::timestamptz`),
-              and(
-                eq(posts.createdAt, sql`${cursor.createdAtExact}::timestamptz`),
-                lt(posts.id, cursor.id),
-              ),
-            )
-          : or(
-              lt(posts.createdAt, cursor.createdAt),
-              and(
-                eq(posts.createdAt, cursor.createdAt),
-                lt(posts.id, cursor.id),
-              ),
-            )
-        : null;
-      const cursorClauses = cursorClause ? [...clauses, cursorClause] : clauses;
-      return db
-        .select()
-        .from(posts)
-        .where(cursorClauses.length ? and(...cursorClauses) : undefined)
-        .orderBy(desc(posts.createdAt), desc(posts.id))
-        .limit(FEED_SCAN_BATCH_SIZE);
-    },
-    async (post) => {
-      if (!post.circleId) return true;
-      const circleRows = await db
-        .select({ id: circles.id, privacy: circles.privacy })
-        .from(circles)
-        .where(eq(circles.id, post.circleId))
-        .limit(1);
-      const circle = circleRows[0];
-      if (!circle) return false;
-      if (circle.privacy === "public") return true;
-      return isApprovedCircleRole(
-        await membershipRoleWithDb(db, viewerId, post.circleId),
-      );
-    },
-    options,
-  );
-
-  const output = await Promise.all(
-    visiblePostIds.map((postId) =>
-      postOutputForProtectedRead(db, viewerId, postId),
-    ),
-  );
-  return output.filter((post): post is Post => post !== null);
 }
 
 export async function feedPage(

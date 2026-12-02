@@ -109,7 +109,11 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-asset",
+    "expo-font",
+    "expo-image",
     "expo-router",
+    "expo-secure-store",
+    "expo-status-bar",
     [
       "expo-camera",
       {
@@ -127,6 +131,9 @@ const config: ExpoConfig = {
           "Allow Circles to access photos and videos you choose to share.",
       },
     ],
+    // LiveKit SFU media: LiveKit's Expo plugin plus the WebRTC permissions
+    // plugin, as documented for @livekit/react-native on Expo.
+    "@livekit/react-native-expo-plugin",
     [
       "@config-plugins/react-native-webrtc",
       {

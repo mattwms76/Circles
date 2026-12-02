@@ -1,7 +1,8 @@
 import { useLiveAvatar } from "@/hooks/live-avatar-context";
 import { Avatar, type AvatarProps } from "./circles-ui";
+import { t } from "../lib/i18n";
 
-export type UserAvatarProps = AvatarProps & {
+type UserAvatarProps = AvatarProps & {
   /** Omit this for group/media sources that do not expose an exact person id. */
   userId?: number | null;
 };
@@ -19,7 +20,7 @@ export function UserAvatar({ userId, ...avatarProps }: UserAvatarProps) {
       livePulse={isForeground}
       accessibilityLabel={
         isLive
-          ? `${avatarProps.name || "Person"}, Live now`
+          ? t("shell.liveNow2", { value: avatarProps.name || "Person" })
           : avatarProps.accessibilityLabel
       }
     />

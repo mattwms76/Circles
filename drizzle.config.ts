@@ -9,6 +9,7 @@ export default defineConfig({
   schema: [
     "./drizzle/schema.ts",
     "./drizzle/live-schema.ts",
+    "./drizzle/graduation-schema.ts",
     "./drizzle/session-schema.ts",
     "./drizzle/activity-schema.ts",
     "./drizzle/moderation-schema.ts",

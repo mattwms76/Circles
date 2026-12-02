@@ -6,7 +6,10 @@ import {
 } from "react";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { describe, expect, it, vi } from "vitest";
-import { d28024TabCaptionMode } from "../lib/tab-presentation";
+import {
+  d28024TabCaptionMeasure,
+  d28024TabCaptionMode,
+} from "../lib/tab-presentation";
 
 const runtime = vi.hoisted(() => ({
   dimensions: { width: 320, fontScale: 2 },
@@ -88,22 +91,37 @@ function compactTabBar(selectedIndex = 1): Element {
       { key: "profile-1", name: "profile" },
     ],
   };
-  return TabBar({
+  const props: BottomTabBarProps = {
     state,
     descriptors: {},
     emitter: { emit: vi.fn() },
     navigateToTab: vi.fn(),
     insets: runtime.insets,
-  }) as Element;
+  };
+  return TabBar(props) as Element;
 }
 
 describe("D28-024 compact enlarged-text tab presentation", () => {
   it("switches to the selected-label treatment only under compact enlarged-text pressure", () => {
     expect(d28024TabCaptionMode(320, 2)).toBe("selected");
     expect(d28024TabCaptionMode(360, 1.5)).toBe("selected");
-    expect(d28024TabCaptionMode(361, 2)).toBe("all");
-    expect(d28024TabCaptionMode(320, 1.49)).toBe("all");
+    expect(d28024TabCaptionMode(361, 1)).toBe("all");
+    expect(d28024TabCaptionMode(320, 1)).toBe("all");
+    expect(d28024TabCaptionMode(320, 1.1)).toBe("all");
+    expect(d28024TabCaptionMode(390, 1.3)).toBe("all");
     expect(d28024TabCaptionMode(Number.NaN, 2)).toBe("all");
+    expect(d28024TabCaptionMode(320, undefined)).toBe("all");
+  });
+
+  it("switches before an intermediate text scale would break the widest caption mid-word", () => {
+    // 320 points leaves 57.5 points per caption; "Discover" needs ~52 × scale.
+    expect(d28024TabCaptionMeasure(320)).toBeCloseTo(57.5);
+    expect(d28024TabCaptionMode(320, 1.2)).toBe("selected");
+    expect(d28024TabCaptionMode(320, 1.49)).toBe("selected");
+    // Wider phones still need the selected treatment once 2× text cannot fit.
+    expect(d28024TabCaptionMode(361, 2)).toBe("selected");
+    expect(d28024TabCaptionMode(390, 2)).toBe("selected");
+    expect(d28024TabCaptionMode(430, 1.3)).toBe("all");
   });
 
   it("keeps all four named, selected tabs and the central Create target while showing one bounded caption", () => {
@@ -142,6 +160,11 @@ describe("D28-024 compact enlarged-text tab presentation", () => {
       "Discover",
     ]);
     expect(captions[0]?.props.numberOfLines).toBe(2);
+    expect(
+      tabs.map(
+        (tab) => (readableStyle(tab.props.style) as { flex?: number }).flex,
+      ),
+    ).toEqual([1, 3, 1, 1]);
     for (const tab of tabs) {
       expect(readableStyle(tab.props.style)).toMatchObject({
         minWidth: 44,
@@ -155,7 +178,8 @@ describe("D28-024 compact enlarged-text tab presentation", () => {
   });
 
   it("retains all standard captions away from the compact enlarged-text condition and keeps Chats hidden", () => {
-    runtime.dimensions = { width: 390, fontScale: 2 };
+    // 390 points at 1.3× still fits "Discover" on one line (~67.6 of 75 points).
+    runtime.dimensions = { width: 390, fontScale: 1.3 };
     runtime.insets = { top: 0, left: 0, right: 0, bottom: 0 };
     const bar = compactTabBar(3);
     const captions = matchingElements(bar, (element) => element.type === "T");

@@ -11,6 +11,7 @@ import { isExplicitChatEditorAuthorityError } from "../../lib/chat-editor-state"
 import type { useChatBase } from "./use-chat-base";
 import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";
+import { formatNumber, t } from "../../lib/i18n";
 
 export function useChatActions(
   ctx: Pick<
@@ -108,7 +109,7 @@ export function useChatActions(
           selectionOperation,
         )
       ) {
-        notify("Your photo library could not open.", "error");
+        notify(t("chat.yourPhotoLibraryCouldNotOpen"), "error");
       }
     }
   }
@@ -130,7 +131,9 @@ export function useChatActions(
     }
     if (!messageTextIsWithinLimit(text)) {
       notify(
-        `Messages can be up to ${MAX_MESSAGE_TEXT_LENGTH.toLocaleString()} characters. Edit your draft and try again.`,
+        t("chat.messagesCanBeUpToCharacters", {
+          MAX_MESSAGE_TEXT_LENGTH: formatNumber(MAX_MESSAGE_TEXT_LENGTH),
+        }),
         "error",
       );
       return;
@@ -223,21 +226,12 @@ export function useChatActions(
         if (sendWasAttempted && isDefinitiveMessageApplicationError(error)) {
           compositionRetryId.current = null;
           setUncertainDeliveryOperation(null);
-          notify(
-            "This message was not sent. Update your draft or remove the attachment, then try again.",
-            "error",
-          );
+          notify(t("chat.thisMessageWasNotSentUpdate"), "error");
         } else if (sendWasAttempted) {
           setUncertainDeliveryOperation(operation);
-          notify(
-            "We couldn’t confirm this message. Retry sends the same message, not a duplicate.",
-            "error",
-          );
+          notify(t("chat.weCouldntConfirmThisMessageRetry"), "error");
         } else {
-          notify(
-            "We couldn’t prepare this attachment. Try again when you’re ready.",
-            "error",
-          );
+          notify(t("chat.weCouldntPrepareThisAttachmentTry"), "error");
         }
       }
     } finally {

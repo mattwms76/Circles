@@ -1,12 +1,11 @@
 import type { AgeBand } from "../shared/age";
-import { securityControlsArmed } from "./_core/strict-runtime";
+import { selfDeclaredAgeAccessEnabled } from "./age-space";
 
 /**
  * Pluggable age-verification hook. A real provider (ID check, facial age estimation, carrier
- * check) is installed with `setAgeVerifier` at startup. Only a `verified` outcome opens Teen
- * or Adult Space. The built-in self-declaration returns `pending` unless local development
- * opts in with CIRCLES_ALLOW_SELF_DECLARED_AGE, and that opt-in is refused when security
- * controls are armed.
+ * check) is installed with `setAgeVerifier` at startup. The built-in self-declaration grants
+ * access, so Circles works before a provider exists. With CIRCLES_REQUIRE_VERIFIED_AGE=true only
+ * a `verified` outcome opens Teen or Adult Space, and self-declaration returns `pending`.
  */
 export type AgeVerificationRequest = {
   userId: number;
@@ -35,13 +34,9 @@ export interface AgeVerifier {
 export const selfDeclaredAgeVerifier: AgeVerifier = {
   method: "self_declared",
   async verify() {
-    if (
-      process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE === "true" &&
-      !securityControlsArmed()
-    ) {
-      return { status: "self_declared" };
-    }
-    return { status: "pending" };
+    return selfDeclaredAgeAccessEnabled()
+      ? { status: "self_declared" }
+      : { status: "pending" };
   },
 };
 

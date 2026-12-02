@@ -3,7 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull, sql } from "drizzle-orm";
 import {
   enqueueMediaDeletion,
   type MediaDeletionReason,
@@ -21,6 +21,7 @@ import {
   reports,
   socialUploads,
 } from "../drizzle/schema";
+import { postShares } from "../drizzle/safety-schema";
 import {
   postPublishReceiptInsertProjection,
   postPublishReceipts,
@@ -64,22 +65,33 @@ import {
 } from "./age-space";
 import { upsertSafetyReport } from "./safety-reports";
 import { softDeleteContent } from "./content-removal";
+import { MAX_VIDEO_POSTER_BYTES } from "../shared/limits";
+import {
+  attachPostVideoPoster,
+  loadPostVideoPoster,
+} from "./post-video-posters";
 import { apiError } from "./api-error";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
-export type PostPublishInput = {
+type PostPublishInput = {
   text: string;
   media?: string;
   mediaType: "text" | "photo" | "video";
   circleId?: number;
   /** Optional during rollout; supplied IDs make a publication attempt durable and exact. */
   clientPublishId?: string;
+  /** A managed image upload shown before a video post plays (prepared migration 0058). */
+  mediaPoster?: string;
 };
 
 export function postPublicationPayloadHash(
-  input: Pick<PostPublishInput, "text" | "media" | "mediaType" | "circleId">,
+  input: Pick<
+    PostPublishInput,
+    "text" | "media" | "mediaType" | "circleId" | "mediaPoster"
+  >,
 ): string {
+  const mediaPoster = input.mediaPoster?.trim() || null;
   return createHash("sha256")
     .update(
       JSON.stringify({
@@ -87,6 +99,8 @@ export function postPublicationPayloadHash(
         media: input.media?.trim() || null,
         mediaType: input.mediaType,
         circleId: input.circleId ?? null,
+        // Only present when a poster was sent, so receipts written before posters keep their hash.
+        ...(mediaPoster ? { mediaPoster } : {}),
       }),
     )
     .digest("hex");
@@ -288,6 +302,49 @@ async function assertPostMediaTypeOwnership(
   return upload;
 }
 
+/**
+ * Validates the poster for a video post: the caller's own managed still image, small enough to
+ * be a poster, distinct from the video. Locks its upload row like any other attachment.
+ */
+async function assertVideoPosterOwnership(
+  db: SocialTransaction,
+  userId: number,
+  mediaPoster: string | undefined,
+  mediaType: PostPublishInput["mediaType"],
+  videoUpload: LockedManagedUpload | undefined,
+): Promise<LockedManagedUpload | undefined> {
+  if (!mediaPoster) return;
+  if (mediaType !== "video" || !videoUpload) {
+    apiError("BAD_REQUEST", "Only video posts can have a poster image");
+  }
+  if (!managedSocialMediaKeyFromUrl(mediaPoster)) {
+    apiError("BAD_REQUEST", "A video poster must be a managed image upload");
+  }
+  if (mediaPoster === videoUpload.url) {
+    apiError("BAD_REQUEST", "A video poster must be a separate image upload");
+  }
+  const poster = await assertMediaOwnership(db, userId, mediaPoster);
+  if (!poster) {
+    apiError("BAD_REQUEST", "A video poster must be a managed image upload");
+  }
+  if (!POST_PHOTO_MIME_TYPES.has(poster.mimeType)) {
+    apiError(
+      "BAD_REQUEST",
+      "A video poster must be a JPEG, PNG, or WEBP image",
+    );
+  }
+  const sized = await db
+    .select({ bytes: socialUploads.bytes })
+    .from(socialUploads)
+    .where(eq(socialUploads.id, poster.id))
+    .limit(1);
+  const bytes = sized[0]?.bytes ?? 0;
+  if (bytes < 1 || bytes > MAX_VIDEO_POSTER_BYTES) {
+    apiError("BAD_REQUEST", "A video poster must be 1 MB or smaller");
+  }
+  return poster;
+}
+
 async function claimPostMediaOwnership(
   db: SocialTransaction,
   upload: LockedManagedUpload | undefined,
@@ -350,6 +407,7 @@ export async function createPost(
     mediaType: input.mediaType,
     circleId: input.circleId,
     clientPublishId: input.clientPublishId,
+    mediaPoster: input.mediaPoster?.trim() || undefined,
   };
   const payloadHash = normalized.clientPublishId
     ? postPublicationPayloadHash(normalized)
@@ -377,6 +435,13 @@ export async function createPost(
         userId,
         normalized.media,
         normalized.mediaType,
+      );
+      const posterUpload = await assertVideoPosterOwnership(
+        tx,
+        userId,
+        normalized.mediaPoster,
+        normalized.mediaType,
+        upload,
       );
 
       if (normalized.clientPublishId && payloadHash) {
@@ -450,6 +515,14 @@ export async function createPost(
       const id = created[0]?.id;
       if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
       await claimPostMediaOwnership(tx, upload);
+      // Before 0058 is applied the poster is skipped and its upload stays unclaimed, so the
+      // normal reclamation path can expire it. The video post itself is unaffected.
+      if (
+        posterUpload &&
+        (await attachPostVideoPoster(tx, id, posterUpload.url))
+      ) {
+        await claimPostMediaOwnership(tx, posterUpload);
+      }
       if (normalized.circleId) {
         // Record the response against the circle's current prompt inside the same
         // transaction. Without this link the prompt's responses list stays empty.
@@ -484,11 +557,14 @@ export async function createPost(
   return postOutputWithDb(db, postId, userId);
 }
 
+type ReactionKind = "like" | "love" | "celebrate" | "support";
+
 export async function toggleLike(
   userId: number,
   postId: number,
   desiredLiked?: boolean,
-): Promise<{ liked: boolean }> {
+  kind: ReactionKind = "like",
+): Promise<{ liked: boolean; kind: ReactionKind }> {
   const db = await requireDb();
   return db.transaction(async (tx) => {
     await assertPostAccessForProtectedMutation(tx, userId, postId);
@@ -502,13 +578,18 @@ export async function toggleLike(
       await tx
         .delete(reactions)
         .where(and(eq(reactions.postId, postId), eq(reactions.userId, userId)));
-      return { liked: false };
+      return { liked: false, kind };
     }
+    // Reacting again with a different kind replaces the kind rather than stacking a second row:
+    // one reaction per person per post, which the unique constraint already enforces.
     await tx
       .insert(reactions)
-      .values({ postId, userId, type: "like" })
-      .onConflictDoNothing({ target: [reactions.postId, reactions.userId] });
-    return { liked: true };
+      .values({ postId, userId, type: kind })
+      .onConflictDoUpdate({
+        target: [reactions.postId, reactions.userId],
+        set: { type: kind },
+      });
+    return { liked: true, kind };
   });
 }
 
@@ -563,16 +644,39 @@ async function deletePostWithAuthority(
   role: CircleRole | null,
   reason: MediaDeletionReason = "post_deleted",
 ): Promise<void> {
-  if (post.authorId !== userId && !canModerateCircle(role)) {
-    apiError(
-      "FORBIDDEN",
-      "Only the author or a circle moderator can delete this post",
-    );
+  if (post.authorId !== userId) {
+    if (!canModerateCircle(role)) {
+      apiError(
+        "FORBIDDEN",
+        "Only the author or a circle moderator can delete this post",
+      );
+    }
+    // A moderator removing someone else's post is a moderation removal, not an author delete:
+    // the row and media stay as evidence (reports, appeals, lawful requests), every read path
+    // hides it, and an overturned appeal can restore it (docs/phase1-safety.md). Only an
+    // author may hard-delete their own post.
+    await softDeleteContent(tx, {
+      targetType: "post",
+      targetId: post.id,
+      removedBy: userId,
+      reason: "circle_moderation",
+    });
+    return;
   }
+  // Read the poster before the post row (and, by cascade, its poster link) is deleted.
+  const poster = await loadPostVideoPoster(tx, post.id);
   await tx.delete(posts).where(eq(posts.id, post.id));
   // The row and its route are gone; physical object deletion is queued in this same
   // transaction and confirmed later through the operator capability (server/media-deletion).
-  const media = post.media ?? null;
+  await releaseDeletedPostMedia(tx, post.media ?? null, reason);
+  await releaseDeletedPostMedia(tx, poster, reason);
+}
+
+async function releaseDeletedPostMedia(
+  tx: SocialTransaction,
+  media: string | null,
+  reason: MediaDeletionReason,
+): Promise<void> {
   const storageKey = media ? managedSocialMediaKeyFromUrl(media) : null;
   if (storageKey && media) {
     // A managed upload can back several surfaces (other posts, messages, avatars,
@@ -586,9 +690,15 @@ async function deletePostWithAuthority(
       .where(eq(socialUploads.storageKey, storageKey))
       .limit(1)
       .for("update");
-    if (!upload[0] || !(await hasMediaUploadAttachment(tx, media))) {
-      await enqueueMediaDeletion(tx, { storageKey, reason });
+    if (await hasMediaUploadAttachment(tx, media)) return;
+    // Remove the claimable upload row in the same transaction as the job. This
+    // prevents a new attachment from racing an already queued physical delete.
+    if (upload[0]) {
+      await tx
+        .delete(socialUploads)
+        .where(eq(socialUploads.storageKey, storageKey));
     }
+    await enqueueMediaDeletion(tx, { storageKey, reason });
   }
 }
 
@@ -710,4 +820,48 @@ export async function recordUpload(
     await recordSocialUploadMetadata(transaction, upload.reservation);
   });
   return { url };
+}
+
+/**
+ * Records a share. The share sheet alone left no trace, so a post could never report how often it
+ * was shared. Bounded per person per day so the count cannot be inflated by repeated taps.
+ */
+export async function recordPostShare(
+  userId: number,
+  postId: number,
+): Promise<{ shared: true; shares: number }> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    await assertPostAccessForProtectedMutation(tx, userId, postId);
+    // Optional schema (0047): before it is provisioned a share is simply not counted. The
+    // user-facing share sheet must never fail because a table is missing.
+    const ready = await tx.execute(
+      sql`select pg_catalog.to_regclass('circles_app."postShares"') is not null as present`,
+    );
+    if (
+      (ready.rows[0] as { present?: boolean } | undefined)?.present !== true
+    ) {
+      return { shared: true as const, shares: 0 };
+    }
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const recent = await tx
+      .select({ one: sql`1` })
+      .from(postShares)
+      .where(
+        and(
+          eq(postShares.postId, postId),
+          eq(postShares.userId, userId),
+          gte(postShares.createdAt, since),
+        ),
+      )
+      .limit(1);
+    if (!recent[0]) {
+      await tx.insert(postShares).values({ postId, userId });
+    }
+    const total = await tx
+      .select({ count: sql<number>`count(*)` })
+      .from(postShares)
+      .where(eq(postShares.postId, postId));
+    return { shared: true as const, shares: Number(total[0]?.count ?? 0) };
+  });
 }

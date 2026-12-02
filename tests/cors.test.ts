@@ -5,7 +5,6 @@ import {
   createCorsMiddleware,
   isLoopbackApiHost,
   trustedFrontendWebOrigins,
-  trustedExpoWebOrigins,
 } from "../server/_core/cors";
 import {
   clearLegacySessionCookie,
@@ -70,7 +69,7 @@ describe("Mobile API origin and cookie isolation", () => {
       "EXPO_WEB_PREVIEW_URL",
       "https://8328-sandbox.region.preview.example.test",
     );
-    expect([...trustedExpoWebOrigins()].sort()).toEqual([
+    expect([...trustedFrontendWebOrigins()].sort()).toEqual([
       "https://8081-sandbox.region.preview.example.test",
       "https://8328-sandbox.region.preview.example.test",
     ]);
@@ -205,7 +204,7 @@ describe("Mobile API origin and cookie isolation", () => {
       const previousPackager = process.env.EXPO_PACKAGER_PROXY_URL;
       try {
         process.env.EXPO_PACKAGER_PROXY_URL = origin;
-        expect([...trustedExpoWebOrigins()]).toEqual([]);
+        expect([...trustedFrontendWebOrigins()]).toEqual([]);
         const base = await testServer(false, new Set([origin]));
         const remote = await fetch(`${base}/read`, {
           headers: { Origin: origin },

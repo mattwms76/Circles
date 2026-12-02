@@ -40,6 +40,10 @@
     {
       "name": "turn-relay",
       "secrets": ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"]
+    },
+    {
+      "name": "livekit-sfu",
+      "secrets": ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"]
     }
   ],
   "providers": {
@@ -71,7 +75,19 @@
         "TURN_SERVER_URLS": false,
         "TURN_SHARED_SECRET": false
       }
+    },
+    "livekit-sfu": {
+      "configured": false,
+      "secrets": {
+        "LIVEKIT_URL": false,
+        "LIVEKIT_API_KEY": false,
+        "LIVEKIT_API_SECRET": false
+      }
     }
+  },
+  "live": {
+    "enabled": false,
+    "transport": "sfu"
   },
   "evidence": {
     "claims": {
@@ -81,6 +97,15 @@
       "status": "not_run"
     },
     "apiHealth": {
+      "status": "not_run"
+    },
+    "accountFlows": {
+      "status": "not_run"
+    },
+    "encryptedBackup": {
+      "status": "not_run"
+    },
+    "isolatedRestore": {
       "status": "not_run"
     },
     "nativeBuilds": {
@@ -100,6 +125,9 @@
       }
     },
     "liveRelay": {
+      "status": "not_run"
+    },
+    "liveSfu": {
       "status": "not_run"
     }
   }

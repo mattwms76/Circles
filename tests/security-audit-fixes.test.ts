@@ -7,7 +7,7 @@ import { loadTurnConfiguration } from "../server/turn-config";
 import { securityControlsArmed } from "../server/_core/strict-runtime";
 
 const originalMediaKey = process.env.CIRCLES_MEDIA_ENCRYPTION_KEY;
-const originalSelfDeclare = process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE;
+const originalRequireVerified = process.env.CIRCLES_REQUIRE_VERIFIED_AGE;
 
 afterEach(() => {
   if (originalMediaKey === undefined) {
@@ -15,61 +15,53 @@ afterEach(() => {
   } else {
     process.env.CIRCLES_MEDIA_ENCRYPTION_KEY = originalMediaKey;
   }
-  if (originalSelfDeclare === undefined) {
-    delete process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE;
+  if (originalRequireVerified === undefined) {
+    delete process.env.CIRCLES_REQUIRE_VERIFIED_AGE;
   } else {
-    process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE = originalSelfDeclare;
+    process.env.CIRCLES_REQUIRE_VERIFIED_AGE = originalRequireVerified;
   }
   vi.unstubAllEnvs();
 });
 
 describe("security audit fixes", () => {
-  it("grants a space only when the verifier outcome is verified, unless local self-declaration is opted in", () => {
+  it("grants a space to self-declared ages by default, and only to verified ages when required", () => {
     const selfDeclared = {
       status: "accepted",
       verificationStatus: "self_declared",
       band: "adult",
     } as const;
+    expect(ageStateFromRow(selfDeclared, {})).toEqual({
+      status: "accepted",
+      band: "adult",
+    });
     expect(
-      ageStateFromRow(selfDeclared, { CIRCLES_ALLOW_SELF_DECLARED_AGE: "" }),
+      ageStateFromRow(selfDeclared, { CIRCLES_REQUIRE_VERIFIED_AGE: "true" }),
     ).toEqual({ status: "pending_verification", band: null });
     expect(
       ageStateFromRow(
-        { status: "accepted", verificationStatus: "verified", band: "teen" },
-        {},
+        { status: "accepted", verificationStatus: "verified", band: "adult" },
+        { CIRCLES_REQUIRE_VERIFIED_AGE: "true" },
       ),
-    ).toEqual({ status: "accepted", band: "teen" });
-    expect(
-      ageStateFromRow(selfDeclared, {
-        CIRCLES_ALLOW_SELF_DECLARED_AGE: "true",
-        NODE_ENV: "test",
-      }),
     ).toEqual({ status: "accepted", band: "adult" });
     expect(
-      ageStateFromRow(selfDeclared, {
-        CIRCLES_ALLOW_SELF_DECLARED_AGE: "true",
-        NODE_ENV: "production",
-      }),
-    ).toEqual({ status: "pending_verification", band: null });
+      ageStateFromRow(selfDeclared, { CIRCLES_REQUIRE_VERIFIED_AGE: "yes" }),
+    ).toEqual({ status: "accepted", band: "adult" });
   });
 
-  it("keeps the default verifier from opening a space unless the local opt-in is set", async () => {
-    delete process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE;
-    await expect(
-      selfDeclaredAgeVerifier.verify({
-        userId: 1,
-        dateOfBirth: "2000-01-01",
-        band: "adult",
-      }),
-    ).resolves.toEqual({ status: "pending" });
-    process.env.CIRCLES_ALLOW_SELF_DECLARED_AGE = "true";
-    await expect(
-      selfDeclaredAgeVerifier.verify({
-        userId: 1,
-        dateOfBirth: "2000-01-01",
-        band: "adult",
-      }),
-    ).resolves.toEqual({ status: "self_declared" });
+  it("lets the default verifier grant self-declared ages unless verified-only is on", async () => {
+    const request = {
+      userId: 1,
+      dateOfBirth: "2000-01-01",
+      band: "adult",
+    } as const;
+    delete process.env.CIRCLES_REQUIRE_VERIFIED_AGE;
+    await expect(selfDeclaredAgeVerifier.verify(request)).resolves.toEqual({
+      status: "self_declared",
+    });
+    process.env.CIRCLES_REQUIRE_VERIFIED_AGE = "true";
+    await expect(selfDeclaredAgeVerifier.verify(request)).resolves.toEqual({
+      status: "pending",
+    });
   });
 
   it("arms production checks for a live Supabase URL even when NODE_ENV is development", () => {
@@ -102,7 +94,7 @@ describe("security audit fixes", () => {
     ).toThrow(/TURN_SERVER_URLS/);
   });
 
-  it("refuses to boot an armed process that opts into self-declared age or omits the media key", async () => {
+  it("refuses to boot an armed process that omits the media key", async () => {
     vi.resetModules();
     vi.stubEnv("NODE_ENV", "production");
     // Post host-removal the boot assertion requires the canonical CIRCLES_* names and a
@@ -118,13 +110,9 @@ describe("security audit fixes", () => {
     );
     vi.stubEnv("SUPABASE_DATABASE_URL", "postgresql://local/unused");
     vi.stubEnv("DATABASE_URL", "");
-    vi.stubEnv("CIRCLES_ALLOW_SELF_DECLARED_AGE", "true");
     vi.stubEnv("CIRCLES_MEDIA_ENCRYPTION_KEY", "m".repeat(32));
     const flagged = await import("../server/_core/index");
-    expect(() => flagged.assertTrustedProductionRuntime()).toThrow(
-      /CIRCLES_ALLOW_SELF_DECLARED_AGE/,
-    );
-    vi.stubEnv("CIRCLES_ALLOW_SELF_DECLARED_AGE", "");
+    expect(() => flagged.assertTrustedProductionRuntime()).not.toThrow();
     vi.stubEnv("CIRCLES_MEDIA_ENCRYPTION_KEY", "");
     expect(() => flagged.assertTrustedProductionRuntime()).toThrow(
       /CIRCLES_MEDIA_ENCRYPTION_KEY/,

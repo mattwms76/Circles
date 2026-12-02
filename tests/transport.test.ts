@@ -138,6 +138,7 @@ describe("SEC27 bounded transport boundary", () => {
       ok: ready.status === 200,
       liveRelay: false,
       liveReady: false,
+      rateLimitStore: expect.any(Boolean),
       mediaUploadBudget: false,
       mediaUploadReady: false,
     });
@@ -175,19 +176,56 @@ describe("SEC27 bounded transport boundary", () => {
     expect(
       isTrustedExternalProxyRequest(trustedRequest as never, "https", policy),
     ).toBe(true);
+    const withXff = (xff: string) =>
+      isTrustedExternalProxyRequest(
+        {
+          ...trustedRequest,
+          headers: { ...trustedRequest.headers, "x-forwarded-for": xff },
+        } as never,
+        "https",
+        policy,
+      );
+    // Managed edges (Cloudflare + platform load balancer) append more than one hop.
+    expect(withXff("198.51.100.23, 162.158.1.1")).toBe(true);
+    // Every entry must be an address, and the chain stays short.
+    expect(withXff("198.51.100.23, not-an-ip")).toBe(false);
+    expect(withXff("198.51.100.23,,162.158.1.1")).toBe(false);
+    expect(withXff("1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, 5.5.5.5")).toBe(false);
+    // An untrusted socket peer is never promoted, whatever the chain.
     expect(
       isTrustedExternalProxyRequest(
         {
           ...trustedRequest,
+          socket: { remoteAddress: "10.99.0.1" },
           headers: {
             ...trustedRequest.headers,
-            "x-forwarded-for": "198.51.100.23, 198.51.100.24",
+            "x-forwarded-for": "198.51.100.23, 162.158.1.1",
           },
         } as never,
         "https",
         policy,
       ),
     ).toBe(false);
+    // Private RFC 1918 space may be trusted as a whole, for platforms whose internal network rotates.
+    const privateWide = parseTrustedProxyPolicy("10.0.0.0/8");
+    expect(privateWide?.trustsAddress("10.25.154.139")).toBe(true);
+    expect(privateWide?.trustsAddress("11.0.0.1")).toBe(false);
+    expect(
+      parseTrustedProxyPolicy("172.16.0.0/12")?.trustsAddress("172.20.1.1"),
+    ).toBe(true);
+    expect(
+      parseTrustedProxyPolicy("192.168.0.0/16")?.trustsAddress("192.168.3.4"),
+    ).toBe(true);
+    // Public ranges wider than /24 and private ranges wider than their RFC 1918 block stay refused.
+    expect(() => parseTrustedProxyPolicy("8.0.0.0/8")).toThrow(
+      "Trusted proxy policy is invalid",
+    );
+    expect(() => parseTrustedProxyPolicy("10.0.0.0/7")).toThrow(
+      "Trusted proxy policy is invalid",
+    );
+    expect(() => parseTrustedProxyPolicy("192.168.0.0/15")).toThrow(
+      "Trusted proxy policy is invalid",
+    );
     expect(() => parseTrustedProxyPolicy("0.0.0.0/0")).toThrow(
       "Trusted proxy policy is invalid",
     );

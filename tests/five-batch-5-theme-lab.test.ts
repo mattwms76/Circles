@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,8 +6,9 @@ import {
   themeLabPreviewSchemes,
 } from "../lib/batch5-theme-lab";
 import { contrastRatio } from "../lib/ui-accessibility";
+import { readLocalizedSource } from "./helpers/localized-source";
 
-const themeLab = readFileSync("app/dev/theme-lab.tsx", "utf8");
+const themeLab = readLocalizedSource("app/dev/theme-lab.tsx", "utf8");
 
 describe("Batch 5 Theme Lab scoped preview", () => {
   it("offers distinct, local light and dark preview token sets", () => {

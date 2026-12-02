@@ -100,6 +100,21 @@ describe("bottom tab bar presentation", () => {
     ]);
   });
 
+  it("navigates with the selected route key", () => {
+    const navigateToTab = vi.fn();
+    const tabs = collect(
+      TabBar({
+        ...tabBarProps({ index: 0, routes }),
+        navigateToTab,
+      }) as El,
+      (el) => el.props.accessibilityRole === "tab",
+    );
+
+    (tabs[1]?.props.onPress as (() => void) | undefined)?.();
+
+    expect(navigateToTab).toHaveBeenCalledWith("discover-route");
+  });
+
   it("uses the compliant action colour for the selected tab and the secondary token for the rest, icons and labels alike", () => {
     const tabs = collect(
       render(1),

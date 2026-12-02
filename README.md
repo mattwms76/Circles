@@ -22,8 +22,6 @@ For an independent clone, use Node.js 22 and the `pnpm@9.12.0` version pinned in
 
 The [GitHub CI workflow](.github/workflows/ci.yml) runs on `main` pushes, pull requests, and manual dispatches. It verifies the environment contract, TypeScript and regression tests, then compiles the API and web/iOS/Android Expo bundles without production credentials or database writes. Read [continuous-integration.md](docs/continuous-integration.md) for build artifacts and local reproduction. Bundle compilation is not a signed native release. Use EAS Build for Android and iOS binaries. The placeholder application id is `com.circlesapp.circles`; replace it in `app.config.ts` and `shared/oauth-redirect-contract.ts` before a store submission.
 
-The [repository audit](docs/repository-audit.md) records the verified original 155-file upload and the environment/CI improvements added afterward.
-
 ## Durable sessions and API recovery
 
 Authentication requires a durable session row bound to the user, application and expiry. The session identifier is random, only its fingerprint is stored, and the maximum lifetime is12hours. Missing/revoked/expired rows or unavailable storage fail closed. REST and tRPC logout revoke every valid credential presented in that request; client logout captures the native bearer before clearing local credentials and account caches. Remote revocation failure is reported honestly after local cleanup. This is not account-wide logout or cancellation of requests already authorized.
@@ -57,7 +55,7 @@ Web live video uses browser camera/microphone permissions and actual WebRTC offe
 
 Streams and viewers have short heartbeat leases. A broadcast becomes discoverable to other people only after camera capture is ready; an interrupted or expired host cannot leave a permanent live listing. Normal cleanup ends a host stream or leaves a viewer session, while leases cover crashes and forced termination. Native broadcasting is blocked before stream creation in unsupported Expo Go.
 
-Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, video transcoding, commercial ranking infrastructure and store submission are not claimed.
+Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. In development and release builds the app re-encodes picked and recorded videos on the device to roughly 720p H.264 MP4 (about 2 Mbps) before upload, and keeps the original when the encode is not smaller or fails; web and Expo Go upload the original. Video posts also upload one small poster frame (JPEG, at most 1280 px and 1 MB after server re-encoding) so feeds show the still and only fetch the video when a member presses play; see [docs/video-posters.md](docs/video-posters.md). Posters need prepared migration 0058; until it is applied, video posts publish without one. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, server-side video transcoding, commercial ranking infrastructure and store submission are not claimed.
 
 ## Checks
 

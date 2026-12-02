@@ -67,6 +67,12 @@ These are Supabase dashboard settings. The app cannot verify them; the Managemen
 2. **Custom SMTP.** The built-in sender only delivers to project team members and is limited to 2 messages per hour ([Supabase SMTP guide](https://supabase.com/docs/guides/auth/auth-smtp)).
 3. **Server environment.** Set `CIRCLES_EMAIL_AUTH_ENABLED=true`, `SUPABASE_AUTH_URL=https://<project-ref>.supabase.co` and `SUPABASE_AUTH_PUBLISHABLE_KEY=<sb_publishable_…>`, plus optionally `CIRCLES_EMAIL_REDIRECT_ORIGIN`.
 
+4. **Two settings that fail silently if left blank.** Both were missing in practice and each made sign-in return `503 UNAVAILABLE` with no logged cause:
+   - **The session signing key.** `CIRCLES_SESSION_SECRET` must be a stable, random value. Empty means the token cannot be signed, so every sign-in fails after the password is correctly verified.
+   - **The application id.** `CIRCLES_APP_ID` must be a non-empty, stable identifier; sessions are bound to it and verification rejects an empty claim. Changing it signs everyone out.
+
+   `GET /api/auth/email/status` reporting `enabled: true, ready: true` does **not** prove sign-in works: it only describes configuration and storage readiness. The only real check is a completed sign-up, confirmation, and sign-in.
+
 ## Verification status — 11 November 2026
 
 All declared gates passed on the exact merged source with credentials cleared: TypeScript, zero-warning ESLint, the declared formatter check, the API build, and the full Vitest suite (1,678 tests: 1,667 passed, 0 failed, 11 opt-in skips). The opt-in disposable PostgreSQL 17 test (`CIRCLES_EMAIL_AUTH_LOCAL_PG17=1`) passed 4 of 4 against the restricted runtime role, covering the watermark upsert, revoke-all and admission SQL.
@@ -93,4 +99,4 @@ Preview runs this source with `CIRCLES_EMAIL_AUTH_ENABLED`, `SUPABASE_AUTH_URL` 
 
 **Still unproven:** real confirmation and reset email delivery (this requires the dashboard redirect URLs and custom SMTP above), a full real-account sign-up and reset journey, and physical iOS/Android journeys.
 
-**Operating assumptions:** session and watermark timestamps use the application clock, so multi-instance deployments need synchronized clocks. Request throttling is per process, so a multi-instance deployment needs a shared limiter. Provider-wide logout is best effort, and `sessionsRevoked` describes Circles sessions only.
+**Operating assumptions:** session and watermark timestamps use the application clock, so multi-instance deployments need synchronized clocks. Sign-in, sign-up and reset throttles use the shared PostgreSQL rate-limit table in production and fail closed until it is installed; the temporary in-memory fallback is development-only. Provider-wide logout is best effort, and `sessionsRevoked` describes Circles sessions only.
