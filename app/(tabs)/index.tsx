@@ -19,6 +19,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
 import { StoriesRail } from "@/components/stories-rail";
+import { GraduationBanner } from "@/components/graduation-banner";
 import {
   Heading,
   Button,
@@ -78,6 +79,7 @@ export default function HomeScreen() {
   );
   return (
     <AppShell>
+      <GraduationBanner />
       <View
         onLayout={(event) => setIntroWidth(event.nativeEvent.layout.width)}
         style={{ gap: SPACE[6] }}

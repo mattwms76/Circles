@@ -1045,6 +1045,7 @@ export async function handleLiveChat(
     const rows = await tx
       .select({
         id: liveChat.id,
+        userId: liveChat.userId,
         userName: liveChat.userName,
         avatar: liveChat.avatar,
         text: liveChat.text,
@@ -1061,9 +1062,24 @@ export async function handleLiveChat(
       .orderBy(desc(liveChat.createdAt), desc(liveChat.id))
       .limit(MAX_LIVE_CHAT_POLL_BATCH);
 
-    return rows
-      .reverse()
-      .map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+    // Only the host learns who is muted; viewers never see another viewer's mute state.
+    const isHost = stream.hostId === ctx.user.id;
+    const mutedIds = isHost
+      ? new Set(
+          (
+            await tx
+              .select({ userId: liveViewerMutes.userId })
+              .from(liveViewerMutes)
+              .where(eq(liveViewerMutes.streamId, stream.id))
+          ).map((mute) => mute.userId),
+        )
+      : null;
+
+    return rows.reverse().map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      ...(mutedIds ? { muted: mutedIds.has(row.userId) } : {}),
+    }));
   });
 }
 
