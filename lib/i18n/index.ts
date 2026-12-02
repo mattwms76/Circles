@@ -13,6 +13,7 @@ import {
   PSEUDO_LOCALE,
   SOURCE_LOCALE,
   catalogFor,
+  isShippedLocale,
   matchLocale,
   type AppLocale,
 } from "./locales";
@@ -38,9 +39,40 @@ export function isPseudoLocaleAvailable(): boolean {
   );
 }
 
+export const LOCALE_STORAGE_KEY = "circles.preferred-locale.v1";
+
+function readStoredLocale(): AppLocale | null {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.localStorage?.getItem === "function"
+    ) {
+      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (saved && isShippedLocale(saved)) return saved;
+    }
+  } catch {
+    // Ignore storage read errors in restricted environments.
+  }
+  return null;
+}
+
+function writeStoredLocale(locale: AppLocale): void {
+  if (locale === PSEUDO_LOCALE) return;
+  try {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.localStorage?.setItem === "function"
+    ) {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    }
+  } catch {
+    // Ignore storage quota errors.
+  }
+}
+
 function initialLocale(): AppLocale {
   if (process.env.EXPO_PUBLIC_I18N_PSEUDO === "1") return PSEUDO_LOCALE;
-  return matchLocale(deviceLanguageTags());
+  return readStoredLocale() ?? matchLocale(deviceLanguageTags());
 }
 
 let activeLocale: AppLocale = initialLocale();
@@ -62,6 +94,7 @@ export function setLocale(locale: AppLocale): void {
   if (locale === activeLocale) return;
   activeLocale = locale;
   activeCatalog = catalogFor(locale);
+  writeStoredLocale(locale);
   listeners.forEach((listener) => listener());
 }
 
