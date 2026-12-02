@@ -25,6 +25,7 @@ import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { requestCancellation, RequestAbortedError } from "./bounded-network";
 import { loadActiveStoryMediaReferences } from "../story-media-references";
+import { loadPosterPostReferences } from "../post-video-posters";
 
 const {
   storageFetchSignedObject,
@@ -463,6 +464,8 @@ async function loadMediaReferenceState(
       ),
     loadActiveStoryMediaReferences(db, mediaUrl),
   ]);
+  // A video poster is readable by exactly the viewers who can read its post (0058).
+  const posterPostRows = await loadPosterPostReferences(db, mediaUrl);
 
   const freshReadyStreams = rawStreams.filter(
     (stream) =>
@@ -471,8 +474,9 @@ async function loadMediaReferenceState(
       stream.lastHeartbeatAt !== null &&
       stream.lastHeartbeatAt.getTime() > Date.now() - HOST_LEASE_MS,
   );
+  const referencingPosts = [...postRows, ...posterPostRows];
   const postCircleIds = sortedUniqueIds(
-    postRows.flatMap((post) => (post.circleId ? [post.circleId] : [])),
+    referencingPosts.flatMap((post) => (post.circleId ? [post.circleId] : [])),
   );
   const streamCircleIds = sortedUniqueIds(
     freshReadyStreams.flatMap((stream) =>
@@ -531,7 +535,7 @@ async function loadMediaReferenceState(
     publicReference:
       profileReference.length > 0 ||
       circleCoverReference.length > 0 ||
-      postRows.some((post) => post.circleId === null) ||
+      referencingPosts.some((post) => post.circleId === null) ||
       postCircleIds.some(
         (circleId) => circlePrivacy.get(circleId) === "public",
       ) ||

@@ -335,6 +335,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "movedAt",
   ]),
   teenGraduationReminders: Object.freeze(["userId", "sentAt"]),
+  postVideoPosters: Object.freeze(["postId", "poster", "createdAt"]),
   liveChat: Object.freeze([
     "id",
     "streamId",
@@ -540,6 +541,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   teenGraduationReminders: Object.freeze({
     name: "runtime_teen_graduation_reminders_policy",
+    command: "*",
+  }),
+  postVideoPosters: Object.freeze({
+    name: "runtime_post_video_posters_policy",
     command: "*",
   }),
   userAgeRecords: Object.freeze({
