@@ -162,12 +162,14 @@ async function targetPreview(
   if (targetType === "story") {
     // A story is its own record. Without this branch the lookup below reads the users table with
     // the story's id, so a takedown could be recorded against an unrelated account, or refused.
+    // Photo and video stories can have an empty caption, so fall back to the media type.
     const rows = await db
-      .select({ text: stories.text })
+      .select({ text: stories.text, mediaType: stories.mediaType })
       .from(stories)
       .where(and(eq(stories.id, targetId), isNull(stories.deletedAt)))
       .limit(1);
-    return clip(rows[0]?.text);
+    if (!rows[0]) return null;
+    return clip(rows[0].text.trim() || `[${rows[0].mediaType} story]`);
   }
   const rows = await db
     .select({ name: users.name })

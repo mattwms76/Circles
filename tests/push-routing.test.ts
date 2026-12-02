@@ -91,4 +91,24 @@ describe("push notification tap routing", () => {
       route: null,
     });
   });
+  it("routes privacy-preserving generic push payloads (omitted or empty data) to the updates inbox", () => {
+    expect(routeForPushPayload(undefined)).toBe("/updates");
+    expect(routeForPushPayload({})).toBe("/updates");
+    expect(
+      resolveNotificationResponseRoute({
+        notification: {
+          request: {
+            identifier: "notif-generic",
+            content: {
+              title: "Circles",
+              body: "Open Circles to check for updates.",
+            },
+          },
+        },
+      }),
+    ).toEqual({
+      identifier: "notif-generic",
+      route: "/updates",
+    });
+  });
 });
