@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { moduleFamilySource } from "./helpers/social-source";
 import { describe, expect, it } from "vitest";
 import { appRouter } from "../server/routers";
 
@@ -14,7 +15,7 @@ const procedures = appRouter._def.procedures as Record<string, unknown>;
 
 describe("removal is a ban", () => {
   it("records the ban in the same transaction that deletes the membership", () => {
-    const service = read("server/social-circles.ts");
+    const service = moduleFamilySource("social-circles");
     const remove = service.slice(
       service.indexOf("export async function removeMember"),
       service.indexOf("export async function unbanCircleMember"),
@@ -24,7 +25,7 @@ describe("removal is a ban", () => {
   });
 
   it("refuses a join while a ban exists", () => {
-    const service = read("server/social-circles.ts");
+    const service = moduleFamilySource("social-circles");
     const start = service.indexOf("export async function setCircleMembership");
     const join = service.slice(
       start,
@@ -36,7 +37,7 @@ describe("removal is a ban", () => {
 
   it("lets an owner or moderator lift a ban", () => {
     expect(Boolean(procedures["social.unbanMember"])).toBe(true);
-    const service = read("server/social-circles.ts");
+    const service = moduleFamilySource("social-circles");
     const unban = service.slice(
       service.indexOf("export async function unbanCircleMember"),
       service.indexOf("export async function approveMember"),
@@ -69,7 +70,7 @@ describe("typing is ephemeral", () => {
   it("rides the realtime bus instead of a table", () => {
     const bus = read("server/realtime-bus.ts");
     expect(bus).toContain('type: "typing"');
-    const messages = read("server/social-messages.ts");
+    const messages = moduleFamilySource("social-messages");
     const typing = messages.slice(
       messages.indexOf("export async function broadcastTyping"),
     );
@@ -81,7 +82,7 @@ describe("typing is ephemeral", () => {
   });
 
   it("will not reveal a conversation to someone who cannot read it", () => {
-    const messages = read("server/social-messages.ts");
+    const messages = moduleFamilySource("social-messages");
     const typing = messages.slice(
       messages.indexOf("export async function broadcastTyping"),
     );
@@ -91,7 +92,7 @@ describe("typing is ephemeral", () => {
 
 describe("reaction kinds", () => {
   it("accepts more than like and defaults to like for older callers", () => {
-    const router = read("server/social-router.ts");
+    const router = moduleFamilySource("social-router");
     expect(router).toContain(
       'z.enum(["like", "love", "celebrate", "support"]).optional()',
     );

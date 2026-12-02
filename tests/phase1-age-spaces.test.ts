@@ -7,7 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   ADULT_AGE,
   ageBandForAge,
@@ -127,7 +127,11 @@ describe("age rules (pure)", () => {
 describe("age gate wiring (static)", () => {
   it("routes every social, live, activity, moderation and circle-home procedure through spaceProcedure", () => {
     for (const file of [
-      "server/social-router.ts",
+      // The social router is split across server/social-router*.ts; every part is checked,
+      // including any added later.
+      ...readdirSync("server")
+        .filter((name) => /^social-router.*\.ts$/.test(name))
+        .map((name) => `server/${name}`),
       "server/live-router.ts",
       "server/activity-router.ts",
       "server/moderation-router.ts",
