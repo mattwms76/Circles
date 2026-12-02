@@ -76,7 +76,9 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
               {...controlAccessibilityProps({ selected }, "tab")}
               onPress={() => navigateToTab(route.key)}
               style={{
-                flex: captionMode === "selected" && selected ? 2 : 1,
+                // Three shares (others keep their 44-point minimum) give the one visible
+                // caption about 110 points at 320 wide: enough for "Discover" at 2× text.
+                flex: captionMode === "selected" && selected ? 3 : 1,
                 minWidth: 44,
                 minHeight: 44,
                 alignItems: "center",

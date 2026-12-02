@@ -18,6 +18,7 @@ export function CircleCover({
       }}
     >
       <Image
+        accessible={false}
         source={{ uri: group.image }}
         style={{ width: "100%", aspectRatio: coverAspectRatio }}
         contentFit="cover"

@@ -48,8 +48,9 @@ describe("every interactive element is announced", () => {
       path.join(root, "components/circles-ui.tsx"),
       "utf8",
     );
-    // Button and IconButton derive a label so callers cannot forget one.
+    // Button derives a label from its title; IconButton requires an explicit label
+    // so callers cannot ship a bare icon glyph name as the accessible name.
     expect(ui).toContain("accessibilityLabel={accessibilityLabel ?? title}");
-    expect(ui).toContain("accessibilityLabel={label || icon}");
+    expect(ui).toContain("accessibilityLabel={label}");
   });
 });
