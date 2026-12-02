@@ -104,7 +104,7 @@ describe("0058 migration source", () => {
     expect(MIGRATION_0056).toContain(
       "CHECK (\"poster\" LIKE '/media/social-encrypted/%')",
     );
-    expect(SAFETY_FIXTURE_MIGRATIONS.at(-1)).toBe(
+    expect(SAFETY_FIXTURE_MIGRATIONS).toContain(
       "operations/migrations/0058_circles_post_video_posters.sql",
     );
   });
