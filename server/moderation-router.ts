@@ -11,13 +11,13 @@ import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import { infiniteQueryDirection } from "./infinite-query-input";
 import {
-  assertViewerScope,
   decideModerationAppeal,
   getModerationCaseDetail,
   listModerationCases,
   resolveModerationCase,
   submitModerationAppeal,
 } from "./moderation-service";
+import { assertViewerScope } from "./api-error";
 
 const id = z.number().int().positive().max(2_147_483_647);
 const scope = z.object({ circleId: id, viewerScope: id }).strict();
