@@ -65,6 +65,7 @@ describe("applyHealthyRealtimeEvent", () => {
         },
         conversations: { invalidate: vi.fn() },
         conversationsPage: { invalidate: vi.fn() },
+        messageRequests: { invalidate: vi.fn() },
       },
       activity: {
         list: { invalidate: vi.fn() },
@@ -117,6 +118,26 @@ describe("applyHealthyRealtimeEvent", () => {
 
     expect(utils.activity.list.invalidate).toHaveBeenCalled();
     expect(utils.activity.unreadCount.invalidate).toHaveBeenCalled();
+    // New message requests are announced with the same hint.
+    expect(utils.social.messageRequests.invalidate).toHaveBeenCalled();
+  });
+
+  it("ignores typing hints instead of refetching activity", async () => {
+    const utils = realtimeUtils();
+    const typing = {
+      type: "typing" as const,
+      conversationId: 3,
+      userId: 7,
+      expiresAt: Date.now() + 5_000,
+    };
+
+    await applyHealthyRealtimeEvent(utils, typing, 3);
+    invalidateForRealtimeEvent(utils, typing, 3);
+
+    expect(utils.activity.list.invalidate).not.toHaveBeenCalled();
+    expect(utils.activity.unreadCount.invalidate).not.toHaveBeenCalled();
+    expect(utils.social.messageRequests.invalidate).not.toHaveBeenCalled();
+    expect(utils.social.conversationsPage.invalidate).not.toHaveBeenCalled();
   });
 
   it("falls back to invalidate helpers while the stream is unhealthy", () => {
@@ -134,6 +155,7 @@ describe("applyHealthyRealtimeEvent", () => {
           invalidate: vi.fn(),
         },
         conversationsPage: { invalidate: vi.fn() },
+        messageRequests: { invalidate: vi.fn() },
       },
       activity: {
         list: { fetch: vi.fn(), setData: vi.fn(), invalidate: vi.fn() },
