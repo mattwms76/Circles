@@ -5,6 +5,7 @@ import { ago, C, Icon, IconButton, s, T } from "../circles-ui";
 import { SPACE } from "../../lib/ui-scales";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { identityTextStyle } from "../../hooks/post-card/shared";
+import { t } from "../../lib/i18n";
 
 export function PostCardHeader({
   actionBusy,
@@ -30,7 +31,7 @@ export function PostCardHeader({
           if (actionsAvailable) router.push(`/person/${post.author.id}`);
         }}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${post.author.name}'s profile`}
+        accessibilityLabel={t("feed.openSProfile", { name: post.author.name })}
         {...controlAccessibilityProps({
           disabled: actionBusy,
           busy: actionBusy,
@@ -79,7 +80,7 @@ export function PostCardHeader({
         onPress={() => {
           if (actionsAvailable) setMenu(true);
         }}
-        label="Moment options"
+        label={t("feed.momentOptions")}
         style={{ alignSelf: "flex-start", flexShrink: 0 }}
         disabled={actionBusy}
         loading={actionBusy}

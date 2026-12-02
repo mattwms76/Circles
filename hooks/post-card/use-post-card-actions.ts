@@ -9,6 +9,7 @@ import {
 } from "@/lib/source-query-invalidation";
 import type { usePostCardBase } from "./use-post-card-base";
 import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
+import { t } from "../../lib/i18n";
 
 export function usePostCardActions(
   ctx: Pick<
@@ -90,7 +91,7 @@ export function usePostCardActions(
           if (isRemediation11CommentAuthorityDenial(error)) {
             setCommentAuthority({ scope: sourceScope, denial: error });
           }
-          notify("We couldn’t add your comment. Try again.", "error");
+          notify(t("feed.weCouldntAddYourCommentTry"), "error");
         } finally {
           if (commentOperationInstance.isCurrent(scope)) {
             setPendingComment((current) =>
@@ -133,14 +134,11 @@ export function usePostCardActions(
             if (!isCurrentSource(operationScope, operationPost)) return;
             setMenu(false);
             void invalidateModerationViews(utils);
-            notify(
-              "Report received. Thank you for looking out for your circle.",
-              "success",
-            );
+            notify(t("feed.reportReceivedThankYouForLooking"), "success");
           },
           onError: () => {
             if (!isCurrentSource(operationScope, operationPost)) return;
-            notify("We couldn’t send your report. Try again.", "error");
+            notify(t("feed.weCouldntSendYourReportTry"), "error");
           },
         },
       );
@@ -172,11 +170,11 @@ export function usePostCardActions(
             setMenu(false);
             void invalidatePostFeeds(utils);
             void invalidateModerationViews(utils);
-            notify("Post removed.", "success");
+            notify(t("feed.postRemoved"), "success");
           },
           onError: () => {
             if (!isCurrentSource(operationScope, operationPost)) return;
-            notify("We couldn’t remove this post. Try again.", "error");
+            notify(t("feed.weCouldntRemoveThisPostTry"), "error");
           },
         },
       );
