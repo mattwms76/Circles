@@ -1,4 +1,4 @@
-import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
 import {
   and,
   desc,
@@ -48,10 +48,6 @@ export const MESSAGE_REQUESTS_PER_DAY = 20;
 export const MESSAGE_REQUEST_SENT_MESSAGE =
   "Message request sent. You can chat once they accept.";
 
-function safetyError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
-}
-
 export async function isBlockedEitherWay(
   db: Db,
   a: number,
@@ -79,7 +75,7 @@ export async function blockUser(
   targetUserId: number,
 ): Promise<{ blocked: true }> {
   if (userId === targetUserId)
-    safetyError("BAD_REQUEST", "You cannot block yourself");
+    apiError("BAD_REQUEST", "You cannot block yourself");
   const db = await requireDb();
   return db.transaction(async (tx) => {
     const existing = await tx
@@ -97,7 +93,7 @@ export async function blockUser(
       // accounts in the other space. Someone who already blocked you can still be blocked back,
       // so the block survives if they later unblock.
       if (!(await viewerSharesAgeSpace(tx, userId, targetUserId))) {
-        safetyError("NOT_FOUND", "Profile not found");
+        apiError("NOT_FOUND", "Profile not found");
       }
       if (!(await isBlockedEitherWay(tx, userId, targetUserId))) {
         await assertUserVisibleToViewer(tx, userId, targetUserId);
@@ -390,7 +386,7 @@ export async function recordMessageRequest(
         ),
       );
     if (Number(recent[0]?.total ?? 0) >= MESSAGE_REQUESTS_PER_DAY) {
-      safetyError(
+      apiError(
         "TOO_MANY_REQUESTS",
         "You've sent a lot of message requests today. Try again tomorrow.",
       );
@@ -483,12 +479,12 @@ export async function respondToMessageRequest(
       .limit(1)
       .for("update");
     const request = rows[0];
-    if (!request) safetyError("NOT_FOUND", "Message request not found");
+    if (!request) apiError("NOT_FOUND", "Message request not found");
     if (
       accept &&
       !(await isUserVisibleToViewer(tx, userId, request.senderId))
     ) {
-      safetyError("NOT_FOUND", "Message request not found");
+      apiError("NOT_FOUND", "Message request not found");
     }
     const status = accept ? "accepted" : "declined";
     await tx
@@ -528,7 +524,7 @@ export async function assertMessageRateLimit(
       ),
     );
   if (Number(rows[0]?.total ?? 0) >= MESSAGES_PER_MINUTE) {
-    safetyError("TOO_MANY_REQUESTS", MESSAGE_RATE_LIMIT_MESSAGE);
+    apiError("TOO_MANY_REQUESTS", MESSAGE_RATE_LIMIT_MESSAGE);
   }
 }
 
@@ -541,7 +537,7 @@ export async function muteUser(
   targetUserId: number,
 ): Promise<{ muted: true }> {
   if (userId === targetUserId)
-    safetyError("BAD_REQUEST", "You cannot mute yourself");
+    apiError("BAD_REQUEST", "You cannot mute yourself");
   const db = await requireDb();
   await assertUserVisibleToViewer(db, userId, targetUserId);
   await db

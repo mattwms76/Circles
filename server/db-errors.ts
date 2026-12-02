@@ -34,3 +34,23 @@ export function recordDatabaseUnavailableReason(
 export function getDatabaseUnavailableReason(): DatabaseUnavailableReason | null {
   return lastUnavailableReason;
 }
+
+/**
+ * Extracts a 5-character PostgreSQL SQLSTATE code from an error or its `.cause` chain.
+ * Drizzle ORM wraps driver errors inside `DrizzleQueryError.cause`, so top-level `.code`
+ * checks miss real database errors unless `.cause` is traversed.
+ */
+export function pgErrorCode(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    if (typeof current !== "object") return undefined;
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+export function isPostgresUniqueViolation(error: unknown): boolean {
+  return pgErrorCode(error) === "23505";
+}

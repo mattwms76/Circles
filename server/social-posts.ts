@@ -72,6 +72,7 @@ import {
   loadPostVideoPoster,
 } from "./post-video-posters";
 import { apiError } from "./api-error";
+import { pgErrorCode } from "./db-errors";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
@@ -115,15 +116,8 @@ function assertPostPublishOperationId(value: string | undefined): void {
 }
 
 function isMissingPostPublishReceiptSchema(error: unknown): boolean {
-  let current: unknown = error;
-  // Drizzle preserves PostgreSQL's SQLSTATE on a driver error nested in `cause`.
-  for (let depth = 0; depth < 3; depth += 1) {
-    if (typeof current !== "object" || current === null) return false;
-    const value = current as { code?: unknown; cause?: unknown };
-    if (value.code === "42P01" || value.code === "3F000") return true;
-    current = value.cause;
-  }
-  return false;
+  const code = pgErrorCode(error);
+  return code === "42P01" || code === "3F000";
 }
 
 export type PostPublicationStatus = { ready: boolean };
