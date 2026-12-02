@@ -165,6 +165,8 @@ exports.runScenario = async function runScenario(mode) {
     Logo: "Logo",
     T: "T",
   };
+  // The sign-in modal reads spacing and type tokens; values are irrelevant here.
+  modules["../lib/ui-scales"] = { SPACE: {}, TYPE: {} };
   modules["@/components/email-auth-form"] = { EmailAuthForm: "EmailAuthForm" };
   modules["@/components/status-message"] = { StatusMessage: "StatusMessage" };
   const proof = `h.${btoa(JSON.stringify({ tokenUse: "logout-only" }))}.s`;
