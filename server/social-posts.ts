@@ -640,11 +640,24 @@ async function deletePostWithAuthority(
   role: CircleRole | null,
   reason: MediaDeletionReason = "post_deleted",
 ): Promise<void> {
-  if (post.authorId !== userId && !canModerateCircle(role)) {
-    apiError(
-      "FORBIDDEN",
-      "Only the author or a circle moderator can delete this post",
-    );
+  if (post.authorId !== userId) {
+    if (!canModerateCircle(role)) {
+      apiError(
+        "FORBIDDEN",
+        "Only the author or a circle moderator can delete this post",
+      );
+    }
+    // A moderator removing someone else's post is a moderation removal, not an author delete:
+    // the row and media stay as evidence (reports, appeals, lawful requests), every read path
+    // hides it, and an overturned appeal can restore it (docs/phase1-safety.md). Only an
+    // author may hard-delete their own post.
+    await softDeleteContent(tx, {
+      targetType: "post",
+      targetId: post.id,
+      removedBy: userId,
+      reason: "circle_moderation",
+    });
+    return;
   }
   // Read the poster before the post row (and, by cascade, its poster link) is deleted.
   const poster = await loadPostVideoPoster(tx, post.id);
