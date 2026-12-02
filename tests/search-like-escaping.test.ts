@@ -43,12 +43,23 @@ describe("user search wildcards are escaped before LIKE/ILIKE", () => {
   });
 
   it("profile directory search escapes the term", () => {
+    // listProfilesPage backs the live social.profilesPage procedure.
+    const directory = section(
+      profiles,
+      "export async function listProfilesPage(",
+      "export async function updateProfile(",
+    );
+    expect(directory).toContain(
+      "const searchNeedle = term ? `%${escapeSearchLikePattern(term)}%` : null;",
+    );
     expect(
-      profiles.match(
-        /ilike\(profiles\.(?:name|handle), `%\$\{escapeSearchLikePattern\(term\)\}%`\)/g,
+      directory.match(
+        /candidate\.(?:name|handle) ILIKE \$\{searchNeedle\}::text/g,
       ),
     ).toHaveLength(2);
-    expect(profiles).not.toContain("ilike(profiles.name, `%${term}%`)");
+    // No other LIKE needle is built from the raw search term.
+    expect(directory).not.toContain("`%${term}%`");
+    expect(profiles).not.toMatch(/I?LIKE[^\n]*\$\{term\}/i);
   });
 
   it("live discovery search escapes the title needle", () => {

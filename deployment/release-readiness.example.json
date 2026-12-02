@@ -40,6 +40,10 @@
     {
       "name": "turn-relay",
       "secrets": ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"]
+    },
+    {
+      "name": "livekit-sfu",
+      "secrets": ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"]
     }
   ],
   "providers": {
@@ -71,10 +75,19 @@
         "TURN_SERVER_URLS": false,
         "TURN_SHARED_SECRET": false
       }
+    },
+    "livekit-sfu": {
+      "configured": false,
+      "secrets": {
+        "LIVEKIT_URL": false,
+        "LIVEKIT_API_KEY": false,
+        "LIVEKIT_API_SECRET": false
+      }
     }
   },
   "live": {
-    "enabled": false
+    "enabled": false,
+    "transport": "sfu"
   },
   "evidence": {
     "claims": {
@@ -112,6 +125,9 @@
       }
     },
     "liveRelay": {
+      "status": "not_run"
+    },
+    "liveSfu": {
       "status": "not_run"
     }
   }

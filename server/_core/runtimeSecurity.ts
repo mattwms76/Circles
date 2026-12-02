@@ -4,12 +4,12 @@ import type { Request } from "express";
 import { ENV } from "./env";
 import { configuredFrontendOrigins } from "./frontend-origins";
 
-export const PREVIEW_LIMITER_HEADER = "x-circles-preview-limiter";
+const PREVIEW_LIMITER_HEADER = "x-circles-preview-limiter";
 export const PREVIEW_PROXY_HEADER = "x-circles-preview-proxy";
-export const TRUSTED_PROXY_CIDRS_ENV = "CIRCLES_TRUSTED_PROXY_CIDRS";
-export const PREVIEW_LIMITER_TTL_SECONDS = 24 * 60 * 60;
-export const OUTBOUND_FETCH_TIMEOUT_MS = 15_000;
-export const MAX_TRUSTED_PROXY_CIDRS = 4;
+const TRUSTED_PROXY_CIDRS_ENV = "CIRCLES_TRUSTED_PROXY_CIDRS";
+const PREVIEW_LIMITER_TTL_SECONDS = 24 * 60 * 60;
+const OUTBOUND_FETCH_TIMEOUT_MS = 15_000;
+const MAX_TRUSTED_PROXY_CIDRS = 4;
 
 const LIMITER_TOKEN_PATTERN =
   /^v1\.([A-Za-z0-9_-]{16,64})\.(\d{10})\.([A-Za-z0-9_-]{43})$/;
@@ -106,7 +106,7 @@ const IPV4_MAPPED_LOOPBACK: ParsedIpAddress = {
   bits: 128,
 };
 
-export type TrustedProxyPolicy = {
+type TrustedProxyPolicy = {
   /** Exact, normalized CIDRs intended for operator review; no proxy aliases are accepted. */
   cidrs: readonly string[];
   /** Express calls this with the socket peer at hop zero and forwarded peers after it. */
@@ -273,7 +273,7 @@ function rfc1918BlockContaining(address: bigint): { prefix: number } | null {
  * platform load balancer) append more than one hop. Only the protocol decision uses this; client
  * identity comes from Express `trust proxy`, which takes the address the trusted hop appended.
  */
-export const MAX_FORWARDED_CHAIN = 4;
+const MAX_FORWARDED_CHAIN = 4;
 
 function validForwardedChain(header: string | string[] | undefined): boolean {
   if (typeof header !== "string") return false;

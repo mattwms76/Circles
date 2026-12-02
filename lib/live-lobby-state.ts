@@ -1,7 +1,7 @@
 import { platformCreationIssue } from "./platform-feature-ui";
 import type { PlatformStatus } from "../shared/platform-settings";
 
-export type A26LiveCreationAvailability = Readonly<{
+type A26LiveCreationAvailability = Readonly<{
   kind: "available" | "checking" | "error" | "unavailable";
   message: string | null;
 }>;

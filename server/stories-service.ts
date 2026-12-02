@@ -158,7 +158,7 @@ async function resolveStoryAuthor(
 }
 
 /** Neutral shape for an author the viewer is not allowed to see. Carries no profile identity. */
-export function maskStoryAuthor(authorId: number): StoryAuthor {
+function maskStoryAuthor(authorId: number): StoryAuthor {
   return {
     id: authorId,
     name: "Circles member",
@@ -265,7 +265,7 @@ async function railRows(
   return result.rows as RailRow[];
 }
 
-export type StoriesRailOptions = {
+type StoriesRailOptions = {
   viewerScope?: number | null;
   limit?: number;
   cursor?: StoriesCursor;
@@ -472,7 +472,7 @@ async function lockStoryUpload(
 }
 
 /** Request facade supplies a read-only durable session recheck; direct trusted callers need none. */
-export type StoryBeforeWrite = (tx: CirclesTransaction) => Promise<void>;
+type StoryBeforeWrite = (tx: CirclesTransaction) => Promise<void>;
 
 export async function createStory(
   viewerId: number,

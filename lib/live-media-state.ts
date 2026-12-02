@@ -8,7 +8,7 @@ export type A26LiveMediaPhaseChange = Readonly<{
   message?: string;
 }>;
 
-export type A26LiveMediaState = Readonly<{
+type A26LiveMediaState = Readonly<{
   phase: A26LiveMediaPhase;
   generation: number | null;
   /** Retained during a reconnect and cleared only by current-generation media. */

@@ -387,3 +387,107 @@ describe("release readiness", () => {
     expect(isProductionApiOrigin("https://preview.exp.direct")).toBe(false);
   });
 });
+
+describe("LiveKit SFU release attestation", () => {
+  const LIVEKIT_SECRETS = [
+    "LIVEKIT_URL",
+    "LIVEKIT_API_KEY",
+    "LIVEKIT_API_SECRET",
+  ];
+
+  function readySfuInput() {
+    const base = readyStoreInput();
+    return {
+      ...base,
+      requiredProviders: [
+        ...base.requiredProviders.filter(
+          (entry) => entry.name !== "turn-relay",
+        ),
+        { name: "livekit-sfu", secrets: LIVEKIT_SECRETS },
+      ],
+      providers: {
+        ...base.providers,
+        "livekit-sfu": {
+          configured: true,
+          secrets: Object.fromEntries(
+            LIVEKIT_SECRETS.map((name) => [name, true]),
+          ),
+        },
+      },
+      live: { enabled: true, transport: "sfu" },
+      evidence: {
+        ...base.evidence,
+        liveRelay: { status: "not_run" },
+        liveSfu: passedChecklist([
+          "sfuTokens",
+          "subscribeOnlyViewers",
+          "adaptiveSimulcast",
+          "reconnect",
+          "hostViewerDifferentNetworks",
+          "iosPhysicalDevice",
+          "androidPhysicalDevice",
+        ]),
+      },
+    };
+  }
+
+  it("accepts an SFU release without a TURN relay provider", () => {
+    const result = evaluateReleaseReadiness(readySfuInput());
+    expect(result.live.status).toBe("ready");
+    expect(result.status).toBe("ready");
+  });
+
+  it("blocks SFU activation without LiveKit secrets or real SFU evidence", () => {
+    const missingSecret = readySfuInput();
+    missingSecret.providers["livekit-sfu"].secrets = {
+      LIVEKIT_URL: true,
+      LIVEKIT_API_KEY: true,
+    } as never;
+    expect(evaluateReleaseReadiness(missingSecret).live.checks).toContainEqual(
+      expect.objectContaining({
+        id: "providers.livekit-sfu.secret.LIVEKIT_API_SECRET",
+        status: "blocked",
+      }),
+    );
+
+    const synthetic = readySfuInput();
+    synthetic.evidence.liveSfu.source = "synthetic";
+    const result = evaluateReleaseReadiness(synthetic);
+    expect(result.live.status).not.toBe("ready");
+    expect(result.live.checks).toContainEqual(
+      expect.objectContaining({
+        id: "evidence.live-sfu",
+        status: "prerequisite",
+      }),
+    );
+  });
+
+  it("rejects an unknown media transport", () => {
+    const input = readySfuInput();
+    input.live.transport = "mesh";
+    expect(evaluateReleaseReadiness(input).live.checks).toContainEqual(
+      expect.objectContaining({ id: "live.transport", status: "blocked" }),
+    );
+  });
+
+  it("lets P2P use managed Cloudflare TURN instead of coturn", () => {
+    const base = readyStoreInput();
+    const names = ["CLOUDFLARE_TURN_KEY_ID", "CLOUDFLARE_TURN_KEY_API_TOKEN"];
+    const result = evaluateReleaseReadiness({
+      ...base,
+      requiredProviders: base.requiredProviders.map((entry) =>
+        entry.name === "turn-relay"
+          ? { name: "turn-relay", secrets: names }
+          : entry,
+      ),
+      providers: {
+        ...base.providers,
+        "turn-relay": {
+          configured: true,
+          secrets: Object.fromEntries(names.map((name) => [name, true])),
+        },
+      },
+    });
+    expect(result.live.status).toBe("ready");
+  });
+});
