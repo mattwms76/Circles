@@ -129,6 +129,27 @@ describe.skipIf(!hasSafetyPostgres)(
       );
     });
 
+    it("takes down a photo or video story even when it has no text caption", async () => {
+      const media = `/media/social-encrypted/1/${crypto.randomUUID()}.jpg.enc`;
+      const inserted = await fixture.pool.query(
+        `insert into circles_stories.stories ("authorId","circleId","operationId","payloadHash",text,media,"mediaType")
+         values (${AUTHOR},null,'${crypto.randomUUID()}','${"c".repeat(64)}','','${media}','photo') returning id`,
+      );
+      const captionlessId = inserted.rows[0].id as number;
+      expect(await hasStoryMediaAttachment(fixture.db as never, media)).toBe(
+        true,
+      );
+      await takedownContent(
+        ADMIN,
+        "story",
+        captionlessId,
+        "Harmful image without caption",
+      );
+      expect(await hasStoryMediaAttachment(fixture.db as never, media)).toBe(
+        false,
+      );
+    });
+
     it("never lets a restore bring back something the author deleted", async () => {
       await fixture.pool.query(
         `insert into circles_app."contentTakedowns" ("targetType","targetId",reason,source) values ('story',${storyId},'author deleted','author_deleted')`,
