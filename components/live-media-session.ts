@@ -58,6 +58,7 @@ import {
   type QualityState,
   type VideoTier,
 } from "./live-quality-policy";
+import { t } from "../lib/i18n";
 
 /**
  * SFU (LiveKit) support. Optional so a platform without it fails closed with
@@ -71,13 +72,21 @@ export type LiveSfuPlatform = {
 };
 
 const SFU_DISCONNECT_MESSAGES: Record<LiveSfuDisconnect, string> = {
-  ended: "This live moment has ended.",
-  removed:
-    "You were disconnected from this live moment. Reopen it to try again.",
-  replaced: "This live moment was opened in another window or device.",
-  client:
-    "The live video connection could not be restored. Reopen this live moment to try again.",
-  lost: "The live video connection could not be restored. Reopen this live moment to try again.",
+  get ended() {
+    return t("live.thisLiveMomentHasEnded");
+  },
+  get removed() {
+    return t("live.youWereDisconnectedFromThisLive");
+  },
+  get replaced() {
+    return t("live.thisLiveMomentWasOpenedIn");
+  },
+  get client() {
+    return t("live.theLiveVideoConnectionCouldNot");
+  },
+  get lost() {
+    return t("live.theLiveVideoConnectionCouldNot");
+  },
 };
 
 /** How often the host reads the outgoing video path. */
@@ -571,8 +580,9 @@ export function createLiveMediaSession<TStream>({
           .catch(() => undefined);
       }
       terminate({
-        message:
-          "The live video connection could not be restored. Reopen this live moment to try again.",
+        get message() {
+          return t("live.theLiveVideoConnectionCouldNot");
+        },
       });
       return;
     }
@@ -638,8 +648,9 @@ export function createLiveMediaSession<TStream>({
             .catch(() => undefined);
         }
         terminate({
-          message:
-            "The live video connection could not be restored. Reopen this live moment to try again.",
+          get message() {
+            return t("live.theLiveVideoConnectionCouldNot");
+          },
         });
         return;
       }
@@ -992,8 +1003,9 @@ export function createLiveMediaSession<TStream>({
           if (!s.active || s.hostMediaReady) return;
           void endHostedStream(hostCleanupGeneration);
           terminate({
-            message:
-              "Camera setup timed out. Start a new live moment to try again.",
+            get message() {
+              return t("live.cameraSetupTimedOutStartA");
+            },
           });
         }, HOST_SETUP_CLIENT_DEADLINE_MS);
         const stream = await platform.acquireLocalStream();
