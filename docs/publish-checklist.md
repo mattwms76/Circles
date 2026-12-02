@@ -10,7 +10,7 @@ account holder; the rest are done or tracked in a PR.
 | Rotate the Supabase `sbp_` access token (it was pasted in a chat on 1 Dec 2026) | Owner | Open |
 | Change the personal account password that was pasted in the same chat | Owner | Open |
 | Enable GitHub code scanning (paid Advanced Security on a private repo) | Owner | Open |
-| Set `CIRCLES_MEDIA_ENCRYPTION_KEY` on Render before the security-audit change ships | Owner approval | Open |
+| Set `CIRCLES_MEDIA_ENCRYPTION_KEY` on Render before the security-audit change ships | Done 2 Dec 2026 | Done |
 | Resend key rotated to a sending-only key | Done 1 Dec 2026 | Done |
 | Owner database password rotated | Done 1 Dec 2026 | Done |
 
@@ -18,10 +18,9 @@ account holder; the rest are done or tracked in a PR.
 
 | Item | State |
 |---|---|
-| 0028 to 0031, 0033 to 0042, 0045, 0046, 0051, 0052, 0053 | Applied |
+| 0028 to 0031, 0033 to 0042, 0045, 0046, 0051, 0052, 0053, 0058, 0059 | Applied |
 | 0032 app login hardening | In effect: login on, no superuser or RLS bypass, runtime membership set-only, connection limit 20. The file itself cannot re-run because it checks the original password. |
-| `drizzle/0005_content_space.sql` (security-audit change) | Needs owner approval, then apply before deploying #51 |
-| 0058 video posters | Needs owner approval; feeds work without it, posters stay off |
+| `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |
 
 ## Age policy
