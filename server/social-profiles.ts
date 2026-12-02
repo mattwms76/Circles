@@ -31,15 +31,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { apiError } from "./api-error";
-
-function isPostgresUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "23505"
-  );
-}
+import { isPostgresUniqueViolation } from "./db-errors";
 
 export async function getDisplayProfile(userId: number): Promise<Profile> {
   const db = await requireDb();

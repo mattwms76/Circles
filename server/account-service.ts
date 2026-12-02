@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import {
   and,
   asc,
@@ -28,6 +27,8 @@ import {
   userBlockCutoffs,
   userBlocks,
 } from "../drizzle/safety-schema";
+import { apiError } from "./api-error";
+import { pgErrorCode } from "./db-errors";
 import { logWarning } from "./log";
 import { consumeRateLimit, resetRateLimitsForTests } from "./rate-limit";
 import { enqueueMediaDeletion } from "./media-deletion";
@@ -67,14 +68,6 @@ export const EXPORTS_PER_HOUR = 3;
 const EXPORT_PAGES_PER_HOUR = 600;
 const EXPORT_WINDOW_MS = 60 * 60 * 1000;
 
-function refuse(
-  code:
-    "PRECONDITION_FAILED" | "TOO_MANY_REQUESTS" | "NOT_FOUND" | "BAD_REQUEST",
-  message: string,
-): never {
-  throw new TRPCError({ code, message });
-}
-
 /** Test hook: the in-memory fallback store is process-wide, so tests start from a clean slate. */
 export function resetAccountExportLimiter(): void {
   resetRateLimitsForTests();
@@ -88,7 +81,7 @@ async function assertExportPageAllowed(userId: number): Promise<void> {
     windowMs: EXPORT_WINDOW_MS,
   });
   if (!decision.allowed) {
-    refuse(
+    apiError(
       "TOO_MANY_REQUESTS",
       "Too many download requests. Try again in an hour.",
     );
@@ -103,7 +96,7 @@ async function assertExportAllowed(userId: number): Promise<void> {
     windowMs: EXPORT_WINDOW_MS,
   });
   if (!decision.allowed) {
-    refuse(
+    apiError(
       "TOO_MANY_REQUESTS",
       "You've downloaded your data a few times already. Try again in an hour.",
     );
@@ -155,16 +148,6 @@ function jsonSafe<T>(value: T): T & AccountExportPayload {
  */
 const MISSING_SCHEMA_CODES = new Set(["42P01", "42703"]);
 
-function pgErrorCode(error: unknown): string | undefined {
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current; depth += 1) {
-    const code = (current as { code?: unknown }).code;
-    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return undefined;
-}
-
 /**
  * Loads one section inside a savepoint so a missing optional table skips only that section
  * (returns null) rather than aborting the whole export transaction. Any other failure is real.
@@ -215,11 +198,11 @@ export async function exportAccountData(
   const db = await requireDb();
   if (request.section !== undefined) {
     const target = findSection(request.section);
-    if (!target) refuse("NOT_FOUND", "Unknown export section");
+    if (!target) apiError("NOT_FOUND", "Unknown export section");
     // Section requests are continuation pages only, charged to the cheap page bucket. Without a
     // cursor they would restart every section from the top and bypass the full-export limit.
     if (request.afterId === undefined) {
-      refuse(
+      apiError(
         "BAD_REQUEST",
         "A section request needs the cursor to continue from",
       );
@@ -230,7 +213,7 @@ export async function exportAccountData(
         typeof request.afterId !== "string") ||
       (expectedCursorType === "number" && typeof request.afterId !== "number")
     ) {
-      refuse("BAD_REQUEST", "Invalid export continuation cursor");
+      apiError("BAD_REQUEST", "Invalid export continuation cursor");
     }
     await assertExportPageAllowed(userId);
     return db.transaction(async (tx) => {
@@ -261,7 +244,7 @@ export async function exportAccountData(
         continue;
       }
       if (entry.key === "account" && result.rows.length === 0) {
-        refuse("NOT_FOUND", "Account not found");
+        apiError("NOT_FOUND", "Account not found");
       }
       exported[entry.key] = entry.single
         ? (result.rows[0] ?? null)
@@ -523,7 +506,7 @@ async function requireDeletionReauthentication(
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!row) refuse("NOT_FOUND", "Account not found");
+  if (!row) apiError("NOT_FOUND", "Account not found");
 
   if (config && row.email) {
     // A provider email alone does not mean this account can present a password.
@@ -538,14 +521,14 @@ async function requireDeletionReauthentication(
         (await emailIdentityStore.listSubjectsForUser(userId)).length > 0;
     } catch {
       // A failed lookup is not proof that this is an OAuth-only account.
-      refuse(
+      apiError(
         "PRECONDITION_FAILED",
         "Unable to verify your sign-in method. Try deleting your account again later.",
       );
     }
     if (hasPasswordIdentity) {
       if (!proof.password) {
-        refuse("BAD_REQUEST", "Enter your password to delete this account.");
+        apiError("BAD_REQUEST", "Enter your password to delete this account.");
       }
       try {
         await authenticateSupabasePassword(
@@ -556,7 +539,7 @@ async function requireDeletionReauthentication(
         );
         return;
       } catch {
-        refuse("PRECONDITION_FAILED", "That password was not accepted.");
+        apiError("PRECONDITION_FAILED", "That password was not accepted.");
       }
     }
   }
@@ -565,7 +548,7 @@ async function requireDeletionReauthentication(
   const expected = (row.email ?? "").trim().toLowerCase();
   const supplied = (proof.confirmEmail ?? "").trim().toLowerCase();
   if (!expected || supplied !== expected) {
-    refuse(
+    apiError(
       "PRECONDITION_FAILED",
       "Confirm your account email to delete this account.",
     );
@@ -632,7 +615,7 @@ export async function deleteAccount(
       .limit(1)
       .for("update");
     const account = locked[0];
-    if (!account) refuse("NOT_FOUND", "Account not found");
+    if (!account) apiError("NOT_FOUND", "Account not found");
 
     const hold = await tx
       .select({ one: sql<number>`1` })
@@ -650,7 +633,7 @@ export async function deleteAccount(
       )
       .limit(1);
     if (hold[0] || openReports[0]) {
-      refuse(
+      apiError(
         "PRECONDITION_FAILED",
         "Your account is under review by our safety team, so we can't delete it yet. Contact support and we'll finish your request as soon as the review ends.",
       );
