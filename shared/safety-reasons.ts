@@ -17,6 +17,7 @@ export const REPORT_TARGET_TYPES = [
   "message",
   "user",
   "live_stream",
+  "story",
 ] as const;
 
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { registerForPushNotifications } from "../../lib/push-registration";
+import {
+  registerForPushNotifications,
+  subscribeToPushResponses,
+} from "../../lib/push-registration";
 import {
   activeChatConversationId,
   shouldRefreshActiveChatThread,
@@ -85,7 +88,15 @@ export function useCirclesLive(
       handleRealtimeEvent,
       setRealtimeStreamHealthy,
     );
+    const stopPushResponses = subscribeToPushResponses?.((route) => {
+      void import("expo-router")
+        .then(({ router }) => {
+          router.push(route as never);
+        })
+        .catch(() => undefined);
+    });
     return () => {
+      stopPushResponses?.();
       connection.close();
       setRealtimeStreamHealthy(false);
     };

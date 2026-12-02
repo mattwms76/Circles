@@ -25,6 +25,7 @@ import {
   accountSuspensions,
   safetyReports,
   userAgeRecords,
+  userBlockCutoffs,
   userBlocks,
 } from "../drizzle/safety-schema";
 import { logWarning } from "./log";
@@ -374,6 +375,28 @@ async function releaseOwnedCircles(
  * under-16 shell). Live rows hanging off streams they hosted go first, because those links
  * restrict deletion of the stream.
  */
+/**
+ * Erases block-cutoff rows where the person was the blocker. `userBlockCutoffs.blockedId` has
+ * ON DELETE CASCADE, while `blockerId` has no foreign key to `users(id)` and the table is an
+ * optional migration (0046), so a savepoint skips only a missing-table error in minimal fixtures.
+ */
+async function eraseBlockCutoffsForBlocker(
+  tx: CirclesTransaction,
+  userId: number,
+): Promise<void> {
+  try {
+    await tx.transaction((savepoint) =>
+      savepoint
+        .delete(userBlockCutoffs)
+        .where(eq(userBlockCutoffs.blockerId, userId)),
+    );
+  } catch (error) {
+    const code = pgErrorCode(error);
+    if (code && MISSING_SCHEMA_CODES.has(code)) return;
+    throw error;
+  }
+}
+
 async function scrubShellAccount(
   tx: CirclesTransaction,
   userId: number,
@@ -390,6 +413,7 @@ async function scrubShellAccount(
   await tx
     .delete(liveSignals)
     .where(or(eq(liveSignals.fromId, userId), eq(liveSignals.toId, userId)));
+  await eraseBlockCutoffsForBlocker(tx, userId);
   // Stories, story views and publish receipts keep a no-DELETE runtime contract; an owner
   // function erases them for a refused account (migration 0040). The loop below verifies it.
   await tx.execute(
@@ -655,7 +679,25 @@ export async function deleteAccount(
         .where(eq(users.id, userId));
     } else {
       // Stream history stays (its host is cleared by the foreign key) but nothing they host is
-      // left running, and their host lease goes with them.
+      // left running, and their host lease goes with them. Tables without a foreign key to
+      // users(id) (liveSignals, liveViewers, liveChat, userBlockCutoffs.blockerId) are erased
+      // explicitly before the user row cascades.
+      const hosted = tx
+        .select({ id: streams.id })
+        .from(streams)
+        .where(eq(streams.hostId, userId));
+      await tx
+        .delete(liveSignals)
+        .where(
+          or(
+            inArray(liveSignals.streamId, hosted),
+            eq(liveSignals.fromId, userId),
+            eq(liveSignals.toId, userId),
+          ),
+        );
+      await tx.delete(liveViewers).where(eq(liveViewers.userId, userId));
+      await tx.delete(liveChat).where(eq(liveChat.userId, userId));
+      await eraseBlockCutoffsForBlocker(tx, userId);
       await tx
         .update(streams)
         .set({ status: "ended", endedAt: new Date() })

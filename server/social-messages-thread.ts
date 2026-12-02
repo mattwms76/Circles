@@ -375,10 +375,16 @@ export async function markConversationRead(
  */
 export async function reportableTargetSubject(
   userId: number,
-  targetType: "post" | "comment" | "message" | "user",
+  targetType: "post" | "comment" | "message" | "user" | "story",
   targetId: number,
 ): Promise<number> {
   const db = await requireDb();
+  if (targetType === "story") {
+    // A viewer may report only a story they could see. Visibility is the same rule that governs
+    // reading it, so a report cannot reach a story the reporter has no access to.
+    const { storyReportSubject } = await import("./stories-service");
+    return storyReportSubject(db, userId, targetId);
+  }
   if (targetType === "post") {
     const { post } = await assertPostAccess(db, userId, targetId);
     return post.authorId;
