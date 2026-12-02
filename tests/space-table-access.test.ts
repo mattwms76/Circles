@@ -39,8 +39,6 @@ const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
     "Checks whether a storage key is referenced anywhere; returns a boolean, never content.",
   "server/social-circles-home.ts":
     "Every path first calls lockCircleAccessForProtectedRead/Mutation (social-core), which asserts the circle is in the viewer's age space; the pinned post is mapped by postOutputWithDb, which checks author visibility and circle space.",
-  "server/story-media-references.ts":
-    "Lists media references for the storage proxy's own-authorisation check; no content is returned.",
 };
 
 function walk(dir: string): string[] {

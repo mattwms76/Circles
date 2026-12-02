@@ -37,6 +37,7 @@ import {
   circleInViewerSpaceSql,
   isCircleSpaceVisibleToViewer,
   viewerCanSeeUserSql,
+  notTakenDownSql,
 } from "./age-space";
 import { isStoriesReady } from "./stories-readiness";
 import { isMediaUploadBudgetReady } from "./media-upload-budget";
@@ -718,4 +719,31 @@ export async function deleteStory(
         );
     return { viewerId, storyId: input.storyId, success: true };
   });
+}
+
+/**
+ * The author of a story that the viewer is allowed to report. A story that is removed, expired,
+ * taken down, or not visible to the viewer is reported as not found, so the reply does not reveal
+ * that the story exists.
+ */
+export async function storyReportSubject(
+  db: CirclesDatabase,
+  viewerId: number,
+  storyId: number,
+): Promise<number> {
+  const rows = await db
+    .select({ authorId: stories.authorId })
+    .from(stories)
+    .where(
+      and(
+        eq(stories.id, storyId),
+        activeStoryPredicate(),
+        visibleStoryPredicate(viewerId),
+        notTakenDownSql("story", stories.id),
+      ),
+    )
+    .limit(1);
+  const story = rows[0];
+  if (!story) fail("NOT_FOUND", "Story not found");
+  return story.authorId;
 }
