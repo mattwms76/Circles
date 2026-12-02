@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { C, T } from "@/components/circles-ui";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateLiveNotice({ mode }: Pick<CreateComposer, "mode">) {
   return (
@@ -15,12 +16,10 @@ export function CreateLiveNotice({ mode }: Pick<CreateComposer, "mode">) {
           }}
         >
           <T style={{ fontWeight: "600", fontSize: 12 }}>
-            Camera on. Conversation open.
+            {t("live.cameraOnConversationOpen")}
           </T>
           <T style={{ color: C.secondary, fontSize: 12 }}>
-            Live video uses your camera and microphone. On iOS and Android, a
-            native development or release build is required; Expo Go cannot
-            broadcast WebRTC video.
+            {t("live.liveVideoUsesYourCameraAnd")}
           </T>
         </View>
       )}

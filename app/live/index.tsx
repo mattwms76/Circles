@@ -19,6 +19,7 @@ import {
   T,
 } from "@/components/circles-ui";
 import { useLiveLobbyData } from "../../hooks/server/use-live-lobby-data";
+import { t } from "../../lib/i18n";
 
 export default function LiveLobby() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function LiveLobby() {
     <AppShell>
       <View style={{ gap: 17 }}>
         <View style={[s.between, { flexWrap: "wrap", gap: SPACE[8] }]}>
-          <T style={s.eyebrow}>IN THE MOMENT. TOGETHER.</T>
+          <T style={s.eyebrow}>{t("live.inTheMomentTogether")}</T>
           <View
             style={[
               s.row,
@@ -56,16 +57,16 @@ export default function LiveLobby() {
               }}
             />
             <T variant="badge" style={{ color: C.secondary }}>
-              LIVE
+              {t("live.live")}
             </T>
           </View>
         </View>
-        <Heading style={s.title}>Be here, right now.</Heading>
+        <Heading style={s.title}>{t("live.beHereRightNow")}</Heading>
         <T style={{ color: C.secondary, fontSize: 13 }}>
-          A front-row seat to the people and passions you love.
+          {t("live.aFrontRowSeatToThe")}
         </T>
         <Button
-          title="Start a live conversation"
+          title={t("live.startALiveConversation")}
           icon="radio-outline"
           disabled={creationAvailability.kind !== "available"}
           onPress={() => requireAuth(() => router.push("/create?mode=live"))}
@@ -74,7 +75,7 @@ export default function LiveLobby() {
           <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
             <T style={{ color: C.secondary }}>{creationAvailability.message}</T>
             <Button
-              title="Check availability"
+              title={t("common.checkAvailability")}
               secondary
               loading={platformStatus.isFetching}
               onPress={() => {
@@ -89,7 +90,7 @@ export default function LiveLobby() {
           <Loading />
         ) : lives.error ? (
           <LiveRetryError
-            title="Live connections are unavailable."
+            title={t("live.liveConnectionsAreUnavailable")}
             text={lives.error.message}
             retrying={liveRetrying}
             onRetry={() => {
@@ -100,18 +101,18 @@ export default function LiveLobby() {
           <Empty
             headingLevel={2}
             icon="radio-outline"
-            title="A little quiet, for now."
-            text="No active broadcasts yet. Go live, share a skill, or just spend a little time with your people."
+            title={t("live.aLittleQuietForNow")}
+            text={t("live.noActiveBroadcastsYetGoLive")}
           />
         ) : (
           lives.data.map((live) => {
             const preparing = live.liveReady === false;
             const actionLabel = preparing
-              ? `Continue camera setup: ${live.title}`
-              : `Open live conversation: ${live.title}`;
+              ? t("live.continueCameraSetup2", { title: live.title })
+              : t("live.openLiveConversation", { title: live.title });
             const actionHint = preparing
-              ? "Your stream will be visible after camera setup is complete."
-              : `Hosted by ${live.host.name}.`;
+              ? t("live.yourStreamWillBeVisibleAfter")
+              : t("live.hostedBy", { name: live.host.name });
 
             return (
               <Pressable
@@ -149,8 +150,8 @@ export default function LiveLobby() {
                     }}
                   >
                     {preparing
-                      ? "CAMERA SETUP"
-                      : `LIVE · ${live.viewers} watching`}
+                      ? t("live.cameraSetup")
+                      : t("live.liveWatching", { viewers: live.viewers })}
                   </T>
                 </View>
                 <View style={{ padding: SPACE[16], gap: SPACE[12] }}>
@@ -169,7 +170,7 @@ export default function LiveLobby() {
                         ({ overflowWrap: "anywhere" } as TextStyle),
                     ]}
                   >
-                    {preparing ? "Continue camera setup" : live.host.name}
+                    {preparing ? t("live.continueCameraSetup") : live.host.name}
                   </T>
                   <View style={[s.between, { gap: SPACE[12] }]}>
                     <UserAvatar
@@ -198,12 +199,10 @@ export default function LiveLobby() {
           level={2}
           style={{ fontSize: 13, fontWeight: "700", color: C.secondary }}
         >
-          Real people. Real-time video.
+          {t("live.realPeopleRealTimeVideo")}
         </Heading>
         <T style={{ fontSize: 12, color: C.secondary, lineHeight: 19 }}>
-          To broadcast, allow camera and microphone access when asked. Join from
-          the Circles app or a supported browser. If the video won’t connect,
-          check your connection and try again.
+          {t("live.toBroadcastAllowCameraAndMicrophone")}
         </T>
       </View>
     </AppShell>

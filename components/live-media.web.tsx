@@ -23,6 +23,7 @@ import {
   type LiveKitClientModule,
   type LiveSfuRemoteTracks,
 } from "./live-sfu-room";
+import { t } from "../lib/i18n";
 
 function browserIceConfiguration(
   relay: Parameters<typeof liveIceServerList>[0],
@@ -295,7 +296,7 @@ export default function LiveMedia({
             {liveConnectionQualityLabel(connectionQuality)}
           </span>
         ) : (
-          "Some networks need a TURN relay for reliable video."
+          t("live.someNetworksNeedATurnRelay")
         )}
       </div>
     </div>

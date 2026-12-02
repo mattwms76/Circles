@@ -1,6 +1,7 @@
 import { View } from "react-native";
 
 import { Button, C, Icon, T } from "./circles-ui";
+import { t } from "../lib/i18n";
 
 /**
  * Shared recovery panel for a failed live data load. Both the lobby and the
@@ -41,7 +42,7 @@ export function LiveRetryError({
         {text}
       </T>
       <Button
-        title="Try again"
+        title={t("common.tryAgain")}
         secondary
         loading={retrying}
         onPress={onRetry}

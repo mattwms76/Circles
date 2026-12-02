@@ -1,5 +1,7 @@
 import { C } from "../lib/circles-theme";
 import type { StatusTone } from "../lib/status-announcement";
+import { t } from "../lib/i18n";
+import { liveStatusLabel } from "../lib/i18n/labels";
 
 export type LiveHostLease = Readonly<{
   streamId: number;
@@ -140,7 +142,11 @@ export function liveMediaStatusPresentation(
 
   return {
     message:
-      errorRecoveryInRoute && tone === "error" ? "Video unavailable" : message,
+      errorRecoveryInRoute && tone === "error"
+        ? t("common.videoUnavailable")
+        : message === null
+          ? null
+          : liveStatusLabel(message),
     tone,
     backplateColor: LIVE_MEDIA_STATUS_BACKPLATE,
     foregroundColor: tone === "error" ? C.action : C.secondary,
