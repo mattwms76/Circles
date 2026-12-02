@@ -53,7 +53,7 @@ export function AdminEndStreamButton({
       />
       {takedown.error ? (
         <T variant="meta" style={{ color: C.coral }} accessibilityRole="alert">
-          {takedown.error.message}
+          {t("common.checkYourConnectionAndTryAgain")}
         </T>
       ) : null}
     </>
