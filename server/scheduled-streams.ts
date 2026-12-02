@@ -123,6 +123,7 @@ export async function listUpcomingScheduledStreams(
       and(
         eq(scheduledStreams.hostId, hostId),
         isNull(scheduledStreams.cancelledAt),
+        isNull(scheduledStreams.startedStreamId),
         gt(scheduledStreams.startsAt, new Date(now.getTime() - STALE_AFTER_MS)),
       ),
     )
@@ -147,6 +148,7 @@ export async function sendDueScheduleReminders(now: Date = new Date()) {
       and(
         isNull(scheduledStreams.reminderSentAt),
         isNull(scheduledStreams.cancelledAt),
+        isNull(scheduledStreams.startedStreamId),
         lte(
           scheduledStreams.startsAt,
           new Date(now.getTime() + SCHEDULE_REMINDER_LEAD_MS),
@@ -167,6 +169,7 @@ export async function sendDueScheduleReminders(now: Date = new Date()) {
           eq(scheduledStreams.id, candidate.id),
           isNull(scheduledStreams.reminderSentAt),
           isNull(scheduledStreams.cancelledAt),
+          isNull(scheduledStreams.startedStreamId),
         ),
       )
       .returning({
@@ -186,4 +189,59 @@ export async function sendDueScheduleReminders(now: Date = new Date()) {
     sent += 1;
   }
   return { sent } as const;
+}
+
+/**
+ * Links the host's soonest unstarted schedule (in the same circle or global scope) to the newly
+ * started live stream so it leaves the upcoming list and never sends a late reminder. Runs in a
+ * savepoint so fixtures without migration 0052 are unaffected.
+ */
+export async function markScheduledStreamStarted(
+  tx: Parameters<
+    Parameters<Awaited<ReturnType<typeof requireDb>>["transaction"]>[0]
+  >[0],
+  hostId: number,
+  circleId: number | null,
+  streamId: number,
+  now: Date = new Date(),
+): Promise<void> {
+  try {
+    await tx.transaction(async (savepoint) => {
+      const [upcoming] = await savepoint
+        .select({ id: scheduledStreams.id })
+        .from(scheduledStreams)
+        .where(
+          and(
+            eq(scheduledStreams.hostId, hostId),
+            circleId === null
+              ? isNull(scheduledStreams.circleId)
+              : eq(scheduledStreams.circleId, circleId),
+            isNull(scheduledStreams.cancelledAt),
+            isNull(scheduledStreams.startedStreamId),
+            gt(
+              scheduledStreams.startsAt,
+              new Date(now.getTime() - STALE_AFTER_MS),
+            ),
+            lte(
+              scheduledStreams.startsAt,
+              new Date(now.getTime() + STALE_AFTER_MS),
+            ),
+          ),
+        )
+        .orderBy(asc(scheduledStreams.startsAt))
+        .limit(1);
+      if (!upcoming) return;
+      await savepoint
+        .update(scheduledStreams)
+        .set({ startedStreamId: streamId })
+        .where(
+          and(
+            eq(scheduledStreams.id, upcoming.id),
+            isNull(scheduledStreams.startedStreamId),
+          ),
+        );
+    });
+  } catch {
+    // Optional table (0052) in minimal test fixtures.
+  }
 }
