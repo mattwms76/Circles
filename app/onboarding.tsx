@@ -616,6 +616,7 @@ function OnboardingWizard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Skip setup and explore circles"
+          {...controlAccessibilityProps({ disabled: controlsBusy })}
           disabled={controlsBusy}
           onPress={() => void finishAndNavigate("circles")}
           style={({ pressed }) => ({
@@ -683,6 +684,7 @@ function OnboardingWizard({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Try suggestions again"
+              {...controlAccessibilityProps({ disabled: controlsBusy })}
               disabled={controlsBusy}
               onPress={() => void recommendations.refetch()}
               style={{
@@ -738,6 +740,7 @@ function OnboardingWizard({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Edit interests"
+            {...controlAccessibilityProps({ disabled: controlsBusy })}
             disabled={controlsBusy}
             onPress={() => setScreen("interests")}
             style={{
@@ -872,6 +875,7 @@ function OnboardingWizard({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back to circle suggestions"
+        {...controlAccessibilityProps({ disabled: controlsBusy })}
         disabled={controlsBusy}
         onPress={() => void backToSuggestions()}
         style={{

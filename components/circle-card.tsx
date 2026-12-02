@@ -172,6 +172,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
         */}
         {circle.image ? (
           <Image
+            accessible={false}
             source={{ uri: circle.image }}
             style={{ width: "100%", aspectRatio: 16 / 9 }}
             contentFit="cover"
