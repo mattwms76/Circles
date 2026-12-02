@@ -27,6 +27,7 @@ export type OfflineQueryCacheSnapshot = {
 };
 
 let memorySnapshot: string | null = null;
+let activeSubscriptionCleanup: (() => void) | null = null;
 
 function isPositiveSafeActorId(actorId: unknown): actorId is number {
   return (
@@ -79,6 +80,9 @@ function writeSyncStorage(serialized: string): void {
  * never retain a prior actor's cached feed or profile data.
  */
 export function clearOfflineQueryCache(): void {
+  const detach = activeSubscriptionCleanup;
+  activeSubscriptionCleanup = null;
+  detach?.();
   memorySnapshot = null;
   try {
     if (
@@ -162,9 +166,7 @@ export function hydrateOfflineQueryCache(
     now < snapshot.savedAt - 60_000 ||
     !Array.isArray(snapshot.entries)
   ) {
-    if (snapshot.actorId !== undefined && snapshot.actorId !== actorId) {
-      clearOfflineQueryCache();
-    }
+    clearOfflineQueryCache();
     return 0;
   }
 
@@ -196,6 +198,7 @@ export function hydrateOfflineQueryCache(
 export function attachOfflineQueryCache(
   queryClient: QueryClient,
   actorId: number | null | undefined,
+  getCurrentActorId?: () => number | null | undefined,
 ): () => void {
   if (
     !isPositiveSafeActorId(actorId) ||
@@ -204,12 +207,22 @@ export function attachOfflineQueryCache(
   ) {
     return () => undefined;
   }
+  const previousCleanup = activeSubscriptionCleanup;
+  activeSubscriptionCleanup = null;
+  previousCleanup?.();
+
   hydrateOfflineQueryCache(queryClient, actorId);
   const cache = queryClient.getQueryCache();
   if (typeof cache?.subscribe !== "function") {
     return () => undefined;
   }
-  return cache.subscribe((event) => {
+  let detached = false;
+  const unsubscribe = cache.subscribe((event) => {
+    if (detached) return;
+    if (getCurrentActorId && getCurrentActorId() !== actorId) {
+      clearOfflineQueryCache();
+      return;
+    }
     if (
       event?.type === "updated" &&
       event.query?.state?.status === "success" &&
@@ -218,4 +231,14 @@ export function attachOfflineQueryCache(
       saveOfflineQueryCache(queryClient, actorId);
     }
   });
+  const cleanup = () => {
+    if (detached) return;
+    detached = true;
+    if (activeSubscriptionCleanup === cleanup) {
+      activeSubscriptionCleanup = null;
+    }
+    unsubscribe();
+  };
+  activeSubscriptionCleanup = cleanup;
+  return cleanup;
 }

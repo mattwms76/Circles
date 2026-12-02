@@ -109,9 +109,13 @@ export function useCirclesActorBoundary(
   ]);
 
   useEffect(() => {
-    if (typeof admittedActor !== "number") return;
-    return attachOfflineQueryCache(queryClient, admittedActor);
-  }, [admittedActor, queryClient]);
+    if (typeof admittedActor !== "number" || actorResetRequired) return;
+    return attachOfflineQueryCache(queryClient, admittedActor, () =>
+      actorResetRequired || observedActor !== admittedActor
+        ? null
+        : admittedActor,
+    );
+  }, [actorResetRequired, admittedActor, observedActor, queryClient]);
 
   return {};
 }

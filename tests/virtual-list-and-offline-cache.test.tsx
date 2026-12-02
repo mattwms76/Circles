@@ -22,12 +22,15 @@ vi.mock("react-native", () => ({
 const { VirtualList } = await import("../components/virtual-list");
 const { resetActorScopedClientState } = await import("../lib/actor-boundary");
 const {
+  attachOfflineQueryCache,
   clearOfflineQueryCache,
   hydrateOfflineQueryCache,
   isAllowedOfflineQueryKey,
   OFFLINE_CACHE_MAX_AGE_MS,
   saveOfflineQueryCache,
 } = await import("../lib/offline-query-cache");
+const { completeNativeLoginTransition } =
+  await import("../hooks/native-login-transition");
 
 describe("VirtualList", () => {
   it("delegates to FlatList with windowed batching on native/web runtimes and falls back cleanly", () => {
@@ -131,6 +134,71 @@ describe("actor-scoped offline query cache", () => {
 
     await resetActorScopedClientState(client);
     const afterResetClient = new QueryClient();
-    expect(hydrateOfflineQueryCache(afterResetClient, 7, now + 100)).toBe(0);
+    expect(hydrateOfflineQueryCache(afterResetClient, 7)).toBe(0);
+  });
+
+  it("detaches the writer subscription synchronously on reset and refuses writes when the current actor mismatches", async () => {
+    const now = 1_700_000_000_000;
+    const client = new QueryClient();
+    const feedKey = [["social", "feedPage"], { filter: "for-you" }] as const;
+    let activeActor: number | null = 7;
+    attachOfflineQueryCache(client, 7, () => activeActor);
+
+    client.setQueryData(feedKey, { items: [{ id: 100 }] }, { updatedAt: now });
+    const verifyClient = new QueryClient();
+    expect(hydrateOfflineQueryCache(verifyClient, 7)).toBe(1);
+
+    // Simulate account switch before effect cleanup: resetActorScopedClientState synchronously
+    // detaches the subscription so a late query update cannot write Actor B's data under Actor 7.
+    await resetActorScopedClientState(client);
+    client.setQueryData(
+      feedKey,
+      { items: [{ id: 200 }] },
+      { updatedAt: now + 50 },
+    );
+
+    const afterResetClient = new QueryClient();
+    expect(hydrateOfflineQueryCache(afterResetClient, 7)).toBe(0);
+
+    // Even if attached before reset, a getter mismatch aborts the write and wipes the cache.
+    attachOfflineQueryCache(client, 7, () => activeActor);
+    activeActor = 8;
+    client.setQueryData(
+      feedKey,
+      { items: [{ id: 300 }] },
+      { updatedAt: now + 200 },
+    );
+    expect(hydrateOfflineQueryCache(new QueryClient(), 7)).toBe(0);
+  });
+
+  it("deletes expired snapshots on read and wipes the offline cache during completeNativeLoginTransition", async () => {
+    const now = 1_700_000_000_000;
+    const client = new QueryClient();
+    const feedKey = [["social", "feedPage"], { filter: "for-you" }] as const;
+    client.setQueryData(feedKey, { items: [{ id: 1 }] }, { updatedAt: now });
+    saveOfflineQueryCache(client, 7, now);
+
+    // Reading after expiry deletes the snapshot, so a clock rewind or later read finds nothing.
+    expect(
+      hydrateOfflineQueryCache(
+        new QueryClient(),
+        7,
+        now + OFFLINE_CACHE_MAX_AGE_MS + 1,
+      ),
+    ).toBe(0);
+    expect(hydrateOfflineQueryCache(new QueryClient(), 7, now + 100)).toBe(0);
+
+    // Re-save and verify completeNativeLoginTransition wipes the offline cache too.
+    saveOfflineQueryCache(client, 7, now);
+    await completeNativeLoginTransition({
+      queryClient: client,
+      resetLoginModal: () => undefined,
+      resetSigning: () => undefined,
+      clearCachedUser: async () => undefined,
+      clearPrivateImageCaches: async () => undefined,
+      invalidateAuth: async () => undefined,
+      refetchAuth: async () => ({ data: { id: 8 } }),
+    });
+    expect(hydrateOfflineQueryCache(new QueryClient(), 7, now + 100)).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { clearOfflineQueryCache } from "../lib/offline-query-cache";
 import type { QueryClient } from "@tanstack/react-query";
 
 type AuthRefetchResult<TUser> = {
@@ -202,6 +203,7 @@ export async function completeNativeLoginTransition<TUser>(
   options.resetLoginModal();
   options.resetSigning();
 
+  clearOfflineQueryCache();
   await options.queryClient.cancelQueries();
   options.queryClient.clear();
 
