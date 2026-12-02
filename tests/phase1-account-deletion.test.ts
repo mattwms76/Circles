@@ -638,10 +638,32 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_app."activeHostLeases" ("hostId","streamId") values (${LEAVER},null)`,
       );
+      await q(
+        `insert into circles_app."liveViewers" ("streamId","userId") values (50,${LEAVER}),(50,${FRIEND})`,
+      );
+      await q(
+        `insert into circles_app."liveChat" ("streamId","userId","userName",text) values (50,${LEAVER},'Leaver','bye'),(50,${FRIEND},'Friend','stay')`,
+      );
+      await q(
+        `insert into circles_app."liveSignals" ("streamId","fromId","toId",kind,payload) values (50,${LEAVER},${FRIEND},'offer','{}')`,
+      );
+      await q(
+        `insert into circles_app."userBlockCutoffs" ("blockerId","blockedId","blockedAt") values (${LEAVER},${FRIEND},now())`,
+      );
       await account(LEAVER).delete({
         confirm: "DELETE",
         confirmEmail: "p1@example.test",
       });
+      expect(
+        await count('circles_app."liveViewers"', `"userId"=${LEAVER}`),
+      ).toBe(0);
+      expect(await count('circles_app."liveChat"', `"userId"=${LEAVER}`)).toBe(
+        0,
+      );
+      expect(await count('circles_app."liveSignals"', `"streamId"=50`)).toBe(0);
+      expect(
+        await count('circles_app."userBlockCutoffs"', `"blockerId"=${LEAVER}`),
+      ).toBe(0);
       expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(0);
       const stream = await q(
         `select id,"hostId",status from circles_app.streams order by id`,

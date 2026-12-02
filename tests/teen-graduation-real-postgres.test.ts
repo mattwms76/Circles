@@ -221,6 +221,25 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(count.rows[0].n).toBe(1);
     });
 
+    it("does not resurrect a completed move if the graduated adult circle is later deleted, and skips taken-down teen circles", async () => {
+      await recordGraduationChoice(TEEN, {
+        circleId: TEEN_CIRCLE,
+        choice: "move",
+      });
+      await fixture.pool.query(
+        `update circles_app."userAgeRecords" set "dateOfBirth"=$2 where "userId"=$1`,
+        [TEEN, ADULT_DOB],
+      );
+      await runGraduationMoves(TEEN);
+      // Delete the moved adult circle: movedCircleId becomes NULL via ON DELETE SET NULL,
+      // while movedAt stays set.
+      await fixture.pool.query(
+        `delete from circles_app.circles where space='adult' and name='Teen Crew'`,
+      );
+      expect(await getTeenGraduationStatus(TEEN)).toEqual({ phase: "none" });
+      expect(await runGraduationMoves(TEEN)).toEqual({ moved: 0 });
+    });
+
     it("creates nothing for a circle the teen chose to leave behind", async () => {
       await recordGraduationChoice(TEEN, {
         circleId: TEEN_CIRCLE,

@@ -233,6 +233,40 @@ describe.skipIf(!hasPostgres16)("video posters with 0058 applied", () => {
     expect(rows.rows[0].total).toBe(0);
   });
 
+  it("keeps a video post's poster when an expired story shared the same upload", async () => {
+    await upload(1, "mp4", "video/mp4", 4_000_000);
+    await upload(2, "jpg", "image/jpeg", 40_000);
+    await createPost(AUTHOR, {
+      text: "Shared poster",
+      media: VIDEO,
+      mediaType: "video",
+      mediaPoster: POSTER,
+    });
+    const m0040 = readFileSync(
+      path.join(
+        import.meta.dirname,
+        "../operations/migrations/0040_circles_account_deletion.sql",
+      ),
+      "utf8",
+    );
+    await fixture.pool.query(APPROVAL + m0040);
+    await fixture.pool.query(
+      `insert into circles_stories.stories ("authorId","operationId","payloadHash",text,media,"mediaType","createdAt","expiresAt")
+       values ($1,$2,$3,'expired story',$4,'photo',now() - interval '9 days',now() - interval '8 days')`,
+      [AUTHOR, uuid(99), "a".repeat(64), POSTER],
+    );
+    const purged = await fixture.pool.query(
+      `select circles_stories.purge_expired_stories() as n`,
+    );
+    expect(purged.rows[0].n).toBe(1);
+    expect(await claimed(2, "jpg")).toBe(true);
+    const jobs = await fixture.pool.query(
+      `select count(*)::int as total from circles_app."mediaDeletionJobs" where "storageKey" = $1`,
+      [key(2, "jpg")],
+    );
+    expect(jobs.rows[0].total).toBe(0);
+  });
+
   it("releases the poster with the video when the post is deleted", async () => {
     await upload(1, "mp4", "video/mp4", 4_000_000);
     await upload(2, "jpg", "image/jpeg", 40_000);
