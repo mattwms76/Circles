@@ -102,16 +102,16 @@ jobs:
             printf 'missing trusted production configuration was incorrectly accepted\n'
             exit 1
           fi
-          MANUS_JWT_SECRET=$(openssl rand -hex 32)
+          CIRCLES_SESSION_SECRET=$(openssl rand -hex 32)
           # These are non-secret placeholders, never a production DB/account/provider.
           # The invalid DSN fails locally before any external connection is attempted.
           docker run --detach --name circles-api-validation --publish 127.0.0.1::3000 \
-            --env MANUS_JWT_SECRET="$MANUS_JWT_SECRET" \
-            --env MANUS_PROJECT_ID=synthetic-container-validation \
-            --env MANUS_OAUTH_API_URL=https://oauth-api.example.invalid \
-            --env MANUS_OAUTH_PORTAL_URL=https://oauth.example.invalid \
+            --env CIRCLES_SESSION_SECRET="$CIRCLES_SESSION_SECRET" \
+            --env CIRCLES_APP_ID=synthetic-container-validation \
+            --env CIRCLES_EMAIL_AUTH_ENABLED=true \
+            --env SUPABASE_AUTH_URL=https://vvclcsqletcxzoaayqzq.supabase.co \
+            --env SUPABASE_AUTH_PUBLISHABLE_KEY=sb_publishable_synthetic_container \
             --env SUPABASE_DATABASE_URL=synthetic-invalid-dsn \
-            --env CIRCLES_MEDIA_ENCRYPTION_KEY=synthetic-media-key-not-a-secret-value \
             circles-api-validation:local >/dev/null
           host_port=$(docker port circles-api-validation 3000/tcp | sed -n 's/^127\.0\.0\.1:\([0-9][0-9]*\)$/\1/p' | head -n 1)
           if [[ ! "$host_port" =~ ^[1-9][0-9]*$ ]] || [[ "$host_port" == 3000 || "$host_port" == 8081 ]]; then
