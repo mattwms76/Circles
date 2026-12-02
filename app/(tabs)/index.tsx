@@ -18,6 +18,7 @@ import {
 } from "../../lib/directory-ui";
 import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
+import { VirtualList } from "../../components/virtual-list";
 import { StoriesRail } from "@/components/stories-rail";
 import { GraduationBanner } from "@/components/graduation-banner";
 import {
@@ -230,7 +231,11 @@ export default function HomeScreen() {
           }
         />
       ) : (
-        feedItems.map((post) => <PostCard key={post.id} post={post} />)
+        <VirtualList
+          data={feedItems}
+          keyExtractor={(post) => String(post.id)}
+          renderItem={(post) => <PostCard key={post.id} post={post} />}
+        />
       )}
       {feedDisplayState.kind === "content" &&
         feedDisplayState.showRetainedError && (
