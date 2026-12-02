@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { needsShellBackControl } from "../lib/app-navigation-state";
+import {
+  needsShellBackControl,
+  shellBackFallback,
+} from "../lib/app-navigation-state";
 
 /**
  * Messages and Live are reached from the shell but are not bottom tabs, so on a narrow layout the
@@ -35,14 +38,26 @@ describe("narrow-layout escape routes", () => {
     expect(needsShellBackControl(null)).toBe(false);
   });
 
+  it("falls back to the screen that would have opened each pushed route", () => {
+    expect(shellBackFallback("/chat/12")).toBe("/messages");
+    expect(shellBackFallback("/updates/preferences")).toBe("/updates");
+    expect(shellBackFallback("/updates")).toBe("/");
+    expect(shellBackFallback("/live/9")).toBe("/live");
+    expect(shellBackFallback("/circle/4")).toBe("/circles");
+    expect(shellBackFallback("/person/2")).toBe("/discover");
+    expect(shellBackFallback("/moderation/4")).toBe("/circle/4");
+    expect(shellBackFallback("/messages")).toBe("/");
+  });
+
   it("renders the control only on narrow layouts", () => {
     const shell = read("components/app-shell.tsx");
     expect(shell).toContain(
       "const showShellBack = !wide && needsShellBackControl(path);",
     );
-    // Falls back to home when there is no history to pop, so it is never a dead button.
+    // Falls back to the route's parent when there is no history to pop, so it is never a dead
+    // button.
     expect(shell).toContain(
-      'router.canGoBack() ? router.back() : router.replace("/")',
+      ": router.replace(shellBackFallback(path) as Href)",
     );
     // And it is announced.
     expect(shell).toContain('label="Go back"');

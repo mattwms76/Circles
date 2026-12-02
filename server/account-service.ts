@@ -59,11 +59,11 @@ import {
 import { emailIdentityStore } from "./_core/email-identity";
 
 /** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
-export const ACCOUNT_EXPORT_VERSION = 2;
+const ACCOUNT_EXPORT_VERSION = 2;
 /** Exporting scans every table the person appears in, so it is limited per person. */
 export const EXPORTS_PER_HOUR = 3;
 /** Continuation pages are cheap and bounded, but still limited per person. */
-export const EXPORT_PAGES_PER_HOUR = 600;
+const EXPORT_PAGES_PER_HOUR = 600;
 const EXPORT_WINDOW_MS = 60 * 60 * 1000;
 
 function refuse(
@@ -170,7 +170,7 @@ async function loadSectionSafely(
   }
 }
 
-export type AccountExportRequest = {
+type AccountExportRequest = {
   section?: string;
   afterId?: number | string;
 };
@@ -427,7 +427,7 @@ async function scrubShellAccount(
   }
 }
 
-export type AccountDeletionResult = {
+type AccountDeletionResult = {
   deleted: true;
   circlesTransferred: number;
   circlesDeleted: number;

@@ -5,11 +5,18 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { usePathname, useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCircles } from "@/hooks/circles-context";
+import { ShellBackControlContext } from "../hooks/use-shell-back-control";
 import {
   getA26CurrentAvatar,
   getA26OwnProfileQueryInput,
@@ -26,6 +33,8 @@ import type { StatusTone } from "@/lib/status-announcement";
 import {
   needsShellBackControl,
   resolveAppNavigationSection,
+  shellBackFallback,
+  shellHeaderActions,
   type AppNavigationSection,
 } from "@/lib/app-navigation-state";
 import {
@@ -61,7 +70,7 @@ import { useCommunitySidebarData } from "../hooks/server/use-community-sidebar-d
 import { useSidebarCircleRowData } from "../hooks/server/use-sidebar-circle-row-data";
 import { useAppShellData } from "../hooks/server/use-app-shell-data";
 
-export const navigation: {
+const navigation: {
   label: string;
   path: string;
   icon: IconName;
@@ -111,6 +120,56 @@ export const navigation: {
     section: "profile",
   },
 ];
+/** DOM id of the main landmark; the skip link moves focus here. */
+const APP_SHELL_MAIN_ID = "main-content";
+
+/**
+ * Web-only "Skip to content" link. It is the first tab stop in the shell, stays visually hidden
+ * until it receives keyboard focus, and moves focus into the main landmark so keyboard users skip
+ * the header and navigation rail.
+ */
+function SkipToContent({
+  mainRef,
+}: {
+  mainRef: React.RefObject<React.ComponentRef<typeof View> | null>;
+}) {
+  const [focused, setFocused] = useState(false);
+  if (Platform.OS !== "web") return null;
+  return (
+    <Pressable
+      testID="app-shell-skip-link"
+      role="link"
+      // A real anchor, so Enter activates it like any other link.
+      {...{ href: `#${APP_SHELL_MAIN_ID}` }}
+      accessibilityLabel="Skip to content"
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onPress={(event) => {
+        // Move focus ourselves: the hash would hand the URL to the router, and stacked screens
+        // can leave a hidden copy of the shell (and its id) earlier in the document.
+        event.preventDefault();
+        const main = mainRef.current as unknown as HTMLElement | null;
+        main?.focus?.();
+      }}
+      style={{
+        position: "absolute",
+        zIndex: 1000,
+        top: SPACE[8],
+        left: focused ? SPACE[8] : -10000,
+        minHeight: 44,
+        justifyContent: "center",
+        paddingHorizontal: SPACE[16],
+        borderRadius: 12,
+        backgroundColor: C.ink,
+      }}
+    >
+      <T variant="bodyStrong" style={{ color: C.bg }}>
+        Skip to content
+      </T>
+    </Pressable>
+  );
+}
+
 export function AppShell({
   children,
   scroll = true,
@@ -132,7 +191,14 @@ export function AppShell({
   const compactBrand = layout.availableWidth <= 360;
   // Narrow layouts hide the tab bar on non-tab routes, so the header owns the way back.
   const showShellBack = !wide && needsShellBackControl(path);
-  const selectedSection = resolveAppNavigationSection(path);
+  const selectedSection = resolveAppNavigationSection(path, user?.id);
+  const screenTitle = title ?? routeTitle(path);
+  // Narrow headers are one row: back + title on pushed screens, wordmark on tab roots.
+  const headerActions = shellHeaderActions({
+    pushed: showShellBack,
+    signedIn: !!user,
+    section: selectedSection,
+  });
   // One shared reachability probe for the whole shell; every screen reads the same hint.
   useEffect(() => {
     // Lazy: constants/oauth pulls in Expo native modules that must not load in node test graphs.
@@ -153,6 +219,7 @@ export function AppShell({
   const ownProfileInput = getA26OwnProfileQueryInput(user?.id);
   const { myProfile } = useAppShellData({ ownProfileInput });
   const ownAvatar = getA26CurrentAvatar(user?.id, myProfile.data);
+  const mainRef = useRef<React.ComponentRef<typeof View>>(null);
   return (
     <View
       testID="app-shell-frame"
@@ -162,7 +229,8 @@ export function AppShell({
         ...layout.framePadding,
       }}
     >
-      <ScreenMetadata title={title ?? routeTitle(path)} />
+      <SkipToContent mainRef={mainRef} />
+      <ScreenMetadata title={screenTitle} />
       {/*
         An honest offline notice rather than letting each screen report a generic failure.
         Only shown once the probe has actually failed, never on the initial unknown state.
@@ -185,6 +253,7 @@ export function AppShell({
         </View>
       )}
       <View
+        role="banner"
         style={{
           borderBottomWidth: 1,
           borderBottomColor: C.border,
@@ -197,12 +266,13 @@ export function AppShell({
             width: "100%",
             maxWidth: APP_SHELL_MAX_WIDTH,
             alignSelf: "center",
-            minHeight: wide ? 86 : 70,
+            minHeight: wide ? 86 : 64,
             paddingHorizontal: layout.headerGutter,
-            paddingVertical: SPACE[12],
+            paddingVertical: wide ? SPACE[12] : SPACE[10],
             flexDirection: "row",
-            flexWrap: "wrap",
-            columnGap: compactBrand ? SPACE[8] : SPACE[16],
+            // Narrow headers are a single nav-bar row; the title truncates instead of wrapping.
+            flexWrap: wide ? "wrap" : "nowrap",
+            columnGap: wide ? SPACE[16] : compactBrand ? SPACE[4] : SPACE[8],
             rowGap: SPACE[8],
             alignItems: "center",
             justifyContent: "space-between",
@@ -212,23 +282,39 @@ export function AppShell({
             <IconButton
               icon="chevron-back"
               onPress={() =>
-                router.canGoBack() ? router.back() : router.replace("/")
+                router.canGoBack()
+                  ? router.back()
+                  : router.replace(shellBackFallback(path) as Href)
               }
               label="Go back"
+              style={{ marginLeft: -SPACE[10] }}
             />
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Circles home"
-            onPress={() => router.push("/")}
-            style={{
-              minHeight: 44,
-              maxWidth: "100%",
-              justifyContent: "center",
-            }}
-          >
-            <Wordmark compact={compactBrand} />
-          </Pressable>
+          {showShellBack ? (
+            <T
+              testID="app-shell-header-title"
+              variant="cardTitle"
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{ flex: 1, minWidth: 0 }}
+            >
+              {screenTitle}
+            </T>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Circles home"
+              onPress={() => router.push("/")}
+              style={{
+                minHeight: 44,
+                flexShrink: 1,
+                minWidth: 0,
+                justifyContent: "center",
+              }}
+            >
+              <Wordmark compact={compactBrand} />
+            </Pressable>
+          )}
           {wide && (
             <Pressable
               accessibilityRole="button"
@@ -275,22 +361,25 @@ export function AppShell({
                 flexWrap: "nowrap",
                 flexShrink: 0,
                 marginLeft: "auto",
+                marginRight: wide ? 0 : -SPACE[8],
               },
             ]}
           >
-            {!wide && (
+            {!wide && headerActions.includes("search") && (
               <IconButton
                 icon="search-outline"
                 onPress={() => router.push("/discover?focus=search")}
                 label="Search Circles"
               />
             )}
-            <IconButton
-              icon="chatbubble-ellipses-outline"
-              onPress={() => router.push("/messages")}
-              label="Open messages"
-            />
-            {user && (
+            {(wide || headerActions.includes("messages")) && (
+              <IconButton
+                icon="chatbubble-ellipses-outline"
+                onPress={() => router.push("/messages")}
+                label="Open messages"
+              />
+            )}
+            {user && (wide || headerActions.includes("updates")) && (
               <ActivityBadge
                 viewerId={user.id}
                 onPress={() => router.push("/updates")}
@@ -362,7 +451,12 @@ export function AppShell({
             <T style={[s.eyebrow, { marginBottom: 22, paddingLeft: 14 }]}>
               YOUR SPACE
             </T>
-            <View style={{ gap: 7 }}>
+            <View
+              testID="app-shell-primary-navigation"
+              role="navigation"
+              aria-label="Main"
+              style={{ gap: 7 }}
+            >
               {navigation.map((item) => {
                 const selected = selectedSection === item.section;
                 return (
@@ -479,14 +573,28 @@ export function AppShell({
               </T>
               <View style={[s.row, { gap: 7 }]}>
                 <Logo size={17} color="#A8ADA1" />
-                <T variant="meta" style={{ color: "#A3A79C" }}>
+                <T variant="meta" style={{ color: C.secondary }}>
                   © 2026 Circles
                 </T>
               </View>
             </View>
           </ScrollView>
         )}
-        <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+        <View
+          testID="app-shell-main"
+          ref={mainRef}
+          role="main"
+          nativeID={APP_SHELL_MAIN_ID}
+          tabIndex={-1}
+          aria-label={screenTitle}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            minHeight: 0,
+            // Focus lands here from the skip link; it is not a control, so no focus ring.
+            outlineWidth: 0,
+          }}
+        >
           {scroll ? (
             <ScrollView
               showsHorizontalScrollIndicator={false}
@@ -502,7 +610,9 @@ export function AppShell({
                 alignSelf: "center",
               }}
             >
-              {children}
+              <ShellBackControlContext.Provider value={showShellBack}>
+                {children}
+              </ShellBackControlContext.Provider>
             </ScrollView>
           ) : (
             <View
@@ -513,13 +623,17 @@ export function AppShell({
                 alignSelf: "center",
               }}
             >
-              {children}
+              <ShellBackControlContext.Provider value={showShellBack}>
+                {children}
+              </ShellBackControlContext.Provider>
             </View>
           )}
         </View>
         {layout.showSidebar && sidebar && (
           <ScrollView
             testID="app-shell-community-sidebar"
+            role="complementary"
+            aria-label="Find your circles"
             showsHorizontalScrollIndicator={false}
             style={{
               width: 296,

@@ -7,7 +7,6 @@ import { C } from "../lib/circles-theme";
 import { SPACE, TYPE } from "../lib/ui-scales";
 
 import type { LiveMediaProps } from "./live-media-shared";
-export type { LiveMediaProps } from "./live-media-shared";
 
 /** Graceful fallback for an unsupported platform; web and native use platform files. */
 export default function LiveMedia({

@@ -9,6 +9,7 @@ import {
 } from "../shared/moderation";
 import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
+import { infiniteQueryDirection } from "./infinite-query-input";
 import {
   decideModerationAppeal,
   getModerationCaseDetail,
@@ -34,6 +35,7 @@ export const moderationListInput = scope
     filter: z.enum(["open", "resolved"]),
     cursor: cursor.optional(),
     limit: z.number().int().min(1).max(MODERATION_PAGE_MAX).optional(),
+    direction: infiniteQueryDirection,
   })
   .strict();
 export const moderationDetailInput = scope.extend({ caseId: id }).strict();
@@ -56,10 +58,10 @@ const appealNote = z
     (value) => moderationTextLength(value) <= MODERATION_APPEAL_NOTE_MAX,
     "Appeal decision note is too long",
   );
-export const moderationAppealInput = scope
+const moderationAppealInput = scope
   .extend({ caseId: id, reason: appealReason })
   .strict();
-export const moderationAppealDecisionInput = scope
+const moderationAppealDecisionInput = scope
   .extend({
     caseId: id,
     decision: z.enum(["uphold", "overturn"]),

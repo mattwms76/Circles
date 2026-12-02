@@ -12,6 +12,7 @@ vi.mock("react", async (importOriginal) => ({
   useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => string) =>
     getSnapshot(),
   useState: <T>(value: T) => [value, vi.fn()],
+  useRef: <T>(value: T) => ({ current: value }),
   useEffect: () => {},
 }));
 vi.mock("@/components/screen-metadata", () => ({
@@ -23,6 +24,8 @@ vi.mock("../components/screen-metadata", () => ({
 
 const runtime = vi.hoisted(() => ({
   width: 390,
+  path: "/",
+  platform: "ios" as string,
   fontScale: 1,
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
   user: null as { id: number; name: string } | null,
@@ -32,6 +35,11 @@ const runtime = vi.hoisted(() => ({
   profile: vi.fn(() => ({ data: null })),
 }));
 vi.mock("react-native", () => ({
+  Platform: {
+    get OS() {
+      return runtime.platform;
+    },
+  },
   Pressable: "Pressable",
   ScrollView: "ScrollView",
   View: "View",
@@ -47,7 +55,7 @@ vi.mock("react-native-safe-area-context", () => ({
 }));
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: runtime.push }),
-  usePathname: () => "/",
+  usePathname: () => runtime.path,
   Tabs: Object.assign(() => null, { Screen: "TabScreen" }),
 }));
 vi.mock("@/hooks/circles-context", () => ({
@@ -152,6 +160,8 @@ function tabBar() {
 }
 beforeEach(() => {
   runtime.width = 390;
+  runtime.path = "/";
+  runtime.platform = "ios";
   runtime.fontScale = 1;
   runtime.insets = { top: 0, left: 0, right: 0, bottom: 0 };
   runtime.user = null;
@@ -168,10 +178,11 @@ describe("actual shell elements with mock native primitives, not device/layout r
       const actions = style(
         byId(shell, "app-shell-header-actions").props.style,
       );
-      expect(header.minHeight).toBe(70);
+      expect(header.minHeight).toBe(64);
       expect(header.height).toBeUndefined();
       expect(header.maxHeight).toBeUndefined();
-      expect(header.flexWrap).toBe("wrap");
+      // One nav-bar row on narrow layouts: nothing wraps onto a second line.
+      expect(header.flexWrap).toBe("nowrap");
       expect(actions.flexWrap).toBe("nowrap");
       expect(actions.flexShrink).toBe(0);
       expect(actions.marginLeft).toBe("auto");
@@ -185,7 +196,7 @@ describe("actual shell elements with mock native primitives, not device/layout r
       const header = style(
         byId(AppShell({ children: "content" }), "app-shell-header").props.style,
       );
-      expect(header.flexWrap).toBe("wrap");
+      expect(header.flexWrap).toBe("nowrap");
       expect(header.height).toBeUndefined();
       expect(sourceWithDataHooks("components/app-shell.tsx")).not.toContain(
         "allowFontScaling={false}",
@@ -252,7 +263,7 @@ describe("actual shell elements with mock native primitives, not device/layout r
     runtime.insets = { top: 0, left: 47, right: 13, bottom: 34 };
     const shell = AppShell({ children: "content" });
     const header = style(byId(shell, "app-shell-header").props.style);
-    expect(header.minHeight).toBe(70);
+    expect(header.minHeight).toBe(64);
     const bar = byId(tabBar(), "app-shell-tab-bar");
     expect(style(bar.props.style)).toMatchObject({
       paddingLeft: 57,
@@ -308,5 +319,123 @@ describe("actual shell elements with mock native primitives, not device/layout r
           style(node.props.style).flex === 1,
       ),
     ).toBe(true);
+  });
+
+  it.each([
+    ["/chat/12", "Conversation", ["Search Circles"], true],
+    ["/person/7", "Profile", ["Open messages"], true],
+    ["/circle/3", "Circle", ["Open messages"], true],
+    [
+      "/updates/preferences",
+      "Update preferences",
+      ["Search Circles", "Open messages"],
+      false,
+    ],
+  ] as const)(
+    "gives pushed route %s one back control, its title and at most two shortcuts",
+    (path, title, labels, updates) => {
+      runtime.width = 320;
+      runtime.path = path;
+      runtime.user = { id: 42, name: "Synthetic viewer" };
+      const shell = AppShell({ children: "content" });
+      const header = byId(shell, "app-shell-header");
+      expect(style(header.props.style).flexWrap).toBe("nowrap");
+      const nodes = elements(header);
+      expect(
+        nodes.filter((node) => node.props.label === "Go back"),
+      ).toHaveLength(1);
+      // The title replaces the wordmark and truncates rather than pushing actions to a new row.
+      expect(
+        nodes.some((node) => node.props.accessibilityLabel === "Circles home"),
+      ).toBe(false);
+      const heading = byId(shell, "app-shell-header-title");
+      expect(heading.props.children).toBe(title);
+      expect((heading.props as Record<string, unknown>).numberOfLines).toBe(1);
+      expect(style(heading.props.style)).toMatchObject({
+        flex: 1,
+        minWidth: 0,
+      });
+      const actions = elements(
+        byId(shell, "app-shell-header-actions").props.children,
+      );
+      const shortcutLabels = actions
+        .map((node) => node.props.label)
+        .filter(Boolean);
+      const badge = actions.some((node) => node.type === "ActivityBadge");
+      expect(shortcutLabels).toEqual(labels);
+      expect(badge).toBe(updates);
+      expect(shortcutLabels.length + (badge ? 1 : 0)).toBeLessThanOrEqual(2);
+    },
+  );
+  it("uses the screen's own title in the narrow header when one is given", () => {
+    runtime.path = "/person/7";
+    const shell = AppShell({ children: "content", title: "Ada Moreno" });
+    expect(byId(shell, "app-shell-header-title").props.children).toBe(
+      "Ada Moreno",
+    );
+  });
+  it("exposes banner, navigation, main and complementary landmarks", () => {
+    runtime.width = 1440;
+    const shell = AppShell({ children: "content" });
+    const props = (id: string) =>
+      byId(shell, id).props as Record<string, unknown>;
+    expect(props("app-shell-main")).toMatchObject({
+      role: "main",
+      nativeID: "main-content",
+      tabIndex: -1,
+    });
+    expect(props("app-shell-primary-navigation")).toMatchObject({
+      role: "navigation",
+      "aria-label": "Main",
+    });
+    expect(props("app-shell-community-sidebar").role).toBe("complementary");
+    expect(
+      elements(shell).filter(
+        (node) => (node.props as Record<string, unknown>).role === "banner",
+      ),
+    ).toHaveLength(1);
+    runtime.width = 390;
+    const narrowBar = byId(tabBar(), "app-shell-tab-bar");
+    expect(narrowBar.props as Record<string, unknown>).toMatchObject({
+      role: "navigation",
+      "aria-label": "Main",
+    });
+  });
+  it("renders a web-only skip link first that is hidden until focused", () => {
+    const frame = byId(AppShell({ children: "content" }), "app-shell-frame");
+    const first = Children.toArray(frame.props.children).find(isValidElement);
+    if (!isValidElement(first) || typeof first.type !== "function")
+      throw new Error("Expected the skip link to be the first frame child.");
+    const renderSkip = () =>
+      (first.type as (props: unknown) => ReactNode)(
+        first.props,
+      ) as Element | null;
+    // Native platforms have no tab order to skip.
+    expect(renderSkip()).toBeNull();
+    runtime.platform = "web";
+    const skip = renderSkip();
+    expect(skip?.props.testID).toBe("app-shell-skip-link");
+    expect(skip?.props as Record<string, unknown>).toMatchObject({
+      role: "link",
+      accessibilityLabel: "Skip to content",
+    });
+    // Off-screen until keyboard focus brings it into view.
+    expect(style(skip?.props.style)).toMatchObject({
+      position: "absolute",
+      left: -10000,
+    });
+    // Activating it moves focus to main instead of following the hash.
+    const focus = vi.fn();
+    const preventDefault = vi.fn();
+    const mainRef = (first.props as { mainRef: { current: unknown } }).mainRef;
+    mainRef.current = { focus };
+    (skip?.props.onPress as (event: unknown) => void)({ preventDefault });
+    expect(preventDefault).toHaveBeenCalled();
+    expect(focus).toHaveBeenCalled();
+  });
+  it("hides the old low-contrast © colour", () => {
+    expect(sourceWithDataHooks("components/app-shell.tsx")).not.toContain(
+      "#A3A79C",
+    );
   });
 });

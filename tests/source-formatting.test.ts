@@ -67,7 +67,6 @@ describe("tracked source formatting", () => {
       "pnpm-lock.yaml",
       "skills/example/scripts/recover-api.mjs",
       "design-audit/items/home.md",
-      "scripts/design-audit-workflow.js",
     ])
       expect(formatter.isSourceFormattingPath(filename)).toBe(false);
   });

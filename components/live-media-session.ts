@@ -40,6 +40,95 @@ import {
   type Signal,
 } from "./live-media-shared";
 import { liveHostLeaseFromJoin } from "./live-ui";
+import {
+  connectLiveSfuRoom,
+  type LiveConnectionQuality,
+  type LiveKitClientModule,
+  type LiveSfuConnection,
+  type LiveSfuCredentials,
+  type LiveSfuDisconnect,
+  type LiveSfuEvents,
+  type LiveSfuRemoteTracks,
+} from "./live-sfu-room";
+import {
+  INITIAL_QUALITY_STATE,
+  nextQualityState,
+  qualitySampleFromStats,
+  settingsFor,
+  type QualityState,
+  type VideoTier,
+} from "./live-quality-policy";
+
+/**
+ * SFU (LiveKit) support. Optional so a platform without it fails closed with
+ * an accessible error when the server selects the SFU transport.
+ */
+export type LiveSfuPlatform = {
+  /** Loads livekit-client (after any platform globals are registered). */
+  loadClient(): Promise<LiveKitClientModule>;
+  /** Attach (or with null, detach) the host's subscribed tracks for a viewer. */
+  showRemoteTracks(tracks: LiveSfuRemoteTracks | null): void;
+};
+
+const SFU_DISCONNECT_MESSAGES: Record<LiveSfuDisconnect, string> = {
+  ended: "This live moment has ended.",
+  removed:
+    "You were disconnected from this live moment. Reopen it to try again.",
+  replaced: "This live moment was opened in another window or device.",
+  client:
+    "The live video connection could not be restored. Reopen this live moment to try again.",
+  lost: "The live video connection could not be restored. Reopen this live moment to try again.",
+};
+
+/** How often the host reads the outgoing video path. */
+export const QUALITY_SAMPLE_INTERVAL_MS = 3000;
+
+/**
+ * Keeps one host connection's outgoing video within what the network can carry: it reads round trip
+ * and loss, steps the video down when the path struggles, and steps back up when it recovers. The
+ * timer stops by itself once the connection closes or fails, so no cleanup hook is needed. A failed
+ * read is ignored rather than ending the call.
+ */
+export function startAdaptiveQuality(connection: LiveConnection): void {
+  let state: QualityState = INITIAL_QUALITY_STATE;
+  let applied: VideoTier | null = null;
+  const timer = setInterval(async () => {
+    if (
+      connection.connectionState === "closed" ||
+      connection.connectionState === "failed"
+    ) {
+      clearInterval(timer);
+      return;
+    }
+    if (!connection.getStats || !connection.getSenders) return;
+    try {
+      const sample = qualitySampleFromStats(await connection.getStats());
+      if (!sample) return;
+      state = nextQualityState(state, sample);
+      const settings = settingsFor(state);
+      if (settings.tier === applied) return;
+      applied = settings.tier;
+      for (const sender of connection.getSenders()) {
+        if (sender.track?.kind !== "video" || !sender.setParameters) continue;
+        const parameters = sender.getParameters?.() ?? {};
+        const encodings = parameters.encodings?.length
+          ? parameters.encodings
+          : [{}];
+        await sender.setParameters({
+          ...parameters,
+          encodings: encodings.map((encoding) => ({
+            ...encoding,
+            maxBitrate: settings.maxBitrate,
+            scaleResolutionDownBy: settings.scaleResolutionDownBy,
+          })),
+          degradationPreference: "maintain-framerate",
+        });
+      }
+    } catch {
+      // A failed stats read or parameter change must never end the broadcast.
+    }
+  }, QUALITY_SAMPLE_INTERVAL_MS);
+}
 
 /** The RTCPeerConnection surface this module drives. Both adapters satisfy it. */
 export type LiveConnection = {
@@ -58,6 +147,19 @@ export type LiveConnection = {
   onicecandidate: ((event: { candidate: unknown }) => void) | null;
   ontrack: ((event: { streams: unknown[]; track?: unknown }) => void) | null;
   onconnectionstatechange: (() => void) | null;
+  /** Optional: present on real connections, so adaptive quality can read and set video. */
+  getStats?: () => Promise<Iterable<unknown>>;
+  getSenders?: () => LiveSender[];
+};
+
+/** The part of an RTCRtpSender that adaptive quality uses. */
+export type LiveSender = {
+  track?: { kind?: string } | null;
+  getParameters?: () => {
+    encodings?: Record<string, unknown>[];
+    degradationPreference?: string;
+  };
+  setParameters?: (parameters: unknown) => Promise<unknown>;
 };
 
 type PeerState = {
@@ -94,6 +196,7 @@ export type LivePlatform<TStream> = {
   registerTerminalTriggers(
     onTerminate: (reason: Sec27CaptureTerminalReason) => void,
   ): () => void;
+  sfu?: LiveSfuPlatform;
 };
 
 export type LiveMediaSessionOptions<TStream> = {
@@ -106,6 +209,8 @@ export type LiveMediaSessionOptions<TStream> = {
   platform: LivePlatform<TStream>;
   callbacks: LiveMediaCallbacks;
   setStatus(message: string): void;
+  /** SFU connection quality for the indicator; null when not on the SFU. */
+  setConnectionQuality?(quality: LiveConnectionQuality | null): void;
 };
 
 export type LiveMediaSession = {
@@ -139,6 +244,7 @@ export function createLiveMediaSession<TStream>({
   platform,
   callbacks,
   setStatus,
+  setConnectionQuality,
 }: LiveMediaSessionOptions<TStream>): LiveMediaSession {
   const predecessor = coordinator.current;
   const previousClaim = coordinator.hostClaim;
@@ -179,6 +285,7 @@ export function createLiveMediaSession<TStream>({
   const s = createLiveMediaState<unknown>();
   const peersRef = { current: new Map<number, PeerState>() };
   let localStream: TStream | null = null;
+  let sfuConnection: LiveSfuConnection | null = null;
   let disposed = false;
 
   const core = createLiveMediaCore<PeerState, unknown>({
@@ -214,6 +321,11 @@ export function createLiveMediaSession<TStream>({
     if (s.viewerRecoveryTimer) clearTimeout(s.viewerRecoveryTimer);
     if (s.setupDeadlineTimer) clearTimeout(s.setupDeadlineTimer);
     stopAllPeers();
+    const connection = sfuConnection;
+    sfuConnection = null;
+    if (connection) void connection.disconnect();
+    platform.sfu?.showRemoteTracks(null);
+    setConnectionQuality?.(null);
     const stream = localStream;
     localStream = null;
     if (stream) platform.stopStream(stream);
@@ -333,6 +445,7 @@ export function createLiveMediaSession<TStream>({
     for (const track of platform.streamTracks(stream)) {
       peer.connection.addTrack(track, stream);
     }
+    startAdaptiveQuality(peer.connection);
   };
 
   const hostPeer = async (
@@ -752,6 +865,78 @@ export function createLiveMediaSession<TStream>({
     },
   );
 
+  const sfuEvents: LiveSfuEvents = {
+    onRemoteTracks(tracks) {
+      if (!s.active || host) return;
+      const sfu = platform.sfu;
+      if (tracks.video) {
+        sfu?.showRemoteTracks(tracks);
+        if (!s.viewerMediaReady) {
+          s.viewerMediaReady = true;
+          setStatus("Live");
+          emitMediaPhase("ready");
+          callbackRef.current.onReady?.();
+        }
+        return;
+      }
+      sfu?.showRemoteTracks(tracks.audio ? tracks : null);
+      if (s.viewerMediaReady) {
+        // The host reloaded or unpublished; the room stays subscribed and
+        // picks up the next host generation's track without a rejoin.
+        s.viewerMediaReady = false;
+        setStatus("Waiting for host video…");
+        emitMediaPhase("admitted");
+      }
+    },
+    onReconnecting() {
+      if (s.active) setStatus("Reconnecting live video…");
+    },
+    onReconnected() {
+      if (!s.active) return;
+      setStatus(
+        host
+          ? s.hostMediaReady
+            ? "Live"
+            : "Preparing camera…"
+          : s.viewerMediaReady
+            ? "Live"
+            : "Waiting for host video…",
+      );
+    },
+    onConnectionQuality(quality) {
+      if (s.active) setConnectionQuality?.(quality);
+    },
+    onDisconnected(reason) {
+      sfuConnection = null;
+      if (!s.active) return;
+      terminate({ message: SFU_DISCONNECT_MESSAGES[reason] });
+    },
+  };
+
+  const connectSfu = async (
+    credentials: LiveSfuCredentials | null | undefined,
+  ): Promise<LiveSfuConnection | null> => {
+    const sfu = platform.sfu;
+    if (!credentials || !sfu) {
+      throw new Error("Live video SFU support is unavailable.");
+    }
+    const client = await sfu.loadClient();
+    if (!s.active) return null;
+    setConnectionQuality?.("unknown");
+    const connection = await connectLiveSfuRoom(
+      client,
+      credentials,
+      host ? "host" : "viewer",
+      sfuEvents,
+    );
+    if (!s.active) {
+      await connection.disconnect();
+      return null;
+    }
+    sfuConnection = connection;
+    return connection;
+  };
+
   const initialise = async (): Promise<number | null> => {
     let ownedHostGeneration: number | null = null;
     try {
@@ -775,7 +960,9 @@ export function createLiveMediaSession<TStream>({
         currentUserId,
       });
       if (hostLease) callbackRef.current.onHostLease?.(hostLease);
-      await applyRelayCredentials(session.ice, false);
+      // The server selects the transport; SFU sessions carry no P2P relay.
+      const usesSfu = session.transport === "sfu";
+      if (!usesSfu) await applyRelayCredentials(session.ice, false);
       if (!s.active) {
         stopTransport();
         return ownedHostGeneration;
@@ -816,6 +1003,13 @@ export function createLiveMediaSession<TStream>({
         }
         localStream = stream;
         platform.showLocalStream(stream);
+        if (usesSfu) {
+          // Publish once to the SFU; LiveKit fans out to every viewer.
+          const connection = await connectSfu(session.sfu);
+          if (!s.active || !connection) return ownedHostGeneration;
+          await connection.publish(platform.streamTracks(stream));
+          if (!s.active) return ownedHostGeneration;
+        }
         // The stream is discoverable only after a successful capture and a
         // server-side ready heartbeat, never merely after create().
         await api.live.heartbeat.mutate({
@@ -830,12 +1024,19 @@ export function createLiveMediaSession<TStream>({
         setStatus("Live");
         emitMediaPhase("ready");
         callbackRef.current.onReady?.(hostCleanupGeneration);
+      } else if (usesSfu) {
+        setStatus("Connecting live video…");
+        const connection = await connectSfu(session.sfu);
+        if (!s.active || !connection) return ownedHostGeneration;
+        if (!s.viewerMediaReady) setStatus("Waiting for host video…");
       } else {
         setStatus("Waiting for host video…");
       }
 
-      await poll();
-      if (s.active) s.pollTimer = setInterval(() => void poll(), 900);
+      if (!usesSfu) {
+        await poll();
+        if (s.active) s.pollTimer = setInterval(() => void poll(), 900);
+      }
       if (s.active && !s.heartbeatTimer) {
         s.heartbeatTimer = setInterval(() => {
           const request = captureGenerationRequest();

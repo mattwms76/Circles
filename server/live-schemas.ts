@@ -2,8 +2,8 @@ import { z } from "zod";
 import { MAX_SIGNAL_BYTES } from "./live-limits";
 
 /** Input schemas for the live router. */
-export const idInput = z.object({ streamId: z.number().int().positive() });
-export const listInput = z
+const idInput = z.object({ streamId: z.number().int().positive() });
+const listInput = z
   .object({
     search: z.string().trim().max(80).optional(),
     hostIds: z
@@ -78,4 +78,21 @@ export const liveReactInput = idInput;
 /** Removing one live chat line: the stream it belongs to, and the line itself. */
 export const liveRemoveChatInput = idInput.extend({
   chatId: z.number().int().positive(),
+});
+
+/** A host mutes or unmutes one viewer on one of their streams. */
+export const liveViewerMuteInput = idInput.extend({
+  userId: z.number().int().positive(),
+});
+
+/** A host schedules a stream: a title, a start time in ISO form, and an optional circle. */
+export const liveScheduleInput = z.object({
+  title: z.string().max(160),
+  startsAt: z.string().datetime({ offset: true }),
+  circleId: z.number().int().positive().nullable().optional(),
+});
+
+/** Cancel one of the host's own schedules. */
+export const liveCancelScheduleInput = z.object({
+  id: z.number().int().positive(),
 });

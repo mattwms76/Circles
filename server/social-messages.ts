@@ -94,12 +94,8 @@ import { apiError } from "./api-error";
 export {
   advanceMessageReadWatermark,
   hasMessageContent,
-  isValidClientMessageId,
   messageIsReadThroughWatermark,
-  messagePreview,
   messageReadForViewer,
-  type MessagePageOptions,
-  type ReadReceiptParticipant,
 } from "./social-message-rules";
 
 type ConversationMutationTransaction = CirclesTransaction;

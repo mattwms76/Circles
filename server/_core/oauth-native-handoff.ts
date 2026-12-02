@@ -12,7 +12,7 @@ const HANDOFF_DOMAIN = "circles.oauth.native-handoff.v1";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
-export type NativeOAuthHandoffSession = {
+type NativeOAuthHandoffSession = {
   sessionToken: string;
   userId: number;
   openId: string;

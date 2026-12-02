@@ -21,8 +21,10 @@ vi.mock("@/constants/oauth", () => ({
 
 vi.mock("@/components/circles-ui", () => ({
   C: { paper: "#fff", border: "#ddd", secondary: "#666", muted: "#999" },
+  Heading: "Heading",
   IconButton: "IconButton",
   Logo: "Logo",
+  T: "T",
   // Mirror the real control closely enough to assert the label and the press wiring.
   Button: ({
     title,
@@ -69,5 +71,26 @@ describe("sign-in modal on a default configuration", () => {
     expect(oauth.startOAuthLogin).toHaveBeenCalledTimes(1);
     // The dialog closes before redirecting so a returned-from-auth view is clean.
     expect(props.setLogin).toHaveBeenCalledWith(false);
+  });
+
+  it("leads with the heading, then the primary method, then email as an alternative", async () => {
+    const renderer = await renderTree(createElement(CirclesLoginModal, props));
+    const order = renderer.root
+      .findAll(
+        (node) =>
+          String(node.type) === "Heading" ||
+          String(node.type) === "EmailAuthForm" ||
+          (String(node.type) === "Pressable" &&
+            node.props.accessibilityLabel === "Continue with Circles account"),
+      )
+      .map((node) => String(node.type));
+    expect(order).toEqual(["Heading", "Pressable", "EmailAuthForm"]);
+    const heading = renderer.root.findByType("Heading" as never);
+    expect(heading.props.level).toBe(1);
+    expect(allText(renderer)).toContain("Sign in to Circles");
+    // An unavailable email method is left out instead of shown as a red error.
+    const form = renderer.root.findByType("EmailAuthForm" as never);
+    expect(form.props.hideWhenUnavailable).toBe(true);
+    expect(form.props.separator).toBeTruthy();
   });
 });

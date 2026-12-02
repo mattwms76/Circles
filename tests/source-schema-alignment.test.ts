@@ -392,6 +392,12 @@ const EXPECTED_FOREIGN_KEYS = [
 
 const EXPECTED_UNIQUES = [
   [
+    "circles_app.liveViewerMutes",
+    "live_viewer_mutes_stream_user_unique",
+    ["streamId", "userId"],
+    false,
+  ],
+  [
     "circles_app.activityItems",
     "activity_items_recipient_kind_source_unique",
     ["recipientId", "kind", "sourceId"],
@@ -555,12 +561,13 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 34 canonical tables, 234 columns, eight enums, 41 FKs, 34 PKs and 21 checks", () => {
-    expect(configs).toHaveLength(34);
-    expect(byName.size).toBe(34);
+  it("retains exactly 36 canonical tables, 248 columns, eight enums, 41 FKs, 36 PKs and 21 checks", () => {
+    // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
+    expect(configs).toHaveLength(36);
+    expect(byName.size).toBe(36);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(234);
+    ).toBe(248);
     expect(actualForeignKeys()).toHaveLength(41);
     expect(
       configs.reduce(
@@ -570,7 +577,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(34);
+    ).toBe(36);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
     ).toBe(21);
@@ -607,10 +614,11 @@ describe("remediation11 source-only schema declaration alignment", () => {
     expect(sortRows(actualUniques())).toEqual(
       sortRows([...EXPECTED_UNIQUES].map((row) => [...row])),
     );
-    expect(actualUniques()).toHaveLength(19);
+    // +1 unique constraint from liveViewerMutes (migration 0052).
+    expect(actualUniques()).toHaveLength(20);
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(39);
+    ).toBe(41); // +liveViewerMutes user index, +scheduledStreams host index (migration 0052).
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

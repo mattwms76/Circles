@@ -1,7 +1,7 @@
 import { useLiveAvatar } from "@/hooks/live-avatar-context";
 import { Avatar, type AvatarProps } from "./circles-ui";
 
-export type UserAvatarProps = AvatarProps & {
+type UserAvatarProps = AvatarProps & {
   /** Omit this for group/media sources that do not expose an exact person id. */
   userId?: number | null;
 };

@@ -18,8 +18,8 @@ import {
 import { isMediaUploadReclamationReady } from "./media-upload-budget-contract";
 import { storageOperatorDeletion, type StorageOperatorDelete } from "./storage";
 
-export const MAX_MEDIA_UPLOAD_RECLAMATION_DURATION_MS = 30_000;
-export const MEDIA_UPLOAD_DELETE_TIMEOUT_MS = 5_000;
+const MAX_MEDIA_UPLOAD_RECLAMATION_DURATION_MS = 30_000;
+const MEDIA_UPLOAD_DELETE_TIMEOUT_MS = 5_000;
 
 type ReclamationAction =
   | "deletion_unavailable"
@@ -27,10 +27,9 @@ type ReclamationAction =
   | "deleted"
   | "attached"
   | "no_longer_eligible";
-export type MediaUploadReclamationResult =
-  MediaUploadReconciliationCandidate & {
-    action: ReclamationAction;
-  };
+type MediaUploadReclamationResult = MediaUploadReconciliationCandidate & {
+  action: ReclamationAction;
+};
 
 /**
  * Server-private operator entry point; intentionally not routed or scheduled. A page examines at

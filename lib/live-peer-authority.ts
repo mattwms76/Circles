@@ -3,7 +3,7 @@ import {
   type LivePeerAuthorityViewer,
 } from "../shared/live-peer-authority";
 
-export type EstablishedLiveHostPeer = Readonly<{
+type EstablishedLiveHostPeer = Readonly<{
   viewerId: number;
   viewerGeneration: number | null;
 }>;

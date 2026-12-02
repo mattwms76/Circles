@@ -35,7 +35,7 @@ const guard = vm.runInNewContext(
 
 const require = createRequire(import.meta.url);
 const nativePackageRoot = new URL(
-  "../node_modules/react-native-webrtc/",
+  "../node_modules/@livekit/react-native-webrtc/",
   import.meta.url,
 );
 const Description = require(
@@ -55,7 +55,7 @@ describe("LIVE-01 pinned native host-component export", () => {
       JSON.parse(
         readFileSync(new URL("package.json", nativePackageRoot), "utf8"),
       ).version,
-    ).toBe("155.0.0");
+    ).toBe("150.2.0");
     expect(
       JSON.parse(
         readFileSync(
@@ -66,8 +66,11 @@ describe("LIVE-01 pinned native host-component export", () => {
     ).toBe("0.88.1");
     expect(
       readFileSync(new URL("src/RTCView.ts", nativePackageRoot), "utf8"),
-    ).toContain("requireNativeComponent<RTCVideoViewProps>('RTCVideoView')");
+    ).toContain(
+      "requireNativeComponent<RTCVideoViewProps>('LKRNRTCVideoView')",
+    );
     expect(guard(validModule)).toBe(true);
+    expect(guard({ ...validModule, RTCView: "LKRNRTCVideoView" })).toBe(true);
     expect(
       guard({ ...validModule, RTCView: function LinkedHostComponent() {} }),
     ).toBe(true);
@@ -109,7 +112,7 @@ describe("LIVE-01 pinned native host-component export", () => {
     );
     const expoGuard = nativeSource.indexOf("if (expoGoMessage)");
     const nativeImport = nativeSource.indexOf(
-      'await import("react-native-webrtc")',
+      'await import("@livekit/react-native-webrtc")',
     );
     expect(expoGuard).toBeGreaterThan(-1);
     expect(nativeSource.indexOf("return;", expoGuard)).toBeLessThan(
