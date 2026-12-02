@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Platform, type TextStyle } from "react-native";
 
 import { useVideoPlayer, VideoView } from "expo-video";
+import { t } from "../lib/i18n";
 
 // Web long tokens must contribute a shrinkable min-content width. Native Text
 // retains its normal wrapping, without web CSS or message truncation.
@@ -49,7 +50,7 @@ function ChatVideoSource({
   if (source === null) {
     return (
       <MediaPlaceholder
-        label="Video attachment loading"
+        label={t("chat.videoAttachmentLoading")}
         style={{ width, aspectRatio: 1.38 }}
       />
     );
@@ -58,13 +59,13 @@ function ChatVideoSource({
   if (failed) {
     return (
       <MediaPlaceholder
-        label="Video unavailable"
+        label={t("common.videoUnavailable")}
         style={{ width, aspectRatio: 1.38 }}
-        retryLabel="Retry video"
+        retryLabel={t("common.retryVideo")}
         onRetry={onRetry}
       >
         <StatusMessage
-          message="Video unavailable."
+          message={t("common.videoUnavailable2")}
           tone="error"
           style={{ fontSize: 12, fontWeight: "700", textAlign: "center" }}
         />
@@ -76,7 +77,7 @@ function ChatVideoSource({
     <VideoView
       player={player}
       accessible
-      accessibilityLabel="Video attachment"
+      accessibilityLabel={t("chat.videoAttachment")}
       style={{ width, aspectRatio: 1.38 }}
       nativeControls
       contentFit="contain"

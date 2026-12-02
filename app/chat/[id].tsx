@@ -10,6 +10,7 @@ import { positiveSafeConversationId } from "@/lib/messaging-state";
 import { useChatScreen } from "../../hooks/chat-screen/use-chat-screen";
 import { ChatScreenView } from "../../components/chat-screen/chat-screen-view";
 import type { ChatScreenInstanceProps } from "../../hooks/chat-screen/shared";
+import { t } from "../../lib/i18n";
 
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
@@ -21,9 +22,9 @@ export default function ChatScreen() {
       <AppShell>
         <Empty
           icon="chatbubble-ellipses-outline"
-          title="This conversation link is invalid."
-          text="Open a conversation from your inbox instead."
-          action="Back to inbox"
+          title={t("chat.thisConversationLinkIsInvalid")}
+          text={t("chat.openAConversationFromYourInbox")}
+          action={t("chat.backToInbox")}
           onAction={() => router.replace("/messages")}
         />
       </AppShell>
