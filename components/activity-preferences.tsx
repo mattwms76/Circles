@@ -14,6 +14,7 @@ import { StatusMessage } from "@/components/status-message";
 import { Heading, Button, C, Empty, T } from "./circles-ui";
 import { useCircleActivityPreferenceData } from "../hooks/server/use-circle-activity-preference-data";
 import { useActivityPreferencesPanelData } from "../hooks/server/use-activity-preferences-panel-data";
+import { t } from "../lib/i18n";
 
 type CategoryKey = "commentsEnabled" | "membershipApprovalsEnabled";
 type CategoryState = Record<CategoryKey, boolean>;
@@ -74,7 +75,7 @@ function ActivityToggle({
 }
 
 function preferencesError(): string {
-  return "We couldn’t save that preference. Please try again.";
+  return t("activity.weCouldntSaveThatPreferencePlease");
 }
 
 export function ActivityOutcomeStatus({
@@ -167,7 +168,7 @@ export function ActivityPreferencesPanel({ viewerId }: { viewerId: number }) {
           await preferences.refetch();
           if (!isCurrent(capturedScope)) return;
           setDesired(null);
-          setSavedMessage("Update preferences saved.");
+          setSavedMessage(t("activity.updatePreferencesSaved"));
         } catch {
           if (isCurrent(capturedScope)) {
             setDesired(null);
@@ -195,7 +196,7 @@ export function ActivityPreferencesPanel({ viewerId }: { viewerId: number }) {
       <View style={styles.inlineLoading}>
         <ActivityIndicator color={C.action} />
         <ActivityOutcomeStatus
-          message="Checking your update preferences…"
+          message={t("activity.checkingYourUpdatePreferences")}
           tone="info"
         />
       </View>
@@ -211,9 +212,9 @@ export function ActivityPreferencesPanel({ viewerId }: { viewerId: number }) {
         />
         <Empty
           icon="options-outline"
-          title="We couldn’t load update preferences."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("activity.weCouldntLoadUpdatePreferences")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void preferences.refetch()}
         />
       </View>
@@ -225,24 +226,23 @@ export function ActivityPreferencesPanel({ viewerId }: { viewerId: number }) {
     <View style={styles.panel}>
       <View style={{ gap: 5 }}>
         <Heading level={2} style={styles.panelTitle}>
-          Choose what’s new
+          {t("activity.chooseWhatsNew")}
         </Heading>
         <T style={styles.muted}>
-          These choices affect future Updates. Anything already in your inbox
-          stays there.
+          {t("activity.theseChoicesAffectFutureUpdatesAnything")}
         </T>
       </View>
       <ActivityToggle
-        label="Comments on your moments"
-        description="Show an update when someone comments on one of your moments."
+        label={t("activity.commentsOnYourMoments")}
+        description={t("activity.showAnUpdateWhenSomeoneComments")}
         value={currentValues.commentsEnabled}
         disabled={controlsDisabled}
         pending={pendingKey === "commentsEnabled"}
         onPress={() => changeCategory("commentsEnabled")}
       />
       <ActivityToggle
-        label="Membership approvals"
-        description="Show an update when a circle approves your membership request."
+        label={t("activity.membershipApprovals")}
+        description={t("activity.showAnUpdateWhenACircle")}
         value={currentValues.membershipApprovalsEnabled}
         disabled={controlsDisabled}
         pending={pendingKey === "membershipApprovalsEnabled"}
@@ -349,7 +349,7 @@ export function CircleActivityPreference({
       <View style={styles.circleLoading}>
         <ActivityIndicator color={C.action} />
         <ActivityOutcomeStatus
-          message="Checking update preferences…"
+          message={t("activity.checkingUpdatePreferences")}
           tone="info"
         />
       </View>
@@ -360,11 +360,11 @@ export function CircleActivityPreference({
     return (
       <View style={styles.circleError}>
         <ActivityOutcomeStatus
-          message="We couldn’t load update preferences."
+          message={t("activity.weCouldntLoadUpdatePreferences")}
           tone="error"
         />
         <Button
-          title="Try again"
+          title={t("common.tryAgain")}
           secondary
           onPress={() => void preferences.refetch()}
           style={{ alignSelf: "flex-start" }}
@@ -376,8 +376,8 @@ export function CircleActivityPreference({
   return (
     <View style={styles.circlePanel}>
       <ActivityToggle
-        label="Mute Updates from this circle"
-        description="Muting changes future updates from this circle. It won’t remove existing inbox items."
+        label={t("activity.muteUpdatesFromThisCircle")}
+        description={t("activity.mutingChangesFutureUpdatesFromThis")}
         value={muted}
         disabled={!state.isAuthorityAvailable || pending}
         pending={pending}

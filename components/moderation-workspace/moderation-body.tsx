@@ -10,6 +10,7 @@ import { ModerationDecisionPanel } from "./moderation-decision-panel";
 import { ModerationHistory } from "./moderation-history";
 import { ModerationFilterBar } from "./moderation-filter-bar";
 import { ModerationCaseList } from "./moderation-case-list";
+import { t } from "../../lib/i18n";
 
 export function ModerationBody({
   authorityLocked,
@@ -81,7 +82,7 @@ export function ModerationBody({
         <View style={{ gap: 16 }}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Back to Reports queue"
+            accessibilityLabel={t("moderation.backToReportsQueue")}
             {...controlAccessibilityProps({ disabled: !!pendingDecision })}
             disabled={!!pendingDecision}
             onPress={closeDetail}
@@ -92,7 +93,7 @@ export function ModerationBody({
             ]}
           >
             <Icon name="chevron-back" size={18} color={C.green} />
-            <T style={styles.backText}>Reports queue</T>
+            <T style={styles.backText}>{t("moderation.reportsQueue")}</T>
           </Pressable>
 
           {detailState.isLoading && !authorityLocked ? (
@@ -100,17 +101,17 @@ export function ModerationBody({
           ) : authorityLocked ? (
             <Empty
               icon="shield-outline"
-              title="Your moderation access changed."
-              text="Refresh your current permissions before viewing or reviewing this report."
-              action="Refresh permissions"
+              title={t("moderation.yourModerationAccessChanged")}
+              text={t("moderation.refreshYourCurrentPermissionsBeforeViewing")}
+              action={t("common.refreshPermissions")}
               onAction={() => void refreshCurrentAuthority()}
             />
           ) : detailState.isError || !selected || !item ? (
             <Empty
               icon="shield-outline"
-              title="We couldn’t load this report."
-              text="Reports are available only to current owners and moderators of this circle."
-              action="Try again"
+              title={t("moderation.weCouldntLoadThisReport")}
+              text={t("moderation.reportsAreAvailableOnlyToCurrent")}
+              action={t("common.tryAgain")}
               onAction={() => void refreshCurrentAuthority()}
             />
           ) : (
@@ -154,11 +155,10 @@ export function ModerationBody({
       ) : (
         <View style={{ gap: 16 }}>
           <View style={{ gap: 6 }}>
-            <T style={s.eyebrow}>CIRCLE CARE</T>
-            <Heading style={s.title}>Reports</Heading>
+            <T style={s.eyebrow}>{t("moderation.circleCare")}</T>
+            <Heading style={s.title}>{t("common.reports")}</Heading>
             <T style={styles.headingCopy}>
-              Review reported moments for this circle. Reporter identities are
-              never shown here.
+              {t("moderation.reviewReportedMomentsForThisCircle")}
             </T>
           </View>
           <ModerationFilterBar
@@ -174,18 +174,18 @@ export function ModerationBody({
             <Empty
               headingLevel={2}
               icon="shield-outline"
-              title="Your moderation access changed."
-              text="Refresh your current permissions before viewing or acting on these reports."
-              action="Refresh permissions"
+              title={t("moderation.yourModerationAccessChanged")}
+              text={t("moderation.refreshYourCurrentPermissionsBeforeViewing2")}
+              action={t("common.refreshPermissions")}
               onAction={() => void refreshCurrentAuthority()}
             />
           ) : queueState.isError ? (
             <Empty
               headingLevel={2}
               icon="shield-outline"
-              title="We couldn’t load Reports."
-              text="Reports are available only to current owners and moderators of this circle."
-              action="Try again"
+              title={t("moderation.weCouldntLoadReports")}
+              text={t("moderation.reportsAreAvailableOnlyToCurrent")}
+              action={t("common.tryAgain")}
               onAction={() => void refreshCurrentAuthority()}
             />
           ) : queueState.items.length === 0 ? (
@@ -193,12 +193,14 @@ export function ModerationBody({
               headingLevel={2}
               icon="flag-outline"
               title={
-                filter === "open" ? "No open reports." : "No resolved reports."
+                filter === "open"
+                  ? t("moderation.noOpenReports")
+                  : t("moderation.noResolvedReports")
               }
               text={
                 filter === "open"
-                  ? "When this circle has a report to review, it will appear here."
-                  : "Final Keep and Remove decisions will appear here."
+                  ? t("moderation.whenThisCircleHasAReport")
+                  : t("moderation.finalKeepAndRemoveDecisionsWill")
               }
             />
           ) : (
