@@ -1,6 +1,6 @@
 import type { AuthGateState } from "./feed-ui-helpers";
 
-export type ProtectedActionResolution =
+type ProtectedActionResolution =
   | { kind: "run" }
   | { kind: "checking"; message: string }
   | { kind: "authError"; message: string }

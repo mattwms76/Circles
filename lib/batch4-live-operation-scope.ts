@@ -10,7 +10,7 @@ export type LiveOperationScope = Readonly<{
   [liveOperationScopeInstance]: symbol;
 }>;
 
-export type LiveOperationScopeInput = Readonly<{
+type LiveOperationScopeInput = Readonly<{
   accountId: number | null;
   routeId: string;
   generation: number;

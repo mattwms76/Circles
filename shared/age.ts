@@ -12,7 +12,7 @@ export const MINIMUM_ACCOUNT_AGE = 16;
 /** Age at which a person moves from Teen Space to Adult Space. */
 export const ADULT_AGE = 18;
 /** Oldest plausible declared age; anything older is treated as a typing error. */
-export const MAXIMUM_DECLARED_AGE = 120;
+const MAXIMUM_DECLARED_AGE = 120;
 
 export const AGE_BAND_LABELS: Record<AgeBand, string> = {
   teen: "Teen Space (16–17)",
@@ -24,9 +24,9 @@ export const UNDER_MINIMUM_AGE_MESSAGE =
 export const AGE_STEP_REQUIRED_MESSAGE =
   "Confirm your date of birth to continue using Circles.";
 
-export type CalendarDate = { year: number; month: number; day: number };
+type CalendarDate = { year: number; month: number; day: number };
 
-export type AgeAssessment =
+type AgeAssessment =
   | { kind: "band"; band: AgeBand; age: number }
   | { kind: "under_minimum"; age: number }
   | { kind: "invalid"; reason: string };
@@ -53,7 +53,7 @@ export function parseDateOfBirth(value: string): CalendarDate | null {
 }
 
 /** The calendar date of `instant` in UTC, which is the zone the database also uses. */
-export function utcCalendarDate(instant: Date): CalendarDate {
+function utcCalendarDate(instant: Date): CalendarDate {
   return {
     year: instant.getUTCFullYear(),
     month: instant.getUTCMonth() + 1,

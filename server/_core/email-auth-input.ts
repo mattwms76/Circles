@@ -91,7 +91,7 @@ export function passwordFrom(value: unknown): string | null {
   return value;
 }
 
-export function exactBody(
+function exactBody(
   body: unknown,
   keys: readonly string[],
 ): Record<string, unknown> | null {
@@ -147,7 +147,7 @@ export function optionalDisplayName(value: unknown): string | null {
   return name.length > 0 && Array.from(name).length <= 120 ? name : null;
 }
 
-export function parseClient(value: unknown): EmailClient {
+function parseClient(value: unknown): EmailClient {
   if (value !== "web" && value !== "native")
     throw emailError("REQUEST_NOT_ACCEPTED");
   return value;
@@ -160,7 +160,7 @@ export function parseDeliveryBody(body: unknown): EmailDeliveryRequestBody {
   return { email, client: parseClient(object.client) };
 }
 
-export function requireNewPassword(value: unknown): string {
+function requireNewPassword(value: unknown): string {
   const password = passwordFrom(value);
   if (!password || password.length < EMAIL_AUTH_MIN_PASSWORD_LENGTH)
     throw emailError("WEAK_PASSWORD");
