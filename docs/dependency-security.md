@@ -2,7 +2,7 @@
 
 Reviewed **12 November 2026** for backlog **B14 / B25**, against base `390ac0f`. The graph uses **pnpm 9.12.0**, Node **22.23.4**, and the existing `node-linker=hoisted`. `pnpm.onlyBuiltDependencies` remains exactly `esbuild`, `sharp`, and `unrs-resolver`. No audit ignores, disabled lifecycle policy, vendor patches, decoder bridges, cryptography replacements, or native-framework updates were introduced.
 
-> **Current lockfile status (26 November 2026):** A fresh `pnpm audit --json` against the checked-in Expo **58.0.26** / Expo Router **58.0.32** graph returned **0 advisories across 1,145 dependencies**. The SDK 57 inventory and unresolved decoder path below are historical evidence, not the current dependency status; the current regression test verifies that the old `expo-router > query-string > decode-uri-component` path has not returned. Re-run the audit after future dependency changes.
+> **Current lockfile status (2 December 2026):** After aligning to Expo **58.1.0** / Expo Router **58.0.33** (`expo install --fix`), a fresh `pnpm audit` returned **0 advisories across 1,186 dependencies**. See "Resolved 2 December 2026" below for the five advisories published after the 26 November audit. The SDK 57 inventory and unresolved decoder path below are historical evidence, not the current dependency status; the current regression test verifies that the old `expo-router > query-string > decode-uri-component` path has not returned. Re-run the audit after future dependency changes.
 
 ## Superseded SDK 57 audit inventory
 
@@ -26,13 +26,27 @@ The earlier direct `zod@4.6.7`, `expo>@ungap/structured-clone@1.4.0`, and server
 
 The SDK 57 line gained compatible parents. `expo ~57.0.33` pulled `@expo/cli@57.0.34`, which no longer declared zod, removing the vulnerable transitive `zod@3.25.76` from the installed graph (`pnpm why zod` resolves only the application's direct `zod@4.6.7`). Landed as PR #14/#24 (merged). The graph later moved to **Expo SDK 58** (`expo@58.0.26`, `@expo/cli@58.1.21`, `@expo/router-server@58.0.23`, `expo-constants@58.0.16`, and `@expo/metro-runtime@58.0.17`). `tests/dependency-security.test.ts` pins those installed versions and asserts the CLI still does not declare zod.
 
+## Resolved 2 December 2026: ws, minimatch and node-forge advisories
+
+Five advisories were published against pinned transitive versions after the 26 November audit (`main` at `8f1f0b1` returned 3 high, 1 moderate, 1 low). All are fixed by raising existing overrides to patched releases within the same major:
+
+| Advisory | Package | Severity | Override change |
+| --- | --- | --- | --- |
+| GHSA-37g9-w4hg-h9qr | ws (8.x, `@expo/cli`) | high | `ws@8.18.3: 8.21.0` → `ws@>=8.0.0 <8.23.1: 8.23.1` |
+| GHSA-37g9-w4hg-h9qr | ws (7.x, React Native dev-middleware / Metro) | high | `ws@7.5.10: 7.5.11` → `ws@>=7.0.0 <7.5.14: 7.5.14` |
+| GHSA-cf2h-pxjq-68xw | minimatch 11 (Fingerprint, TypeScript ESLint) | high | `11.0.2` → `11.0.10` |
+| GHSA-c859-jr93-m5j4 | minimatch 11 | moderate | `11.0.2` → `11.0.10` |
+| GHSA-w73w-hhm4-q25p | node-forge (`@expo/cli`, code-signing certificates) | low | `1.4.3` → `1.4.4` |
+
+The ws overrides are now range-keyed so any older 7.x/8.x resolution is lifted, not only one exact version. `tests/dependency-security.test.ts` pins the new installed versions and still exercises the real Fingerprint, TypeScript ESLint and Forge consumers.
+
 ## Resolved 23 November 2026: decode-uri-component via query-string (Expo Router 58)
 
 `expo-router@58.x` no longer pulls `query-string` or `decode-uri-component`; `pnpm why` and `rootRequire.resolve` find neither package. The former GHSA-vcc3-ghjq-m6fr / GHSA-qr28-fpjm-wq7f Router>query-string>decoder path is absent from the installed graph. `tests/dependency-security.test.ts` asserts both packages stay out of the tree rather than encoding the old malformed-query behavior contract.
 
 ## ESLint / SEC-030 support gate
 
-**ESLint 9.39.5 reached end of support on August 6, 2026**, and remains the newest 9.x release. The checkout uses Expo SDK **58.0.26** and `eslint-config-expo@58.0.4`; its broad `eslint >=8.10` peer range does not establish ESLint 10 compatibility because the resolved `eslint-plugin-react@7.37.5` and `eslint-plugin-import@2.32.0` still cap support at ESLint 9. Expo has documented a `react/display-name` crash with ESLint 10. Keep ESLint **9.39.5 pinned**; do not force ESLint 10 or bypass peer checks. B25 is **partially complete**: the deprecated Drizzle chain is resolved, while B14/B25 remain open until Expo and its plugins support ESLint 10. Then validate `expo lint` and CI before closing the gate.
+**ESLint 9.39.5 reached end of support on August 6, 2026**, and remains the newest 9.x release. The checkout uses Expo SDK **58.1.0** and `eslint-config-expo@58.0.4`; its broad `eslint >=8.10` peer range does not establish ESLint 10 compatibility because the resolved `eslint-plugin-react@7.37.5` and `eslint-plugin-import@2.32.0` still cap support at ESLint 9. Expo has documented a `react/display-name` crash with ESLint 10. Keep ESLint **9.39.5 pinned**; do not force ESLint 10 or bypass peer checks. B25 is **partially complete**: the deprecated Drizzle chain is resolved, while B14/B25 remain open until Expo and its plugins support ESLint 10. Then validate `expo lint` and CI before closing the gate.
 
 ## Verification and promotion boundary
 
