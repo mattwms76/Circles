@@ -565,7 +565,8 @@ describe.sequential("Moderator Report Workspace isolated HTTP E2E", () => {
       }),
     ]);
 
-    expectSuccess(await trpc("social.deletePost", { postId: 101 }, 1));
+    // The author deletes their own post; a moderator removal is a soft delete instead.
+    expectSuccess(await trpc("social.deletePost", { postId: 101 }, 6));
     const unavailableKept = resultData<ModerationDetail>(
       await detail(1, keepCase.id),
     );

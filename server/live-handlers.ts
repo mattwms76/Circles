@@ -1225,12 +1225,23 @@ export async function handleLiveRemoveChat(
 ) {
   const db = await requireDb();
   await db.transaction(async (tx) => {
-    const stream = await lockLiveStream(tx, input.streamId);
+    // Lock order matches every other live transaction: circle first, then stream
+    // (see lockLiveCircleAccess). Taking the stream lock first could deadlock against
+    // a concurrent join, heartbeat or chat on the same circle stream. The unlocked read
+    // only finds the circle; the locked stream row is rechecked against it below.
+    const [target] = await tx
+      .select({ circleId: streams.circleId })
+      .from(streams)
+      .where(eq(streams.id, input.streamId))
+      .limit(1);
+    if (!target) notFound();
     const circleAccess = await lockLiveCircleAccess(
       tx,
       ctx.user.id,
-      stream.circleId,
+      target.circleId,
     );
+    const stream = await lockLiveStream(tx, input.streamId);
+    assertLockedLiveStreamCircle(stream, target.circleId);
     const isHost = stream.hostId === ctx.user.id;
     const moderates = canModerateCircle(circleAccess?.role ?? null);
     if (!isHost && !moderates) {
