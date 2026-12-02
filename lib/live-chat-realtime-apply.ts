@@ -26,8 +26,8 @@ type LiveChatRealtimeUtils = {
       invalidate(): void | Promise<void>;
     };
     conversations: {
-      fetch(input?: { viewerScope?: number }): Promise<unknown>;
-      setData(input: { viewerScope?: number } | undefined, data: unknown): void;
+      // Exact-thread only: the server requires `conversationId`, so the inbox must never
+      // be fetched through this procedure (see `conversationsInput` in social-router).
       invalidate(): void | Promise<void>;
     };
     conversationsPage: {
@@ -88,13 +88,10 @@ async function refreshActiveThread(
 
 async function refreshInboxSnapshot(
   utils: LiveChatRealtimeUtils,
-  viewerId: number,
 ): Promise<void> {
-  const inbox = await utils.social.conversations.fetch({
-    viewerScope: viewerId,
-  });
-  utils.social.conversations.setData({ viewerScope: viewerId }, inbox);
-  // Filtered/paginated inbox views still poll or navigate; avoid invalidating every variant.
+  // The inbox is the paginated `conversationsPage` query. Invalidation refetches only
+  // the mounted inbox views; exact-thread `conversations` and transcripts are untouched.
+  await utils.social.conversationsPage.invalidate();
 }
 
 async function refreshActivitySnapshot(
@@ -134,13 +131,15 @@ export async function applyHealthyRealtimeEvent(
   utils: LiveChatRealtimeUtils,
   event: RealtimeEvent,
   activeConversationId: number | null,
-  viewerId: number,
 ): Promise<void> {
   if (event.type === "message") {
-    await refreshInboxSnapshot(utils, viewerId);
-    if (activeConversationId === event.conversationId) {
-      await refreshActiveThread(utils, event.conversationId);
-    }
+    // The inbox refresh must not hold back the open thread, so both run together.
+    await Promise.all([
+      refreshInboxSnapshot(utils),
+      activeConversationId === event.conversationId
+        ? refreshActiveThread(utils, event.conversationId)
+        : Promise.resolve(),
+    ]);
     return;
   }
   await refreshActivitySnapshot(utils);

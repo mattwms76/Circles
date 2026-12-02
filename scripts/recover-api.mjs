@@ -369,6 +369,14 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "createdAt",
     "respondedAt",
   ]),
+  // Report budget (migration 0048): one row per filing, re-reports included.
+  safetyReportAttempts: Object.freeze([
+    "id",
+    "reporterId",
+    "targetType",
+    "targetId",
+    "createdAt",
+  ]),
   // Phase 1 safety (migration 0035): platform reports, takedowns and suspensions.
   safetyReports: Object.freeze([
     "id",
@@ -561,6 +569,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
   safetyReports: Object.freeze({
     name: "runtime_safety_reports_policy",
+    command: "*",
+  }),
+  safetyReportAttempts: Object.freeze({
+    name: "runtime_safety_report_attempts_policy",
     command: "*",
   }),
   contentTakedowns: Object.freeze({
