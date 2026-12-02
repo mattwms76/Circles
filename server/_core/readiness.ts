@@ -1,7 +1,7 @@
 import { getDb, type CirclesDatabase } from "../db";
 import { isLiveFeatureEnabled } from "../platform-settings";
 import { describeRateLimitStore } from "../rate-limit";
-import { loadTurnConfiguration } from "../turn-config";
+import { describeLiveMediaTransport } from "../live-transport";
 import { getMediaUploadBudgetStatus } from "../media-upload-budget-contract";
 import { withOperationDeadline } from "./bounded-network";
 import {
@@ -125,9 +125,11 @@ export async function checkBackendReadiness(
     liveRelay =
       liveReleaseAccepted &&
       liveAdminEnabled &&
-      loadTurnConfiguration() !== null;
+      // A LiveKit SFU, or P2P with a validated TURN relay. A partial LiveKit
+      // configuration is never silently downgraded to P2P.
+      describeLiveMediaTransport().configured;
   } catch {
-    // Missing acceptance, admin enablement, or safe relay disables Live, not unrelated API routes.
+    // Missing acceptance, admin enablement, or a safe media transport disables Live, not unrelated API routes.
   }
   const baseline = readinessFromEvidence(evidence);
   const rateLimitStoreConfiguration = (

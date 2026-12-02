@@ -17,6 +17,12 @@ import {
   type LiveApi,
   type LiveMediaProps,
 } from "./live-media-shared";
+import {
+  liveConnectionQualityLabel,
+  type LiveConnectionQuality,
+  type LiveKitClientModule,
+  type LiveSfuRemoteTracks,
+} from "./live-sfu-room";
 export type { LiveMediaProps } from "./live-media-shared";
 
 function browserIceConfiguration(
@@ -25,7 +31,10 @@ function browserIceConfiguration(
   return { iceServers: liveIceServerList(relay) };
 }
 
-/** Actual browser WebRTC transport. Signaling is authenticated tRPC polling. */
+/**
+ * Browser live video. The server selects the transport per join: the LiveKit
+ * SFU (livekit-client) or the P2P fallback with authenticated tRPC signaling.
+ */
 export default function LiveMedia({
   streamId,
   host,
@@ -68,6 +77,8 @@ export default function LiveMedia({
   const [status, setStatus] = useState(
     host ? "Preparing camera…" : "Joining live stream…",
   );
+  const [connectionQuality, setConnectionQuality] =
+    useState<LiveConnectionQuality | null>(null);
   const statusPresentation = liveMediaStatusPresentation(
     status,
     errorRecoveryInRoute,
@@ -77,7 +88,37 @@ export default function LiveMedia({
     const localVideo = localVideoRef.current;
     const remoteVideo = remoteVideoRef.current;
 
+    let attachedRemote: LiveSfuRemoteTracks | null = null;
     const platform: LivePlatform<MediaStream> = {
+      sfu: {
+        async loadClient() {
+          return (await import("livekit-client")) as unknown as LiveKitClientModule;
+        },
+        showRemoteTracks(tracks) {
+          if (!remoteVideo) return;
+          for (const previous of [
+            attachedRemote?.video,
+            attachedRemote?.audio,
+          ]) {
+            if (
+              previous &&
+              previous !== tracks?.video &&
+              previous !== tracks?.audio
+            )
+              previous.detach?.(remoteVideo);
+          }
+          attachedRemote = tracks;
+          if (!tracks) {
+            remoteVideo.srcObject = null;
+            return;
+          }
+          // attach() keeps adaptive streaming aware of the element's size
+          // and visibility, so viewers only receive the layer they render.
+          tracks.video?.attach?.(remoteVideo);
+          tracks.audio?.attach?.(remoteVideo);
+          void remoteVideo.play().catch(() => undefined);
+        },
+      },
       createConnection(configuration) {
         return new RTCPeerConnection(
           configuration as RTCConfiguration,
@@ -159,6 +200,7 @@ export default function LiveMedia({
       platform,
       callbacks,
       setStatus,
+      setConnectionQuality,
     });
 
     void session.start();
@@ -246,7 +288,16 @@ export default function LiveMedia({
           lineHeight: `${TYPE.meta.lineHeight}px`,
         }}
       >
-        Some networks need a TURN relay for reliable video.
+        {connectionQuality ? (
+          <span
+            aria-label={liveConnectionQualityLabel(connectionQuality)}
+            data-quality={connectionQuality}
+          >
+            {liveConnectionQualityLabel(connectionQuality)}
+          </span>
+        ) : (
+          "Some networks need a TURN relay for reliable video."
+        )}
       </div>
     </div>
   );

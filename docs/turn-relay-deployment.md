@@ -1,5 +1,7 @@
 # Deploy the Circles coturn relay
 
+> TURN is needed only for the **P2P fallback** transport. With LiveKit configured, Live uses the SFU and LiveKit's own TURN (see [livekit-sfu-deployment.md](livekit-sfu-deployment.md)). Instead of running coturn, you can use managed Cloudflare Realtime TURN by setting `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_KEY_API_TOKEN`. The API then mints short-lived credentials per join through Cloudflare's key API. Configure only one of the two providers.
+
 This is a ready-to-render kit, not a production deployment. B08 remains owner/device-gated: no host was bought, no production relay configured, and no cross-network/native media acceptance claimed. Keep production live fail-closed until the owner completes the gates below. The API image in the root Dockerfile is **not** a TURN server; run coturn separately.
 
 ## 1. Approve a dedicated host and DNS
