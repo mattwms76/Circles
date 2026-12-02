@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { Button, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationAuthorityNotice({
   authorityLocked,
@@ -15,14 +16,13 @@ export function ModerationAuthorityNotice({
       {authorityLocked ? (
         <View accessibilityRole="alert" style={styles.authorityNotice}>
           <T style={styles.authorityNoticeTitle}>
-            Your moderation access needs confirmation.
+            {t("auth.yourModerationAccessNeedsConfirmation")}
           </T>
           <T style={styles.muted}>
-            Your reviewer note was cleared. Refresh your current permissions
-            before taking another action.
+            {t("auth.yourReviewerNoteWasClearedRefresh")}
           </T>
           <Button
-            title="Refresh permissions"
+            title={t("common.refreshPermissions")}
             secondary
             onPress={() => void refreshCurrentAuthority()}
             style={{ alignSelf: "flex-start" }}

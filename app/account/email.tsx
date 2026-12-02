@@ -9,6 +9,7 @@ import {
   completeCurrentAuthOperation,
   type CurrentAuthOperation,
 } from "../../lib/auth-operation";
+import { t } from "../../lib/i18n";
 
 export default function AccountEmailScreen() {
   const router = useRouter();
@@ -50,7 +51,9 @@ export default function AccountEmailScreen() {
             style={{ alignItems: "center", gap: 12 }}
           >
             <ActivityIndicator color={C.coral} />
-            <T style={{ color: C.muted }}>Checking your Circles sign-in…</T>
+            <T style={{ color: C.muted }}>
+              {t("account.checkingYourCirclesSignIn")}
+            </T>
           </View>
         </ScrollView>
       </AppShell>
@@ -75,15 +78,14 @@ export default function AccountEmailScreen() {
               accessibilityRole="header"
               style={{ fontSize: 23, fontWeight: "800", textAlign: "center" }}
             >
-              We couldn’t confirm your sign-in
+              {t("account.weCouldntConfirmYourSignIn")}
             </T>
             <T style={{ color: C.secondary, textAlign: "center" }}>
-              Check your connection, then try again before adding an email
-              sign-in method.
+              {t("account.checkYourConnectionThenTryAgain")}
             </T>
-            <Button title="Try again" onPress={refresh} />
+            <Button title={t("common.tryAgain")} onPress={refresh} />
             <Button
-              title="Back to profile"
+              title={t("account.backToProfile")}
               secondary
               onPress={returnToProfile}
             />
@@ -111,19 +113,18 @@ export default function AccountEmailScreen() {
               accessibilityRole="header"
               style={{ fontSize: 23, fontWeight: "800", textAlign: "center" }}
             >
-              Sign in required
+              {t("account.signInRequired")}
             </T>
             <T style={{ color: C.secondary, textAlign: "center" }}>
-              Sign in with email. Accounts created before email sign-in need an
-              operator to attach an email before they can return.
+              {t("account.signInWithEmailAccountsCreated")}
             </T>
             <Button
-              title="Back to sign in"
-              accessibilityLabel="Back to sign in"
+              title={t("account.backToSignIn")}
+              accessibilityLabel={t("account.backToSignIn")}
               onPress={() => router.replace("/")}
             />
             <Button
-              title="Back to profile"
+              title={t("account.backToProfile")}
               secondary
               onPress={returnToProfile}
             />

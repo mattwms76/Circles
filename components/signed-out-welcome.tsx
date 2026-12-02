@@ -2,12 +2,12 @@ import { ScrollView, useWindowDimensions, View } from "react-native";
 
 import { Button, C, Heading, Icon, s, T, Wordmark } from "./circles-ui";
 import { SPACE, TYPE } from "../lib/ui-scales";
+import { t } from "../lib/i18n";
 
 /** Side-by-side copy and example card from this width; stacked below it. */
 const WELCOME_WIDE_BREAKPOINT = 880;
 
-export const WELCOME_PRIVACY_COPY =
-  "Circles is only open to signed-in members, so nobody can browse people, posts or live video without an account.";
+export const WELCOME_PRIVACY_COPY = t("onboarding.circlesIsOnlyOpenToSigned");
 
 /**
  * The only screen a prospective member sees before signing in. Phase 1 is
@@ -55,10 +55,10 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
           </View>
           <View style={{ gap: SPACE[12] }}>
             <T variant="eyebrow" style={{ color: C.action }}>
-              LESS SCROLLING. MORE BELONGING.
+              {t("onboarding.lessScrollingMoreBelonging")}
             </T>
             <Heading level={1} style={headingStyle}>
-              Find your people, one small circle at a time
+              {t("onboarding.findYourPeopleOneSmallCircle")}
               <T style={[headingStyle, { color: C.coral }]}>.</T>
             </Heading>
             <T
@@ -68,8 +68,7 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
                 lineHeight: wide ? 26 : 24,
               }}
             >
-              A circle is a small group around something you share. Each week a
-              new prompt gives everyone something real to talk about.
+              {t("onboarding.aCircleIsASmallGroup")}
             </T>
           </View>
           <View
@@ -79,13 +78,13 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
             }}
           >
             <Button
-              title="Sign in"
+              title={t("common.signIn")}
               onPress={onSignIn}
               style={wide ? { minWidth: 168 } : undefined}
             />
             <Button
-              title="Join Circles"
-              accessibilityLabel="Join Circles, create your account"
+              title={t("onboarding.joinCircles")}
+              accessibilityLabel={t("onboarding.joinCirclesCreateYourAccount")}
               secondary
               onPress={onSignIn}
               style={wide ? { minWidth: 168 } : undefined}
@@ -116,7 +115,7 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
             variant="eyebrow"
             style={{ color: C.secondary, marginBottom: SPACE[10] }}
           >
-            WHAT A CIRCLE LOOKS LIKE
+            {t("onboarding.whatACircleLooksLike")}
           </T>
           <ExampleCircleCard />
         </View>
@@ -133,7 +132,7 @@ function ExampleCircleCard() {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Example circle: Sunday Bakers, 12 members. This week’s prompt: What did you bake this weekend, and who did you share it with?"
+      accessibilityLabel={t("onboarding.exampleCircleSundayBakers12Members")}
       style={[s.card, { padding: SPACE[20], gap: SPACE[16] }]}
     >
       <View style={[s.row, { gap: SPACE[12] }]}>
@@ -150,9 +149,9 @@ function ExampleCircleCard() {
           <T style={{ ...TYPE.cardTitle, color: C.action }}>S</T>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T variant="cardTitle">Sunday Bakers</T>
+          <T variant="cardTitle">{t("onboarding.sundayBakers")}</T>
           <T variant="meta" style={{ color: C.muted }}>
-            12 members · Weekly prompt
+            {t("onboarding.n12MembersWeeklyPrompt")}
           </T>
         </View>
       </View>
@@ -165,10 +164,10 @@ function ExampleCircleCard() {
         }}
       >
         <T variant="eyebrow" style={{ color: C.secondary }}>
-          THIS WEEK’S PROMPT
+          {t("onboarding.thisWeeksPrompt")}
         </T>
         <T variant="bodyStrong" style={{ fontSize: 16, lineHeight: 24 }}>
-          What did you bake this weekend, and who did you share it with?
+          {t("onboarding.whatDidYouBakeThisWeekend")}
         </T>
       </View>
       <View style={[s.row, { gap: SPACE[10] }]}>
@@ -195,7 +194,7 @@ function ExampleCircleCard() {
           ))}
         </View>
         <T variant="meta" style={{ color: C.muted, flex: 1 }}>
-          5 replies this week
+          {t("onboarding.n5RepliesThisWeek")}
         </T>
       </View>
     </View>
