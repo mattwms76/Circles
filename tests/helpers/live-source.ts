@@ -9,6 +9,9 @@ import { readFileSync } from "node:fs";
 const LIVE_SOURCE_FILES = [
   "server/live-router.ts",
   "server/live-service.ts",
+  "server/live-service-rules.ts",
+  "server/live-service-locks.ts",
+  "server/live-service-signals.ts",
   "server/live-handlers.ts",
   "server/live-handlers-shared.ts",
   "server/live-handlers-lifecycle.ts",
