@@ -58,7 +58,7 @@ import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 import { InPageBackControl } from "../hooks/use-shell-back-control";
-import { t } from "../lib/i18n";
+import { getLocale, setLocale, t } from "../lib/i18n";
 
 type FollowTarget = {
   id: number;
@@ -475,6 +475,17 @@ function OwnProfileActions({
               onPress={() =>
                 requireAuth(() => router.push("/updates/preferences"))
               }
+              style={{
+                borderRadius: 9,
+                width: compactOwnProfileActions ? "100%" : 200,
+              }}
+            />
+            <Button
+              title={t("profile.switchLanguage", {
+                language: getLocale() === "es" ? "Español" : "English",
+              })}
+              secondary
+              onPress={() => setLocale(getLocale() === "es" ? "en" : "es")}
               style={{
                 borderRadius: 9,
                 width: compactOwnProfileActions ? "100%" : 200,

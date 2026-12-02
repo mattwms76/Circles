@@ -1,4 +1,5 @@
 import { en } from "./catalog/en";
+import { es } from "./catalog/es";
 import { pseudoLocalizeCatalog } from "./pseudo";
 import type { TranslatedCatalog } from "./types";
 
@@ -20,6 +21,7 @@ export type LocaleDefinition = {
  */
 export const LOCALES = {
   en: { nativeName: "English", catalog: en },
+  es: { nativeName: "Español", catalog: es },
 } as const satisfies Record<string, LocaleDefinition>;
 
 export type ShippedLocale = keyof typeof LOCALES;
