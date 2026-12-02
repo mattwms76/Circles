@@ -1,9 +1,11 @@
 import type { AgeBand } from "../shared/age";
+import { selfDeclaredAgeAccessEnabled } from "./age-space";
 
 /**
- * Pluggable age-verification hook. Circles currently accepts a self-declared date of birth; a
- * real provider (ID check, facial age estimation, carrier check) can be dropped in later by
- * calling `setAgeVerifier` at startup without touching the age gate or any space filter.
+ * Pluggable age-verification hook. A real provider (ID check, facial age estimation, carrier
+ * check) is installed with `setAgeVerifier` at startup. The built-in self-declaration grants
+ * access, so Circles works before a provider exists. With CIRCLES_REQUIRE_VERIFIED_AGE=true only
+ * a `verified` outcome opens Teen or Adult Space, and self-declaration returns `pending`.
  */
 export type AgeVerificationRequest = {
   userId: number;
@@ -32,7 +34,9 @@ export interface AgeVerifier {
 export const selfDeclaredAgeVerifier: AgeVerifier = {
   method: "self_declared",
   async verify() {
-    return { status: "self_declared" };
+    return selfDeclaredAgeAccessEnabled()
+      ? { status: "self_declared" }
+      : { status: "pending" };
   },
 };
 

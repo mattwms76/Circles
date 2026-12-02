@@ -3,7 +3,8 @@ import { getDb, type CirclesDatabase, type CirclesTransaction } from "./db";
 import type { StoriesStatus } from "../shared/stories";
 
 /**
- * The sole admitted catalog contract is the parent-owned 0033 migration, not live-row sampling.
+ * The sole admitted catalog contract is the parent-owned 0033 migration plus the
+ * content-space column from drizzle/0005_content_space.sql, not live-row sampling.
  *
  * The stories media check is admitted in either the historical /manus-storage/ form or the
  * current /media/ form, because the prefix rewrite is a separate owner-approved migration
@@ -33,6 +34,7 @@ WITH runtime AS (
   ('stories','createdAt',9,'timestamp with time zone',true,'','statement_timestamp()',false,false),
   ('stories','expiresAt',10,'timestamp with time zone',true,'','(statement_timestamp() + ''24:00:00''::interval)',false,false),
   ('stories','deletedAt',11,'timestamp with time zone',false,'',NULL::text,false,true),
+  ('stories','space',12,'character varying(8)',false,'',NULL::text,true,false),
   ('story_views','storyId',1,'integer',true,'',NULL::text,true,false),
   ('story_views','viewerId',2,'integer',true,'',NULL::text,true,false),
   ('story_views','watchedAt',3,'timestamp with time zone',true,'','statement_timestamp()',false,false)
@@ -47,6 +49,7 @@ WITH runtime AS (
   ('stories','stories_expiry_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'("expiresAt" = ("createdAt" + ''24:00:00''::interval))'),
   ('stories','stories_text_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'(char_length(text) <= 2000)'),
   ('stories','stories_content_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'(((("mediaType")::text = ''text''::text) AND (media IS NULL) AND (btrim(text) <> ''''::text)) OR ((("mediaType")::text = ANY ((ARRAY[''photo''::character varying, ''video''::character varying])::text[])) AND (media IS NOT NULL)))'),
+  ('stories','stories_space_check','c',NULL::smallint[],NULL::oid,NULL::smallint[],'((space IS NULL) OR ((space)::text = ANY ((ARRAY[''teen''::character varying, ''adult''::character varying])::text[])))'),
   ('story_views','story_views_pkey','p',ARRAY[1,2]::smallint[],NULL::oid,NULL::smallint[],NULL::text),
   ('story_views','story_views_story_id_fkey','f',ARRAY[1]::smallint[],pg_catalog.to_regclass('circles_stories.stories'),ARRAY[1]::smallint[],NULL::text),
   ('story_views','story_views_viewer_id_fkey','f',ARRAY[2]::smallint[],pg_catalog.to_regclass('circles_app.users'),ARRAY[1]::smallint[],NULL::text)
@@ -94,7 +97,7 @@ SELECT COALESCE((
     OR NOT relrowsecurity OR NOT relforcerowsecurity
     OR relowner <> (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = 'postgres'))
   AND (SELECT count(*) FROM pg_catalog.pg_attribute a JOIN relations r ON a.attrelid=r.oid
-    WHERE a.attnum>0 AND NOT a.attisdropped) = 14
+    WHERE a.attnum>0 AND NOT a.attisdropped) = 15
   AND NOT EXISTS (
     SELECT 1 FROM expected_columns e
     LEFT JOIN relations r ON r.relname=e.tbl
@@ -135,7 +138,7 @@ SELECT COALESCE((
   )
   AND NOT EXISTS (SELECT 1 FROM relations r CROSS JOIN (VALUES('INSERT'),('UPDATE'),('DELETE'),('TRUNCATE'),('REFERENCES'),('TRIGGER'),('MAINTAIN')) p(priv)
     WHERE CASE WHEN p.priv = 'MAINTAIN' AND pg_catalog.current_setting('server_version_num')::pg_catalog.int4 < 170000 THEN false ELSE pg_catalog.has_table_privilege((SELECT oid FROM runtime), r.oid, p.priv) END)
-  AND (SELECT count(*) FROM pg_catalog.pg_constraint c JOIN relations r ON c.conrelid=r.oid) = 13
+  AND (SELECT count(*) FROM pg_catalog.pg_constraint c JOIN relations r ON c.conrelid=r.oid) = 14
   AND NOT EXISTS (
     SELECT 1 FROM expected_constraints e LEFT JOIN relations r ON r.relname=e.tbl
     LEFT JOIN pg_catalog.pg_constraint c ON c.conrelid=r.oid AND c.conname=e.name AND c.contype::text=e.kind

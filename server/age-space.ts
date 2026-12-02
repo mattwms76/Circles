@@ -26,12 +26,73 @@ export function ageBandSql(dateOfBirth: SQLWrapper | SQL): SQL<AgeBand | null> {
   end)`;
 }
 
-/** Age records that grant social access: accepted, and either self-declared or verified. */
-export function eligibleAgeRecord(alias: string): SQL {
+/**
+ * Self-declaration opens a space only when the local opt-in is set and security
+ * controls are not armed. Production, and any process pointed at Supabase cloud,
+ * grants access only for `verified`.
+ */
+/**
+ * Self-declared ages open Teen and Adult Space by default, so the app keeps working before a
+ * verification provider exists. Setting CIRCLES_REQUIRE_VERIFIED_AGE=true switches to
+ * verified-only once a real provider is installed with setAgeVerifier.
+ */
+export function selfDeclaredAgeAccessEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.CIRCLES_REQUIRE_VERIFIED_AGE !== "true";
+}
+
+/** Age records that grant social access. Verified always counts; self-declared only in the opt-in. */
+export function eligibleAgeRecord(
+  alias: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): SQL {
   const a = sql.raw(alias);
+  const statuses = selfDeclaredAgeAccessEnabled(env)
+    ? sql`'self_declared', 'verified'`
+    : sql`'verified'`;
   return sql`${a}."status" = 'accepted'
-    and ${a}."verificationStatus" in ('self_declared', 'verified')
+    and ${a}."verificationStatus" in (${statuses})
     and ${a}."dateOfBirth" is not null`;
+}
+
+/**
+ * The author's age band on the UTC calendar date `at`, not their band today.
+ * Teen-era posts, stories and uploads stay out of Adult Space after a birthday.
+ */
+export function ageBandAtSql(
+  dateOfBirth: SQLWrapper | SQL,
+  at: SQLWrapper | SQL,
+): SQL<AgeBand | null> {
+  return sql<AgeBand | null>`(case
+    when ${dateOfBirth} is null then null
+    when ${dateOfBirth} <= ((${at} at time zone 'UTC')::date - make_interval(years => ${sql.raw(String(ADULT_AGE))}))::date then 'adult'
+    when ${dateOfBirth} <= ((${at} at time zone 'UTC')::date - make_interval(years => ${sql.raw(String(MINIMUM_ACCOUNT_AGE))}))::date then 'teen'
+    else null
+  end)`;
+}
+
+/**
+ * True when this object belongs in the viewer's current space. A stored creation
+ * space wins. A NULL space (not yet backfilled) uses the author's date of birth
+ * on the day the object was created, and fails closed when that band is unknown.
+ */
+export function contentInViewerSpaceSql(
+  viewerId: number | null,
+  authorId: SQLWrapper | SQL,
+  createdAt: SQLWrapper | SQL,
+  storedSpace: SQLWrapper | SQL,
+): SQL {
+  if (viewerId === null) return sql`false`;
+  return sql`(case
+    when (${storedSpace})::varchar is not null then (${storedSpace})::varchar = ${viewerAgeBandSql(viewerId)}
+    else (
+      select ${ageBandAtSql(sql.raw('creation_age."dateOfBirth"'), createdAt)} = ${viewerAgeBandSql(viewerId)}
+      from ${userAgeRecords} as creation_age
+      where creation_age."userId" = ${authorId}
+        and creation_age."dateOfBirth" is not null
+    )
+  end)`;
 }
 
 function ageBandOfAlias(alias: string): SQL {
@@ -54,6 +115,12 @@ function viewerRefAgeBandSql(viewerRef: SQL): SQL<AgeBand | null> {
         where viewer_suspension."userId" = ${viewerRef}
       )
   )`;
+}
+
+/** The viewer's current band for a bound viewer id (null when anonymous or ineligible). */
+export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
+  if (viewerId === null) return sql<AgeBand | null>`null::text`;
+  return viewerRefAgeBandSql(sql`${viewerId}::integer`);
 }
 
 /**
@@ -150,12 +217,20 @@ type AgeStateRow = {
 };
 
 /** Pure mapping from an age-record row to the viewer's state; fails closed on bad data. */
-function ageStateFromRow(row: AgeStateRow | undefined): ViewerAgeState {
+export function ageStateFromRow(
+  row: AgeStateRow | undefined,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ViewerAgeState {
   if (!row || row.status === null) return { status: "required", band: null };
   if (row.status !== "accepted") return { status: "refused", band: null };
   if (row.verificationStatus === "pending") {
     return { status: "pending_verification", band: null };
   }
+  const grantsAccess =
+    row.verificationStatus === "verified" ||
+    (row.verificationStatus === "self_declared" &&
+      selfDeclaredAgeAccessEnabled(env));
+  if (!grantsAccess) return { status: "pending_verification", band: null };
   // A stored date of birth that no longer yields a band can only mean bad data; fail closed.
   if (row.band !== "teen" && row.band !== "adult") {
     return { status: "refused", band: null };
@@ -229,6 +304,29 @@ export async function isUserVisibleToViewer(
 }
 
 /**
+ * Same current age band, ignoring blocks. Block and mute lists must not use
+ * viewerCanSeeUserSql: that predicate treats every block as invisible, which
+ * would hide the list of people you blocked. A block in the other space is
+ * not the same band, so those names stay hidden.
+ */
+export async function viewerSharesAgeSpace(
+  db: Db,
+  viewerId: number,
+  targetUserId: number,
+): Promise<boolean> {
+  const rows = await db.execute(sql`
+    select exists (
+      select 1
+      from ${userAgeRecords} as target_age
+      where target_age."userId" = ${targetUserId}::integer
+        and ${eligibleAgeRecord("target_age")}
+        and ${ageBandOfAlias("target_age")} = ${viewerAgeBandSql(viewerId)}
+    ) as shares
+  `);
+  return (rows.rows[0] as { shares?: boolean } | undefined)?.shares === true;
+}
+
+/**
  * Batch form of `isUserVisibleToViewer` for one target and many viewers, in a single round trip
  * (used to decide who may be notified about something `targetUserId` wrote). Returns the ids of
  * the viewers who can see the target; anyone not returned cannot.
@@ -250,6 +348,24 @@ export async function viewersWhoCanSeeUser(
     if (row.visible === true) visible.add(Number(row.viewerId));
   }
   return visible;
+}
+
+/** Hides an object created in the other age space, including from its own author. */
+export async function assertContentInViewerSpace(
+  db: Db,
+  viewerId: number | null,
+  content: { authorId: number; createdAt: Date; space: string | null },
+  message: string,
+): Promise<void> {
+  const result = await db.execute<{ ok: boolean | null }>(sql`
+    select ${contentInViewerSpaceSql(
+      viewerId,
+      sql`${content.authorId}::integer`,
+      sql`${content.createdAt}::timestamptz`,
+      sql`${content.space}::varchar`,
+    )} as ok
+  `);
+  if (result.rows[0]?.ok !== true) hidden(message);
 }
 
 export async function assertUserVisibleToViewer(

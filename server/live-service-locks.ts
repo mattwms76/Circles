@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { repairCircleGovernance } from "./circle-governance";
 import {
   activeHostLeases,
   liveSignals,
@@ -103,7 +104,10 @@ export async function lockLiveCircleAccess(
     .limit(1);
   const role = membership?.role ?? null;
   if (circle.privacy === "private" && !canHostCircleRole(role)) {
-    forbidden("You do not have access to this circle live stream.");
+    notFound();
+  }
+  if (role === "owner" || role === "moderator" || role === "member") {
+    await repairCircleGovernance(tx, circleId, { freezeWrites: true });
   }
   return { privacy: circle.privacy, role };
 }

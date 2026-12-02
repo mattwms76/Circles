@@ -208,6 +208,7 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0045_circles_takedown_source.sql",
       "operations/migrations/0046_circles_block_cutoffs.sql",
       "operations/migrations/0047_circles_media_prefix.sql",
+      "drizzle/0005_content_space.sql",
     ])
       await pool.query(approval + readFileSync(path, "utf8"));
     // These suites predate the age gate and insert bare users. Give every fixture

@@ -215,6 +215,15 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await allowed(2, null)).toBe(false);
     });
 
+    it("serves media whose stored creation space is teen only inside Teen Space", async () => {
+      await fixture.pool.query(
+        `update circles_app."socialUploads" set space = 'teen'`,
+      );
+      expect(await allowed(2, TEEN_VIEWER)).toBe(true);
+      expect(await allowed(2, TEEN_OWNER)).toBe(true);
+      expect(await allowed(2, ADULT)).toBe(false);
+    });
+
     it("serves a teen's public media only inside Teen Space", async () => {
       expect(await allowed(1, TEEN_VIEWER)).toBe(true);
       expect(await allowed(2, TEEN_VIEWER)).toBe(true);

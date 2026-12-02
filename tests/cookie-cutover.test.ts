@@ -99,7 +99,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
           maxAge: 60_000,
         },
@@ -165,7 +165,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -175,7 +175,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
           domain: ".example.test",
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -184,7 +184,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -194,7 +194,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
           domain: ".example.test",
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -203,7 +203,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -218,7 +218,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -228,7 +228,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
           domain: ".example.test",
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -252,7 +252,7 @@ describe("CBA-15 host-prefixed browser session cutover", () => {
       expect(entry.options).toMatchObject({
         httpOnly: true,
         path: "/",
-        sameSite: "none",
+        sameSite: "lax",
         secure: true,
       });
       expect(entry.options).not.toHaveProperty("domain");

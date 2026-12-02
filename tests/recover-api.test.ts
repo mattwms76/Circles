@@ -53,7 +53,7 @@ function configuration() {
     SUPABASE_AUTH_PUBLISHABLE_KEY:
       "sb_publishable_synthetic_email_auth_fixture",
     SUPABASE_DATABASE_URL:
-      "postgresql://postgres.vvclcsqletcxzoaayqzq:synthetic-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
+      "postgresql://postgres.exampleprojectref000:synthetic-password@aws-1-example.pooler.supabase.com:5432/postgres",
     // Retained only to prove recovery never uses this managed MySQL source at runtime.
     DATABASE_URL: "mysql://synthetic.example.test/circles",
     CIRCLES_STORAGE_URL: "https://storage.example.test",
@@ -762,9 +762,9 @@ describe("guarded API recovery", () => {
         constructor(readonly options: Record<string, unknown>) {
           expect(options.connectionTimeoutMillis).toBe(8_000);
           expect(options.query_timeout).toBe(8_000);
-          expect(options.host).toBe("aws-0-eu-west-1.pooler.supabase.com");
+          expect(options.host).toBe("aws-1-example.pooler.supabase.com");
           expect(options.database).toBe("postgres");
-          expect(options.user).toBe("postgres.vvclcsqletcxzoaayqzq");
+          expect(options.user).toBe("postgres.exampleprojectref000");
           expect(options.ssl).toMatchObject({ rejectUnauthorized: true });
         }
         async connect() {}

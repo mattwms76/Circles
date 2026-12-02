@@ -21,7 +21,7 @@ function canonicalRuntimeEnvironment(): Record<string, string> {
     SUPABASE_AUTH_URL: "https://vvclcsqletcxzoaayqzq.supabase.co",
     SUPABASE_AUTH_PUBLISHABLE_KEY: "sb_publishable_synthetic_test_key",
     SUPABASE_DATABASE_URL:
-      "postgresql://postgres.vvclcsqletcxzoaayqzq:synthetic-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
+      "postgresql://postgres.exampleprojectref000:synthetic-password@aws-1-example.pooler.supabase.com:5432/postgres",
     DATABASE_URL: "mysql://local.example.test/circles",
     CIRCLES_STORAGE_URL: "https://storage.example.test",
     CIRCLES_STORAGE_SECRET: "test-only-key",

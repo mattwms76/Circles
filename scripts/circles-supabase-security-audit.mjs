@@ -46,7 +46,11 @@ import {
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_PROJECT_DIR = "/home/ubuntu/circles";
-const PROJECT_REF = "vvclcsqletcxzoaayqzq";
+function projectRefLabel() {
+  const ref = process.env.CIRCLES_SUPABASE_PROJECT_REF;
+  if (typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref)) return ref;
+  return "configured-via-CIRCLES_SUPABASE_PROJECT_REF";
+}
 const SCHEMA = "circles_app";
 const MARKER_TABLE = "_dataMigrations";
 const EXTERNAL_ROLES = Object.freeze(["anon", "authenticated", "service_role"]);
@@ -2213,7 +2217,7 @@ export function renderMarkdown(report) {
     "",
     "## Scope and guardrails",
     "",
-    `- **Target:** Supabase project \`${PROJECT_REF}\`, database \`postgres\`, private schemas \`${SCHEMA}\` and \`${ADMIN_SCHEMA}\`.`,
+    `- **Target:** Supabase project \`${projectRefLabel()}\`, database \`postgres\`, private schemas \`${SCHEMA}\` and \`${ADMIN_SCHEMA}\`.`,
     `- **Executed (UTC):** ${report.executed_at_utc}`,
     `- **Source tree:** ${report.source_tree}`,
     "- **Method:** bounded read-only PostgreSQL catalog queries and `SELECT 1 ... LIMIT 1` role probes; no application row values, credentials, token material, fingerprints, raw driver errors, DDL, DML, or data changes are included.",
@@ -3281,7 +3285,7 @@ export async function runAudit(options) {
   const context = {
     sourceTree: await getSourceTree(projectDir),
     executedAt: new Date().toISOString(),
-    target: `Supabase project ${PROJECT_REF}; database postgres; schemas ${SCHEMA}, ${ADMIN_SCHEMA}`,
+    target: `Supabase project ${projectRefLabel()}; database postgres; schemas ${SCHEMA}, ${ADMIN_SCHEMA}`,
   };
   let report = baseReport(context);
   let client;

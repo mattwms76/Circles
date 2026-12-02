@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
 import { streams } from "../../drizzle/live-schema";
 import {
@@ -12,8 +12,13 @@ import {
   socialUploads,
 } from "../../drizzle/schema";
 import { HOST_LEASE_MS, MAX_UPLOAD_BYTES } from "../../shared/limits";
-import { isUserVisibleToViewer, notTakenDownSql } from "../age-space";
-import { getDb } from "../db";
+import {
+  contentInViewerSpaceSql,
+  isUserVisibleToViewer,
+  notTakenDownSql,
+  viewerAgeBand,
+} from "../age-space";
+import { getDb, type CirclesTransaction } from "../db";
 import { SocialMediaEncryptionUnavailableError } from "../media-errors";
 import { loadPosterPostReferences } from "../post-video-posters";
 import {
@@ -28,11 +33,11 @@ import { clientLimiterIdentity } from "./client-identity";
 import { sdk } from "./sdk";
 import {
   APPROVED_ROLES,
-  Database,
+  type Database,
   ENCRYPTED_SOCIAL_KEY,
   fetchBoundedEncryptedMedia,
   MediaFetchTimeoutError,
-  MediaQueryDatabase,
+  type MediaQueryDatabase,
   mediaWorkAdmission,
   parseSingleRange,
   SAFE_MEDIA_MIME_TYPES,
@@ -40,9 +45,11 @@ import {
 export {
   createMediaWorkAdmission,
   fetchBoundedEncryptedMedia,
+  readBoundedEncryptedMediaBody,
+} from "./storage-media-admission";
+export type {
   MediaWorkAdmission,
   MediaWorkAdmissionOptions,
-  readBoundedEncryptedMediaBody,
 } from "./storage-media-admission";
 
 const { storageGetSignedUrl } = storageModule;
@@ -96,11 +103,18 @@ export type MediaAuthorization = {
 };
 
 type MediaReferenceState = {
-  upload: { userId: number; mimeType: string; bytes: number } | null;
+  upload: {
+    userId: number;
+    mimeType: string;
+    bytes: number;
+    createdAt: Date;
+    space: "teen" | "adult" | null;
+  } | null;
   publicReference: boolean;
   authenticatedStoryReference: boolean;
   directConversationIds: number[];
   circleMembershipIds: number[];
+  linkedCircleSpaces: ("teen" | "adult" | null)[];
 };
 
 function sortedUniqueIds(ids: number[]): number[] {
@@ -153,6 +167,8 @@ async function loadMediaReferenceState(
       userId: socialUploads.userId,
       mimeType: socialUploads.mimeType,
       bytes: socialUploads.bytes,
+      createdAt: socialUploads.createdAt,
+      space: socialUploads.space,
     })
     .from(socialUploads)
     .where(eq(socialUploads.storageKey, key))
@@ -165,6 +181,7 @@ async function loadMediaReferenceState(
       authenticatedStoryReference: false,
       directConversationIds: [],
       circleMembershipIds: [],
+      linkedCircleSpaces: [],
     };
   }
 
@@ -242,7 +259,11 @@ async function loadMediaReferenceState(
   const [referencedCircles, relatedConversations] = await Promise.all([
     postCircleIds.length || streamCircleIds.length
       ? db
-          .select({ id: circles.id, privacy: circles.privacy })
+          .select({
+            id: circles.id,
+            privacy: circles.privacy,
+            space: circles.space,
+          })
           .from(circles)
           .where(
             inArray(
@@ -279,6 +300,24 @@ async function loadMediaReferenceState(
       ? [conversation.circleId]
       : [],
   );
+  const knownCircleIds = new Set(referencedCircles.map((circle) => circle.id));
+  const extraCircleIds = sortedUniqueIds([
+    ...messageCircleIds,
+    ...storyReferences.circleIds,
+  ]).filter((circleId) => !knownCircleIds.has(circleId));
+  const extraCircles = extraCircleIds.length
+    ? await db
+        .select({
+          id: circles.id,
+          privacy: circles.privacy,
+          space: circles.space,
+        })
+        .from(circles)
+        .where(inArray(circles.id, extraCircleIds))
+    : [];
+  const linkedCircleSpaces = [...referencedCircles, ...extraCircles].map(
+    (circle) => circle.space,
+  );
 
   return {
     upload,
@@ -305,6 +344,7 @@ async function loadMediaReferenceState(
       ...privateStreamCircleIds,
       ...storyReferences.circleIds,
     ]),
+    linkedCircleSpaces,
   };
 }
 
@@ -347,6 +387,30 @@ async function unrestrictedMediaAuthorization(
  * deliberately released before storage I/O; removal wins if it commits before that final recheck,
  * while bytes already enqueued after a successful recheck cannot be recalled by a later removal.
  */
+async function mediaStaysInViewerSpace(
+  db: Database | CirclesTransaction,
+  userId: number,
+  state: MediaReferenceState,
+): Promise<boolean> {
+  if (!state.upload) return false;
+  const stored = state.upload.space;
+  const visible = await db.execute(sql`
+    select ${contentInViewerSpaceSql(
+      userId,
+      sql`${state.upload.userId}::integer`,
+      sql`${state.upload.createdAt}::timestamptz`,
+      sql`${stored ?? null}::varchar`,
+    )} as ok
+  `);
+  if ((visible.rows[0] as { ok?: boolean } | undefined)?.ok !== true)
+    return false;
+  if (!state.linkedCircleSpaces.length) return true;
+  const band = await viewerAgeBand(db, userId);
+  return (
+    band !== null && state.linkedCircleSpaces.every((space) => space === band)
+  );
+}
+
 async function withAuthorizedSocialMedia<T>(
   db: Database,
   key: string,
@@ -357,6 +421,9 @@ async function withAuthorizedSocialMedia<T>(
   // circle covers and public posts.
   if (userId === null) return null;
   const initial = await loadMediaReferenceState(db, key);
+  if (initial.upload && !(await mediaStaysInViewerSpace(db, userId, initial))) {
+    return null;
+  }
   // Anyone but the uploader must be able to see the uploader under the Teen/Adult space,
   // blocking and suspension rules (the same predicate as every social read). The uploader of a
   // storage key never changes, so this holds for the locked rechecks below as well.
@@ -377,6 +444,12 @@ async function withAuthorizedSocialMedia<T>(
 
   return db.transaction(async (tx) => {
     const beforeLock = await loadMediaReferenceState(tx, key);
+    if (
+      beforeLock.upload &&
+      !(await mediaStaysInViewerSpace(tx, userId, beforeLock))
+    ) {
+      return null;
+    }
     const beforeLockUnrestricted = await unrestrictedMediaAuthorization(
       tx,
       beforeLock,
@@ -397,6 +470,12 @@ async function withAuthorizedSocialMedia<T>(
     // Re-read exact upload references only after every compatible parent SHARE lock is held. A
     // new unheld parent cannot authorize this request; a deleted or revoked old reference fails.
     const current = await loadMediaReferenceState(tx, key);
+    if (
+      current.upload &&
+      !(await mediaStaysInViewerSpace(tx, userId, current))
+    ) {
+      return null;
+    }
     const currentUnrestricted = await unrestrictedMediaAuthorization(
       tx,
       current,

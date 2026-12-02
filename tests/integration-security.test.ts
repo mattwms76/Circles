@@ -144,6 +144,8 @@ describe("SEC27 integration configuration boundaries", () => {
       "Trusted production runtime configuration is unavailable",
     );
     vi.resetModules();
+    vi.stubEnv("CIRCLES_OAUTH_API_URL", "https://provider.example.test");
+    vi.stubEnv("CIRCLES_MEDIA_ENCRYPTION_KEY", "m".repeat(32));
     vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
     vi.stubEnv("SUPABASE_AUTH_URL", "https://abcdefghijklmnopqrst.supabase.co");
     vi.stubEnv(

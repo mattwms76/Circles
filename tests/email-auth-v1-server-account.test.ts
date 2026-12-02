@@ -316,7 +316,8 @@ async function signupFixture() {
     environment: {
       NODE_ENV: "test",
       CIRCLES_EMAIL_AUTH_ENABLED: "true",
-      SUPABASE_AUTH_URL: emailAuth.SUPABASE_AUTH_URL,
+      CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
+      SUPABASE_AUTH_URL: "https://exampleprojectref000.supabase.co",
       SUPABASE_AUTH_PUBLISHABLE_KEY:
         "sb_publishable_synthetic_registration_fixture_only",
     },

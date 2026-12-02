@@ -254,11 +254,15 @@ describe("realtime session authority", () => {
   it("closes the stream on the next heartbeat when the viewer is suspended", async () => {
     // A durable session stays valid across a suspension, so the stream must
     // re-check viewer access rather than trusting the session alone.
+    // Permitted when the stream opens, suspended before the next heartbeat.
     const stream = await openStream(
       await token(),
       "bearer",
       new StreamResponse(),
-      async () => false,
+      vi
+        .fn<() => Promise<boolean>>()
+        .mockResolvedValueOnce(true)
+        .mockResolvedValue(false),
     );
     expect(stream.res.end).not.toHaveBeenCalled();
     await advanceHeartbeat();
@@ -267,6 +271,17 @@ describe("realtime session authority", () => {
     // Only the connect frame was ever written; the heartbeat that noticed the
     // suspension does not queue a frame of its own.
     expect(stream.res.frames).toEqual([": connected\n\n"]);
+  });
+
+  it("refuses a suspended or un-aged viewer before the stream opens", async () => {
+    const stream = await openStream(
+      await token(),
+      "bearer",
+      new StreamResponse(),
+      async () => false,
+    );
+    expect(stream.res.status).toHaveBeenCalledWith(403);
+    expect(stream.res.frames).toEqual([]);
   });
 
   it("keeps streaming while the viewer remains permitted", async () => {
@@ -279,7 +294,8 @@ describe("realtime session authority", () => {
     );
     await advanceHeartbeat();
     await advanceHeartbeat();
-    expect(checks).toHaveBeenCalledTimes(2);
+    // Once at admission, then once per heartbeat.
+    expect(checks).toHaveBeenCalledTimes(3);
     expect(checks).toHaveBeenCalledWith(userId);
     expect(stream.res.frames).toEqual([
       ": connected\n\n",

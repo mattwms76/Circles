@@ -11,7 +11,6 @@ import {
 import {
   registerEmailAuthRoutes,
   EMAIL_AUTH_JSON_BODY_LIMIT,
-  SUPABASE_AUTH_URL,
   type EmailAuthRouteDependencies,
 } from "../server/_core/email-auth";
 import { EmailIdentityUnavailableError } from "../server/_core/email-identity";
@@ -98,6 +97,7 @@ const token = "synthetic-provider-access-token-not-a-circles-session";
 const origin = "https://web.synthetic.invalid";
 const password = "synthetic-new-password";
 const linked = { userId: 19, openId: "oauth:original-account", name: "Member" };
+const SUPABASE_AUTH_URL = "https://exampleprojectref000.supabase.co";
 const registeredTokens = [
   { userId: linked.userId, expoPushToken: "ExponentPushToken[old-device-one]" },
   { userId: linked.userId, expoPushToken: "ExpoPushToken[old-device-two]" },
@@ -106,6 +106,7 @@ const registeredTokens = [
 const environment: NodeJS.ProcessEnv = {
   NODE_ENV: "test",
   CIRCLES_EMAIL_AUTH_ENABLED: "true",
+  CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
   SUPABASE_AUTH_URL,
   SUPABASE_AUTH_PUBLISHABLE_KEY:
     "sb_publishable_synthetic_email_auth_v1_fixture_only",

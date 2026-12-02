@@ -81,6 +81,7 @@ PHASE1_SCHEMA_MIGRATIONS = (
     "operations/migrations/0044_circles_deleted_live_hosts.sql",
     "operations/migrations/0045_circles_takedown_source.sql",
     "operations/migrations/0046_circles_block_cutoffs.sql",
+    "drizzle/0005_content_space.sql",
 )
 STORIES_MIGRATION = "operations/migrations/0033_circles_stories.sql"
 # Applied only to the runner-owned disposable fixture so Stories readiness matches the current

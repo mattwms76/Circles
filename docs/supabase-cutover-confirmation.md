@@ -1,6 +1,6 @@
 # Circles private Supabase cutover — 22 October 2026
 
-Circles now uses PostgreSQL in Supabase project **Circles (`vvclcsqletcxzoaayqzq`)**, database `postgres`, private schema `circles_app`. The API on port 3000 was switched to the reviewed PostgreSQL implementation after a controlled writer pause, atomic import and independent parity verification. Metro remained running on 8081.
+Circles now uses PostgreSQL in Supabase project **Circles (`<project-ref>`)**, database `postgres`, private schema `circles_app`. The API on port 3000 was switched to the reviewed PostgreSQL implementation after a controlled writer pause, atomic import and independent parity verification. Metro remained running on 8081.
 
 ## Preserved data and login
 

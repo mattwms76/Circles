@@ -214,7 +214,7 @@ describe("auth.logout", () => {
     for (const cookie of clearedCookies) {
       expect(cookie.options).toMatchObject({
         secure: true,
-        sameSite: "none",
+        sameSite: "lax",
         httpOnly: true,
         path: "/",
       });

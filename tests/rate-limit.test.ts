@@ -161,6 +161,12 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
           environment: { ...env, RATE_LIMIT_STORE: "database" },
         }),
       ).rejects.toThrow();
+      resetRateLimitsForTests();
+      await expect(
+        consumeRateLimit(rule("armed"), {
+          environment: { NODE_ENV: "production" },
+        }),
+      ).rejects.toBeInstanceOf(DatabaseUnavailableError);
     } finally {
       await fixture.pool.query(
         'alter table circles_app."rateLimitBucketsHidden" rename to "rateLimitBuckets"',
@@ -179,6 +185,18 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
       ).resolves.toMatchObject({ allowed: true, attempts: 1 });
       expect(vi.mocked(logWarning)).toHaveBeenCalledTimes(1);
       expect(describeRateLimitStore(env).fellBackToMemory).toBe(true);
+
+      // A development process pointed at Supabase cloud is armed: no memory fallback.
+      resetRateLimitsForTests();
+      await expect(
+        consumeRateLimit(rule("armed-dev"), {
+          environment: {
+            NODE_ENV: "development",
+            SUPABASE_DATABASE_URL:
+              "postgresql://user:pass@aws-0-eu-west-1.pooler.supabase.com:6543/postgres",
+          },
+        }),
+      ).rejects.toBeInstanceOf(DatabaseUnavailableError);
     } finally {
       await fixture.pool.query(
         'alter table circles_app."rateLimitBucketsHidden" rename to "rateLimitBuckets"',
