@@ -52,7 +52,7 @@ export function useCreateSubmit(
     > &
     Pick<
       ReturnType<typeof useCreateMedia>,
-      "clearSelectedMedia" | "uploadAsset"
+      "clearSelectedMedia" | "uploadAsset" | "uploadVideoPoster"
     >,
 ) {
   const {
@@ -74,6 +74,7 @@ export function useCreateSubmit(
     story,
     storyAttempt,
     uploadAsset,
+    uploadVideoPoster,
     utils,
   } = ctx;
   async function publishAfterAuth(
@@ -211,6 +212,8 @@ export function useCreateSubmit(
         );
         router.replace(`/stories/${result.viewerId}?storyId=${result.storyId}`);
       } else if (snapshot.mode === "post") {
+        const mediaPoster = await uploadVideoPoster(snapshot, scope, media);
+        if (mediaPoster === null || !publishScopeIsCurrent(scope)) return;
         const attempt = postAttempt.prepare(
           {
             text: snapshot.text.trim(),
@@ -221,6 +224,7 @@ export function useCreateSubmit(
                 : "photo"
               : "text",
             circleId: snapshot.circleId,
+            ...(mediaPoster ? { mediaPoster } : {}),
           },
           () => Crypto.randomUUID(),
         );
