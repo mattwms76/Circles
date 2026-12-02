@@ -14,6 +14,11 @@ import {
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
+const realtime = vi.hoisted(() => ({ publish: vi.fn() }));
+vi.mock("../server/realtime-bus", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/realtime-bus")>()),
+  publishRealtime: realtime.publish,
+}));
 
 const { confirmAge } = await import("../server/age-service");
 const { socialRouter } = await import("../server/social-router");
@@ -79,6 +84,7 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture?.stop();
     }, 30_000);
     beforeEach(async () => {
+      realtime.publish.mockClear();
       await q("truncate circles_app.users restart identity cascade");
       await q(
         `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Private sign-in name '||i from generate_series(1,${USERS}) i`,
@@ -218,6 +224,34 @@ describe.skipIf(!hasSafetyPostgres)(
       ).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
+    });
+
+    it("nudges the recipient's realtime stream once when a new request arrives", async () => {
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      // A content-free activity hint; the Message Requests screen refetches on it.
+      expect(realtime.publish).toHaveBeenCalledTimes(1);
+      expect(realtime.publish).toHaveBeenCalledWith(ADULT_B, {
+        type: "activity",
+      });
+
+      // Asking again changes nothing, so nobody is nudged again.
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(realtime.publish).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not nudge a recipient who has muted the sender", async () => {
+      await q(
+        `insert into circles_app."userMutes" ("muterId","mutedId") values ($1,$2)`,
+        [ADULT_B, ADULT_A],
+      );
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(realtime.publish).not.toHaveBeenCalled();
     });
 
     it("needs the recipient to accept a request before first contact", async () => {
