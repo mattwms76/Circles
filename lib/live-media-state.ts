@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export type A26LiveMediaPhase = "joining" | "admitted" | "ready" | "error";
 
 export type A26LiveMediaPhaseChange = Readonly<{
@@ -83,7 +84,7 @@ export function transitionA26LiveMediaState(
   return {
     phase: "error",
     generation: change.generation,
-    error: change.message ?? current.error ?? "Live video is unavailable.",
+    error: change.message ?? current.error ?? t("live.liveVideoIsUnavailable"),
   };
 }
 

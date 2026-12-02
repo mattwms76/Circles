@@ -69,6 +69,8 @@ import { countNoun } from "../lib/count-copy";
 import { useCommunitySidebarData } from "../hooks/server/use-community-sidebar-data";
 import { useSidebarCircleRowData } from "../hooks/server/use-sidebar-circle-row-data";
 import { useAppShellData } from "../hooks/server/use-app-shell-data";
+import { t } from "../lib/i18n";
+import { circleCategoryLabel } from "../lib/i18n/labels";
 
 const navigation: {
   label: string;
@@ -78,42 +80,54 @@ const navigation: {
   section: AppNavigationSection;
 }[] = [
   {
-    label: "Home",
+    get label() {
+      return t("shell.home");
+    },
     path: "/",
     icon: "home-outline",
     active: "home",
     section: "home",
   },
   {
-    label: "Discover",
+    get label() {
+      return t("shell.discover");
+    },
     path: "/discover",
     icon: "compass-outline",
     active: "compass",
     section: "discover",
   },
   {
-    label: "Circles",
+    get label() {
+      return t("shell.circles2");
+    },
     path: "/circles",
     icon: "ellipse-outline",
     active: "ellipse",
     section: "circles",
   },
   {
-    label: "Updates",
+    get label() {
+      return t("shell.updates");
+    },
     path: "/updates",
     icon: "notifications-outline",
     active: "notifications",
     section: "updates",
   },
   {
-    label: "Messages",
+    get label() {
+      return t("common.messages");
+    },
     path: "/messages",
     icon: "chatbubble-ellipses-outline",
     active: "chatbubble-ellipses",
     section: "messages",
   },
   {
-    label: "Profile",
+    get label() {
+      return t("common.profile");
+    },
     path: "/profile",
     icon: "person-outline",
     active: "person",
@@ -141,7 +155,7 @@ function SkipToContent({
       role="link"
       // A real anchor, so Enter activates it like any other link.
       {...{ href: `#${APP_SHELL_MAIN_ID}` }}
-      accessibilityLabel="Skip to content"
+      accessibilityLabel={t("shell.skipToContent")}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onPress={(event) => {
@@ -164,7 +178,7 @@ function SkipToContent({
       }}
     >
       <T variant="bodyStrong" style={{ color: C.bg }}>
-        Skip to content
+        {t("shell.skipToContent")}
       </T>
     </Pressable>
   );
@@ -238,7 +252,7 @@ export function AppShell({
       {connectivity === "offline" && (
         <View
           accessibilityRole="alert"
-          accessibilityLabel="You are offline"
+          accessibilityLabel={t("shell.youAreOffline")}
           style={{
             backgroundColor: C.soft,
             borderBottomWidth: 1,
@@ -248,7 +262,7 @@ export function AppShell({
           }}
         >
           <T style={{ fontSize: 12, color: C.ink, textAlign: "center" }}>
-            You’re offline. Showing what’s already loaded.
+            {t("shell.youreOfflineShowingWhatsAlreadyLoaded")}
           </T>
         </View>
       )}
@@ -286,7 +300,7 @@ export function AppShell({
                   ? router.back()
                   : router.replace(shellBackFallback(path) as Href)
               }
-              label="Go back"
+              label={t("shell.goBack")}
               style={{ marginLeft: -SPACE[10] }}
             />
           )}
@@ -303,7 +317,7 @@ export function AppShell({
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Circles home"
+              accessibilityLabel={t("shell.circlesHome")}
               onPress={() => router.push("/")}
               style={{
                 minHeight: 44,
@@ -318,7 +332,7 @@ export function AppShell({
           {wide && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Search Circles"
+              accessibilityLabel={t("shell.searchCircles")}
               onPress={() => router.push("/discover?focus=search")}
               style={{
                 width: 370,
@@ -337,7 +351,7 @@ export function AppShell({
             >
               <Icon name="search-outline" size={18} color={C.muted} />
               <T style={{ flex: 1, minWidth: 0, fontSize: 12, color: C.muted }}>
-                Find your people, circles, and inspiration
+                {t("shell.findYourPeopleCirclesAndInspiration")}
               </T>
               <View
                 style={{
@@ -369,14 +383,14 @@ export function AppShell({
               <IconButton
                 icon="search-outline"
                 onPress={() => router.push("/discover?focus=search")}
-                label="Search Circles"
+                label={t("shell.searchCircles")}
               />
             )}
             {(wide || headerActions.includes("messages")) && (
               <IconButton
                 icon="chatbubble-ellipses-outline"
                 onPress={() => router.push("/messages")}
-                label="Open messages"
+                label={t("shell.openMessages")}
               />
             )}
             {user && (wide || headerActions.includes("updates")) && (
@@ -398,7 +412,7 @@ export function AppShell({
                 <Pressable
                   onPress={() => (user ? router.push("/profile") : showLogin())}
                   accessibilityRole="button"
-                  accessibilityLabel="Open your profile"
+                  accessibilityLabel={t("shell.openYourProfile")}
                   style={{
                     minWidth: 44,
                     minHeight: 44,
@@ -408,7 +422,7 @@ export function AppShell({
                 >
                   <UserAvatar
                     uri={ownAvatar}
-                    name={user?.name || "You"}
+                    name={user?.name || t("shell.you")}
                     size={35}
                     userId={user?.id}
                   />
@@ -449,12 +463,12 @@ export function AppShell({
             }}
           >
             <T style={[s.eyebrow, { marginBottom: 22, paddingLeft: 14 }]}>
-              YOUR SPACE
+              {t("shell.yourSpace")}
             </T>
             <View
               testID="app-shell-primary-navigation"
               role="navigation"
-              aria-label="Main"
+              aria-label={t("shell.main")}
               style={{ gap: 7 }}
             >
               {navigation.map((item) => {
@@ -464,7 +478,7 @@ export function AppShell({
                     key={item.path}
                     onPress={() => router.push(item.path as Href)}
                     accessibilityRole="button"
-                    accessibilityLabel={`Open ${item.label}`}
+                    accessibilityLabel={t("shell.open", { label: item.label })}
                     {...controlAccessibilityProps({ selected })}
                     {...{ "aria-current": selected ? "page" : undefined }}
                     style={{
@@ -509,7 +523,7 @@ export function AppShell({
               <Pressable
                 onPress={() => router.push("/live")}
                 accessibilityRole="button"
-                accessibilityLabel="Open Live now"
+                accessibilityLabel={t("shell.openLiveNow")}
                 {...controlAccessibilityProps({
                   selected: selectedSection === "live",
                 })}
@@ -540,7 +554,7 @@ export function AppShell({
                     color: selectedSection === "live" ? C.action : C.ink,
                   }}
                 >
-                  Live now
+                  {t("shell.liveNow")}
                 </T>
                 <View
                   style={{
@@ -555,7 +569,7 @@ export function AppShell({
               </Pressable>
             </View>
             <Button
-              title="Share a moment"
+              title={t("common.shareAMoment")}
               icon="add"
               onPress={() => requireAuth(() => router.push("/create"))}
               style={{ marginTop: SPACE[32] }}
@@ -569,12 +583,12 @@ export function AppShell({
             >
               <View style={s.divider} />
               <T variant="meta" style={{ color: C.secondary }}>
-                Less scrolling. More belonging.
+                {t("shell.lessScrollingMoreBelonging")}
               </T>
               <View style={[s.row, { gap: 7 }]}>
                 <Logo size={17} color="#A8ADA1" />
                 <T variant="meta" style={{ color: C.secondary }}>
-                  © 2026 Circles
+                  {t("shell.n2026Circles")}
                 </T>
               </View>
             </View>
@@ -633,7 +647,7 @@ export function AppShell({
           <ScrollView
             testID="app-shell-community-sidebar"
             role="complementary"
-            aria-label="Find your circles"
+            aria-label={t("shell.findYourCircles")}
             showsHorizontalScrollIndicator={false}
             style={{
               width: 296,
@@ -733,16 +747,18 @@ function SidebarCircleRow({
           void invalidateCircleDirectories(utils);
           notify(
             result.role === "pending"
-              ? "Your request is with the circle owner."
-              : "You’re a little closer. Circle joined!",
+              ? t("shell.yourRequestIsWithTheCircle")
+              : t("shell.youreALittleCloserCircleJoined"),
             "success",
           );
         } catch {
           if (!scopeIsCurrent(scope)) return;
           const message =
             circle.privacy === "private"
-              ? `Couldn’t request to join ${circle.name}. Check your connection and try again.`
-              : `Couldn’t join ${circle.name}. Check your connection and try again.`;
+              ? t("shell.couldntRequestToJoinCheckYour", { name: circle.name })
+              : t("shell.couldntJoinCheckYourConnectionAnd", {
+                  name: circle.name,
+                });
           setJoinError({ scope, message });
           notify(message, "error");
         } finally {
@@ -768,12 +784,12 @@ function SidebarCircleRow({
       : null;
   const requested = circle.role === "pending";
   const actionLabel = circle.joined
-    ? `Open ${circle.name}`
+    ? t("common.open", { name: circle.name })
     : requested
-      ? `Membership requested for ${circle.name}`
+      ? t("shell.membershipRequestedFor", { name: circle.name })
       : circle.privacy === "private"
-        ? `Request to join ${circle.name}`
-        : `Join ${circle.name}`;
+        ? t("shell.requestToJoin", { name: circle.name })
+        : t("shell.join2", { name: circle.name });
 
   return (
     <View testID="sidebar-circle-row" style={{ gap: SPACE[8] }}>
@@ -781,7 +797,7 @@ function SidebarCircleRow({
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${circle.name}`}
+          accessibilityLabel={t("common.open", { name: circle.name })}
           style={[
             s.row,
             {
@@ -805,12 +821,18 @@ function SidebarCircleRow({
             </T>
             <T variant="meta" style={{ color: C.secondary }}>
               {circle.memberCount} {countNoun(circle.memberCount, "member")} ·{" "}
-              {circle.category}
+              {circleCategoryLabel(circle.category)}
             </T>
           </View>
         </Pressable>
         <Button
-          title={circle.joined ? "Open" : requested ? "Requested" : "Join"}
+          title={
+            circle.joined
+              ? t("shell.open2")
+              : requested
+                ? t("common.requested")
+                : t("shell.join")
+          }
           accessibilityLabel={actionLabel}
           secondary={circle.joined || requested}
           loading={isJoining}
@@ -849,28 +871,28 @@ export function CommunitySidebar() {
       <View style={{ gap: 16 }}>
         <View style={s.between}>
           <T style={{ fontSize: 16, fontWeight: "700", letterSpacing: -0.3 }}>
-            Find your circles
+            {t("shell.findYourCircles")}
           </T>
           <Icon name="sparkles-outline" size={18} color={C.coral} />
         </View>
         <T style={{ color: C.muted, fontSize: 12, lineHeight: 19 }}>
-          Small communities. Big connections.
+          {t("shell.smallCommunitiesBigConnections")}
         </T>
         {circles.isLoading ? (
           <T
             testID="sidebar-circles-loading"
             style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
           >
-            Loading circle recommendations…
+            {t("shell.loadingCircleRecommendations")}
           </T>
         ) : circles.isError ? (
           <View testID="sidebar-circles-error" style={{ gap: 10 }}>
             <StatusMessage
-              message="We couldn’t load circle recommendations. Check your connection and try again."
+              message={t("shell.weCouldntLoadCircleRecommendationsCheck")}
               tone="error"
             />
             <Button
-              title="Try again"
+              title={t("common.tryAgain")}
               secondary
               onPress={() => {
                 void circles.refetch();
@@ -883,7 +905,7 @@ export function CommunitySidebar() {
             testID="sidebar-circles-empty"
             style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}
           >
-            No circle recommendations right now.
+            {t("shell.noCircleRecommendationsRightNow")}
           </T>
         ) : (
           recommendedCircles
@@ -905,7 +927,7 @@ export function CommunitySidebar() {
           style={{ minHeight: 44, justifyContent: "center" }}
         >
           <T style={{ color: C.action, fontWeight: "600", fontSize: 12 }}>
-            Explore all circles ↗
+            {t("shell.exploreAllCircles")}
           </T>
         </Pressable>
       </View>
@@ -937,13 +959,13 @@ export function CommunitySidebar() {
             letterSpacing: -0.6,
           }}
         >
-          {"Good things start\nwith a circle."}
+          {t("shell.goodThingsStartWithACircle")}
         </T>
         <T style={{ color: C.secondary, fontSize: 12, lineHeight: 19 }}>
-          A space for your people, your passions, and everything in between.
+          {t("shell.aSpaceForYourPeopleYour")}
         </T>
         <Button
-          title="Make it yours"
+          title={t("shell.makeItYours")}
           secondary
           icon="add"
           onPress={() => requireAuth(() => router.push("/create?mode=circle"))}
@@ -956,9 +978,9 @@ export function CommunitySidebar() {
         />
       </View>
       <View style={{ gap: 13 }}>
-        <T style={s.eyebrow}>THE CIRCLES WAY</T>
+        <T style={s.eyebrow}>{t("shell.theCirclesWay")}</T>
         <T style={{ color: C.muted, fontSize: 12, lineHeight: 20 }}>
-          {"Be yourself. Be kind.\nMake room for someone new."}
+          {t("shell.beYourselfBeKindMakeRoom")}
         </T>
         <Image
           accessible={false}
@@ -967,8 +989,7 @@ export function CommunitySidebar() {
           contentFit="cover"
         />
         <T style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}>
-          Community preview · Example creator profiles and curated starter
-          posts.
+          {t("shell.communityPreviewExampleCreatorProfilesAnd")}
         </T>
       </View>
     </View>

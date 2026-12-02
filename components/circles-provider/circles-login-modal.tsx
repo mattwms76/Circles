@@ -16,6 +16,7 @@ import {
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { EmailAuthForm } from "@/components/email-auth-form";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
+import { t } from "../../lib/i18n";
 
 export function CirclesLoginModal({
   completeNativeLogin,
@@ -33,7 +34,7 @@ export function CirclesLoginModal({
 >) {
   return (
     <Modal
-      accessibilityLabel="Sign in"
+      accessibilityLabel={t("common.signIn")}
       transparent
       visible={loginVisible}
       animationType="fade"
@@ -89,7 +90,7 @@ export function CirclesLoginModal({
                 <IconButton
                   icon="close"
                   onPress={() => setLogin(false)}
-                  label="Close sign in"
+                  label={t("auth.closeSignIn")}
                 />
               </View>
               {/*
@@ -100,15 +101,15 @@ export function CirclesLoginModal({
               */}
               <View style={{ gap: SPACE[6] }}>
                 <Heading level={1} style={TYPE.title}>
-                  Sign in to Circles
+                  {t("auth.signInToCircles")}
                 </Heading>
                 <T variant="body" style={{ color: C.muted }}>
-                  New here? Continue with a Circles account to get started.
+                  {t("auth.newHereContinueWithACircles")}
                 </T>
               </View>
               <Button
-                title="Continue with Circles account"
-                accessibilityLabel="Continue with Circles account"
+                title={t("auth.continueWithCirclesAccount")}
+                accessibilityLabel={t("auth.continueWithCirclesAccount")}
                 onPress={() => {
                   setLogin(false);
                   // Lazy: constants/oauth pulls in Expo native modules that must not load in
@@ -146,7 +147,7 @@ function OrDivider() {
     >
       <View style={{ backgroundColor: C.border, flex: 1, height: 1 }} />
       <T variant="meta" style={{ color: C.muted }}>
-        or
+        {t("auth.or")}
       </T>
       <View style={{ backgroundColor: C.border, flex: 1, height: 1 }} />
     </View>

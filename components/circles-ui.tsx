@@ -20,6 +20,7 @@ import { formatRelativeTime } from "../lib/relative-time";
 
 import { C, useResolvedColorValue } from "../lib/circles-theme";
 import { TYPE, SPACE, textMetrics, type TypeRole } from "../lib/ui-scales";
+import { t } from "../lib/i18n";
 export { C, TYPE, SPACE };
 export {
   CIRCLES_PALETTES,
@@ -135,7 +136,7 @@ export function Wordmark({ compact = false }: { compact?: boolean } = {}) {
           fontWeight: "800",
         }}
       >
-        circles
+        {t("shell.circles")}
         <T
           style={{
             color: C.coral,
@@ -589,7 +590,7 @@ export function Loading() {
     <View style={{ paddingVertical: 45, alignItems: "center", gap: 12 }}>
       <ActivityIndicator color={C.coral} />
       <T style={{ color: C.secondary, fontSize: 12 }}>
-        Bringing your world together…
+        {t("shell.bringingYourWorldTogether")}
       </T>
     </View>
   );

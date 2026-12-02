@@ -19,6 +19,7 @@ import {
 import { StatusMessage } from "../status-message";
 import { SPACE } from "../../lib/ui-scales";
 import { Heading, Button, C, IconButton, Input, s } from "../circles-ui";
+import { t } from "../../lib/i18n";
 
 export function ProfileEditModal({
   profile,
@@ -70,7 +71,7 @@ export function ProfileEditModal({
 
   return (
     <Modal
-      accessibilityLabel="Edit profile"
+      accessibilityLabel={t("profile.editProfile")}
       visible
       transparent
       animationType="fade"
@@ -114,48 +115,47 @@ export function ProfileEditModal({
           >
             <View style={[s.between, { gap: SPACE[12] }]}>
               <Heading variant="sectionTitle" style={{ flex: 1, minWidth: 0 }}>
-                Make it you.
+                {t("profile.makeItYou")}
               </Heading>
               <IconButton
                 icon="close"
-                label="Close profile editor"
+                label={t("profile.closeProfileEditor")}
                 onPress={onClose}
               />
             </View>
             <Input
-              label="YOUR NAME"
+              label={t("profile.yourName")}
               value={name}
               onChangeText={(value) => updateDraftField("name", value)}
               maxLength={A26_PROFILE_NAME_MAX_LENGTH}
               accessibilityHint={
-                errors.name ?? "Required. Up to 120 characters."
+                errors.name ?? t("profile.requiredUpTo120Characters")
               }
             />
             <StatusMessage message={errors.name} tone="error" />
             <Input
-              label="YOUR HANDLE"
+              label={t("profile.yourHandle")}
               value={handle}
               onChangeText={(value) => updateDraftField("handle", value)}
-              placeholder="letters, numbers, underscores"
+              placeholder={t("profile.lettersNumbersUnderscores")}
               maxLength={A26_PROFILE_HANDLE_MAX_LENGTH}
               accessibilityHint={
-                errors.handle ??
-                "Two to 48 characters. Use letters, numbers, underscores, periods, or hyphens."
+                errors.handle ?? t("profile.twoTo48CharactersUseLetters")
               }
             />
             <StatusMessage message={errors.handle} tone="error" />
             <Input
-              label="A LITTLE ABOUT YOU"
+              label={t("profile.aLittleAboutYou")}
               value={bio}
               onChangeText={(value) => updateDraftField("bio", value)}
               multiline
               maxLength={A26_PROFILE_BIO_MAX_LENGTH}
-              accessibilityHint={errors.bio ?? "Up to 2,000 characters."}
+              accessibilityHint={errors.bio ?? t("profile.upTo2000Characters")}
             />
             <StatusMessage message={errors.bio} tone="error" />
             <StatusMessage message={saveError} tone="error" />
             <Button
-              title="Save profile"
+              title={t("profile.saveProfile")}
               onPress={submitDraft}
               loading={saving}
             />

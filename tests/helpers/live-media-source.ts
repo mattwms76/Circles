@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * The live-video transport is split three ways: the platform adapters own connection creation and
@@ -14,6 +14,6 @@ export function liveMediaSource(platform: "native" | "web"): string {
     "components/live-media-core.ts",
     "components/live-media-shared.ts",
   ]
-    .map((path) => readFileSync(path, "utf8"))
+    .map((path) => readLocalizedSource(path))
     .join("\n");
 }

@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { C, s, T } from "@/components/circles-ui";
 import { UserAvatar } from "@/components/user-avatar";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateProfileRow({
   currentProfile,
@@ -21,7 +22,9 @@ export function CreateProfileRow({
         <T style={{ fontWeight: "700", flexShrink: 1 }} numberOfLines={2}>
           {currentProfile?.name || user.name}
         </T>
-        <T style={{ fontSize: 12, color: C.muted }}>A little more you.</T>
+        <T style={{ fontSize: 12, color: C.muted }}>
+          {t("create.aLittleMoreYou")}
+        </T>
       </View>
     </View>
   );

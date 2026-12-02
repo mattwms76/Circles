@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import {
   Children,
   isValidElement,
@@ -9,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { INTERESTS } from "../shared/onboarding";
 import { SPACE } from "../lib/ui-scales";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const state = vi.hoisted(() => ({ width: 0 }));
 vi.mock("react", async (importOriginal) => {
@@ -210,7 +210,7 @@ describe("o7 measured onboarding layout", () => {
 
 describe("o7 account and action source contracts", () => {
   const read = (path: string) =>
-    readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    readLocalizedSource(new URL(`../${path}`, import.meta.url), "utf8");
   it("keeps the no-destination explanation adjacent to the guarded introduction action", () => {
     const source = sourceWithDataHooks("app/onboarding.tsx");
     expect(source).toMatch(
@@ -255,9 +255,9 @@ describe("o7 account and action source contracts", () => {
   });
   it("uses one focused confirmation shell and frame for every transactional state", () => {
     const source = read("app/account/confirmed.tsx");
-    expect((source.match(/<AppShell /g) ?? []).length).toBe(1);
-    expect(source).toContain(
-      '<AppShell title="Email confirmation" scroll={false} sidebar={false}>',
+    expect((source.match(/<AppShell\s/g) ?? []).length).toBe(1);
+    expect(source).toMatch(
+      /<AppShell\s+title="Email confirmation"\s+scroll=\{false\}\s+sidebar=\{false\}\s*>/,
     );
     expect((source.match(/<EmailRecoveryFrame /g) ?? []).length).toBe(1);
     expect(source).toContain("useEmailLinkFragment(false)");

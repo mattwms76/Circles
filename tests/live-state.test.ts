@@ -1,5 +1,4 @@
 import { liveMediaSource } from "./helpers/live-media-source";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   createA26LiveMediaState,
@@ -8,11 +7,12 @@ import {
 } from "../lib/live-media-state";
 import { resolveA26LiveCreationAvailability } from "../lib/live-lobby-state";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const liveScreenSource = sourceWithDataHooks("app/live/[id].tsx");
 const liveLobbySource = sourceWithDataHooks("app/live/index.tsx");
 const webAdapterSource = liveMediaSource("web");
-const sharedAdapterSource = readFileSync(
+const sharedAdapterSource = readLocalizedSource(
   new URL("../components/live-media-shared.ts", import.meta.url),
   "utf8",
 );

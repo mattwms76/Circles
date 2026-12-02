@@ -17,6 +17,7 @@ import { ago, C, Empty, Icon, s, T } from "@/components/circles-ui";
 import { ChatVideo, webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import type { TranscriptScrollView } from "../../lib/transcript-anchor";
+import { t } from "../../lib/i18n";
 
 export function ChatThread({
   chatMediaWidth,
@@ -67,14 +68,14 @@ export function ChatThread({
       contentContainerStyle={{ padding: 22, gap: 20, flexGrow: 1 }}
     >
       <View style={{ alignItems: "center", marginBottom: 15 }}>
-        <T style={s.eyebrow}>GOOD CONVERSATIONS START WITH KINDNESS</T>
+        <T style={s.eyebrow}>{t("chat.goodConversationsStartWithKindness")}</T>
       </View>
       {messages.hasNextPage && !hasOlderPageError && (
         <Pressable
           disabled={isFetchingEarlierMessages}
           onPress={loadEarlierMessages}
           accessibilityRole="button"
-          accessibilityLabel="Load earlier messages"
+          accessibilityLabel={t("chat.loadEarlierMessages")}
           {...controlAccessibilityProps({
             disabled: isFetchingEarlierMessages,
             busy: isFetchingEarlierMessages,
@@ -89,8 +90,8 @@ export function ChatThread({
         >
           <T style={{ color: C.action, fontSize: 12, fontWeight: "700" }}>
             {isFetchingEarlierMessages
-              ? "Loading earlier messages…"
-              : "Load earlier messages"}
+              ? t("chat.loadingEarlierMessages")
+              : t("chat.loadEarlierMessages")}
           </T>
         </Pressable>
       )}
@@ -99,7 +100,7 @@ export function ChatThread({
           disabled={isFetchingEarlierMessages}
           onPress={loadEarlierMessages}
           accessibilityRole="button"
-          accessibilityLabel="Retry loading earlier messages"
+          accessibilityLabel={t("chat.retryLoadingEarlierMessages")}
           {...controlAccessibilityProps({
             disabled: isFetchingEarlierMessages,
             busy: isFetchingEarlierMessages,
@@ -119,7 +120,7 @@ export function ChatThread({
               fontWeight: "700",
             }}
           >
-            Could not load earlier messages. Try again.
+            {t("chat.couldNotLoadEarlierMessagesTry")}
           </T>
         </Pressable>
       )}
@@ -127,8 +128,8 @@ export function ChatThread({
         <Empty
           headingLevel={2}
           icon="chatbubble-outline"
-          title="A hello goes a long way."
-          text="You’re connected. Start the conversation."
+          title={t("chat.aHelloGoesALongWay")}
+          text={t("chat.youreConnectedStartTheConversation")}
         />
       )}
       {loadedMessages.map((message) => (
@@ -241,12 +242,12 @@ function ChatMessage({
             accessible={groupBubble}
             accessibilityLabel={
               groupBubble
-                ? `${own ? "You" : message.author.name}: ${message.text}`
+                ? `${own ? t("chat.you") : message.author.name}: ${message.text}`
                 : undefined
             }
-            accessibilityHint="Double-tap and hold for message actions"
+            accessibilityHint={t("chat.doubleTapAndHoldForMessage")}
             accessibilityActions={[
-              { name: "longpress", label: "Message actions" },
+              { name: "longpress", label: t("chat.messageActions") },
             ]}
             onAccessibilityAction={openMenu}
             style={{ minWidth: 0, maxWidth: "100%", flexShrink: 1 }}
@@ -273,18 +274,18 @@ function ChatMessage({
                   <Image
                     source={{ uri: message.media }}
                     accessible
-                    accessibilityLabel="Photo attachment"
+                    accessibilityLabel={t("chat.photoAttachment")}
                     style={{
                       width: chatMediaWidth,
                       aspectRatio: 1.38,
                       borderRadius: 9,
                     }}
                     contentFit="cover"
-                    unavailableLabel="Photo unavailable"
-                    retryLabel="Retry photo"
+                    unavailableLabel={t("common.photoUnavailable")}
+                    retryLabel={t("common.retryPhoto")}
                     unavailableContent={
                       <StatusMessage
-                        message="Photo unavailable."
+                        message={t("common.photoUnavailable2")}
                         tone="error"
                         style={{
                           fontSize: 12,
@@ -316,7 +317,7 @@ function ChatMessage({
           {Platform.OS === "web" && (
             <MoreButton
               buttonRef={trigger}
-              label="Message actions"
+              label={t("chat.messageActions")}
               expanded={menuOpen}
               visible={hovered || focused}
               onFocus={() => setFocused(true)}
@@ -337,7 +338,7 @@ function ChatMessage({
                 size={12}
               />
               <T variant="meta" style={{ color: C.muted }}>
-                {message.read ? "Seen" : "Sent"}
+                {message.read ? t("chat.seen") : t("chat.sent")}
               </T>
             </>
           )}
@@ -350,7 +351,11 @@ function ChatMessage({
         onRemoved={onRemoved}
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title={own ? "Your message" : `Message from ${message.author.name}`}
+        title={
+          own
+            ? t("chat.yourMessage")
+            : t("chat.messageFrom", { name: message.author.name })
+        }
         triggerRef={trigger}
       />
     </View>

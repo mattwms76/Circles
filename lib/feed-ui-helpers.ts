@@ -7,6 +7,7 @@ import {
   type StoriesAuthorPage,
   type StoriesRail,
 } from "../shared/stories";
+import { t } from "./i18n";
 
 export type CreateMode = "post" | "story" | "circle" | "live";
 
@@ -82,36 +83,33 @@ export function validateComposerDraft({
   const trimmedName = name.trim();
 
   if (mode === "story") {
-    if (!trimmedText && !hasMedia) return "Add a story or a few words first.";
+    if (!trimmedText && !hasMedia) return t("feed.addAStoryOrAFew");
     if (trimmedText.includes("\u0000"))
-      return "Remove unsupported characters from your story.";
+      return t("feed.removeUnsupportedCharactersFromYourStory");
     if (storyTextCodePoints(trimmedText) > STORY_TEXT_MAX_CODE_POINTS)
-      return "Keep your story within 2,000 characters.";
+      return t("feed.keepYourStoryWithin2000");
     return undefined;
   }
 
   if (mode === "post") {
-    if (!trimmedText && !hasMedia) return "Add a moment or a few words first.";
-    if (trimmedText.length > 10_000)
-      return "Keep your moment under 10,000 characters.";
+    if (!trimmedText && !hasMedia) return t("feed.addAMomentOrAFew");
+    if (trimmedText.length > 10_000) return t("feed.keepYourMomentUnder10000");
     return undefined;
   }
 
   if (mode === "circle") {
-    if (trimmedName.length < 2)
-      return "Give your circle a name with at least 2 characters.";
-    if (trimmedName.length > 140)
-      return "Keep your circle name under 140 characters.";
-    if (!trimmedText) return "Tell people what brings your circle together.";
+    if (trimmedName.length < 2) return t("feed.giveYourCircleANameWith");
+    if (trimmedName.length > 140) return t("feed.keepYourCircleNameUnder140");
+    if (!trimmedText) return t("feed.tellPeopleWhatBringsYourCircle");
     if (trimmedText.length > 5_000)
-      return "Keep your circle description under 5,000 characters.";
-    if (!category.trim()) return "Choose a category for your circle.";
+      return t("feed.keepYourCircleDescriptionUnder5");
+    if (!category.trim()) return t("feed.chooseACategoryForYourCircle");
     if (category.trim().length > 80)
-      return "Keep your circle category under 80 characters.";
+      return t("feed.keepYourCircleCategoryUnder80");
     return undefined;
   }
 
-  if (!trimmedName) return "Give your live session a title.";
+  if (!trimmedName) return t("feed.giveYourLiveSessionATitle");
   return undefined;
 }
 

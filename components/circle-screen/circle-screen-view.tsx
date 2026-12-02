@@ -10,6 +10,7 @@ import { CircleFeedTab } from "./circle-feed-tab";
 import { CircleMembersTab } from "./circle-members-tab";
 import { CircleAboutTab } from "./circle-about-tab";
 import { CircleManageTab } from "./circle-manage-tab";
+import { t } from "../../lib/i18n";
 
 export function CircleScreenView({
   approveManagedMember,
@@ -116,28 +117,28 @@ export function CircleScreenView({
   | "visibleMemberItems"
 >) {
   return (
-    <AppShell title={routeCircleId && group ? group.name : "Circle"}>
+    <AppShell title={routeCircleId && group ? group.name : t("common.circle")}>
       {!routeCircleId ? (
         <Empty
-          title="This circle link isn’t valid."
-          text="Find a circle that feels like home."
-          action="Find circles"
+          title={t("circle.thisCircleLinkIsntValid")}
+          text={t("circle.findACircleThatFeelsLike")}
+          action={t("common.findCircles")}
           onAction={() => router.replace("/circles")}
         />
       ) : circleDisplayState === "loading" ? (
         <Loading />
       ) : circleDisplayState === "error" ? (
         <Empty
-          title="We couldn’t load this circle."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("circle.weCouldntLoadThisCircle")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void circle.refetch()}
         />
       ) : !group ? (
         <Empty
-          title="This circle couldn’t be opened."
-          text="It may no longer be available."
-          action="Find circles"
+          title={t("circle.thisCircleCouldntBeOpened")}
+          text={t("circle.itMayNoLongerBeAvailable")}
+          action={t("common.findCircles")}
           onAction={() => router.replace("/circles")}
         />
       ) : (

@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * app/chat/[id].tsx is a thin shell: state lives in hooks/chat-screen/* (composed by
@@ -26,6 +27,6 @@ export function chatScreenSource(): string {
     ...components.map((name) => `components/chat-screen/${name}`),
     "app/chat/[id].tsx",
   ]
-    .map((path) => readFileSync(path, "utf8"))
+    .map((path) => readLocalizedSource(path))
     .join("\n");
 }

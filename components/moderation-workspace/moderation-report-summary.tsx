@@ -4,6 +4,7 @@ import { Heading, ago, s, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import { formatModerationReportCount } from "../moderation-format";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationReportSummary({
   item,
@@ -13,12 +14,14 @@ export function ModerationReportSummary({
 }) {
   return (
     <View style={{ gap: 6 }}>
-      <T style={s.eyebrow}>REPORT CASE</T>
-      <Heading style={s.title}>Review reports</Heading>
+      <T style={s.eyebrow}>{t("moderation.reportCase")}</T>
+      <Heading style={s.title}>{t("moderation.reviewReports")}</Heading>
       <T style={styles.headingCopy}>
-        {formatModerationReportCount(item.reportCount)}{" "}
-        {item.reportCount === 1 ? "report" : "reports"} · last reported{" "}
-        {ago(item.lastReportedAt)}
+        {t("moderation.lastReported2", {
+          reportCount: formatModerationReportCount(item.reportCount),
+          value: item.reportCount === 1 ? "report" : "reports",
+          lastReportedAt: ago(item.lastReportedAt),
+        })}
       </T>
       <StatusMessage
         message={resolutionStatus?.message}

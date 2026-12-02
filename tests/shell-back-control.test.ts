@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   needsShellBackControl,
   shellBackFallback,
 } from "../lib/app-navigation-state";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 /**
  * Messages and Live are reached from the shell but are not bottom tabs, so on a narrow layout the
  * tab bar is hidden and there was no way back. The shell header owns that exit now.
  */
 const root = path.resolve(import.meta.dirname, "..");
-const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
+const read = (rel: string) => readLocalizedSource(path.join(root, rel), "utf8");
 
 describe("narrow-layout escape routes", () => {
   it("needs a back control on routes that hide the tab bar", () => {

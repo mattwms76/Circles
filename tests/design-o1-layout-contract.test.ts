@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   appShellLayout,
@@ -9,9 +8,10 @@ import { resolveAppNavigationSection } from "../lib/app-navigation-state";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { postCardSource } from "./helpers/post-card-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const source = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  readLocalizedSource(new URL(`../${path}`, import.meta.url), "utf8");
 const shell = sourceWithDataHooks("components/app-shell.tsx");
 const post = postCardSource();
 

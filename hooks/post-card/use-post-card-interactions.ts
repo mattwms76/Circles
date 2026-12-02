@@ -4,6 +4,7 @@ import { compactPostActionCount } from "../../lib/post-card-action-rail";
 import { invalidatePostFeeds } from "@/lib/source-query-invalidation";
 import type { usePostCardBase } from "./use-post-card-base";
 import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
+import { t } from "../../lib/i18n";
 
 export function usePostCardInteractions(
   ctx: Pick<
@@ -79,8 +80,8 @@ export function usePostCardInteractions(
             setLikeOptimism(null);
             notify(
               nextLiked
-                ? "We couldn’t like this post. Try again."
-                : "We couldn’t remove your reaction. Try again.",
+                ? t("feed.weCouldntLikeThisPostTry")
+                : t("feed.weCouldntRemoveYourReactionTry"),
               "error",
             );
           },
@@ -132,8 +133,8 @@ export function usePostCardInteractions(
             });
             notify(
               result.saved
-                ? "Saved to your collection."
-                : "Removed from saved posts.",
+                ? t("feed.savedToYourCollection")
+                : t("feed.removedFromSavedPosts"),
               "success",
             );
             void invalidatePostFeeds(utils);
@@ -141,7 +142,7 @@ export function usePostCardInteractions(
           onError: () => {
             if (!isCurrentSource(operationScope, operationPost)) return;
             setSaveOptimism(null);
-            notify("We couldn’t update your saved posts. Try again.", "error");
+            notify(t("feed.weCouldntUpdateYourSavedPosts"), "error");
           },
         },
       );

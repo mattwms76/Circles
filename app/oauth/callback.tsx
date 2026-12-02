@@ -11,30 +11,31 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { t } from "../../lib/i18n";
 
 function friendlyOAuthError(value: string | null | undefined): string {
   const error = value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
   if (error.includes("access_denied") || error.includes("access denied")) {
-    return "Sign-in was cancelled. You can return to Circles and try again.";
+    return t("auth.signInWasCancelledYouCan");
   }
   if (
     error.includes("temporarily_unavailable") ||
     error.includes("temporarily unavailable") ||
     error.includes("server_error")
   ) {
-    return "Sign-in is temporarily unavailable. Please try again shortly.";
+    return t("auth.signInIsTemporarilyUnavailablePlease");
   }
   if (
     error.includes("invalid_request") ||
     error.includes("missing oauth callback parameters") ||
     error.includes("expired")
   ) {
-    return "This sign-in link is no longer valid. Please return to Circles and try again.";
+    return t("auth.thisSignInLinkIsNo");
   }
   if (error.includes("network") || error.includes("fetch")) {
-    return "We couldn't reach secure sign-in. Check your connection and try again.";
+    return t("auth.weCouldntReachSecureSignIn");
   }
-  return "We couldn't complete that sign-in. Please return to Circles and try again.";
+  return t("auth.weCouldntCompleteThatSignIn");
 }
 
 function firstRouteValue(value: string | string[] | undefined): string | null {
@@ -47,12 +48,12 @@ function confirmationFailureMessage(
     remoteRevocationFailed: boolean;
   } | null,
 ): string {
-  const base = "We couldn't confirm the new secure session. Please try again.";
+  const base = t("auth.weCouldntConfirmTheNewSecure");
   if (cleanup?.localCleanupFailed) {
-    return `${base} This device could not clear the incomplete sign-in. Please close and reopen Circles before trying again.`;
+    return t("auth.thisDeviceCouldNotClearThe", { base });
   }
   if (cleanup?.remoteRevocationFailed) {
-    return `${base} This device was cleared, but secure sign-out could not be confirmed. Please try signing in again shortly.`;
+    return t("auth.thisDeviceWasClearedButSecure", { base });
   }
   return base;
 }
@@ -117,9 +118,7 @@ export default function OAuthCallback() {
         // Never send provider code/state from a custom-scheme callback to an
         // exchange endpoint, even when a handoff is also supplied.
         if (legacy) {
-          setCurrentError(
-            "This sign-in link is no longer supported. Please return to Circles and start sign-in again.",
-          );
+          setCurrentError(t("auth.thisSignInLinkIsNo2"));
           return;
         }
         if (error) {
@@ -131,9 +130,7 @@ export default function OAuthCallback() {
           handoff.length > 8_192 ||
           !/^v1\.[A-Za-z0-9_-]+$/.test(handoff)
         ) {
-          setCurrentError(
-            "This sign-in link is missing information. Please return to Circles and try again.",
-          );
+          setCurrentError(t("auth.thisSignInLinkIsMissing"));
           return;
         }
 
@@ -143,9 +140,7 @@ export default function OAuthCallback() {
           !flow ||
           (flow.expiresAt !== null && flow.expiresAt <= Date.now())
         ) {
-          throw new Error(
-            "This sign-in request has expired. Please try again.",
-          );
+          throw new Error(t("auth.thisSignInRequestHasExpired"));
         }
         if (
           !isCurrent() ||
@@ -250,10 +245,10 @@ export default function OAuthCallback() {
       <ScreenMetadata
         title={
           status === "error"
-            ? "Sign-in problem"
+            ? t("auth.signInProblem")
             : status === "success"
-              ? "Signed in"
-              : "Secure sign-in"
+              ? t("auth.signedIn")
+              : t("auth.secureSignIn")
         }
       />
       <ScrollView
@@ -278,7 +273,7 @@ export default function OAuthCallback() {
             <>
               <ActivityIndicator size="large" color={C.coral} />
               <StatusMessage
-                message="Completing secure sign-in…"
+                message={t("auth.completingSecureSignIn")}
                 testID="oauth-callback-status"
                 style={{ textAlign: "center" }}
               />
@@ -286,7 +281,7 @@ export default function OAuthCallback() {
           )}
           {status === "success" && (
             <StatusMessage
-              message="Signed in. Opening your circles…"
+              message={t("auth.signedInOpeningYourCircles")}
               tone="success"
               testID="oauth-callback-status"
               style={{ textAlign: "center" }}
@@ -304,7 +299,7 @@ export default function OAuthCallback() {
                   textAlign: "center",
                 }}
               >
-                Authentication failed
+                {t("auth.authenticationFailed")}
               </T>
               <StatusMessage
                 message={errorMessage}
@@ -316,7 +311,7 @@ export default function OAuthCallback() {
                 }}
               />
               <Button
-                title="Back to Circles"
+                title={t("auth.backToCircles")}
                 onPress={() => router.replace("/")}
                 style={{ width: "100%", minHeight: 44 }}
               />

@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { CIRCLES_PALETTES } from "../lib/circles-palette";
 import { buttonVisualTokens, contrastRatio } from "../lib/ui-accessibility";
 import { TYPE, SPACE, textMetrics } from "../lib/ui-scales";
+import { readLocalizedSource } from "./helpers/localized-source";
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
   Appearance: { getColorScheme: () => "dark" },
@@ -114,18 +114,18 @@ describe("foundation token, SSR and scale APIs", () => {
     expect(resolveColorValue("#123456", "dark")).toBe("#123456");
   });
   it("restores the original light-only global CSS and app appearance", () => {
-    const css = readFileSync("global.css", "utf8");
+    const css = readLocalizedSource("global.css", "utf8");
     expect(css).not.toContain("prefers-color-scheme");
     expect(css).not.toContain("--circles-");
     expect(css).not.toContain("data-theme");
     expect(css).toContain("@tailwind base;");
-    expect(readFileSync("app/_layout.tsx", "utf8")).toContain(
+    expect(readLocalizedSource("app/_layout.tsx", "utf8")).toContain(
       'import "@/global.css"',
     );
-    expect(readFileSync("app/_layout.tsx", "utf8")).toContain(
+    expect(readLocalizedSource("app/_layout.tsx", "utf8")).toContain(
       '<StatusBar style="dark" />',
     );
-    expect(readFileSync("app.config.ts", "utf8")).toContain(
+    expect(readLocalizedSource("app.config.ts", "utf8")).toContain(
       'userInterfaceStyle: "light"',
     );
   });
@@ -150,7 +150,7 @@ describe("foundation token, SSR and scale APIs", () => {
     expect(SPACE[6]).toBe(6);
   });
   it("preserves wrapped centered Button titles and compact Wordmark contract", () => {
-    const source = readFileSync("components/circles-ui.tsx", "utf8");
+    const source = readLocalizedSource("components/circles-ui.tsx", "utf8");
     expect(source).toContain('textAlign: "center"');
     expect(source).toContain("compact ? 28 : 35");
     expect(source).toContain("compact ? 24 : 32");
@@ -160,7 +160,10 @@ describe("foundation token, SSR and scale APIs", () => {
     expect(source).toContain("borderColor: C.controlBorder");
   });
   it("replaces microtype with a small ring/dot or a legible badge while preserving lifecycle", () => {
-    const source = readFileSync("components/live-avatar-ring.tsx", "utf8");
+    const source = readLocalizedSource(
+      "components/live-avatar-ring.tsx",
+      "utf8",
+    );
     expect(source).toContain("avatarSize < 40");
     expect(source).toContain("avatarSize >= 40");
     expect(source).toContain("...TYPE.badge");
@@ -168,7 +171,7 @@ describe("foundation token, SSR and scale APIs", () => {
     expect(TYPE.badge.fontSize).toBeGreaterThanOrEqual(12);
     expect(source).toContain('pointerEvents="none"');
     expect(source).toContain("animation.stop()");
-    expect(readFileSync("components/user-avatar.tsx", "utf8")).toContain(
+    expect(readLocalizedSource("components/user-avatar.tsx", "utf8")).toContain(
       ", Live now",
     );
   });

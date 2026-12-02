@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { readLocalizedSource } from "./helpers/localized-source";
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
   Appearance: { getColorScheme: () => "light" },
@@ -59,7 +59,7 @@ describe("Avatar is either named or hidden, never an unlabelled image", () => {
 });
 
 describe("exactly one back control on narrow pushed screens", () => {
-  const read = (path: string) => readFileSync(path, "utf8");
+  const read = (path: string) => readLocalizedSource(path, "utf8");
   it.each([
     "components/chat-screen/chat-header.tsx",
     "components/circle-screen/circle-top-bar.tsx",
@@ -87,7 +87,7 @@ describe("shell back ownership is scoped to AppShell content", () => {
     ).toBe(false);
   });
   it("AppShell provides the narrow pushed-route decision to its content", () => {
-    const source = readFileSync("components/app-shell.tsx", "utf8");
+    const source = readLocalizedSource("components/app-shell.tsx", "utf8");
     expect(source).toContain(
       "<ShellBackControlContext.Provider value={showShellBack}>",
     );

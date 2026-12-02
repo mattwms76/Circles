@@ -6,6 +6,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { useTeenGraduation } from "@/hooks/server/use-teen-graduation";
 import { graduationNeedsAttention } from "@/lib/graduation-ui";
 import { SPACE } from "@/lib/ui-scales";
+import { t } from "@/lib/i18n";
 
 /** Shown on Home when a teen's birthday is close, or when chosen circles are ready to move. */
 export function GraduationBanner() {
@@ -17,17 +18,17 @@ export function GraduationBanner() {
 
   const moving = data?.phase === "moving";
   const title = moving
-    ? "Your circles are ready to move"
-    : "Teen Space closes on your birthday";
+    ? t("account.graduationBannerMovingTitle")
+    : t("account.graduationBannerUpcomingTitle");
   const body = moving
-    ? "Create the circles you chose in Adult Space."
-    : "Choose what happens to the circles you own.";
+    ? t("account.graduationBannerMovingBody")
+    : t("account.graduationBannerUpcomingBody");
 
   return (
     <Pressable
       onPress={() => router.push("/account/graduation")}
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${body}`}
+      accessibilityLabel={t("account.graduationBannerLabel", { title, body })}
       style={[
         s.row,
         {
