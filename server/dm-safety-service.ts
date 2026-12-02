@@ -28,6 +28,7 @@ import { liveViewers, streams } from "../drizzle/live-schema";
 import type { Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { publishRealtime } from "./realtime-bus";
 import {
   assertUserVisibleToViewer,
   isUserVisibleToViewer,
@@ -337,7 +338,7 @@ export async function recordMessageRequest(
   targetUserId: number,
 ): Promise<void> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
     // Serialize first-contact admissions for this sender before the existing-row check and count.
     // Different recipients otherwise race on the same daily cap and can both spend its last slot.
     await tx.execute(
@@ -357,7 +358,7 @@ export async function recordMessageRequest(
       )
       .limit(1)
       .for("update");
-    if (existing[0]) return;
+    if (existing[0]) return false;
     const recent = await tx
       .select({ total: sql<number>`count(*)` })
       .from(directMessageRequests)
@@ -376,7 +377,7 @@ export async function recordMessageRequest(
         "You've sent a lot of message requests today. Try again tomorrow.",
       );
     }
-    await tx
+    const inserted = await tx
       .insert(directMessageRequests)
       .values({
         senderId: userId,
@@ -388,8 +389,20 @@ export async function recordMessageRequest(
           directMessageRequests.senderId,
           directMessageRequests.recipientId,
         ],
-      });
+      })
+      .returning({ id: directMessageRequests.id });
+    return inserted.length > 0;
   });
+  if (!created) return;
+  // After commit, nudge the recipient's open Message Requests screen through the realtime
+  // stream so it refetches now instead of on its 15 s backstop poll. The hint carries no
+  // content, and nobody who has muted the sender or cannot see them is nudged.
+  const notifiable = await filterNotifiableRecipients(db, userId, [
+    targetUserId,
+  ]);
+  if (notifiable.includes(targetUserId)) {
+    publishRealtime(targetUserId, { type: "activity" });
+  }
 }
 
 type MessageRequestItem = {
