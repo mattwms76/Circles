@@ -1,23 +1,44 @@
 import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
-import { VirtualList } from "../components/virtual-list";
-import { resetActorScopedClientState } from "../lib/actor-boundary";
-import {
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rnMock = vi.hoisted(() => ({
+  hasFlatList: true,
+  lastFlatListProps: null as Record<string, unknown> | null,
+}));
+
+vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  View: "View",
+  FlatList: (props: Record<string, unknown>) => {
+    if (!rnMock.hasFlatList) {
+      throw new Error("FlatList disabled");
+    }
+    rnMock.lastFlatListProps = props;
+    return null;
+  },
+}));
+
+const { VirtualList } = await import("../components/virtual-list");
+const { resetActorScopedClientState } = await import("../lib/actor-boundary");
+const {
   clearOfflineQueryCache,
   hydrateOfflineQueryCache,
   isAllowedOfflineQueryKey,
   OFFLINE_CACHE_MAX_AGE_MS,
   saveOfflineQueryCache,
-} from "../lib/offline-query-cache";
+} = await import("../lib/offline-query-cache");
 
 describe("VirtualList", () => {
-  it("renders every item with its key and renderItem callback", () => {
+  it("delegates to FlatList with windowed batching on native/web runtimes and falls back cleanly", () => {
+    rnMock.hasFlatList = true;
+    rnMock.lastFlatListProps = null;
     const rendered: string[] = [];
+    const items = [
+      { id: 1, title: "First" },
+      { id: 2, title: "Second" },
+    ];
     const element = VirtualList({
-      data: [
-        { id: 1, title: "First" },
-        { id: 2, title: "Second" },
-      ],
+      data: items,
       keyExtractor: (item) => String(item.id),
       renderItem: (item) => {
         rendered.push(item.title);
@@ -25,9 +46,20 @@ describe("VirtualList", () => {
       },
     });
     expect(element).toBeTruthy();
-    if (rendered.length > 0) {
-      expect(rendered).toEqual(["First", "Second"]);
-    }
+    expect((element.type as { name?: string })?.name).toBe("FlatList");
+
+    // Also exercise the fallback path when FlatList is absent in a lightweight mock.
+    rnMock.hasFlatList = false;
+    const fallback = VirtualList({
+      data: items,
+      keyExtractor: (item) => String(item.id),
+      renderItem: (item) => {
+        rendered.push(item.title);
+        return null;
+      },
+    });
+    expect(fallback).toBeTruthy();
+    expect(rendered).toEqual(["First", "Second"]);
   });
 });
 
