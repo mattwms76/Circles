@@ -3,9 +3,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   TextInput,
   useWindowDimensions,
@@ -27,6 +25,8 @@ import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
 import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
 import { useLiveChatModeration } from "@/hooks/server/use-live-chat-moderation";
 import { AdminEndStreamButton } from "@/components/live/admin-end-stream-button";
+import { LiveChatMessageRow } from "../../components/live/live-chat-message-row";
+import { LiveEndModal } from "../../components/live/live-end-modal";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
@@ -40,7 +40,6 @@ import { StatusMessage } from "@/components/status-message";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   Heading,
-  Avatar,
   Button,
   C,
   Empty,
@@ -654,93 +653,15 @@ function LiveSessionScreen({
                     />
                   ) : chatDisplayState === "content" ? (
                     (chat.data ?? []).map((message) => (
-                      <View
+                      <LiveChatMessageRow
                         key={message.id}
-                        style={[s.row, { gap: 9, alignItems: "flex-start" }]}
-                      >
-                        <Avatar
-                          uri={message.avatar}
-                          name={message.userName}
-                          size={25}
-                        />
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <T
-                            style={{
-                              fontSize: 12,
-                              lineHeight: 17,
-                              fontWeight: "700",
-                            }}
-                          >
-                            {message.userName}
-                          </T>
-                          <T
-                            style={{
-                              fontSize: 14,
-                              lineHeight: 21,
-                              color: C.secondary,
-                            }}
-                          >
-                            {message.text}
-                          </T>
-                          {host && message.userId !== user?.id ? (
-                            <View style={[s.row, { gap: 12, marginTop: 4 }]}>
-                              <Pressable
-                                onPress={() =>
-                                  chatModeration.remove(message.id)
-                                }
-                                disabled={chatModeration.busy}
-                                accessibilityState={{
-                                  disabled: chatModeration.busy,
-                                }}
-                                accessibilityRole="button"
-                                accessibilityLabel={t(
-                                  "live.removeChatMessage",
-                                  {
-                                    name: message.userName,
-                                  },
-                                )}
-                                hitSlop={8}
-                              >
-                                <T
-                                  variant="meta"
-                                  style={{ color: C.secondary }}
-                                >
-                                  {t("live.remove")}
-                                </T>
-                              </Pressable>
-                              <Pressable
-                                onPress={() =>
-                                  chatModeration.setMuted(
-                                    message.userId,
-                                    !message.muted,
-                                  )
-                                }
-                                disabled={chatModeration.busy}
-                                accessibilityState={{
-                                  disabled: chatModeration.busy,
-                                }}
-                                accessibilityRole="button"
-                                accessibilityLabel={
-                                  message.muted
-                                    ? t("live.unmuteViewer", {
-                                        name: message.userName,
-                                      })
-                                    : t("live.muteViewerInStream", {
-                                        name: message.userName,
-                                      })
-                                }
-                                hitSlop={8}
-                              >
-                                <T variant="meta" style={{ color: C.coral }}>
-                                  {message.muted
-                                    ? t("live.unmute")
-                                    : t("live.mute")}
-                                </T>
-                              </Pressable>
-                            </View>
-                          ) : null}
-                        </View>
-                      </View>
+                        message={message}
+                        host={host}
+                        viewerId={user?.id}
+                        busy={chatModeration.busy}
+                        onRemove={chatModeration.remove}
+                        onSetMuted={chatModeration.setMuted}
+                      />
                     ))
                   ) : (
                     <T
@@ -817,78 +738,18 @@ function LiveSessionScreen({
             </>
           )}
         </ScrollView>
-        <Modal
-          accessibilityLabel={t("live.leaveLiveConversation")}
-          visible={endConfirm}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setEndConfirm(false)}
-        >
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "#19201B88",
-              justifyContent: "center",
-              alignItems: "center",
-              paddingHorizontal: 25,
-              paddingTop: modalTopInset,
-              paddingBottom: modalBottomInset,
-            }}
-          >
-            <ScrollView
-              style={{
-                width: "100%",
-                maxWidth: 360,
-                maxHeight: endModalMaxHeight,
-              }}
-              contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-              showsHorizontalScrollIndicator={false}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View
-                style={{
-                  width: "100%",
-                  backgroundColor: C.paper,
-                  borderRadius: 22,
-                  padding: 25,
-                  gap: 17,
-                }}
-              >
-                <T style={{ fontWeight: "700", fontSize: 20 }}>
-                  {ready
-                    ? t("live.wrapUpTheMoment")
-                    : t("live.leaveCameraSetup")}
-                </T>
-                <T style={{ color: C.secondary }}>
-                  {awaitingHostLease
-                    ? t("live.wereSecuringYourLiveSessionLeave")
-                    : ready
-                      ? t("live.endingThisBroadcastDisconnectsYourViewers")
-                      : t("live.leavingCameraSetupDisconnectsYourViewers")}
-                </T>
-                {awaitingHostLease ? (
-                  <StatusMessage
-                    message={t("live.waitingForYourSecureLiveSession")}
-                    tone="info"
-                    style={{ fontSize: 13, lineHeight: 19 }}
-                  />
-                ) : null}
-                <Button
-                  title={hostExitActionTitle}
-                  onPress={endLiveSession}
-                  disabled={end.isPending || awaitingHostLease}
-                  loading={end.isPending}
-                />
-                <Button
-                  title={t("live.keepConnecting")}
-                  secondary
-                  onPress={() => setEndConfirm(false)}
-                />
-              </View>
-            </ScrollView>
-          </View>
-        </Modal>
+        <LiveEndModal
+          awaitingHostLease={awaitingHostLease}
+          endConfirm={endConfirm}
+          endLiveSession={endLiveSession}
+          endModalMaxHeight={endModalMaxHeight}
+          endPending={end.isPending}
+          hostExitActionTitle={hostExitActionTitle}
+          modalBottomInset={modalBottomInset}
+          modalTopInset={modalTopInset}
+          ready={ready}
+          setEndConfirm={setEndConfirm}
+        />
       </KeyboardAvoidingView>
     </AppShell>
   );
