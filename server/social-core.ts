@@ -37,7 +37,6 @@ import { notMutedByViewerSql } from "./dm-safety-service";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
-  isCircleSpaceVisibleToViewer,
   isTakenDown,
   notTakenDownSql,
   viewerCanSeeUserSql,
@@ -226,7 +225,7 @@ export async function lockCircleForProtectedMutation(
   return rows[0];
 }
 
-export async function lockCircleForProtectedRead(
+async function lockCircleForProtectedRead(
   tx: SocialTransaction,
   circleId: number,
 ) {
@@ -352,23 +351,6 @@ export async function displayProfileWithDb(
     following: 0,
     ...(viewerId ? { isFollowing: false } : {}),
   };
-}
-
-export async function canAccessCircle(
-  userId: number | null,
-  circleId: number,
-): Promise<boolean> {
-  const db = await requireDb();
-  const circle = await db
-    .select()
-    .from(circles)
-    .where(eq(circles.id, circleId))
-    .limit(1);
-  if (!circle[0]) return false;
-  if (!(await isCircleSpaceVisibleToViewer(db, userId, circle[0].space)))
-    return false;
-  const role = await membershipRoleWithDb(db, userId, circleId);
-  return canReadCircleContent(circle[0].privacy, role);
 }
 
 export type DateIdCursor = { createdAt: Date; id: number };

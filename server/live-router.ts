@@ -54,7 +54,6 @@ export {
   canHostCircleRole,
   canSendSignal,
   hasActiveHostLease,
-  hasActiveLease,
   hasActiveViewerLease,
   hasCurrentLiveSignalGeneration,
   hostLeaseBelongsToStream,
@@ -62,7 +61,6 @@ export {
   isP2pAudienceAtCapacity,
   signalPayloadIsValid,
   wouldExceedLiveSignalQuota,
-  type LiveSignalSession,
 } from "./live-service";
 
 /**

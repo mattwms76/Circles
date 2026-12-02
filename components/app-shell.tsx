@@ -70,7 +70,7 @@ import { useCommunitySidebarData } from "../hooks/server/use-community-sidebar-d
 import { useSidebarCircleRowData } from "../hooks/server/use-sidebar-circle-row-data";
 import { useAppShellData } from "../hooks/server/use-app-shell-data";
 
-export const navigation: {
+const navigation: {
   label: string;
   path: string;
   icon: IconName;
@@ -121,7 +121,7 @@ export const navigation: {
   },
 ];
 /** DOM id of the main landmark; the skip link moves focus here. */
-export const APP_SHELL_MAIN_ID = "main-content";
+const APP_SHELL_MAIN_ID = "main-content";
 
 /**
  * Web-only "Skip to content" link. It is the first tab stop in the shell, stays visually hidden

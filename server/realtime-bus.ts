@@ -54,7 +54,7 @@ export type RealtimeAudience =
   /** Everyone allowed to discover the stream (visibility, blocks, age space, circle privacy). */
   | { type: "live_discovery"; streamId: number };
 
-export type RealtimeAudienceResolver = (
+type RealtimeAudienceResolver = (
   audience: RealtimeAudience,
   candidateUserIds: readonly number[],
 ) => Promise<readonly number[]>;

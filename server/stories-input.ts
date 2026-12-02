@@ -9,8 +9,8 @@ import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { apiError } from "./api-error";
 import { infiniteQueryDirection } from "./infinite-query-input";
 
-export const storyIdentifier = z.number().int().positive().max(2_147_483_647);
-export const storyOperationId = z
+const storyIdentifier = z.number().int().positive().max(2_147_483_647);
+const storyOperationId = z
   .string()
   .regex(
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -53,7 +53,7 @@ export const storyCreateInput = z
       });
     }
   });
-export const storyCursorInput = z
+const storyCursorInput = z
   .object({
     latestAt: z
       .string()

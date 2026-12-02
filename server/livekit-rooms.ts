@@ -110,7 +110,7 @@ export async function isLiveKitParticipantConnected(
   }
 }
 
-export type LiveKitAuthority = Readonly<{
+type LiveKitAuthority = Readonly<{
   hostId: number;
   hostGeneration: number;
   /** Current authorized viewer generations by user id. */

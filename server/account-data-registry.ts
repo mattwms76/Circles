@@ -466,7 +466,7 @@ export function findSection(key: string): ExportSection | undefined {
 }
 
 /** Column names that point at a person when a table has no foreign key saying so. */
-export const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
+const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
   "userId",
   "authorId",
   "ownerId",
@@ -489,7 +489,7 @@ export const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
   "suspendedBy",
 ]);
 
-export type ShellScrubStep = {
+type ShellScrubStep = {
   table: AnyPgTable;
   column: PgColumn;
   /** `delete` removes the row; `null` keeps the row without the person. */

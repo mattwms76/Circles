@@ -144,7 +144,7 @@ export function ReportButton({
  * Delete for your own comment or message, after a confirmation. Delete is a soft delete on the
  * server, so it disappears for everyone but is kept as evidence.
  */
-export function useContentDelete({
+function useContentDelete({
   targetType,
   targetId,
   onRemoved,
