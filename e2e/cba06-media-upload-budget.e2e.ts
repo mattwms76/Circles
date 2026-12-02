@@ -245,8 +245,9 @@ async function lifecycleEvidence(reservationId: string) {
   return result.rows[0];
 }
 
-describe.sequential(
+describe(
   "CBA-06 durable private media upload budget PostgreSQL lifecycle",
+  { concurrent: false },
   () => {
     it("fails closed while the exact ledger contract is absent, then activates only in the synthetic fixture", async () => {
       expect(await isMediaUploadBudgetReady(database)).toBe(false);

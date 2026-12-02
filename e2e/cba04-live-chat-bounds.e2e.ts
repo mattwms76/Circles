@@ -191,134 +191,146 @@ afterAll(async () => {
   target = null;
 });
 
-describe.sequential("CBA-04 live chat PostgreSQL admission and indexes", () => {
-  it("serializes a concurrent chat flood so only the bounded burst persists", async () => {
-    await clearLiveChat();
-    const attempts = Array.from(
-      { length: MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW + 7 },
-      (_, index) =>
-        caller().sendChat({
-          streamId: FIXTURE_STREAM_ID,
-          text: `flood ${index}`,
-        }),
-    );
-    const settled = await Promise.allSettled(attempts);
-    const fulfilled = settled.filter((result) => result.status === "fulfilled");
-    const rejected = settled.filter((result) => result.status === "rejected");
+describe(
+  "CBA-04 live chat PostgreSQL admission and indexes",
+  { concurrent: false },
+  () => {
+    it("serializes a concurrent chat flood so only the bounded burst persists", async () => {
+      await clearLiveChat();
+      const attempts = Array.from(
+        { length: MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW + 7 },
+        (_, index) =>
+          caller().sendChat({
+            streamId: FIXTURE_STREAM_ID,
+            text: `flood ${index}`,
+          }),
+      );
+      const settled = await Promise.allSettled(attempts);
+      const fulfilled = settled.filter(
+        (result) => result.status === "fulfilled",
+      );
+      const rejected = settled.filter((result) => result.status === "rejected");
 
-    expect(fulfilled).toHaveLength(MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW);
-    expect(rejected).toHaveLength(7);
-    for (const result of rejected) {
-      if (result.status === "rejected") {
-        expect(result.reason).toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      expect(fulfilled).toHaveLength(MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW);
+      expect(rejected).toHaveLength(7);
+      for (const result of rejected) {
+        if (result.status === "rejected") {
+          expect(result.reason).toMatchObject({ code: "TOO_MANY_REQUESTS" });
+        }
       }
-    }
-    expect(
-      await liveChatCount('WHERE "streamId" = $1', [FIXTURE_STREAM_ID]),
-    ).toBe(MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW);
-  });
+      expect(
+        await liveChatCount('WHERE "streamId" = $1', [FIXTURE_STREAM_ID]),
+      ).toBe(MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW);
+    });
 
-  it("serializes a reaction flood under the stricter reaction policy", async () => {
-    await clearLiveChat();
-    const attempts = Array.from(
-      { length: MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW + 5 },
-      () => caller().react({ streamId: FIXTURE_STREAM_ID }),
-    );
-    const settled = await Promise.allSettled(attempts);
-    const fulfilled = settled.filter((result) => result.status === "fulfilled");
-    const rejected = settled.filter((result) => result.status === "rejected");
+    it("serializes a reaction flood under the stricter reaction policy", async () => {
+      await clearLiveChat();
+      const attempts = Array.from(
+        { length: MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW + 5 },
+        () => caller().react({ streamId: FIXTURE_STREAM_ID }),
+      );
+      const settled = await Promise.allSettled(attempts);
+      const fulfilled = settled.filter(
+        (result) => result.status === "fulfilled",
+      );
+      const rejected = settled.filter((result) => result.status === "rejected");
 
-    expect(fulfilled).toHaveLength(
-      MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW,
-    );
-    expect(rejected).toHaveLength(5);
-    expect(
-      await liveChatCount('WHERE "streamId" = $1 AND text = $2', [
-        FIXTURE_STREAM_ID,
-        "❤",
-      ]),
-    ).toBe(MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW);
-  });
+      expect(fulfilled).toHaveLength(
+        MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW,
+      );
+      expect(rejected).toHaveLength(5);
+      expect(
+        await liveChatCount('WHERE "streamId" = $1 AND text = $2', [
+          FIXTURE_STREAM_ID,
+          "❤",
+        ]),
+      ).toBe(MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW);
+    });
 
-  it("rejects a full stream and a full participant without destructive cleanup", async () => {
-    await clearLiveChat();
-    await adminPool!.query(
-      `INSERT INTO circles_app."liveChat"(
+    it("rejects a full stream and a full participant without destructive cleanup", async () => {
+      await clearLiveChat();
+      await adminPool!.query(
+        `INSERT INTO circles_app."liveChat"(
          "streamId", "userId", "userName", avatar, text, "createdAt"
        )
        SELECT $1, 1000 + (series % 4), 'synthetic', '', 'historical', now() - interval '2 minutes'
        FROM generate_series(1, $2) AS series`,
-      [FIXTURE_STREAM_ID, MAX_LIVE_CHAT_ROWS_PER_STREAM],
-    );
-    await expect(
-      caller().sendChat({
-        streamId: FIXTURE_STREAM_ID,
-        text: "blocked stream",
-      }),
-    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
-    expect(
-      await liveChatCount('WHERE "streamId" = $1', [FIXTURE_STREAM_ID]),
-    ).toBe(MAX_LIVE_CHAT_ROWS_PER_STREAM);
+        [FIXTURE_STREAM_ID, MAX_LIVE_CHAT_ROWS_PER_STREAM],
+      );
+      await expect(
+        caller().sendChat({
+          streamId: FIXTURE_STREAM_ID,
+          text: "blocked stream",
+        }),
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      expect(
+        await liveChatCount('WHERE "streamId" = $1', [FIXTURE_STREAM_ID]),
+      ).toBe(MAX_LIVE_CHAT_ROWS_PER_STREAM);
 
-    await clearLiveChat();
-    await adminPool!.query(
-      `INSERT INTO circles_app."liveChat"(
+      await clearLiveChat();
+      await adminPool!.query(
+        `INSERT INTO circles_app."liveChat"(
          "streamId", "userId", "userName", avatar, text, "createdAt"
        )
        SELECT $1, $2, 'synthetic', '', 'historical', now() - interval '2 minutes'
        FROM generate_series(1, $3)`,
-      [FIXTURE_STREAM_ID, FIXTURE_USER_ID, MAX_LIVE_CHAT_ROWS_PER_PARTICIPANT],
-    );
-    await expect(
-      caller().sendChat({
-        streamId: FIXTURE_STREAM_ID,
-        text: "blocked participant",
-      }),
-    ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
-    expect(
-      await liveChatCount('WHERE "streamId" = $1 AND "userId" = $2', [
-        FIXTURE_STREAM_ID,
-        FIXTURE_USER_ID,
-      ]),
-    ).toBe(MAX_LIVE_CHAT_ROWS_PER_PARTICIPANT);
-  });
+        [
+          FIXTURE_STREAM_ID,
+          FIXTURE_USER_ID,
+          MAX_LIVE_CHAT_ROWS_PER_PARTICIPANT,
+        ],
+      );
+      await expect(
+        caller().sendChat({
+          streamId: FIXTURE_STREAM_ID,
+          text: "blocked participant",
+        }),
+      ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+      expect(
+        await liveChatCount('WHERE "streamId" = $1 AND "userId" = $2', [
+          FIXTURE_STREAM_ID,
+          FIXTURE_USER_ID,
+        ]),
+      ).toBe(MAX_LIVE_CHAT_ROWS_PER_PARTICIPANT);
+    });
 
-  it("installs the prepared matching poll index and the planner uses it for newest-first polling", async () => {
-    await clearLiveChat();
-    await adminPool!.query(
-      `INSERT INTO circles_app."liveChat"(
+    it("installs the prepared matching poll index and the planner uses it for newest-first polling", async () => {
+      await clearLiveChat();
+      await adminPool!.query(
+        `INSERT INTO circles_app."liveChat"(
          "streamId", "userId", "userName", avatar, text, "createdAt"
        )
        SELECT 100 + (series % 200), 2000 + (series % 8), 'synthetic', '', 'plan',
               now() - (series || ' seconds')::interval
        FROM generate_series(1, 240000) AS series`,
-    );
-    await adminPool!.query('ANALYZE circles_app."liveChat"');
+      );
+      await adminPool!.query('ANALYZE circles_app."liveChat"');
 
-    const indexes = await adminPool!.query<{ indexname: string }>(
-      `SELECT indexname
+      const indexes = await adminPool!.query<{ indexname: string }>(
+        `SELECT indexname
          FROM pg_catalog.pg_indexes
         WHERE schemaname = 'circles_app'
           AND tablename = 'liveChat'
           AND indexname IN ('live_chat_stream_created_id_idx', 'live_chat_stream_user_created_idx')
         ORDER BY indexname`,
-    );
-    expect(indexes.rows.map((row) => row.indexname)).toEqual([
-      "live_chat_stream_created_id_idx",
-      "live_chat_stream_user_created_idx",
-    ]);
+      );
+      expect(indexes.rows.map((row) => row.indexname)).toEqual([
+        "live_chat_stream_created_id_idx",
+        "live_chat_stream_user_created_idx",
+      ]);
 
-    const plan = await adminPool!.query<ExplainRow>(
-      `EXPLAIN (COSTS OFF, FORMAT JSON)
+      const plan = await adminPool!.query<ExplainRow>(
+        `EXPLAIN (COSTS OFF, FORMAT JSON)
        SELECT id, "createdAt"
          FROM circles_app."liveChat"
         WHERE "streamId" = $1
         ORDER BY "createdAt" DESC, id DESC
         LIMIT 100`,
-      [171],
-    );
-    const serializedPlan = JSON.stringify(plan.rows[0]?.["QUERY PLAN"]);
-    expect(serializedPlan).toMatch(/Index(?: Only)? Scan/);
-    expect(serializedPlan).toContain("live_chat_stream_created_id_idx");
-  });
-});
+        [171],
+      );
+      const serializedPlan = JSON.stringify(plan.rows[0]?.["QUERY PLAN"]);
+      expect(serializedPlan).toMatch(/Index(?: Only)? Scan/);
+      expect(serializedPlan).toContain("live_chat_stream_created_id_idx");
+    });
+  },
+);

@@ -89,123 +89,127 @@ const rootExitsFirstSource = String.raw`
   setInterval(() => {}, 1_000);
 `;
 
-describe.sequential("CBA-07 verified supervisor group drain", () => {
-  let supervisor: DevSupervisor | null = null;
-  let rootPid: number | null = null;
-  let descendantPid: number | null = null;
+describe(
+  "CBA-07 verified supervisor group drain",
+  { concurrent: false },
+  () => {
+    let supervisor: DevSupervisor | null = null;
+    let rootPid: number | null = null;
+    let descendantPid: number | null = null;
 
-  afterEach(async () => {
-    await supervisor?.stop("cba07_after_each");
-    if (
-      rootPid !== null &&
-      descendantPid !== null &&
-      (await processAlive(descendantPid))
-    ) {
-      // This fallback targets only the test's own still-observed detached group. It runs only when
-      // the assertion or supervisor cleanup failed before the CBA-07 repair could reap it.
-      const descendant = await processIdentity(descendantPid);
-      if (descendant?.pgrp === rootPid) {
-        try {
-          process.kill(-rootPid, "SIGKILL");
-        } catch {
-          // The self-created group may already be gone.
+    afterEach(async () => {
+      await supervisor?.stop("cba07_after_each");
+      if (
+        rootPid !== null &&
+        descendantPid !== null &&
+        (await processAlive(descendantPid))
+      ) {
+        // This fallback targets only the test's own still-observed detached group. It runs only when
+        // the assertion or supervisor cleanup failed before the CBA-07 repair could reap it.
+        const descendant = await processIdentity(descendantPid);
+        if (descendant?.pgrp === rootPid) {
+          try {
+            process.kill(-rootPid, "SIGKILL");
+          } catch {
+            // The self-created group may already be gone.
+          }
         }
       }
-    }
-    supervisor = null;
-    rootPid = null;
-    descendantPid = null;
-  });
-
-  it("CBA-07 kills a TERM-ignoring descendant before recording a clean stopped state", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "circles-cba07-"));
-    const stateDir = path.join(directory, "state");
-    const descendantReady = path.join(directory, "descendant-ready");
-    const port = await freePort();
-    supervisor = new DevSupervisor({
-      projectDir: directory,
-      stateDir,
-      services: [
-        {
-          name: "cba07synthetic",
-          port,
-          command: process.execPath,
-          args: ["--input-type=module", "--eval", rootExitsFirstSource],
-          cwd: directory,
-          cleanEnvironment: true,
-          env: {
-            SYNTHETIC_DESCENDANT_READY: descendantReady,
-            SYNTHETIC_PORT: String(port),
-          },
-          probe: "http",
-          readiness: true,
-          heapMiB: 64,
-          rssLimitBytes: 64 * 1024 * 1024,
-        },
-      ],
-      intervalMs: 50,
-      probeTimeoutMs: 80,
-      startupGraceMs: 2_000,
-      drainTimeoutMs: 150,
+      supervisor = null;
+      rootPid = null;
+      descendantPid = null;
     });
 
-    try {
-      await supervisor.start();
-      rootPid = (await supervisor.status()).services[0].child?.pid ?? null;
-      expect(rootPid).toBeTypeOf("number");
-      await waitFor(() => fileExists(descendantReady));
-      descendantPid = Number(await readFile(descendantReady, "utf8"));
-      expect(Number.isInteger(descendantPid)).toBe(true);
-      if (descendantPid === null) {
-        throw new Error("Synthetic CBA-07 descendant PID was unavailable");
+    it("CBA-07 kills a TERM-ignoring descendant before recording a clean stopped state", async () => {
+      const directory = await mkdtemp(path.join(tmpdir(), "circles-cba07-"));
+      const stateDir = path.join(directory, "state");
+      const descendantReady = path.join(directory, "descendant-ready");
+      const port = await freePort();
+      supervisor = new DevSupervisor({
+        projectDir: directory,
+        stateDir,
+        services: [
+          {
+            name: "cba07synthetic",
+            port,
+            command: process.execPath,
+            args: ["--input-type=module", "--eval", rootExitsFirstSource],
+            cwd: directory,
+            cleanEnvironment: true,
+            env: {
+              SYNTHETIC_DESCENDANT_READY: descendantReady,
+              SYNTHETIC_PORT: String(port),
+            },
+            probe: "http",
+            readiness: true,
+            heapMiB: 64,
+            rssLimitBytes: 64 * 1024 * 1024,
+          },
+        ],
+        intervalMs: 50,
+        probeTimeoutMs: 80,
+        startupGraceMs: 2_000,
+        drainTimeoutMs: 150,
+      });
+
+      try {
+        await supervisor.start();
+        rootPid = (await supervisor.status()).services[0].child?.pid ?? null;
+        expect(rootPid).toBeTypeOf("number");
+        await waitFor(() => fileExists(descendantReady));
+        descendantPid = Number(await readFile(descendantReady, "utf8"));
+        expect(Number.isInteger(descendantPid)).toBe(true);
+        if (descendantPid === null) {
+          throw new Error("Synthetic CBA-07 descendant PID was unavailable");
+        }
+        const verifiedDescendantPid = descendantPid;
+
+        // The identity read can briefly lag the ready file on a loaded machine.
+        let descendant = await processIdentity(verifiedDescendantPid);
+        await waitFor(async () => {
+          descendant = await processIdentity(verifiedDescendantPid);
+          return descendant !== null && descendant !== undefined;
+        });
+        expect(descendant?.pgrp).toBe(rootPid);
+        expect(await processAlive(verifiedDescendantPid)).toBe(true);
+
+        await expect(supervisor.stop("cba07_root_exits_first")).resolves.toBe(
+          true,
+        );
+        await waitFor(async () => !(await processAlive(verifiedDescendantPid)));
+
+        const saved = await readSupervisorStatus(stateDir);
+        expect(saved.found).toBe(true);
+        expect(saved.state).toMatchObject({
+          mode: "stopped",
+          services: [{ child: null }],
+        });
+        expect(
+          await fileExists(path.join(stateDir, "supervisor.lock.json")),
+        ).toBe(false);
+
+        const events = (
+          await readFile(path.join(stateDir, "events.ndjson"), "utf8")
+        )
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line));
+        const forceKillIndex = events.findIndex(
+          (event) => event.event === "owned_group_force_killed",
+        );
+        const drainedIndex = events.findIndex(
+          (event) => event.event === "owned_group_drained",
+        );
+        const stoppedIndex = events.findIndex(
+          (event) => event.event === "supervisor_stopped",
+        );
+        expect(forceKillIndex).toBeGreaterThan(-1);
+        expect(drainedIndex).toBeGreaterThan(forceKillIndex);
+        expect(stoppedIndex).toBeGreaterThan(drainedIndex);
+      } finally {
+        await supervisor?.stop("cba07_test_cleanup");
+        await rm(directory, { recursive: true, force: true });
       }
-      const verifiedDescendantPid = descendantPid;
-
-      // The identity read can briefly lag the ready file on a loaded machine.
-      let descendant = await processIdentity(verifiedDescendantPid);
-      await waitFor(async () => {
-        descendant = await processIdentity(verifiedDescendantPid);
-        return descendant !== null && descendant !== undefined;
-      });
-      expect(descendant?.pgrp).toBe(rootPid);
-      expect(await processAlive(verifiedDescendantPid)).toBe(true);
-
-      await expect(supervisor.stop("cba07_root_exits_first")).resolves.toBe(
-        true,
-      );
-      await waitFor(async () => !(await processAlive(verifiedDescendantPid)));
-
-      const saved = await readSupervisorStatus(stateDir);
-      expect(saved.found).toBe(true);
-      expect(saved.state).toMatchObject({
-        mode: "stopped",
-        services: [{ child: null }],
-      });
-      expect(
-        await fileExists(path.join(stateDir, "supervisor.lock.json")),
-      ).toBe(false);
-
-      const events = (
-        await readFile(path.join(stateDir, "events.ndjson"), "utf8")
-      )
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line));
-      const forceKillIndex = events.findIndex(
-        (event) => event.event === "owned_group_force_killed",
-      );
-      const drainedIndex = events.findIndex(
-        (event) => event.event === "owned_group_drained",
-      );
-      const stoppedIndex = events.findIndex(
-        (event) => event.event === "supervisor_stopped",
-      );
-      expect(forceKillIndex).toBeGreaterThan(-1);
-      expect(drainedIndex).toBeGreaterThan(forceKillIndex);
-      expect(stoppedIndex).toBeGreaterThan(drainedIndex);
-    } finally {
-      await supervisor?.stop("cba07_test_cleanup");
-      await rm(directory, { recursive: true, force: true });
-    }
-  });
-});
+    });
+  },
+);
