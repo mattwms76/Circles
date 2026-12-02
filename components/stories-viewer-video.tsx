@@ -6,6 +6,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { useMediaSource } from "@/components/media-image";
 import { styles } from "./stories-viewer-styles";
 import { storyPlaybackDuration } from "../lib/stories-viewer";
+import { t } from "../lib/i18n";
 
 /** Readiness of one piece of story media, reported by whichever player is mounted. */
 export type MediaReadiness = {
@@ -34,7 +35,7 @@ export function StoryVideoMedia({
       <View style={styles.media}>
         <ActivityIndicator
           color="#FFFFFF"
-          accessibilityLabel="Preparing authorized video"
+          accessibilityLabel={t("stories.preparingAuthorizedVideo")}
         />
       </View>
     );

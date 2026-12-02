@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Button, C, Icon, T } from "@/components/circles-ui";
 import type { RecordedVideoDraft } from "@/shared/recorded-video";
+import { t } from "../lib/i18n";
 
 export type VideoRecorderProps = {
   maxBytes: number;
@@ -40,7 +41,7 @@ export function VideoRecorder({ onClose }: VideoRecorderProps) {
         <Icon name="cloud-upload-outline" color={C.action} size={28} />
       </View>
       <T style={{ fontSize: 19, fontWeight: "800", textAlign: "center" }}>
-        Upload an existing video
+        {t("recording.uploadAnExistingVideo")}
       </T>
       <T
         style={{
@@ -50,10 +51,9 @@ export function VideoRecorder({ onClose }: VideoRecorderProps) {
           textAlign: "center",
         }}
       >
-        In-app recording is available on iOS and Android. On the web, use Add a
-        photo or video in the post composer to choose an existing MP4.
+        {t("recording.inAppRecordingIsAvailableOn")}
       </T>
-      <Button title="Back to post" secondary onPress={onClose} />
+      <Button title={t("recording.backToPost")} secondary onPress={onClose} />
     </View>
   );
 }
