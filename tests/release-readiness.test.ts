@@ -37,8 +37,8 @@ function readyStoreInput() {
     requiredProviders: [
       { name: "oauth", secrets: [] },
       { name: "database", secrets: ["SUPABASE_DATABASE_URL"] },
-      { name: "forge-api", secrets: ["BUILT_IN_FORGE_API_KEY"] },
-      { name: "session-signing", secrets: ["MANUS_JWT_SECRET"] },
+      { name: "forge-api", secrets: ["CIRCLES_STORAGE_SECRET"] },
+      { name: "session-signing", secrets: ["CIRCLES_SESSION_SECRET"] },
       {
         name: "turn-relay",
         secrets: ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"],
@@ -48,7 +48,7 @@ function readyStoreInput() {
       oauth: { configured: true, secrets: {} },
       "forge-api": {
         configured: true,
-        secrets: { BUILT_IN_FORGE_API_KEY: true },
+        secrets: { CIRCLES_STORAGE_SECRET: true },
       },
       "turn-relay": {
         configured: true,
@@ -60,7 +60,7 @@ function readyStoreInput() {
       },
       "session-signing": {
         configured: true,
-        secrets: { MANUS_JWT_SECRET: true },
+        secrets: { CIRCLES_SESSION_SECRET: true },
       },
     },
     live: { enabled: true },
@@ -314,13 +314,13 @@ describe("release readiness", () => {
 
   it("blocks release configuration when a required provider secret is not attested", () => {
     const input = readyStoreInput();
-    input.providers["session-signing"].secrets.MANUS_JWT_SECRET = false;
+    input.providers["session-signing"].secrets.CIRCLES_SESSION_SECRET = false;
 
     const result = evaluateReleaseReadiness(input);
     expect(result.status).toBe("blocked");
     expect(result.checks).toContainEqual(
       expect.objectContaining({
-        id: "providers.session-signing.secret.MANUS_JWT_SECRET",
+        id: "providers.session-signing.secret.CIRCLES_SESSION_SECRET",
         status: "blocked",
       }),
     );
