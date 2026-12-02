@@ -11,13 +11,13 @@ import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import { infiniteQueryDirection } from "./infinite-query-input";
 import {
+  assertViewerScope,
   decideModerationAppeal,
   getModerationCaseDetail,
   listModerationCases,
   resolveModerationCase,
   submitModerationAppeal,
 } from "./moderation-service";
-import { apiError } from "./api-error";
 
 const id = z.number().int().positive().max(2_147_483_647);
 const scope = z.object({ circleId: id, viewerScope: id }).strict();
@@ -68,12 +68,6 @@ const moderationAppealDecisionInput = scope
     note: appealNote,
   })
   .strict();
-
-function assertViewerScope(viewerId: number, viewerScope: number): void {
-  if (viewerScope !== viewerId) {
-    apiError("CONFLICT", "Account changed. Please try again.");
-  }
-}
 
 /** Current protected context is authoritative; viewerScope is only an account-cache affinity key. */
 export const moderationRouter = router({

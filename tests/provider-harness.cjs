@@ -212,6 +212,9 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   const Api = load("lib/_core/api.ts");
   modules["@/lib/_core/api"] = Api;
   modules["./api"] = Api;
+  const sharedGuards = load("shared/guards.ts");
+  modules["../shared/guards"] = sharedGuards;
+  modules["@/shared/guards"] = sharedGuards;
   const offlineCache = load("lib/offline-query-cache.ts");
   modules["./offline-query-cache"] = offlineCache;
   modules["../lib/offline-query-cache"] = offlineCache;

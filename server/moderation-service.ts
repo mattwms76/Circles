@@ -1,3 +1,4 @@
+import { toIso } from "./social-core";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import {
@@ -74,7 +75,10 @@ function requireId(value: unknown, field: string): number {
 }
 
 /** An optional/client scope never selects the viewer; it only rejects stale account work. */
-function assertViewerScope(viewerId: number, viewerScope: unknown): void {
+export function assertViewerScope(
+  viewerId: number,
+  viewerScope: unknown,
+): void {
   if (viewerScope !== viewerId) {
     moderationError("CONFLICT", "Account changed. Please try again.");
   }
@@ -110,10 +114,6 @@ async function lockModeratorCircle(
       "Only a current circle owner or moderator may review reports",
     );
   }
-}
-
-function toIso(value: Date): string {
-  return value.toISOString();
 }
 
 function mapCase(row: ModerationCaseRow, viewerId: number): ModerationCase {

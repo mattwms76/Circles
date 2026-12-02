@@ -1,3 +1,4 @@
+import { isPositiveSafeId, isRecord } from "../shared/guards";
 import type {
   InvalidateOptions,
   InvalidateQueryFilters,
@@ -142,14 +143,6 @@ export type SourceRevalidationControllerOptions = {
   pathname: string;
   accountId: number | null;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isPositiveSafeId(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
 
 function sourceProcedureIsAllowed(router: string, procedure: string): boolean {
   if (router === "social") return SOCIAL_SOURCE_PROCEDURES.has(procedure);
