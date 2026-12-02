@@ -6,6 +6,11 @@ import { useRouter } from "expo-router";
 
 import { resolvePagedDisplayState } from "../../lib/paged-display";
 import {
+  requestFeedRefresh,
+  requestNextFeedPage,
+  resolveFeedPagingControls,
+} from "../../lib/feed-ui-helpers";
+import {
   getA26CurrentAvatar,
   getA26LiveControlCopy,
   getA26OwnProfileQueryInput,
@@ -54,6 +59,12 @@ export default function HomeScreen() {
     isFetchNextPageError: feed.isFetchNextPageError,
     isRefetchError: feed.isRefetchError,
     error: feed.error,
+  });
+  const feedControls = resolveFeedPagingControls({
+    displayState: feedDisplayState,
+    hasNextPage: feed.hasNextPage,
+    isFetching: feed.isFetching,
+    isFetchingNextPage: feed.isFetchingNextPage,
   });
   const liveControlCopy = getA26LiveControlCopy({
     count: lives.data?.length,
@@ -183,9 +194,8 @@ export default function HomeScreen() {
           title="A small pause in the connection."
           text={feed.error?.message || "Check your connection and try again."}
           action="Reconnect"
-          onAction={() => {
-            void feed.refetch();
-          }}
+          actionLoading={feedControls.retryPending}
+          onAction={() => requestFeedRefresh(feed)}
         />
       ) : feedDisplayState.kind === "empty" ? (
         <Empty
@@ -231,27 +241,28 @@ export default function HomeScreen() {
                   : "Refresh moments"
               }
               secondary
+              loading={feedControls.retryPending}
               onPress={() => {
                 if (feedDisplayState.retryMode === "next") {
-                  void feed.fetchNextPage();
+                  requestNextFeedPage(feed);
                   return;
                 }
-                void feed.refetch();
+                requestFeedRefresh(feed);
               }}
               style={{ alignSelf: "center" }}
             />
           </View>
         )}
-      {feedDisplayState.kind === "content" &&
-        (feed.hasNextPage ? (
-          <Button
-            title="Show more moments"
-            secondary
-            loading={feed.isFetchingNextPage}
-            onPress={() => void feed.fetchNextPage()}
-            style={{ alignSelf: "center", marginVertical: 14 }}
-          />
-        ) : (
+      {feedControls.showMore ? (
+        <Button
+          title="Show more moments"
+          secondary
+          loading={feed.isFetchingNextPage}
+          onPress={() => requestNextFeedPage(feed)}
+          style={{ alignSelf: "center", marginVertical: 14 }}
+        />
+      ) : (
+        feedControls.showEnd && (
           <View
             accessible
             accessibilityLabel="End of feed. Example community content. Your own story starts with sign-in."
@@ -282,7 +293,8 @@ export default function HomeScreen() {
               )}
             </T>
           </View>
-        ))}
+        )
+      )}
     </AppShell>
   );
 }

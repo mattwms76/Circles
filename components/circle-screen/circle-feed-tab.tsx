@@ -1,3 +1,8 @@
+import {
+  requestFeedRefresh,
+  requestNextFeedPage,
+  resolveFeedPagingControls,
+} from "../../lib/feed-ui-helpers";
 import { PostCard } from "@/components/post-card";
 import { Button, C, Empty, Loading, T } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
@@ -41,7 +46,8 @@ export function CircleFeedTab({
             title="We couldn’t load this circle’s moments."
             text="Check your connection and try again."
             action="Try again"
-            onAction={() => void feed.refetch()}
+            actionLoading={feed.isFetching}
+            onAction={() => requestFeedRefresh(feed)}
           />
         ) : feedDisplayState.kind === "empty" ? (
           <Empty
@@ -64,8 +70,16 @@ export function CircleFeedTab({
             <CircleRetainedPageRecovery
               displayState={feedDisplayState}
               itemName="moments"
-              onRetryNextPage={() => void feed.fetchNextPage()}
-              onRefresh={() => void feed.refetch()}
+              onRetryNextPage={() => requestNextFeedPage(feed)}
+              onRefresh={() => requestFeedRefresh(feed)}
+              pending={
+                resolveFeedPagingControls({
+                  displayState: feedDisplayState,
+                  hasNextPage: feed.hasNextPage,
+                  isFetching: feed.isFetching,
+                  isFetchingNextPage: feed.isFetchingNextPage,
+                }).retryPending
+              }
             />
             {!feedDisplayState.showRetainedError &&
               (feed.hasNextPage ? (
@@ -73,7 +87,7 @@ export function CircleFeedTab({
                   title="Show more moments"
                   secondary
                   loading={feed.isFetchingNextPage}
-                  onPress={() => void feed.fetchNextPage()}
+                  onPress={() => requestNextFeedPage(feed)}
                   style={{ alignSelf: "center", marginTop: 8 }}
                 />
               ) : (
