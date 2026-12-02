@@ -16,10 +16,10 @@ import { APPROVED_ROLES } from "./social-core";
  * connected subscribers, which the SSE admission caps at MAX_REALTIME_STREAMS_TOTAL per process;
  * this limit fails closed if that ever changes.
  */
-export const MAX_LIVE_REALTIME_RECIPIENTS = 2_000;
+const MAX_LIVE_REALTIME_RECIPIENTS = 2_000;
 
 /** Only positive safe integers are ever interpolated into the candidate array literal. */
-export function normalizeRealtimeCandidates(
+function normalizeRealtimeCandidates(
   candidateUserIds: readonly number[],
 ): number[] {
   const unique = new Set<number>();

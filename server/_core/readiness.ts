@@ -10,11 +10,11 @@ import {
 } from "./database-contracts";
 import { getEmailAuthStatus, isEmailAuthEnabled } from "./email-auth";
 
-export const READINESS_DATABASE_DEADLINE_MS = 5_000;
+const READINESS_DATABASE_DEADLINE_MS = 5_000;
 
-export type ReadinessEvidence = DatabaseReadinessEvidence;
+type ReadinessEvidence = DatabaseReadinessEvidence;
 
-export type BackendReadinessStatus = {
+type BackendReadinessStatus = {
   ok: boolean;
   database: boolean;
   oauthState: boolean;
@@ -24,7 +24,7 @@ export type BackendReadinessStatus = {
   emailAuth?: boolean;
 };
 
-export type PublicReadinessStatus = {
+type PublicReadinessStatus = {
   ok: boolean;
   liveRelay: boolean;
   liveReady: boolean;
@@ -69,9 +69,9 @@ export function publicReadinessFromStatus(
 }
 
 /** Catalog/permission aggregates only: no user rows, credentials or host names. */
-export const READINESS_SQL = DATABASE_READINESS_SQL;
+const READINESS_SQL = DATABASE_READINESS_SQL;
 
-export type ReadinessDependencies = {
+type ReadinessDependencies = {
   getDatabase?: typeof getDb;
   databaseDeadlineMs?: number;
   emailAuthEnabled?: boolean;

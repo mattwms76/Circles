@@ -13,7 +13,7 @@ import { AccessToken, TrackSource } from "livekit-server-sdk";
 /** Join tokens only need to outlive the connect handshake; LiveKit refreshes connected sessions. */
 export const LIVEKIT_TOKEN_TTL_SECONDS = 10 * 60;
 export const DEFAULT_LIVE_SFU_VIEWER_LIMIT = 200;
-export const MAX_LIVE_SFU_VIEWER_LIMIT = 5_000;
+const MAX_LIVE_SFU_VIEWER_LIMIT = 5_000;
 const MIN_PRODUCTION_SECRET_BYTES = 32;
 const MAX_LIVEKIT_URL_LENGTH = 256;
 const LIVEKIT_ROOM_PREFIX = "circles-live-";
@@ -39,7 +39,7 @@ export type LiveKitConfiguration = Readonly<{
   viewerLimit: number;
 }>;
 
-export type LiveSfuRole = "host" | "viewer";
+type LiveSfuRole = "host" | "viewer";
 
 /** Exactly what a client receives. Never contains the API key or secret. */
 export type LiveSfuCredentials = Readonly<{

@@ -1,11 +1,10 @@
-import React from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 
 import { Button, C, Heading, Icon, s, T, Wordmark } from "./circles-ui";
 import { SPACE, TYPE } from "../lib/ui-scales";
 
 /** Side-by-side copy and example card from this width; stacked below it. */
-export const WELCOME_WIDE_BREAKPOINT = 880;
+const WELCOME_WIDE_BREAKPOINT = 880;
 
 export const WELCOME_PRIVACY_COPY =
   "Circles is only open to signed-in members, so nobody can browse people, posts or live video without an account.";
@@ -129,7 +128,7 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
 const EXAMPLE_MEMBERS = ["A", "J", "P", "R"] as const;
 
 /** Static illustration of what a circle looks like. No data, no actions. */
-export function ExampleCircleCard() {
+function ExampleCircleCard() {
   return (
     <View
       accessible

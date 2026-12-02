@@ -35,7 +35,7 @@ export const LIVE_REALTIME_WINDOWS_MS: Readonly<
 /** How often one instance re-counts a stream's viewers on heartbeats to notice lease expiry. */
 export const LIVE_VIEWER_COUNT_CHECK_MS = 5_000;
 /** Bounded bookkeeping: beyond this many tracked keys, hints are shed to the polling fallback. */
-export const MAX_LIVE_REALTIME_TRACKED_KEYS = 5_000;
+const MAX_LIVE_REALTIME_TRACKED_KEYS = 5_000;
 
 type ThrottleEntry = { pending: (() => void) | null };
 

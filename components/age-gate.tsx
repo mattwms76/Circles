@@ -26,7 +26,7 @@ import { useAgeGateData } from "../hooks/server/use-age-gate-data";
  * links (confirm, reset). Everything else is signed-in only (Phase 1): the server refuses every
  * people, post, circle, live and media read without a session.
  */
-export function isSignedOutRoute(pathname: string): boolean {
+function isSignedOutRoute(pathname: string): boolean {
   return pathname.startsWith("/oauth") || pathname.startsWith("/account");
 }
 

@@ -26,11 +26,7 @@ import type { CirclesDatabase } from "./db";
 import { requireDb } from "./require-db";
 import { assertPlatformFeature } from "./platform-settings";
 
-import {
-  loadTurnConfiguration,
-  TurnConfigurationError,
-  type TurnConfiguration,
-} from "./turn-config";
+import { TurnConfigurationError, type TurnConfiguration } from "./turn-config";
 import { issueTurnIceConfiguration } from "./turn-credentials";
 import {
   createLiveSfuCredentials,
@@ -75,16 +71,16 @@ export type LiveContext = { user: { id: number } };
 
 export type SignalKind = z.infer<typeof signalKind>;
 export type LiveSignalKind = SignalKind | "join" | "leave";
-export type CircleMembershipRole = "owner" | "moderator" | "member" | "pending";
-export type LiveDatabase = CirclesDatabase;
-export type LiveTransaction = Parameters<
+type CircleMembershipRole = "owner" | "moderator" | "member" | "pending";
+type LiveDatabase = CirclesDatabase;
+type LiveTransaction = Parameters<
   Parameters<LiveDatabase["transaction"]>[0]
 >[0];
-export type LiveReadDatabase = LiveDatabase | LiveTransaction;
-export type ActiveHostLease = typeof activeHostLeases.$inferSelect;
+type LiveReadDatabase = LiveDatabase | LiveTransaction;
+type ActiveHostLease = typeof activeHostLeases.$inferSelect;
 
 /** Strict boundary keeps an expired lease expired at exactly its cutoff. */
-export function hasActiveLease(
+function hasActiveLease(
   lastSeenAt: Date | null | undefined,
   now: number,
   leaseMs: number,
@@ -177,7 +173,7 @@ export function canSendSignal(input: {
   );
 }
 
-export type LiveSignalSession = {
+type LiveSignalSession = {
   generation: number;
   cursor: number;
 };
@@ -212,7 +208,7 @@ export type LiveJoinGrant = Readonly<{
   userId: number;
 }>;
 
-export type LiveJoinSession = Readonly<{
+type LiveJoinSession = Readonly<{
   hostId: number;
   generation: number;
   hostGeneration: number;
@@ -286,27 +282,13 @@ export async function issueLiveRelayIceConfiguration(
   }
 }
 
-export function unavailable(): never {
+function unavailable(): never {
   apiError("SERVICE_UNAVAILABLE", "Live streaming is temporarily unavailable.");
 }
 
 /**
- * Keep malformed or absent production relay settings scoped to live calls.
- * This preserves strict parser behavior without making feeds, auth, or DMs
- * fail while the live provider is unavailable.
- */
-export function loadLiveTurnConfiguration(): TurnConfiguration | null {
-  try {
-    return loadTurnConfiguration();
-  } catch (error) {
-    if (error instanceof TurnConfigurationError) unavailable();
-    throw error;
-  }
-}
-
-/**
  * Selects the media transport for one live operation. Malformed provider
- * settings disable live calls only, like the relay loader above.
+ * settings disable live calls only.
  */
 export function loadLiveTransport(): LiveMediaTransport {
   try {
@@ -412,7 +394,7 @@ export async function lockLiveStream(
   return stream;
 }
 
-export type LockedLiveCircleAccess = Readonly<{
+type LockedLiveCircleAccess = Readonly<{
   privacy: "public" | "private";
   role: CircleMembershipRole | null;
 }>;
@@ -499,7 +481,7 @@ export function streamHasActiveHostLease(
   );
 }
 
-export function isValidDate(value: Date | null | undefined): value is Date {
+function isValidDate(value: Date | null | undefined): value is Date {
   return value instanceof Date && Number.isFinite(value.getTime());
 }
 
@@ -540,7 +522,7 @@ export function liveAvailability(
  * viewer's circle read check remains separate: both the viewer and host must
  * currently be allowed by their respective policies before this is exposed.
  */
-export async function hostRetainsCircleMembership(
+async function hostRetainsCircleMembership(
   db: LiveReadDatabase,
   stream: Stream,
 ): Promise<boolean> {

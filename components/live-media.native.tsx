@@ -34,7 +34,6 @@ import {
   type LiveKitClientModule,
   type LiveSfuRemoteTrack,
 } from "./live-sfu-room";
-export type { LiveMediaProps } from "./live-media-shared";
 
 type NativeDescription = {
   type: "offer" | "answer";
