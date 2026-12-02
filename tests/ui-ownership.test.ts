@@ -329,10 +329,13 @@ function fixture() {
         return {
           ReportButton: "ReportButton",
           ContentActions: "ContentActions",
+          ContentActionsMenu: "ContentActionsMenu",
         };
+      if (spec.includes("person-safety-menu"))
+        return { PersonSafetyMenu: "PersonSafetyMenu" };
       if (spec.includes("safety-actions"))
         return {
-          SafetyActions: "SafetyActions",
+          usePersonSafety: () => ({}),
           BlockedAndMutedPeople: "BlockedAndMutedPeople",
         };
       if (spec.includes("app-shell")) return { AppShell: "AppShell" };
