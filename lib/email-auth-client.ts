@@ -1,3 +1,4 @@
+import { isRecord } from "../shared/guards";
 import { Platform } from "react-native";
 import * as Api from "@/lib/_core/api";
 import * as nativeAuth from "@/lib/_core/auth";
@@ -103,10 +104,6 @@ export function emailAuthErrorMessage(code: EmailAuthClientErrorCode): string {
 
 function emailAuthClientKind(): EmailAuthClientKind {
   return Platform.OS === "web" ? "web" : "native";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function readStatus(value: unknown): EmailAuthStatus {

@@ -1,3 +1,4 @@
+import { toIso } from "./social-core";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, isNull, lte, lt, or, sql } from "drizzle-orm";
 import {
@@ -73,10 +74,6 @@ function countToSafeInteger(value: unknown): number {
   const numberValue = Number(value ?? 0);
   if (!Number.isFinite(numberValue) || numberValue <= 0) return 0;
   return Math.min(ACTIVITY_ID_MAX, Math.floor(numberValue));
-}
-
-function toIso(value: Date): string {
-  return value.toISOString();
 }
 
 function activityDisplayName(value: string): string {

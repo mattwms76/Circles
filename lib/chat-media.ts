@@ -1,3 +1,4 @@
+import { nonnegativeFinite } from "../shared/guards";
 export type D28_010ChatAttachmentWidthInput = {
   windowWidth: number;
   leftInset: number;
@@ -11,10 +12,6 @@ const BUBBLE_BORDER_ALLOWANCE = 2;
 const MAX_TRANSCRIPT_WIDTH = 760;
 const PREFERRED_MIN_MEDIA_WIDTH = 120;
 const PREFERRED_MAX_MEDIA_WIDTH = 220;
-
-function nonnegativeFinite(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
 
 /**
  * Matches Chat's post-safe-area transcript geometry. AppShell owns the actual
