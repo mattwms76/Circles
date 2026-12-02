@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   TextInput,
   useWindowDimensions,
@@ -24,6 +25,7 @@ import {
 import { d28LiveMediaBadgeLabel } from "@/lib/live-media-badge";
 import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
 import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
+import { useLiveChatModeration } from "@/hooks/server/use-live-chat-moderation";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
@@ -134,6 +136,7 @@ function LiveSessionScreen({
     hasContent: !!lives.data,
   });
   const host = !!user && live?.host.id === user.id;
+  const chatModeration = useLiveChatModeration(streamId ?? 0);
   const hostEndInput = currentLiveHostEndInput({
     host,
     streamId,
@@ -665,6 +668,52 @@ function LiveSessionScreen({
                           >
                             {message.text}
                           </T>
+                          {host && message.userId !== user?.id ? (
+                            <View style={[s.row, { gap: 12, marginTop: 4 }]}>
+                              <Pressable
+                                onPress={() =>
+                                  chatModeration.remove(message.id)
+                                }
+                                disabled={chatModeration.busy}
+                                accessibilityState={{
+                                  disabled: chatModeration.busy,
+                                }}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Remove ${message.userName}'s message`}
+                                hitSlop={8}
+                              >
+                                <T
+                                  variant="meta"
+                                  style={{ color: C.secondary }}
+                                >
+                                  Remove
+                                </T>
+                              </Pressable>
+                              <Pressable
+                                onPress={() =>
+                                  chatModeration.setMuted(
+                                    message.userId,
+                                    !message.muted,
+                                  )
+                                }
+                                disabled={chatModeration.busy}
+                                accessibilityState={{
+                                  disabled: chatModeration.busy,
+                                }}
+                                accessibilityRole="button"
+                                accessibilityLabel={
+                                  message.muted
+                                    ? `Unmute ${message.userName}`
+                                    : `Mute ${message.userName} in this stream`
+                                }
+                                hitSlop={8}
+                              >
+                                <T variant="meta" style={{ color: C.coral }}>
+                                  {message.muted ? "Unmute" : "Mute"}
+                                </T>
+                              </Pressable>
+                            </View>
+                          ) : null}
                         </View>
                       </View>
                     ))

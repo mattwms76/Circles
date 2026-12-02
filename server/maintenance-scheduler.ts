@@ -2,11 +2,13 @@
  * In-server scheduled maintenance.
  *
  * Deleting an account, post or upload only *queues* a physical-deletion job; nothing used to run
- * that queue, so deleted media stayed in storage. This module is the missing runner. It owns two
+ * that queue, so deleted media stayed in storage. This module is the missing runner. It owns four
  * recurring jobs and starts with the API server:
  *
  *   - mediaDeletion:     drains the physical-deletion queue (server/media-deletion.ts)
  *   - uploadReclamation: expires abandoned uploads and releases their quota (server/media-upload-reclamation.ts)
+ *   - scheduledStreamReminders: pushes hosts 15 minutes before a scheduled stream (server/scheduled-streams.ts)
+ *   - graduationReminders: tells teens once that Teen Space closes on their birthday (server/teen-graduation.ts)
  *
  * Safe defaults
  *   - On by default only in production (NODE_ENV=production); off in dev and tests.
@@ -26,11 +28,17 @@ import { sql } from "drizzle-orm";
 import { drainConfiguredMediaDeletions } from "./media-deletion";
 import { reconcileExpiredMediaUploads } from "./media-upload-reclamation";
 import { requireDb } from "./require-db";
+import { sendDueScheduleReminders } from "./scheduled-streams";
+import { sendGraduationReminders } from "./teen-graduation";
 import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
 
-type MaintenanceJobName = "mediaDeletion" | "uploadReclamation";
+type MaintenanceJobName =
+  | "mediaDeletion"
+  | "uploadReclamation"
+  | "scheduledStreamReminders"
+  | "graduationReminders";
 
 type MaintenanceJob = {
   name: MaintenanceJobName;
@@ -101,6 +109,30 @@ export function defaultMaintenanceJobs(
           (item) => item.action === "deleted",
         ).length;
         return { examined: page.results.length, deleted };
+      },
+    },
+    {
+      // Pushes each host 15 minutes before a scheduled stream. Every reminder is claimed in the
+      // database before it is sent, so overlapping runs never send one twice.
+      name: "scheduledStreamReminders",
+      requiresDeletion: false,
+      intervalMs: intervalMs(env.CIRCLES_STREAM_REMINDER_INTERVAL_SECONDS, 60),
+      lockKey: "circles.maintenance.scheduled-stream-reminders.v1",
+      async run() {
+        return sendDueScheduleReminders();
+      },
+    },
+    {
+      // Tells a teen, once, that Teen Space closes on their 18th birthday.
+      name: "graduationReminders",
+      requiresDeletion: false,
+      intervalMs: intervalMs(
+        env.CIRCLES_GRADUATION_REMINDER_INTERVAL_SECONDS,
+        3_600,
+      ),
+      lockKey: "circles.maintenance.graduation-reminders.v1",
+      async run() {
+        return sendGraduationReminders();
       },
     },
   ];
