@@ -50,6 +50,9 @@ vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
 vi.mock("@/components/post-card", () => ({ PostCard: "PostCard" }));
 vi.mock("@/components/stories-rail", () => ({ StoriesRail: "StoriesRail" }));
+vi.mock("@/components/graduation-banner", () => ({
+  GraduationBanner: "GraduationBanner",
+}));
 vi.mock("@/components/onboarding-entry", () => ({
   OnboardingEntry: "OnboardingEntry",
 }));

@@ -7,8 +7,12 @@ import {
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
 
-const { handleLiveMuteViewer, handleLiveUnmuteViewer, handleLiveSendChat } =
-  await import("../server/live-handlers");
+const {
+  handleLiveChat,
+  handleLiveMuteViewer,
+  handleLiveUnmuteViewer,
+  handleLiveSendChat,
+} = await import("../server/live-handlers");
 
 const HOST = 1;
 const VIEWER = 2;
@@ -106,6 +110,29 @@ describe.skipIf(!hasSafetyPostgres)(
         `select count(*)::int as n from circles_app."liveViewerMutes"`,
       );
       expect(rows.rows[0].n).toBe(0);
+    });
+
+    it("tells only the host who is muted, and gives everyone the sender id", async () => {
+      await handleLiveSendChat(ctx(VIEWER), { streamId: STREAM, text: "hi" });
+      await handleLiveMuteViewer(ctx(HOST), {
+        streamId: STREAM,
+        userId: VIEWER,
+      });
+
+      const hostView = await handleLiveChat(ctx(HOST), {
+        streamId: STREAM,
+      } as never);
+      expect(hostView).toEqual([
+        expect.objectContaining({ userId: VIEWER, text: "hi", muted: true }),
+      ]);
+
+      const otherView = await handleLiveChat(ctx(OTHER), {
+        streamId: STREAM,
+      } as never);
+      expect(otherView).toEqual([
+        expect.objectContaining({ userId: VIEWER, text: "hi" }),
+      ]);
+      expect(otherView[0]).not.toHaveProperty("muted");
     });
 
     it("refuses a host muting themselves", async () => {
