@@ -275,8 +275,9 @@ afterAll(async () => {
   target = null;
 });
 
-describe.sequential(
+describe(
   "CBA-02 upload claim/discard PostgreSQL interleavings",
+  { concurrent: false },
   () => {
     it.each<AttachmentKind>(["post", "message", "profile", "cover"])(
       "does not leave an orphaned %s reference when discard obtains the upload lock first",

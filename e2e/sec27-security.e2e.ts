@@ -464,8 +464,9 @@ afterAll(async () => {
   else process.env.CIRCLES_SESSION_SECRET = priorMediaSecret;
 });
 
-describe.sequential(
+describe(
   "SEC27 guarded local HTTP/Drizzle/PostgreSQL 17 security proof",
+  { concurrent: false },
   () => {
     it("SEC006 keeps storage I/O outside DB locks, then keeps final enqueue ordered before a waiting removeMember commits", async () => {
       let seeded: SeededMedia | null = null;

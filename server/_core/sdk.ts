@@ -5,7 +5,7 @@ import {
 } from "../../shared/const.js";
 import { ForbiddenError } from "../../shared/_core/errors.js";
 import { create as createAxios, type AxiosInstance } from "axios";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, compactVerify, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
