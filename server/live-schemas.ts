@@ -2,8 +2,8 @@ import { z } from "zod";
 import { MAX_SIGNAL_BYTES } from "./live-limits";
 
 /** Input schemas for the live router. */
-export const idInput = z.object({ streamId: z.number().int().positive() });
-export const listInput = z
+const idInput = z.object({ streamId: z.number().int().positive() });
+const listInput = z
   .object({
     search: z.string().trim().max(80).optional(),
     hostIds: z

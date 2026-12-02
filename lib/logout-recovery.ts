@@ -1,5 +1,5 @@
 /** Stored only in native SecureStore, never web localStorage or normal headers. */
-export type ProtectedLogoutRecoveryRecord = {
+type ProtectedLogoutRecoveryRecord = {
   version: 2;
   credential: string | null;
   remoteConfirmed: boolean;

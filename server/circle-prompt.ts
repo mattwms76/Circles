@@ -5,8 +5,6 @@ import { posts } from "../drizzle/schema";
 import { notTakenDownSql, viewerCanSeeUserSql } from "./age-space";
 import type { CirclesTransaction } from "./db";
 
-export { CIRCLE_PROMPT_MAX };
-
 export function normalizeCirclePrompt(value: string): string {
   const body = value.trim().replace(/\s+/g, " ");
   if (Array.from(body).length > CIRCLE_PROMPT_MAX) {

@@ -26,7 +26,7 @@ export function PostVideo({
   );
 }
 
-export function PostVideoSource({
+function PostVideoSource({
   uri,
   accessibilityLabel,
   onRetry,

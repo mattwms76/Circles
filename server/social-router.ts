@@ -228,7 +228,7 @@ const RASTER_FORMAT_BY_MIME = {
 type RasterMimeType = keyof typeof RASTER_FORMAT_BY_MIME;
 type VerifiedMediaMimeType = RasterMimeType | "video/mp4";
 
-export type VerifiedMediaUpload = {
+type VerifiedMediaUpload = {
   bytes: Buffer;
   mimeType: VerifiedMediaMimeType;
 };

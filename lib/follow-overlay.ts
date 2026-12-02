@@ -10,7 +10,7 @@ export type ScopedFollowValues = {
   values: Record<number, boolean>;
 };
 
-export type FollowOverlayPersonRow = {
+type FollowOverlayPersonRow = {
   id: number;
   isFollowing?: boolean;
 };

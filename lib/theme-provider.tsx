@@ -1,15 +1,7 @@
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Appearance, Platform, View } from "react-native";
 import { colorScheme as nativewindColorScheme, vars } from "nativewind";
 import { SchemeColors, type ColorScheme } from "@/constants/theme";
-
-type ThemeContextValue = {
-  colorScheme: ColorScheme;
-  /** Kept for existing callers; Circles always uses its original light scheme. */
-  setColorScheme: (scheme: ColorScheme | "system") => void;
-};
-
-const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const APPLIED_SCHEME: ColorScheme = "light";
 
@@ -42,21 +34,5 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const value = useMemo<ThemeContextValue>(
-    () => ({ colorScheme: APPLIED_SCHEME, setColorScheme: () => {} }),
-    [],
-  );
-
-  return (
-    <ThemeContext.Provider value={value}>
-      <View style={[{ flex: 1 }, themeVariables]}>{children}</View>
-    </ThemeContext.Provider>
-  );
-}
-
-export function useThemeContext(): ThemeContextValue {
-  const ctx = useContext(ThemeContext);
-  if (!ctx)
-    throw new Error("useThemeContext must be used within ThemeProvider");
-  return ctx;
+  return <View style={[{ flex: 1 }, themeVariables]}>{children}</View>;
 }

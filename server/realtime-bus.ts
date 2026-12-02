@@ -23,15 +23,59 @@ export type RealtimeEvent =
       conversationId: number;
       userId: number;
       expiresAt: number;
-    };
+    }
+  /**
+   * Something changed in one live stream the recipient is watching or hosting. Routing metadata
+   * only: clients refetch live.chat / live.list through the ordinary authorized queries.
+   */
+  | { type: "live"; streamId: number; kind: LiveRealtimeKind }
+  /** The set of discoverable live streams changed (a stream became ready or ended). */
+  | { type: "live_list" };
+
+export const LIVE_REALTIME_KINDS = [
+  "chat",
+  "chat_removed",
+  "reaction",
+  "viewers",
+  "state",
+] as const;
+export type LiveRealtimeKind = (typeof LIVE_REALTIME_KINDS)[number];
+
+/**
+ * Audience-scoped fan-out. Instead of enumerating every user who might care (a public stream's
+ * discovery audience is an entire age space), the publisher sends ONE notification naming the
+ * audience, and each API instance intersects it with its own connected subscribers through an
+ * authorized query (server/live-realtime-audience.ts). Cost per event is one NOTIFY plus at most
+ * one bounded query per instance that holds subscribers, never one row per user in the space.
+ */
+export type RealtimeAudience =
+  /** Host plus active viewer leases; `actorId` hides the event from people who cannot see the actor. */
+  | { type: "live_stream"; streamId: number; actorId?: number }
+  /** Everyone allowed to discover the stream (visibility, blocks, age space, circle privacy). */
+  | { type: "live_discovery"; streamId: number };
+
+type RealtimeAudienceResolver = (
+  audience: RealtimeAudience,
+  candidateUserIds: readonly number[],
+) => Promise<readonly number[]>;
 
 type RealtimeListener = (event: RealtimeEvent) => void;
 
-type RealtimeBroadcast = {
-  instanceId: string;
-  userId: number;
-  event: RealtimeEvent;
-};
+type RealtimeBroadcast =
+  | {
+      instanceId: string;
+      userId: number;
+      event: RealtimeEvent;
+    }
+  | {
+      instanceId: string;
+      audience: RealtimeAudience;
+      event: RealtimeEvent;
+    };
+
+/** In-flight audience resolutions one instance runs before it sheds load to polling. */
+export const MAX_AUDIENCE_RESOLUTIONS_IN_FLIGHT = 32;
+let audienceResolutionsInFlight = 0;
 
 const CHANNEL = "circles_realtime_events";
 const instanceId = randomUUID();
@@ -68,10 +112,32 @@ function hasSubscribers(): boolean {
   return listenersByUser.size > 0;
 }
 
-function isRealtimeEvent(value: unknown): value is RealtimeEvent {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const event = value as Record<string, unknown>;
+function isPositiveId(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) > 0;
+}
+
+function hasExactKeys(value: Record<string, unknown>, keys: string[]): boolean {
+  const own = Object.keys(value);
+  return own.length === keys.length && keys.every((key) => own.includes(key));
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isRealtimeEvent(value: unknown): value is RealtimeEvent {
+  if (!isPlainObject(value)) return false;
+  const event = value;
   if (event.type === "activity") return Object.keys(event).length === 1;
+  if (event.type === "live_list") return Object.keys(event).length === 1;
+  if (event.type === "live") {
+    return (
+      hasExactKeys(event, ["type", "streamId", "kind"]) &&
+      isPositiveId(event.streamId) &&
+      typeof event.kind === "string" &&
+      (LIVE_REALTIME_KINDS as readonly string[]).includes(event.kind)
+    );
+  }
   return (
     event.type === "message" &&
     Number.isSafeInteger(event.conversationId) &&
@@ -84,19 +150,117 @@ function isRealtimeEvent(value: unknown): value is RealtimeEvent {
   );
 }
 
+export function isRealtimeAudience(value: unknown): value is RealtimeAudience {
+  if (!isPlainObject(value)) return false;
+  if (value.type === "live_discovery") {
+    return (
+      hasExactKeys(value, ["type", "streamId"]) && isPositiveId(value.streamId)
+    );
+  }
+  if (value.type === "live_stream") {
+    return (
+      isPositiveId(value.streamId) &&
+      (Object.prototype.hasOwnProperty.call(value, "actorId")
+        ? hasExactKeys(value, ["type", "streamId", "actorId"]) &&
+          isPositiveId(value.actorId)
+        : hasExactKeys(value, ["type", "streamId"]))
+    );
+  }
+  return false;
+}
+
+/**
+ * An audience may only carry the event family it was designed for: a stream audience gets that
+ * stream's live events and a discovery audience gets live-list hints. Anything else is dropped,
+ * so a malformed or hostile NOTIFY cannot widen who hears about which stream.
+ */
+export function audienceMatchesEvent(
+  audience: RealtimeAudience,
+  event: RealtimeEvent,
+): boolean {
+  if (audience.type === "live_stream") {
+    return event.type === "live" && event.streamId === audience.streamId;
+  }
+  return event.type === "live_list";
+}
+
+let audienceResolverOverride: RealtimeAudienceResolver | null = null;
+
+/** Test seam: replaces the database-backed audience resolver. Pass null to restore it. */
+export function setRealtimeAudienceResolverForTests(
+  resolver: RealtimeAudienceResolver | null,
+): void {
+  audienceResolverOverride = resolver;
+}
+
+async function resolveAudience(
+  audience: RealtimeAudience,
+  candidates: readonly number[],
+): Promise<readonly number[]> {
+  if (audienceResolverOverride) {
+    return audienceResolverOverride(audience, candidates);
+  }
+  // Lazy: the resolver pulls in the database/live graph, which the bus must not load eagerly.
+  const { resolveLiveRealtimeAudience } =
+    await import("./live-realtime-audience");
+  return resolveLiveRealtimeAudience(audience, candidates);
+}
+
+/**
+ * Deliver an audience event to this instance's own subscribers. Only connected users are ever
+ * candidates, the resolver decides who of them is authorized, and the result is intersected with
+ * the candidates again so a resolver bug cannot deliver to anyone who was not asked about.
+ */
+function dispatchAudienceLocally(
+  audience: RealtimeAudience,
+  event: RealtimeEvent,
+): void {
+  if (!hasSubscribers()) return;
+  if (audienceResolutionsInFlight >= MAX_AUDIENCE_RESOLUTIONS_IN_FLIGHT) {
+    // Shed load: polling is the correctness fallback for a dropped hint.
+    return;
+  }
+  const candidates = [...listenersByUser.keys()];
+  audienceResolutionsInFlight += 1;
+  void resolveAudience(audience, candidates)
+    .then((recipients) => {
+      const allowed = new Set(candidates);
+      const delivered = new Set<number>();
+      for (const userId of recipients) {
+        if (!allowed.has(userId) || delivered.has(userId)) continue;
+        delivered.add(userId);
+        dispatchRealtime(userId, event);
+      }
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      audienceResolutionsInFlight -= 1;
+    });
+}
+
 /** Apply a validated payload received from PostgreSQL on another API instance. */
 export function receiveRealtimeBroadcast(value: unknown): void {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return;
-  const broadcast = value as Partial<RealtimeBroadcast>;
+  if (!isPlainObject(value)) return;
+  const broadcast = value;
   if (
     typeof broadcast.instanceId !== "string" ||
     broadcast.instanceId === instanceId ||
-    !Number.isSafeInteger(broadcast.userId) ||
-    Number(broadcast.userId) < 1 ||
     !isRealtimeEvent(broadcast.event)
   ) {
     return;
   }
+  if (Object.prototype.hasOwnProperty.call(broadcast, "audience")) {
+    if (
+      !hasExactKeys(broadcast, ["instanceId", "audience", "event"]) ||
+      !isRealtimeAudience(broadcast.audience) ||
+      !audienceMatchesEvent(broadcast.audience, broadcast.event)
+    ) {
+      return;
+    }
+    dispatchAudienceLocally(broadcast.audience, broadcast.event);
+    return;
+  }
+  if (!isPositiveId(broadcast.userId)) return;
   dispatchRealtime(Number(broadcast.userId), broadcast.event);
 }
 
@@ -230,6 +394,33 @@ export function publishRealtime(userId: number, event: RealtimeEvent): void {
   // Local subscribers already received the event. PostgreSQL provides cross-instance
   // delivery; sender IDs prevent the LISTEN connection from echoing it locally twice.
   const payload: RealtimeBroadcast = { instanceId, userId, event };
+  void getRealtimeDatabase()
+    .then((db) =>
+      db?.$client.query("SELECT pg_catalog.pg_notify($1, $2)", [
+        CHANNEL,
+        JSON.stringify(payload),
+      ]),
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Publish to an audience rather than a single user. One NOTIFY reaches every instance; each
+ * resolves the audience against only its own connected subscribers.
+ */
+export function publishRealtimeAudience(
+  audience: RealtimeAudience,
+  event: RealtimeEvent,
+): void {
+  if (
+    !isRealtimeAudience(audience) ||
+    !isRealtimeEvent(event) ||
+    !audienceMatchesEvent(audience, event)
+  ) {
+    return;
+  }
+  dispatchAudienceLocally(audience, event);
+  const payload: RealtimeBroadcast = { instanceId, audience, event };
   void getRealtimeDatabase()
     .then((db) =>
       db?.$client.query("SELECT pg_catalog.pg_notify($1, $2)", [

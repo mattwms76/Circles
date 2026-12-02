@@ -189,7 +189,7 @@ export async function unblockUser(
   return { blocked: false };
 }
 
-export type BlockedUser = { userId: number; name: string; blockedAt: string };
+type BlockedUser = { userId: number; name: string; blockedAt: string };
 
 /** The people this user has blocked (so they can unblock). Never shows who blocked *them*. */
 export async function listBlockedUsers(userId: number): Promise<BlockedUser[]> {
@@ -392,7 +392,7 @@ export async function recordMessageRequest(
   });
 }
 
-export type MessageRequestItem = {
+type MessageRequestItem = {
   id: number;
   from: Pick<Profile, "id" | "name">;
   createdAt: string;
@@ -470,7 +470,7 @@ export async function respondToMessageRequest(
 
 /** At most this many messages per sender in any rolling 60 seconds (all conversations). */
 export const MESSAGES_PER_MINUTE = 30;
-export const MESSAGE_RATE_LIMIT_MESSAGE =
+const MESSAGE_RATE_LIMIT_MESSAGE =
   "You're sending messages too quickly. Wait a moment and try again.";
 
 /**
@@ -533,7 +533,7 @@ export async function unmuteUser(
   return { muted: false };
 }
 
-export type MutedUser = { userId: number; name: string; mutedAt: string };
+type MutedUser = { userId: number; name: string; mutedAt: string };
 
 export async function listMutedUsers(userId: number): Promise<MutedUser[]> {
   const db = await requireDb();
