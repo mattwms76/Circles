@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
 import { comments, conversations, messages, posts } from "../drizzle/schema";
 import { contentTakedowns } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
@@ -62,10 +62,6 @@ export async function restoreCircleModerationRemoval(
     );
 }
 
-function notFound(message: string): never {
-  throw new TRPCError({ code: "NOT_FOUND", message });
-}
-
 /**
  * An author may delete their own comment. A moderator or owner of the circle the post belongs to
  * may remove any comment on it only while still in the circle's age space.
@@ -87,18 +83,18 @@ export async function deleteComment(
       .limit(1);
     const comment = rows[0];
     if (!comment || (await isTakenDown(tx, "comment", commentId))) {
-      notFound("Comment not found");
+      apiError("NOT_FOUND", "Comment not found");
     }
     const isAuthor = comment.authorId === userId;
     if (!isAuthor) {
-      if (comment.circleId === null) notFound("Comment not found");
+      if (comment.circleId === null) apiError("NOT_FOUND", "Comment not found");
       // Match membership mutations: lock the circle, check the current space, then re-read role.
       const { role } = await lockCircleAccessForProtectedMutation(
         tx,
         userId,
         comment.circleId,
       );
-      if (!canModerateCircle(role)) notFound("Comment not found");
+      if (!canModerateCircle(role)) apiError("NOT_FOUND", "Comment not found");
     }
     await softDeleteContent(tx, {
       targetType: "comment",
@@ -132,18 +128,18 @@ export async function deleteMessage(
       .limit(1);
     const message = rows[0];
     if (!message || (await isTakenDown(tx, "message", messageId))) {
-      notFound("Message not found");
+      apiError("NOT_FOUND", "Message not found");
     }
     const isAuthor = message.authorId === userId;
     if (!isAuthor) {
       if (message.kind !== "circle" || message.circleId === null)
-        notFound("Message not found");
+        apiError("NOT_FOUND", "Message not found");
       const { role } = await lockCircleAccessForProtectedMutation(
         tx,
         userId,
         message.circleId,
       );
-      if (!canModerateCircle(role)) notFound("Message not found");
+      if (!canModerateCircle(role)) apiError("NOT_FOUND", "Message not found");
     }
     await softDeleteContent(tx, {
       targetType: "message",

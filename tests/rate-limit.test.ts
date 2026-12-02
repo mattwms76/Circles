@@ -12,7 +12,11 @@ import {
   startSafetyPostgres,
 } from "./helpers/safety-pg-fixture";
 
-import { DatabaseUnavailableError } from "../server/db-errors";
+import {
+  DatabaseUnavailableError,
+  isPostgresUniqueViolation,
+  pgErrorCode,
+} from "../server/db-errors";
 import { logWarning } from "../server/log";
 import {
   consumeRateLimit,
@@ -224,5 +228,17 @@ describe.skipIf(!hasSafetyPostgres)("database store (real PostgreSQL)", () => {
       ["test:rt"],
     );
     expect(row.rows[0].attempts).toBe(1);
+  });
+
+  it("extracts PostgreSQL SQLSTATE codes across nested Drizzle cause chains", () => {
+    const driverError = Object.assign(new Error("duplicate key value"), {
+      code: "23505",
+    });
+    const drizzleWrapped = new Error("Failed query", { cause: driverError });
+    expect(pgErrorCode(driverError)).toBe("23505");
+    expect(pgErrorCode(drizzleWrapped)).toBe("23505");
+    expect(isPostgresUniqueViolation(drizzleWrapped)).toBe(true);
+    expect(isPostgresUniqueViolation(new Error("plain"))).toBe(false);
+    expect(pgErrorCode({ code: "not-a-sqlstate" })).toBeUndefined();
   });
 });

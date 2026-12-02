@@ -1,5 +1,5 @@
 import { toIso } from "./social-core";
-import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
 import { and, desc, eq, isNull, lte, lt, or, sql } from "drizzle-orm";
 import {
   activityCirclePreferences,
@@ -38,10 +38,6 @@ const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
 type Database = CirclesDatabase | CirclesTransaction;
 type ActivityRow = typeof activityItems.$inferSelect;
 
-function activityError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
-}
-
 function requireActivityId(
   value: unknown,
   field = "activity identifier",
@@ -52,7 +48,7 @@ function requireActivityId(
     value < 1 ||
     value > ACTIVITY_ID_MAX
   ) {
-    activityError("BAD_REQUEST", `Invalid ${field}`);
+    apiError("BAD_REQUEST", `Invalid ${field}`);
   }
   return value;
 }
@@ -63,10 +59,7 @@ function assertViewerScope(
   input: ActivityScope | undefined,
 ): void {
   if (input?.viewerScope !== undefined && input.viewerScope !== viewerId) {
-    activityError(
-      "CONFLICT",
-      "Activity response belongs to a different account",
-    );
+    apiError("CONFLICT", "Activity response belongs to a different account");
   }
 }
 
@@ -81,7 +74,7 @@ function activityDisplayName(value: string): string {
 }
 
 function activityNotFound(): never {
-  activityError("NOT_FOUND", "Activity item not found");
+  apiError("NOT_FOUND", "Activity item not found");
 }
 
 function normalizeList(input: ActivityListInput): {
@@ -90,7 +83,7 @@ function normalizeList(input: ActivityListInput): {
 } {
   const limit = input.limit ?? ACTIVITY_PAGE_DEFAULT;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > ACTIVITY_PAGE_MAX) {
-    activityError("BAD_REQUEST", "Invalid activity page size");
+    apiError("BAD_REQUEST", "Invalid activity page size");
   }
   const beforeId = input.cursor
     ? requireActivityId(input.cursor.beforeId, "activity cursor")
@@ -177,7 +170,7 @@ async function circlePreferenceOutput(
   global: { commentsEnabled: boolean; membershipApprovalsEnabled: boolean },
 ): Promise<ActivityPreferences> {
   const circle = await lockMemberCircleForReadOrNull(db, viewerId, circleId);
-  if (!circle) activityError("NOT_FOUND", "Circle preference target not found");
+  if (!circle) apiError("NOT_FOUND", "Circle preference target not found");
   const preference = await db
     .select({ muted: activityCirclePreferences.muted })
     .from(activityCirclePreferences)
@@ -521,7 +514,7 @@ export async function updateActivityCategories(
     input.commentsEnabled === undefined &&
     input.membershipApprovalsEnabled === undefined
   ) {
-    activityError("BAD_REQUEST", "Choose at least one activity category");
+    apiError("BAD_REQUEST", "Choose at least one activity category");
   }
   if (
     (input.commentsEnabled !== undefined &&
@@ -529,12 +522,12 @@ export async function updateActivityCategories(
     (input.membershipApprovalsEnabled !== undefined &&
       typeof input.membershipApprovalsEnabled !== "boolean")
   ) {
-    activityError("BAD_REQUEST", "Invalid activity category state");
+    apiError("BAD_REQUEST", "Invalid activity category state");
   }
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await lockActivityRecipient(tx, viewerId)))
-      activityError("NOT_FOUND", "Account not found");
+      apiError("NOT_FOUND", "Account not found");
     const set = {
       ...(input.commentsEnabled === undefined
         ? {}
@@ -565,15 +558,14 @@ export async function setActivityCircleMuted(
   assertViewerScope(viewerId, input);
   const circleId = requireActivityId(input.circleId, "circle identifier");
   if (typeof input.muted !== "boolean")
-    activityError("BAD_REQUEST", "Invalid muted state");
+    apiError("BAD_REQUEST", "Invalid muted state");
   const db = await requireDb();
   return db.transaction(async (tx) => {
     // Circle first, recipient second: this matches social's circle mutation lock order.
     const circle = await lockMemberCircleOrNull(tx, viewerId, circleId);
-    if (!circle)
-      activityError("NOT_FOUND", "Circle preference target not found");
+    if (!circle) apiError("NOT_FOUND", "Circle preference target not found");
     if (!(await lockActivityRecipient(tx, viewerId)))
-      activityError("NOT_FOUND", "Account not found");
+      apiError("NOT_FOUND", "Account not found");
     await tx
       .insert(activityCirclePreferences)
       .values({

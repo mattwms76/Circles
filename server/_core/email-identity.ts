@@ -1,3 +1,4 @@
+import { isPostgresUniqueViolation } from "../db-errors";
 import { sql, type SQL } from "drizzle-orm";
 import {
   getDb,
@@ -73,15 +74,6 @@ export class EmailIdentityLinkRequiredError extends Error {
 
 function providerOpenId(subject: string): string {
   return `${SUPABASE_OPEN_ID_PREFIX}${subject}`;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "23505"
-  );
 }
 
 function unavailableUnlessKnown(error: unknown): never {
@@ -333,7 +325,7 @@ export class EmailIdentityStore {
           };
         });
       } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
+        if (!isPostgresUniqueViolation(error)) throw error;
         // PostgreSQL marks the allocation transaction aborted on 23505. It has
         // rolled back (including a just-created source) before this fresh read
         // transaction reacquires the same subject → email lock order.
@@ -401,7 +393,7 @@ export class EmailIdentityStore {
         try {
           await insertMapping(transaction, identity.subject, actor.userId);
         } catch (error) {
-          if (!isUniqueViolation(error)) throw error;
+          if (!isPostgresUniqueViolation(error)) throw error;
           throw new EmailIdentityLinkRequiredError();
         }
         return actor;

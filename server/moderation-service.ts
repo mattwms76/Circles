@@ -1,5 +1,5 @@
 import { toIso } from "./social-core";
-import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import {
   moderationActions,
@@ -58,10 +58,6 @@ type ModerationDetailInput = {
 };
 type ModerationCaseRow = typeof moderationCases.$inferSelect;
 
-function moderationError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
-}
-
 function requireId(value: unknown, field: string): number {
   if (
     typeof value !== "number" ||
@@ -69,7 +65,7 @@ function requireId(value: unknown, field: string): number {
     value < 1 ||
     value > 2_147_483_647
   ) {
-    moderationError("BAD_REQUEST", `Invalid ${field}`);
+    apiError("BAD_REQUEST", `Invalid ${field}`);
   }
   return value;
 }
@@ -80,7 +76,7 @@ export function assertViewerScope(
   viewerScope: unknown,
 ): void {
   if (viewerScope !== viewerId) {
-    moderationError("CONFLICT", "Account changed. Please try again.");
+    apiError("CONFLICT", "Account changed. Please try again.");
   }
 }
 
@@ -96,7 +92,7 @@ async function lockModeratorCircle(
     .where(eq(circles.id, circleId))
     .limit(1)
     .for("update");
-  if (!circlesRows[0]) moderationError("NOT_FOUND", "Circle not found");
+  if (!circlesRows[0]) apiError("NOT_FOUND", "Circle not found");
   // A moderator who has moved to the other age space keeps no authority over this circle.
   await assertCircleInViewerSpace(tx, viewerId, circlesRows[0]);
 
@@ -109,7 +105,7 @@ async function lockModeratorCircle(
     .limit(1);
   const role = roleRows[0]?.role;
   if (role !== "owner" && role !== "moderator") {
-    moderationError(
+    apiError(
       "FORBIDDEN",
       "Only a current circle owner or moderator may review reports",
     );
@@ -143,7 +139,7 @@ function normalizeList(input: ModerationListInput): {
 } {
   const circleId = requireId(input?.circleId, "circle identifier");
   if (input?.filter !== "open" && input?.filter !== "resolved") {
-    moderationError("BAD_REQUEST", "Invalid moderation filter");
+    apiError("BAD_REQUEST", "Invalid moderation filter");
   }
   const limit = input.limit ?? MODERATION_PAGE_DEFAULT;
   if (
@@ -151,7 +147,7 @@ function normalizeList(input: ModerationListInput): {
     limit < 1 ||
     limit > MODERATION_PAGE_MAX
   ) {
-    moderationError("BAD_REQUEST", "Invalid moderation page size");
+    apiError("BAD_REQUEST", "Invalid moderation page size");
   }
   const cursorId = input.cursor
     ? requireId(input.cursor.id, "moderation cursor")
@@ -182,14 +178,14 @@ function normalizeResolution(input: ModerationResolution): {
 } {
   const { circleId, caseId } = normalizeDetail(input);
   if (input?.decision !== "keep" && input?.decision !== "remove") {
-    moderationError("BAD_REQUEST", "Invalid moderation decision");
+    apiError("BAD_REQUEST", "Invalid moderation decision");
   }
   if (typeof input.note !== "string") {
-    moderationError("BAD_REQUEST", "Resolution note must be plain text");
+    apiError("BAD_REQUEST", "Resolution note must be plain text");
   }
   const note = moderationNote(input.note);
   if (moderationTextLength(note) > MODERATION_NOTE_MAX) {
-    moderationError("BAD_REQUEST", "Resolution note is too long");
+    apiError("BAD_REQUEST", "Resolution note is too long");
   }
   return { circleId, caseId, decision: input.decision, note };
 }
@@ -211,7 +207,7 @@ async function caseForCircleOrNotFound(
     )
     .limit(1);
   const rows = lock ? await query.for("update") : await query;
-  if (!rows[0]) moderationError("NOT_FOUND", "Moderation case not found");
+  if (!rows[0]) apiError("NOT_FOUND", "Moderation case not found");
   return rows[0];
 }
 
@@ -340,10 +336,7 @@ export async function resolveModerationCase(
     );
     // This is intentionally before action lookup so matching retries remain denied to the subject.
     if (row.subjectUserId === viewerId) {
-      moderationError(
-        "FORBIDDEN",
-        "You cannot resolve reports about your own post",
-      );
+      apiError("FORBIDDEN", "You cannot resolve reports about your own post");
     }
 
     const existingActions = await tx
@@ -366,7 +359,7 @@ export async function resolveModerationCase(
       ) {
         return;
       }
-      moderationError(
+      apiError(
         "CONFLICT",
         "This moderation case already has a different final decision",
       );
@@ -439,11 +432,11 @@ function mapAppeal(row: ModerationAppealRow): ModerationAppeal {
 
 function appealText(value: unknown, field: string, max: number): string {
   if (typeof value !== "string") {
-    moderationError("BAD_REQUEST", `${field} must be plain text`);
+    apiError("BAD_REQUEST", `${field} must be plain text`);
   }
   const text = moderationNote(value);
   if (moderationTextLength(text) > max) {
-    moderationError("BAD_REQUEST", `${field} is too long`);
+    apiError("BAD_REQUEST", `${field} is too long`);
   }
   return text;
 }
@@ -459,7 +452,7 @@ function normalizeAppeal(input: ModerationAppealInput): {
     "Appeal reason",
     MODERATION_APPEAL_REASON_MAX,
   );
-  if (!reason) moderationError("BAD_REQUEST", "Appeal reason is required");
+  if (!reason) apiError("BAD_REQUEST", "Appeal reason is required");
   return { circleId, caseId, reason };
 }
 
@@ -471,7 +464,7 @@ function normalizeAppealDecision(input: ModerationAppealDecisionInput): {
 } {
   const { circleId, caseId } = normalizeDetail(input);
   if (input?.decision !== "uphold" && input?.decision !== "overturn") {
-    moderationError("BAD_REQUEST", "Invalid appeal decision");
+    apiError("BAD_REQUEST", "Invalid appeal decision");
   }
   const note = appealText(
     input?.note ?? "",
@@ -516,18 +509,18 @@ export async function submitModerationAppeal(
       true,
     );
     if (row.subjectUserId !== viewerId) {
-      moderationError(
+      apiError(
         "FORBIDDEN",
         "Only the removed post's author can appeal this case",
       );
     }
     if (row.status !== "removed") {
-      moderationError("CONFLICT", "Only a removed post can be appealed");
+      apiError("CONFLICT", "Only a removed post can be appealed");
     }
     const existing = await appealForCase(tx, row.id);
     if (existing) {
       if (existing.reason === normalized.reason) return mapAppeal(existing);
-      moderationError(
+      apiError(
         "CONFLICT",
         "This case already has an appeal; it cannot be replaced",
       );
@@ -537,7 +530,7 @@ export async function submitModerationAppeal(
       .values({ caseId: row.id, authorId: viewerId, reason: normalized.reason })
       .returning();
     if (!inserted[0]) {
-      moderationError("INTERNAL_SERVER_ERROR", "Unable to record the appeal");
+      apiError("INTERNAL_SERVER_ERROR", "Unable to record the appeal");
     }
     await recordModerationAppealReceivedActivity(tx, {
       actorId: viewerId,
@@ -571,13 +564,10 @@ export async function decideModerationAppeal(
       true,
     );
     if (row.subjectUserId === viewerId) {
-      moderationError(
-        "FORBIDDEN",
-        "You cannot decide an appeal about your own post",
-      );
+      apiError("FORBIDDEN", "You cannot decide an appeal about your own post");
     }
     const appeal = await appealForCase(tx, row.id, true);
-    if (!appeal) moderationError("NOT_FOUND", "Moderation appeal not found");
+    if (!appeal) apiError("NOT_FOUND", "Moderation appeal not found");
     const expectedStatus =
       normalized.decision === "uphold" ? "upheld" : "overturned";
     if (appeal.status !== "pending") {
@@ -587,7 +577,7 @@ export async function decideModerationAppeal(
       ) {
         return;
       }
-      moderationError(
+      apiError(
         "CONFLICT",
         "This appeal already has a different final decision",
       );
