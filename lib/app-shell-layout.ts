@@ -1,3 +1,4 @@
+import { nonnegativeFinite } from "../shared/guards";
 import { SPACE } from "./ui-scales";
 
 export const APP_SHELL_MAX_WIDTH = 1270;
@@ -8,10 +9,6 @@ export type ShellInsets = {
   left: number;
   right: number;
 };
-
-function nonnegativeFinite(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
 
 export function appShellLayout(windowWidth: number, insets: ShellInsets) {
   const width = nonnegativeFinite(windowWidth);

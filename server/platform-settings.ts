@@ -1,3 +1,4 @@
+import { isRecord } from "../shared/guards";
 import { sql, type SQL } from "drizzle-orm";
 import {
   PLATFORM_UPLOAD_HARD_CAP_BYTES,
@@ -47,10 +48,6 @@ function liveReleaseAccepted(): boolean {
 /** LiveKit SFU, or P2P with a validated TURN relay (never STUN-only). */
 function liveRelayConfigured(): boolean {
   return describeLiveMediaTransport().configured;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function parseMobileFeatureSettings(

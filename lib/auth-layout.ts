@@ -1,3 +1,4 @@
+import { normalizedPathname } from "./app-navigation-state";
 import { appShellLayout } from "./app-shell-layout";
 
 const NARROW_TAB_TOP_PADDING = 10;
@@ -5,14 +6,6 @@ const NARROW_TAB_MIN_CONTROL_HEIGHT = 44;
 const NARROW_TAB_MIN_BOTTOM_PADDING = 10;
 const ROOT_NOTICE_CLEARANCE = 16;
 const DEFAULT_ROOT_NOTICE_BOTTOM = 90;
-
-function normalizedPathname(pathname: string | null | undefined): string {
-  const path = pathname?.trim().split(/[?#]/, 1)[0] || "/";
-  const withLeadingSlash = path.startsWith("/") ? path : `/${path}`;
-  return withLeadingSlash.length > 1
-    ? withLeadingSlash.replace(/\/+$/, "")
-    : withLeadingSlash;
-}
 
 /** These are the routes rendered by the actual `(tabs)` navigator. */
 function isNarrowTabRoute(pathname: string | null | undefined): boolean {

@@ -1,3 +1,4 @@
+import { isRecord } from "../shared/guards";
 import {
   createTurnIceConfiguration,
   isSafeProviderTurnUrl,
@@ -36,10 +37,6 @@ type TurnIssueOptions = Readonly<{
   now?: number;
   timeoutMs?: number;
 }>;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function boundedString(value: unknown): value is string {
   return (
