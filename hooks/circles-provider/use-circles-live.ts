@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "expo-router";
 import {
   registerForPushNotifications,
   subscribeToPushResponses,
@@ -23,7 +22,6 @@ export function useCirclesLive(
     Pick<ReturnType<typeof useCirclesSession>, "authState" | "visibleUser">,
 ) {
   const { authState, utils, visibleUser } = ctx;
-  const router = useRouter();
   const pushRegisteredFor = useRef<number | null>(null);
   // Stream health: true while the realtime stream is live, on web (fetch
   // streaming) and native (XHR streaming). Polling stays as the fallback and
@@ -91,14 +89,18 @@ export function useCirclesLive(
       setRealtimeStreamHealthy,
     );
     const stopPushResponses = subscribeToPushResponses((route) => {
-      router.push(route as never);
+      void import("expo-router")
+        .then(({ router }) => {
+          router.push(route as never);
+        })
+        .catch(() => undefined);
     });
     return () => {
       stopPushResponses();
       connection.close();
       setRealtimeStreamHealthy(false);
     };
-  }, [authState, visibleUser?.id, utils, handleRealtimeEvent, router]);
+  }, [authState, visibleUser?.id, utils, handleRealtimeEvent]);
 
   const forgetPushRegistration = useCallback(() => {
     pushRegisteredFor.current = null;
