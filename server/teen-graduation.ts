@@ -11,7 +11,7 @@ import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
 import { notifyUserPush } from "./push-notifications";
-import { createCircle } from "./social-circles";
+import { createCircleInTransaction } from "./social-circles";
 
 /** Teens can choose for their circles this many days before their 18th birthday. */
 export const GRADUATION_NOTICE_DAYS = 7;
@@ -271,7 +271,7 @@ export async function runGraduationMoves(
         return false;
       }
 
-      const created = await createCircle(userId, {
+      const createdId = await createCircleInTransaction(tx, userId, {
         name: source.name,
         description: source.description,
         category: source.category,
@@ -280,7 +280,7 @@ export async function runGraduationMoves(
 
       const [updated] = await tx
         .update(teenGraduationChoices)
-        .set({ movedCircleId: created.id, movedAt: now })
+        .set({ movedCircleId: createdId, movedAt: now })
         .where(
           and(
             eq(teenGraduationChoices.id, choice.id),

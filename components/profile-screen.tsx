@@ -446,6 +446,7 @@ function OwnProfileActions({
           <View
             style={{
               flexDirection: compactOwnProfileActions ? "column" : "row",
+              flexWrap: "wrap",
               gap: SPACE[8],
             }}
           >
