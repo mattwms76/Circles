@@ -121,6 +121,7 @@ export function CreateMediaSection({
           {asset ? (
             <>
               <Image
+                accessible={false}
                 source={{ uri: asset.uri }}
                 style={{ width: "100%", height: 210 }}
                 contentFit="cover"

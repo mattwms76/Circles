@@ -125,6 +125,7 @@ export default function LiveLobby() {
                 style={[s.card, { overflow: "hidden", marginBottom: 19 }]}
               >
                 <Image
+                  accessible={false}
                   source={{ uri: live.thumbnail }}
                   style={{ width: "100%", aspectRatio: 16 / 9 }}
                   contentFit="cover"
