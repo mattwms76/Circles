@@ -54,11 +54,10 @@ describe("mergeLiveMessagesCache", () => {
 });
 
 describe("applyHealthyRealtimeEvent", () => {
-  it("patches the active thread and inbox instead of invalidating", async () => {
+  it("patches the active thread and refreshes only the paginated inbox", async () => {
     const fetch = vi.fn(async () => [message(4)]);
     const setInfiniteData = vi.fn();
-    const conversationsFetch = vi.fn(async () => [{ id: 3 }]);
-    const setConversations = vi.fn();
+    const conversationsPageInvalidate = vi.fn();
     const utils = {
       social: {
         messages: {
@@ -67,12 +66,8 @@ describe("applyHealthyRealtimeEvent", () => {
           setInfiniteData,
           invalidate: vi.fn(),
         },
-        conversations: {
-          fetch: conversationsFetch,
-          setData: setConversations,
-          invalidate: vi.fn(),
-        },
-        conversationsPage: { invalidate: vi.fn() },
+        conversations: { invalidate: vi.fn() },
+        conversationsPage: { invalidate: conversationsPageInvalidate },
       },
       activity: {
         list: { fetch: vi.fn(), setData: vi.fn(), invalidate: vi.fn() },
@@ -83,17 +78,13 @@ describe("applyHealthyRealtimeEvent", () => {
       utils,
       { type: "message", conversationId: 3, messageId: 4 },
       3,
-      10,
     );
     expect(fetch).toHaveBeenCalledWith({
       conversationId: 3,
       limit: MESSAGE_PAGE_DEFAULT_LIMIT,
     });
     expect(setInfiniteData).toHaveBeenCalled();
-    expect(conversationsFetch).toHaveBeenCalledWith({ viewerScope: 10 });
-    expect(setConversations).toHaveBeenCalledWith({ viewerScope: 10 }, [
-      { id: 3 },
-    ]);
+    expect(conversationsPageInvalidate).toHaveBeenCalledTimes(1);
     expect(utils.social.messages.invalidate).not.toHaveBeenCalled();
     expect(utils.social.conversations.invalidate).not.toHaveBeenCalled();
   });
@@ -107,11 +98,7 @@ describe("applyHealthyRealtimeEvent", () => {
           setInfiniteData: vi.fn(),
           invalidate: vi.fn(),
         },
-        conversations: {
-          fetch: vi.fn(),
-          setData: vi.fn(),
-          invalidate: vi.fn(),
-        },
+        conversations: { invalidate: vi.fn() },
         conversationsPage: { invalidate: vi.fn() },
       },
       activity: {
