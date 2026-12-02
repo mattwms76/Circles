@@ -8,6 +8,7 @@ import {
   applyHealthyRealtimeEvent,
   invalidateForRealtimeEvent,
 } from "../../lib/live-chat-realtime-apply";
+import { applyLiveRealtimeEvent } from "../../lib/live-realtime-apply";
 import { connectRealtime } from "../../lib/realtime-client";
 import type { RealtimeEvent } from "../../server/realtime-bus";
 import type { useCirclesState } from "./use-circles-state";
@@ -33,6 +34,15 @@ export function useCirclesLive(
       const active = activeChatConversationId();
       const viewerId = visibleUser?.id;
       if (!viewerId) return;
+      // Live-stream hints refetch live.chat / live.list; they never touch inbox or activity.
+      if (
+        applyLiveRealtimeEvent(
+          utils as unknown as Parameters<typeof applyLiveRealtimeEvent>[0],
+          event,
+        )
+      ) {
+        return;
+      }
       if (streamHealthyRef.current) {
         const threadConversation =
           event.type === "message" &&

@@ -3,6 +3,11 @@ import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
+import {
+  getTeenGraduationStatus,
+  recordGraduationChoice,
+  runGraduationMoves,
+} from "./teen-graduation";
 import { isAllowedMediaAttachmentReference } from "../shared/media";
 import { inspectRecordedMp4 } from "../shared/recorded-video";
 import {
@@ -223,7 +228,7 @@ const RASTER_FORMAT_BY_MIME = {
 type RasterMimeType = keyof typeof RASTER_FORMAT_BY_MIME;
 type VerifiedMediaMimeType = RasterMimeType | "video/mp4";
 
-export type VerifiedMediaUpload = {
+type VerifiedMediaUpload = {
   bytes: Buffer;
   mimeType: VerifiedMediaMimeType;
 };
@@ -604,6 +609,26 @@ export const socialRouter = router({
     .mutation(({ ctx, input }) =>
       toggleFollow(ctx.user.id, input.userId, input.following),
     ),
+
+  /** A teen's graduation status: their Teen Space circles and whether choices are open. */
+  graduationStatus: spaceProcedure.query(({ ctx }) =>
+    getTeenGraduationStatus(ctx.user.id),
+  ),
+
+  /** A teen chooses whether a Teen Space circle they own moves to Adult Space on their birthday. */
+  setGraduationChoice: spaceProcedure
+    .input(
+      z.object({
+        circleId: z.number().int().positive(),
+        choice: z.enum(["move", "leave"]),
+      }),
+    )
+    .mutation(({ ctx, input }) => recordGraduationChoice(ctx.user.id, input)),
+
+  /** After the birthday: create the chosen circles in Adult Space. Idempotent. */
+  runGraduationMoves: spaceProcedure.mutation(({ ctx }) =>
+    runGraduationMoves(ctx.user.id),
+  ),
 
   createCircle: spaceProcedure
     .input(

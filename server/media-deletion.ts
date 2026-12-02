@@ -160,7 +160,7 @@ export function drizzleMediaDeletionStore(
   };
 }
 
-export type MediaDeletionDrainResult = {
+type MediaDeletionDrainResult = {
   available: boolean;
   confirmed: number;
   retried: number;

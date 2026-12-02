@@ -30,9 +30,9 @@ import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
 
-export type MaintenanceJobName = "mediaDeletion" | "uploadReclamation";
+type MaintenanceJobName = "mediaDeletion" | "uploadReclamation";
 
-export type MaintenanceJob = {
+type MaintenanceJob = {
   name: MaintenanceJobName;
   intervalMs: number;
   /**
@@ -111,7 +111,7 @@ export function physicalDeletionAvailable(): boolean {
   return storageOperatorDeletion().available;
 }
 
-export type RunOutcome =
+type RunOutcome =
   | { status: "skipped"; reason: "deletion_unavailable" | "lock_held" }
   | { status: "ok"; counts: Record<string, number | string> }
   | { status: "failed"; kind: string };
@@ -146,7 +146,7 @@ export async function runMaintenanceJob(
   }
 }
 
-export type MaintenanceScheduler = { stop: () => void };
+type MaintenanceScheduler = { stop: () => void };
 
 /**
  * Starts the recurring jobs. Timers are unref'd so they never keep the process alive, and a job

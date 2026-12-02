@@ -1,4 +1,4 @@
-export type SingleFlightTask = () => Promise<void>;
+type SingleFlightTask = () => Promise<void>;
 
 /**
  * Accepts one asynchronous submission at a time. The busy flag changes before
