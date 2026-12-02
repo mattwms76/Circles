@@ -10,6 +10,10 @@ const LIVE_SOURCE_FILES = [
   "server/live-router.ts",
   "server/live-service.ts",
   "server/live-handlers.ts",
+  "server/live-handlers-shared.ts",
+  "server/live-handlers-lifecycle.ts",
+  "server/live-handlers-transport.ts",
+  "server/live-handlers-chat.ts",
   "server/live-schemas.ts",
   "server/live-limits.ts",
 ];

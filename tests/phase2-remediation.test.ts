@@ -14,7 +14,7 @@ describe("live chat can be moderated", () => {
   });
 
   it("restricts removal to the host or a circle moderator", () => {
-    const handlers = read("server/live-handlers.ts");
+    const handlers = read("server/live-handlers-chat.ts");
     const remove = handlers.slice(
       handlers.indexOf("export async function handleLiveRemoveChat"),
     );
@@ -24,7 +24,7 @@ describe("live chat can be moderated", () => {
   });
 
   it("deletes the row so the text stops being served", () => {
-    const handlers = read("server/live-handlers.ts");
+    const handlers = read("server/live-handlers-chat.ts");
     const remove = handlers.slice(
       handlers.indexOf("export async function handleLiveRemoveChat"),
     );
