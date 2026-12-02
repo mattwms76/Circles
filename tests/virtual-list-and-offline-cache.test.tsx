@@ -6,15 +6,16 @@ const rnMock = vi.hoisted(() => ({
   lastFlatListProps: null as Record<string, unknown> | null,
 }));
 
+function MockFlatList(props: Record<string, unknown>) {
+  rnMock.lastFlatListProps = props;
+  return null;
+}
+
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   View: "View",
-  FlatList: (props: Record<string, unknown>) => {
-    if (!rnMock.hasFlatList) {
-      throw new Error("FlatList disabled");
-    }
-    rnMock.lastFlatListProps = props;
-    return null;
+  get FlatList() {
+    return rnMock.hasFlatList ? MockFlatList : undefined;
   },
 }));
 
@@ -46,7 +47,7 @@ describe("VirtualList", () => {
       },
     });
     expect(element).toBeTruthy();
-    expect((element.type as { name?: string })?.name).toBe("FlatList");
+    expect((element.type as { name?: string })?.name).toBe("MockFlatList");
 
     // Also exercise the fallback path when FlatList is absent in a lightweight mock.
     rnMock.hasFlatList = false;
