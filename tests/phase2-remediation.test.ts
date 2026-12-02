@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { moduleFamilySource } from "./helpers/social-source";
 import { describe, expect, it } from "vitest";
 import { appRouter } from "../server/routers";
 
@@ -14,7 +15,7 @@ describe("live chat can be moderated", () => {
   });
 
   it("restricts removal to the host or a circle moderator", () => {
-    const handlers = read("server/live-handlers.ts");
+    const handlers = read("server/live-handlers-chat.ts");
     const remove = handlers.slice(
       handlers.indexOf("export async function handleLiveRemoveChat"),
     );
@@ -24,7 +25,7 @@ describe("live chat can be moderated", () => {
   });
 
   it("deletes the row so the text stops being served", () => {
-    const handlers = read("server/live-handlers.ts");
+    const handlers = read("server/live-handlers-chat.ts");
     const remove = handlers.slice(
       handlers.indexOf("export async function handleLiveRemoveChat"),
     );
@@ -36,7 +37,7 @@ describe("live chat can be moderated", () => {
 
 describe("member management leaves an audit trail", () => {
   it("records role changes, removals and lifted bans", () => {
-    const service = read("server/social-circles.ts");
+    const service = moduleFamilySource("social-circles");
     expect(service).toContain(
       'action: role === "moderator" ? "role_granted" : "role_revoked"',
     );
@@ -45,7 +46,7 @@ describe("member management leaves an audit trail", () => {
   });
 
   it("is optional schema, so deploying before 0049 cannot fail a role change", () => {
-    const service = read("server/social-circles.ts");
+    const service = moduleFamilySource("social-circles");
     const recorder = service.slice(
       service.indexOf("async function recordMemberAudit"),
     );

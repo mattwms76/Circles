@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { moduleFamilySource } from "./helpers/social-source";
 
 const read = (rel: string) =>
   readFileSync(new URL(rel, import.meta.url), "utf8");
 
 const feed = read("../server/social-feed.ts");
-const circles = read("../server/social-circles.ts");
+const circles = moduleFamilySource("social-circles");
 const profiles = read("../server/social-profiles.ts");
-const liveHandlers = read("../server/live-handlers.ts");
+const liveHandlers = read("../server/live-handlers-lifecycle.ts");
 
 function section(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
@@ -63,7 +64,7 @@ describe("user search wildcards are escaped before LIKE/ILIKE", () => {
   });
 
   it("live discovery search escapes the title needle", () => {
-    // The list handler lives in live-handlers.ts since the phase1 split.
+    // The list handler lives in live-handlers-lifecycle.ts since the 2 Dec 2026 split.
     expect(liveHandlers).toContain("escapeSearchLikePattern(search)");
     expect(liveHandlers).not.toContain("ilike(streams.title, `%${search}%`)");
   });

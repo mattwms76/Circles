@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
+import { moduleFamilySource } from "./helpers/social-source";
 import { describe, expect, it } from "vitest";
 import { canonicalPostPublishPayload } from "../lib/post-publish-attempt";
 import {
@@ -169,7 +170,7 @@ describe("server video poster validation", () => {
   });
 
   it("routes poster uploads through the poster validator and refuses poster recordings", () => {
-    const router = source("server/social-router.ts");
+    const router = moduleFamilySource("social-router");
     expect(router).toContain('purpose: z.literal("videoPoster").optional()');
     expect(router).toMatch(
       /input\.purpose === "videoPoster"\s*\?\s*await validateVideoPosterUpload/,

@@ -1,14 +1,16 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { commentsPageInput } from "../server/social-router";
 import {
   mapBoundedDateIdPage,
   SOCIAL_LEGACY_LIST_MAX_LIMIT,
 } from "../server/social-service";
-import { socialServiceSource } from "./helpers/social-source";
+import {
+  moduleFamilySource,
+  socialServiceSource,
+} from "./helpers/social-source";
 
 const serviceSource = socialServiceSource();
-const routerSource = readFileSync("server/social-router.ts", "utf8");
+const routerSource = moduleFamilySource("social-router");
 
 function section(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);
