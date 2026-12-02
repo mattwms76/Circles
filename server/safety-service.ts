@@ -393,6 +393,9 @@ export async function resolveSafetyReport(
       .for("update");
     const report = rows[0];
     if (!report) fail("NOT_FOUND", "Report not found");
+    if (report.status !== "open") {
+      fail("CONFLICT", "Report has already been resolved");
+    }
     const note = input.note ?? report.reason;
     if (input.action === "takedown") {
       if (report.targetType === "user") {
