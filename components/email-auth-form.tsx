@@ -53,6 +53,7 @@ import {
   dialogTitle,
   submitTitle,
 } from "./email-auth-form-copy";
+import { t } from "../lib/i18n";
 
 export type EmailAuthFormPresentation = "embedded" | "standalone";
 
@@ -430,9 +431,7 @@ function EmailAuthDialog({
       });
       if (!isCurrent(submissionGuard, scope)) return;
       if (!confirmed) {
-        setFormError(
-          "We couldn't confirm your sign-in. Check your connection and try again.",
-        );
+        setFormError(t("auth.weCouldntConfirmYourSignIn"));
       }
     } catch (error) {
       if (!isCurrent(submissionGuard, scope)) return;
@@ -508,10 +507,12 @@ function EmailAuthDialog({
     <Button
       title={
         cooldown.secondsRemaining
-          ? `Resend confirmation email (${cooldown.secondsRemaining}s)`
-          : "Resend confirmation email"
+          ? t("auth.resendConfirmationEmailS", {
+              secondsRemaining: cooldown.secondsRemaining,
+            })
+          : t("auth.resendConfirmationEmail")
       }
-      accessibilityLabel="Resend confirmation email"
+      accessibilityLabel={t("auth.resendConfirmationEmail")}
       secondary
       disabled={submitting || cooldown.secondsRemaining > 0}
       loading={submitting}
@@ -528,11 +529,11 @@ function EmailAuthDialog({
     return (
       <View style={{ alignItems: "center", gap: SPACE[4] }}>
         <T variant="meta" style={{ color: C.muted, textAlign: "center" }}>
-          Email sign-in didn’t load.
+          {t("auth.emailSignInDidntLoad")}
         </T>
         <Button
-          title="Try email again"
-          accessibilityLabel="Retry email sign-in availability"
+          title={t("auth.tryEmailAgain")}
+          accessibilityLabel={t("auth.retryEmailSignInAvailability")}
           secondary
           disabled={checkingStatus}
           loading={checkingStatus}
@@ -584,7 +585,7 @@ function EmailAuthDialog({
           {isStandalone && (
             <IconButton
               icon="close"
-              label="Close email sign-in"
+              label={t("auth.closeEmailSignIn")}
               onPress={close}
             />
           )}
@@ -592,18 +593,21 @@ function EmailAuthDialog({
         <T variant="body" style={{ color: C.muted }}>
           {mode === "connect"
             ? formMode === "signUp"
-              ? "Create credentials, confirm the email, then return here to add them to your Circles account."
-              : "Use an email address you’ve already confirmed."
+              ? t("auth.createCredentialsConfirmTheEmailThen")
+              : t("auth.useAnEmailAddressYouveAlready")
             : formMode === "signUp"
-              ? "Make your Circles account. We’ll email you a confirmation link."
+              ? t("auth.makeYourCirclesAccountWellEmail")
               : formMode === "forgotPassword"
-                ? "We’ll email you a link to choose a new password."
-                : "Use your email and password to continue to Circles."}
+                ? t("auth.wellEmailYouALinkTo")
+                : t("auth.useYourEmailAndPasswordTo")}
         </T>
         {availability === "loading" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 28 }}>
             <ActivityIndicator color={C.coral} />
-            <StatusMessage message="Checking email sign-in…" tone="info" />
+            <StatusMessage
+              message={t("auth.checkingEmailSignIn")}
+              tone="info"
+            />
           </View>
         ) : availabilityMessage ? (
           <View
@@ -622,8 +626,8 @@ function EmailAuthDialog({
             <T style={{ color: C.secondary }}>{availabilityMessage.detail}</T>
             {availabilityMessage.retry && (
               <Button
-                title="Try again"
-                accessibilityLabel="Retry email sign-in availability"
+                title={t("common.tryAgain")}
+                accessibilityLabel={t("auth.retryEmailSignInAvailability")}
                 secondary
                 disabled={checkingStatus}
                 loading={checkingStatus}
@@ -642,14 +646,14 @@ function EmailAuthDialog({
             }}
           >
             <StatusMessage
-              message="Check your email"
+              message={t("auth.checkYourEmail")}
               tone="success"
               style={{ fontSize: 19, fontWeight: "700" }}
             />
             <T style={{ color: C.secondary }}>
               {mode === "connect"
-                ? "If credentials can be created for this address, check your email to confirm them. Then return to this screen and verify the confirmed password to add email sign-in. Your Circles session remains signed in."
-                : "If an account can be created for this address, check your email to confirm it. Then return here to sign in."}
+                ? t("auth.ifCredentialsCanBeCreatedFor")
+                : t("auth.ifAnAccountCanBeCreated")}
             </T>
             {resendControl}
             {deliveryMessage && (
@@ -659,13 +663,13 @@ function EmailAuthDialog({
             <Button
               title={
                 mode === "connect"
-                  ? "Back to add email sign-in"
-                  : "Back to sign in"
+                  ? t("auth.backToAddEmailSignIn")
+                  : t("auth.backToSignIn")
               }
               accessibilityLabel={
                 mode === "connect"
-                  ? "Back to add email sign-in"
-                  : "Back to email sign in"
+                  ? t("auth.backToAddEmailSignIn")
+                  : t("auth.backToEmailSignIn")
               }
               secondary
               onPress={showSignIn}
@@ -684,40 +688,38 @@ function EmailAuthDialog({
                 }}
               >
                 <T style={{ color: C.secondary, fontSize: 13 }}>
-                  An email address alone cannot link an account. Verify this
-                  password for your current Circles session, and confirm the
-                  email address first.
+                  {t("auth.anEmailAddressAloneCannotLink")}
                 </T>
               </View>
             )}
             <Input
-              accessibilityLabel="Email address"
+              accessibilityLabel={t("auth.emailAddress")}
               autoCapitalize="none"
               autoComplete="email"
               autoCorrect={false}
               autoFocus
               editable={!hasPendingOperation}
               keyboardType="email-address"
-              label="EMAIL ADDRESS"
+              label={t("common.emailAddress")}
               onChangeText={updateEmail}
               onSubmitEditing={
                 formMode === "forgotPassword"
                   ? () => void submit()
                   : focusPassword
               }
-              placeholder="you@example.com"
+              placeholder={t("auth.youExampleCom")}
               returnKeyType={formMode === "forgotPassword" ? "done" : "next"}
               textContentType="emailAddress"
               value={email}
             />
             {formMode !== "forgotPassword" && (
               <Input
-                accessibilityLabel="Password"
+                accessibilityLabel={t("auth.password")}
                 autoComplete={
                   formMode === "signUp" ? "new-password" : "current-password"
                 }
                 editable={!hasPendingOperation}
-                label="PASSWORD"
+                label={t("auth.password2")}
                 onChangeText={updatePassword}
                 onSubmitEditing={() => void submit()}
                 ref={passwordInputRef}
@@ -731,8 +733,7 @@ function EmailAuthDialog({
             )}
             {formMode === "signUp" && (
               <T variant="body" style={{ color: C.secondary }}>
-                Use at least 8 characters. You’ll confirm your email before
-                signing in.
+                {t("auth.useAtLeast8CharactersYoull")}
               </T>
             )}
             {deliveryMessage && (
@@ -756,11 +757,13 @@ function EmailAuthDialog({
             <Button
               title={
                 submitting
-                  ? "Working…"
+                  ? t("auth.working")
                   : formMode === "forgotPassword" && resetRequested
                     ? cooldown.secondsRemaining
-                      ? `Resend reset link (${cooldown.secondsRemaining}s)`
-                      : "Resend reset link"
+                      ? t("auth.resendResetLinkS", {
+                          secondsRemaining: cooldown.secondsRemaining,
+                        })
+                      : t("auth.resendResetLink")
                     : submitTitle(mode, formMode)
               }
               accessibilityLabel={submitTitle(mode, formMode)}
@@ -773,8 +776,8 @@ function EmailAuthDialog({
             />
             {formMode === "signIn" && mode === "signIn" && (
               <Button
-                title="Forgot password?"
-                accessibilityLabel="Forgot password?"
+                title={t("auth.forgotPassword")}
+                accessibilityLabel={t("auth.forgotPassword")}
                 secondary
                 disabled={hasPendingOperation}
                 onPress={showForgotPassword}
@@ -782,7 +785,7 @@ function EmailAuthDialog({
             )}
             {formMode === "forgotPassword" && (
               <Button
-                title="Back to sign in"
+                title={t("auth.backToSignIn")}
                 secondary
                 disabled={hasPendingOperation}
                 onPress={showSignIn}
@@ -793,8 +796,8 @@ function EmailAuthDialog({
                 accessibilityRole="button"
                 accessibilityLabel={
                   mode === "connect"
-                    ? "Create email credentials"
-                    : "Create an account with email"
+                    ? t("auth.createEmailCredentials")
+                    : t("auth.createAnAccountWithEmail")
                 }
                 {...controlAccessibilityProps({
                   disabled: hasPendingOperation,
@@ -816,8 +819,8 @@ function EmailAuthDialog({
                   }}
                 >
                   {mode === "connect"
-                    ? "Create email credentials"
-                    : "Create an account"}
+                    ? t("auth.createEmailCredentials")
+                    : t("auth.createAnAccount")}
                 </T>
               </Pressable>
             )}
@@ -826,8 +829,8 @@ function EmailAuthDialog({
                 accessibilityRole="button"
                 accessibilityLabel={
                   mode === "connect"
-                    ? "Back to add email sign-in"
-                    : "Back to email sign in"
+                    ? t("auth.backToAddEmailSignIn")
+                    : t("auth.backToEmailSignIn")
                 }
                 {...controlAccessibilityProps({
                   disabled: hasPendingOperation,
@@ -849,8 +852,8 @@ function EmailAuthDialog({
                   }}
                 >
                   {mode === "connect"
-                    ? "Already have confirmed credentials? Add email sign-in"
-                    : "Already have an account? Sign in"}
+                    ? t("auth.alreadyHaveConfirmedCredentialsAddEmail")
+                    : t("auth.alreadyHaveAnAccountSignIn")}
                 </T>
               </Pressable>
             )}
@@ -861,7 +864,7 @@ function EmailAuthDialog({
             ) && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Connect existing Circles account"
+                accessibilityLabel={t("auth.connectExistingCirclesAccount")}
                 {...controlAccessibilityProps({
                   disabled: hasPendingOperation,
                 })}
@@ -881,7 +884,7 @@ function EmailAuthDialog({
                     width: "100%",
                   }}
                 >
-                  Have an existing Circles account? Link it to email
+                  {t("auth.haveAnExistingCirclesAccountLink")}
                 </T>
               </Pressable>
             )}

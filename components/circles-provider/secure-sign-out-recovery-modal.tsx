@@ -2,6 +2,7 @@ import { Modal, View } from "react-native";
 import { Heading, Button, C, T } from "@/components/circles-ui";
 import { StatusMessage } from "@/components/status-message";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
+import { t } from "../../lib/i18n";
 
 export function SecureSignOutRecoveryModal({
   insets,
@@ -16,7 +17,7 @@ export function SecureSignOutRecoveryModal({
     <>
       {!!logoutRecovery && (
         <Modal
-          accessibilityLabel="Secure sign-out recovery"
+          accessibilityLabel={t("auth.secureSignOutRecovery")}
           transparent
           visible
           animationType="fade"
@@ -45,7 +46,7 @@ export function SecureSignOutRecoveryModal({
               }}
             >
               <Heading style={{ fontSize: 22, fontWeight: "800" }}>
-                Sign-out needs your attention
+                {t("auth.signOutNeedsYourAttention")}
               </Heading>
               <StatusMessage message={logoutRecovery.message} tone="error" />
               <View style={{ gap: 5 }}>
@@ -68,8 +69,8 @@ export function SecureSignOutRecoveryModal({
               <Button
                 title={
                   logoutPending
-                    ? "Retrying secure sign-out…"
-                    : "Retry secure sign-out"
+                    ? t("auth.retryingSecureSignOut")
+                    : t("auth.retrySecureSignOut")
                 }
                 loading={logoutPending}
                 disabled={logoutPending}
