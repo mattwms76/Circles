@@ -282,3 +282,72 @@ export function currentOwnStoryGroup({
     latestAt: latest.createdAt,
   };
 }
+
+type FeedPagingDisplayState = {
+  kind: "loading" | "error" | "empty" | "content";
+  showRetainedError: boolean;
+  retryMode: "next" | "refresh" | null;
+};
+
+export type FeedPagingControls = {
+  /** The continuation button; hidden while a retained-page error offers its own retry. */
+  showMore: boolean;
+  /** End-of-collection copy; never shown while a continuation/refresh error is pending recovery. */
+  showEnd: boolean;
+  /** Whether the visible retry/refresh/reconnect control has its request in flight. */
+  retryPending: boolean;
+};
+
+/**
+ * Exactly one recovery or continuation control is offered for a paged feed,
+ * and the offered control reports its own in-flight request so a repeated tap
+ * cannot start a competing request.
+ */
+export function resolveFeedPagingControls({
+  displayState,
+  hasNextPage,
+  isFetching,
+  isFetchingNextPage,
+}: {
+  displayState: FeedPagingDisplayState;
+  hasNextPage: boolean | undefined;
+  isFetching: boolean | undefined;
+  isFetchingNextPage: boolean | undefined;
+}): FeedPagingControls {
+  const content = displayState.kind === "content";
+  const settled = content && !displayState.showRetainedError;
+  const retryPending =
+    displayState.retryMode === "next"
+      ? !!isFetchingNextPage
+      : displayState.kind === "error" || displayState.showRetainedError
+        ? !!isFetching && !isFetchingNextPage
+        : false;
+  return {
+    showMore: settled && !!hasNextPage,
+    showEnd: settled && !hasNextPage,
+    retryPending,
+  };
+}
+
+type PagedFeedQuery = {
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  fetchNextPage: (options?: { cancelRefetch?: boolean }) => Promise<unknown>;
+  refetch: (options?: { cancelRefetch?: boolean }) => Promise<unknown>;
+};
+
+/**
+ * Requests the next page at most once at a time. TanStack's default
+ * `cancelRefetch: true` would abort an in-flight page (or refresh) on a second
+ * tap and restart it, so a quick double tap could drop or reorder a page.
+ */
+export function requestNextFeedPage(query: PagedFeedQuery): boolean {
+  if (!query.hasNextPage || query.isFetchingNextPage) return false;
+  void query.fetchNextPage({ cancelRefetch: false }).catch(() => undefined);
+  return true;
+}
+
+/** Joins an in-flight refresh instead of cancelling and restarting it. */
+export function requestFeedRefresh(query: PagedFeedQuery): void {
+  void query.refetch({ cancelRefetch: false }).catch(() => undefined);
+}
