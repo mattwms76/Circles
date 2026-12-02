@@ -1,20 +1,20 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   createSec27CaptureLifecycle,
   type Sec27CaptureTerminalReason,
 } from "../components/capture-lifecycle";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
-const sessionSource = readFileSync(
+const sessionSource = readLocalizedSource(
   new URL("../components/live-media-session.ts", import.meta.url),
   "utf8",
 );
-const nativeAdapterSource = readFileSync(
+const nativeAdapterSource = readLocalizedSource(
   new URL("../components/live-media.native.tsx", import.meta.url),
   "utf8",
 );
-const webAdapterSource = readFileSync(
+const webAdapterSource = readLocalizedSource(
   new URL("../components/live-media.web.tsx", import.meta.url),
   "utf8",
 );

@@ -1,12 +1,12 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { keepHyphenatedWordsTogether } from "../lib/text-wrapping";
 import { TYPE } from "../lib/ui-scales";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const root = join(__dirname, "..");
-const read = (path: string) => readFileSync(join(root, path), "utf8");
+const read = (path: string) => readLocalizedSource(join(root, path), "utf8");
 
 describe("design verification follow-up fixes", () => {
   it("pins the raw HTML TURN relay note to a pixel line height", () => {

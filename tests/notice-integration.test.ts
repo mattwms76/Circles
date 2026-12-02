@@ -1,5 +1,4 @@
 import { liveMediaSource } from "./helpers/live-media-source";
-import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createScreenSource } from "./helpers/create-source";
 import { circleScreenSource } from "./helpers/circle-source";
@@ -7,6 +6,7 @@ import { postCardSource } from "./helpers/post-card-source";
 import { chatScreenSource } from "./helpers/chat-source";
 import { circlesProviderSource } from "./helpers/provider-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const native = vi.hoisted(() => ({
   platform: "ios",
@@ -55,7 +55,7 @@ vi.mock("@/components/circles-ui", () => ({
 const { StatusMessage } = await import("../components/status-message");
 
 function source(path: string) {
-  return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  return readLocalizedSource(new URL(`../${path}`, import.meta.url), "utf8");
 }
 
 const contextCore = source("hooks/circles-context-core.ts");
@@ -121,8 +121,8 @@ describe("D26-07 / D26-21 notice integration", () => {
     expect(liveRoute).toContain("errorRecoveryInRoute");
     expect(liveRoute).not.toContain("announce={false}");
     expect(unsupportedLiveMedia).toContain("<StatusMessage");
-    expect(unsupportedLiveMedia).toContain(
-      'message={errorRecoveryInRoute ? "Video unavailable" : message}',
+    expect(unsupportedLiveMedia).toMatch(
+      /message=\{\s*errorRecoveryInRoute \? "Video unavailable" : message\s*\}/,
     );
     expect(unsupportedLiveMedia).toContain("announce={!errorRecoveryInRoute}");
     for (const adapter of [webLiveMedia, nativeLiveMedia]) {
