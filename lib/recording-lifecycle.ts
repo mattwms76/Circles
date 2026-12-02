@@ -219,7 +219,7 @@ export function reduceRecordingLifecycle(
  * Sequence numbers make stale permission, camera, recording, and file-adoption
  * completions inert after close, background, unmount, or a scope-key remount.
  */
-export type RecordingOperationFence = {
+type RecordingOperationFence = {
   begin: () => number;
   invalidate: () => void;
   isCurrent: (token: number) => boolean;

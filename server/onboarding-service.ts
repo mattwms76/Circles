@@ -36,7 +36,7 @@ type OnboardingProfileRow = {
   onboardingCompletedAt: Date | null;
 };
 
-export type SaveOnboardingInput = {
+type SaveOnboardingInput = {
   interests: InterestId[];
   /** Omitted saves advance an incomplete profile to circles, but preserve completion. */
   step?: "circles" | "first-post";

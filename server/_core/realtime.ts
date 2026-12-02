@@ -1,8 +1,10 @@
 import type { Express, Request, Response } from "express";
-import { publishRealtime, subscribeRealtime } from "../realtime-bus";
+import { subscribeRealtime } from "../realtime-bus";
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { createSseSender } from "../sse-sender";
+import { readViewerAccess } from "../age-space";
+import { requireDb } from "../require-db";
 
 const HEARTBEAT_MS = 25_000;
 
@@ -20,7 +22,7 @@ export const MAX_REALTIME_STREAMS_PER_USER = 3;
 /** A stream slot frees only on disconnect, so retries are paced rather than tight. */
 const REALTIME_RETRY_AFTER_SECONDS = 30;
 
-export type RealtimeStreamAdmissionResult =
+type RealtimeStreamAdmissionResult =
   | { kind: "allowed"; release: () => void }
   | { kind: "rejected"; retryAfterSeconds: number };
 
@@ -65,13 +67,45 @@ export class RealtimeStreamAdmission {
 export const realtimeStreamAdmission = new RealtimeStreamAdmission();
 
 /**
+ * Whether a signed-in viewer may keep receiving stream metadata.
+ *
+ * JWT validity alone is not enough for a long-lived connection: suspension and
+ * an incomplete age step are enforced per request by `spaceProcedure`, and this
+ * stream must not outlive them. The default reads the same viewer-access row
+ * every social read uses, so a suspended account or one that has not accepted
+ * the age step has its stream closed on the next heartbeat instead of quietly
+ * continuing to receive routing metadata for minutes or hours.
+ *
+ * Injectable so the stream can be exercised without a database; production
+ * always uses the default.
+ */
+export type RealtimeViewerAccessCheck = (userId: number) => Promise<boolean>;
+
+async function viewerMayContinue(userId: number): Promise<boolean> {
+  const db = await requireDb();
+  const state = await readViewerAccess(db, userId);
+  return (
+    state.suspended !== true && state.status === "accepted" && !!state.band
+  );
+}
+
+export type RealtimeRouteOptions = {
+  viewerMayContinue?: RealtimeViewerAccessCheck;
+};
+
+/**
  * Server-sent events stream for signed-in clients. Authentication reuses the same
  * request authentication as every other API route; the stream carries only
- * routing metadata ({type:"activity"} / {type:"message", conversationId, messageId}) —
+ * routing metadata ({type:"activity"} / {type:"message", conversationId, messageId} /
+ * {type:"live", streamId, kind} / {type:"live_list"}) —
  * never content — and clients refetch through the ordinary authorized queries.
  * Polling remains the fallback for clients that cannot stream.
  */
-export function registerRealtimeRoutes(app: Express): void {
+export function registerRealtimeRoutes(
+  app: Express,
+  options: RealtimeRouteOptions = {},
+): void {
+  const stillPermitted = options.viewerMayContinue ?? viewerMayContinue;
   app.get(REALTIME_EVENTS_PATH, async (req: Request, res: Response) => {
     let userId: number;
     let openId: string;
@@ -189,6 +223,13 @@ export function registerRealtimeRoutes(app: Express): void {
             close();
             return;
           }
+          // A durable session stays valid across a suspension, and the age step
+          // can lapse, so re-check the same viewer access spaceProcedure
+          // enforces. Anything short of "still permitted" ends the stream.
+          if (!(await stillPermitted(userId))) {
+            close();
+            return;
+          }
           // Do not let a heartbeat evict a real event from a paused sender's queue.
           if (!sender.paused) write(": heartbeat\n\n");
         } catch {
@@ -203,5 +244,3 @@ export function registerRealtimeRoutes(app: Express): void {
     }
   });
 }
-
-export { publishRealtime };

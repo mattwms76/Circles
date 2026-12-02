@@ -1,7 +1,22 @@
+import { useCircles } from "@/hooks/circles-context";
+import {
+  LIVE_LOBBY_ACTIVE_POLL_MS,
+  liveRefetchIntervalMs,
+} from "@/lib/live-realtime-apply";
 import { trpc } from "@/lib/trpc";
 
 export function useLiveLobbyData() {
-  const lives = trpc.live.list.useQuery({}, { refetchInterval: 5000 });
+  // Realtime live_list hints refetch the lobby on start/end; polling is the fallback.
+  const { realtimeStreamHealthy } = useCircles();
+  const lives = trpc.live.list.useQuery(
+    {},
+    {
+      refetchInterval: liveRefetchIntervalMs(
+        realtimeStreamHealthy,
+        LIVE_LOBBY_ACTIVE_POLL_MS,
+      ),
+    },
+  );
   const platformStatus = trpc.platform.status.useQuery(undefined, {
     staleTime: 0,
     refetchOnMount: "always",

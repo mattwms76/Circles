@@ -70,6 +70,14 @@ type EmailAuthFormProps = {
    * existing identity before it can connect verified email credentials.
    */
   onConnectExisting?: () => void;
+  /**
+   * Set when another sign-in method is offered alongside this form. An
+   * unavailable email method is then left out rather than explained, so the
+   * dialog never leads with a method nobody can use.
+   */
+  hideWhenUnavailable?: boolean;
+  /** Rendered above the form only while the form itself is shown. */
+  separator?: ReactNode;
 };
 
 type SubmissionFlight = {
@@ -154,6 +162,8 @@ function EmailAuthDialog({
   onClose,
   onConnectExisting,
   presentation = "standalone",
+  hideWhenUnavailable = false,
+  separator,
 }: EmailAuthFormProps) {
   const insets = useSafeAreaInsets();
   const [dialogInstanceId] = useState(() => ++nextDialogInstanceId);
@@ -512,8 +522,29 @@ function EmailAuthDialog({
   const confirmedSignUp = formMode === "signUp" && signUpConfirmed;
   const isStandalone = presentation === "standalone";
 
+  if (hideWhenUnavailable && availability !== "available") {
+    if (availability !== "retry") return null;
+    // A failed check may be transient: offer a quiet retry, never an alarm.
+    return (
+      <View style={{ alignItems: "center", gap: SPACE[4] }}>
+        <T variant="meta" style={{ color: C.muted, textAlign: "center" }}>
+          Email sign-in didn’t load.
+        </T>
+        <Button
+          title="Try email again"
+          accessibilityLabel="Retry email sign-in availability"
+          secondary
+          disabled={checkingStatus}
+          loading={checkingStatus}
+          onPress={retryStatus}
+        />
+      </View>
+    );
+  }
+
   return (
     <EmailAuthFormFrame presentation={presentation} insets={insets}>
+      {separator}
       <View
         style={
           isStandalone
@@ -542,7 +573,11 @@ function EmailAuthDialog({
           <T
             accessibilityRole="header"
             {...{ "aria-level": isStandalone ? 1 : 2 }}
-            style={{ ...TYPE.title, flex: 1, minWidth: 0 }}
+            style={{
+              ...(isStandalone ? TYPE.title : TYPE.sectionTitle),
+              flex: 1,
+              minWidth: 0,
+            }}
           >
             {keepHyphenatedWordsTogether(dialogTitle(mode, formMode))}
           </T>
@@ -558,7 +593,7 @@ function EmailAuthDialog({
           {mode === "connect"
             ? formMode === "signUp"
               ? "Create credentials, confirm the email, then return here to add them to your Circles account."
-              : "Use an email address you have already verified with Supabase."
+              : "Use an email address you’ve already confirmed."
             : formMode === "signUp"
               ? "Make your Circles account. We’ll email you a confirmation link."
               : formMode === "forgotPassword"
@@ -581,8 +616,8 @@ function EmailAuthDialog({
           >
             <StatusMessage
               message={availabilityMessage.title}
-              tone="error"
-              style={{ fontSize: 18, fontWeight: "700" }}
+              tone="info"
+              style={TYPE.cardTitle}
             />
             <T style={{ color: C.secondary }}>{availabilityMessage.detail}</T>
             {availabilityMessage.retry && (
@@ -651,7 +686,7 @@ function EmailAuthDialog({
                 <T style={{ color: C.secondary, fontSize: 13 }}>
                   An email address alone cannot link an account. Verify this
                   password for your current Circles session, and confirm the
-                  email with Supabase first.
+                  email address first.
                 </T>
               </View>
             )}

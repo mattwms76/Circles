@@ -10,7 +10,7 @@ import { isDefinitivePostPublishError } from "./post-publish-attempt";
 import { isCanonicalManagedSocialMediaUrl } from "../shared/media";
 
 export const STORY_PUBLISH_PAYLOAD_VERSION = 1;
-export type StoryPublishPayload = Omit<StoryCreateInput, "operationId">;
+type StoryPublishPayload = Omit<StoryCreateInput, "operationId">;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

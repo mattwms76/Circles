@@ -13,7 +13,7 @@ import { TYPE } from "../lib/ui-scales";
 const LIVE_CORAL = C.coral;
 const PULSE_CYCLE_MS = 1400;
 
-export type LiveAvatarRingProps = {
+type LiveAvatarRingProps = {
   /** The avatar frame size, including any pre-existing story border. */
   size: number;
   live: boolean;

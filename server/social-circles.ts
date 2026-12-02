@@ -51,7 +51,6 @@ import {
   assertMediaOwnership,
   ensureProfileWithDb,
   lockCircleForProtectedMutation,
-  SOCIAL_LEGACY_LIST_MAX_LIMIT,
   canViewPendingMembers,
   displayProfileWithDb,
   mapBoundedDateIdPage,
@@ -537,7 +536,7 @@ export async function joinCircle(
   return { role: result.role };
 }
 
-export type CircleMembershipState = {
+type CircleMembershipState = {
   role: CircleRole | null;
   joined: boolean;
 };
@@ -627,18 +626,6 @@ export async function leaveCircle(
     requireExistingWhenLeaving: true,
   });
   return { success: true };
-}
-
-export async function listMembers(
-  userId: number | null,
-  circleId: number,
-): Promise<Member[]> {
-  // Keep the legacy array response for staged clients, while sharing the bounded reader with the
-  // cursor-first API. Callers needing the full roster must continue via membersPage.
-  const page = await listMembersPage(userId, circleId, {
-    limit: SOCIAL_LEGACY_LIST_MAX_LIMIT,
-  });
-  return page.items;
 }
 
 export async function listMembersPage(

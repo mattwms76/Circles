@@ -59,3 +59,20 @@ Use credential-free source diagnostics,905 regression tests, remediation contrac
 ```
 
 Managed canonical main and separately authorized GitHub main/history remain independent and intact. Validate a tree-equivalent branch; never overwrite newer GitHub main. Exact-source CI, real-account/native proof, published API readiness and complete recovery are not interchangeable.
+
+## Current contract refresh — 2 December 2026
+
+The 28 October contract no longer matched production. Migrations 0034–0053 had added 20 application tables, and the Circles-Admin native application binding had replaced eleven `native_*` helpers with `p_app_id` versions and added `unscoped_read_allowed`. With the owner's approval:
+
+- Migration `0054_circles_runtime_sequence_grants_and_deny_policies.sql` was applied to production. It grants `circles_app_runtime` USAGE, SELECT on the 12 identity sequences that lacked SELECT and adds the restrictive `circles_app_deny_anon_authenticated` policy to the 20 newer tables. Every `circles_app` table now has both policies.
+- `scripts/fixtures/current-authorization-contract.json` was refreshed from a live read-only audit as `current_complete_20261202`: 157 policies and 24 admin functions. Admin tables and admin ACLs were unchanged. Each new or changed admin-function body was matched verbatim to Circles-Admin `integration/prepared-security-20261027/004_native_application_binding.sql` or `integration/prepared-security-20261111/authority-unscoped-read.sql` (branch `fix/admin-security-outstanding`) before it was accepted.
+- The auditor now accepts the reviewed narrower runtime DML on seven append-only or create/withdraw tables (`REVIEWED_RUNTIME_TABLE_DML`), each matching its migration's GRANT exactly. It also accepts runtime EXECUTE on `erase_refused_account_rows(target_user integer)` from 0040 (`REVIEWED_RUNTIME_EXECUTABLE_ROUTINES`).
+- Supabase's built-in global `PUBLIC EXECUTE` default for functions created by `supabase_admin` is now recorded as `provider_managed_superuser_function_default`, not as a hazard. `postgres` is not a member of `supabase_admin` and cannot change it, and Circles migrations create routines as `postgres`, whose function default is revoked. Schema-additive grants, other grantees, other privileges and any `postgres` default still fail.
+- `schema_exposure_indicator` stays `unknown` by design, because catalog settings can't prove every gateway exposure path. On 2 December a Data API request with the publishable key and `Accept-Profile: circles_app` (and `circles_admin`) returned `PGRST106`: only `public` and `graphql_public` are exposed. Repeat that probe after any Data API settings change.
+- After these changes the live audit passes every check; the overall status is `UNKNOWN` only because of that indicator.
+
+### Refreshing the current contract
+
+1. Run `pnpm audit:database` against production and keep the JSON report private.
+2. Trace every new or changed admin-function body to reviewed SQL, and every new policy to a migration.
+3. Run `node scripts/refresh-current-authorization-contract.mjs --report <audit.json>`, update the variant name and the reviewed differences in `scripts/circles-database-security-contract.mjs`, then run `pnpm test:database-audit` and `vitest`.

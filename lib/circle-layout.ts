@@ -10,7 +10,7 @@ import {
 export type CircleManageAction =
   "approve-member" | "remove-member" | "set-member-role" | "delete-post";
 
-export type CircleManageTargetKind = "member" | "post";
+type CircleManageTargetKind = "member" | "post";
 
 type CircleMemberDisplayItem = { role: string };
 

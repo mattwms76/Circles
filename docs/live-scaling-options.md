@@ -1,5 +1,7 @@
 # Live scaling: owner decision before large broadcasts
 
+> **Update (December 2026):** the LiveKit SFU route recommended below is now implemented. When `LIVEKIT_URL`/`LIVEKIT_API_KEY`/`LIVEKIT_API_SECRET` are configured, the server selects the `sfu` transport, the host publishes once, and the audience cap is `LIVE_SFU_VIEWER_LIMIT` (default 200). The P2P star described here remains the fallback, capped at four viewers and requiring TURN in production. See [livekit-sfu-deployment.md](livekit-sfu-deployment.md). The rest of this document is the original decision record.
+
 **Recommendation:** keep the existing small-room P2P implementation and deploy the separately approved coturn kit for connectivity. Do not raise the four-viewer admission limit to advertise large broadcasts. For a large-public-launch track, select LiveKit Cloud unless data residency/control or a capable operations team requires self-hosted LiveKit. Treat mediasoup as a deliberate custom-media engineering project, not a drop-in relay change. No SFU is implemented or purchased by this work.
 
 ## What Circles supports now

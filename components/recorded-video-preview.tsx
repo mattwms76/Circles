@@ -6,7 +6,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { Button, C, T } from "@/components/circles-ui";
 import { StatusMessage } from "@/components/status-message";
 
-export type RecordedVideoPreviewProps = {
+type RecordedVideoPreviewProps = {
   uri: string;
   disabled?: boolean;
   onRetake?: () => void;
