@@ -30,6 +30,7 @@ import {
 } from "@/components/circles-ui";
 import { useActivityDetailData } from "../../hooks/server/use-activity-detail-data";
 import { useModerationTargetCardData } from "../../hooks/server/use-moderation-target-card-data";
+import { t } from "../../lib/i18n";
 
 function ModerationTargetCard({
   viewerId,
@@ -89,27 +90,29 @@ function ModerationTargetCard({
           <Icon name="shield-outline" color={C.secondary} size={22} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T variant="cardTitle">Moderation update</T>
+          <T variant="cardTitle">{t("activity.moderationUpdate")}</T>
           <T variant="body" style={{ color: C.secondary }}>
             {target.appealStatus === "pending"
-              ? "Your appeal is with the circle’s moderators."
+              ? t("activity.yourAppealIsWithTheCircles")
               : target.appealStatus === "upheld"
-                ? "Your appeal was reviewed and the removal stands."
+                ? t("activity.yourAppealWasReviewedAndThe")
                 : target.appealStatus === "overturned"
-                  ? "Your appeal was reviewed and the removal was overturned on the record. The deleted post itself can’t be restored."
-                  : "A moderator removed your post from this circle. You can appeal once; another moderator reviews it."}
+                  ? t("activity.yourAppealWasReviewedAndThe2")
+                  : t("activity.aModeratorRemovedYourPostFrom")}
           </T>
         </View>
       </View>
       {target.canAppeal ? (
         <>
           <TextInput
-            accessibilityLabel="Why should this removal be reconsidered?"
+            accessibilityLabel={t(
+              "activity.whyShouldThisRemovalBeReconsidered",
+            )}
             value={reason}
             onChangeText={setReason}
             editable={!submitting}
             multiline
-            placeholder="Why should this removal be reconsidered?"
+            placeholder={t("activity.whyShouldThisRemovalBeReconsidered")}
             placeholderTextColor={C.secondary}
             style={{
               borderWidth: 1,
@@ -122,14 +125,18 @@ function ModerationTargetCard({
             }}
           />
           <Button
-            title={submitting ? "Sending appeal…" : "Appeal this removal"}
+            title={
+              submitting
+                ? t("activity.sendingAppeal")
+                : t("activity.appealThisRemoval")
+            }
             loading={submitting}
             disabled={submitting || !reason.trim()}
             onPress={send}
           />
           {failed ? (
             <T variant="body" style={{ color: C.secondary }}>
-              We couldn’t send your appeal. Please try again.
+              {t("activity.weCouldntSendYourAppealPlease")}
             </T>
           ) : null}
         </>
@@ -201,12 +208,15 @@ export function ActivityDetail({
         ]);
         if (isCurrent(capturedScope)) {
           setMarked(true);
-          setOutcome({ message: "Update marked as read.", tone: "success" });
+          setOutcome({
+            message: t("activity.updateMarkedAsRead"),
+            tone: "success",
+          });
         }
       } catch {
         if (isCurrent(capturedScope)) {
           setOutcome({
-            message: "We couldn’t mark this update as read. Please try again.",
+            message: t("activity.weCouldntMarkThisUpdateAs"),
             tone: "error",
           });
         }
@@ -231,9 +241,9 @@ export function ActivityDetail({
     return (
       <Empty
         icon="notifications-outline"
-        title="We couldn’t open this update."
-        text="Check your connection and try again."
-        action="Try again"
+        title={t("activity.weCouldntOpenThisUpdate")}
+        text={t("common.checkYourConnectionAndTryAgain")}
+        action={t("common.tryAgain")}
         onAction={() => void target.refetch()}
       />
     );
@@ -244,8 +254,8 @@ export function ActivityDetail({
     return (
       <Empty
         icon="alert-circle-outline"
-        title="This update is no longer available."
-        text="It may have been removed or your access may have changed."
+        title={t("activity.thisUpdateIsNoLongerAvailable")}
+        text={t("activity.itMayHaveBeenRemovedOr")}
       />
     );
   }
@@ -259,11 +269,19 @@ export function ActivityDetail({
         ]}
       >
         <View style={{ flex: 1, flexBasis: 180, minWidth: 0, gap: SPACE[4] }}>
-          <T variant="eyebrow">UPDATE</T>
-          <Heading variant="sectionTitle">Here’s what’s new</Heading>
+          <T variant="eyebrow">{t("activity.update")}</T>
+          <Heading variant="sectionTitle">
+            {t("activity.heresWhatsNew")}
+          </Heading>
         </View>
         <Button
-          title={marking ? "Marking…" : marked ? "Marked read" : "Mark as read"}
+          title={
+            marking
+              ? t("activity.marking")
+              : marked
+                ? t("activity.markedRead")
+                : t("activity.markAsRead")
+          }
           secondary
           disabled={!targetState.isAuthorityAvailable || marking || marked}
           loading={marking}
@@ -307,14 +325,14 @@ export function ActivityDetail({
               <Icon name="ellipse-outline" color={C.secondary} size={22} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T variant="cardTitle">Your circle update</T>
+              <T variant="cardTitle">{t("activity.yourCircleUpdate")}</T>
               <T variant="body" style={{ color: C.secondary }}>
-                Open the circle to see what’s happening now.
+                {t("activity.openTheCircleToSeeWhats")}
               </T>
             </View>
           </View>
           <Button
-            title="Open circle"
+            title={t("activity.openCircle")}
             onPress={() => {
               // The only navigation ID comes from this matching fresh resolution.
               if (!targetState.isAuthorityAvailable) return;
@@ -345,32 +363,32 @@ export default function ActivityDetailScreen() {
       ) : routeGate === "auth-error" ? (
         <View style={{ gap: 10 }}>
           <StatusMessage
-            message="We couldn’t confirm your sign-in. Try again."
+            message={t("activity.weCouldntConfirmYourSignIn")}
             tone="error"
             style={TYPE.body}
           />
           <Empty
             icon="alert-circle-outline"
-            title="We couldn’t check your sign-in."
-            text="Check your connection, then try again before opening this update."
-            action="Try again"
+            title={t("activity.weCouldntCheckYourSignIn")}
+            text={t("activity.checkYourConnectionThenTryAgain")}
+            action={t("common.tryAgain")}
             onAction={refresh}
           />
         </View>
       ) : routeGate === "guest" ? (
         <Empty
           icon="notifications-outline"
-          title="Updates are waiting for you."
-          text="Sign in to safely open your Activity."
-          action="Sign in"
+          title={t("activity.updatesAreWaitingForYou")}
+          text={t("activity.signInToSafelyOpenYour")}
+          action={t("common.signIn")}
           onAction={showLogin}
         />
       ) : !activityId ? (
         <Empty
           icon="notifications-outline"
-          title="This update link isn’t valid."
-          text="Open Updates to see what’s new around your circles."
-          action="Open Updates"
+          title={t("activity.thisUpdateLinkIsntValid")}
+          text={t("activity.openUpdatesToSeeWhatsNew")}
+          action={t("activity.openUpdates")}
           onAction={() => router.replace("/updates")}
         />
       ) : (

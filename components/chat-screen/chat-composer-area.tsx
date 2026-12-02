@@ -6,6 +6,7 @@ import { TYPE, SPACE } from "../../lib/ui-scales";
 import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
 import { MAX_MESSAGE_TEXT_LENGTH } from "@/lib/messaging-state";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
+import { t } from "../../lib/i18n";
 
 export function ChatComposerArea({
   asset,
@@ -49,18 +50,19 @@ export function ChatComposerArea({
             accessible
             accessibilityLabel={
               asset.type === "video"
-                ? "Selected video attachment"
-                : "Selected photo attachment"
+                ? t("chat.selectedVideoAttachment")
+                : t("chat.selectedPhotoAttachment")
             }
             style={{ width: 54, height: 54, borderRadius: 8 }}
           />
           <T style={{ color: C.muted, fontSize: 12, flex: 1 }}>
-            Ready to share {asset.type === "video" ? "a video" : "a photo"}
+            {t("chat.readyToShare")}{" "}
+            {asset.type === "video" ? t("chat.aVideo") : t("chat.aPhoto")}
           </T>
           <IconButton
             icon="close"
             disabled={deliveryUncertain || sendingMedia}
-            label="Remove selected attachment"
+            label={t("chat.removeSelectedAttachment")}
             onPress={removeAttachment}
           />
         </View>
@@ -68,7 +70,7 @@ export function ChatComposerArea({
       {!chatAuthorityLocked && deliveryUncertain && (
         <View style={{ paddingHorizontal: 22, paddingBottom: 8 }}>
           <StatusMessage
-            message="Delivery is unconfirmed. Retry sends this same message and attachment without creating a new one."
+            message={t("chat.deliveryIsUnconfirmedRetrySendsThis")}
             tone="error"
             style={{ fontSize: 12, lineHeight: 18 }}
           />
@@ -92,7 +94,7 @@ export function ChatComposerArea({
             icon="add-circle-outline"
             color={C.green}
             onPress={selectMedia}
-            label="Attach photo or video"
+            label={t("chat.attachPhotoOrVideo")}
             style={{ width: 44, height: 44, flexShrink: 0 }}
             disabled={deliveryUncertain || sendingMedia}
           />
@@ -101,8 +103,8 @@ export function ChatComposerArea({
             onChangeText={setText}
             editable={!deliveryUncertain && !sendingMedia}
             maxLength={MAX_MESSAGE_TEXT_LENGTH}
-            placeholder="Say something kind…"
-            accessibilityLabel="Message text"
+            placeholder={t("chat.saySomethingKind")}
+            accessibilityLabel={t("chat.messageText")}
             placeholderTextColor={C.muted}
             onSubmitEditing={sendMessage}
             returnKeyType="send"
@@ -125,7 +127,9 @@ export function ChatComposerArea({
             onPress={sendMessage}
             accessibilityRole="button"
             accessibilityLabel={
-              deliveryUncertain ? "Retry message delivery" : "Send message"
+              deliveryUncertain
+                ? t("chat.retryMessageDelivery")
+                : t("chat.sendMessage")
             }
             {...controlAccessibilityProps({
               disabled: sendDisabled,

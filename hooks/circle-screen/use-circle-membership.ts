@@ -10,6 +10,7 @@ import {
 } from "../../lib/circle-ui";
 import type { useCircleBase } from "./use-circle-base";
 import type { useCircleData } from "./use-circle-data";
+import { t } from "../../lib/i18n";
 
 export function useCircleMembership(
   ctx: Pick<
@@ -110,7 +111,7 @@ export function useCircleMembership(
             );
             setMembershipError({
               scope: capturedScope.scope,
-              message: "We couldn’t update your membership.",
+              message: t("circle.weCouldntUpdateYourMembership"),
             });
           },
         },
@@ -166,10 +167,7 @@ export function useCircleMembership(
           setPendingChatScope((current) =>
             current === operation.operation.scope ? null : current,
           );
-          notify(
-            "We couldn’t open the circle chat. Check your connection and try again.",
-            "error",
-          );
+          notify(t("circle.weCouldntOpenTheCircleChat"), "error");
         },
       },
     );

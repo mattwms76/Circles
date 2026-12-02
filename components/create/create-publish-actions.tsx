@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { StatusMessage } from "@/components/status-message";
 import { Button, C, s, T } from "@/components/circles-ui";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreatePublishActions({
   canReconcileStory,
@@ -39,7 +40,7 @@ export function CreatePublishActions({
             style={{ fontSize: 13, lineHeight: 19 }}
           />
           <Button
-            title="Retry publication"
+            title={t("create.retryPublication")}
             secondary
             disabled={
               isPublishing ||
@@ -54,15 +55,15 @@ export function CreatePublishActions({
         title={
           mode === "post"
             ? publishUncertain
-              ? "Retry publication"
-              : "Publish your moment"
+              ? t("create.retryPublication")
+              : t("create.publishYourMoment")
             : mode === "story"
               ? publishUncertain
-                ? "Retry publication"
-                : "Publish your story"
+                ? t("create.retryPublication")
+                : t("create.publishYourStory")
               : mode === "circle"
-                ? "Create your circle"
-                : "Start live session"
+                ? t("create.createYourCircle")
+                : t("create.startLiveSession")
         }
         icon={mode === "live" ? "radio-outline" : "arrow-up-outline"}
         loading={isPublishing}
@@ -79,15 +80,15 @@ export function CreatePublishActions({
           message={
             publishStage === "publishing"
               ? mode === "story"
-                ? "Publishing your story…"
-                : "Publishing your moment…"
-              : "Preparing and uploading encrypted media…"
+                ? t("create.publishingYourStory")
+                : t("create.publishingYourMoment")
+              : t("create.preparingAndUploadingEncryptedMedia")
           }
           tone="info"
         />
       )}
       <T style={{ color: C.muted, fontSize: 12, textAlign: "center" }}>
-        A kind word goes a long way. Keep your circle welcoming.
+        {t("create.aKindWordGoesALong")}
       </T>
     </>
   );

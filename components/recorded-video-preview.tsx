@@ -5,6 +5,7 @@ import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Button, C, T } from "@/components/circles-ui";
 import { StatusMessage } from "@/components/status-message";
+import { t } from "../lib/i18n";
 
 type RecordedVideoPreviewProps = {
   uri: string;
@@ -51,7 +52,7 @@ export function RecordedVideoPreview({
         allowsPictureInPicture={false}
         startsPictureInPictureAutomatically={false}
         playsInline
-        accessibilityLabel="Local video preview"
+        accessibilityLabel={t("recording.localVideoPreview")}
         style={{
           width: "100%",
           height: 260,
@@ -61,28 +62,32 @@ export function RecordedVideoPreview({
       />
       {status === "error" ? (
         <StatusMessage
-          message="This video could not play. Retake it or choose another MP4 video."
+          message={t("recording.thisVideoCouldNotPlayRetake")}
           tone="error"
         />
       ) : !ready ? (
-        <T style={{ color: C.secondary }}>Preparing local playback…</T>
+        <T style={{ color: C.secondary }}>
+          {t("recording.preparingLocalPlayback")}
+        </T>
       ) : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <Button
-          title={isPlaying ? "Pause video" : "Play video"}
+          title={
+            isPlaying ? t("recording.pauseVideo") : t("recording.playVideo")
+          }
           secondary
           disabled={disabled || !ready}
           onPress={() => (isPlaying ? player.pause() : player.play())}
         />
         <Button
-          title="Replay video"
+          title={t("recording.replayVideo")}
           secondary
           disabled={disabled || !ready}
           onPress={() => player.replay()}
         />
         {onRetake && (
           <Button
-            title="Retake"
+            title={t("recording.retake")}
             secondary
             disabled={disabled}
             onPress={() => {
@@ -93,7 +98,7 @@ export function RecordedVideoPreview({
         )}
         {onUse && (
           <Button
-            title="Use video"
+            title={t("recording.useVideo")}
             disabled={disabled || !ready}
             onPress={() => {
               player.pause();
@@ -103,8 +108,7 @@ export function RecordedVideoPreview({
         )}
       </View>
       <T style={{ color: C.secondary, fontSize: 12 }}>
-        Use the playback controls to seek. Your recording stays on this device
-        until you publish.
+        {t("recording.useThePlaybackControlsToSeek")}
       </T>
     </View>
   );

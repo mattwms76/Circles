@@ -5,6 +5,7 @@ import { type D28012CirclePageDisplayState } from "@/lib/circle-pages";
 import { StatusMessage } from "@/components/status-message";
 
 import { Button } from "@/components/circles-ui";
+import { t } from "../lib/i18n";
 
 export function CircleRetainedPageRecovery({
   displayState,
@@ -28,16 +29,16 @@ export function CircleRetainedPageRecovery({
       <StatusMessage
         message={
           isContinuationError
-            ? `We couldn’t load more ${itemName}. The ${itemName} already here are still available.`
-            : `We couldn’t refresh ${itemName}. The ${itemName} already here are still available.`
+            ? t("circle.weCouldntLoadMoreTheAlready", { itemName })
+            : t("circle.weCouldntRefreshTheAlreadyHere", { itemName })
         }
         tone="error"
       />
       <Button
         title={
           isContinuationError
-            ? `Retry loading more ${itemName}`
-            : `Refresh ${itemName}`
+            ? t("circle.retryLoadingMore", { itemName })
+            : t("circle.refresh", { itemName })
         }
         secondary
         loading={pending}

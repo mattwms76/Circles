@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   canSendMessage,
@@ -8,15 +7,16 @@ import {
 import { contrastRatio } from "../lib/ui-accessibility";
 import { chatScreenSource } from "./helpers/chat-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
 // The chat screen and the parts split out of it are one contract.
 const chat = [
   chatScreenSource(),
-  readFileSync("components/chat-media-parts.tsx", "utf8"),
-  readFileSync("components/chat-guard-recovery.tsx", "utf8"),
+  readLocalizedSource("components/chat-media-parts.tsx", "utf8"),
+  readLocalizedSource("components/chat-guard-recovery.tsx", "utf8"),
 ].join("\n");
-const person = readFileSync("app/person/[id].tsx", "utf8");
+const person = readLocalizedSource("app/person/[id].tsx", "utf8");
 
 describe("Batch 2 messages and navigation accessibility", () => {
   it("names conversations with a truthful unread value", () => {

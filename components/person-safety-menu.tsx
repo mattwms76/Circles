@@ -9,6 +9,7 @@ import {
 import { C } from "@/components/circles-ui";
 import { ReportReasons, useReport } from "@/components/report-controls";
 import { usePersonSafety } from "@/components/safety-actions";
+import { t } from "../lib/i18n";
 
 /**
  * One quiet "⋯" button for everything safety-related about a person: Mute (or Unmute), Report
@@ -44,28 +45,28 @@ export function PersonSafetyMenu({
   const items: ActionMenuItem[] = [
     {
       key: "mute",
-      label: safety.isMuted ? "Unmute" : "Mute",
+      label: safety.isMuted ? t("profile.unmute") : t("profile.mute"),
       icon: safety.isMuted ? "volume-high-outline" : "volume-mute-outline",
-      accessibilityLabel: `${safety.isMuted ? "Unmute" : "Mute"} ${label}`,
+      accessibilityLabel: `${safety.isMuted ? t("profile.unmute") : t("profile.mute")} ${label}`,
       disabled: safety.busy,
       onSelect: () => void safety.onMute(),
     },
     {
       key: "report",
-      label: report.sent ? "Reported" : "Report",
+      label: report.sent ? t("profile.reported") : t("profile.report2"),
       icon: "flag-outline",
       accessibilityLabel: report.sent
-        ? `You reported ${label}`
-        : `Report ${label}`,
+        ? t("profile.youReported", { label })
+        : t("profile.report", { label }),
       disabled: report.sent,
       keepOpen: true,
       onSelect: () => setStep("report"),
     },
     {
       key: "block",
-      label: "Block",
+      label: t("profile.block"),
       icon: "ban-outline",
-      accessibilityLabel: `Block ${label}`,
+      accessibilityLabel: t("profile.block2", { label }),
       destructive: true,
       disabled: safety.busy,
       onSelect: () => void safety.onBlock(),
@@ -76,7 +77,7 @@ export function PersonSafetyMenu({
     <>
       <MoreButton
         buttonRef={trigger}
-        label={`More actions for ${label}`}
+        label={t("profile.moreActionsFor", { label })}
         expanded={open}
         onPress={() => setOpen(true)}
         color={C.ink}
@@ -86,7 +87,7 @@ export function PersonSafetyMenu({
       <ActionMenu
         visible={open}
         onClose={close}
-        title={step === "report" ? `Report ${label}` : label}
+        title={step === "report" ? t("profile.report", { label }) : label}
         items={items}
         triggerRef={trigger}
         testID="person-safety-menu"

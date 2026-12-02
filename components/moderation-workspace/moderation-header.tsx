@@ -3,6 +3,7 @@ import { C, Icon, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import { InPageBackControl } from "../../hooks/use-shell-back-control";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationHeader({
   onBack,
@@ -13,7 +14,7 @@ export function ModerationHeader({
       <InPageBackControl>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back to circle"
+          accessibilityLabel={t("moderation.backToCircle")}
           onPress={onBack}
           style={({ pressed }) => [
             styles.backButton,
@@ -21,10 +22,12 @@ export function ModerationHeader({
           ]}
         >
           <Icon name="arrow-back" size={18} color={C.green} />
-          <T style={styles.backText}>Back to circle</T>
+          <T style={styles.backText}>{t("moderation.backToCircle")}</T>
         </Pressable>
       </InPageBackControl>
-      {selectedCaseId !== null ? <T variant="eyebrow">CIRCLE CARE</T> : null}
+      {selectedCaseId !== null ? (
+        <T variant="eyebrow">{t("moderation.circleCare")}</T>
+      ) : null}
     </View>
   );
 }

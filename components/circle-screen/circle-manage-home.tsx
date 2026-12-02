@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { CircleHomeEditor } from "@/components/circle-home-panel";
 import { Button, C, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleManageHome({
   canManageHome,
@@ -27,7 +28,9 @@ export function CircleManageHome({
 >) {
   return (
     <View style={{ gap: 12 }}>
-      <T style={{ fontSize: 17, fontWeight: "700" }}>Circle Home</T>
+      <T style={{ fontSize: 17, fontWeight: "700" }}>
+        {t("circle.circleHome")}
+      </T>
       {homeEditorIsOpen ? (
         <CircleHomeEditor
           key={homeScopeKey}
@@ -45,10 +48,10 @@ export function CircleManageHome({
       ) : canManageHome ? (
         <View style={[s.card, { padding: 16, gap: 10 }]}>
           <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-            Set the welcome, circle guidelines, and one pinned existing moment.
+            {t("circle.setTheWelcomeCircleGuidelinesAnd")}
           </T>
           <Button
-            title="Edit Circle Home"
+            title={t("circle.editCircleHome")}
             secondary
             onPress={() => setHomeEditorScope(homeScopeKey)}
             style={{ alignSelf: "flex-start" }}
@@ -57,10 +60,10 @@ export function CircleManageHome({
       ) : (
         <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
           {homeUi.isLoading
-            ? "Checking Home editing permission…"
+            ? t("circle.checkingHomeEditingPermission")
             : homeUi.isError
-              ? "Home editing is unavailable until permissions can be confirmed."
-              : "Home editing is unavailable until permissions can be confirmed."}
+              ? t("circle.homeEditingIsUnavailableUntilPermissions")
+              : t("circle.homeEditingIsUnavailableUntilPermissions")}
         </T>
       )}
     </View>

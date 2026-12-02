@@ -2,6 +2,7 @@ import type {
   RecordedVideoDraft,
   RecordingDuration,
 } from "@/shared/recorded-video";
+import { t } from "./i18n";
 
 export type RecorderPhase =
   | "idle"
@@ -134,8 +135,7 @@ export function reduceRecordingLifecycle(
       return {
         ...state,
         phase: "permission-denied",
-        message:
-          "Camera and microphone access are needed to record a video with sound.",
+        message: t("recording.cameraAndMicrophoneAccessAreNeeded"),
         permissionCanAskAgain: event.canAskAgain,
       };
 

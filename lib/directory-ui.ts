@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export type A26ProfileResponse = {
   id: number;
   avatar?: string | null;
@@ -92,22 +93,21 @@ export function getA26LiveControlCopy({
 }): { accessibilityLabel: string; visibleText: string } {
   if (isLoading) {
     return {
-      accessibilityLabel: "Open Live now, checking live sessions",
-      visibleText: "Live now · checking",
+      accessibilityLabel: t("discover.openLiveNowCheckingLiveSessions"),
+      visibleText: t("discover.liveNowChecking"),
     };
   }
 
   if (isError) {
     return {
-      accessibilityLabel: "Open Live now, live sessions unavailable",
-      visibleText: "Live now · unavailable",
+      accessibilityLabel: t("discover.openLiveNowLiveSessionsUnavailable"),
+      visibleText: t("discover.liveNowUnavailable"),
     };
   }
 
   const liveCount = count ?? 0;
-  const sessionLabel = liveCount === 1 ? "live session" : "live sessions";
   return {
-    accessibilityLabel: `Open Live now, ${liveCount} ${sessionLabel}`,
-    visibleText: `Live now · ${liveCount}`,
+    accessibilityLabel: t("discover.openLiveNow", { count: liveCount }),
+    visibleText: t("discover.liveNow", { liveCount }),
   };
 }

@@ -2,6 +2,8 @@ import { View } from "react-native";
 import { SPACE } from "../../lib/ui-scales";
 import { Pill, s } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
+import { tabLabel } from "../../lib/i18n/labels";
 
 export function CircleTabs({
   manageTabAvailable,
@@ -11,7 +13,7 @@ export function CircleTabs({
   return (
     <View
       testID="circle-sections"
-      accessibilityLabel="Circle sections"
+      accessibilityLabel={t("circle.circleSections")}
       style={[
         s.row,
         { flexWrap: "wrap", gap: SPACE[8], marginBottom: SPACE[20] },
@@ -26,7 +28,7 @@ export function CircleTabs({
       ].map((item) => (
         <Pill
           key={item}
-          title={item}
+          title={tabLabel(item)}
           selected={tab === item}
           onPress={() => setTab(item)}
         />

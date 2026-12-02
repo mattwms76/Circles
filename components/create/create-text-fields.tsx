@@ -7,6 +7,7 @@ import {
   storyTextCodePoints,
 } from "../../shared/stories";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateTextFields({
   changeName,
@@ -25,11 +26,15 @@ export function CreateTextFields({
         <Input
           value={name}
           onChangeText={changeName}
-          label={mode === "circle" ? "CIRCLE NAME" : "LIVE SESSION TITLE"}
+          label={
+            mode === "circle"
+              ? t("create.circleName")
+              : t("create.liveSessionTitle")
+          }
           placeholder={
             mode === "circle"
-              ? "e.g. Sunday Coffee Club"
-              : "What are we talking about?"
+              ? t("create.eGSundayCoffeeClub")
+              : t("create.whatAreWeTalkingAbout")
           }
           editable={!isDraftLocked}
           {...controlAccessibilityProps({ disabled: isDraftLocked })}
@@ -41,17 +46,17 @@ export function CreateTextFields({
         multiline
         label={
           mode === "circle"
-            ? "ABOUT YOUR CIRCLE"
+            ? t("create.aboutYourCircle")
             : mode === "live"
-              ? "DESCRIPTION"
+              ? t("create.description")
               : mode === "story"
-                ? "YOUR STORY"
-                : "YOUR MOMENT"
+                ? t("create.yourStory")
+                : t("create.yourMoment")
         }
         placeholder={
           mode === "circle"
-            ? "What brings your people together?"
-            : "A thought, a story, something worth sharing…"
+            ? t("create.whatBringsYourPeopleTogether")
+            : t("create.aThoughtAStorySomethingWorth")
         }
         editable={!isDraftLocked}
         {...controlAccessibilityProps({ disabled: isDraftLocked })}
@@ -67,15 +72,16 @@ export function CreateTextFields({
                   : C.secondary,
             }}
           >
-            {storyTextCodePoints(text.trim())} / {STORY_TEXT_MAX_CODE_POINTS}{" "}
-            characters
+            {t("create.characters", {
+              value: storyTextCodePoints(text.trim()),
+              STORY_TEXT_MAX_CODE_POINTS,
+            })}
           </T>
           <T variant="meta" style={{ color: C.secondary }}>
-            Disappears after 24 hours
+            {t("create.disappearsAfter24Hours")}
           </T>
           <T variant="caption" style={{ color: C.muted }}>
-            Your story stops being visible after 24 hours. This does not promise
-            deletion of the uploaded file.
+            {t("create.yourStoryStopsBeingVisibleAfter")}
           </T>
         </View>
       )}

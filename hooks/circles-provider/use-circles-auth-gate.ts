@@ -4,6 +4,7 @@ import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesLogoutRecovery } from "./use-circles-logout-recovery";
 import type { useCirclesSession } from "./use-circles-session";
 import type { useCirclesNotices } from "./use-circles-notices";
+import { t } from "../../lib/i18n";
 
 export function useCirclesAuthGate(
   ctx: Pick<ReturnType<typeof useCirclesState>, "setLogin"> &
@@ -25,7 +26,7 @@ export function useCirclesAuthGate(
     (action?: () => void) => {
       if (logoutBlocksAuthenticatedContinuation) {
         showNotice(
-          logoutRecovery?.message ?? "Secure sign-out is still in progress.",
+          logoutRecovery?.message ?? t("auth.secureSignOutIsStillIn"),
           "error",
         );
         return false;
@@ -56,16 +57,13 @@ export function useCirclesAuthGate(
   const showLogin = () => {
     if (logoutBlocksAuthenticatedContinuation) {
       showNotice(
-        logoutRecovery?.message ?? "Secure sign-out is still in progress.",
+        logoutRecovery?.message ?? t("auth.secureSignOutIsStillIn"),
         "error",
       );
       return;
     }
     if (authState === "error") {
-      showNotice(
-        "We couldn’t confirm your sign-in. Check your connection and try again.",
-        "error",
-      );
+      showNotice(t("auth.weCouldntConfirmYourSignIn2"), "error");
       return;
     }
     setLogin(true);

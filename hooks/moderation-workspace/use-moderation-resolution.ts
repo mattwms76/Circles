@@ -15,6 +15,7 @@ import { isModerationConflict } from "../../components/moderation-workspace-part
 import type { useModerationBase } from "./use-moderation-base";
 import type { useModerationData } from "./use-moderation-data";
 import type { useModerationAuthority } from "./use-moderation-authority";
+import { t } from "../../lib/i18n";
 
 export function useModerationResolution(
   ctx: Pick<
@@ -129,8 +130,8 @@ export function useModerationResolution(
       setResolutionStatus({
         message:
           decision === "keep"
-            ? "Recording Keep decision…"
-            : "Recording Remove decision…",
+            ? t("moderation.recordingKeepDecision")
+            : t("moderation.recordingRemoveDecision"),
         tone: "info",
       });
       setWebRemoveConfirmation(false);
@@ -159,8 +160,8 @@ export function useModerationResolution(
           setResolutionStatus({
             message:
               decision === "keep"
-                ? "Keep decision recorded."
-                : "Remove decision recorded.",
+                ? t("moderation.keepDecisionRecorded")
+                : t("moderation.removeDecisionRecorded"),
             tone: "success",
           });
         } catch (caught) {
@@ -186,8 +187,9 @@ export function useModerationResolution(
             latchAuthorityLoss();
             return;
           }
-          const failureMessage =
-            "We couldn’t record that decision. Please try again.";
+          const failureMessage = t(
+            "moderation.weCouldntRecordThatDecisionPlease",
+          );
           setResolutionStatus({ message: failureMessage, tone: "error" });
           // A recoverable error intentionally leaves the user-authored note in place.
         } finally {
@@ -237,12 +239,12 @@ export function useModerationResolution(
     }
 
     Alert.alert(
-      "Remove this moment?",
-      "This records a final Remove decision and removes the current moment from the circle. It does not confirm provider-object erasure.",
+      t("moderation.removeThisMoment"),
+      t("moderation.thisRecordsAFinalRemoveDecision"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("moderation.remove"),
           style: "destructive",
           onPress: () => submitResolution("remove"),
         },
