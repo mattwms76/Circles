@@ -89,6 +89,7 @@ export default function CirclesScreen() {
           }}
         >
           <Image
+            accessible={false}
             source={{ uri: displayUri(photo.mountains) }}
             style={{
               position: "absolute",

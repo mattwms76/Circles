@@ -154,6 +154,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -1177,6 +1178,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -2193,6 +2195,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -2543,6 +2546,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -2893,6 +2897,7 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -3264,6 +3269,7 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -3698,6 +3704,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -4106,6 +4113,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -4471,6 +4479,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -5051,6 +5060,7 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },

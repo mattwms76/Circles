@@ -961,6 +961,7 @@ export function CommunitySidebar() {
           {"Be yourself. Be kind.\nMake room for someone new."}
         </T>
         <Image
+          accessible={false}
           source={{ uri: displayUri(photo.coffee) }}
           style={{ height: 118, width: "100%", borderRadius: 13 }}
           contentFit="cover"

@@ -352,7 +352,8 @@ export function IconButton({
   color?: string;
   badge?: boolean;
   style?: ViewStyle;
-  label?: string;
+  /** Required: an icon glyph name is not a meaningful screen-reader name. */
+  label: string;
   disabled?: boolean;
   loading?: boolean;
 }) {
@@ -361,7 +362,7 @@ export function IconButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label || icon}
+      accessibilityLabel={label}
       {...controlAccessibilityProps({ disabled: isDisabled, busy: loading })}
       disabled={isDisabled}
       onPress={onPress}
