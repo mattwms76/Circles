@@ -636,3 +636,53 @@ async function parseSupabaseSignedUrl(
     );
   }
 }
+
+/**
+ * Built-in physical-delete implementation for Supabase Storage and the private database media
+ * store. Uses the operator key (`CIRCLES_STORAGE_OPERATOR_KEY`), DNS pinning, and redirect refusal,
+ * confirming physical absence on HTTP 200/204/404 and throwing on any ambiguous response.
+ */
+export function createSupabaseStorageOperatorDelete(): StorageOperatorDelete {
+  return async ({ storageKey, operatorKey, signal }) => {
+    const key = normalizeKey(storageKey);
+    if (!key || key.includes("..")) {
+      throw new StorageOperationError("Storage deletion key is invalid");
+    }
+    if (!operatorKey.trim()) {
+      throw new StorageOperationError("Storage operator key is required");
+    }
+    if (privateMediaStoreActive()) {
+      const { deletePrivateMedia } = await import("./private-media-store");
+      return deletePrivateMedia(key);
+    }
+    const { storageUrl, bucket } = getObjectStorageConfig();
+    const deleteUrl = new URL(
+      `storage/v1/object/${encodeURIComponent(bucket)}/${encodedObjectKey(key)}`,
+      `${storageUrl}/`,
+    );
+    const response = await storageFetch(
+      deleteUrl,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${operatorKey}`,
+          apikey: operatorKey,
+          "Accept-Encoding": "identity",
+        },
+        signal,
+      },
+      new Set([storageUrl]),
+    );
+    await discardErrorResponse(response);
+    if (
+      response.status === 200 ||
+      response.status === 204 ||
+      response.status === 404
+    ) {
+      return { deleted: true };
+    }
+    throw new StorageOperationError(
+      `Storage deletion failed with status ${response.status}`,
+    );
+  };
+}

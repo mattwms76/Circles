@@ -74,6 +74,7 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,
+    associatedDomains: ["applinks:vibie.social"],
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -96,6 +97,21 @@ const config: ExpoConfig = {
           {
             scheme: env.scheme,
             host: "*",
+          },
+          {
+            scheme: "https",
+            host: "vibie.social",
+            pathPrefix: "/circle/",
+          },
+          {
+            scheme: "https",
+            host: "vibie.social",
+            pathPrefix: "/live/",
+          },
+          {
+            scheme: "https",
+            host: "vibie.social",
+            pathPrefix: "/chat/",
           },
         ],
         category: ["BROWSABLE", "DEFAULT"],

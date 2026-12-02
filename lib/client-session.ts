@@ -1,3 +1,4 @@
+import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
 import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryClient } from "@tanstack/react-query";
 import { t } from "./i18n";
@@ -259,6 +260,7 @@ export async function purgeClientSession(
   options: ClientSessionPurgeOptions = {},
 ): Promise<ClientSessionPurgeOutcome> {
   clearOfflineQueryCache();
+  clearOfflineDraftOutbox();
   let cancellation: Promise<void> | undefined;
   try {
     cancellation = queryClient.cancelQueries();

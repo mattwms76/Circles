@@ -64,3 +64,24 @@ export function getRecentClientErrors(): readonly ClientErrorReport[] {
 export function clearRecentClientErrors(): void {
   recentErrors.length = 0;
 }
+
+/**
+ * Creates a non-blocking HTTPS client crash reporter that posts sanitized `ClientErrorReport`
+ * objects (never raw error messages, user IDs, or tokens) to a collector endpoint.
+ */
+export function createHttpClientErrorReporter(
+  endpointUrl: string,
+  fetchImpl: typeof fetch = fetch,
+): ClientErrorReporter {
+  const parsed = new URL(endpointUrl);
+  if (parsed.protocol !== "https:") {
+    throw new Error("Client error collector must use https:");
+  }
+  return (report) => {
+    void fetchImpl(parsed.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(report),
+    }).catch(() => undefined);
+  };
+}

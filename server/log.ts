@@ -67,3 +67,30 @@ export function errorKind(error: unknown): string {
 export function logInfo(event: string, fields?: LogFields): void {
   emit("info", event, fields);
 }
+
+/**
+ * Creates a non-blocking HTTPS webhook reporter for structured server error events.
+ * Sends only the sanitized event name and primitive fields (never stack traces or tokens).
+ */
+export function createHttpServerErrorReporter(
+  webhookUrl: string,
+  fetchImpl: typeof fetch = fetch,
+): ServerErrorReporter {
+  const parsed = new URL(webhookUrl);
+  if (parsed.protocol !== "https:") {
+    throw new Error("Server error webhook must use https:");
+  }
+  return (event, fields) => {
+    void fetchImpl(parsed.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        level: "error",
+        event,
+        at: new Date().toISOString(),
+        ...fields,
+      }),
+      signal: AbortSignal.timeout(4_000),
+    }).catch(() => undefined);
+  };
+}

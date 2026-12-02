@@ -48,3 +48,15 @@ export async function readPrivateMedia(key: string): Promise<Buffer> {
   }
   return bytes;
 }
+
+export async function deletePrivateMedia(
+  key: string,
+): Promise<{ deleted: true }> {
+  if (!isPrivateMediaKey(key)) {
+    throw new StorageOperationError("Storage deletion key is invalid");
+  }
+  const db = await getDb();
+  if (!db) throw new StorageOperationError("Storage service is unavailable");
+  await db.delete(mediaObjects).where(eq(mediaObjects.key, key));
+  return { deleted: true };
+}
