@@ -14,6 +14,7 @@ vi.mock("../server/push-notifications", () => push);
 const {
   cancelScheduledStream,
   listUpcomingScheduledStreams,
+  markScheduledStreamStarted,
   scheduleStream,
   sendDueScheduleReminders,
 } = await import("../server/scheduled-streams");
@@ -165,6 +166,29 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(cancelScheduledStream(HOST, row.id)).resolves.toEqual({
         success: true,
       });
+    });
+
+    it("hides a schedule and skips its reminder once the host starts the stream", async () => {
+      await scheduleStream(
+        HOST,
+        { title: "Going live early", startsAt: at(10 * MIN) },
+        NOW,
+      );
+      const stream = await fixture.pool.query(
+        `insert into circles_app.streams ("hostId",title,status) values ($1,'Going live early','live') returning id`,
+        [HOST],
+      );
+      await fixture.db.transaction(async (tx) => {
+        await markScheduledStreamStarted(
+          tx as never,
+          HOST,
+          null,
+          stream.rows[0].id as number,
+          NOW,
+        );
+      });
+      expect(await listUpcomingScheduledStreams(HOST, NOW)).toEqual([]);
+      expect(await sendDueScheduleReminders(NOW)).toEqual({ sent: 0 });
     });
 
     it("never sends a reminder for a start time that is long past", async () => {

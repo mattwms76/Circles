@@ -27,11 +27,11 @@ import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import {
   getBoundedLoadedCollection,
   UI_COLLECTION_PAGE_SIZE,
-  type LoadedCollectionEndState,
 } from "@/lib/feed-ui-helpers";
 import { AppShell } from "@/components/app-shell";
 import { CircleCard } from "@/components/circle-card";
 import { PostCard } from "@/components/post-card";
+import { VirtualList } from "../../components/virtual-list";
 import { StatusMessage } from "@/components/status-message";
 import { UserAvatar } from "@/components/user-avatar";
 import {
@@ -49,87 +49,14 @@ import {
 import { useDiscoverScreenInstanceData } from "../../hooks/server/use-discover-screen-instance-data";
 import { t } from "../../lib/i18n";
 import { tabLabel } from "../../lib/i18n/labels";
+import {
+  CollectionFooter,
+  RetainedPagedError,
+} from "../../components/discover/discover-collection-controls";
 
 type ScopedFollowValues = { scope: string; values: Record<number, boolean> };
 type ScopedFollowPending = { scope: string; ids: Set<number> };
 type ScopedFollowError = { scope: string; personId: number; message: string };
-
-function CollectionFooter({
-  itemLabel,
-  canAppend,
-  endState,
-  onAppend,
-  isLoading = false,
-}: {
-  itemLabel: string;
-  canAppend: boolean;
-  endState: LoadedCollectionEndState;
-  onAppend: () => void;
-  isLoading?: boolean;
-}) {
-  if (canAppend) {
-    return (
-      <Button
-        title={t("discover.showMore", { itemLabel })}
-        secondary
-        loading={isLoading}
-        disabled={isLoading}
-        onPress={onAppend}
-        style={{ alignSelf: "center", marginTop: 4 }}
-      />
-    );
-  }
-
-  return (
-    <T
-      style={{
-        color: C.secondary,
-        fontSize: 12,
-        lineHeight: 18,
-        textAlign: "center",
-      }}
-    >
-      {endState === "continuation-unavailable"
-        ? t("discover.thisLoadedPageIsFullRefine", { itemLabel })
-        : t("discover.youveReachedTheEndOfThese", { itemLabel })}
-    </T>
-  );
-}
-
-function RetainedPagedError({
-  itemLabel,
-  retryMode,
-  onRetry,
-}: {
-  itemLabel: string;
-  retryMode: "next" | "refresh";
-  onRetry: () => void;
-}) {
-  const isNextPageRetry = retryMode === "next";
-  return (
-    <View style={{ alignItems: "center", gap: 8, marginTop: 12 }}>
-      <StatusMessage
-        message={
-          isNextPageRetry
-            ? t("discover.weCouldntLoadMoreYourLoaded", { itemLabel })
-            : t("discover.weCouldntRefreshYourLoadedAre", { itemLabel })
-        }
-        tone="error"
-        style={{ fontSize: 12, lineHeight: 18, textAlign: "center" }}
-      />
-      <Button
-        title={
-          isNextPageRetry
-            ? t("discover.retryLoadingMore", { itemLabel })
-            : t("discover.refresh", { itemLabel })
-        }
-        secondary
-        onPress={onRetry}
-        style={{ alignSelf: "center" }}
-      />
-    </View>
-  );
-}
 
 export default function DiscoverScreen() {
   const { user } = useCircles();
@@ -705,7 +632,11 @@ function DiscoverScreenInstance() {
               text={t("discover.tryAnotherWordOrExploreA")}
             />
           ) : (
-            feedItems.map((post) => <PostCard key={post.id} post={post} />)
+            <VirtualList
+              data={feedItems}
+              keyExtractor={(post) => String(post.id)}
+              renderItem={(post) => <PostCard key={post.id} post={post} />}
+            />
           )}
           {feedDisplayState.kind === "content" &&
             feedDisplayState.showRetainedError &&

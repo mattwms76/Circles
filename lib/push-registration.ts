@@ -1,3 +1,4 @@
+import { resolveNotificationResponseRoute } from "./push-routing";
 import { Platform } from "react-native";
 
 const INSTALLATION_SECRET_KEY = "circles.push.installation.v1";
@@ -131,4 +132,55 @@ export function registerForPushNotifications(
   userId: number,
 ): Promise<string | null> {
   return serializeInstallation(() => registerInstallation(register, userId));
+}
+
+const handledNotificationIds = new Set<string>();
+
+/**
+ * Listens for push notification taps on native devices and invokes `onRoute` with the validated
+ * internal destination. Cold-start taps (`getLastNotificationResponseAsync`) are deduplicated by
+ * notification identifier so re-mounting never navigates twice for the same tap.
+ */
+export function subscribeToPushResponses(
+  onRoute: (route: string) => void,
+): () => void {
+  if (Platform.OS !== "ios" && Platform.OS !== "android") {
+    return () => undefined;
+  }
+  let active = true;
+  let subscription: { remove: () => void } | null = null;
+
+  const deliver = (response: unknown) => {
+    if (!active) return;
+    const { identifier, route } = resolveNotificationResponseRoute(response);
+    if (!route) return;
+    if (identifier) {
+      if (handledNotificationIds.has(identifier)) return;
+      handledNotificationIds.add(identifier);
+    }
+    onRoute(route);
+  };
+
+  void import("expo-notifications")
+    .then(async (Notifications) => {
+      if (!active) return;
+      subscription = Notifications.addNotificationResponseReceivedListener(
+        (response) => deliver(response),
+      );
+      if (
+        typeof Notifications.getLastNotificationResponseAsync === "function"
+      ) {
+        const initial = await Notifications.getLastNotificationResponseAsync();
+        if (initial) deliver(initial);
+      }
+    })
+    .catch(() => {
+      // Push tap routing is an enhancement; the app remains navigable if unavailable.
+    });
+
+  return () => {
+    active = false;
+    subscription?.remove();
+    subscription = null;
+  };
 }

@@ -9,7 +9,22 @@
 
 type LogFields = Record<string, string | number | boolean | null>;
 
-function emit(level: "warn" | "error", event: string, fields?: LogFields) {
+export type ServerErrorReporter = (event: string, fields?: LogFields) => void;
+
+let errorReporter: ServerErrorReporter | null = null;
+
+/** Registers an external error sink (for example Sentry or Datadog) for server error events. */
+export function setServerErrorReporter(
+  reporter: ServerErrorReporter | null,
+): void {
+  errorReporter = reporter;
+}
+
+function emit(
+  level: "info" | "warn" | "error",
+  event: string,
+  fields?: LogFields,
+) {
   try {
     const line = JSON.stringify({
       level,
@@ -17,8 +32,14 @@ function emit(level: "warn" | "error", event: string, fields?: LogFields) {
       at: new Date().toISOString(),
       ...fields,
     });
-    if (level === "error") console.error(line);
-    else console.warn(line);
+    if (level === "error") {
+      console.error(line);
+      errorReporter?.(event, fields);
+    } else if (level === "warn") {
+      console.warn(line);
+    } else {
+      process.stdout.write(`${line}\n`);
+    }
   } catch {
     // Logging must never become the reason a request fails.
   }
@@ -41,4 +62,8 @@ export function errorKind(error: unknown): string {
       : error.name;
   }
   return typeof error;
+}
+
+export function logInfo(event: string, fields?: LogFields): void {
+  emit("info", event, fields);
 }

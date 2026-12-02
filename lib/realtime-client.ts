@@ -106,6 +106,7 @@ export function connectRealtime(
               token,
               deliverEvent,
               (connected) => {
+                if (connected) attempt = 0;
                 if (!closed) reportState(connected);
                 if (!connected) resolve();
               },
@@ -143,6 +144,7 @@ export function connectRealtime(
           for (;;) {
             const { done, value } = await reader.read();
             if (done || closed) break;
+            if (value && value.byteLength > 0) attempt = 0;
             buffer += decoder.decode(value, { stream: true });
             const parsed = parseSseEvents(buffer);
             buffer = parsed.rest;
@@ -199,11 +201,12 @@ export const XHR_STREAM_MAX_LIFETIME_MS = 30 * 60 * 1000;
  */
 function openBoundedXhrStream(
   url: string,
-  token: string | null,
+  initialToken: string | null,
   onEvent: (event: RealtimeEvent) => void,
   onStateChange?: (connected: boolean) => void,
 ): () => void {
   let closed = false;
+  let currentToken = initialToken;
   // True for the synchronous span in which renewal tears the old request down.
   // Without it the teardown's `false` would briefly relax the poll cadence.
   let renewing = false;
@@ -220,7 +223,7 @@ function openBoundedXhrStream(
   const open = () => {
     if (closed) return;
     let ended = false;
-    closeCurrent = openXhrStream(url, token, onEvent, (connected) => {
+    closeCurrent = openXhrStream(url, currentToken, onEvent, (connected) => {
       // A drop ends this attempt's renewal deadline; renewal itself is not a
       // drop and must stay silent.
       if (!connected) {
@@ -240,11 +243,17 @@ function openBoundedXhrStream(
     renewTimer = setTimeout(() => {
       renewTimer = null;
       if (closed) return;
-      renewing = true;
-      closeCurrent?.();
-      closeCurrent = null;
-      renewing = false;
-      open();
+      void Promise.resolve(Auth.getSessionToken())
+        .catch(() => currentToken)
+        .then((freshToken) => {
+          if (closed) return;
+          if (freshToken !== undefined) currentToken = freshToken;
+          renewing = true;
+          closeCurrent?.();
+          closeCurrent = null;
+          renewing = false;
+          open();
+        });
     }, XHR_STREAM_MAX_LIFETIME_MS);
   };
 

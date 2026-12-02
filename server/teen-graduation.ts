@@ -102,11 +102,21 @@ export async function getTeenGraduationStatus(
     };
   }
 
-  const pending = choices.filter(
-    (choice) => choice.choice === "move" && choice.movedCircleId === null,
-  );
-  if (band === "adult" && pending.length > 0) {
-    return { phase: "moving" as const, pending: pending.length };
+  if (band === "adult") {
+    const ownedTeenIds = new Set(
+      (await ownedCircles(db, userId))
+        .filter((circle) => circle.space === "teen")
+        .map((circle) => circle.id),
+    );
+    const pending = choices.filter(
+      (choice) =>
+        choice.choice === "move" &&
+        choice.movedAt === null &&
+        ownedTeenIds.has(choice.circleId),
+    );
+    if (pending.length > 0) {
+      return { phase: "moving" as const, pending: pending.length };
+    }
   }
   return { phase: "none" as const };
 }
@@ -192,42 +202,95 @@ export async function runGraduationMoves(
   }
 
   const pending = await db
-    .select()
+    .select({
+      id: teenGraduationChoices.id,
+      circleId: teenGraduationChoices.circleId,
+    })
     .from(teenGraduationChoices)
     .where(
       and(
         eq(teenGraduationChoices.userId, userId),
         eq(teenGraduationChoices.choice, "move"),
-        isNull(teenGraduationChoices.movedCircleId),
+        isNull(teenGraduationChoices.movedAt),
       ),
     );
 
   let moved = 0;
-  for (const choice of pending) {
-    const [source] = await db
-      .select()
-      .from(circles)
-      .where(eq(circles.id, choice.circleId))
-      .limit(1);
-    if (!source) continue;
-
-    const created = await createCircle(userId, {
-      name: source.name,
-      description: source.description,
-      category: source.category,
-      privacy: source.privacy,
-    });
-
-    await db
-      .update(teenGraduationChoices)
-      .set({ movedCircleId: created.id, movedAt: now })
-      .where(
-        and(
-          eq(teenGraduationChoices.id, choice.id),
-          isNull(teenGraduationChoices.movedCircleId),
-        ),
+  for (const candidate of pending) {
+    // Claim and verify ownership/takedown under a per-user advisory lock so concurrent calls
+    // cannot create duplicate adult circles and deleted adult circles never re-run a move.
+    const won = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.graduation.move', ${userId}))`,
       );
-    moved += 1;
+      const [choice] = await tx
+        .select()
+        .from(teenGraduationChoices)
+        .where(
+          and(
+            eq(teenGraduationChoices.id, candidate.id),
+            eq(teenGraduationChoices.userId, userId),
+            eq(teenGraduationChoices.choice, "move"),
+            isNull(teenGraduationChoices.movedAt),
+          ),
+        )
+        .limit(1)
+        .for("update");
+      if (!choice) return false;
+
+      const [source] = await tx
+        .select({
+          id: circles.id,
+          name: circles.name,
+          description: circles.description,
+          category: circles.category,
+          privacy: circles.privacy,
+          space: circles.space,
+        })
+        .from(memberships)
+        .innerJoin(circles, eq(circles.id, memberships.circleId))
+        .where(
+          and(
+            eq(circles.id, choice.circleId),
+            eq(circles.space, "teen"),
+            eq(memberships.userId, userId),
+            eq(memberships.role, "owner"),
+          ),
+        )
+        .limit(1);
+      if (!source) {
+        await tx
+          .update(teenGraduationChoices)
+          .set({ choice: "leave", decidedAt: now })
+          .where(
+            and(
+              eq(teenGraduationChoices.id, choice.id),
+              isNull(teenGraduationChoices.movedAt),
+            ),
+          );
+        return false;
+      }
+
+      const created = await createCircle(userId, {
+        name: source.name,
+        description: source.description,
+        category: source.category,
+        privacy: source.privacy,
+      });
+
+      const [updated] = await tx
+        .update(teenGraduationChoices)
+        .set({ movedCircleId: created.id, movedAt: now })
+        .where(
+          and(
+            eq(teenGraduationChoices.id, choice.id),
+            isNull(teenGraduationChoices.movedAt),
+          ),
+        )
+        .returning({ id: teenGraduationChoices.id });
+      return Boolean(updated);
+    });
+    if (won) moved += 1;
   }
   return { moved } as const;
 }

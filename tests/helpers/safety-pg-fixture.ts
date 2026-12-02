@@ -75,6 +75,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   // Content space (#51): posts, uploads and stories record the age space they were made in.
   "drizzle/0005_content_space.sql",
   "operations/migrations/0058_circles_post_video_posters.sql",
+  "operations/migrations/0059_circles_story_moderation.sql",
 ];
 
 async function freePort(): Promise<number> {

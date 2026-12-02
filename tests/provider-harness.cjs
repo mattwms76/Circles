@@ -212,6 +212,10 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   const Api = load("lib/_core/api.ts");
   modules["@/lib/_core/api"] = Api;
   modules["./api"] = Api;
+  const offlineCache = load("lib/offline-query-cache.ts");
+  modules["./offline-query-cache"] = offlineCache;
+  modules["../lib/offline-query-cache"] = offlineCache;
+  modules["../../lib/offline-query-cache"] = offlineCache;
   const clientSession = load("lib/client-session.ts");
   modules["@/lib/client-session"] = clientSession;
   const transitions = load("hooks/native-login-transition.ts");
@@ -262,6 +266,7 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["../lib/push-registration"] = {
     registerForPushNotifications: async () => null,
     unregisterForPushNotifications: async () => true,
+    subscribeToPushResponses: () => () => {},
   };
   modules["../lib/realtime-client"] = {
     connectRealtime: () => ({ close: () => {} }),
