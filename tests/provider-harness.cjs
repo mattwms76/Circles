@@ -218,6 +218,10 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["@/hooks/native-login-transition"] = transitions;
   const cacheAdmission = load("lib/session-cache-admission.ts");
   modules["../lib/session-cache-admission"] = cacheAdmission;
+  const offlineCache = load("lib/offline-query-cache.ts");
+  modules["./offline-query-cache"] = offlineCache;
+  modules["../lib/offline-query-cache"] = offlineCache;
+  modules["../../lib/offline-query-cache"] = offlineCache;
   const actors = load("lib/actor-boundary.ts");
   modules["../lib/actor-boundary"] = actors;
   modules["@/lib/email-auth-client"] = {
