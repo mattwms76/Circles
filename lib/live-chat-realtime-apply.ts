@@ -36,6 +36,10 @@ type LiveChatRealtimeUtils = {
     conversationsPage: {
       invalidate(): void | Promise<void>;
     };
+    /** Incoming message requests; the server sends an activity hint when one arrives. */
+    messageRequests: {
+      invalidate(): void | Promise<void>;
+    };
   };
   activity: {
     /** Both are viewer-scoped queries; invalidate() matches every input variant. */
@@ -114,6 +118,18 @@ function refreshInboxSnapshot(
 function refreshActivitySnapshot(utils: LiveChatRealtimeUtils): void {
   void utils.activity.list.invalidate();
   void utils.activity.unreadCount.invalidate();
+  // A new message request is announced with the same content-free activity hint, so the
+  // Message Requests screen (when mounted) refetches now instead of on its backstop poll.
+  void utils.social.messageRequests.invalidate();
+}
+
+/**
+ * Typing indicators are short-lived hints with no cached query behind them. They must not
+ * fall through to the activity refresh, or every typing burst would refetch the activity
+ * list and badge.
+ */
+function isTypingHint(event: RealtimeEvent): boolean {
+  return event.type === "typing";
 }
 
 /** Refetch-based fallback used while the SSE stream is down (or native). */
@@ -130,8 +146,8 @@ export function invalidateForRealtimeEvent(
     }
     return;
   }
-  void utils.activity.list.invalidate();
-  void utils.activity.unreadCount.invalidate();
+  if (isTypingHint(event)) return;
+  refreshActivitySnapshot(utils);
 }
 
 /**
@@ -152,5 +168,6 @@ export async function applyHealthyRealtimeEvent(
     }
     return;
   }
+  if (isTypingHint(event)) return;
   refreshActivitySnapshot(utils);
 }
