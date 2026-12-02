@@ -88,7 +88,7 @@ export function useCirclesLive(
       handleRealtimeEvent,
       setRealtimeStreamHealthy,
     );
-    const stopPushResponses = subscribeToPushResponses((route) => {
+    const stopPushResponses = subscribeToPushResponses?.((route) => {
       void import("expo-router")
         .then(({ router }) => {
           router.push(route as never);
@@ -96,7 +96,7 @@ export function useCirclesLive(
         .catch(() => undefined);
     });
     return () => {
-      stopPushResponses();
+      stopPushResponses?.();
       connection.close();
       setRealtimeStreamHealthy(false);
     };
