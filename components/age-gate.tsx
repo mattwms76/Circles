@@ -10,7 +10,9 @@ import {
   UNDER_MINIMUM_AGE_MESSAGE,
 } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
+import { TYPE } from "../lib/ui-scales";
 import { AccountDataControls } from "./account-data-controls";
+import { SignedOutWelcome } from "./signed-out-welcome";
 import { useAgeStepScreenData } from "../hooks/server/use-age-step-screen-data";
 import { useAgeGateData } from "../hooks/server/use-age-gate-data";
 
@@ -34,7 +36,7 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
   const signedIn = authState === "authenticated" && !!user;
   const { status } = useAgeGateData({ signedIn });
   if (authState === "guest" && !isSignedOutRoute(pathname)) {
-    return <SignInRequiredScreen onSignIn={showLogin} />;
+    return <SignedOutWelcome onSignIn={showLogin} />;
   }
   if (!signedIn) return <>{children}</>;
   if (status.isLoading) return <Loading />;
@@ -82,23 +84,11 @@ function AgeShell({
       <View
         style={{ maxWidth: 440, width: "100%", alignSelf: "center", gap: 16 }}
       >
-        <Heading>{title}</Heading>
+        <Heading style={TYPE.title}>{title}</Heading>
         {children}
         {accountData ? <AccountDataControls /> : null}
       </View>
     </ScrollView>
-  );
-}
-
-function SignInRequiredScreen({ onSignIn }: { onSignIn: () => void }) {
-  return (
-    <AgeShell title="Sign in to Circles" accountData={false}>
-      <T style={{ color: C.secondary, lineHeight: 21 }}>
-        Circles is only open to signed-in members, so nobody can browse people,
-        posts or live video without an account.
-      </T>
-      <Button title="Sign in" onPress={onSignIn} />
-    </AgeShell>
   );
 }
 
