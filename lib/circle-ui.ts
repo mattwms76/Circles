@@ -2,6 +2,7 @@ import type { ImagePickerAsset } from "expo-image-picker";
 import { isCircleCoverMime, type CreateMode } from "./feed-ui-helpers";
 import { supportedMime, type SupportedMime } from "./media";
 import type { Batch3AccountResourceOperation } from "./batch3-account-resource-scope";
+import { t } from "./i18n";
 
 type A26CircleChatOperation = {
   operation: Batch3AccountResourceOperation;
@@ -40,7 +41,7 @@ export function captureA26CircleChatOperation({
   return {
     operation: mountedOperation,
     circleId,
-    circleName: circleName || "Circle chat",
+    circleName: circleName || t("circle.circleChat"),
   };
 }
 
@@ -107,11 +108,11 @@ export function a26MembershipNotice({
   joined: boolean;
   role: string | null | undefined;
 }): string {
-  if (role === "pending") return "Your request has been sent to the owner.";
-  if (joined) return "You’re in. Make yourself at home.";
+  if (role === "pending") return t("circle.yourRequestHasBeenSentTo");
+  if (joined) return t("circle.youreInMakeYourselfAtHome");
   return intent === "cancel-request"
-    ? "Your membership request was cancelled."
-    : "You’ve left this circle.";
+    ? t("circle.yourMembershipRequestWasCancelled")
+    : t("circle.youveLeftThisCircle");
 }
 
 /** Radio changes must be blocked by both rendered busy state and the sync lock. */
@@ -138,9 +139,6 @@ type A26PickedComposerMedia =
   | { kind: "valid"; mimeType: SupportedMime }
   | { kind: "invalid"; message: string };
 
-const unsupportedMediaMessage =
-  "Choose a JPEG, PNG, WebP photo or MP4 video. Other formats aren’t supported yet.";
-
 /**
  * Validates a successful picker selection. Picker-launch permission failures
  * are deliberately handled by the caller, not converted into this result.
@@ -157,8 +155,7 @@ export function validateA26PickedComposerMedia({
   if (!asset) {
     return {
       kind: "invalid",
-      message:
-        "We couldn’t use that media selection. Choose a supported file and try again.",
+      message: t("circle.weCouldntUseThatMediaSelection"),
     };
   }
 
@@ -171,7 +168,7 @@ export function validateA26PickedComposerMedia({
   ) {
     return {
       kind: "invalid",
-      message: `Choose media no larger than ${maxUploadMb} MiB.`,
+      message: t("circle.chooseMediaNoLargerThanMib", { maxUploadMb }),
     };
   }
 
@@ -184,14 +181,14 @@ export function validateA26PickedComposerMedia({
       message:
         error instanceof Error && error.message
           ? error.message
-          : unsupportedMediaMessage,
+          : t("circle.chooseAJpegPngWebpPhoto"),
     };
   }
 
   if (mode === "circle" && !isCircleCoverMime(mimeType)) {
     return {
       kind: "invalid",
-      message: "Circle covers need a JPEG, PNG, or WebP photo.",
+      message: t("circle.circleCoversNeedAJpegPng"),
     };
   }
 
