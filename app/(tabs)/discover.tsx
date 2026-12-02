@@ -32,6 +32,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { CircleCard } from "@/components/circle-card";
 import { PostCard } from "@/components/post-card";
+import { VirtualList } from "../../components/virtual-list";
 import { StatusMessage } from "@/components/status-message";
 import { UserAvatar } from "@/components/user-avatar";
 import {
@@ -705,7 +706,11 @@ function DiscoverScreenInstance() {
               text={t("discover.tryAnotherWordOrExploreA")}
             />
           ) : (
-            feedItems.map((post) => <PostCard key={post.id} post={post} />)
+            <VirtualList
+              data={feedItems}
+              keyExtractor={(post) => String(post.id)}
+              renderItem={(post) => <PostCard key={post.id} post={post} />}
+            />
           )}
           {feedDisplayState.kind === "content" &&
             feedDisplayState.showRetainedError &&
