@@ -26,6 +26,7 @@ import { d28LiveMediaBadgeLabel } from "@/lib/live-media-badge";
 import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
 import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
 import { useLiveChatModeration } from "@/hooks/server/use-live-chat-moderation";
+import { AdminEndStreamButton } from "@/components/live/admin-end-stream-button";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
@@ -586,6 +587,11 @@ function LiveSessionScreen({
                   targetLabel={`${live.host.name}'s live stream`}
                 />
               )}
+              <AdminEndStreamButton
+                streamId={live.id}
+                hostId={live.host.id}
+                hostName={live.host.name}
+              />
               {host && (
                 <Button
                   title={hostExitActionTitle}
