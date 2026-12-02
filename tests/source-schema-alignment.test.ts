@@ -572,7 +572,7 @@ const sortRows = (rows: unknown[][]) =>
 describe("remediation11 source-only schema declaration alignment", () => {
   it("retains exactly 37 canonical tables, 251 columns, eight enums, 42 FKs, 37 PKs and 22 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
-    // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0056.
+    // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
     expect(configs).toHaveLength(37);
     expect(byName.size).toBe(37);
     expect(
@@ -629,7 +629,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
     ).toBe(42); // +liveViewerMutes user index, +scheduledStreams host index (migration 0052),
-    // +postVideoPosters poster index (migration 0056).
+    // +postVideoPosters poster index (migration 0058).
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

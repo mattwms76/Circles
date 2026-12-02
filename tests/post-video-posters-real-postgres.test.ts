@@ -12,12 +12,12 @@ import {
 import { SAFETY_FIXTURE_MIGRATIONS } from "./helpers/safety-pg-fixture";
 import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
 
-// Prepared migration 0056 adds circles_app."postVideoPosters". The social fixture predates it,
+// Prepared migration 0058 adds circles_app."postVideoPosters". The social fixture predates it,
 // so each suite applies (or deliberately withholds) the migration itself.
 const MIGRATION_0056 = readFileSync(
   path.join(
     import.meta.dirname,
-    "../operations/migrations/0056_circles_post_video_posters.sql",
+    "../operations/migrations/0058_circles_post_video_posters.sql",
   ),
   "utf8",
 );
@@ -88,7 +88,7 @@ async function claimed(n: number, ext: string, owner = AUTHOR) {
   return rows.rows[0]?.claimed as boolean | undefined;
 }
 
-describe("0056 migration source", () => {
+describe("0058 migration source", () => {
   it("is owner-gated, RLS-forced, deny-by-default for API roles and in the safety fixture", () => {
     expect(MIGRATION_0056).toContain("PREPARED ONLY");
     expect(MIGRATION_0056).toMatch(
@@ -105,12 +105,12 @@ describe("0056 migration source", () => {
       "CHECK (\"poster\" LIKE '/media/social-encrypted/%')",
     );
     expect(SAFETY_FIXTURE_MIGRATIONS.at(-1)).toBe(
-      "operations/migrations/0056_circles_post_video_posters.sql",
+      "operations/migrations/0058_circles_post_video_posters.sql",
     );
   });
 });
 
-describe.skipIf(!hasPostgres16)("video posters with 0056 applied", () => {
+describe.skipIf(!hasPostgres16)("video posters with 0058 applied", () => {
   beforeAll(async () => {
     fixture = await startSocialPostgresFixture();
     seam.db = fixture.db;
@@ -256,7 +256,7 @@ describe.skipIf(!hasPostgres16)("video posters with 0056 applied", () => {
   });
 });
 
-describe.skipIf(!hasPostgres16)("video posters before 0056 is applied", () => {
+describe.skipIf(!hasPostgres16)("video posters before 0058 is applied", () => {
   beforeAll(async () => {
     fixture = await startSocialPostgresFixture();
     seam.db = fixture.db;

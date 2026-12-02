@@ -464,7 +464,7 @@ async function loadMediaReferenceState(
       ),
     loadActiveStoryMediaReferences(db, mediaUrl),
   ]);
-  // A video poster is readable by exactly the viewers who can read its post (0056).
+  // A video poster is readable by exactly the viewers who can read its post (0058).
   const posterPostRows = await loadPosterPostReferences(db, mediaUrl);
 
   const freshReadyStreams = rawStreams.filter(

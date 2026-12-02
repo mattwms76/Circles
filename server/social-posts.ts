@@ -79,7 +79,7 @@ type PostPublishInput = {
   circleId?: number;
   /** Optional during rollout; supplied IDs make a publication attempt durable and exact. */
   clientPublishId?: string;
-  /** A managed image upload shown before a video post plays (prepared migration 0056). */
+  /** A managed image upload shown before a video post plays (prepared migration 0058). */
   mediaPoster?: string;
 };
 
@@ -511,7 +511,7 @@ export async function createPost(
       const id = created[0]?.id;
       if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
       await claimPostMediaOwnership(tx, upload);
-      // Before 0056 is applied the poster is skipped and its upload stays unclaimed, so the
+      // Before 0058 is applied the poster is skipped and its upload stays unclaimed, so the
       // normal reclamation path can expire it. The video post itself is unaffected.
       if (
         posterUpload &&

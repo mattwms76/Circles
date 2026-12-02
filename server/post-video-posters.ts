@@ -1,9 +1,9 @@
 /**
- * Video post posters (prepared migration 0056). A poster is an ordinary managed image upload that
+ * Video post posters (prepared migration 0058). A poster is an ordinary managed image upload that
  * createPost links to one video post. It never gets its own access rule: GET /api/media/ authorizes
  * a poster through the same post, circle and takedown checks as the post's video.
  *
- * Code ships before the owner applies 0056, so every entry point first probes for the table and
+ * Code ships before the owner applies 0058, so every entry point first probes for the table and
  * behaves as if no post has a poster until it exists. The probe runs as its own statement, never
  * inside a failed query, so a missing table can't abort the caller's transaction.
  */
@@ -14,7 +14,7 @@ import type { CirclesDatabase, CirclesTransaction } from "./db";
 
 type PosterDatabase = CirclesDatabase | CirclesTransaction;
 
-/** A missing table is re-checked after this long, so applying 0056 takes effect without a restart. */
+/** A missing table is re-checked after this long, so applying 0058 takes effect without a restart. */
 const MISSING_SCHEMA_RECHECK_MS = 60_000;
 
 let readyProbe: { ready: boolean; checkedAt: number } | null = null;

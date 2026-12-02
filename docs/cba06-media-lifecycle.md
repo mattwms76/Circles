@@ -10,7 +10,7 @@ A reservation begins as `put_started`: an object may exist even if PUT fails, is
 
 `discardUnusedUpload`/`social.discardUpload` is a desired-state operation. Repeating the same canonical URL returns `{ success: true }`. A foreign or nonexistent upload returns the identical no-op response and changes no metadata, preventing existence disclosure. Invalid/noncanonical URLs still fail validation.
 
-For an owned metadata row, discard holds the same `FOR UPDATE` lock as attachment publication. A durable `claimedAt` marker, or any current profile avatar/cover, circle cover, post, video-post poster (0056 `postVideoPosters`), message or stream-thumbnail reference, causes `CONFLICT`. Only an unclaimed, unreferenced row is removed. This revokes attachment/read authorization, **not the encrypted object**. The reservation remains available for reclamation. Live thumbnail publication now also retains a durable claim, as do the other attachment paths.
+For an owned metadata row, discard holds the same `FOR UPDATE` lock as attachment publication. A durable `claimedAt` marker, or any current profile avatar/cover, circle cover, post, video-post poster (0058 `postVideoPosters`), message or stream-thumbnail reference, causes `CONFLICT`. Only an unclaimed, unreferenced row is removed. This revokes attachment/read authorization, **not the encrypted object**. The reservation remains available for reclamation. Live thumbnail publication now also retains a durable claim, as do the other attachment paths.
 
 ## Schema gate and migration
 
