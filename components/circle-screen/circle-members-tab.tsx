@@ -1,3 +1,8 @@
+import {
+  requestFeedRefresh,
+  requestNextFeedPage,
+  resolveFeedPagingControls,
+} from "../../lib/feed-ui-helpers";
 import { Pressable, View } from "react-native";
 import { UserAvatar } from "@/components/user-avatar";
 import { Button, C, Empty, Loading, s, T } from "@/components/circles-ui";
@@ -34,7 +39,8 @@ export function CircleMembersTab({
             title="We couldn’t load the members."
             text="Check your connection and try again."
             action="Try again"
-            onAction={() => void members.refetch()}
+            actionLoading={members.isFetching}
+            onAction={() => requestFeedRefresh(members)}
           />
         ) : membersDisplayState.kind === "empty" ? (
           <Empty
@@ -113,8 +119,16 @@ export function CircleMembersTab({
             <CircleRetainedPageRecovery
               displayState={membersDisplayState}
               itemName="members"
-              onRetryNextPage={() => void members.fetchNextPage()}
-              onRefresh={() => void members.refetch()}
+              onRetryNextPage={() => requestNextFeedPage(members)}
+              onRefresh={() => requestFeedRefresh(members)}
+              pending={
+                resolveFeedPagingControls({
+                  displayState: membersDisplayState,
+                  hasNextPage: members.hasNextPage,
+                  isFetching: members.isFetching,
+                  isFetchingNextPage: members.isFetchingNextPage,
+                }).retryPending
+              }
             />
             {!membersDisplayState.showRetainedError &&
               (members.hasNextPage ? (
@@ -122,7 +136,7 @@ export function CircleMembersTab({
                   title="Show more members"
                   secondary
                   loading={members.isFetchingNextPage}
-                  onPress={() => void members.fetchNextPage()}
+                  onPress={() => requestNextFeedPage(members)}
                   style={{ alignSelf: "center", marginTop: 8 }}
                 />
               ) : (
