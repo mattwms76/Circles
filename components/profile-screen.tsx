@@ -469,6 +469,17 @@ function OwnProfileActions({
                 width: compactOwnProfileActions ? "100%" : 200,
               }}
             />
+            <Button
+              title={t("profile.notificationPreferences")}
+              secondary
+              onPress={() =>
+                requireAuth(() => router.push("/updates/preferences"))
+              }
+              style={{
+                borderRadius: 9,
+                width: compactOwnProfileActions ? "100%" : 200,
+              }}
+            />
           </View>
         </View>
       </View>
