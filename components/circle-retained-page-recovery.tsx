@@ -11,11 +11,14 @@ export function CircleRetainedPageRecovery({
   itemName,
   onRetryNextPage,
   onRefresh,
+  pending = false,
 }: {
   displayState: D28012CirclePageDisplayState;
   itemName: string;
   onRetryNextPage: () => void;
   onRefresh: () => void;
+  /** The offered retry's request is in flight; repeated taps are ignored. */
+  pending?: boolean;
 }) {
   if (!displayState.showRetainedError || !displayState.retryMode) return null;
 
@@ -37,6 +40,7 @@ export function CircleRetainedPageRecovery({
             : `Refresh ${itemName}`
         }
         secondary
+        loading={pending}
         onPress={isContinuationError ? onRetryNextPage : onRefresh}
         style={{ alignSelf: "flex-start" }}
       />
