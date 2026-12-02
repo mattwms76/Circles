@@ -13,6 +13,7 @@ import {
 import { SPACE } from "../lib/ui-scales";
 import { useContentActionsData } from "../hooks/server/use-content-actions-data";
 import { useReportButtonData } from "../hooks/server/use-report-button-data";
+import { t } from "../lib/i18n";
 
 /**
  * Files a report with the platform safety team. Reporters stay anonymous and a reason is
@@ -39,13 +40,10 @@ export function useReport({
           onSuccess: () => {
             setSent(true);
             onSent?.();
-            notify(
-              "Report received. Thank you for helping keep Circles safe.",
-              "success",
-            );
+            notify(t("safety.reportReceivedThankYouForHelping"), "success");
           },
           onError: () =>
-            notify("We couldn’t send your report. Try again.", "error"),
+            notify(t("safety.weCouldntSendYourReportTry"), "error"),
         },
       );
     });
@@ -68,11 +66,11 @@ export function ReportReasons({
 }) {
   return (
     <View
-      accessibilityLabel={`Choose a reason to report ${targetLabel}`}
+      accessibilityLabel={t("safety.chooseAReasonToReport", { targetLabel })}
       style={{ gap: SPACE[8] }}
     >
       <T variant="meta" style={{ color: C.muted }}>
-        Why are you reporting this?
+        {t("safety.whyAreYouReportingThis")}
       </T>
       {REPORT_REASONS.map((reason) => (
         <Button
@@ -83,7 +81,7 @@ export function ReportReasons({
           onPress={() => onPick(reason)}
         />
       ))}
-      <Button title="Cancel" secondary onPress={onCancel} />
+      <Button title={t("common.cancel")} secondary onPress={onCancel} />
     </View>
   );
 }
@@ -114,16 +112,16 @@ export function ReportButton({
   if (sent) {
     return (
       <T variant="meta" style={{ color: C.muted }}>
-        Reported
+        {t("safety.reported")}
       </T>
     );
   }
   if (!open) {
     return (
       <Button
-        title="Report"
+        title={t("safety.report")}
         icon="flag-outline"
-        accessibilityLabel={`Report ${targetLabel}`}
+        accessibilityLabel={t("safety.report2", { targetLabel })}
         secondary
         style={compact ? { minHeight: 36 } : undefined}
         onPress={() => setOpen(true)}
@@ -159,9 +157,9 @@ function useContentDelete({
 
   async function remove() {
     const ok = await confirmAction(
-      `Delete this ${noun}?`,
-      "It will disappear for everyone.",
-      "Delete",
+      t("safety.deleteThis", { noun }),
+      t("safety.itWillDisappearForEveryone"),
+      t("common.delete"),
     );
     if (!ok) return;
     try {
@@ -170,7 +168,7 @@ function useContentDelete({
       else await delMessage.mutateAsync({ messageId: targetId });
       onRemoved?.();
     } catch {
-      notify(`Couldn’t delete that ${noun}. Try again.`, "error");
+      notify(t("safety.couldntDeleteThatTryAgain", { noun }), "error");
     }
   }
 
@@ -199,9 +197,9 @@ export function ContentActions({
     <View style={{ flexDirection: "row", gap: SPACE[8], flexWrap: "wrap" }}>
       {own ? (
         <Button
-          title="Delete"
+          title={t("common.delete")}
           icon="trash-outline"
-          accessibilityLabel={`Delete my ${noun}`}
+          accessibilityLabel={t("safety.deleteMy", { noun })}
           secondary
           loading={pending}
           onPress={() => void remove()}
@@ -255,9 +253,9 @@ export function ContentActionsMenu({
     ? [
         {
           key: "delete",
-          label: `Delete ${noun}`,
+          label: t("safety.delete", { noun }),
           icon: "trash-outline",
-          accessibilityLabel: `Delete my ${noun}`,
+          accessibilityLabel: t("safety.deleteMy", { noun }),
           destructive: true,
           disabled: removal.pending,
           onSelect: () => void removal.remove(),
@@ -266,11 +264,13 @@ export function ContentActionsMenu({
     : [
         {
           key: "report",
-          label: report.sent ? "Reported" : `Report ${noun}`,
+          label: report.sent
+            ? t("safety.reported")
+            : t("safety.report3", { noun }),
           icon: "flag-outline",
           accessibilityLabel: report.sent
-            ? `You reported this ${noun}`
-            : `Report this ${noun}`,
+            ? t("safety.youReportedThis", { noun })
+            : t("safety.reportThis", { noun }),
           disabled: report.sent,
           keepOpen: true,
           onSelect: () => setStep("report"),
@@ -281,7 +281,7 @@ export function ContentActionsMenu({
     <ActionMenu
       visible={visible}
       onClose={close}
-      title={step === "report" ? `Report this ${noun}` : title}
+      title={step === "report" ? t("safety.reportThis", { noun }) : title}
       items={items}
       triggerRef={triggerRef}
     >

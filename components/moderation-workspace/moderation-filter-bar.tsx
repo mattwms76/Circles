@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import { T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationFilterBar({
   authorityLocked,
@@ -17,12 +18,17 @@ export function ModerationFilterBar({
     <View accessibilityRole="tablist" style={styles.filters}>
       {(["open", "resolved"] as const).map((nextFilter) => {
         const selectedFilter = filter === nextFilter;
-        const label = nextFilter === "open" ? "Open" : "Resolved";
+        const label =
+          nextFilter === "open"
+            ? t("moderation.open")
+            : t("moderation.resolved");
         return (
           <Pressable
             key={nextFilter}
             accessibilityRole="tab"
-            accessibilityLabel={`Show ${label.toLowerCase()} reports`}
+            accessibilityLabel={t("moderation.showReports", {
+              label: label.toLowerCase(),
+            })}
             {...controlAccessibilityProps(
               {
                 selected: selectedFilter,
