@@ -55,10 +55,7 @@ export function isSourceFormattingPath(filename) {
     filename.split("/").some((part) => part === "." || part === ".." || !part)
   )
     return false;
-  if (
-    filename === "scripts/design-audit-workflow.js" ||
-    filename.split("/").some((part) => part.startsWith("."))
-  )
+  if (filename.split("/").some((part) => part.startsWith(".")))
     return (
       ROOT_CONFIGURATION.has(filename) ||
       (filename.startsWith(".github/workflows/") &&
