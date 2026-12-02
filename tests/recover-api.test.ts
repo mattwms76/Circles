@@ -664,7 +664,8 @@ describe("guarded API recovery", () => {
     fs.cpSync(path.join(PROJECT_ROOT, "server"), path.join(root, "server"), {
       recursive: true,
     });
-    const socialRouter = path.join(root, "server", "social-router.ts");
+    // The social router is split; the inventory scans each procedure group file.
+    const socialRouter = path.join(root, "server", "social-router-people.ts");
     fs.appendFileSync(
       socialRouter,
       "\n// Source-only test route: inventory must force an operator update.\n  driftProbe: publicProcedure.query(() => []),\n",

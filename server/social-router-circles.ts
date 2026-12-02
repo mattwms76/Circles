@@ -1,0 +1,148 @@
+import { z } from "zod";
+import type { Circle } from "../shared/social";
+import { spaceProcedure } from "./age-gate";
+import {
+  approveMember,
+  createCircle,
+  deleteCircle,
+  joinCircle,
+  leaveCircle,
+  listMembersPage,
+  removeMember,
+  setCircleMembership,
+  setMemberRole,
+  transferCircleOwnership,
+  unbanCircleMember,
+  updateCircle,
+} from "./social-service";
+
+import {
+  feedPageCursor,
+  id,
+  optionalMediaUrl,
+  pageLimit,
+} from "./social-router-inputs";
+
+/** Circle creation, settings, ownership and membership management. */
+export const socialCircleProcedures = {
+  createCircle: spaceProcedure
+    .input(
+      z.object({
+        name: z.string().trim().min(2).max(140),
+        description: z.string().trim().min(1).max(5_000),
+        category: z.string().trim().min(1).max(80),
+        privacy: z.enum(["public", "private"]),
+        image: optionalMediaUrl,
+        color: z.string().trim().max(32).optional(),
+      }),
+    )
+    .mutation(({ ctx, input }): Promise<Circle> =>
+      createCircle(ctx.user.id, input),
+    ),
+
+  /** Owner-only: rename, re-describe, re-categorise or change privacy. */
+  updateCircle: spaceProcedure
+    .input(
+      z
+        .object({
+          circleId: id,
+          name: z.string().trim().min(2).max(140).optional(),
+          description: z.string().trim().min(1).max(5_000).optional(),
+          category: z.string().trim().min(1).max(80).optional(),
+          privacy: z.enum(["public", "private"]).optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }): Promise<Circle> => {
+      const { circleId, ...changes } = input;
+      return updateCircle(ctx.user.id, circleId, changes);
+    }),
+
+  transferCircle: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      transferCircleOwnership(ctx.user.id, input.circleId, input.userId),
+    ),
+
+  deleteCircle: spaceProcedure
+    .input(z.object({ circleId: id }))
+    .mutation(({ ctx, input }) => deleteCircle(ctx.user.id, input.circleId)),
+
+  joinCircle: spaceProcedure
+    .input(z.object({ circleId: id }))
+    .mutation(({ ctx, input }) => joinCircle(ctx.user.id, input.circleId)),
+
+  leaveCircle: spaceProcedure
+    .input(z.object({ circleId: id }))
+    .mutation(({ ctx, input }) => leaveCircle(ctx.user.id, input.circleId)),
+
+  setMembership: spaceProcedure
+    .input(z.object({ circleId: id, joined: z.boolean() }))
+    .mutation(({ ctx, input }) =>
+      setCircleMembership(ctx.user.id, input.circleId, input.joined),
+    ),
+
+  membersPage: spaceProcedure
+    .input(
+      z.object({
+        circleId: id,
+        // JS Date truncates PostgreSQL microseconds; accept the exact companion when supplied.
+        cursor: feedPageCursor.optional(),
+        limit: pageLimit,
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const page = await listMembersPage(ctx.user.id, input.circleId, {
+        ...(input.cursor
+          ? {
+              cursor: {
+                createdAt: new Date(input.cursor.createdAt),
+                id: input.cursor.id,
+                createdAtExact: input.cursor.createdAtExact,
+              },
+            }
+          : {}),
+        limit: input.limit,
+      });
+      return {
+        ...page,
+        nextCursor: page.nextCursor
+          ? {
+              createdAt: page.nextCursor.createdAt.toISOString(),
+              id: page.nextCursor.id,
+              createdAtExact: page.nextCursor.createdAtExact,
+            }
+          : null,
+      };
+    }),
+
+  setRole: spaceProcedure
+    .input(
+      z.object({
+        circleId: id,
+        userId: id,
+        role: z.enum(["moderator", "member"]),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      setMemberRole(ctx.user.id, input.circleId, input.userId, input.role),
+    ),
+
+  unbanMember: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      unbanCircleMember(ctx.user.id, input.circleId, input.userId),
+    ),
+
+  removeMember: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      removeMember(ctx.user.id, input.circleId, input.userId),
+    ),
+
+  approveMember: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      approveMember(ctx.user.id, input.circleId, input.userId),
+    ),
+};

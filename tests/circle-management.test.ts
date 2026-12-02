@@ -1,14 +1,9 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { moduleFamilySource } from "./helpers/social-source";
 import { describe, expect, it } from "vitest";
 
-const root = path.resolve(import.meta.dirname, "..");
-const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
-
 describe("circle management surface", () => {
   it("exposes owner-only settings, transfer and delete procedures", () => {
-    const router = read("server/social-router.ts");
+    const router = moduleFamilySource("social-router");
     for (const name of ["updateCircle", "transferCircle", "deleteCircle"]) {
       expect(router).toContain(`${name}: spaceProcedure`);
     }

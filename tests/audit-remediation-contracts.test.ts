@@ -92,7 +92,7 @@ describe("typing is ephemeral", () => {
 
 describe("reaction kinds", () => {
   it("accepts more than like and defaults to like for older callers", () => {
-    const router = read("server/social-router.ts");
+    const router = moduleFamilySource("social-router");
     expect(router).toContain(
       'z.enum(["like", "love", "celebrate", "support"]).optional()',
     );
