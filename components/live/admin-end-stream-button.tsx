@@ -1,6 +1,7 @@
 import { Button, C, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
 import { useCircles } from "@/hooks/circles-context";
+import { t } from "@/lib/i18n";
 import { useAdminLiveTakedown } from "@/hooks/server/use-admin-live-takedown";
 import { canAdminEndStream } from "@/lib/admin-live";
 
@@ -23,9 +24,9 @@ export function AdminEndStreamButton({
 
   const onPress = async () => {
     const ok = await confirmAction(
-      "End this stream?",
-      `This ends ${hostName}'s stream for everyone and records it as an admin takedown.`,
-      "End stream",
+      t("live.adminEndStreamConfirmTitle"),
+      t("live.adminEndStreamConfirmBody", { name: hostName }),
+      t("live.adminEndStreamConfirm"),
     );
     if (!ok) return;
     takedown.mutate({
@@ -38,12 +39,16 @@ export function AdminEndStreamButton({
   return (
     <>
       <Button
-        title={takedown.isSuccess ? "Stream ended" : "End stream (admin)"}
+        title={
+          takedown.isSuccess
+            ? t("live.adminStreamEnded")
+            : t("live.adminEndStream")
+        }
         icon="ban-outline"
         secondary
         disabled={takedown.isSuccess}
         loading={takedown.isPending}
-        accessibilityLabel={`End ${hostName}'s stream as an admin`}
+        accessibilityLabel={t("live.adminEndStreamLabel", { name: hostName })}
         onPress={() => void onPress()}
       />
       {takedown.error ? (

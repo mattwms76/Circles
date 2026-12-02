@@ -1,4 +1,11 @@
 export const live = {
+  adminEndStream: "End stream (admin)",
+  adminStreamEnded: "Stream ended",
+  adminEndStreamLabel: "End {name}'s stream as an admin",
+  adminEndStreamConfirmTitle: "End this stream?",
+  adminEndStreamConfirmBody:
+    "This ends {name}'s stream for everyone and records it as an admin takedown.",
+  adminEndStreamConfirm: "End stream",
   scheduleAStream: "Schedule a stream",
   scheduleReminderNote: "We’ll remind you 15 minutes before it starts.",
   streamTitle: "Stream title",
