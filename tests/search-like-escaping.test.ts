@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { moduleFamilySource } from "./helpers/social-source";
 
 const read = (rel: string) =>
   readFileSync(new URL(rel, import.meta.url), "utf8");
 
 const feed = read("../server/social-feed.ts");
-const circles = read("../server/social-circles.ts");
+const circles = moduleFamilySource("social-circles");
 const profiles = read("../server/social-profiles.ts");
 const liveHandlers = read("../server/live-handlers-lifecycle.ts");
 
