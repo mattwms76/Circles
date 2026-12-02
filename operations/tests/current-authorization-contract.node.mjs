@@ -118,7 +118,7 @@ test("current captured state is a complete finite policy, admin, and detached-lo
     structuredClone(currentContract.policies),
   );
   assert.equal(policyResult.status, "pass");
-  assert.equal(policyResult.matched_variant, "current_complete_20261028");
+  assert.equal(policyResult.matched_variant, "current_complete_20261202");
 
   const loginResult = evaluateAppLoginAuthorizationContract(
     detachedLoginEvidence(),
@@ -136,10 +136,11 @@ test("current captured state is a complete finite policy, admin, and detached-lo
   assert.equal(adminResult.status, "pass");
   assert.equal(
     adminResult.checks.admin_complete_state.matched_variant,
-    "current_complete_20261028",
+    "current_complete_20261202",
   );
   assert.equal(currentContract.admin_tables.length, 9);
-  assert.equal(currentContract.admin_functions.length, 23);
+  assert.equal(currentContract.admin_functions.length, 24);
+  assert.equal(currentContract.policies.length, 157);
 });
 
 test("preserved legacy admin function/table variants remain accepted as whole states", () => {
