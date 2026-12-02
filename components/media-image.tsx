@@ -29,7 +29,7 @@ import {
   resolveMediaUrlForRenderer,
 } from "@/shared/media";
 
-export function resolveMediaUrl(uri: string): string {
+function resolveMediaUrl(uri: string): string {
   return resolveMediaUrlForRenderer(uri, {
     isWeb: Platform.OS === "web",
     apiBaseUrl: getApiBaseUrl(),
@@ -79,7 +79,7 @@ export function useMediaSource(uri: string) {
   }, [requestKey, requiresNativeAuthorization, resolvedUri, tokenState]);
 }
 
-export type MediaImageProps = ImageProps & {
+type MediaImageProps = ImageProps & {
   /** Rendered for a safe native-bearer wait and for generic image failures. */
   fallback?: React.ReactNode;
   /** A visible, truthful failure state for attachment callers. */

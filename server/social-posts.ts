@@ -67,7 +67,7 @@ import { apiError } from "./api-error";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
-export type PostPublishInput = {
+type PostPublishInput = {
   text: string;
   media?: string;
   mediaType: "text" | "photo" | "video";
@@ -481,7 +481,7 @@ export async function createPost(
   return postOutputWithDb(db, postId, userId);
 }
 
-export type ReactionKind = "like" | "love" | "celebrate" | "support";
+type ReactionKind = "like" | "love" | "celebrate" | "support";
 
 export async function toggleLike(
   userId: number,

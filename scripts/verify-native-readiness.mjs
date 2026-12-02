@@ -143,7 +143,8 @@ export function verifySourceContracts(
       "components/live-media.native.tsx",
       [
         'Constants.appOwnership === "expo"',
-        'import("react-native-webrtc")',
+        'import("@livekit/react-native-webrtc")',
+        'import("@livekit/react-native")',
         "mediaDevices.getUserMedia",
       ],
     ],
@@ -168,6 +169,7 @@ export function verifySourceContracts(
       "source.native_permissions",
       "app.config.ts",
       [
+        "@livekit/react-native-expo-plugin",
         "@config-plugins/react-native-webrtc",
         "cameraPermission",
         "microphonePermission",

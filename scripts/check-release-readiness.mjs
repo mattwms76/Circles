@@ -32,8 +32,8 @@ const RESTORE_CHECKS = Object.freeze([
 const CORE_PROVIDER_CONTRACTS = Object.freeze([
   { name: "oauth", secrets: [] },
   { name: "database", secrets: ["SUPABASE_DATABASE_URL"] },
-  { name: "forge-api", secrets: ["BUILT_IN_FORGE_API_KEY"] },
-  { name: "session-signing", secrets: ["MANUS_JWT_SECRET"] },
+  { name: "forge-api", secrets: ["CIRCLES_STORAGE_SECRET"] },
+  { name: "session-signing", secrets: ["CIRCLES_SESSION_SECRET"] },
 ]);
 const LIVE_NETWORK_CHECKS = Object.freeze([
   "turnCredentials",
@@ -42,6 +42,24 @@ const LIVE_NETWORK_CHECKS = Object.freeze([
   "iosPhysicalDevice",
   "androidPhysicalDevice",
 ]);
+const LIVE_SFU_CHECKS = Object.freeze([
+  "sfuTokens",
+  "subscribeOnlyViewers",
+  "adaptiveSimulcast",
+  "reconnect",
+  "hostViewerDifferentNetworks",
+  "iosPhysicalDevice",
+  "androidPhysicalDevice",
+]);
+const LIVE_MEDIA_TRANSPORTS = new Set(["sfu", "p2p"]);
+const LIVE_MEDIA_PROVIDER_NAMES = new Set(["turn-relay", "livekit-sfu"]);
+const LIVE_MEDIA_SECRET_SETS = Object.freeze({
+  sfu: [["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"]],
+  p2p: [
+    ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"],
+    ["CLOUDFLARE_TURN_KEY_ID", "CLOUDFLARE_TURN_KEY_API_TOKEN"],
+  ],
+});
 const CORE_DEVICE_CHECKS = Object.freeze([
   "nativeModule",
   "login",
@@ -303,6 +321,82 @@ function validateApi(input, checks) {
   }
 }
 
+/** Server-selected Live media transport; absent means the legacy P2P attestation. */
+function liveMediaTransport(input) {
+  const transport = isRecord(input) ? input.live?.transport : undefined;
+  return transport === undefined ? "p2p" : transport;
+}
+
+function validateLiveMediaProvider(
+  transport,
+  declarations,
+  providers,
+  liveChecks,
+) {
+  if (!LIVE_MEDIA_TRANSPORTS.has(transport)) {
+    liveChecks.push(
+      check(
+        "live.transport",
+        "live",
+        "blocked",
+        'live.transport must be "sfu" (LiveKit) or "p2p" (TURN relay).',
+      ),
+    );
+    return;
+  }
+  const name = transport === "sfu" ? "livekit-sfu" : "turn-relay";
+  const label = transport === "sfu" ? "LiveKit SFU" : "TURN relay";
+  const declarationsForName = declarations.filter(
+    (entry) => isRecord(entry) && entry.name === name,
+  );
+  const declaration =
+    declarationsForName.length === 1 ? declarationsForName[0] : null;
+  const declaredSecrets = Array.isArray(declaration?.secrets)
+    ? declaration.secrets
+    : [];
+  // P2P accepts exactly one relay provider: coturn TURN REST or Cloudflare.
+  const secretSet = LIVE_MEDIA_SECRET_SETS[transport].find((names) =>
+    names.every((secret) => declaredSecrets.includes(secret)),
+  );
+  const contractComplete =
+    declarationsForName.length === 1 && secretSet !== undefined;
+  liveChecks.push(
+    check(
+      `providers.${name}.contract`,
+      "live",
+      contractComplete ? "pass" : "blocked",
+      contractComplete
+        ? `Live acceptance declares the ${label} provider and its server settings.`
+        : `Live activation requires the ${label} provider and its server settings.`,
+    ),
+  );
+  const provider = providers[name];
+  liveChecks.push(
+    check(
+      `providers.${name}`,
+      "live",
+      isRecord(provider) && provider.configured === true ? "pass" : "blocked",
+      isRecord(provider) && provider.configured === true
+        ? `Live ${label} provider configuration is attested.`
+        : `Live ${label} provider configuration is absent.`,
+    ),
+  );
+  const secretStates =
+    isRecord(provider) && isRecord(provider.secrets) ? provider.secrets : {};
+  for (const secretName of secretSet ?? LIVE_MEDIA_SECRET_SETS[transport][0]) {
+    liveChecks.push(
+      check(
+        `providers.${name}.secret.${secretName}`,
+        "live",
+        secretStates[secretName] === true ? "pass" : "blocked",
+        secretStates[secretName] === true
+          ? `Required Live ${label} secret setup is attested without reading its value.`
+          : `Required Live ${label} secret setup is absent.`,
+      ),
+    );
+  }
+}
+
 function validateProviders(input, checks, liveChecks) {
   const required = input.requiredProviders;
   const providers = input.providers;
@@ -340,59 +434,20 @@ function validateProviders(input, checks, liveChecks) {
     );
   }
 
-  const relayDeclarations = declarations.filter(
-    (entry) => isRecord(entry) && entry.name === "turn-relay",
+  validateLiveMediaProvider(
+    liveMediaTransport(input),
+    declarations,
+    providersAreValid ? providers : {},
+    liveChecks,
   );
-  const relay = relayDeclarations.length === 1 ? relayDeclarations[0] : null;
-  const relaySecrets = Array.isArray(relay?.secrets) ? relay.secrets : [];
-  const relayContractComplete =
-    relayDeclarations.length === 1 &&
-    ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"].every((name) =>
-      relaySecrets.includes(name),
-    );
-  liveChecks.push(
-    check(
-      "providers.turn-relay.contract",
-      "live",
-      relayContractComplete ? "pass" : "blocked",
-      relayContractComplete
-        ? "Live acceptance declares the TURN relay provider and both server settings."
-        : "Live activation requires the TURN relay provider and both server settings.",
-    ),
-  );
-  const relayProvider = providersAreValid ? providers["turn-relay"] : undefined;
-  liveChecks.push(
-    check(
-      "providers.turn-relay",
-      "live",
-      isRecord(relayProvider) && relayProvider.configured === true
-        ? "pass"
-        : "blocked",
-      isRecord(relayProvider) && relayProvider.configured === true
-        ? "Live relay provider configuration is attested."
-        : "Live relay provider configuration is absent.",
-    ),
-  );
-  const relaySecretStates =
-    isRecord(relayProvider) && isRecord(relayProvider.secrets)
-      ? relayProvider.secrets
-      : {};
-  for (const secretName of ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"]) {
-    liveChecks.push(
-      check(
-        `providers.turn-relay.secret.${secretName}`,
-        "live",
-        relaySecretStates[secretName] === true ? "pass" : "blocked",
-        relaySecretStates[secretName] === true
-          ? "Required Live relay secret setup is attested without reading its value."
-          : "Required Live relay secret setup is absent.",
-      ),
-    );
-  }
 
   const names = new Set();
   for (const requirement of declarations) {
-    if (isRecord(requirement) && requirement.name === "turn-relay") continue;
+    if (
+      isRecord(requirement) &&
+      LIVE_MEDIA_PROVIDER_NAMES.has(requirement.name)
+    )
+      continue;
     if (
       !isRecord(requirement) ||
       typeof requirement.name !== "string" ||
@@ -524,13 +579,23 @@ function validateEvidence(input, platforms, checks, liveChecks) {
     "Deployed API health check",
   );
 
-  assessChecklistEvidence(
-    liveChecks,
-    "evidence.live-network",
-    evidence.liveRelay,
-    "Real TURN and multi-network Live acceptance",
-    LIVE_NETWORK_CHECKS,
-  );
+  if (liveMediaTransport(input) === "sfu") {
+    assessChecklistEvidence(
+      liveChecks,
+      "evidence.live-sfu",
+      evidence.liveSfu,
+      "Real LiveKit SFU and multi-network Live acceptance",
+      LIVE_SFU_CHECKS,
+    );
+  } else {
+    assessChecklistEvidence(
+      liveChecks,
+      "evidence.live-network",
+      evidence.liveRelay,
+      "Real TURN and multi-network Live acceptance",
+      LIVE_NETWORK_CHECKS,
+    );
+  }
 
   if (input.target === "store") {
     assessChecklistEvidence(

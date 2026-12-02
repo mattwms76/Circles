@@ -30,6 +30,8 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
   return (
     <View
       testID="app-shell-tab-bar"
+      role="navigation"
+      aria-label="Main"
       style={{
         backgroundColor: C.bg,
         borderTopWidth: 1,

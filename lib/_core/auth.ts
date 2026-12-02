@@ -9,15 +9,6 @@ import {
   type CredentialAdmissionStorage,
 } from "../credential-admission";
 
-export type User = {
-  id: number;
-  openId: string;
-  name: string | null;
-  email: string | null;
-  loginMethod: string | null;
-  lastSignedIn: Date;
-};
-
 let credentialAdmissionInitialization: Promise<void> | null = null;
 
 function credentialAdmissionStorage(): CredentialAdmissionStorage {
@@ -260,28 +251,6 @@ export async function clearLocalSessionCredentials(): Promise<LocalCredentialCle
       cachedUserInfo.status === "fulfilled" ? "cleared" : "failed",
     httpOnlySessionCookie: "not_applicable",
   };
-}
-
-export async function getUserInfo(): Promise<User | null> {
-  try {
-    let info: string | null = null;
-    if (Platform.OS === "web") {
-      // Use localStorage for web
-      info = window.localStorage.getItem(USER_INFO_KEY);
-    } else {
-      // Use SecureStore for native
-      info = await SecureStore.getItemAsync(USER_INFO_KEY);
-    }
-
-    if (!info) {
-      return null;
-    }
-    const user = JSON.parse(info);
-    return user;
-  } catch {
-    console.error("[Auth] Failed to get user info");
-    return null;
-  }
 }
 
 export async function clearUserInfo(): Promise<void> {

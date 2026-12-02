@@ -11,7 +11,7 @@ export type LiveTurnCredentials = Readonly<{
   expiresAt: string;
 }>;
 
-export type LiveIceConfiguration = Readonly<{
+type LiveIceConfiguration = Readonly<{
   iceServers: readonly Readonly<{
     urls: readonly string[];
     username?: string;
@@ -26,7 +26,7 @@ export const LIVE_RELAY_REFRESH_SKEW_MS = 60 * 1000;
 /** A remote-description wait must never become an unbounded client queue. */
 export const MAX_PENDING_LIVE_ICE_CANDIDATES = 64;
 
-export type LiveViewerRecoveryPlan =
+type LiveViewerRecoveryPlan =
   | Readonly<{ terminal: true }>
   | Readonly<{
       terminal: false;
@@ -92,9 +92,7 @@ export function withLiveOfferEpoch<T extends object>(
   return { ...value, liveOfferEpoch };
 }
 
-export function liveIceCandidateKey(
-  candidate: LiveIceCandidateEnvelope,
-): string {
+function liveIceCandidateKey(candidate: LiveIceCandidateEnvelope): string {
   return [
     candidate.liveOfferEpoch ?? "legacy",
     candidate.candidate,

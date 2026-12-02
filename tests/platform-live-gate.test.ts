@@ -9,7 +9,6 @@ vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const mocks = vi.hoisted(() => ({
   assertPlatformFeature: vi.fn(),
-  canAccessCircle: vi.fn(),
   getDb: vi.fn(),
   getDisplayProfile: vi.fn(),
   getProfile: vi.fn(),
@@ -22,7 +21,6 @@ vi.mock("../server/platform-settings", () => ({
   assertPlatformFeature: mocks.assertPlatformFeature,
 }));
 vi.mock("../server/social-service", () => ({
-  canAccessCircle: mocks.canAccessCircle,
   getDisplayProfile: mocks.getDisplayProfile,
   getProfile: mocks.getProfile,
 }));
