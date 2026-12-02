@@ -3,6 +3,10 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
+import {
+  assertDepartureKeepsEligibleModerator,
+  repairCircleGovernance,
+} from "./circle-governance";
 import { and, asc, eq, gt, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
@@ -187,6 +191,7 @@ export async function setCircleMembership(
       if (role === "owner") {
         apiError("FORBIDDEN", "The circle owner cannot leave their circle");
       }
+      await assertDepartureKeepsEligibleModerator(tx, circle, userId);
       await tx
         .delete(memberships)
         .where(
@@ -203,6 +208,9 @@ export async function setCircleMembership(
       : null;
     if (desiredJoined && !persistedRole) {
       apiError("INTERNAL_SERVER_ERROR", "Unable to confirm circle membership");
+    }
+    if (desiredJoined && isApprovedCircleRole(persistedRole)) {
+      await repairCircleGovernance(tx, circleId, { freezeWrites: false });
     }
     return {
       role: persistedRole,

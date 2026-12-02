@@ -111,6 +111,12 @@ export function registerRealtimeRoutes(
     let openId: string;
     try {
       const user = await sdk.authenticateRequest(req);
+      // Admission uses the same access rule as every heartbeat: a suspended or
+      // un-aged account is refused up front instead of after the first interval.
+      if (!(await stillPermitted(user.id))) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
       userId = user.id;
       openId = user.openId;
     } catch (error) {

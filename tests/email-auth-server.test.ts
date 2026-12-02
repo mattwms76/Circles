@@ -28,7 +28,8 @@ const syntheticPublishableKey = [
 
 const environment = {
   CIRCLES_EMAIL_AUTH_ENABLED: "true",
-  SUPABASE_AUTH_URL: "https://vvclcsqletcxzoaayqzq.supabase.co",
+  CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
+  SUPABASE_AUTH_URL: "https://exampleprojectref000.supabase.co",
   SUPABASE_AUTH_PUBLISHABLE_KEY: syntheticPublishableKey,
   FRONTEND_ORIGIN: "https://web.synthetic.invalid",
 } as unknown as NodeJS.ProcessEnv;
@@ -341,7 +342,7 @@ describe("email/password REST server contract", () => {
         password: " secret with surrounding spaces ",
       });
       expect(String(tokenCall[0])).toBe(
-        "https://vvclcsqletcxzoaayqzq.supabase.co/auth/v1/token?grant_type=password",
+        "https://exampleprojectref000.supabase.co/auth/v1/token?grant_type=password",
       );
       expect(wired.fetchImpl.mock.calls[1]?.[1]?.headers).toMatchObject({
         authorization: "Bearer provider-access-token-never-returned-to-client",

@@ -35,7 +35,7 @@ const PG_CTL = join(POSTGRES_BIN, "pg_ctl");
 const MAX_PROCESS_OUTPUT_BYTES = 4096;
 const TOOL_TIMEOUT_MS = 30_000;
 const RUNNER_TIMEOUT_MS = 5 * 60_000;
-const SYNTHETIC_AUTH_URL = "https://vvclcsqletcxzoaayqzq.supabase.co";
+const SYNTHETIC_AUTH_URL = "https://exampleprojectref000.supabase.co";
 const SYNTHETIC_PUBLISHABLE_KEY =
   "sb_publishable_synthetic_email_http_pg17_key_20261026";
 const SYNTHETIC_PROJECT_ID = "circles-email-http-pg17-fixture";
@@ -81,6 +81,7 @@ const subjects = {
 const fixtureEnvironment = {
   CIRCLES_EMAIL_AUTH_ENABLED: "true",
   CIRCLES_PLATFORM_SETTINGS_ENABLED: "true",
+  CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
   SUPABASE_AUTH_URL: SYNTHETIC_AUTH_URL,
   SUPABASE_AUTH_PUBLISHABLE_KEY: SYNTHETIC_PUBLISHABLE_KEY,
   CIRCLES_APP_ID: SYNTHETIC_PROJECT_ID,

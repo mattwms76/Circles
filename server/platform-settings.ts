@@ -8,6 +8,7 @@ import {
 } from "../shared/platform-settings";
 import { getDb } from "./db";
 import { apiError } from "./api-error";
+import { securityControlsArmed } from "./_core/strict-runtime";
 import { describeLiveMediaTransport } from "./live-transport";
 
 /**
@@ -214,6 +215,24 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
  * Authoritatively admits a feature mutation. Enabled mode has no defaults:
  * a missing, malformed, or unavailable reader fails closed with a safe 503.
  */
+const MAINTENANCE_MESSAGE =
+  "Circles is temporarily unavailable for maintenance.";
+
+function settingsClosed(): boolean {
+  return !platformSettingsIntegrationEnabled() && securityControlsArmed();
+}
+
+export async function assertSocialWritesOpen(
+  executor: PlatformSettingsExecutor,
+): Promise<void> {
+  if (!platformSettingsIntegrationEnabled()) {
+    if (securityControlsArmed()) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
+    return;
+  }
+  const settings = await readMobileFeatureSettings(executor);
+  if (settings.maintenanceMode) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
+}
+
 export async function assertPlatformFeature(
   executor: PlatformSettingsExecutor,
   key: PlatformFeature,
@@ -225,9 +244,13 @@ export async function assertPlatformFeature(
   ) {
     featureUnavailable();
   }
-  if (!platformSettingsIntegrationEnabled()) return;
+  if (!platformSettingsIntegrationEnabled()) {
+    if (settingsClosed()) featureUnavailable();
+    return;
+  }
 
   const settings = await readMobileFeatureSettings(executor);
+  if (settings.maintenanceMode) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
   if (!settings[key]) featureUnavailable();
 }
 
@@ -243,10 +266,13 @@ export async function assertPlatformUploadSizeWithLimit(
     apiError("BAD_REQUEST", "Upload size is invalid.");
   }
   if (bytes > PLATFORM_UPLOAD_HARD_CAP_BYTES) uploadTooLarge();
-  if (!platformSettingsIntegrationEnabled())
+  if (!platformSettingsIntegrationEnabled()) {
+    if (settingsClosed()) featureUnavailable();
     return PLATFORM_UPLOAD_HARD_CAP_BYTES;
+  }
 
   const settings = await readMobileFeatureSettings(executor);
+  if (settings.maintenanceMode) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
   const maxBytes = Math.min(
     PLATFORM_UPLOAD_HARD_CAP_BYTES,
     settings.maxUploadMb * 1024 * 1024,

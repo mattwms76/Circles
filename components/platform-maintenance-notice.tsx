@@ -11,7 +11,7 @@ import { SPACE } from "../lib/ui-scales";
 import { usePlatformMaintenanceNoticeData } from "../hooks/server/use-platform-maintenance-notice-data";
 import { t } from "../lib/i18n";
 
-/** Informational only: maintenance never unmounts navigation or a current live session. */
+/** Banner only. The server rejects new social and live writes while maintenance is on. */
 export function PlatformMaintenanceNotice({
   children,
 }: { children?: ReactNode } = {}) {

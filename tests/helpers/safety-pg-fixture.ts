@@ -72,6 +72,8 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0055_circles_fk_covering_indexes.sql",
   "operations/migrations/0056_circles_safety_report_attempts.sql",
   "operations/migrations/0057_circles_hot_path_indexes.sql",
+  // Content space (#51): posts, uploads and stories record the age space they were made in.
+  "drizzle/0005_content_space.sql",
   "operations/migrations/0058_circles_post_video_posters.sql",
   "operations/migrations/0059_circles_story_moderation.sql",
 ];

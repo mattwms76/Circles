@@ -2,7 +2,7 @@
 
 ## Scope and non-negotiable boundaries
 
-This is a **parent-operated cutover guide** for Circles. It migrates only the app's legacy MySQL/TiDB data into `circles_app` in Supabase project `vvclcsqletcxzoaayqzq`.
+This is a **parent-operated cutover guide** for Circles. It migrates only the app's legacy MySQL/TiDB data into `circles_app` in Supabase project `<project-ref>`.
 
 - Keep the current the previous platform OAuth provider, application/signing identity, integer IDs, durable application-session authority, API shapes, media references, and Expo/Preview/native configuration.
 - Do **not** touch Supabase `public`, `private`, `auth`, or `storage` schemas, existing policies, or existing data.

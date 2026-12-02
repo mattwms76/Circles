@@ -109,11 +109,9 @@ const {
   EmailIdentityLinkRequiredError,
   EmailIdentityUnavailableError,
 } = await import("../server/_core/email-identity");
-const {
-  registerEmailAuthRoutes,
-  EMAIL_AUTH_JSON_BODY_LIMIT,
-  SUPABASE_AUTH_URL,
-} = await import("../server/_core/email-auth");
+const { registerEmailAuthRoutes, EMAIL_AUTH_JSON_BODY_LIMIT } =
+  await import("../server/_core/email-auth");
+const SUPABASE_AUTH_URL = "https://exampleprojectref000.supabase.co";
 const { registerOAuthRoutes } = await import("../server/_core/oauth");
 const { sdk } = await import("../server/_core/sdk");
 const subject = "4a8b4821-a2bf-4a84-8dd7-e9f2723e5eb1";
@@ -131,6 +129,7 @@ const actor = {
 const environment = {
   NODE_ENV: "test" as const,
   CIRCLES_EMAIL_AUTH_ENABLED: "true",
+  CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
   SUPABASE_AUTH_URL,
   SUPABASE_AUTH_PUBLISHABLE_KEY:
     "sb_publishable_synthetic_email_identity_fixture_only",

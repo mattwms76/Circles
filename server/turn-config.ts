@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { securityControlsArmed } from "./_core/strict-runtime";
 
 /** coturn REST credentials remain useful for a short, bounded allocation window. */
 export const TURN_CREDENTIAL_TTL_SECONDS = 10 * 60;
@@ -11,6 +12,7 @@ const MIN_SHARED_SECRET_BYTES = 32;
 
 type TurnEnvironment = Readonly<{
   NODE_ENV?: string;
+  SUPABASE_DATABASE_URL?: string;
   TURN_SERVER_URLS?: string;
   TURN_SHARED_SECRET?: string;
   CLOUDFLARE_TURN_KEY_ID?: string;
@@ -201,7 +203,7 @@ export function loadTurnConfiguration(
 ): TurnConfiguration | null {
   const urls = env.TURN_SERVER_URLS;
   const sharedSecret = env.TURN_SHARED_SECRET;
-  const production = env.NODE_ENV === "production";
+  const strict = securityControlsArmed(env);
   const coturnConfigured = !!urls || !!sharedSecret;
   const cloudflare = loadCloudflareTurnConfiguration(
     env.CLOUDFLARE_TURN_KEY_ID,
@@ -219,7 +221,7 @@ export function loadTurnConfiguration(
     (urls === undefined || urls === "") &&
     (sharedSecret === undefined || sharedSecret === "")
   ) {
-    if (production) {
+    if (strict) {
       throw new TurnConfigurationError(
         "production live streaming requires TURN_SERVER_URLS and TURN_SHARED_SECRET (or CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN). Configure a managed or coturn REST relay before starting live operations.",
       );

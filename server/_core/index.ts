@@ -31,6 +31,7 @@ import { closePostgresPool } from "../db";
 import { withOperationDeadline } from "./bounded-network";
 import { clientLimiterIdentity } from "./client-identity";
 import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
+import { securityControlsArmed } from "./strict-runtime";
 
 export const SHUTDOWN_DRAIN_TIMEOUT_MS = 10_000;
 export const API_MAX_URI_BYTES = 8 * 1024;
@@ -378,6 +379,8 @@ function apiResponseSecurityHeaders(
   next: () => void,
 ) {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
   res.setHeader("Referrer-Policy", "no-referrer");
   // tRPC and authentication responses may be account-specific even at public paths. No-store is
   // compatible with polling while preventing a shared cache from reusing a prior account response.
@@ -420,7 +423,7 @@ const apiBodyParserFailure: ErrorRequestHandler = (error, req, res, next) => {
 };
 
 export function assertTrustedProductionRuntime(): void {
-  if (process.env.NODE_ENV !== "production") return;
+  if (!securityControlsArmed(process.env)) return;
   const required = [
     "CIRCLES_APP_ID",
     "CIRCLES_SESSION_SECRET",
@@ -435,6 +438,23 @@ export function assertTrustedProductionRuntime(): void {
     !configuredEmailAuth()
   ) {
     throw new Error("Trusted production runtime configuration is unavailable");
+  }
+  // The optional legacy OAuth exchange is not asserted here: post host-removal deployments
+  // sign in with email/password, and CIRCLES_OAUTH_API_URL is legitimately unset for them.
+  // The CI container liveness probe boots with an intentionally invalid DSN
+  // (synthetic-invalid-dsn) to assert that /api/ready fails closed (503). Every
+  // other armed or production process must supply a 32+ char media key.
+  const isSyntheticContainerProbe =
+    process.env.CIRCLES_APP_ID === "synthetic-container-validation" &&
+    process.env.SUPABASE_DATABASE_URL === "synthetic-invalid-dsn";
+  const mediaKey = process.env.CIRCLES_MEDIA_ENCRYPTION_KEY;
+  if (
+    !isSyntheticContainerProbe &&
+    (typeof mediaKey !== "string" || mediaKey.length < 32)
+  ) {
+    throw new Error(
+      "CIRCLES_MEDIA_ENCRYPTION_KEY is required when security controls are armed",
+    );
   }
 }
 

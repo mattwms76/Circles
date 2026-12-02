@@ -25,6 +25,8 @@
  */
 
 import { sql } from "drizzle-orm";
+import { repairAllCircleGovernance } from "./circle-governance";
+import { securityControlsArmed } from "./_core/strict-runtime";
 import { drainConfiguredMediaDeletions } from "./media-deletion";
 import { reconcileExpiredMediaUploads } from "./media-upload-reclamation";
 import { requireDb } from "./require-db";
@@ -34,9 +36,10 @@ import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
 
-type MaintenanceJobName =
+export type MaintenanceJobName =
   | "mediaDeletion"
   | "uploadReclamation"
+  | "circleGovernance"
   | "scheduledStreamReminders"
   | "graduationReminders";
 
@@ -64,7 +67,7 @@ export function maintenanceJobsEnabled(
   const flag = env.CIRCLES_MAINTENANCE_JOBS?.trim().toLowerCase();
   if (flag === "on" || flag === "true" || flag === "1") return true;
   if (flag === "off" || flag === "false" || flag === "0") return false;
-  return env.NODE_ENV === "production";
+  return securityControlsArmed(env);
 }
 
 function intervalMs(raw: string | undefined, fallbackSeconds: number): number {
@@ -109,6 +112,19 @@ export function defaultMaintenanceJobs(
           (item) => item.action === "deleted",
         ).length;
         return { examined: page.results.length, deleted };
+      },
+    },
+    {
+      name: "circleGovernance",
+      // Governance repairs ownership records; it never deletes storage.
+      requiresDeletion: false,
+      intervalMs: intervalMs(
+        env.CIRCLES_CIRCLE_GOVERNANCE_INTERVAL_SECONDS,
+        300,
+      ),
+      lockKey: "circles.maintenance.circle-governance.v1",
+      async run(db) {
+        return db.transaction(async (tx) => repairAllCircleGovernance(tx));
       },
     },
     {

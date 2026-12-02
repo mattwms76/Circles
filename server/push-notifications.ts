@@ -24,6 +24,20 @@ const PUSH_CHUNK_SIZE = 100;
 const EXPO_PUSH_TOKEN_PATTERN =
   /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,160}\]$/;
 
+/** Direct-message pushes do not include message text unless an operator opts in. */
+export function pushNotificationBody(
+  text: string | null | undefined,
+  env: {
+    NODE_ENV?: string;
+    CIRCLES_PUSH_MESSAGE_PREVIEWS?: string;
+  } = process.env,
+): string {
+  if (env.CIRCLES_PUSH_MESSAGE_PREVIEWS === "true" && text) {
+    return text.slice(0, 120);
+  }
+  return "You have a new message.";
+}
+
 export function isExpoPushToken(value: unknown): value is string {
   return typeof value === "string" && EXPO_PUSH_TOKEN_PATTERN.test(value);
 }

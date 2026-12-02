@@ -1,6 +1,6 @@
 # Supabase daily operations and production verification
 
-Target: **Circles**, project `vvclcsqletcxzoaayqzq`, PostgreSQL17, application data in `circles_app`. The current login and server-side authorization are unchanged. This setup does not publish an app-store build or demonstrate native compatibility.
+Target: **Circles**, project `<project-ref>`, PostgreSQL17, application data in `circles_app`. The current login and server-side authorization are unchanged. This setup does not publish an app-store build or demonstrate native compatibility.
 
 ## Implemented daily migration/schema health check
 
@@ -77,7 +77,7 @@ Real iOS/Android authentication/deep-link/SecureStore/logout replay, private mul
 
 ## Verified encrypted private Release backups
 
-The project remains on Supabase Free, without included native daily backups. The owner approved encrypted exports to the separate private repository [mattwms76/Circles-backups](https://github.com/mattwms76/Circles-backups), then explicitly approved private Release assets with 30-day cleanup after Actions artifact storage was quota-blocked. The daily schedule remains 03:35 UTC plus manual invocation. Strict TLS, consistent read-only production export and isolated PostgreSQL 17 app/operations restore remain unchanged. The database URL is an Actions secret scoped to export. Storage steps use the standard repository-scoped token with contents: write; the private recovery identity and disclosed temporary PAT are not in GitHub.
+The project remains on Supabase Free, without included native daily backups. The owner approved encrypted exports to the separate private repository [mattwms76/Circles-backups](https://github.com/mattwms76/Circles-backups), then explicitly approved private Release assets with 30-day cleanup after Actions artifact storage was quota-blocked. The daily schedule remains 03:35 UTC plus manual invocation. Strict TLS, consistent read-only production export and isolated PostgreSQL 17 app/operations restore remain unchanged. The database URL is an Actions secret scoped to export. A rejected or missing database secret must fail that backup job; it must not upload an empty or partial archive and continue. That workflow lives in Circles-backups, so this repository cannot change its steps. Storage steps use the standard repository-scoped token with contents: write; the private recovery identity and disclosed temporary PAT are not in GitHub.
 
 [Run 39921304048](https://github.com/mattwms76/Circles-backups/actions/runs/39921304048) succeeded, including read-only export, isolated 23-table restore, encryption, private Release upload and cleanup. [The first backup release](https://github.com/mattwms76/Circles-backups/releases/tag/circles-backup-39921304048-1) was published at 2026-10-23 07:59:36 UTC with exactly three assets: a 1,895,048-byte age ciphertext and two checksum/size/time metadata files. Server and downloaded SHA256 values, private-key decryption, tar inventory and inner dump/role checksums passed; temporary downloads/plaintext were removed. All 29 safety tests, Python syntax, actionlint and diff checks passed. No production restore or unrelated storage deletion occurred, and no paid setting was enabled.
 
@@ -85,7 +85,7 @@ Cleanup deletes only canonically marked, run-specific releases produced by this 
 
 Thirty days is a workflow cleanup policy, not native guaranteed expiry; failed/disabled/delayed runs can retain releases longer. GitHub quotas and availability can still block future backups. No guaranteed RPO/RTO is established. Health history is not a backup. The app/operations drill does not certify full managed Supabase recovery. Storage API object bytes, custom-role passwords and application/provider signing or encryption secrets require separate continuity arrangements. Securely save the separately delivered private recovery key, revoke the temporary PAT disclosed in chat, and never use the live project as a restore-test target.
 
-Sources: [Supabase backups](https://supabase.com/docs/guides/platform/backups), [Supabase Cron](https://supabase.com/docs/guides/cron), [Circles Cron management](https://supabase.com/dashboard/project/vvclcsqletcxzoaayqzq/integrations/cron/jobs).
+Sources: [Supabase backups](https://supabase.com/docs/guides/platform/backups), [Supabase Cron](https://supabase.com/docs/guides/cron), [Circles Cron management](https://supabase.com/dashboard/project/<project-ref>/integrations/cron/jobs).
 
 ## Outstanding-fix deployment — 23 October 2026
 

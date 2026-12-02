@@ -60,7 +60,9 @@ import type {
 } from "./social-core";
 import {
   assertCircleInViewerSpace,
+  assertContentInViewerSpace,
   assertUserVisibleToViewer,
+  viewerAgeBand,
 } from "./age-space";
 import { upsertSafetyReport } from "./safety-reports";
 import { softDeleteContent } from "./content-removal";
@@ -154,6 +156,7 @@ export async function assertPostAccess(
 ) {
   const post = await postRowOrThrow(db, postId);
   await assertUserVisibleToViewer(db, userId, post.authorId, "Post not found");
+  await assertContentInViewerSpace(db, userId, post, "Post not found");
   if (!post.circleId)
     return { post, circle: null, role: null as CircleRole | null };
   const { circle, role } = await assertCircleContentAccess(
@@ -507,6 +510,7 @@ export async function createPost(
           text: normalized.text,
           media: normalized.media ?? null,
           mediaType: normalized.mediaType,
+          space: await viewerAgeBand(tx, userId),
         })
         .returning({ id: posts.id });
       const id = created[0]?.id;
@@ -862,6 +866,7 @@ export async function recordUpload(
       url,
       mimeType: upload.mimeType,
       bytes: upload.bytes,
+      space: await viewerAgeBand(transaction, userId),
     });
     await recordSocialUploadMetadata(transaction, upload.reservation);
   });

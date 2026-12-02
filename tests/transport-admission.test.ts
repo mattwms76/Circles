@@ -42,6 +42,17 @@ vi.mock("../server/routers", async () => {
 vi.mock("../server/_core/sdk", () => ({
   sdk: { authenticateRequest: fixture.authenticate },
 }));
+// Realtime admission re-checks age access. This transport test has no database,
+// so it stands in an accepted adult for every synthetic viewer.
+vi.mock("../server/age-space", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/age-space")>()),
+  readViewerAccess: async () => ({
+    status: "accepted" as const,
+    band: "adult" as const,
+    suspended: false,
+  }),
+}));
+vi.mock("../server/require-db", () => ({ requireDb: async () => ({}) }));
 
 let server: Server;
 let origin: string;

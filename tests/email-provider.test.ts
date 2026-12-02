@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EMAIL_AUTH_TIMEOUT_MS,
   MAX_PROVIDER_RESPONSE_BYTES,
-  SUPABASE_AUTH_URL,
   emailAuthInternals,
 } from "../server/_core/email-auth";
 
+const SUPABASE_AUTH_URL = "https://exampleprojectref000.supabase.co";
 const config = {
   authUrl: SUPABASE_AUTH_URL,
   publishableKey: "sb_publishable_synthetic_deadline_fixture_only",

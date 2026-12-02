@@ -57,6 +57,7 @@ const PHASE1_MIGRATIONS = [
   "operations/migrations/0046_circles_block_cutoffs.sql",
   // Stories reference readiness requires the current /media/ constraint from prepared 0047.
   "operations/migrations/0047_circles_media_prefix.sql",
+  "drizzle/0005_content_space.sql",
 ];
 
 async function applyPhase1Schema(database, fail, fixtureStepSetter) {
@@ -125,6 +126,7 @@ function fixtureEnvironment(home) {
     LC_ALL: "C.UTF-8",
     PATH: `${NODE_BIN}:${PG_BIN}:/usr/bin:/bin`,
     NODE_ENV: "test",
+    // Synthetic fixture adults are self-declared. This is the same local opt-in the other offline suites use.
     CI: "1",
     NO_COLOR: "1",
     VITE_CONFIG_NATIVE_IGNORE_WARNING: "true",

@@ -615,6 +615,7 @@ describe("Stories publication and uploads", () => {
       text: "A story",
       media: null,
       mediaType: "text",
+      space: "adult",
     });
     expect(f.values[0]).not.toHaveProperty("createdAt");
     expect(f.values[0]).not.toHaveProperty("expiresAt");
@@ -804,8 +805,9 @@ describe("Stories exact physical model", () => {
       "createdAt",
       "expiresAt",
       "deletedAt",
+      "space",
     ]);
-    expect(getTableConfig(stories).checks).toHaveLength(6);
+    expect(getTableConfig(stories).checks).toHaveLength(7);
     expect(getTableConfig(stories).indexes).toHaveLength(4);
     expect(getTableConfig(storyViews).indexes).toHaveLength(1);
     expect(
@@ -820,6 +822,7 @@ describe("Stories exact physical model", () => {
       "text",
       "media",
       "mediaType",
+      "space",
     ]);
     expect(
       getTableConfig(storyViewsInsertProjection()).columns.map(

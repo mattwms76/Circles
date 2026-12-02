@@ -180,6 +180,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "mediaType",
     "createdAt",
     "updatedAt",
+    "space",
   ]),
   reactions: Object.freeze(["id", "postId", "userId", "type", "createdAt"]),
   bookmarks: Object.freeze(["id", "postId", "userId", "createdAt"]),
@@ -237,6 +238,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "bytes",
     "createdAt",
     "claimedAt",
+    "space",
   ]),
   mediaDeletionJobs: Object.freeze([
     "id",

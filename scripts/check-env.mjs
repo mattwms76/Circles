@@ -74,6 +74,8 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
   sourceNames: Object.freeze([
     "API_BASE_URL",
     "API_ORIGIN",
+    "CIRCLES_REQUIRE_VERIFIED_AGE",
+    "CIRCLES_MEDIA_ENCRYPTION_KEY",
     "CIRCLES_STORAGE_BUCKET",
     "CIRCLES_STORAGE_SECRET",
     "CIRCLES_STORAGE_URL",
@@ -130,6 +132,8 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
   templateKeys: Object.freeze([
     "API_BASE_URL",
     "API_ORIGIN",
+    "CIRCLES_REQUIRE_VERIFIED_AGE",
+    "CIRCLES_MEDIA_ENCRYPTION_KEY",
     "CIRCLES_STORAGE_BUCKET",
     "CIRCLES_STORAGE_SECRET",
     "CIRCLES_STORAGE_URL",
@@ -140,6 +144,7 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_LIVE_RELEASE_ACCEPTED",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
+    "CIRCLES_PUSH_MESSAGE_PREVIEWS",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
     "CIRCLES_STORAGE_OPERATOR_KEY",
     "CIRCLES_TRUSTED_PROXY_CIDRS",
@@ -192,6 +197,7 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
   "drizzle.config.ts",
   "scripts/load-env.js",
   "scripts/preview-api-proxy.cjs",
+  "server/age-space.ts",
   "server/db.ts",
   "server/platform-settings.ts",
   "server/private-media-store.ts",

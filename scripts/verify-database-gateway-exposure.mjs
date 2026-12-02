@@ -4,9 +4,19 @@ import { resolve } from "node:path";
 import { Buffer } from "node:buffer";
 
 export const DB13_ID = "DB-13";
-export const PROJECT_REF = "vvclcsqletcxzoaayqzq";
 export const MANAGEMENT_API_TOKEN_ENV = "CIRCLES_SUPABASE_MANAGEMENT_API_TOKEN";
-export const MANAGEMENT_API_URL = `https://api.supabase.com/v1/projects/${PROJECT_REF}/postgrest`;
+
+export function configuredProjectRef(env = process.env) {
+  const ref = env.CIRCLES_SUPABASE_PROJECT_REF;
+  if (typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref)) return ref;
+  return null;
+}
+
+export function managementApiUrl(env = process.env) {
+  const ref = configuredProjectRef(env);
+  if (!ref) return null;
+  return `https://api.supabase.com/v1/projects/${ref}/postgrest`;
+}
 export const MANAGEMENT_API_TIMEOUT_MS = 5_000;
 export const MAX_RESPONSE_BYTES = 65_536;
 export const MAX_EXPOSED_SCHEMAS = 32;
@@ -107,7 +117,10 @@ export function normalizeAuthoritativeEvidence(value) {
   const provenance = value.provenance;
   if (
     provenance.provider !== "supabase" ||
-    provenance.project_ref !== PROJECT_REF ||
+    typeof provenance.project_ref !== "string" ||
+    !/^[a-z0-9]{20}$/.test(provenance.project_ref) ||
+    (configuredProjectRef() !== null &&
+      provenance.project_ref !== configuredProjectRef()) ||
     !ALLOWED_EVIDENCE_SOURCES.has(provenance.source) ||
     provenance.reviewed !== true ||
     !validTimestamp(provenance.observed_at) ||
@@ -124,7 +137,7 @@ export function normalizeAuthoritativeEvidence(value) {
     provenance: {
       provider: "supabase",
       source: provenance.source,
-      project_ref: PROJECT_REF,
+      project_ref: provenance.project_ref,
       observed_at: new Date(provenance.observed_at).toISOString(),
       reviewed: true,
     },
@@ -140,7 +153,7 @@ function unavailableReport(sourceKind, reason) {
     status: "unknown",
     target: {
       provider: "supabase",
-      project_ref: PROJECT_REF,
+      project_ref: configuredProjectRef(),
       protected_schema_prefix: "circles_",
     },
     source: {
@@ -189,7 +202,7 @@ export function evaluateGatewayExposure(evidence) {
     status,
     target: {
       provider: "supabase",
-      project_ref: PROJECT_REF,
+      project_ref: evidence.provenance?.project_ref ?? configuredProjectRef(),
       protected_schema_prefix: "circles_",
     },
     source: {
@@ -257,7 +270,9 @@ export async function fetchManagementApiPostgrestEvidence({
 
   let response;
   try {
-    response = await fetchImpl(MANAGEMENT_API_URL, {
+    const managementUrl = managementApiUrl();
+    if (!managementUrl) return null;
+    response = await fetchImpl(managementUrl, {
       method: "GET",
       headers: {
         accept: "application/json",
@@ -280,7 +295,7 @@ export async function fetchManagementApiPostgrestEvidence({
     provenance: {
       provider: "supabase",
       source: "supabase_management_api",
-      project_ref: PROJECT_REF,
+      project_ref: configuredProjectRef(),
       observed_at: null,
       reviewed: false,
     },
@@ -335,7 +350,7 @@ export function evaluateManagementApiEvidence(evidence) {
     status: "unknown",
     target: {
       provider: "supabase",
-      project_ref: PROJECT_REF,
+      project_ref: evidence.provenance?.project_ref ?? configuredProjectRef(),
       protected_schema_prefix: "circles_",
     },
     source: {

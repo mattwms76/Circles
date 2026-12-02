@@ -5,6 +5,7 @@ import {
   getDatabaseUnavailableReason,
 } from "./db-errors";
 import { logWarning } from "./log";
+import { securityControlsArmed } from "./_core/strict-runtime";
 
 /**
  * The one rate limiter for limits that protect people (sign-in, data export).
@@ -199,7 +200,11 @@ async function hitWithPolicy(
   environment: NodeJS.ProcessEnv,
 ): Promise<RateLimitHit> {
   const mode = configuredStore(environment);
-  const allowMemory = environment.NODE_ENV !== "production";
+  // In-memory limiting is a development convenience only: never in production, and never once
+  // security controls are armed (for example a process pointed at Supabase cloud).
+  const allowMemory =
+    environment.NODE_ENV !== "production" &&
+    !securityControlsArmed(environment);
   if (mode === "memory") {
     if (!allowMemory) {
       throw new DatabaseUnavailableError("configuration_invalid");
@@ -217,7 +222,7 @@ async function hitWithPolicy(
   }
   const db = await getDb();
   if (!db) {
-    if (mode === "auto" && environment.NODE_ENV !== "production") {
+    if (mode === "auto" && !securityControlsArmed(environment)) {
       return consumeFrom(memoryStore, key, windowMs, now);
     }
     throw new DatabaseUnavailableError(
