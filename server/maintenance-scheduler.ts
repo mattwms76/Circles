@@ -35,6 +35,14 @@ type MaintenanceJobName = "mediaDeletion" | "uploadReclamation";
 type MaintenanceJob = {
   name: MaintenanceJobName;
   intervalMs: number;
+  /**
+   * Whether the job needs a physical-delete implementation to do any useful work.
+   * Reclamation does not: it still expires abandoned reservations and reports the
+   * charged-but-undeletable set. Gating it behind the operator key meant an
+   * unconfigured deployment accumulated permanent budget charges with no runner
+   * ever looking at them.
+   */
+  requiresDeletion: boolean;
   /** Stable advisory-lock key so only one instance runs this job at a time. */
   lockKey: string;
   run: (db: CirclesDatabase) => Promise<Record<string, number | string>>;
@@ -64,6 +72,7 @@ export function defaultMaintenanceJobs(
   return [
     {
       name: "mediaDeletion",
+      requiresDeletion: true,
       intervalMs: intervalMs(env.CIRCLES_MEDIA_DELETION_INTERVAL_SECONDS, 300),
       lockKey: "circles.maintenance.media-deletion.v1",
       async run(db) {
@@ -80,6 +89,7 @@ export function defaultMaintenanceJobs(
     },
     {
       name: "uploadReclamation",
+      requiresDeletion: false,
       intervalMs: intervalMs(
         env.CIRCLES_UPLOAD_RECLAMATION_INTERVAL_SECONDS,
         3_600,
@@ -113,7 +123,7 @@ export async function runMaintenanceJob(
 ): Promise<RunOutcome> {
   const deletionAvailable =
     options.deletionAvailable ?? physicalDeletionAvailable;
-  if (!deletionAvailable())
+  if (job.requiresDeletion && !deletionAvailable())
     return { status: "skipped", reason: "deletion_unavailable" };
   try {
     const db = await requireDb();
@@ -154,11 +164,17 @@ export function startMaintenanceScheduler(
   const jobs = options.jobs ?? defaultMaintenanceJobs(env);
   const deletionAvailable =
     options.deletionAvailable ?? physicalDeletionAvailable;
+  const inert = jobs
+    .filter((job) => job.requiresDeletion && !deletionAvailable())
+    .map((job) => job.name);
   logWarning(
-    deletionAvailable()
+    inert.length === 0
       ? "maintenance.started"
       : "maintenance.started_inert_without_storage_operator",
-    { jobs: jobs.map((job) => job.name).join(",") },
+    {
+      jobs: jobs.map((job) => job.name).join(","),
+      ...(inert.length > 0 ? { inert: inert.join(",") } : {}),
+    },
   );
 
   const running = new Set<MaintenanceJobName>();

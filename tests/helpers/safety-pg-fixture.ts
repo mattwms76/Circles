@@ -71,6 +71,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0054_circles_runtime_sequence_grants_and_deny_policies.sql",
   "operations/migrations/0055_circles_fk_covering_indexes.sql",
   "operations/migrations/0056_circles_safety_report_attempts.sql",
+  "operations/migrations/0057_circles_hot_path_indexes.sql",
 ];
 
 async function freePort(): Promise<number> {
