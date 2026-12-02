@@ -54,39 +54,69 @@ describe("mergeLiveMessagesCache", () => {
 });
 
 describe("applyHealthyRealtimeEvent", () => {
-  it("patches the active thread and refreshes only the paginated inbox", async () => {
-    const fetch = vi.fn(async () => [message(4)]);
-    const setInfiniteData = vi.fn();
-    const conversationsPageInvalidate = vi.fn();
-    const utils = {
+  function realtimeUtils() {
+    return {
       social: {
         messages: {
-          fetch,
+          fetch: vi.fn(async () => [message(4)]),
           getInfiniteData: vi.fn(),
-          setInfiniteData,
+          setInfiniteData: vi.fn(),
           invalidate: vi.fn(),
         },
         conversations: { invalidate: vi.fn() },
-        conversationsPage: { invalidate: conversationsPageInvalidate },
+        conversationsPage: { invalidate: vi.fn() },
       },
       activity: {
-        list: { fetch: vi.fn(), setData: vi.fn(), invalidate: vi.fn() },
-        unreadCount: { fetch: vi.fn(), setData: vi.fn(), invalidate: vi.fn() },
+        list: { invalidate: vi.fn() },
+        unreadCount: { invalidate: vi.fn() },
       },
     };
+  }
+
+  it("patches the open transcript and invalidates the inbox, never fetching a bogus inbox shape", async () => {
+    const utils = realtimeUtils();
+
     await applyHealthyRealtimeEvent(
       utils,
       { type: "message", conversationId: 3, messageId: 4 },
       3,
     );
-    expect(fetch).toHaveBeenCalledWith({
+
+    // The open thread is merged precisely, so its history is not refetched.
+    expect(utils.social.messages.fetch).toHaveBeenCalledWith({
       conversationId: 3,
       limit: MESSAGE_PAGE_DEFAULT_LIMIT,
     });
-    expect(setInfiniteData).toHaveBeenCalled();
-    expect(conversationsPageInvalidate).toHaveBeenCalledTimes(1);
+    expect(utils.social.messages.setInfiniteData).toHaveBeenCalled();
     expect(utils.social.messages.invalidate).not.toHaveBeenCalled();
+
+    // The inbox list and exact-thread metadata are refetched through their real keys.
+    expect(utils.social.conversationsPage.invalidate).toHaveBeenCalled();
+    expect(utils.social.conversations.invalidate).toHaveBeenCalled();
+  });
+
+  it("does not touch an unopened thread's metadata", async () => {
+    const utils = realtimeUtils();
+
+    await applyHealthyRealtimeEvent(
+      utils,
+      { type: "message", conversationId: 9, messageId: 4 },
+      3,
+    );
+
+    expect(utils.social.messages.fetch).not.toHaveBeenCalled();
+    expect(utils.social.conversationsPage.invalidate).toHaveBeenCalled();
+    // The open thread is conversation 3, not 9.
     expect(utils.social.conversations.invalidate).not.toHaveBeenCalled();
+  });
+
+  it("invalidates the viewer-scoped activity queries instead of writing undefined keys", async () => {
+    const utils = realtimeUtils();
+
+    await applyHealthyRealtimeEvent(utils, { type: "activity" }, null);
+
+    expect(utils.activity.list.invalidate).toHaveBeenCalled();
+    expect(utils.activity.unreadCount.invalidate).toHaveBeenCalled();
   });
 
   it("falls back to invalidate helpers while the stream is unhealthy", () => {
@@ -98,7 +128,11 @@ describe("applyHealthyRealtimeEvent", () => {
           setInfiniteData: vi.fn(),
           invalidate: vi.fn(),
         },
-        conversations: { invalidate: vi.fn() },
+        conversations: {
+          fetch: vi.fn(),
+          setData: vi.fn(),
+          invalidate: vi.fn(),
+        },
         conversationsPage: { invalidate: vi.fn() },
       },
       activity: {
