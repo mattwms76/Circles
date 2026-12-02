@@ -55,7 +55,7 @@ Web live video uses browser camera/microphone permissions and actual WebRTC offe
 
 Streams and viewers have short heartbeat leases. A broadcast becomes discoverable to other people only after camera capture is ready; an interrupted or expired host cannot leave a permanent live listing. Normal cleanup ends a host stream or leaves a viewer session, while leases cover crashes and forced termination. Native broadcasting is blocked before stream creation in unsupported Expo Go.
 
-Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, video transcoding, commercial ranking infrastructure and store submission are not claimed.
+Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. In development and release builds the app re-encodes picked and recorded videos on the device to roughly 720p H.264 MP4 (about 2 Mbps) before upload, and keeps the original when the encode is not smaller or fails; web and Expo Go upload the original. Video posts also upload one small poster frame (JPEG, at most 1280 px and 1 MB after server re-encoding) so feeds show the still and only fetch the video when a member presses play; see [docs/video-posters.md](docs/video-posters.md). Posters need prepared migration 0056; until it is applied, video posts publish without one. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, server-side video transcoding, commercial ranking infrastructure and store submission are not claimed.
 
 ## Checks
 

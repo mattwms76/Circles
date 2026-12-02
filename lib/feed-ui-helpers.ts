@@ -127,7 +127,16 @@ export function mediaUploadKey({
   return `${uri}\u0000${mimeType}\u0000${fileSize ?? "unknown"}`;
 }
 
-export type ReusableUpload = { key: string; url: string };
+export type ReusableUpload = {
+  key: string;
+  url: string;
+  /**
+   * The video poster uploaded for this exact selection: a URL, null when poster creation was
+   * tried and failed, or absent before it was tried. A retry reuses it so the publication
+   * payload stays identical.
+   */
+  poster?: string | null;
+};
 
 export function reusableUploadUrl(
   upload: ReusableUpload | null,

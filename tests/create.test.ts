@@ -86,6 +86,12 @@ vi.mock("@/lib/recorded-video-files", () => ({
   deleteRecordedVideo: vi.fn(),
   recordedVideoBase64: vi.fn(),
 }));
+vi.mock("@/lib/video-compression", () => ({
+  compressedVideoBase64: vi.fn(async () => null),
+}));
+vi.mock("@/lib/video-poster", () => ({
+  createVideoPosterBase64: vi.fn(async () => null),
+}));
 vi.mock("expo-router", () => ({
   useFocusEffect: vi.fn(),
   useLocalSearchParams: () => fixture.params,

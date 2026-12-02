@@ -3,6 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
+import { loadPostVideoPoster } from "./post-video-posters";
 import { SocialMediaEncryptionUnavailableError } from "./media-errors";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -501,6 +502,8 @@ export async function postOutputWithDb(
             .limit(1)
         : Promise.resolve([]),
     ]);
+  const mediaPoster =
+    post.mediaType === "video" ? await loadPostVideoPoster(db, post.id) : null;
 
   return {
     id: post.id,
@@ -510,6 +513,7 @@ export async function postOutputWithDb(
     text: post.text,
     media: post.media,
     mediaType: post.mediaType,
+    ...(mediaPoster ? { mediaPoster } : {}),
     likes: countValue(likesResult[0]?.total),
     comments: countValue(commentsResult[0]?.total),
     liked: likedRows.length > 0,
