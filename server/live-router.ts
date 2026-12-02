@@ -17,7 +17,15 @@ import {
   liveSendChatInput,
   liveReactInput,
   liveRemoveChatInput,
+  liveViewerMuteInput,
+  liveScheduleInput,
+  liveCancelScheduleInput,
 } from "./live-schemas";
+import {
+  cancelScheduledStream,
+  listUpcomingScheduledStreams,
+  scheduleStream,
+} from "./scheduled-streams";
 import {
   handleLiveList,
   handleLiveCreate,
@@ -31,7 +39,9 @@ import {
   handleLiveSignal,
   handleLiveChat,
   handleLiveSendChat,
+  handleLiveMuteViewer,
   handleLiveRemoveChat,
+  handleLiveUnmuteViewer,
   handleLiveReact,
 } from "./live-handlers";
 import {
@@ -150,6 +160,31 @@ export const liveRouter = router({
       notifyLiveChatRemoved(input.streamId);
       return result;
     }),
+
+  /** Host-only: stop one viewer sending chat on this stream. */
+  muteViewer: liveEnabledProcedure
+    .input(liveViewerMuteInput)
+    .mutation(({ ctx, input }) => handleLiveMuteViewer(ctx, input)),
+
+  /** Host-only: lift a viewer's chat mute on this stream. */
+  unmuteViewer: liveEnabledProcedure
+    .input(liveViewerMuteInput)
+    .mutation(({ ctx, input }) => handleLiveUnmuteViewer(ctx, input)),
+
+  /** Host schedules a stream; a reminder push goes to the host 15 minutes before it starts. */
+  scheduleStream: liveEnabledProcedure
+    .input(liveScheduleInput)
+    .mutation(({ ctx, input }) => scheduleStream(ctx.user.id, input)),
+
+  /** Host cancels one of their own upcoming schedules. */
+  cancelScheduledStream: liveEnabledProcedure
+    .input(liveCancelScheduleInput)
+    .mutation(({ ctx, input }) => cancelScheduledStream(ctx.user.id, input.id)),
+
+  /** The host's own upcoming schedules, soonest first. */
+  upcomingScheduledStreams: liveEnabledProcedure.query(({ ctx }) =>
+    listUpcomingScheduledStreams(ctx.user.id),
+  ),
 
   react: liveEnabledProcedure
     .input(liveReactInput)

@@ -164,11 +164,13 @@ function mockTrpcFetch(calls: MockCall[]) {
       "live.relay",
       "live.peerAuthority",
       "live.chat",
+      "live.upcomingScheduledStreams",
       // Phase 1.6: people, post, circle and live reads require sign-in.
       "circleHome.get",
       "social.feed",
       "social.feedPage",
       "social.circles",
+      "social.graduationStatus",
       "social.circlesPage",
       "social.circle",
       "social.profiles",
@@ -189,6 +191,7 @@ function mockTrpcFetch(calls: MockCall[]) {
       );
     }
     const activityValues: Record<string, unknown> = {
+      "social.graduationStatus": { phase: "none" },
       "auth.security": {
         emailSignInLinked: true,
         accountEmail: "synthetic@example.test",
@@ -247,7 +250,8 @@ function mockTrpcFetch(calls: MockCall[]) {
       route.startsWith("moderation.") ||
       route === "platform.status" ||
       route === "auth.security" ||
-      route === "social.publicationStatus"
+      route === "social.publicationStatus" ||
+      route === "social.graduationStatus"
         ? activityValues[route]
         : route === "auth.me"
           ? authenticated
@@ -334,11 +338,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(36);
+    expect(report.inventory.declaredQueries).toBe(38);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 36,
+      completedPositiveQueries: 38,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -1044,7 +1048,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(36);
+    expect(report.inventory.declaredQueries).toBe(38);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1077,7 +1081,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(36);
+    expect(report.inventory.declaredQueries).toBe(38);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });
