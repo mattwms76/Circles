@@ -63,6 +63,11 @@ import {
 } from "./age-space";
 import { upsertSafetyReport } from "./safety-reports";
 import { softDeleteContent } from "./content-removal";
+import { MAX_VIDEO_POSTER_BYTES } from "../shared/limits";
+import {
+  attachPostVideoPoster,
+  loadPostVideoPoster,
+} from "./post-video-posters";
 import { apiError } from "./api-error";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
@@ -74,11 +79,17 @@ type PostPublishInput = {
   circleId?: number;
   /** Optional during rollout; supplied IDs make a publication attempt durable and exact. */
   clientPublishId?: string;
+  /** A managed image upload shown before a video post plays (prepared migration 0056). */
+  mediaPoster?: string;
 };
 
 export function postPublicationPayloadHash(
-  input: Pick<PostPublishInput, "text" | "media" | "mediaType" | "circleId">,
+  input: Pick<
+    PostPublishInput,
+    "text" | "media" | "mediaType" | "circleId" | "mediaPoster"
+  >,
 ): string {
+  const mediaPoster = input.mediaPoster?.trim() || null;
   return createHash("sha256")
     .update(
       JSON.stringify({
@@ -86,6 +97,8 @@ export function postPublicationPayloadHash(
         media: input.media?.trim() || null,
         mediaType: input.mediaType,
         circleId: input.circleId ?? null,
+        // Only present when a poster was sent, so receipts written before posters keep their hash.
+        ...(mediaPoster ? { mediaPoster } : {}),
       }),
     )
     .digest("hex");
@@ -286,6 +299,49 @@ async function assertPostMediaTypeOwnership(
   return upload;
 }
 
+/**
+ * Validates the poster for a video post: the caller's own managed still image, small enough to
+ * be a poster, distinct from the video. Locks its upload row like any other attachment.
+ */
+async function assertVideoPosterOwnership(
+  db: SocialTransaction,
+  userId: number,
+  mediaPoster: string | undefined,
+  mediaType: PostPublishInput["mediaType"],
+  videoUpload: LockedManagedUpload | undefined,
+): Promise<LockedManagedUpload | undefined> {
+  if (!mediaPoster) return;
+  if (mediaType !== "video" || !videoUpload) {
+    apiError("BAD_REQUEST", "Only video posts can have a poster image");
+  }
+  if (!managedSocialMediaKeyFromUrl(mediaPoster)) {
+    apiError("BAD_REQUEST", "A video poster must be a managed image upload");
+  }
+  if (mediaPoster === videoUpload.url) {
+    apiError("BAD_REQUEST", "A video poster must be a separate image upload");
+  }
+  const poster = await assertMediaOwnership(db, userId, mediaPoster);
+  if (!poster) {
+    apiError("BAD_REQUEST", "A video poster must be a managed image upload");
+  }
+  if (!POST_PHOTO_MIME_TYPES.has(poster.mimeType)) {
+    apiError(
+      "BAD_REQUEST",
+      "A video poster must be a JPEG, PNG, or WEBP image",
+    );
+  }
+  const sized = await db
+    .select({ bytes: socialUploads.bytes })
+    .from(socialUploads)
+    .where(eq(socialUploads.id, poster.id))
+    .limit(1);
+  const bytes = sized[0]?.bytes ?? 0;
+  if (bytes < 1 || bytes > MAX_VIDEO_POSTER_BYTES) {
+    apiError("BAD_REQUEST", "A video poster must be 1 MB or smaller");
+  }
+  return poster;
+}
+
 async function claimPostMediaOwnership(
   db: SocialTransaction,
   upload: LockedManagedUpload | undefined,
@@ -348,6 +404,7 @@ export async function createPost(
     mediaType: input.mediaType,
     circleId: input.circleId,
     clientPublishId: input.clientPublishId,
+    mediaPoster: input.mediaPoster?.trim() || undefined,
   };
   const payloadHash = normalized.clientPublishId
     ? postPublicationPayloadHash(normalized)
@@ -375,6 +432,13 @@ export async function createPost(
         userId,
         normalized.media,
         normalized.mediaType,
+      );
+      const posterUpload = await assertVideoPosterOwnership(
+        tx,
+        userId,
+        normalized.mediaPoster,
+        normalized.mediaType,
+        upload,
       );
 
       if (normalized.clientPublishId && payloadHash) {
@@ -447,6 +511,14 @@ export async function createPost(
       const id = created[0]?.id;
       if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
       await claimPostMediaOwnership(tx, upload);
+      // Before 0056 is applied the poster is skipped and its upload stays unclaimed, so the
+      // normal reclamation path can expire it. The video post itself is unaffected.
+      if (
+        posterUpload &&
+        (await attachPostVideoPoster(tx, id, posterUpload.url))
+      ) {
+        await claimPostMediaOwnership(tx, posterUpload);
+      }
       if (normalized.circleId) {
         // Record the response against the circle's current prompt inside the same
         // transaction. Without this link the prompt's responses list stays empty.
@@ -574,10 +646,20 @@ async function deletePostWithAuthority(
       "Only the author or a circle moderator can delete this post",
     );
   }
+  // Read the poster before the post row (and, by cascade, its poster link) is deleted.
+  const poster = await loadPostVideoPoster(tx, post.id);
   await tx.delete(posts).where(eq(posts.id, post.id));
   // The row and its route are gone; physical object deletion is queued in this same
   // transaction and confirmed later through the operator capability (server/media-deletion).
-  const media = post.media ?? null;
+  await releaseDeletedPostMedia(tx, post.media ?? null, reason);
+  await releaseDeletedPostMedia(tx, poster, reason);
+}
+
+async function releaseDeletedPostMedia(
+  tx: SocialTransaction,
+  media: string | null,
+  reason: MediaDeletionReason,
+): Promise<void> {
   const storageKey = media ? managedSocialMediaKeyFromUrl(media) : null;
   if (storageKey && media) {
     // A managed upload can back several surfaces (other posts, messages, avatars,

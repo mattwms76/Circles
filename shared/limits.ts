@@ -25,3 +25,12 @@ export const MP4_PARSER_LIMITS = {
   maxTracks: 4,
   maxTrackSamples: 120_000,
 } as const;
+
+/**
+ * Largest stored video poster (1 MiB). The client grabs one frame at roughly 720p and the server
+ * re-encodes it to a bounded JPEG, so a real poster is usually well under 200 KB.
+ */
+export const MAX_VIDEO_POSTER_BYTES = 1024 * 1024;
+
+/** Longest poster edge the server keeps after re-encoding; matches the 720p video target. */
+export const MAX_VIDEO_POSTER_EDGE = 1280;
