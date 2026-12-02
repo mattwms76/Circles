@@ -57,6 +57,7 @@ import { useProfileFeed } from "../hooks/server/use-profile-feed";
 import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
+import { InPageBackControl } from "../hooks/use-shell-back-control";
 
 type FollowTarget = {
   id: number;
@@ -500,6 +501,7 @@ export default function ProfileScreen({
   onBack?: () => void;
 }) {
   const router = useRouter();
+  // On narrow layouts the shell header owns the single back control.
   const { user, authState, refresh, requireAuth, notify, showLogin, logout } =
     useCircles();
   const insets = useSafeAreaInsets();
@@ -547,14 +549,16 @@ export default function ProfileScreen({
   return (
     <AppShell title={p?.name ?? (personId ? "Profile" : "Your profile")}>
       {onBack && (
-        <Button
-          title="Back"
-          accessibilityLabel="Go back from this profile"
-          icon="arrow-back"
-          secondary
-          onPress={onBack}
-          style={{ alignSelf: "flex-start", marginBottom: 16 }}
-        />
+        <InPageBackControl>
+          <Button
+            title="Back"
+            accessibilityLabel="Go back from this profile"
+            icon="arrow-back"
+            secondary
+            onPress={onBack}
+            style={{ alignSelf: "flex-start", marginBottom: 16 }}
+          />
+        </InPageBackControl>
       )}
       {invalidPersonRoute ? (
         <Empty
