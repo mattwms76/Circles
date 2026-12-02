@@ -18,6 +18,7 @@ import {
   EMAIL_AUTH_FAILURE_MESSAGES,
   isEmailAuthFailureCode,
 } from "./email-auth-recovery";
+import { t } from "./i18n";
 export type { EmailAuthStatus } from "../shared/email-auth-contract";
 
 type EmailAuthSuccess = {
@@ -84,19 +85,19 @@ export function emailAuthErrorMessage(code: EmailAuthClientErrorCode): string {
   }
   switch (code) {
     case "email_auth_status_unavailable":
-      return "Email sign-in is unavailable right now. Please try again.";
+      return t("auth.emailSignInIsUnavailableRight");
     case "email_auth_session_unavailable":
-      return "We couldn't complete sign-in. Please try again.";
+      return t("auth.weCouldntCompleteSignInPlease");
     case "email_auth_sign_up_failed":
-      return "We couldn't create that account. Please try again.";
+      return t("auth.weCouldntCreateThatAccountPlease");
     case "email_auth_invalid_address":
-      return "Enter a valid email address.";
+      return t("auth.enterAValidEmailAddress");
     case "email_auth_link_required":
-      return "This verified email must be connected to your existing Circles account. While signed in to that account, open Profile → Connect email sign-in.";
+      return t("auth.thisVerifiedEmailMustBeConnected");
     case "email_auth_failed":
-      return "Email or password is incorrect, or sign-in is unavailable. Please try again.";
+      return t("auth.emailOrPasswordIsIncorrectOr");
     default:
-      return "Email authentication is unavailable. Please try again.";
+      return t("auth.emailAuthenticationIsUnavailablePleaseTry");
   }
 }
 

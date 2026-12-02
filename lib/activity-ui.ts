@@ -10,6 +10,7 @@ import {
   resolveCurrentQueryDisplayState,
   uniqueByNumericId,
 } from "./query-display-state";
+import { t } from "./i18n";
 
 export type ActivityViewerScope = { viewerId: number | null };
 
@@ -225,55 +226,59 @@ export function activityCopy(item: ActivityItem): {
 } {
   if (!item.available) {
     return {
-      title: "This update is no longer available.",
-      detail: "It may have been removed or your access may have changed.",
+      title: t("activity.thisUpdateIsNoLongerAvailable"),
+      detail: t("activity.itMayHaveBeenRemovedOr"),
     };
   }
 
   if (item.kind === "comment_on_your_post") {
     return {
       title: item.actorName
-        ? `${item.actorName} commented on your moment.`
-        : "Someone commented on your moment.",
+        ? t("activity.commentedOnYourMoment", { actorName: item.actorName })
+        : t("activity.someoneCommentedOnYourMoment"),
       detail: item.circleName
         ? `In ${item.circleName}`
-        : "Open to see the moment.",
+        : t("activity.openToSeeTheMoment"),
     };
   }
 
   if (item.kind === "moderation_post_removed") {
     return {
-      title: "A moderator removed your post.",
+      title: t("activity.aModeratorRemovedYourPost"),
       detail: item.circleName
-        ? `In ${item.circleName}. Open to appeal.`
-        : "Open to appeal.",
+        ? t("activity.inOpenToAppeal", { circleName: item.circleName })
+        : t("activity.openToAppeal"),
     };
   }
 
   if (item.kind === "moderation_appeal_received") {
     return {
-      title: "An author appealed a removal.",
+      title: t("activity.anAuthorAppealedARemoval"),
       detail: item.circleName
-        ? `In ${item.circleName}. Open the moderation workspace to review.`
-        : "Open the moderation workspace to review.",
+        ? t("activity.inOpenTheModerationWorkspaceTo", {
+            circleName: item.circleName,
+          })
+        : t("activity.openTheModerationWorkspaceToReview"),
     };
   }
 
   if (item.kind === "moderation_appeal_decided") {
     return {
-      title: "Your appeal was decided.",
+      title: t("activity.yourAppealWasDecided"),
       detail: item.circleName
-        ? `In ${item.circleName}. Open to see the outcome.`
-        : "Open to see the outcome.",
+        ? t("activity.inOpenToSeeTheOutcome", { circleName: item.circleName })
+        : t("activity.openToSeeTheOutcome"),
     };
   }
 
   return {
     title: item.circleName
-      ? `Your request to join ${item.circleName} was approved.`
-      : "Your membership request was approved.",
+      ? t("activity.yourRequestToJoinWasApproved", {
+          circleName: item.circleName,
+        })
+      : t("activity.yourMembershipRequestWasApproved"),
     detail: item.actorName
-      ? `Approved by ${item.actorName}`
-      : "Open to visit the circle.",
+      ? t("activity.approvedBy", { actorName: item.actorName })
+      : t("activity.openToVisitTheCircle"),
   };
 }

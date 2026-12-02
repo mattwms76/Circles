@@ -29,6 +29,7 @@ import { styles } from "./stories-viewer-styles";
 import { StageButton, isAuthorityError } from "./stories-viewer-controls";
 import { StoryPlayback } from "./stories-viewer-playback";
 import { StoryVideoMedia } from "./stories-viewer-video";
+import { t } from "../lib/i18n";
 
 // Kept on this module's public surface for existing callers and tests.
 export { StoryVideoMedia };
@@ -61,28 +62,31 @@ function StoriesViewerState({
       testID="stories-viewer-state"
     >
       <View style={styles.stateClose}>
-        <StageButton label="Close stories" onPress={onClose}>
-          Close
+        <StageButton label={t("stories.closeStories")} onPress={onClose}>
+          {t("common.close")}
         </StageButton>
       </View>
       <View style={styles.stateContent}>
         {loading && (
           <ActivityIndicator
             color="#FFFFFF"
-            accessibilityLabel="Loading stories"
+            accessibilityLabel={t("stories.loadingStories2")}
           />
         )}
         <Text accessibilityLiveRegion="polite" style={styles.statusText}>
           {message}
         </Text>
         {onRetry && (
-          <StageButton label="Retry stories" onPress={onRetry}>
-            Try again
+          <StageButton label={t("stories.retryStories2")} onPress={onRetry}>
+            {t("common.tryAgain")}
           </StageButton>
         )}
         {onSignIn && (
-          <StageButton label="Sign in to view stories" onPress={onSignIn}>
-            Sign in
+          <StageButton
+            label={t("stories.signInToViewStories")}
+            onPress={onSignIn}
+          >
+            {t("common.signIn")}
           </StageButton>
         )}
       </View>
@@ -126,11 +130,16 @@ export function StoriesViewer({
     else router.replace("/(tabs)");
   }, [router]);
   if (!focused)
-    return <StoriesViewerState message="Stories paused." onClose={close} />;
+    return (
+      <StoriesViewerState
+        message={t("stories.storiesPaused")}
+        onClose={close}
+      />
+    );
   if (authLoading)
     return (
       <StoriesViewerState
-        message="Checking your session…"
+        message={t("stories.checkingYourSession")}
         loading
         onClose={close}
       />
@@ -138,14 +147,14 @@ export function StoriesViewer({
   if (!authorId)
     return (
       <StoriesViewerState
-        message="This story link is not available."
+        message={t("stories.thisStoryLinkIsNotAvailable")}
         onClose={close}
       />
     );
   if (!user || !admission.startsWith("true:"))
     return (
       <StoriesViewerState
-        message="Sign in to view stories."
+        message={t("stories.signInToViewStories2")}
         onClose={close}
         onSignIn={showLogin}
       />
@@ -395,7 +404,7 @@ function StoriesViewerInstance({
   )
     return (
       <StoriesViewerState
-        message="We couldn’t confirm access to these stories. Refresh to try again."
+        message={t("stories.weCouldntConfirmAccessToThese")}
         onClose={closeViewer}
         onRetry={() => void retry()}
       />
@@ -407,7 +416,7 @@ function StoriesViewerInstance({
   )
     return (
       <StoriesViewerState
-        message="Stories are not available yet."
+        message={t("stories.storiesAreNotAvailableYet")}
         onClose={closeViewer}
         onRetry={() => void retry()}
       />
@@ -415,7 +424,11 @@ function StoriesViewerInstance({
   if (!page)
     return (
       <StoriesViewerState
-        message={navigating ? "Opening the next stories…" : "Loading stories…"}
+        message={
+          navigating
+            ? t("stories.openingTheNextStories")
+            : t("stories.loadingStories3")
+        }
         loading
         onClose={closeViewer}
       />
@@ -530,7 +543,7 @@ function AuthorPlayback({
   if (!story)
     return (
       <StoriesViewerState
-        message="These stories have expired or are no longer available."
+        message={t("stories.theseStoriesHaveExpiredOrAre")}
         onClose={onClose}
         onRetry={onRetryRail}
       />

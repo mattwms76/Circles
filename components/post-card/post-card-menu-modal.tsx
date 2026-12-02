@@ -1,6 +1,7 @@
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Heading, Button, C } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
+import { t } from "../../lib/i18n";
 
 export function PostCardMenuModal({
   actionBusy,
@@ -30,7 +31,7 @@ export function PostCardMenuModal({
 >) {
   return (
     <Modal
-      accessibilityLabel="Moment options"
+      accessibilityLabel={t("feed.momentOptions")}
       visible={menu}
       transparent
       animationType="fade"
@@ -82,11 +83,11 @@ export function PostCardMenuModal({
             <Heading
               style={{ fontSize: 18, fontWeight: "700", marginBottom: 5 }}
             >
-              Keep your circle kind.
+              {t("feed.keepYourCircleKind")}
             </Heading>
             {user?.id !== post.author.id && (
               <Button
-                title="Report inappropriate content"
+                title={t("feed.reportInappropriateContent")}
                 icon="flag-outline"
                 secondary
                 disabled={actionBusy || remove.isPending}
@@ -96,7 +97,7 @@ export function PostCardMenuModal({
             )}
             {user?.id === post.author.id && (
               <Button
-                title="Remove my moment"
+                title={t("feed.removeMyMoment")}
                 icon="trash-outline"
                 secondary
                 disabled={actionBusy || report.isPending}
@@ -105,7 +106,7 @@ export function PostCardMenuModal({
               />
             )}
             <Button
-              title="Close"
+              title={t("common.close")}
               secondary
               disabled={menuBusy}
               onPress={() => setMenu(false)}

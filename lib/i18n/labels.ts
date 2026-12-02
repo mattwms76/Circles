@@ -1,0 +1,93 @@
+/**
+ * Display labels for values that double as stored data or state, such as circle
+ * categories ("Outdoors" is saved on the circle) and tab identifiers. The value
+ * itself never changes; only what the member sees is translated. Unknown values
+ * (for example a category created before this list) display unchanged.
+ */
+import { en } from "./catalog/en";
+import { t, type PlainMessageKey } from "./index";
+
+const CIRCLE_CATEGORY_KEYS: Record<string, PlainMessageKey> = {
+  All: "categories.all",
+  Lifestyle: "categories.lifestyle",
+  Outdoors: "categories.outdoors",
+  Design: "categories.design",
+  Photography: "categories.photography",
+  Fitness: "categories.fitness",
+  Music: "categories.music",
+  Food: "categories.food",
+};
+
+export function circleCategoryLabel(category: string): string {
+  const key = Object.prototype.hasOwnProperty.call(
+    CIRCLE_CATEGORY_KEYS,
+    category,
+  )
+    ? CIRCLE_CATEGORY_KEYS[category]
+    : undefined;
+  return key ? t(key) : category;
+}
+
+const TAB_KEYS: Record<string, PlainMessageKey> = {
+  "For you": "tabs.forYou",
+  People: "tabs.people",
+  Circles: "tabs.circles",
+  Posts: "tabs.posts",
+  Live: "tabs.live",
+  All: "tabs.all",
+  Direct: "tabs.direct",
+  Home: "tabs.home",
+  Feed: "tabs.feed",
+  Members: "tabs.members",
+  About: "tabs.about",
+  Manage: "tabs.manage",
+  Moments: "tabs.moments",
+  Saved: "tabs.saved",
+};
+
+/** Visible label for a tab or filter whose state value is its English name. */
+export function tabLabel(tab: string): string {
+  const key = Object.prototype.hasOwnProperty.call(TAB_KEYS, tab)
+    ? TAB_KEYS[tab]
+    : undefined;
+  return key ? t(key) : tab;
+}
+
+const LIVE_STATUS_KEYS: Record<string, PlainMessageKey> = {
+  "Preparing camera…": "liveStatus.preparingCamera",
+  "Joining live stream…": "liveStatus.joiningLiveStream",
+  "Waiting for host video…": "liveStatus.waitingForHostVideo",
+  "Rejoining live stream…": "liveStatus.rejoiningLiveStream",
+  "Reconnecting live video…": "liveStatus.reconnectingLiveVideo",
+  "Connecting live video…": "liveStatus.connectingLiveVideo",
+  "Live video was disconnected while the app was not active. Rejoin live video to continue.":
+    "liveStatus.disconnectedWhileInactive",
+};
+
+/** Visible text for a live media status value; other (already localized) text passes through. */
+export function liveStatusLabel(status: string): string {
+  const key = Object.prototype.hasOwnProperty.call(LIVE_STATUS_KEYS, status)
+    ? LIVE_STATUS_KEYS[status]
+    : undefined;
+  return key ? t(key) : status;
+}
+
+let knownMessageKeys: Map<string, PlainMessageKey> | null = null;
+
+/**
+ * Localizes fixed English client copy that travels as an Error message (see the
+ * safeErrors namespace). Unknown text, including already-translated copy and
+ * server text, is returned unchanged.
+ */
+export function localizeKnownMessage(message: string): string {
+  if (!knownMessageKeys) {
+    knownMessageKeys = new Map(
+      Object.entries(en.safeErrors).map(([name, english]) => [
+        english,
+        `safeErrors.${name}` as PlainMessageKey,
+      ]),
+    );
+  }
+  const key = knownMessageKeys.get(message);
+  return key ? t(key) : message;
+}

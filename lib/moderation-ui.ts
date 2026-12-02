@@ -12,6 +12,7 @@ import {
   resolveCurrentQueryDisplayState,
   uniqueByNumericId,
 } from "./query-display-state";
+import { t } from "./i18n";
 
 export type ModerationUiScope = ModerationScope;
 
@@ -178,7 +179,9 @@ export function boundModerationNote(value: string): string {
 
 export function validateModerationNote(value: string): string | undefined {
   if (moderationTextLength(value) > MODERATION_NOTE_MAX) {
-    return `Keep the resolution note under ${MODERATION_NOTE_MAX} characters.`;
+    return t("moderation.keepTheResolutionNoteUnderCharacters", {
+      MODERATION_NOTE_MAX,
+    });
   }
   return undefined;
 }
@@ -197,5 +200,7 @@ export function isConfirmedModerationAuthorityLoss(error: unknown): boolean {
 }
 
 export function moderationDecisionLabel(decision: "keep" | "remove"): string {
-  return decision === "keep" ? "Kept" : "Removed";
+  return decision === "keep"
+    ? t("moderation.decisionKept")
+    : t("moderation.decisionRemoved");
 }

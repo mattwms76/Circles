@@ -37,6 +37,7 @@ import {
 import { StatusMessage } from "@/components/status-message";
 import { useCirclePromptSectionData } from "../hooks/server/use-circle-prompt-section-data";
 import { useCircleHomeEditorData } from "../hooks/server/use-circle-home-editor-data";
+import { formatNumber, t } from "../lib/i18n";
 
 type CircleHomePanelProps = {
   canRead: boolean;
@@ -63,8 +64,8 @@ export function CircleHomePanel({
       <Empty
         headingLevel={2}
         icon="lock-closed-outline"
-        title="A little space, just for members."
-        text="Join this circle to see its welcome, guidelines, and pinned moment."
+        title={t("circle.aLittleSpaceJustForMembers")}
+        text={t("circle.joinThisCircleToSeeIts")}
       />
     );
   }
@@ -75,9 +76,9 @@ export function CircleHomePanel({
       <Empty
         headingLevel={2}
         icon="home-outline"
-        title="We couldn’t load this circle’s Home."
-        text="Check your connection and try again."
-        action="Try again"
+        title={t("circle.weCouldntLoadThisCirclesHome")}
+        text={t("common.checkYourConnectionAndTryAgain")}
+        action={t("common.tryAgain")}
         onAction={onRetry}
       />
     );
@@ -90,8 +91,8 @@ export function CircleHomePanel({
       <Empty
         headingLevel={2}
         icon="home-outline"
-        title="Home is getting ready."
-        text="The circle’s welcome and guidelines will appear here when they’re available."
+        title={t("circle.homeIsGettingReady")}
+        text={t("circle.theCirclesWelcomeAndGuidelinesWill")}
       />
     );
   }
@@ -107,9 +108,9 @@ export function CircleHomePanel({
         <Empty
           headingLevel={2}
           icon="people-outline"
-          title="Get to know this circle."
-          text="Explore shared moments and meet the people who make this circle."
-          action={onOpenFeed ? "Explore moments" : undefined}
+          title={t("circle.getToKnowThisCircle")}
+          text={t("circle.exploreSharedMomentsAndMeetThe")}
+          action={onOpenFeed ? t("circle.exploreMoments") : undefined}
           onAction={onOpenFeed}
         />
         <CirclePromptSection home={home} />
@@ -124,7 +125,7 @@ export function CircleHomePanel({
       {(home.welcomeMessage || showSetupHints) && (
         <View style={[s.card, { padding: 20, gap: 10 }]}>
           <Heading level={2} style={s.eyebrow}>
-            A NOTE FROM YOUR CIRCLE
+            {t("circle.aNoteFromYourCircle")}
           </Heading>
           {home.welcomeMessage ? (
             <T style={{ color: C.muted, fontSize: 15, lineHeight: 23 }}>
@@ -132,7 +133,7 @@ export function CircleHomePanel({
             </T>
           ) : (
             <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-              No welcome message has been set yet.
+              {t("circle.noWelcomeMessageHasBeenSet")}
             </T>
           )}
         </View>
@@ -141,7 +142,7 @@ export function CircleHomePanel({
       {(home.rules.length > 0 || showSetupHints) && (
         <View style={[s.card, { padding: 20, gap: 13 }]}>
           <Heading level={2} style={s.eyebrow}>
-            CIRCLE GUIDELINES
+            {t("circle.circleGuidelines")}
           </Heading>
           {home.rules.length ? (
             home.rules.map((rule, index) => (
@@ -168,7 +169,7 @@ export function CircleHomePanel({
             ))
           ) : (
             <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-              This circle hasn’t configured any circle guidelines yet.
+              {t("circle.thisCircleHasntConfiguredAnyCircle")}
             </T>
           )}
         </View>
@@ -179,7 +180,7 @@ export function CircleHomePanel({
           <View style={[s.row, { gap: 7, paddingHorizontal: 2 }]}>
             <Icon name="pin-outline" color={C.coral} size={17} />
             <Heading level={2} style={s.eyebrow}>
-              PINNED MOMENT
+              {t("circle.pinnedMoment")}
             </Heading>
           </View>
           {home.pinnedPost ? (
@@ -187,7 +188,7 @@ export function CircleHomePanel({
           ) : (
             <View style={[s.card, { padding: 20 }]}>
               <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-                No moment is pinned right now.
+                {t("circle.noMomentIsPinnedRightNow")}
               </T>
             </View>
           )}
@@ -292,7 +293,7 @@ export function CircleHomeEditor({
     const error = validateCircleHomeDraft({ welcomeMessage, rulesText });
     if (error || !canEdit || !home) {
       setSaveError(
-        error ?? "Home editing is unavailable while permissions are refreshed.",
+        error ?? t("circle.homeEditingIsUnavailableWhilePermissions"),
       );
       return;
     }
@@ -316,7 +317,7 @@ export function CircleHomeEditor({
       }
 
       if (!isMountedForScope()) return;
-      setSaveMessage("Home details saved.");
+      setSaveMessage(t("circle.homeDetailsSaved"));
       refreshCircleHome();
     });
   }, [
@@ -334,9 +335,7 @@ export function CircleHomeEditor({
   const changePinnedPost = useCallback(
     (postId: number | null) => {
       if (!canEdit || !home) {
-        setPinError(
-          "Pinned-post changes are unavailable while permissions are refreshed.",
-        );
+        setPinError(t("circle.pinnedPostChangesAreUnavailableWhile"));
         return;
       }
 
@@ -387,8 +386,8 @@ export function CircleHomeEditor({
     [feedItems, home?.pinnedPost?.id],
   );
   const pinActionTitle = home?.pinnedPost
-    ? "Replace pinned post"
-    : "Pin this post";
+    ? t("circle.replacePinnedPost")
+    : t("circle.pinThisPost");
 
   // A fresh, explicit server refusal is final; the parent’s render gate unmounts this editor.
   if (isAuthorityAvailable && home && !home.canManage) return null;
@@ -396,24 +395,24 @@ export function CircleHomeEditor({
   return (
     <View style={[s.card, { padding: SPACE[16], gap: SPACE[16] }]}>
       <View style={{ gap: SPACE[4] }}>
-        <T variant="cardTitle">Edit Circle Home</T>
+        <T variant="cardTitle">{t("circle.editCircleHome")}</T>
         <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
-          These details appear to people who can view this circle’s Home.
+          {t("circle.theseDetailsAppearToPeopleWho")}
         </T>
       </View>
 
       <View style={{ gap: SPACE[8] }}>
         <View testID="circle-welcome-label-count" style={fieldHeaderStyle}>
           <T variant="eyebrow" style={{ color: C.muted }}>
-            WELCOME MESSAGE
+            {t("circle.welcomeMessage")}
           </T>
           <T variant="meta" style={{ color: C.muted }}>
             {circleHomeTextLength(welcomeMessage)}/
-            {CIRCLE_HOME_WELCOME_MAX.toLocaleString()}
+            {formatNumber(CIRCLE_HOME_WELCOME_MAX)}
           </T>
         </View>
         <TextInput
-          accessibilityLabel="Welcome message"
+          accessibilityLabel={t("circle.welcomeMessage2")}
           editable={canEdit && !isSavingText}
           multiline
           maxLength={CIRCLE_HOME_WELCOME_MAX * 2}
@@ -424,7 +423,7 @@ export function CircleHomeEditor({
             setSaveError(null);
             setSaveMessage(null);
           }}
-          placeholder="Write a welcome for your circle…"
+          placeholder={t("circle.writeAWelcomeForYourCircle")}
           placeholderTextColor={C.secondary}
           textAlignVertical="top"
           value={welcomeMessage}
@@ -435,7 +434,7 @@ export function CircleHomeEditor({
       <View style={{ gap: SPACE[8] }}>
         <View testID="circle-rules-label-count" style={fieldHeaderStyle}>
           <T variant="eyebrow" style={{ color: C.muted }}>
-            RULES — ONE PER LINE
+            {t("circle.rulesOnePerLine")}
           </T>
           <T
             variant="meta"
@@ -444,12 +443,16 @@ export function CircleHomeEditor({
               textAlign: stackFieldCounts ? "left" : "right",
             }}
           >
-            {ruleMetrics.ruleCount}/{CIRCLE_HOME_RULES_MAX} rules ·{" "}
-            {ruleMetrics.longestRuleLength}/{CIRCLE_HOME_RULE_MAX}
+            {t("circle.rules", {
+              ruleCount: ruleMetrics.ruleCount,
+              CIRCLE_HOME_RULES_MAX,
+              longestRuleLength: ruleMetrics.longestRuleLength,
+              CIRCLE_HOME_RULE_MAX,
+            })}
           </T>
         </View>
         <TextInput
-          accessibilityLabel="Circle rules, one per line"
+          accessibilityLabel={t("circle.circleRulesOnePerLine")}
           editable={canEdit && !isSavingText}
           multiline
           maxLength={CIRCLE_HOME_RULES_TEXT_MAX * 2}
@@ -458,7 +461,7 @@ export function CircleHomeEditor({
             setSaveError(null);
             setSaveMessage(null);
           }}
-          placeholder="Be kind and make room for others.\nRespect privacy."
+          placeholder={t("circle.beKindAndMakeRoomFor")}
           placeholderTextColor={C.secondary}
           textAlignVertical="top"
           value={rulesText}
@@ -483,14 +486,16 @@ export function CircleHomeEditor({
 
       <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
         <Button
-          title={isSavingText ? "Saving Home…" : "Save Home details"}
+          title={
+            isSavingText ? t("circle.savingHome") : t("circle.saveHomeDetails")
+          }
           loading={isSavingText}
           disabled={!canEdit || !!validationError}
           onPress={saveText}
           style={{ flexGrow: 1, flexBasis: 170 }}
         />
         <Button
-          title="Cancel"
+          title={t("common.cancel")}
           secondary
           disabled={isSavingText}
           onPress={onClose}
@@ -499,7 +504,7 @@ export function CircleHomeEditor({
       </View>
       {saveError && !isSavingText && canEdit && (
         <Button
-          title="Retry saving Home"
+          title={t("circle.retrySavingHome")}
           secondary
           onPress={saveText}
           style={{ alignSelf: "flex-start" }}
@@ -510,31 +515,31 @@ export function CircleHomeEditor({
       {!isAuthorityAvailable || !home ? (
         <View style={[s.card, { padding: 14 }]}>
           <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
-            We’re refreshing Home permissions. Your welcome and guidelines draft
-            is still here; pinned-post details return once they’re confirmed.
+            {t("circle.wereRefreshingHomePermissionsYourWelcome")}
           </T>
         </View>
       ) : (
         <>
           <View style={{ gap: 5 }}>
-            <T style={{ fontSize: 17, fontWeight: "700" }}>Pinned post</T>
+            <T style={{ fontSize: 17, fontWeight: "700" }}>
+              {t("circle.pinnedPost")}
+            </T>
             <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
-              Pin one existing moment. Choosing a post never changes the welcome
-              or rules draft.
+              {t("circle.pinOneExistingMomentChoosingA")}
             </T>
           </View>
 
           {home.pinnedPost ? (
             <View style={{ gap: 8 }}>
               <Heading level={2} style={s.eyebrow}>
-                CURRENTLY PINNED
+                {t("circle.currentlyPinned")}
               </Heading>
               <PostCard post={home.pinnedPost} embedded />
               <Button
                 title={
                   desiredPostId === null && isSavingPin
-                    ? "Unpinning…"
-                    : "Unpin this post"
+                    ? t("circle.unpinning")
+                    : t("circle.unpinThisPost")
                 }
                 secondary
                 loading={desiredPostId === null && isSavingPin}
@@ -545,7 +550,7 @@ export function CircleHomeEditor({
           ) : (
             <View style={[s.card, { padding: 14 }]}>
               <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
-                Nothing is pinned yet. Choose an existing moment below.
+                {t("circle.nothingIsPinnedYetChooseAn")}
               </T>
             </View>
           )}
@@ -553,8 +558,8 @@ export function CircleHomeEditor({
           <View style={{ gap: 10 }}>
             <T style={s.eyebrow}>
               {home.pinnedPost
-                ? "CHOOSE A REPLACEMENT"
-                : "CHOOSE A POST TO PIN"}
+                ? t("circle.chooseAReplacement")
+                : t("circle.chooseAPostToPin")}
             </T>
             {uniqueFeedItems.length ? (
               uniqueFeedItems.map((post) => (
@@ -563,7 +568,7 @@ export function CircleHomeEditor({
                   <Button
                     title={
                       desiredPostId === post.id && isSavingPin
-                        ? "Updating pinned post…"
+                        ? t("circle.updatingPinnedPost")
                         : pinActionTitle
                     }
                     secondary
@@ -575,12 +580,12 @@ export function CircleHomeEditor({
               ))
             ) : (
               <T style={{ color: C.muted, fontSize: 13, lineHeight: 20 }}>
-                No loaded circle posts are available to pin.
+                {t("circle.noLoadedCirclePostsAreAvailable")}
               </T>
             )}
             {hasNextFeedPage && (
               <Button
-                title="Show more circle posts"
+                title={t("circle.showMoreCirclePosts")}
                 secondary
                 loading={isFetchingNextFeedPage}
                 disabled={!canEdit || isSavingPin}
@@ -598,7 +603,7 @@ export function CircleHomeEditor({
                 style={editorStyles.error}
               />
               <Button
-                title="Retry pinned-post change"
+                title={t("circle.retryPinnedPostChange")}
                 secondary
                 disabled={
                   !canEdit || desiredPostId === undefined || isSavingPin
@@ -665,7 +670,7 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
           await utils.circleHome.prompt.invalidate({ circleId: home.circleId });
         },
         onError: () => {
-          setError("The circle prompt could not be saved. Please try again.");
+          setError(t("circle.theCirclePromptCouldNotBe"));
         },
       },
     );
@@ -673,14 +678,14 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
 
   return (
     <View style={[s.card, { padding: 20, gap: 12 }]}>
-      <T style={s.eyebrow}>THIS WEEK’S PROMPT</T>
+      <T style={s.eyebrow}>{t("circle.thisWeeksPrompt")}</T>
       {body ? (
         <T style={{ color: C.ink, fontSize: 16, lineHeight: 23 }}>{body}</T>
       ) : (
         <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
           {home.canManage
-            ? "Set one prompt. New posts in this circle are gathered under it."
-            : "No prompt is active right now."}
+            ? t("circle.setOnePromptNewPostsIn")
+            : t("circle.noPromptIsActiveRightNow")}
         </T>
       )}
       {posts.length > 0 && (
@@ -690,7 +695,7 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
               key={post.id}
               style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}
             >
-              {post.text.trim() || "A photo or video"}
+              {post.text.trim() || t("circle.aPhotoOrVideo")}
             </T>
           ))}
         </View>
@@ -699,11 +704,11 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
         (editing ? (
           <View style={{ gap: 10 }}>
             <TextInput
-              accessibilityLabel="Circle prompt"
+              accessibilityLabel={t("circle.circlePrompt")}
               maxLength={CIRCLE_PROMPT_MAX}
               multiline
               onChangeText={setDraft}
-              placeholder="Ask the circle something"
+              placeholder={t("circle.askTheCircleSomething")}
               value={draft}
               style={{
                 color: C.ink,
@@ -715,12 +720,12 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
             {error && <StatusMessage message={error} tone="error" />}
             <View style={[s.row, { gap: 8 }]}>
               <Button
-                title="Save prompt"
+                title={t("circle.savePrompt")}
                 loading={setPrompt.isPending}
                 onPress={() => save(draft)}
               />
               <Button
-                title="Cancel"
+                title={t("common.cancel")}
                 secondary
                 onPress={() => {
                   setEditing(false);
@@ -733,13 +738,13 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
         ) : (
           <View style={[s.row, { gap: 8 }]}>
             <Button
-              title={body ? "Change prompt" : "Set prompt"}
+              title={body ? t("circle.changePrompt") : t("circle.setPrompt")}
               secondary
               onPress={() => setEditing(true)}
             />
             {body ? (
               <Button
-                title="Clear prompt"
+                title={t("circle.clearPrompt")}
                 secondary
                 loading={setPrompt.isPending}
                 onPress={() => save("")}

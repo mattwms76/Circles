@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export type MessageCompositionOperation = {
   scope: string;
   generation: number;
@@ -51,10 +52,10 @@ export function conversationAccessibility(
   const unreadCount = normalizedUnreadCount(unread);
   const value =
     unreadCount === 0
-      ? "No unread messages"
+      ? t("shell.noUnreadMessages")
       : `${unreadCount} unread ${unreadCount === 1 ? "message" : "messages"}`;
   return {
-    label: `Open conversation with ${displayName}`,
+    label: t("shell.openConversationWith", { displayName }),
     value,
   };
 }

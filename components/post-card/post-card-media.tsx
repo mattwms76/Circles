@@ -2,6 +2,7 @@ import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
 import { PostVideo } from "../post-video";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
+import { t } from "../../lib/i18n";
 
 export function PostCardMedia({
   mediaAccessibilityLabel,
@@ -25,11 +26,11 @@ export function PostCardMedia({
             accessible
             accessibilityRole="image"
             accessibilityLabel={mediaAccessibilityLabel}
-            unavailableLabel="Photo unavailable"
-            retryLabel="Retry photo"
+            unavailableLabel={t("common.photoUnavailable")}
+            retryLabel={t("common.retryPhoto")}
             unavailableContent={
               <StatusMessage
-                message="Photo unavailable."
+                message={t("common.photoUnavailable2")}
                 tone="error"
                 style={{ fontSize: 14, fontWeight: "700", textAlign: "center" }}
               />

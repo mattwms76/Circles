@@ -3,6 +3,8 @@ import { StatusMessage } from "@/components/status-message";
 import { Button, C, s, T } from "@/components/circles-ui";
 import { ComposerPill } from "../composer-pill";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
+import { circleCategoryLabel } from "../../lib/i18n/labels";
 
 export function CreateCircleSettings({
   category,
@@ -38,7 +40,7 @@ export function CreateCircleSettings({
     <>
       {mode === "circle" ? (
         <>
-          <T style={s.eyebrow}>WHAT BRINGS YOU TOGETHER?</T>
+          <T style={s.eyebrow}>{t("create.whatBringsYouTogether")}</T>
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
             {[
               "Lifestyle",
@@ -51,17 +53,17 @@ export function CreateCircleSettings({
             ].map((item) => (
               <ComposerPill
                 key={item}
-                title={item}
+                title={circleCategoryLabel(item)}
                 selected={category === item}
                 onPress={() => changeCategory(item)}
                 disabled={isDraftLocked}
               />
             ))}
           </View>
-          <T style={s.eyebrow}>WHO CAN JOIN?</T>
+          <T style={s.eyebrow}>{t("create.whoCanJoin")}</T>
           <View style={[s.row, { gap: 9, flexWrap: "wrap" }]}>
             <ComposerPill
-              title="Public · anyone can join"
+              title={t("create.publicAnyoneCanJoin")}
               icon="globe-outline"
               selected={privacy === "public"}
               onPress={() => changePrivacy("public")}
@@ -69,7 +71,7 @@ export function CreateCircleSettings({
               privacyPill
             />
             <ComposerPill
-              title="Private · approval needed"
+              title={t("create.privateApprovalNeeded")}
               icon="lock-closed-outline"
               selected={privacy === "private"}
               onPress={() => changePrivacy("private")}
@@ -80,7 +82,7 @@ export function CreateCircleSettings({
         </>
       ) : (
         <>
-          <T style={s.eyebrow}>SHARE WITH</T>
+          <T style={s.eyebrow}>{t("create.shareWith")}</T>
           <ScrollView
             showsVerticalScrollIndicator={false}
             horizontal
@@ -88,7 +90,11 @@ export function CreateCircleSettings({
             contentContainerStyle={{ gap: 8 }}
           >
             <ComposerPill
-              title={mode === "story" ? "All signed-in people" : "Everyone"}
+              title={
+                mode === "story"
+                  ? t("create.allSignedInPeople")
+                  : t("create.everyone")
+              }
               selected={!circleId}
               onPress={() => changeCircleId(undefined)}
               disabled={isDraftLocked}
@@ -107,20 +113,20 @@ export function CreateCircleSettings({
           </ScrollView>
           {mode === "story" && recipient.kind === "everyone" && (
             <T variant="meta" style={{ color: C.secondary }}>
-              Audience: all signed-in people. Guests cannot watch stories.
+              {t("create.audienceAllSignedInPeopleGuests")}
             </T>
           )}
           {recipient.kind === "selected" && (
             <T style={{ color: C.secondary, fontSize: 12 }}>
-              Selected circle: {recipient.name}.
+              {t("create.selectedCircle", { name: recipient.name })}
               {mode === "story"
-                ? " Only approved circle members can watch."
+                ? t("create.onlyApprovedCircleMembersCanWatch")
                 : ""}
             </T>
           )}
           {recipient.kind === "resolving" && (
             <StatusMessage
-              message="Finding your selected circle…"
+              message={t("create.findingYourSelectedCircle")}
               tone="info"
               testID="create-recipient-status"
             />
@@ -130,14 +136,14 @@ export function CreateCircleSettings({
               <StatusMessage
                 message={
                   mode === "story"
-                    ? "Couldn't load the selected circle. Retry or explicitly choose All signed-in people."
-                    : "Couldn't load the selected circle. Retry or choose Everyone."
+                    ? t("create.couldntLoadTheSelectedCircleRetry")
+                    : t("create.couldntLoadTheSelectedCircleRetry2")
                 }
                 tone="error"
                 testID="create-recipient-status"
               />
               <Button
-                title="Retry selected circle"
+                title={t("create.retrySelectedCircle")}
                 secondary
                 disabled={isPublishing || !recipientCanRetry}
                 onPress={() => {
@@ -150,8 +156,8 @@ export function CreateCircleSettings({
             <StatusMessage
               message={
                 mode === "story"
-                  ? "Selected circle is unavailable. Choose All signed-in people or another approved circle; your selected audience has not changed."
-                  : "Selected circle is unavailable. Choose Everyone or another circle."
+                  ? t("create.selectedCircleIsUnavailableChooseAll")
+                  : t("create.selectedCircleIsUnavailableChooseEveryone")
               }
               tone="error"
               testID="create-recipient-status"

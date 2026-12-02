@@ -2,6 +2,7 @@ import { SPACE } from "../../lib/ui-scales";
 import { View } from "react-native";
 import { C, IconButton, s, Wordmark } from "@/components/circles-ui";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateHeader({
   draftEditingLocked,
@@ -32,7 +33,7 @@ export function CreateHeader({
               router.replace("/");
             }
           }}
-          label="Close composer"
+          label={t("create.closeComposer")}
           disabled={isDraftLocked}
         />
       </View>

@@ -4,6 +4,8 @@
  * (5 minutes to 30 days ahead), so the picker can never offer a time the server will refuse.
  */
 
+import { getFormattingLocale, t } from "./i18n";
+
 export type ScheduleOption = { key: string; label: string; startsAt: Date };
 
 const MIN = 60 * 1000;
@@ -26,26 +28,30 @@ export function scheduleOptions(now: Date = new Date()): ScheduleOption[] {
   return [
     {
       key: "30m",
-      label: "In 30 minutes",
+      label: t("live.scheduleIn30Minutes"),
       startsAt: new Date(now.getTime() + 30 * MIN),
     },
-    { key: "1h", label: "In 1 hour", startsAt: new Date(now.getTime() + HOUR) },
+    {
+      key: "1h",
+      label: t("live.scheduleIn1Hour"),
+      startsAt: new Date(now.getTime() + HOUR),
+    },
     {
       key: "3h",
-      label: "In 3 hours",
+      label: t("live.scheduleIn3Hours"),
       startsAt: new Date(now.getTime() + 3 * HOUR),
     },
     {
       key: "evening",
       label:
         evening.getDate() === now.getDate()
-          ? "Tonight at 8pm"
-          : "Tomorrow at 8pm",
+          ? t("live.scheduleTonightAt8pm")
+          : t("live.scheduleTomorrowAt8pm"),
       startsAt: evening,
     },
     {
       key: "tomorrow",
-      label: "Tomorrow, same time",
+      label: t("live.scheduleTomorrowSameTime"),
       startsAt: tomorrowSameTime,
     },
   ];
@@ -57,19 +63,22 @@ export function formatScheduledStart(
   now: Date = new Date(),
 ): string {
   const time = startsAt
-    .toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    .toLocaleTimeString(getFormattingLocale(), {
+      hour: "numeric",
+      minute: "2-digit",
+    })
     .toLowerCase();
   const day = new Date(startsAt);
   day.setHours(0, 0, 0, 0);
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const days = Math.round((day.getTime() - today.getTime()) / (24 * HOUR));
-  if (days === 0) return `Today at ${time}`;
-  if (days === 1) return `Tomorrow at ${time}`;
-  const date = startsAt.toLocaleDateString(undefined, {
+  if (days === 0) return t("live.startsTodayAt", { time });
+  if (days === 1) return t("live.startsTomorrowAt", { time });
+  const date = startsAt.toLocaleDateString(getFormattingLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
   });
-  return `${date} at ${time}`;
+  return t("live.startsOnDateAt", { date, time });
 }

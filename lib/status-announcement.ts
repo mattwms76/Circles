@@ -1,3 +1,5 @@
+import { localizeKnownMessage } from "./i18n/labels";
+
 export type StatusTone = "info" | "success" | "error";
 
 type StatusLiveRegion = "polite" | "assertive";
@@ -28,7 +30,9 @@ export function normalizeStatusMessage(
   message: string | null | undefined,
 ): string | null {
   const normalized = message?.trim();
-  return normalized ? normalized : null;
+  // Fixed client copy thrown as English Error text is localized here, where it
+  // reaches the screen; any other text is shown as given.
+  return normalized ? localizeKnownMessage(normalized) : null;
 }
 
 function statusLiveRegionForTone(tone: StatusTone): StatusLiveRegion {

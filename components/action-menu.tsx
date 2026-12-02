@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { C, Icon, T, type IconName } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
+import { t } from "../lib/i18n";
 
 /** One choice in an {@link ActionMenu}. */
 export type ActionMenuItem = {
@@ -280,7 +281,7 @@ export function ActionMenu({
                   ...items.map((item) => ({ ...item, cancel: false })),
                   {
                     key: "cancel",
-                    label: "Cancel",
+                    label: t("common.cancel"),
                     icon: "close" as IconName,
                     onSelect: () => undefined,
                     cancel: true,

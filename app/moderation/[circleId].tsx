@@ -6,6 +6,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import { moderationScopeKey } from "@/lib/moderation-ui";
 import { resolveModerationRouteAuthGate } from "@/lib/moderation-authority";
+import { t } from "../../lib/i18n";
 
 export default function ModerationReportsScreen() {
   const { circleId: rawCircleId } = useLocalSearchParams<{
@@ -24,9 +25,9 @@ export default function ModerationReportsScreen() {
       <AppShell>
         <Empty
           icon="shield-outline"
-          title="This Reports link isn’t valid."
-          text="Return to a circle to review its reports."
-          action="Find circles"
+          title={t("moderation.thisReportsLinkIsntValid")}
+          text={t("moderation.returnToACircleToReview")}
+          action={t("common.findCircles")}
           onAction={() => router.replace("/circles")}
         />
       </AppShell>
@@ -38,9 +39,9 @@ export default function ModerationReportsScreen() {
       <AppShell>
         <Empty
           icon="shield-outline"
-          title="We couldn’t confirm your sign-in."
-          text="Check your connection, then try again before reviewing this circle’s reports."
-          action="Try again"
+          title={t("common.weCouldntConfirmYourSignIn")}
+          text={t("moderation.checkYourConnectionThenTryAgain")}
+          action={t("common.tryAgain")}
           onAction={refresh}
         />
       </AppShell>
@@ -60,9 +61,9 @@ export default function ModerationReportsScreen() {
       <AppShell>
         <Empty
           icon="shield-outline"
-          title="Reports are for circle managers."
-          text="Sign in with an owner or moderator account to review this circle’s reports."
-          action="Sign in"
+          title={t("moderation.reportsAreForCircleManagers")}
+          text={t("moderation.signInWithAnOwnerOr")}
+          action={t("common.signIn")}
           onAction={showLogin}
         />
       </AppShell>

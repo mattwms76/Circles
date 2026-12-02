@@ -4,6 +4,7 @@ import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-scr
 import { CircleManageHome } from "./circle-manage-home";
 import { CircleManageMembers } from "./circle-manage-members";
 import { CircleManagePosts } from "./circle-manage-posts";
+import { t } from "../../lib/i18n";
 
 export function CircleManageTab({
   approveManagedMember,
@@ -73,21 +74,21 @@ export function CircleManageTab({
       {tab === "Manage" && manageTabAvailable && (
         <View style={{ gap: 20 }}>
           <Heading level={2} style={{ fontSize: 18, fontWeight: "700" }}>
-            Look after your people.
+            {t("circle.lookAfterYourPeople")}
           </Heading>
           <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-            Owners appoint moderators. Owners and moderators keep the circle
-            welcoming.
+            {t("circle.ownersAppointModeratorsOwnersAndModerators")}
           </T>
           {isAdmin && (
             <View style={[s.card, { padding: 16, gap: 10 }]}>
-              <T style={{ fontSize: 17, fontWeight: "700" }}>Reports</T>
+              <T style={{ fontSize: 17, fontWeight: "700" }}>
+                {t("common.reports")}
+              </T>
               <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
-                Review reported moments and record a final Keep or Remove
-                decision.
+                {t("circle.reviewReportedMomentsAndRecordA")}
               </T>
               <Button
-                title="Open Reports"
+                title={t("circle.openReports")}
                 secondary
                 icon="flag-outline"
                 disabled={!canManageCircleContents}

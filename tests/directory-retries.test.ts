@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const circlesSource = sourceWithDataHooks("app/(tabs)/circles.tsx");
-const circlesUiSource = readFileSync(
+const circlesUiSource = readLocalizedSource(
   new URL("../components/circles-ui.tsx", import.meta.url),
   "utf8",
 );

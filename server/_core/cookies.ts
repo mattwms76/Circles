@@ -1,4 +1,4 @@
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie as parseCookieHeader } from "cookie";
 import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import {
   LEGACY_COOKIE_NAME,
