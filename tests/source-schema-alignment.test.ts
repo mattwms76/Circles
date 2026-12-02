@@ -616,9 +616,12 @@ describe("remediation11 source-only schema declaration alignment", () => {
     );
     // +1 unique constraint from liveViewerMutes (migration 0052).
     expect(actualUniques()).toHaveLength(20);
+    // +liveViewerMutes user index, +scheduledStreams host index (migration 0052), and three
+    // hot-path indexes (migration 0057): liveSignals is polled per viewer and bulk-deleted by
+    // stream, and the message rate limiter counts by authorId inside the send transaction.
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(41); // +liveViewerMutes user index, +scheduledStreams host index (migration 0052).
+    ).toBe(44);
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)
