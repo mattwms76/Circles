@@ -33,10 +33,18 @@ type PublicReadinessStatus = {
   mediaUploadReady: boolean;
 };
 
+/**
+ * The 27 durable application tables are the floor, not an exact count. Every approved additive
+ * migration adds RLS tables (live mutes, schedules, graduation, posters...), and an exact match
+ * silently turned production readiness off after each one. Fewer tables still fails closed, and
+ * the exact catalog checks live in critical_contract_ready.
+ */
+export const MIN_APP_TABLE_COUNT = 27;
+
 export function readinessFromEvidence(evidence: ReadinessEvidence | null) {
   const database =
     evidence?.runtime_role === "circles_app_runtime" &&
-    Number(evidence.app_table_count) === 27 &&
+    Number(evidence.app_table_count) >= MIN_APP_TABLE_COUNT &&
     evidence.critical_contract_ready === true;
   const oauthState = database && evidence?.oauth_store_ready === true;
   const rateLimitStore = evidence?.rate_limit_store_ready === true;

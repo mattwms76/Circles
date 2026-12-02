@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { C } from "@/lib/circles-theme";
 import { SPACE, TYPE } from "@/lib/ui-scales";
+import { reportClientError } from "../lib/error-reporter";
 import { t } from "../lib/i18n";
 
 type Props = {
@@ -41,6 +42,10 @@ export class ErrorBoundary extends Component<Props, State> {
       // Keep the component stack in the browser console where a developer will look for it.
       console.error(info.componentStack);
     }
+    reportClientError(error, {
+      boundary: this.props.name ?? "screen",
+      fatal: false,
+    });
     this.props.onError?.(error, info);
   }
 

@@ -11,6 +11,8 @@ export const profile = {
   accountSettings: "ACCOUNT SETTINGS",
   accountSecurity: "Account & security",
   connectEmailSignIn: "Connect email sign-in",
+  notificationPreferences: "Notification preferences",
+  switchLanguage: "Language: {language}",
   back: "Back",
   goBackFromThisProfile: "Go back from this profile",
   thisPersonCouldntBeFound: "This person couldn’t be found.",

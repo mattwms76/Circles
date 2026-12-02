@@ -21,7 +21,8 @@ import {
   reports,
   socialUploads,
 } from "../drizzle/schema";
-import { postShares } from "../drizzle/safety-schema";
+import { postShares, safetyReports } from "../drizzle/safety-schema";
+import { moderationCases } from "../drizzle/moderation-schema";
 import {
   postPublishReceiptInsertProjection,
   postPublishReceipts,
@@ -637,6 +638,47 @@ export async function deletePost(
   return { success: true };
 }
 
+/**
+ * True when the post is the subject of an open platform safety report or an open circle
+ * moderation case. Author deletions on reported posts soft-delete (`author_deleted`) instead of
+ * hard-deleting the row and media, preserving evidence while hiding the post everywhere.
+ */
+async function hasOpenPostModerationHold(
+  tx: SocialTransaction,
+  postId: number,
+): Promise<boolean> {
+  try {
+    return await tx.transaction(async (savepoint) => {
+      const [openCase] = await savepoint
+        .select({ id: moderationCases.id })
+        .from(moderationCases)
+        .where(
+          and(
+            eq(moderationCases.postId, postId),
+            eq(moderationCases.status, "open"),
+          ),
+        )
+        .limit(1);
+      if (openCase) return true;
+      const [openReport] = await savepoint
+        .select({ id: safetyReports.id })
+        .from(safetyReports)
+        .where(
+          and(
+            eq(safetyReports.targetType, "post"),
+            eq(safetyReports.targetId, postId),
+            eq(safetyReports.status, "open"),
+          ),
+        )
+        .limit(1);
+      return Boolean(openReport);
+    });
+  } catch (error) {
+    if (isMissingPostPublishReceiptSchema(error)) return false;
+    throw error;
+  }
+}
+
 async function deletePostWithAuthority(
   tx: SocialTransaction,
   userId: number,
@@ -660,6 +702,15 @@ async function deletePostWithAuthority(
       targetId: post.id,
       removedBy: userId,
       reason: "circle_moderation",
+    });
+    return;
+  }
+  if (await hasOpenPostModerationHold(tx, post.id)) {
+    await softDeleteContent(tx, {
+      targetType: "post",
+      targetId: post.id,
+      removedBy: userId,
+      reason: "author_deleted",
     });
     return;
   }
