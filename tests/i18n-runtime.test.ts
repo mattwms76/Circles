@@ -59,8 +59,19 @@ describe("locale selection", () => {
 
   it("matches shipped locales by tag, then language, then English", () => {
     expect(matchLocale(["en-GB"])).toBe("en");
+    expect(matchLocale(["es-MX", "en-US"])).toBe("es");
     expect(matchLocale(["fr-FR", "de"])).toBe("en");
     expect(matchLocale([])).toBe("en");
+  });
+
+  it("switches to Spanish (es) and falls back to English for untranslated keys", () => {
+    setLocale("es");
+    expect(getLocale()).toBe("es");
+    expect(t("feed.photoSharedBy", { name: "Ada" })).toBe(
+      "Foto compartida por Ada",
+    );
+    expect(t("counts.member", { count: 1 })).toBe("1 miembro");
+    expect(t("counts.member", { count: 3 })).toBe("3 miembros");
   });
 
   it("switches to the pseudo-locale in development and notifies subscribers", () => {

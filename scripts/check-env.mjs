@@ -211,6 +211,7 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
   "server/_core/index.ts",
   "server/_core/notification.ts",
   "server/_core/oauth.ts",
+  "server/_core/oauth-state.ts",
   "server/_core/postgres-config.mjs",
   "server/_core/runtimeSecurity.ts",
 ]);
