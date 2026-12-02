@@ -45,7 +45,19 @@ export function Icon({
   size?: number;
   color?: string;
 }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  // Icons are decorative: every control that shows one carries its own label, so the icon-font
+  // glyph (a private-use character such as "\uf58d") must never leak into an accessible name.
+  return (
+    <Ionicons
+      name={name}
+      size={size}
+      color={color}
+      aria-hidden
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    />
+  );
 }
 export type TProps = TextProps & { variant?: TypeRole };
 export function T({ style, variant, ...props }: TProps) {
@@ -148,6 +160,11 @@ export type AvatarProps = {
   livePulse?: boolean;
   /** Identity wrapper supplies authoritative accessible live state. */
   accessibilityLabel?: string;
+  /**
+   * Name the avatar for assistive tech with `name` when no name is shown next to it. Leave false
+   * (the default) where the name is adjacent so screen readers don't announce it twice.
+   */
+  labelled?: boolean;
 };
 
 function avatarFallback(name: string, size: number) {
@@ -183,12 +200,19 @@ export function Avatar({
   live = false,
   livePulse = false,
   accessibilityLabel,
+  labelled = false,
 }: AvatarProps) {
+  // A labelled avatar is one image named for the person. Otherwise the person's name is already
+  // adjacent (a row, a byline, a profile heading), so the picture is decorative and hidden.
+  const label = accessibilityLabel ?? (labelled && name ? name : undefined);
   return (
     <View
-      accessible={!!accessibilityLabel}
-      accessibilityRole={accessibilityLabel ? "image" : undefined}
-      accessibilityLabel={accessibilityLabel}
+      accessible={!!label}
+      accessibilityRole={label ? "image" : undefined}
+      accessibilityLabel={label}
+      aria-hidden={label ? undefined : true}
+      importantForAccessibility={label ? "yes" : "no-hide-descendants"}
+      accessibilityElementsHidden={!label}
       style={{
         width: size + (ring ? 8 : 0),
         height: size + (ring ? 8 : 0),
@@ -203,6 +227,7 @@ export function Avatar({
       {uri ? (
         <Image
           source={{ uri }}
+          accessible={false}
           style={{ width: size, height: size, borderRadius: size }}
           contentFit="cover"
           transition={180}
