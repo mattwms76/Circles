@@ -270,6 +270,9 @@ exports.runScenario = async function runScenario(mode) {
   };
   modules["../../lib/live-chat-realtime-apply"] =
     modules["../lib/live-chat-realtime-apply"];
+  modules["../lib/live-realtime-apply"] = {
+    applyLiveRealtimeEvent: () => false,
+  };
   const qc = {
     cancelQueries: async () => {},
     clear() {},

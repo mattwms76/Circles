@@ -10,6 +10,9 @@ export const ageBandSql = (): SQL => sql`'adult'`;
 export const viewerAgeBandSql = (): SQL => sql`'adult'`;
 export const viewerCanSeeUserSql = (): SQL => sql`true`;
 export const circleInViewerSpaceSql = (): SQL => sql`true`;
+export const viewerRefAgeBandSql = (): SQL => sql`'adult'`;
+export const viewerRefCanSeeUserSql = (): SQL => sql`true`;
+export const circleInViewerRefSpaceSql = (): SQL => sql`true`;
 export const readViewerAgeState = async () => ({
   status: "accepted" as const,
   band: "adult" as const,

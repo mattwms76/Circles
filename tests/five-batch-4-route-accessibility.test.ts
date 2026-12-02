@@ -42,8 +42,9 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
   });
 
   it("keeps Live list freshness while exposing truthful card labels and retry state", () => {
-    expect(liveLobby).toContain(
-      "trpc.live.list.useQuery({}, { refetchInterval: 5000 })",
+    // Fast poll while realtime is down; a slow safety net while live hints are pushed.
+    expect(liveLobby).toMatch(
+      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_LOBBY_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveLobby).toContain(
       "const liveRetrying = lives.isFetching && !lives.isLoading;",
@@ -73,8 +74,8 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(liveScreen).toContain(
       'contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}',
     );
-    expect(liveScreen).toContain(
-      "trpc.live.list.useQuery({}, { refetchInterval: 4000 })",
+    expect(liveScreen).toMatch(
+      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_SCREEN_LIST_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveScreen).toContain("retrying={livesRetrying}");
     expect(liveScreen).toContain("retrying={chatRetrying}");
