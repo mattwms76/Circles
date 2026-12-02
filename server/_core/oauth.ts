@@ -1,3 +1,4 @@
+import { requestHeader } from "./email-auth-input";
 import type { Express, Request, Response } from "express";
 import { APPLICATION_SESSION_TTL_MS } from "../../shared/const.js";
 import { CIRCLES_NATIVE_OAUTH_REDIRECT_URI } from "../../shared/oauth-redirect-contract.js";
@@ -196,11 +197,6 @@ function setApplicationSession(
   if (!setSessionCookie(req, res, sessionToken, APPLICATION_SESSION_TTL_MS)) {
     throw new Error("Browser session cookie requires HTTPS or loopback HTTP");
   }
-}
-
-function requestHeader(req: Request, name: string): string | undefined {
-  const value = req.headers[name.toLowerCase()];
-  return typeof value === "string" ? value : undefined;
 }
 
 function presentedBearer(req: Request): string | null {

@@ -1,14 +1,9 @@
+import { isRecord } from "../shared/guards";
 import { t } from "../lib/i18n";
 type LiveTerminalState = {
   kind: "access-revoked" | "ended";
   message: string;
 };
-
-type UnknownRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function errorCode(error: unknown): string | null {
   if (!isRecord(error)) return null;

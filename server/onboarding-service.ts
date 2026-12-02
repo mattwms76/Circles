@@ -1,3 +1,4 @@
+import { countValue, toIso as asIso } from "./social-core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -44,15 +45,6 @@ type SaveOnboardingInput = {
 
 function onboardingError(code: TRPCError["code"], message: string): never {
   throw new TRPCError({ code, message });
-}
-
-function countValue(value: unknown): number {
-  const count = Number(value ?? 0);
-  return Number.isFinite(count) ? count : 0;
-}
-
-function asIso(value: Date): string {
-  return value.toISOString();
 }
 
 function asOnboardingStatus(row: OnboardingProfileRow): OnboardingStatus {
