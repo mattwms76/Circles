@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { stories } from "../drizzle/stories-schema";
 import { circles, comments, messages, posts, users } from "../drizzle/schema";
 import { activeHostLeases, liveSignals, streams } from "../drizzle/live-schema";
 import {
@@ -146,6 +147,16 @@ async function targetPreview(
       .where(eq(streams.id, targetId))
       .limit(1);
     return clip(rows[0]?.title);
+  }
+  if (targetType === "story") {
+    // A story is its own record. Without this branch the lookup below reads the users table with
+    // the story's id, so a takedown could be recorded against an unrelated account, or refused.
+    const rows = await db
+      .select({ text: stories.text })
+      .from(stories)
+      .where(and(eq(stories.id, targetId), isNull(stories.deletedAt)))
+      .limit(1);
+    return clip(rows[0]?.text);
   }
   const rows = await db
     .select({ name: users.name })

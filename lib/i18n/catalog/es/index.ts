@@ -113,6 +113,7 @@ export const es = {
     accountSettings: "CONFIGURACIÓN DE LA CUENTA",
     accountSecurity: "Cuenta y seguridad",
     connectEmailSignIn: "Conectar correo electrónico",
+    notificationPreferences: "Preferencias de notificaciones",
     switchLanguage: "Idioma: {language}",
     signOut: "Cerrar sesión",
     saved: "Guardados",

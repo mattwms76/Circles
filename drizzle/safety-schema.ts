@@ -228,6 +228,7 @@ export const TAKEDOWN_TARGET_TYPES = [
   "comment",
   "message",
   "live_stream",
+  "story",
 ] as const;
 export type TakedownTargetType = (typeof TAKEDOWN_TARGET_TYPES)[number];
 

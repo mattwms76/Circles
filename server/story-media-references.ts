@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { stories } from "../drizzle/stories-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { notTakenDownSql } from "./age-space";
 import { isStoriesReady } from "./stories-readiness";
 
 type Database = CirclesDatabase | CirclesTransaction;
@@ -30,6 +31,8 @@ export async function loadActiveStoryMediaReferences(
         eq(stories.media, media),
         isNull(stories.deletedAt),
         gt(stories.expiresAt, sql`pg_catalog.clock_timestamp()`),
+        // A taken-down story stops authorising its media, like a taken-down post or message.
+        notTakenDownSql("story", stories.id),
       ),
     )
     .limit(200);
@@ -48,10 +51,19 @@ export async function hasStoryMediaAttachment(
   media: string,
 ): Promise<boolean> {
   if (!(await optionalStoriesReady(db))) return false;
+  // Only a live reference keeps media alive. A deleted, expired or taken-down story no longer
+  // holds its media, so the media can be reclaimed rather than kept indefinitely.
   const rows = await db
     .select({ id: stories.id })
     .from(stories)
-    .where(eq(stories.media, media))
+    .where(
+      and(
+        eq(stories.media, media),
+        isNull(stories.deletedAt),
+        gt(stories.expiresAt, sql`pg_catalog.clock_timestamp()`),
+        notTakenDownSql("story", stories.id),
+      ),
+    )
     .limit(1);
   return rows.length > 0;
 }
