@@ -215,6 +215,10 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   const sharedGuards = load("shared/guards.ts");
   modules["../shared/guards"] = sharedGuards;
   modules["@/shared/guards"] = sharedGuards;
+  const offlineDrafts = load("lib/offline-draft-outbox.ts");
+  modules["./offline-draft-outbox"] = offlineDrafts;
+  modules["../lib/offline-draft-outbox"] = offlineDrafts;
+  modules["../../lib/offline-draft-outbox"] = offlineDrafts;
   const offlineCache = load("lib/offline-query-cache.ts");
   modules["./offline-query-cache"] = offlineCache;
   modules["../lib/offline-query-cache"] = offlineCache;

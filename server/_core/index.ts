@@ -24,6 +24,10 @@ import {
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { startMaintenanceScheduler } from "../maintenance-scheduler";
+import {
+  createSupabaseStorageOperatorDelete,
+  registerStorageOperatorDelete,
+} from "../storage";
 import { createCorsMiddleware } from "./cors";
 import { clearLegacySessionCookie, isSecureRequest } from "./cookies";
 import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
@@ -644,6 +648,7 @@ export async function startServer() {
     });
   });
   installGracefulShutdown(server);
+  registerStorageOperatorDelete(createSupabaseStorageOperatorDelete());
   const maintenance = startMaintenanceScheduler();
   if (maintenance) {
     server.once("close", () => maintenance.stop());
