@@ -15,6 +15,8 @@ import {
   deleteRecordedVideo,
   recordedVideoBase64,
 } from "@/lib/recorded-video-files";
+import { compressedVideoBase64 } from "@/lib/video-compression";
+import { createVideoPosterBase64 } from "@/lib/video-poster";
 import { ComposerPublishSnapshot } from "../../components/composer-pill";
 import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
@@ -264,9 +266,34 @@ export function useCreateMedia(
     const previousUrl = reusableUploadUrl(snapshot.reusableUpload, key);
     if (previousUrl) return previousUrl;
 
-    const base64 = recorded
-      ? await recordedVideoBase64(recorded, maxUploadMb * 1024 * 1024)
-      : await assetBase64(snapshot.asset);
+    const maxBytes = maxUploadMb * 1024 * 1024;
+    // Native builds re-encode videos to ~720p H.264 first; null means upload the original
+    // (web, Expo Go, encoder failure or no saving).
+    const compressed =
+      snapshot.asset.type === "video" && mimeType === "video/mp4"
+        ? await compressedVideoBase64(
+            {
+              uri: snapshot.asset.uri,
+              fileSize: snapshot.asset.fileSize,
+            },
+            {
+              maxBytes,
+              ...(recorded
+                ? {
+                    recording: {
+                      maxDurationSeconds: recorded.maxDurationSeconds,
+                    },
+                  }
+                : {}),
+            },
+          )
+        : null;
+    if (!publishScopeIsCurrent(scope)) return null;
+    const base64 =
+      compressed ??
+      (recorded
+        ? await recordedVideoBase64(recorded, maxBytes)
+        : await assetBase64(snapshot.asset));
     if (!publishScopeIsCurrent(scope)) return null;
     const result = await upload.mutateAsync({
       base64,
@@ -286,6 +313,57 @@ export function useCreateMedia(
     setReusableUpload({ key, url: result.url });
     return result.url;
   }
+  /**
+   * Uploads one poster frame for a video post. Poster failure never blocks publishing: the post
+   * goes out without one and feeds show a plain play card. The result (including a failure) is
+   * cached with the video upload so a retry sends the identical payload.
+   */
+  async function uploadVideoPoster(
+    snapshot: ComposerPublishSnapshot,
+    scope: Batch1OperationScope,
+    mediaUrl: string | undefined,
+  ): Promise<string | undefined | null> {
+    if (
+      snapshot.mode !== "post" ||
+      !mediaUrl ||
+      !snapshot.asset ||
+      snapshot.asset.type !== "video"
+    )
+      return undefined;
+    const key = mediaUploadKey({
+      uri: snapshot.asset.uri,
+      mimeType: supportedMime(snapshot.asset),
+      fileSize: snapshot.asset.fileSize,
+    });
+    const reusable = snapshot.reusableUpload;
+    if (
+      reusable?.key === key &&
+      reusable.url === mediaUrl &&
+      reusable.poster !== undefined
+    )
+      return reusable.poster ?? undefined;
+    let poster: string | undefined;
+    try {
+      const frame = await createVideoPosterBase64(snapshot.asset.uri);
+      if (frame && publishScopeIsCurrent(scope)) {
+        const result = await upload.mutateAsync({
+          base64: frame,
+          mimeType: "image/jpeg",
+          purpose: "videoPoster",
+        });
+        poster = result.url;
+      }
+    } catch {
+      poster = undefined;
+    }
+    if (!publishScopeIsCurrent(scope)) return null;
+    setReusableUpload((current) =>
+      current?.key === key && current.url === mediaUrl
+        ? { ...current, poster: poster ?? null }
+        : current,
+    );
+    return poster;
+  }
 
   return {
     acceptRecording,
@@ -296,5 +374,6 @@ export function useCreateMedia(
     retakeRecordedVideo,
     selectMode,
     uploadAsset,
+    uploadVideoPoster,
   };
 }

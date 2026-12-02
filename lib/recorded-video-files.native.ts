@@ -174,7 +174,7 @@ function nextAdoptedFilename(): string {
   return `recorded-${randomUUID()}.mp4`;
 }
 
-function base64FromBytes(bytes: Uint8Array): string {
+export function base64FromBytes(bytes: Uint8Array): string {
   const chunks: string[] = [];
   const chunkSize = 3 * 8192;
 

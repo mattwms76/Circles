@@ -290,6 +290,15 @@ const EXPECTED_FOREIGN_KEYS = [
     "no action",
   ],
   [
+    "circles_app.postVideoPosters",
+    "postVideoPosters_postId_fkey",
+    ["postId"],
+    "circles_app.posts",
+    ["id"],
+    "cascade",
+    "no action",
+  ],
+  [
     "circles_app.reactions",
     "reactions_postId_fkey",
     ["postId"],
@@ -561,14 +570,15 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 36 canonical tables, 248 columns, eight enums, 41 FKs, 36 PKs and 21 checks", () => {
+  it("retains exactly 37 canonical tables, 251 columns, eight enums, 42 FKs, 37 PKs and 22 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
-    expect(configs).toHaveLength(36);
-    expect(byName.size).toBe(36);
+    // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
+    expect(configs).toHaveLength(37);
+    expect(byName.size).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(248);
-    expect(actualForeignKeys()).toHaveLength(41);
+    ).toBe(251);
+    expect(actualForeignKeys()).toHaveLength(42);
     expect(
       configs.reduce(
         (total, config) =>
@@ -577,10 +587,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(36);
+    ).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(21);
+    ).toBe(22);
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {
@@ -607,7 +617,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
       sortRows([...EXPECTED_FOREIGN_KEYS].map((row) => [...row])),
     );
     const names = actualForeignKeys().map((row) => `${row[0]}.${row[1]}`);
-    expect(new Set(names).size).toBe(41);
+    expect(new Set(names).size).toBe(42);
   });
 
   it("models the 13 standard indexes as named NULLS DISTINCT UNIQUE constraints without changing uniqueness", () => {
@@ -621,7 +631,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     // stream, and the message rate limiter counts by authorId inside the send transaction.
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(44);
+    ).toBe(45); // +postVideoPosters poster index (migration 0058).
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)
