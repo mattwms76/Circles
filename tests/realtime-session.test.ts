@@ -149,9 +149,12 @@ async function openStream(
   bearer: string,
   credential: "bearer" | "cookie" = "bearer",
   res = new StreamResponse(),
+  viewerMayContinue: () => Promise<boolean> = async () => true,
 ) {
   const get = vi.fn();
-  registerRealtimeRoutes({ get } as unknown as Express);
+  registerRealtimeRoutes({ get } as unknown as Express, {
+    viewerMayContinue,
+  });
   expect(get.mock.calls[0][0]).toBe("/api/realtime/events");
   const handler = get.mock.calls[0][1] as (
     req: Request,
@@ -246,6 +249,59 @@ describe("realtime session authority", () => {
       true,
     );
     expect(stream.res.end).not.toHaveBeenCalled();
+  });
+
+  it("closes the stream on the next heartbeat when the viewer is suspended", async () => {
+    // A durable session stays valid across a suspension, so the stream must
+    // re-check viewer access rather than trusting the session alone.
+    const stream = await openStream(
+      await token(),
+      "bearer",
+      new StreamResponse(),
+      async () => false,
+    );
+    expect(stream.res.end).not.toHaveBeenCalled();
+    await advanceHeartbeat();
+    expectClosed(stream);
+    expectNoMoreEvents(stream);
+    // Only the connect frame was ever written; the heartbeat that noticed the
+    // suspension does not queue a frame of its own.
+    expect(stream.res.frames).toEqual([": connected\n\n"]);
+  });
+
+  it("keeps streaming while the viewer remains permitted", async () => {
+    const checks = vi.fn(async () => true);
+    const stream = await openStream(
+      await token(),
+      "bearer",
+      new StreamResponse(),
+      checks,
+    );
+    await advanceHeartbeat();
+    await advanceHeartbeat();
+    expect(checks).toHaveBeenCalledTimes(2);
+    expect(checks).toHaveBeenCalledWith(userId);
+    expect(stream.res.frames).toEqual([
+      ": connected\n\n",
+      ": heartbeat\n\n",
+      ": heartbeat\n\n",
+    ]);
+    expect(stream.res.end).not.toHaveBeenCalled();
+  });
+
+  it("closes when the viewer-access check itself fails", async () => {
+    // Fail closed: an access-store outage must not leave a stream running.
+    const stream = await openStream(
+      await token(),
+      "bearer",
+      new StreamResponse(),
+      async () => {
+        throw new Error("access store unavailable");
+      },
+    );
+    await advanceHeartbeat();
+    expectClosed(stream);
+    expectNoMoreEvents(stream);
   });
 
   it.each(["bearer", "cookie"] as const)(
@@ -366,7 +422,7 @@ describe("realtime session authority", () => {
   it("ends a real HTTP SSE response after logout revokes its exact session", async () => {
     const bearer = await token();
     const app = express();
-    registerRealtimeRoutes(app);
+    registerRealtimeRoutes(app, { viewerMayContinue: async () => true });
     server = await new Promise<Server>((resolve) => {
       const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
     });
