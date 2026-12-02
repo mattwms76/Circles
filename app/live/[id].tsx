@@ -687,14 +687,19 @@ function LiveSessionScreen({
                                   disabled: chatModeration.busy,
                                 }}
                                 accessibilityRole="button"
-                                accessibilityLabel={`Remove ${message.userName}'s message`}
+                                accessibilityLabel={t(
+                                  "live.removeChatMessage",
+                                  {
+                                    name: message.userName,
+                                  },
+                                )}
                                 hitSlop={8}
                               >
                                 <T
                                   variant="meta"
                                   style={{ color: C.secondary }}
                                 >
-                                  Remove
+                                  {t("live.remove")}
                                 </T>
                               </Pressable>
                               <Pressable
@@ -711,13 +716,19 @@ function LiveSessionScreen({
                                 accessibilityRole="button"
                                 accessibilityLabel={
                                   message.muted
-                                    ? `Unmute ${message.userName}`
-                                    : `Mute ${message.userName} in this stream`
+                                    ? t("live.unmuteViewer", {
+                                        name: message.userName,
+                                      })
+                                    : t("live.muteViewerInStream", {
+                                        name: message.userName,
+                                      })
                                 }
                                 hitSlop={8}
                               >
                                 <T variant="meta" style={{ color: C.coral }}>
-                                  {message.muted ? "Unmute" : "Mute"}
+                                  {message.muted
+                                    ? t("live.unmute")
+                                    : t("live.mute")}
                                 </T>
                               </Pressable>
                             </View>

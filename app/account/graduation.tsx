@@ -13,9 +13,10 @@ import {
 import { useCircles } from "@/hooks/circles-context";
 import { useTeenGraduation } from "@/hooks/server/use-teen-graduation";
 import { SPACE } from "@/lib/ui-scales";
+import { getFormattingLocale, t } from "@/lib/i18n";
 
 function birthdayLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(getFormattingLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -35,38 +36,36 @@ export default function GraduationScreen() {
   return (
     <AppShell sidebar={false}>
       <View style={{ gap: SPACE[16] }}>
-        <Heading style={s.title}>Moving to Adult Space</Heading>
+        <Heading style={s.title}>{t("account.movingToAdultSpace")}</Heading>
 
         {status.isLoading ? (
           <Loading />
         ) : status.error ? (
           <Empty
             icon="alert-circle-outline"
-            title="We couldn’t load this"
+            title={t("account.graduationLoadError")}
             text={status.error.message}
           />
         ) : data?.phase === "upcoming" ? (
           <>
             <T style={{ color: C.secondary }}>
-              On {birthdayLabel(data.birthday)} you move to Adult Space. Teen
-              Space closes for you then, along with your teen follows, messages
-              and posts.
+              {t("account.graduationUpcoming", {
+                birthday: birthdayLabel(data.birthday),
+              })}
             </T>
             <T style={{ color: C.secondary }}>
-              For each circle you own, choose whether to start a new adult
-              version of it. Only its name, description and privacy carry over.
-              Members are not moved and are not told.
+              {t("account.graduationChooseCircles")}
             </T>
             {!data.choicesOpen ? (
               <T variant="meta" style={{ color: C.secondary }}>
-                You can choose in the week before your birthday.
+                {t("account.graduationChoicesOpenSoon")}
               </T>
             ) : null}
             {data.circles.length === 0 ? (
               <Empty
                 icon="people-outline"
-                title="No circles to move"
-                text="You don’t own any Teen Space circles."
+                title={t("account.noCirclesToMove")}
+                text={t("account.youDontOwnTeenSpaceCircles")}
               />
             ) : (
               data.circles.map((circle) => {
@@ -83,20 +82,25 @@ export default function GraduationScreen() {
                     </Heading>
                     <T variant="meta" style={{ color: C.secondary }}>
                       {circle.choice === "move"
-                        ? "A new adult version will be created after your birthday."
+                        ? t("account.graduationChoiceMove")
                         : circle.choice === "leave"
-                          ? "This circle stays in Teen Space."
-                          : "No choice yet. It stays in Teen Space unless you choose to move it."}
+                          ? t("account.graduationChoiceLeave")
+                          : t("account.graduationChoiceNone")}
                     </T>
                     <View style={[s.row, { gap: SPACE[8], flexWrap: "wrap" }]}>
                       <Button
-                        title="Move it"
+                        title={t("account.moveIt")}
                         secondary={circle.choice !== "move"}
                         disabled={!data.choicesOpen}
                         loading={
                           pending && setChoice.variables?.choice === "move"
                         }
-                        accessibilityLabel={`Move ${circle.name} to Adult Space`}
+                        accessibilityLabel={t(
+                          "account.moveCircleToAdultSpace",
+                          {
+                            name: circle.name,
+                          },
+                        )}
                         onPress={() =>
                           setChoice.mutate({
                             circleId: circle.id,
@@ -105,13 +109,18 @@ export default function GraduationScreen() {
                         }
                       />
                       <Button
-                        title="Leave it"
+                        title={t("account.leaveIt")}
                         secondary={circle.choice !== "leave"}
                         disabled={!data.choicesOpen}
                         loading={
                           pending && setChoice.variables?.choice === "leave"
                         }
-                        accessibilityLabel={`Leave ${circle.name} in Teen Space`}
+                        accessibilityLabel={t(
+                          "account.leaveCircleInTeenSpace",
+                          {
+                            name: circle.name,
+                          },
+                        )}
                         onPress={() =>
                           setChoice.mutate({
                             circleId: circle.id,
@@ -133,12 +142,10 @@ export default function GraduationScreen() {
         ) : data?.phase === "moving" ? (
           <>
             <T style={{ color: C.secondary }}>
-              Happy birthday. You chose to bring {data.pending}{" "}
-              {data.pending === 1 ? "circle" : "circles"} with you. Each one
-              starts fresh in Adult Space, with you as owner.
+              {t("account.graduationMoving", { count: data.pending })}
             </T>
             <Button
-              title="Create my adult circles"
+              title={t("account.createMyAdultCircles")}
               icon="sparkles-outline"
               loading={runMoves.isPending}
               onPress={() => runMoves.mutate()}
@@ -152,11 +159,11 @@ export default function GraduationScreen() {
         ) : (
           <Empty
             icon="checkmark-circle-outline"
-            title="Nothing to do"
+            title={t("account.nothingToDo")}
             text={
               runMoves.isSuccess
-                ? "Your adult circles are ready."
-                : "There’s nothing waiting for you here."
+                ? t("account.yourAdultCirclesAreReady")
+                : t("account.nothingWaitingForYou")
             }
           />
         )}
