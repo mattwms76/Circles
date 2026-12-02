@@ -43,13 +43,13 @@ function atLeast(version: string, floor: [number, number, number]): boolean {
 
 describe("dependency security resolutions", () => {
   it("keeps the distinct ws major lines at their supported patched floors", () => {
-    expect(packageVersion("@expo/cli", "ws")).toBe("8.21.0");
-    expect(packageVersion("react-native", "ws")).toBe("7.5.11");
+    expect(packageVersion("@expo/cli", "ws")).toBe("8.23.1");
+    expect(packageVersion("react-native", "ws")).toBe("7.5.14");
   });
 
   it("keeps the installed framework and native module versions unchanged", () => {
     for (const [name, version] of Object.entries({
-      expo: "58.0.26",
+      expo: "58.1.0",
       react: "19.3.0",
       "react-native": "0.88.1",
       "expo-constants": "58.0.16",
@@ -57,8 +57,8 @@ describe("dependency security resolutions", () => {
     })) {
       expect(rootRequire(`${name}/package.json`).version).toBe(version);
     }
-    expect(packageVersion("expo", "@expo/cli")).toBe("58.1.21");
-    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("58.0.23");
+    expect(packageVersion("expo", "@expo/cli")).toBe("58.1.22");
+    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("58.0.24");
     const cliDirectory = dirname(rootRequire.resolve("@expo/cli/package.json"));
     const cliManifest = JSON.parse(
       readFileSync(join(cliDirectory, "package.json"), "utf8"),
@@ -85,7 +85,7 @@ describe("dependency security resolutions", () => {
       "@expo/fingerprint",
       "@typescript-eslint/typescript-estree",
     ]) {
-      expect(packageVersion(parent, "minimatch")).toBe("11.0.2");
+      expect(packageVersion(parent, "minimatch")).toBe("11.0.10");
     }
     const fingerprintRequire = requireFromPackage("@expo/fingerprint");
     const paths = fingerprintRequire("./build/utils/Path.js") as {
@@ -231,10 +231,10 @@ describe("dependency security resolutions", () => {
 
   it("uses the supported Expo plist and signing-toolchain backports", () => {
     expect(packageVersion("@expo/plist", "@xmldom/xmldom")).toBe("0.8.15");
-    expect(packageVersion("@expo/cli", "node-forge")).toBe("1.4.3");
+    expect(packageVersion("@expo/cli", "node-forge")).toBe("1.4.4");
     expect(
       packageVersion("@expo/code-signing-certificates", "node-forge"),
-    ).toBe("1.4.3");
+    ).toBe("1.4.4");
     expect(
       atLeast(rootRequire("mysql2/package.json").version, [3, 23, 1]),
     ).toBe(true);

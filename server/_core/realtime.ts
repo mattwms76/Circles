@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { publishRealtime, subscribeRealtime } from "../realtime-bus";
+import { subscribeRealtime } from "../realtime-bus";
 import { sdk } from "./sdk";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { createSseSender } from "../sse-sender";
@@ -20,7 +20,7 @@ export const MAX_REALTIME_STREAMS_PER_USER = 3;
 /** A stream slot frees only on disconnect, so retries are paced rather than tight. */
 const REALTIME_RETRY_AFTER_SECONDS = 30;
 
-export type RealtimeStreamAdmissionResult =
+type RealtimeStreamAdmissionResult =
   | { kind: "allowed"; release: () => void }
   | { kind: "rejected"; retryAfterSeconds: number };
 
@@ -67,7 +67,8 @@ export const realtimeStreamAdmission = new RealtimeStreamAdmission();
 /**
  * Server-sent events stream for signed-in clients. Authentication reuses the same
  * request authentication as every other API route; the stream carries only
- * routing metadata ({type:"activity"} / {type:"message", conversationId, messageId}) —
+ * routing metadata ({type:"activity"} / {type:"message", conversationId, messageId} /
+ * {type:"live", streamId, kind} / {type:"live_list"}) —
  * never content — and clients refetch through the ordinary authorized queries.
  * Polling remains the fallback for clients that cannot stream.
  */
@@ -203,5 +204,3 @@ export function registerRealtimeRoutes(app: Express): void {
     }
   });
 }
-
-export { publishRealtime };

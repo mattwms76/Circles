@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ACTIVITY_ID_MAX, ACTIVITY_PAGE_MAX } from "../shared/activity";
 import { router } from "./_core/trpc";
+import { infiniteQueryDirection } from "./infinite-query-input";
 import { spaceProcedure } from "./age-gate";
 import {
   getActivityPreferences,
@@ -19,6 +20,7 @@ const listInput = scope
   .extend({
     limit: z.number().int().min(1).max(ACTIVITY_PAGE_MAX).optional(),
     cursor: z.object({ beforeId: id }).strict().optional(),
+    direction: infiniteQueryDirection,
   })
   .strict();
 const preferencesInput = scope.extend({ circleId: id.optional() }).strict();

@@ -12,7 +12,7 @@ import {
 
 type Db = CirclesDatabase | CirclesTransaction;
 
-export type RemovalReason =
+type RemovalReason =
   "author_deleted" | "moderator_removed" | "circle_moderation";
 
 /**

@@ -44,6 +44,14 @@ import {
   handleLiveUnmuteViewer,
   handleLiveReact,
 } from "./live-handlers";
+import {
+  noteLiveHeartbeat,
+  notifyLiveChat,
+  notifyLiveChatRemoved,
+  notifyLiveReaction,
+  notifyLiveStreamEnded,
+  notifyLiveViewersChanged,
+} from "./live-realtime";
 
 const liveEnabledProcedure = spaceProcedure.use(async ({ next }) => {
   await assertPlatformFeature(await requireDb(), "liveStreamingEnabled");
@@ -56,7 +64,6 @@ export {
   canHostCircleRole,
   canSendSignal,
   hasActiveHostLease,
-  hasActiveLease,
   hasActiveViewerLease,
   hasCurrentLiveSignalGeneration,
   hostLeaseBelongsToStream,
@@ -64,7 +71,6 @@ export {
   isP2pAudienceAtCapacity,
   signalPayloadIsValid,
   wouldExceedLiveSignalQuota,
-  type LiveSignalSession,
 } from "./live-service";
 
 /**
@@ -82,17 +88,30 @@ export const liveRouter = router({
     .input(liveCreateInput)
     .mutation(({ ctx, input }) => handleLiveCreate(ctx, input)),
 
-  end: spaceProcedure
-    .input(liveEndInput)
-    .mutation(({ ctx, input }) => handleLiveEnd(ctx, input)),
+  end: spaceProcedure.input(liveEndInput).mutation(async ({ ctx, input }) => {
+    const result = await handleLiveEnd(ctx, input);
+    // Realtime hints run only after the authoritative write committed.
+    notifyLiveStreamEnded(input.streamId);
+    return result;
+  }),
 
   heartbeat: liveEnabledProcedure
     .input(liveHeartbeatInput)
-    .mutation(({ ctx, input }) => handleLiveHeartbeat(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveHeartbeat(ctx, input);
+      void noteLiveHeartbeat(input.streamId, input.ready);
+      return result;
+    }),
 
   join: liveEnabledProcedure
     .input(liveJoinInput)
-    .mutation(({ ctx, input }) => handleLiveJoin(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveJoin(ctx, input);
+      // A host reload is not an audience change; a viewer join is.
+      if (result.hostId !== ctx.user.id)
+        notifyLiveViewersChanged(input.streamId);
+      return result;
+    }),
 
   relay: liveEnabledProcedure
     .input(liveRelayInput)
@@ -104,7 +123,11 @@ export const liveRouter = router({
 
   leave: spaceProcedure
     .input(liveLeaveInput)
-    .mutation(({ ctx, input }) => handleLiveLeave(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveLeave(ctx, input);
+      notifyLiveViewersChanged(input.streamId);
+      return result;
+    }),
 
   signals: liveEnabledProcedure
     .input(liveSignalsInput)
@@ -120,7 +143,11 @@ export const liveRouter = router({
 
   sendChat: liveEnabledProcedure
     .input(liveSendChatInput)
-    .mutation(({ ctx, input }) => handleLiveSendChat(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveSendChat(ctx, input);
+      notifyLiveChat(input.streamId, ctx.user.id);
+      return result;
+    }),
 
   /**
    * Host or circle moderator removes one chat line from their own broadcast. Like end/leave this
@@ -128,7 +155,11 @@ export const liveRouter = router({
    */
   removeChat: spaceProcedure
     .input(liveRemoveChatInput)
-    .mutation(({ ctx, input }) => handleLiveRemoveChat(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveRemoveChat(ctx, input);
+      notifyLiveChatRemoved(input.streamId);
+      return result;
+    }),
 
   /** Host-only: stop one viewer sending chat on this stream. */
   muteViewer: liveEnabledProcedure
@@ -157,5 +188,9 @@ export const liveRouter = router({
 
   react: liveEnabledProcedure
     .input(liveReactInput)
-    .mutation(({ ctx, input }) => handleLiveReact(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveReact(ctx, input);
+      notifyLiveReaction(input.streamId, ctx.user.id);
+      return result;
+    }),
 });

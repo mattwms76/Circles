@@ -50,7 +50,7 @@ export async function withOperationDeadline<T>(
   }
 }
 
-export type RequestCancellation = {
+type RequestCancellation = {
   signal: AbortSignal;
   dispose: () => void;
 };

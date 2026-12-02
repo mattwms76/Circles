@@ -61,7 +61,7 @@ function decodedPathname(value: string): string | null {
 }
 
 /** Identifies absolute, protocol-relative, encoded, or malformed paths imitating managed media. */
-export function isManagedMediaPathLookalike(value: string): boolean {
+function isManagedMediaPathLookalike(value: string): boolean {
   const pathname = decodedPathname(value);
   return pathname !== null && pathname.startsWith(MANAGED_MEDIA_URL_PREFIX);
 }
@@ -78,7 +78,7 @@ export function isAllowedMediaAttachmentReference(value: string): boolean {
 }
 
 /** Encrypted media gets the authenticated application route, never an arbitrary origin. */
-export function isEncryptedManagedSocialMediaUrl(value: string): boolean {
+function isEncryptedManagedSocialMediaUrl(value: string): boolean {
   return managedSocialMediaKeyFromUrl(value) !== null;
 }
 

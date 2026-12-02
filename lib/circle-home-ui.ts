@@ -10,23 +10,23 @@ import {
 
 export { CIRCLE_HOME_RULE_MAX, CIRCLE_HOME_RULES_MAX, CIRCLE_HOME_WELCOME_MAX };
 
-export type CircleHomeAccess = {
+type CircleHomeAccess = {
   privacy: "public" | "private";
   joined?: boolean;
   role?: "owner" | "moderator" | "member" | "pending" | null;
 };
 
-export type CircleHomeScope = {
+type CircleHomeScope = {
   circleId: number;
   viewerId: number | null;
 };
 
-export type CircleHomeDraft = {
+type CircleHomeDraft = {
   welcomeMessage: string;
   rulesText: string;
 };
 
-export type CircleHomeUiState = {
+type CircleHomeUiState = {
   home?: CircleHome;
   isLoading: boolean;
   isError: boolean;

@@ -1,4 +1,9 @@
 import type { LiveStream } from "@/shared/social";
+import { useCircles } from "@/hooks/circles-context";
+import {
+  LIVE_CHAT_ACTIVE_POLL_MS,
+  liveRefetchIntervalMs,
+} from "@/lib/live-realtime-apply";
 import { trpc } from "@/lib/trpc";
 
 export function useLiveSessionActions({
@@ -12,11 +17,16 @@ export function useLiveSessionActions({
   live: LiveStream | undefined;
   participantReady: boolean;
 }) {
+  // Chat, removals and reactions arrive as realtime hints; polling is the fallback.
+  const { realtimeStreamHealthy } = useCircles();
   const chat = trpc.live.chat.useQuery(
     { streamId },
     {
       enabled: !!user && !!live && participantReady,
-      refetchInterval: 2000,
+      refetchInterval: liveRefetchIntervalMs(
+        realtimeStreamHealthy,
+        LIVE_CHAT_ACTIVE_POLL_MS,
+      ),
       retry: false,
     },
   );
