@@ -7,11 +7,11 @@ import {
 } from "@/components/activity-preferences";
 import { AppShell } from "@/components/app-shell";
 import { useCircles } from "@/hooks/circles-context";
+import { InPageBackControl } from "../../hooks/use-shell-back-control";
 import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/activity-repairs";
 import { activityScopeKey } from "@/lib/activity-ui";
 import {
   Heading,
-  Button,
   C,
   Empty,
   IconButton,
@@ -23,6 +23,7 @@ import {
 export default function ActivityPreferencesScreen() {
   const router = useRouter();
   const { authState, refresh, showLogin, user } = useCircles();
+  // Exactly one way back: the shell header on narrow layouts, this close button on wide ones.
 
   return (
     <AppShell>
@@ -61,11 +62,13 @@ export default function ActivityPreferencesScreen() {
               <T variant="eyebrow">YOUR ACTIVITY</T>
               <Heading variant="title">Update preferences</Heading>
             </View>
-            <IconButton
-              icon="close"
-              label="Back to Updates"
-              onPress={() => router.replace("/updates")}
-            />
+            <InPageBackControl>
+              <IconButton
+                icon="close"
+                label="Back to Updates"
+                onPress={() => router.replace("/updates")}
+              />
+            </InPageBackControl>
           </View>
           <T variant="body" style={{ color: C.secondary }}>
             Make Updates fit the way you want to keep up with your circles.
@@ -73,12 +76,6 @@ export default function ActivityPreferencesScreen() {
           <ActivityPreferencesPanel
             key={activityScopeKey({ viewerId: user.id })}
             viewerId={user.id}
-          />
-          <Button
-            title="Back to Updates"
-            secondary
-            onPress={() => router.replace("/updates")}
-            style={{ alignSelf: "flex-start" }}
           />
         </View>
       )}

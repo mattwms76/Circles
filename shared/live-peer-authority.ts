@@ -3,13 +3,13 @@ export type LivePeerAuthorityViewer = Readonly<{
   generation: number;
 }>;
 
-export type LivePeerAuthorityCandidate = LivePeerAuthorityViewer &
+type LivePeerAuthorityCandidate = LivePeerAuthorityViewer &
   Readonly<{
     lastSeenAt: Date | null | undefined;
     leftAt: Date | null;
   }>;
 
-export type LivePeerAuthorityMembership = Readonly<{
+type LivePeerAuthorityMembership = Readonly<{
   userId: number;
   role: string | null | undefined;
 }>;

@@ -38,12 +38,12 @@ const OAUTH_CALLBACK_PATH = "/api/oauth/callback";
 const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
 const ACCOUNT_EMAIL_CONTINUATION = "/account/email";
 
-export type OAuthStatePayload = {
+type OAuthStatePayload = {
   redirectUri: string;
   nonce: string;
 };
 
-export type PendingOAuthState = OAuthStatePayload & {
+type PendingOAuthState = OAuthStatePayload & {
   state: string;
   frontendOrigin: string;
   expiresAt: number;
@@ -643,7 +643,7 @@ async function completeNativeServerCallback(
  * binding for logout only, including retries after revocation/expiry. REST and tRPC share this
  * exact gate so neither endpoint becomes the weaker logout route.
  */
-export function isAllowedLogoutOrigin(req: Request, origin: string): boolean {
+function isAllowedLogoutOrigin(req: Request, origin: string): boolean {
   if (trustedFrontendWebOrigins().has(origin)) return true;
   return (
     isLoopbackApiHost(req.hostname) && configuredFrontendOrigins().has(origin)

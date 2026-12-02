@@ -27,8 +27,20 @@ function deepFreezeContract(value) {
 export const APPLICATION_SCHEMA = "circles_app";
 export const ADMIN_SCHEMA = "circles_admin";
 /**
- * Metadata-only, complete current state captured 2026-10-28.  This is an
- * explicit reviewed variant, not an inventory exemption or namespace pattern.
+ * Metadata-only, complete current state captured 2026-12-02 (refreshed from the
+ * 2026-10-28 capture with scripts/refresh-current-authorization-contract.mjs).  This is
+ * an explicit reviewed variant, not an inventory exemption or namespace pattern.
+ *
+ * Reviewed differences from 2026-10-28:
+ * - circles_app policies for the 20 tables added by migrations 0034-0053, each with its
+ *   runtime policy and (from 0054) the restrictive anon/authenticated deny.
+ * - Eleven circles_admin native_* helpers now take p_app_id (Circles-Admin
+ *   integration/prepared-security-20261027/004_native_application_binding.sql) and
+ *   unscoped_read_allowed was added (Circles-Admin
+ *   integration/prepared-security-20261111/authority-unscoped-read.sql). Each live body
+ *   matches that source verbatim.
+ * - circles_admin_runtime_sessions_update deparses its unchanged IN ('email', 'supabase')
+ *   check in the newer PostgreSQL form.
  */
 export const CURRENT_AUTHORIZATION_CONTRACT = deepFreezeContract(
   currentAuthorizationContract,
@@ -5056,9 +5068,10 @@ export const POLICY_CONTRACT_VARIANTS = Object.freeze({
   ]),
   /**
    * Complete metadata-only capture after duplicate consolidation, the two
-   * closed-table deny policies, and review-handoff authorization landed.
+   * closed-table deny policies, review-handoff authorization, the 0034-0054
+   * application tables and the native application binding landed.
    */
-  current_complete_20261028: CURRENT_AUTHORIZATION_CONTRACT.policies,
+  current_complete_20261202: CURRENT_AUTHORIZATION_CONTRACT.policies,
 });
 
 /**

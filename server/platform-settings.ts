@@ -8,7 +8,7 @@ import {
 } from "../shared/platform-settings";
 import { getDb } from "./db";
 import { apiError } from "./api-error";
-import { loadTurnConfiguration } from "./turn-config";
+import { describeLiveMediaTransport } from "./live-transport";
 
 /**
  * The narrow common surface implemented by both a Drizzle database and its
@@ -43,12 +43,9 @@ function liveReleaseAccepted(): boolean {
   );
 }
 
+/** LiveKit SFU, or P2P with a validated TURN relay (never STUN-only). */
 function liveRelayConfigured(): boolean {
-  try {
-    return loadTurnConfiguration() !== null;
-  } catch {
-    return false;
-  }
+  return describeLiveMediaTransport().configured;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

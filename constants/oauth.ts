@@ -28,10 +28,7 @@ const env = {
   apiBaseUrl: extra.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
 };
 
-export const OAUTH_PORTAL_URL = env.portal;
-export const OAUTH_SERVER_URL = env.server;
-export const OWNER_OPEN_ID = env.ownerId;
-export const API_BASE_URL = env.apiBaseUrl;
+const API_BASE_URL = env.apiBaseUrl;
 
 export const SESSION_TOKEN_KEY = "app_session_token";
 export const USER_INFO_KEY = "circles-user-info";
@@ -43,7 +40,7 @@ type NativeOAuthPreparation = {
   expiresIn: number;
 };
 
-export type StartOAuthLoginOptions = {
+type StartOAuthLoginOptions = {
   /** Only the protected email-connection migration may request this route. */
   continuation?: OAuthContinuation;
 };
@@ -147,7 +144,7 @@ function getWebFrontendOrigin(): string {
  * - Web: the public API callback endpoint
  * - Native: the app's fixed the previous platform deep link
  */
-export const getRedirectUri = () => {
+const getRedirectUri = () => {
   if (ReactNative.Platform.OS === "web") return apiUrl("/api/oauth/callback");
   return CIRCLES_NATIVE_OAUTH_REDIRECT_URI;
 };
@@ -156,7 +153,7 @@ export const getRedirectUri = () => {
  * The web login entrypoint. It does not construct OAuth state in the client;
  * the server sets an HttpOnly state/nonce cookie and redirects to the previous platform.
  */
-export const getLoginUrl = (options?: StartOAuthLoginOptions) => {
+const getLoginUrl = (options?: StartOAuthLoginOptions) => {
   if (ReactNative.Platform.OS !== "web") {
     throw new Error("Native login must be started with startOAuthLogin");
   }
@@ -241,11 +238,6 @@ export async function getNativeOAuthPendingFlow(): Promise<NativeOAuthPendingFlo
   );
 }
 
-/** Returns the token for backwards-compatible callers that do not need flow metadata. */
-export async function getNativeOAuthFlowToken(): Promise<string | null> {
-  return (await getNativeOAuthPendingFlow())?.flowToken ?? null;
-}
-
 export async function isNativeOAuthPendingFlowCurrent(
   expected: NativeOAuthPendingFlow,
 ): Promise<boolean> {
@@ -305,15 +297,6 @@ export async function clearNativeOAuthPendingFlowIfCurrent(
     await SecureStore.deleteItemAsync(NATIVE_OAUTH_FLOW_KEY);
     return true;
   });
-}
-
-/** Legacy clear for explicit abandonment paths that do not hold a flow snapshot. */
-export async function clearNativeOAuthFlowToken(): Promise<void> {
-  if (ReactNative.Platform.OS !== "web") {
-    await runNativeOAuthStorageTransition(async () => {
-      await SecureStore.deleteItemAsync(NATIVE_OAUTH_FLOW_KEY);
-    });
-  }
 }
 
 /**

@@ -36,6 +36,7 @@ import {
   activeHostLeases,
   liveChat,
   liveSignals,
+  liveViewerMutes,
   liveViewers,
   streams,
 } from "../drizzle/live-schema";
@@ -46,7 +47,16 @@ import { MAX_LIVE_CHAT_POLL_BATCH } from "../shared/live-chat-limits";
 
 import { requireDb } from "./require-db";
 import { assertPlatformFeature } from "./platform-settings";
-import { createTurnIceConfiguration } from "./turn-config";
+import {
+  isLiveAudienceAtCapacity,
+  type LiveMediaTransport,
+} from "./live-transport";
+import {
+  closeLiveKitRoom,
+  reconcileLiveKitRoom,
+  removeLiveKitParticipant,
+  shouldReconcileLiveKitRoom,
+} from "./livekit-rooms";
 import {
   assertUserVisibleToViewer,
   circleInViewerSpaceSql,
@@ -68,7 +78,6 @@ import {
   assertLiveSignalCapacityInTransaction,
   assertLockedLiveStreamCircle,
   canSendSignal,
-  createLiveJoinSession,
   currentLivePeerAuthorityInTransaction,
   currentLiveStreamOutput,
   endHostStreamAtomically,
@@ -80,9 +89,10 @@ import {
   hasDuplicateLiveIceInTransaction,
   insertSystemSignalInTransaction,
   isLiveSignalVisibleToSession,
-  isP2pAudienceAtCapacity,
+  issueLiveJoinSession,
+  issueLiveRelayIceConfiguration,
   liveAvailability,
-  loadLiveTurnConfiguration,
+  loadLiveTransport,
   lockActiveHostLease,
   lockLiveCircleAccess,
   lockLiveStream,
@@ -97,11 +107,67 @@ import {
   streamIsReadyAndActive,
   toLiveStream,
   type LiveContext,
+  type LiveJoinGrant,
   type LiveSignalKind,
 } from "./live-service";
 import { apiError, liveHostId } from "./api-error";
 
 const LIVE_LIST_CONCURRENCY = 4;
+
+/** Best-effort post-commit work must never turn a committed write into an error. */
+function loadLiveTransportOrNull(): LiveMediaTransport | null {
+  try {
+    return loadLiveTransport();
+  } catch {
+    return null;
+  }
+}
+
+async function reconcileLiveKitAuthority(
+  db: Awaited<ReturnType<typeof requireDb>>,
+  transport: Extract<LiveMediaTransport, { kind: "sfu" }>,
+  hostId: number,
+  accessibleStream: Awaited<ReturnType<typeof getStreamOrThrow>>,
+): Promise<void> {
+  let authority: Parameters<typeof reconcileLiveKitRoom>[2] | null = null;
+  try {
+    authority = await db.transaction(async (tx) => {
+      const circleAccess = await lockLiveCircleAccess(
+        tx,
+        hostId,
+        accessibleStream.circleId,
+      );
+      const stream = await lockLiveStream(tx, accessibleStream.id);
+      assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+      if (stream.hostId !== hostId || !streamIsReadyAndActive(stream)) {
+        return null;
+      }
+      const viewers = await currentLivePeerAuthorityInTransaction(
+        tx,
+        stream,
+        circleAccess,
+        Date.now(),
+        transport.viewerLimit,
+      );
+      return {
+        hostId,
+        hostGeneration: stream.hostGeneration,
+        viewers: new Map(
+          viewers.map((viewer) => [viewer.userId, viewer.generation]),
+        ),
+      };
+    });
+  } catch {
+    return;
+  }
+  if (authority) {
+    await reconcileLiveKitRoom(
+      transport.livekit,
+      accessibleStream.id,
+      authority,
+    );
+  }
+}
 
 export async function handleLiveList(
   ctx: LiveContext,
@@ -205,8 +271,9 @@ export async function handleLiveCreate(
   // stream/lease lifecycle work. In inactive mode this is a no-op.
   await assertPlatformFeature(db, "liveStreamingEnabled");
   // Production must not create a stream that would later fall back to a
-  // public STUN-only transport. Do this before any stream/lease write.
-  loadLiveTurnConfiguration();
+  // public STUN-only transport (or a half-configured SFU). Do this before any
+  // stream/lease write.
+  loadLiveTransport();
   const circleId = input.circleId ?? null;
 
   const now = new Date();
@@ -273,6 +340,12 @@ export async function handleLiveEnd(
     stream.circleId,
     input.generation,
   );
+  // Post-commit and best-effort: the database end is authoritative, and every
+  // remaining viewer also learns it from its next heartbeat.
+  const transport = loadLiveTransportOrNull();
+  if (transport?.kind === "sfu") {
+    await closeLiveKitRoom(transport.livekit, stream.id);
+  }
   return { success: true } as const;
 }
 
@@ -297,6 +370,17 @@ export async function handleLiveHeartbeat(
       input.setup,
       input.generation,
     );
+    const transport = loadLiveTransportOrNull();
+    if (
+      transport?.kind === "sfu" &&
+      input.setup !== true &&
+      shouldReconcileLiveKitRoom(stream.id, now.getTime())
+    ) {
+      // The SFU cannot see Circles' authorization. The live host's heartbeat
+      // (already throttled per process) drives a bounded, post-commit sweep
+      // that disconnects revoked, blocked, expired or replaced sessions.
+      await reconcileLiveKitAuthority(db, transport, ctx.user.id, stream);
+    }
     return { success: true } as const;
   }
 
@@ -344,14 +428,14 @@ export async function handleLiveJoin(
   ctx: LiveContext,
   input: z.infer<typeof liveJoinInput>,
 ) {
-  // Validate relay availability before this path can replace host/viewer
-  // generations or insert a membership-presence row.
-  const turnConfiguration = loadLiveTurnConfiguration();
+  // Validate media transport availability before this path can replace
+  // host/viewer generations or insert a membership-presence row.
+  const transport = loadLiveTransport();
   const db = await requireDb();
   const accessibleStream = await getStreamOrThrow(input.streamId);
   const now = new Date();
 
-  return db.transaction(async (tx) => {
+  const grant: LiveJoinGrant = await db.transaction(async (tx) => {
     await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
@@ -410,23 +494,28 @@ export async function handleLiveJoin(
             ),
           ),
         );
-      const restartSignals = createHostGenerationRestartSignals({
-        streamId: stream.id,
-        hostId: stream.hostId,
-        hostGeneration: generation,
-        viewers: activeViewers,
-      });
+      // SFU viewers stay subscribed to the room and pick up the new host
+      // track; only P2P viewers need a server-issued restart signal.
+      const restartSignals =
+        transport.kind === "p2p"
+          ? createHostGenerationRestartSignals({
+              streamId: stream.id,
+              hostId: stream.hostId,
+              hostGeneration: generation,
+              viewers: activeViewers,
+            })
+          : [];
       if (restartSignals.length > 0) {
         await tx.insert(liveSignals).values(restartSignals);
       }
-      return createLiveJoinSession({
+      return {
+        streamId: stream.id,
         hostId: stream.hostId,
         generation,
         hostGeneration: generation,
         signalCursor,
         userId: ctx.user.id,
-        turnConfiguration,
-      });
+      };
     }
     if (stream.readyAt === null) notFound();
 
@@ -460,10 +549,17 @@ export async function handleLiveJoin(
             gt(liveViewers.lastSeenAt, cutoff),
           ),
         );
-      if (isP2pAudienceAtCapacity(Number(activeViewerTotal?.total ?? 0))) {
+      if (
+        isLiveAudienceAtCapacity(
+          Number(activeViewerTotal?.total ?? 0),
+          transport,
+        )
+      ) {
         apiError(
           "CONFLICT",
-          "This live moment has reached its small direct audience limit. Please try again later.",
+          transport.kind === "sfu"
+            ? "This live moment is full. Please try again later."
+            : "This live moment has reached its small direct audience limit. Please try again later.",
         );
       }
     }
@@ -490,33 +586,41 @@ export async function handleLiveJoin(
       });
     }
     const signalCursor = await signalHighWaterMarkInTransaction(tx, stream.id);
-    await insertSystemSignalInTransaction(tx, {
+    if (transport.kind === "p2p") {
+      // SFU hosts never poll P2P signals; the room subscription replaces the
+      // join offer handshake.
+      await insertSystemSignalInTransaction(tx, {
+        streamId: stream.id,
+        fromId: ctx.user.id,
+        toId: liveHostId(stream),
+        kind: "join",
+        fromGeneration: generation,
+        toGeneration: stream.hostGeneration,
+      });
+    }
+    return {
       streamId: stream.id,
-      fromId: ctx.user.id,
-      toId: liveHostId(stream),
-      kind: "join",
-      fromGeneration: generation,
-      toGeneration: stream.hostGeneration,
-    });
-    return createLiveJoinSession({
       hostId: liveHostId(stream),
       generation,
       hostGeneration: stream.hostGeneration,
       signalCursor,
       userId: ctx.user.id,
-      turnConfiguration,
-    });
+    };
   });
+  return issueLiveJoinSession(grant, transport);
 }
 
 export async function handleLiveRelay(
   ctx: LiveContext,
   input: z.infer<typeof liveRelayInput>,
 ) {
-  const turnConfiguration = loadLiveTurnConfiguration();
+  const transport = loadLiveTransport();
+  if (transport.kind !== "p2p") {
+    apiError("CONFLICT", "This live moment does not use direct media relays.");
+  }
   const db = await requireDb();
   const accessibleStream = await getStreamOrThrow(input.streamId);
-  return db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(
       tx,
@@ -565,11 +669,12 @@ export async function handleLiveRelay(
         );
       }
     }
-
-    return {
-      ice: createTurnIceConfiguration(ctx.user.id, turnConfiguration),
-    };
   });
+  // Minted after commit, outside row locks, because a managed relay may need a
+  // provider round trip.
+  return {
+    ice: await issueLiveRelayIceConfiguration(ctx.user.id, transport.turn),
+  };
 }
 
 export async function handleLivePeerAuthority(
@@ -697,6 +802,16 @@ export async function handleLiveLeave(
       });
     }
   });
+  const transport = loadLiveTransportOrNull();
+  if (transport?.kind === "sfu") {
+    // The successful generation CAS above proves this exact session left; a
+    // newer generation cannot exist yet without a later join for this user.
+    await removeLiveKitParticipant(
+      transport.livekit,
+      input.streamId,
+      ctx.user.id,
+    );
+  }
   return { success: true } as const;
 }
 
@@ -973,6 +1088,19 @@ export async function handleLiveSendChat(
       assertCurrentLiveHostRole(circleAccess);
     }
     await assertActiveParticipantInTransaction(tx, stream, ctx.user.id);
+    if (stream.hostId !== ctx.user.id) {
+      const [muted] = await tx
+        .select({ id: liveViewerMutes.id })
+        .from(liveViewerMutes)
+        .where(
+          and(
+            eq(liveViewerMutes.streamId, stream.id),
+            eq(liveViewerMutes.userId, ctx.user.id),
+          ),
+        )
+        .limit(1);
+      if (muted) forbidden("The host has muted you in this stream.");
+    }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,
       participantId: ctx.user.id,
@@ -1036,6 +1164,61 @@ export async function handleLiveReact(
  * Authorization mirrors hosting: the caller must hold host authority on this stream, or moderate
  * the circle the stream belongs to.
  */
+/**
+ * Host-only: stop one viewer sending chat on this stream. The viewer stays in the stream; only
+ * their chat is blocked, and the check is enforced at send time. Circle moderators cannot mute:
+ * muting is a host decision about their own broadcast.
+ */
+export async function handleLiveMuteViewer(
+  ctx: LiveContext,
+  input: { streamId: number; userId: number },
+) {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const stream = await lockLiveStream(tx, input.streamId);
+    if (stream.hostId !== ctx.user.id) {
+      forbidden("Only the host can mute a viewer on their stream.");
+    }
+    if (input.userId === ctx.user.id) {
+      apiError("BAD_REQUEST", "You cannot mute yourself.");
+    }
+    await tx
+      .insert(liveViewerMutes)
+      .values({
+        streamId: input.streamId,
+        userId: input.userId,
+        mutedBy: ctx.user.id,
+      })
+      .onConflictDoNothing({
+        target: [liveViewerMutes.streamId, liveViewerMutes.userId],
+      });
+  });
+  return { success: true } as const;
+}
+
+/** Host-only: lift a mute, so the viewer can chat again on this stream. */
+export async function handleLiveUnmuteViewer(
+  ctx: LiveContext,
+  input: { streamId: number; userId: number },
+) {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const stream = await lockLiveStream(tx, input.streamId);
+    if (stream.hostId !== ctx.user.id) {
+      forbidden("Only the host can unmute a viewer on their stream.");
+    }
+    await tx
+      .delete(liveViewerMutes)
+      .where(
+        and(
+          eq(liveViewerMutes.streamId, input.streamId),
+          eq(liveViewerMutes.userId, input.userId),
+        ),
+      );
+  });
+  return { success: true } as const;
+}
+
 export async function handleLiveRemoveChat(
   ctx: LiveContext,
   input: { streamId: number; chatId: number },

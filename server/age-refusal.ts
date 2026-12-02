@@ -20,7 +20,7 @@ function normalized(email: string): string {
   return email.toLowerCase();
 }
 
-export function ageRefusalEmailHash(email: string): string {
+function ageRefusalEmailHash(email: string): string {
   return createHash("sha256").update(normalized(email)).digest("hex");
 }
 

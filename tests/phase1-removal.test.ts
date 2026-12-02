@@ -428,9 +428,13 @@ describe("report and delete controls (static wiring)", () => {
     expect(postCardSource()).toMatch(/targetType="comment"/);
     expect(postCardSource()).toMatch(/user\?\.id !== post\.author\.id/);
     expect(chatScreenSource()).toMatch(/targetType="message"/);
-    expect(chatScreenSource()).toMatch(/targetType="user"/);
+    // People are reported from the shared "⋯" safety menu in direct chats and on profiles.
+    expect(chatScreenSource()).toMatch(/<PersonSafetyMenu/);
     expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
-      /targetType="user"/,
+      /<PersonSafetyMenu/,
+    );
+    expect(sourceWithDataHooks("components/person-safety-menu.tsx")).toMatch(
+      /targetType: "user"/,
     );
     expect(sourceWithDataHooks("app/live/[id].tsx")).toMatch(
       /targetType="live_stream"/,

@@ -17,6 +17,10 @@ import { configuredEmailAuth } from "./email-auth-provider";
 import { EMAIL_AUTH_REQUEST_REJECTION } from "./email-auth-response";
 import { registerStorageProxy } from "./storageProxy";
 import { REALTIME_EVENTS_PATH, registerRealtimeRoutes } from "./realtime";
+import {
+  LIVEKIT_WEBHOOK_PATH,
+  registerLiveKitWebhookRoutes,
+} from "../livekit-webhook";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { startMaintenanceScheduler } from "../maintenance-scheduler";
@@ -247,7 +251,10 @@ function requestHeaderBytes(req: Request): number {
   }, 0);
 }
 
-function hasBoundedCredentialHeaders(req: Request): boolean {
+// LiveKit signs webhooks with a bare JWT in Authorization (no Bearer scheme).
+const BARE_JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+function hasBoundedCredentialHeaders(req: Request, path: string): boolean {
   for (const name of ["authorization", "cookie"] as const) {
     const value = req.headers[name];
     if (value === undefined) continue;
@@ -259,6 +266,13 @@ function hasBoundedCredentialHeaders(req: Request): boolean {
     }
   }
   const authorization = req.headers.authorization;
+  if (
+    path === LIVEKIT_WEBHOOK_PATH &&
+    typeof authorization === "string" &&
+    BARE_JWT.test(authorization)
+  ) {
+    return true;
+  }
   return (
     authorization === undefined ||
     (typeof authorization === "string" &&
@@ -310,7 +324,7 @@ export function createTransportAdmissionMiddleware(
     }
     if (
       requestHeaderBytes(req) > API_MAX_HEADER_BYTES ||
-      !hasBoundedCredentialHeaders(req)
+      !hasBoundedCredentialHeaders(req, path)
     ) {
       setRejectedRequestResponse(req, res, 431);
       return;
@@ -570,6 +584,7 @@ export function createApiServer() {
 
   registerStorageProxy(app);
   registerRealtimeRoutes(app);
+  registerLiveKitWebhookRoutes(app);
   registerOAuthRoutes(app);
   registerEmailAuthRoutes(app);
 

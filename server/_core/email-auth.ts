@@ -27,19 +27,10 @@ import {
 
 import { sdk } from "./sdk";
 import {
-  EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
-  EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
-  EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
-  EMAIL_AUTH_THROTTLE_WINDOW_MS,
   EmailAuthThrottle,
   SharedEmailAuthThrottle,
   emailAdmissionKeys,
   throttleKey,
-  type EmailAuthAdmission,
-  type EmailAuthAdmissionKeys,
-  type EmailAuthThrottleLimits,
 } from "./email-auth-throttle";
 import {
   AuthenticatedActor,
@@ -82,33 +73,14 @@ import {
 // importable from here because routes, the server entry point and tests use them.
 export {
   EMAIL_AUTH_JSON_BODY_LIMIT,
-  EMAIL_AUTH_SETTINGS_CACHE_TTL_MS,
   EMAIL_AUTH_TIMEOUT_MS,
   MAX_EMAIL_AUTH_BODY_BYTES,
-  MAX_EMAIL_LENGTH,
-  MAX_PASSWORD_LENGTH,
   MAX_PROVIDER_RESPONSE_BYTES,
   SUPABASE_AUTH_URL,
 } from "./email-auth-types";
-export type {
-  EmailAuthRouteDependencies,
-  EmailAuthStatusDependencies,
-} from "./email-auth-types";
+export type { EmailAuthRouteDependencies } from "./email-auth-types";
 
-export {
-  EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT,
-  EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT,
-  EMAIL_AUTH_NETWORK_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_LIMIT,
-  EMAIL_AUTH_THROTTLE_MAX_ENTRIES,
-  EMAIL_AUTH_THROTTLE_WINDOW_MS,
-  EmailAuthThrottle,
-  SharedEmailAuthThrottle,
-  type EmailAuthAdmission,
-  type EmailAuthAdmissionKeys,
-  type EmailAuthThrottleLimits,
-};
-export type { EmailAuthStatus } from "../../shared/email-auth-contract";
+export { EmailAuthThrottle };
 
 /** Feature state alone; configuration/provider/storage readiness is checked separately. */
 export function isEmailAuthEnabled(
@@ -118,7 +90,7 @@ export function isEmailAuthEnabled(
 }
 
 /** Checks only the private mapping table through the restricted runtime role. */
-export async function checkEmailIdentityReadiness(
+async function checkEmailIdentityReadiness(
   identityStore: EmailAuthIdentityStore = emailIdentityStore,
 ): Promise<boolean> {
   try {

@@ -6,7 +6,7 @@ import {
 } from "../shared/message-pagination";
 import type { RealtimeEvent } from "../server/realtime-bus";
 
-export type LiveChatRealtimeUtils = {
+type LiveChatRealtimeUtils = {
   social: {
     messages: {
       fetch(input: {

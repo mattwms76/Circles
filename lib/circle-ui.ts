@@ -3,7 +3,7 @@ import { isCircleCoverMime, type CreateMode } from "./feed-ui-helpers";
 import { supportedMime, type SupportedMime } from "./media";
 import type { Batch3AccountResourceOperation } from "./batch3-account-resource-scope";
 
-export type A26CircleChatOperation = {
+type A26CircleChatOperation = {
   operation: Batch3AccountResourceOperation;
   circleId: number;
   circleName: string;
@@ -87,7 +87,7 @@ export function createA26CircleChatSingleFlight() {
   };
 }
 
-export type A26MembershipIntent = "join" | "cancel-request" | "leave";
+type A26MembershipIntent = "join" | "cancel-request" | "leave";
 
 export function a26MembershipIntent(
   joined: boolean,
@@ -134,7 +134,7 @@ export function captureA26IntroductionCircleId(
     : null;
 }
 
-export type A26PickedComposerMedia =
+type A26PickedComposerMedia =
   | { kind: "valid"; mimeType: SupportedMime }
   | { kind: "invalid"; message: string };
 
