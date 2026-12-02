@@ -675,6 +675,9 @@ function LiveSessionScreen({
                                   chatModeration.remove(message.id)
                                 }
                                 disabled={chatModeration.busy}
+                                accessibilityState={{
+                                  disabled: chatModeration.busy,
+                                }}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Remove ${message.userName}'s message`}
                                 hitSlop={8}
@@ -694,6 +697,9 @@ function LiveSessionScreen({
                                   )
                                 }
                                 disabled={chatModeration.busy}
+                                accessibilityState={{
+                                  disabled: chatModeration.busy,
+                                }}
                                 accessibilityRole="button"
                                 accessibilityLabel={
                                   message.muted

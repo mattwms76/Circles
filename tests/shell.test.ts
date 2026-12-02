@@ -13,6 +13,9 @@ vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
 vi.mock("@/components/stories-rail", () => ({ StoriesRail: "StoriesRail" }));
+vi.mock("@/components/graduation-banner", () => ({
+  GraduationBanner: "GraduationBanner",
+}));
 
 type SidebarCircle = {
   id: number;
