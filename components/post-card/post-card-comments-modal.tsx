@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { UserAvatar } from "../user-avatar";
+import { VirtualList } from "../virtual-list";
 import {
   Heading,
   ago,
@@ -145,46 +146,51 @@ export function PostCardCommentsModal({
                 </T>
               ) : (
                 <View style={{ gap: 16 }}>
-                  {commentItems.map((comment) => (
-                    <View
-                      key={comment.id}
-                      style={[s.row, { alignItems: "flex-start", gap: 12 }]}
-                    >
-                      <UserAvatar
-                        uri={comment.author.avatar}
-                        name={comment.author.name}
-                        size={30}
-                        userId={comment.author.id}
-                      />
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <T variant="bodyStrong" style={identityTextStyle}>
-                          {comment.author.name}
-                        </T>
-                        <T
-                          testID="comment-timestamp"
-                          variant="meta"
-                          style={{
-                            color: C.secondary,
-                            fontWeight: "400",
-                            flexShrink: 0,
-                          }}
-                        >
-                          {ago(comment.createdAt)}
-                        </T>
-                        <T variant="body" style={identityTextStyle}>
-                          {comment.text}
-                        </T>
-                        {!!user && (
-                          <ContentActions
-                            targetType="comment"
-                            targetId={comment.id}
-                            own={user.id === comment.author.id}
-                            onRemoved={() => void comments.refetch()}
-                          />
-                        )}
+                  <VirtualList
+                    data={commentItems}
+                    keyExtractor={(comment) => String(comment.id)}
+                    contentContainerStyle={{ gap: 16 }}
+                    renderItem={(comment) => (
+                      <View
+                        key={comment.id}
+                        style={[s.row, { alignItems: "flex-start", gap: 12 }]}
+                      >
+                        <UserAvatar
+                          uri={comment.author.avatar}
+                          name={comment.author.name}
+                          size={30}
+                          userId={comment.author.id}
+                        />
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <T variant="bodyStrong" style={identityTextStyle}>
+                            {comment.author.name}
+                          </T>
+                          <T
+                            testID="comment-timestamp"
+                            variant="meta"
+                            style={{
+                              color: C.secondary,
+                              fontWeight: "400",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {ago(comment.createdAt)}
+                          </T>
+                          <T variant="body" style={identityTextStyle}>
+                            {comment.text}
+                          </T>
+                          {!!user && (
+                            <ContentActions
+                              targetType="comment"
+                              targetId={comment.id}
+                              own={user.id === comment.author.id}
+                              onRemoved={() => void comments.refetch()}
+                            />
+                          )}
+                        </View>
                       </View>
-                    </View>
-                  ))}
+                    )}
+                  />
                   {comments.hasNextPage && (
                     <View style={{ alignItems: "center", gap: 8 }}>
                       {comments.isFetchNextPageError && (
