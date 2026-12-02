@@ -249,6 +249,33 @@ export const posts = circlesApp.table(
   ],
 );
 
+/**
+ * One poster image per video post, linked by createPost. The poster is a managed image upload
+ * authorized exactly like the post's video. Mirrors operations/migrations/0058 (prepared; the
+ * server probes for the table and skips posters until it exists).
+ */
+export const postVideoPosters = circlesApp.table(
+  "postVideoPosters",
+  {
+    postId: integer("postId").primaryKey(),
+    poster: varchar("poster", { length: 2048 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: "postVideoPosters_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    index("post_video_posters_poster_idx").on(table.poster),
+    // Only a managed encrypted upload can be a poster (migration 0058).
+    check(
+      "post_video_posters_poster_check",
+      sql`${table.poster} LIKE '/media/social-encrypted/%'`,
+    ),
+  ],
+);
+
 /** A single reaction per person/post currently represents the Circles “like”. */
 export const reactions = circlesApp.table(
   "reactions",

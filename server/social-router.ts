@@ -1,4 +1,8 @@
-import { MAX_UPLOAD_BYTES } from "../shared/limits";
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_VIDEO_POSTER_BYTES,
+  MAX_VIDEO_POSTER_EDGE,
+} from "../shared/limits";
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -8,7 +12,10 @@ import {
   recordGraduationChoice,
   runGraduationMoves,
 } from "./teen-graduation";
-import { isAllowedMediaAttachmentReference } from "../shared/media";
+import {
+  isAllowedMediaAttachmentReference,
+  isCanonicalManagedSocialMediaUrl,
+} from "../shared/media";
 import { inspectRecordedMp4 } from "../shared/recorded-video";
 import {
   INBOX_PAGE_DEFAULT_LIMIT,
@@ -250,8 +257,24 @@ export const createPostInput = z
     circleId: id.optional(),
     // Omission preserves legacy callers; the client owns retrying one generated operation ID.
     clientPublishId: clientPublishId.optional(),
+    /** Managed poster image for a video post, uploaded with `purpose: "videoPoster"`. */
+    mediaPoster: z
+      .string()
+      .trim()
+      .max(2_048)
+      .refine(isCanonicalManagedSocialMediaUrl, {
+        message: "A video poster must be a managed image upload",
+      })
+      .optional(),
   })
   .superRefine((value, issue) => {
+    if (value.mediaPoster && value.mediaType !== "video") {
+      issue.addIssue({
+        code: "custom",
+        message: "Only video posts can have a poster image",
+        path: ["mediaPoster"],
+      });
+    }
     if (!value.text && !value.media) {
       issue.addIssue({
         code: "custom",
@@ -378,6 +401,58 @@ export async function validateMediaUpload(
     if (error instanceof TRPCError) throw error;
     throw mediaValidationError("Upload is not a valid supported raster image");
   }
+}
+
+function encodeVideoPoster(bytes: Buffer) {
+  return sharp(bytes, {
+    failOn: "warning",
+    limitInputPixels: MAX_RASTER_PIXELS,
+    pages: 1,
+    unlimited: false,
+  })
+    .resize({
+      width: MAX_VIDEO_POSTER_EDGE,
+      height: MAX_VIDEO_POSTER_EDGE,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .flatten({ background: "#ffffff" })
+    .jpeg({ quality: 80, mozjpeg: true })
+    .timeout({ seconds: RASTER_PROCESSING_TIMEOUT_SECONDS })
+    .toBuffer({ resolveWithObject: true });
+}
+
+/**
+ * Admits a client-generated video poster. It goes through the same full raster validation as any
+ * photo, then is resized to fit MAX_VIDEO_POSTER_EDGE and re-encoded as a JPEG no larger than
+ * MAX_VIDEO_POSTER_BYTES, so feeds only ever fetch a small still before a video plays.
+ */
+export async function validateVideoPosterUpload(
+  bytes: Buffer,
+  declaredMimeType: string,
+): Promise<VerifiedMediaUpload> {
+  if (!(declaredMimeType in RASTER_FORMAT_BY_MIME)) {
+    throw mediaValidationError(
+      "A video poster must be a JPEG, PNG, or WEBP image",
+    );
+  }
+  const verified = await validateMediaUpload(bytes, declaredMimeType);
+  let poster: Awaited<ReturnType<typeof encodeVideoPoster>>;
+  try {
+    poster = await encodeVideoPoster(verified.bytes);
+  } catch {
+    throw mediaValidationError("Video poster could not be processed");
+  }
+  if (
+    poster.info.format !== "jpeg" ||
+    !poster.data.length ||
+    poster.data.length > MAX_VIDEO_POSTER_BYTES ||
+    poster.info.width > MAX_VIDEO_POSTER_EDGE ||
+    poster.info.height > MAX_VIDEO_POSTER_EDGE
+  ) {
+    throw mediaValidationError("Video poster must be 1 MB or smaller");
+  }
+  return { bytes: poster.data, mimeType: "image/jpeg" };
 }
 
 /**
@@ -903,6 +978,8 @@ export const socialRouter = router({
         mimeType,
         /** Only explicit recorder submissions receive authoritative MP4 metadata inspection. */
         recording: recordingUpload.optional(),
+        /** A video poster is re-encoded to a small bounded JPEG before it is stored. */
+        purpose: z.literal("videoPoster").optional(),
       }),
     )
     .mutation(async ({ ctx, input }): Promise<{ url: string }> => {
@@ -922,6 +999,9 @@ export const socialRouter = router({
           bytes.length,
         );
         assertNotCanceled();
+        if (input.purpose === "videoPoster" && input.recording) {
+          apiError("BAD_REQUEST", "A video poster cannot be a recording");
+        }
         if (input.recording) {
           if (input.mimeType !== "video/mp4") {
             apiError(
@@ -943,7 +1023,10 @@ export const socialRouter = router({
             );
           }
         }
-        const verified = await validateMediaUpload(bytes, input.mimeType);
+        const verified =
+          input.purpose === "videoPoster"
+            ? await validateVideoPosterUpload(bytes, input.mimeType)
+            : await validateMediaUpload(bytes, input.mimeType);
         assertNotCanceled();
         if (db && verified.bytes.length !== bytes.length) {
           await assertPlatformUploadSize(db, verified.bytes.length);

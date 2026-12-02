@@ -13,6 +13,7 @@ export function PostCardMedia({
         (post.mediaType === "video" ? (
           <PostVideo
             uri={post.media}
+            {...(post.mediaPoster ? { poster: post.mediaPoster } : {})}
             accessibilityLabel={mediaAccessibilityLabel}
           />
         ) : (
