@@ -21,6 +21,7 @@ import { ComposerPublishSnapshot } from "../../components/composer-pill";
 import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
+import { t } from "../../lib/i18n";
 
 export function useCreateMedia(
   ctx: Pick<
@@ -166,14 +167,11 @@ export function useCreateMedia(
       try {
         if (!isCircleCoverMime(supportedMime(asset))) {
           clearSelectedMedia();
-          notify(
-            "Circle covers need a JPEG, PNG, or WebP photo. The video was removed.",
-            "error",
-          );
+          notify(t("create.circleCoversNeedAJpegPng"), "error");
         }
       } catch {
         clearSelectedMedia();
-        notify("Choose a supported cover photo for your circle.", "error");
+        notify(t("create.chooseASupportedCoverPhotoFor"), "error");
       }
     }
     if (nextMode !== mode) {
@@ -207,10 +205,7 @@ export function useCreateMedia(
       });
     } catch {
       if (!publishScopeIsCurrent(pickerSnapshot.scope)) return;
-      notify(
-        "Photo library could not open. Check your device permissions.",
-        "error",
-      );
+      notify(t("create.photoLibraryCouldNotOpenCheck"), "error");
       return;
     }
 

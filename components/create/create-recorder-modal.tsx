@@ -3,6 +3,7 @@ import { batch1OperationKey } from "@/lib/batch1-mutation-feedback";
 import { C } from "@/components/circles-ui";
 import { VideoRecorder } from "@/components/video-recorder";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateRecorderModal({
   acceptRecording,
@@ -22,7 +23,7 @@ export function CreateRecorderModal({
 >) {
   return (
     <Modal
-      accessibilityLabel="Record a video"
+      accessibilityLabel={t("create.recordAVideo")}
       visible={recorderVisible}
       animationType="slide"
       onRequestClose={() => {

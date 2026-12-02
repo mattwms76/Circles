@@ -27,6 +27,7 @@ import { type StoriesAuthorPage, type StoryItem } from "../shared/stories";
 import { styles } from "./stories-viewer-styles";
 import { StoryVideoMedia, type MediaReadiness } from "./stories-viewer-video";
 import { StageButton } from "./stories-viewer-controls";
+import { t } from "../lib/i18n";
 
 /**
  * One story's playback stage: media readiness, watch acknowledgement, long-press hold and the
@@ -270,21 +271,16 @@ export function StoryPlayback({
       }
     };
     if (Platform.OS === "web" && typeof window !== "undefined") {
-      if (
-        window.confirm(
-          "Delete this story? It will no longer be visible to anyone.",
-        )
-      )
-        void confirm();
+      if (window.confirm(t("stories.deleteThisStoryItWillNo"))) void confirm();
       else cancel();
     } else
       Alert.alert(
-        "Delete story?",
-        "It will no longer be visible to anyone.",
+        t("stories.deleteStory"),
+        t("stories.itWillNoLongerBeVisible"),
         [
-          { text: "Cancel", style: "cancel", onPress: cancel },
+          { text: t("common.cancel"), style: "cancel", onPress: cancel },
           {
-            text: "Delete",
+            text: t("common.delete"),
             style: "destructive",
             onPress: () => void confirm(),
           },
@@ -352,7 +348,10 @@ export function StoryPlayback({
         <View
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`Story ${index + 1} of ${active.length}`}
+          accessibilityLabel={t("stories.storyOf", {
+            value: index + 1,
+            length: active.length,
+          })}
           accessibilityValue={{
             min: 0,
             max: 100,
@@ -386,20 +385,20 @@ export function StoryPlayback({
           <View style={styles.authorCopy}>
             <Text style={styles.authorName}>{page.author.name}</Text>
             <Text style={styles.subtle}>
-              {index + 1} of {active.length}
+              {t("stories.of", { value: index + 1, length: active.length })}
             </Text>
           </View>
           {viewerId === page.author.id && (
             <StageButton
-              label="Delete your story"
+              label={t("stories.deleteYourStory")}
               onPress={requestDelete}
               disabled={deleteState === "pending"}
             >
-              Delete
+              {t("common.delete")}
             </StageButton>
           )}
-          <StageButton label="Close stories" onPress={close}>
-            Close
+          <StageButton label={t("stories.closeStories")} onPress={close}>
+            {t("common.close")}
           </StageButton>
         </View>
       </View>
@@ -435,8 +434,8 @@ export function StoryPlayback({
               style={styles.media}
               accessibilityLabel={
                 story.text
-                  ? `Story photo: ${story.text}`
-                  : `Story photo by ${page.author.name}`
+                  ? t("stories.storyPhoto", { text: story.text })
+                  : t("stories.storyPhotoBy", { name: page.author.name })
               }
               onDisplay={() =>
                 setMedia({
@@ -453,10 +452,10 @@ export function StoryPlayback({
                 })
               }
               fallback={<ActivityIndicator color="#FFFFFF" />}
-              unavailableLabel="This story photo could not load."
+              unavailableLabel={t("stories.thisStoryPhotoCouldNotLoad")}
               unavailableContent={
                 <Text style={styles.statusText}>
-                  This story photo could not load.
+                  {t("stories.thisStoryPhotoCouldNotLoad")}
                 </Text>
               }
               onRetry={() =>
@@ -474,12 +473,12 @@ export function StoryPlayback({
               paused={playbackPaused}
               onReadiness={setMedia}
               onEnded={videoEnded}
-              label={`Story video by ${page.author.name}`}
+              label={t("stories.storyVideoBy", { name: page.author.name })}
             />
           )
         ) : (
           <Text style={styles.statusText}>
-            This story’s media is unavailable.
+            {t("stories.thisStorysMediaIsUnavailable")}
           </Text>
         )}
         <View pointerEvents="box-none" style={styles.tapZones}>
@@ -514,7 +513,7 @@ export function StoryPlayback({
           <View pointerEvents="none" style={styles.loadingMedia}>
             <ActivityIndicator
               color="#FFFFFF"
-              accessibilityLabel="Loading story media"
+              accessibilityLabel={t("stories.loadingStoryMedia")}
             />
           </View>
         )}
@@ -527,7 +526,7 @@ export function StoryPlayback({
         )}
         {!readiness.ready && !readiness.error && story.media && (
           <StageButton
-            label="Retry loading story media"
+            label={t("stories.retryLoadingStoryMedia")}
             onPress={retryMedia}
             disabled={nextDisabled}
           />
@@ -535,82 +534,90 @@ export function StoryPlayback({
         {(readiness.error || (story.mediaType !== "text" && !story.media)) && (
           <View style={styles.notice}>
             <Text accessibilityLiveRegion="polite" style={styles.statusText}>
-              This story’s media could not load.
+              {t("stories.thisStorysMediaCouldNotLoad")}
             </Text>
             {story.media && (
-              <StageButton label="Retry story media" onPress={retryMedia} />
+              <StageButton
+                label={t("stories.retryStoryMedia")}
+                onPress={retryMedia}
+              />
             )}
           </View>
         )}
         {watchState === "error" && (
           <View style={styles.notice}>
             <Text accessibilityLiveRegion="polite" style={styles.subtle}>
-              Couldn’t save that you viewed this story.
+              {t("stories.couldntSaveThatYouViewedThis")}
             </Text>
             <StageButton
-              label="Retry marking story viewed"
+              label={t("stories.retryMarkingStoryViewed")}
               onPress={() => void acknowledge()}
             >
-              Retry mark viewed
+              {t("stories.retryMarkViewed")}
             </StageButton>
           </View>
         )}
         {watchState === "pending" && (
-          <Text style={styles.subtle}>Saving view…</Text>
+          <Text style={styles.subtle}>{t("stories.savingView")}</Text>
         )}
         {deleteState === "error" && (
           <Text accessibilityLiveRegion="polite" style={styles.statusText}>
-            The story wasn’t deleted. Try Delete again.
+            {t("stories.theStoryWasntDeletedTryDelete")}
           </Text>
         )}
         {deleteState === "pending" && (
           <Text accessibilityLiveRegion="polite" style={styles.subtle}>
-            Deleting story…
+            {t("stories.deletingStory")}
           </Text>
         )}
         {railError && (
           <View style={styles.notice}>
-            <Text style={styles.subtle}>Couldn’t refresh other authors.</Text>
-            <StageButton label="Retry other authors" onPress={onRetryRail} />
+            <Text style={styles.subtle}>
+              {t("stories.couldntRefreshOtherAuthors")}
+            </Text>
+            <StageButton
+              label={t("stories.retryOtherAuthors")}
+              onPress={onRetryRail}
+            />
           </View>
         )}
         <View style={styles.controls}>
           <StageButton
-            label="Previous story"
+            label={t("stories.previousStory")}
             onPress={() => onNavigate(-1)}
             disabled={!canPrevious || nextDisabled}
           >
-            Previous
+            {t("stories.previous")}
           </StageButton>
           <StageButton
-            label={paused ? "Resume story" : "Pause story"}
+            label={paused ? t("stories.resumeStory") : t("stories.pauseStory")}
             onPress={togglePause}
             disabled={nextDisabled}
           >
-            {paused || held ? "Resume" : "Pause"}
+            {paused || held ? t("stories.resume") : t("stories.pause")}
           </StageButton>
           <StageButton
-            label="Next story"
+            label={t("stories.nextStory")}
             onPress={() => onNavigate(1)}
             disabled={nextDisabled}
           >
-            Next
+            {t("stories.next")}
           </StageButton>
         </View>
         <View style={styles.controls}>
           <StageButton
-            label="Previous author"
+            label={t("stories.previousAuthor")}
             onPress={() => onNavigate(-1, true)}
             disabled={!canPreviousAuthor || nextDisabled}
           >
-            Previous author
+            {t("stories.previousAuthor")}
           </StageButton>
           <StageButton
-            label="Next author"
+            label={t("stories.nextAuthor")}
             onPress={() => onNavigate(1, true)}
             disabled={!canNextAuthor || nextDisabled}
           >
-            Next author
+            {t("stories.nextAuthor")}
           </StageButton>
         </View>
       </View>
