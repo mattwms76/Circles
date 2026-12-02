@@ -452,7 +452,7 @@ describe("Stories isolated HTTP and PG17", () => {
     expect(
       await enqueueAuthorizedSocialMedia(db, mediaKey, 1, () => true),
     ).toBe(true); // existing owner-upload policy
-    expect(await hasStoryMediaAttachment(db, mediaUrl)).toBe(true); // no physical erasure inferred
+    expect(await hasStoryMediaAttachment(db, mediaUrl)).toBe(false); // expired story media is unattached so reclamation can release it
   });
   it("checks circle Story media through the final parent lock and membership recheck", async () => {
     await uploadFixture();
