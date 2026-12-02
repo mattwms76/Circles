@@ -64,8 +64,8 @@ function attestation(productionOrigin: string) {
     requiredProviders: [
       { name: "oauth", secrets: [] },
       { name: "database", secrets: ["SUPABASE_DATABASE_URL"] },
-      { name: "forge-api", secrets: ["BUILT_IN_FORGE_API_KEY"] },
-      { name: "session-signing", secrets: ["MANUS_JWT_SECRET"] },
+      { name: "forge-api", secrets: ["CIRCLES_STORAGE_SECRET"] },
+      { name: "session-signing", secrets: ["CIRCLES_SESSION_SECRET"] },
       {
         name: "turn-relay",
         secrets: ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"],
@@ -79,11 +79,11 @@ function attestation(productionOrigin: string) {
       },
       "forge-api": {
         configured: true,
-        secrets: { BUILT_IN_FORGE_API_KEY: true },
+        secrets: { CIRCLES_STORAGE_SECRET: true },
       },
       "session-signing": {
         configured: true,
-        secrets: { MANUS_JWT_SECRET: true },
+        secrets: { CIRCLES_SESSION_SECRET: true },
       },
       "turn-relay": {
         configured: true,
