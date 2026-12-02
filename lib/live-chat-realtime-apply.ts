@@ -25,7 +25,11 @@ type LiveChatRealtimeUtils = {
       ): void;
       invalidate(): void | Promise<void>;
     };
-    /** Exact-thread metadata, keyed by { conversationId, viewerScope }. */
+    /**
+     * Exact-thread metadata, keyed by { conversationId, viewerScope }. The server requires
+     * `conversationId`, so the inbox must never be fetched through this procedure (see
+     * `conversationsInput` in social-router).
+     */
     conversations: {
       invalidate(): void | Promise<void>;
     };
@@ -88,11 +92,8 @@ async function refreshActiveThread(
  * by { conversationId, viewerScope }. Writing a snapshot under a hand-built key
  * creates an entry no observer reads, so both are invalidated instead: that refetches
  * only the mounted screens, which costs the same as the unhealthy fallback without
- * dropping the open transcript.
- *
- * The previous implementation also fetched `social.conversations` with only
- * { viewerScope }, but that procedure requires conversationId, so every message event
- * was a guaranteed BAD_REQUEST and the precise transcript patch below never ran.
+ * dropping the open transcript. Invalidation is not awaited, so the inbox refresh never
+ * holds back the open thread's transcript patch.
  */
 function refreshInboxSnapshot(
   utils: LiveChatRealtimeUtils,
