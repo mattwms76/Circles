@@ -1,12 +1,12 @@
 import { TRPCError } from "@trpc/server";
 import { fetchWithDeadline } from "./runtimeSecurity";
 
-export type NotificationPayload = {
+type NotificationPayload = {
   title: string;
   content: string;
 };
 
-export type NotificationRequestOptions = {
+type NotificationRequestOptions = {
   /** A handler-owned cancellation signal, if the caller has one. */
   signal?: AbortSignal;
 };

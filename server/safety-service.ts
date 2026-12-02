@@ -84,7 +84,7 @@ export async function submitSafetyReport(
   return { success: true };
 }
 
-export type SafetyQueueItem = {
+type SafetyQueueItem = {
   id: number;
   targetType: SafetyTargetType;
   targetId: number;

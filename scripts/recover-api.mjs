@@ -57,6 +57,9 @@ export const REQUIRED_IDENTITY_SEQUENCES = Object.freeze({
   streams: "streams_id_seq",
   liveSignals: "liveSignals_id_seq",
   liveChat: "liveChat_id_seq",
+  liveViewerMutes: "liveViewerMutes_id_seq",
+  scheduledStreams: "scheduledStreams_id_seq",
+  teenGraduationChoices: "teenGraduationChoices_id_seq",
 });
 export const REQUIRED_IDENTITY_TABLES = Object.freeze(
   Object.keys(REQUIRED_IDENTITY_SEQUENCES),
@@ -304,6 +307,34 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "payload",
     "createdAt",
   ]),
+  liveViewerMutes: Object.freeze([
+    "id",
+    "streamId",
+    "userId",
+    "mutedBy",
+    "createdAt",
+  ]),
+  scheduledStreams: Object.freeze([
+    "id",
+    "hostId",
+    "circleId",
+    "title",
+    "startsAt",
+    "reminderSentAt",
+    "startedStreamId",
+    "cancelledAt",
+    "createdAt",
+  ]),
+  teenGraduationChoices: Object.freeze([
+    "id",
+    "userId",
+    "circleId",
+    "choice",
+    "decidedAt",
+    "movedCircleId",
+    "movedAt",
+  ]),
+  teenGraduationReminders: Object.freeze(["userId", "sentAt"]),
   liveChat: Object.freeze([
     "id",
     "streamId",
@@ -487,6 +518,22 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     command: "*",
   }),
   liveChat: Object.freeze({ name: "runtime_live_chat_policy", command: "*" }),
+  liveViewerMutes: Object.freeze({
+    name: "runtime_live_viewer_mutes_policy",
+    command: "*",
+  }),
+  scheduledStreams: Object.freeze({
+    name: "runtime_scheduled_streams_policy",
+    command: "*",
+  }),
+  teenGraduationChoices: Object.freeze({
+    name: "runtime_teen_graduation_choices_policy",
+    command: "*",
+  }),
+  teenGraduationReminders: Object.freeze({
+    name: "runtime_teen_graduation_reminders_policy",
+    command: "*",
+  }),
   userAgeRecords: Object.freeze({
     name: "runtime_user_age_records_policy",
     command: "*",
@@ -690,6 +737,11 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     identifier: { source: "circleId", field: "circleId" },
   },
   "social.circles": { expected: "array", requiresAuth: true, input: {} },
+  "social.graduationStatus": {
+    expected: "object",
+    requiresAuth: true,
+    input: {},
+  },
   "social.circle": {
     expected: "object",
     requiresAuth: true,
@@ -729,6 +781,7 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
   "social.messageRequests": { expected: "array", requiresAuth: true },
   "social.mutedUsers": { expected: "array", requiresAuth: true },
   "live.list": { expected: "array", requiresAuth: true },
+  "live.upcomingScheduledStreams": { expected: "array", requiresAuth: true },
   "live.signals": {
     expected: "array",
     requiresAuth: true,
@@ -1518,7 +1571,13 @@ function endpointInput(endpoint, ids, manifest) {
 function hasActiveLiveContextAttestation(endpoint, input, auth) {
   if (!endpoint.name.startsWith("live.") || !endpoint.requiresAuth) return true;
   // Discovery is signed-in since Phase 1.6 but is not tied to one stream or generation.
-  if (endpoint.name === "live.list") return true;
+  // The host's own upcoming schedules are per-user too, so they need no stream context either.
+  if (
+    endpoint.name === "live.list" ||
+    endpoint.name === "live.upcomingScheduledStreams"
+  ) {
+    return true;
+  }
   const context = auth?.activeLiveContext;
   if (!plainObject(context) || !positiveInteger(context.streamId)) return false;
   if (!positiveInteger(context.generation)) return false;

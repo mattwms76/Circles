@@ -4,6 +4,7 @@ import { is } from "drizzle-orm";
 import * as core from "../drizzle/schema";
 import * as activity from "../drizzle/activity-schema";
 import * as live from "../drizzle/live-schema";
+import * as graduation from "../drizzle/graduation-schema";
 import * as mediaBudget from "../drizzle/media-upload-budget-schema";
 import * as memberFeatures from "../drizzle/member-features-schema";
 import * as moderation from "../drizzle/moderation-schema";
@@ -56,6 +57,7 @@ const allTables: AnyPgTable[] = [
   core,
   activity,
   live,
+  graduation,
   mediaBudget,
   memberFeatures,
   moderation,

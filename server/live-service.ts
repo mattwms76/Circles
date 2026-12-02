@@ -26,12 +26,18 @@ import type { CirclesDatabase } from "./db";
 import { requireDb } from "./require-db";
 import { assertPlatformFeature } from "./platform-settings";
 
+import { TurnConfigurationError, type TurnConfiguration } from "./turn-config";
+import { issueTurnIceConfiguration } from "./turn-credentials";
 import {
-  createTurnIceConfiguration,
-  loadTurnConfiguration,
-  TurnConfigurationError,
-  type TurnConfiguration,
-} from "./turn-config";
+  createLiveSfuCredentials,
+  LiveKitConfigurationError,
+  type LiveSfuCredentials,
+} from "./livekit-config";
+import {
+  loadLiveMediaTransport,
+  type LiveMediaTransport,
+  type LiveMediaTransportKind,
+} from "./live-transport";
 import {
   assertUserVisibleToViewer,
   isCircleSpaceVisibleToViewer,
@@ -65,16 +71,16 @@ export type LiveContext = { user: { id: number } };
 
 export type SignalKind = z.infer<typeof signalKind>;
 export type LiveSignalKind = SignalKind | "join" | "leave";
-export type CircleMembershipRole = "owner" | "moderator" | "member" | "pending";
-export type LiveDatabase = CirclesDatabase;
-export type LiveTransaction = Parameters<
+type CircleMembershipRole = "owner" | "moderator" | "member" | "pending";
+type LiveDatabase = CirclesDatabase;
+type LiveTransaction = Parameters<
   Parameters<LiveDatabase["transaction"]>[0]
 >[0];
-export type LiveReadDatabase = LiveDatabase | LiveTransaction;
-export type ActiveHostLease = typeof activeHostLeases.$inferSelect;
+type LiveReadDatabase = LiveDatabase | LiveTransaction;
+type ActiveHostLease = typeof activeHostLeases.$inferSelect;
 
 /** Strict boundary keeps an expired lease expired at exactly its cutoff. */
-export function hasActiveLease(
+function hasActiveLease(
   lastSeenAt: Date | null | undefined,
   now: number,
   leaseMs: number,
@@ -167,7 +173,7 @@ export function canSendSignal(input: {
   );
 }
 
-export type LiveSignalSession = {
+type LiveSignalSession = {
   generation: number;
   cursor: number;
 };
@@ -192,42 +198,108 @@ export function isLiveSignalVisibleToSession(
   );
 }
 
-/**
- * Relay credentials are issued only after the caller has passed the existing
- * authenticated join path. The server-only helper never exposes its shared
- * secret; development receives null and retains the direct/STUN transport.
- */
-export function createLiveJoinSession(input: {
+/** The generation-bound lifecycle a join transaction committed, before media credentials. */
+export type LiveJoinGrant = Readonly<{
+  streamId: number;
   hostId: number;
   generation: number;
   hostGeneration: number;
   signalCursor: number;
   userId: number;
-  turnConfiguration: TurnConfiguration | null;
-}) {
-  return {
-    hostId: input.hostId,
-    generation: input.generation,
-    hostGeneration: input.hostGeneration,
-    signalCursor: input.signalCursor,
-    ice: createTurnIceConfiguration(input.userId, input.turnConfiguration),
+}>;
+
+type LiveJoinSession = Readonly<{
+  hostId: number;
+  generation: number;
+  hostGeneration: number;
+  signalCursor: number;
+  /** Server-selected media transport; the client never chooses. */
+  transport: LiveMediaTransportKind;
+  /** Short-lived P2P relay credentials (null for SFU and non-production STUN). */
+  ice: Awaited<ReturnType<typeof issueTurnIceConfiguration>>;
+  /** Short-lived, room-scoped LiveKit credentials (null for P2P). */
+  sfu: LiveSfuCredentials | null;
+}>;
+
+/**
+ * Media credentials are minted only after the join transaction committed the
+ * caller's authorized generation, and outside it, so a provider request never
+ * holds stream or circle row locks. Neither path exposes a server secret.
+ */
+export async function issueLiveJoinSession(
+  grant: LiveJoinGrant,
+  transport: LiveMediaTransport,
+): Promise<LiveJoinSession> {
+  const base = {
+    hostId: grant.hostId,
+    generation: grant.generation,
+    hostGeneration: grant.hostGeneration,
+    signalCursor: grant.signalCursor,
   };
+  try {
+    if (transport.kind === "sfu") {
+      return {
+        ...base,
+        transport: "sfu",
+        ice: null,
+        sfu: await createLiveSfuCredentials({
+          config: transport.livekit,
+          streamId: grant.streamId,
+          userId: grant.userId,
+          hostId: grant.hostId,
+          role: grant.userId === grant.hostId ? "host" : "viewer",
+          generation: grant.generation,
+        }),
+      };
+    }
+    return {
+      ...base,
+      transport: "p2p",
+      ice: await issueTurnIceConfiguration(grant.userId, transport.turn),
+      sfu: null,
+    };
+  } catch (error) {
+    if (
+      error instanceof TurnConfigurationError ||
+      error instanceof LiveKitConfigurationError
+    ) {
+      unavailable();
+    }
+    throw error;
+  }
 }
 
-export function unavailable(): never {
+/** Relay-only refresh for a P2P session, with the same error mapping as join. */
+export async function issueLiveRelayIceConfiguration(
+  userId: number,
+  turn: TurnConfiguration | null,
+) {
+  try {
+    return await issueTurnIceConfiguration(userId, turn);
+  } catch (error) {
+    if (error instanceof TurnConfigurationError) unavailable();
+    throw error;
+  }
+}
+
+function unavailable(): never {
   apiError("SERVICE_UNAVAILABLE", "Live streaming is temporarily unavailable.");
 }
 
 /**
- * Keep malformed or absent production relay settings scoped to live calls.
- * This preserves strict parser behavior without making feeds, auth, or DMs
- * fail while the live provider is unavailable.
+ * Selects the media transport for one live operation. Malformed provider
+ * settings disable live calls only.
  */
-export function loadLiveTurnConfiguration(): TurnConfiguration | null {
+export function loadLiveTransport(): LiveMediaTransport {
   try {
-    return loadTurnConfiguration();
+    return loadLiveMediaTransport();
   } catch (error) {
-    if (error instanceof TurnConfigurationError) unavailable();
+    if (
+      error instanceof TurnConfigurationError ||
+      error instanceof LiveKitConfigurationError
+    ) {
+      unavailable();
+    }
     throw error;
   }
 }
@@ -322,7 +394,7 @@ export async function lockLiveStream(
   return stream;
 }
 
-export type LockedLiveCircleAccess = Readonly<{
+type LockedLiveCircleAccess = Readonly<{
   privacy: "public" | "private";
   role: CircleMembershipRole | null;
 }>;
@@ -409,7 +481,7 @@ export function streamHasActiveHostLease(
   );
 }
 
-export function isValidDate(value: Date | null | undefined): value is Date {
+function isValidDate(value: Date | null | undefined): value is Date {
   return value instanceof Date && Number.isFinite(value.getTime());
 }
 
@@ -450,7 +522,7 @@ export function liveAvailability(
  * viewer's circle read check remains separate: both the viewer and host must
  * currently be allowed by their respective policies before this is exposed.
  */
-export async function hostRetainsCircleMembership(
+async function hostRetainsCircleMembership(
   db: LiveReadDatabase,
   stream: Stream,
 ): Promise<boolean> {
@@ -752,6 +824,7 @@ export async function currentLivePeerAuthorityInTransaction(
   stream: Stream,
   circleAccess: LockedLiveCircleAccess | null,
   now: number,
+  limit: number = P2P_VIEWER_LIMIT,
 ): Promise<LivePeerAuthorityViewer[]> {
   const viewers = await tx
     .select({
@@ -771,9 +844,10 @@ export async function currentLivePeerAuthorityInTransaction(
       ),
     )
     .orderBy(liveViewers.userId)
-    // P2P admission already makes this a maximum-four collection. Keeping the
-    // snapshot explicitly bounded fails closed if historical data violates it.
-    .limit(P2P_VIEWER_LIMIT);
+    // Admission already bounds this collection (four for P2P, the configured
+    // SFU cap otherwise). Keeping the snapshot explicitly bounded fails closed
+    // if historical data violates it.
+    .limit(limit);
 
   const privateCircle = circleAccess?.privacy === "private";
   const membershipsForViewers =

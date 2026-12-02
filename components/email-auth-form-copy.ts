@@ -37,7 +37,7 @@ export function availabilityCopy(
   switch (availability) {
     case "retry":
       return {
-        title: "Email sign-in is unavailable",
+        title: "We couldn’t load email sign-in",
         detail:
           "We couldn't check email sign-in right now. Check your connection and try again.",
         retry: true,
@@ -45,14 +45,14 @@ export function availabilityCopy(
     case "notReady":
       return {
         title: "Email sign-in isn't ready yet",
-        detail:
-          "This sign-in option still needs setup. Please try again later or use another available sign-in method.",
+        detail: "Email sign-in isn’t switched on yet. Please try again later.",
         retry: true,
       };
     case "disabled":
       return {
-        title: "Email sign-in is unavailable",
-        detail: "Email sign-in is not enabled for this Circles environment.",
+        title: "Email sign-in isn’t available",
+        detail:
+          "You can’t sign in with email here yet. Please try again later.",
         retry: false,
       };
     default:

@@ -1,4 +1,4 @@
-export type Parity27LiveMediaReadiness = Readonly<{
+type Parity27LiveMediaReadiness = Readonly<{
   host: boolean;
   hostMediaReady: boolean;
   viewerMediaReady: boolean;

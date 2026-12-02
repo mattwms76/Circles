@@ -37,11 +37,19 @@ vi.mock("@/components/account-data-controls", () => ({
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
+  ContentActionsMenu: () => null,
 }));
 vi.mock("@/components/safety-actions", () => ({
-  SafetyActions: () => null,
+  usePersonSafety: () => ({}),
   BlockedAndMutedPeople: () => null,
   confirmAction: async () => true,
+}));
+vi.mock("@/components/person-safety-menu", () => ({
+  PersonSafetyMenu: () => null,
+}));
+vi.mock("@/components/action-menu", () => ({
+  ActionMenu: () => null,
+  MoreButton: () => null,
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();

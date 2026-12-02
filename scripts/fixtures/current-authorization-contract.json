@@ -173,7 +173,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "5ea6ef2fab6b56265de7f6cda9a755da",
+      "body_definition_md5": "1a7cdee995b0536dd550ab5c999a2cd9",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -181,7 +181,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_assert_replay(p_operator_id uuid, p_open_id text, p_fingerprint text, p_action text, p_target_id integer, p_circle_id integer)",
+      "function_name": "native_assert_replay(p_operator_id uuid, p_open_id text, p_fingerprint text, p_app_id text, p_action text, p_target_id integer, p_circle_id integer)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -193,7 +193,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "ceedf2e82f39d896ceeea287cf2f4cd3",
+      "body_definition_md5": "de8b36b77c5c1ff07ceccaba57741b18",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -201,7 +201,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_circle_home(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_welcome_message text, p_rules jsonb)",
+      "function_name": "native_circle_home(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_welcome_message text, p_rules jsonb)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -213,7 +213,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "973e1ba20b874a948787eea5598cce49",
+      "body_definition_md5": "a5ff5dc331b88928a1e75ef6847ff762",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -221,7 +221,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_circle_home_read(p_operator_id uuid, p_open_id text, p_fingerprint text, p_circle_id integer)",
+      "function_name": "native_circle_home_read(p_operator_id uuid, p_open_id text, p_fingerprint text, p_app_id text, p_circle_id integer)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -233,7 +233,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "4f3770a7025a31be40c3586d5014335d",
+      "body_definition_md5": "8b1cd85d832a6b9051366e4d6a9c30c6",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -241,7 +241,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_circle_pin(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_post_id integer)",
+      "function_name": "native_circle_pin(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_post_id integer)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -253,7 +253,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "f4384f315e7d6da9cdaa33aa686e348d",
+      "body_definition_md5": "a287fbc26ebfe685c62b7f3fe9d16540",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -261,7 +261,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_membership_approve(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_target_user_id integer)",
+      "function_name": "native_membership_approve(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_target_user_id integer)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -273,7 +273,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "09358d2603c207e38c700140754aa32d",
+      "body_definition_md5": "c514630ce6df990c48e030c9a6e38829",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -281,7 +281,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_membership_remove(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_target_user_id integer)",
+      "function_name": "native_membership_remove(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_target_user_id integer)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -293,7 +293,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "041d4909f5da855bb46f25e1b4bf1264",
+      "body_definition_md5": "96859b10dd07368b178ebc91f732fc4e",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -301,7 +301,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_membership_role(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_target_user_id integer, p_role text)",
+      "function_name": "native_membership_role(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_target_user_id integer, p_role text)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -313,7 +313,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "7ea1075c3b4aa085ff3e12116e2882a3",
+      "body_definition_md5": "863073def23a916516bd6d1e58e1f1d0",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -321,7 +321,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_moderation_resolve(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_case_id integer, p_decision text)",
+      "function_name": "native_moderation_resolve(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_circle_id integer, p_case_id integer, p_decision text)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -333,7 +333,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "699bc90bc2ac22538128a21dddc030ae",
+      "body_definition_md5": "339a40e225c1efb01b3db5ac5b580631",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -341,7 +341,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_profile_correct(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_target_user_id integer, p_name text, p_handle text, p_bio text)",
+      "function_name": "native_profile_correct(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_target_user_id integer, p_name text, p_handle text, p_bio text)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -353,9 +353,9 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "b6753127aee12bedd1c70dbb2da52e27",
+      "body_definition_md5": "3f6a28f812a2febfeaba0a10d5c2c33b",
       "direct_acl": [],
-      "function_name": "native_require_actor(p_operator_id uuid, p_open_id text, p_session_fingerprint text)",
+      "function_name": "native_require_actor(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -367,7 +367,7 @@
       "anon_execute": false,
       "app_runtime_execute": false,
       "authenticated_execute": false,
-      "body_definition_md5": "9ecb8c2dac595ec336a0a8eb0ef567a2",
+      "body_definition_md5": "77d8010474632237008122f22439783b",
       "direct_acl": [
         {
           "grantee": "circles_admin_runtime",
@@ -375,7 +375,7 @@
           "privilege_type": "EXECUTE"
         }
       ],
-      "function_name": "native_stream_force_end(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_request_id uuid, p_request_digest text, p_note text, p_stream_id integer)",
+      "function_name": "native_stream_force_end(p_operator_id uuid, p_open_id text, p_session_fingerprint text, p_app_id text, p_request_id uuid, p_request_digest text, p_note text, p_stream_id integer)",
       "native_executor_execute": true,
       "owner": "circles_admin_native_executor",
       "runtime_execute": false,
@@ -536,6 +536,26 @@
       "runtime_execute": false,
       "search_path": ["search_path=pg_catalog"],
       "security_definer": false
+    },
+    {
+      "admin_runtime_execute": true,
+      "anon_execute": false,
+      "app_runtime_execute": false,
+      "authenticated_execute": false,
+      "body_definition_md5": "f0d99dc022a1ceb0ca892b41e3ebead4",
+      "direct_acl": [
+        {
+          "grantee": "circles_admin_runtime",
+          "is_grantable": false,
+          "privilege_type": "EXECUTE"
+        }
+      ],
+      "function_name": "unscoped_read_allowed(p_operator_id uuid, p_open_id text, p_fingerprint text, p_app_id text, p_require_private boolean)",
+      "native_executor_execute": false,
+      "owner": "postgres",
+      "runtime_execute": false,
+      "search_path": ["search_path=pg_catalog, circles_admin, circles_app"],
+      "security_definer": true
     }
   ],
   "admin_schema_acl": [
@@ -730,7 +750,7 @@
       "table_name": "supabase_sessions"
     }
   ],
-  "captured_at_utc": "2026-10-28T12:04:47.549Z",
+  "captured_at_utc": "2026-12-02T09:42:37.110Z",
   "fixture_name": "circles_current_authorization_contract",
   "metadata_only": true,
   "policies": [
@@ -992,7 +1012,7 @@
       "schema_name": "circles_admin",
       "table_name": "sessions",
       "using_qualification": "true",
-      "with_check_qualification": "((auth_provider)::text = ANY ((ARRAY['email'::character varying, 'supabase'::character varying])::text[]))"
+      "with_check_qualification": "((auth_provider)::text = ANY (ARRAY[('email'::character varying)::text, ('supabase'::character varying)::text]))"
     },
     {
       "command": "SELECT",
@@ -1063,6 +1083,26 @@
       "table_name": "_dataMigrations",
       "using_qualification": "true",
       "with_check_qualification": null
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "accountSuspensions",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_account_suspensions_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "accountSuspensions",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
     },
     {
       "command": "ALL",
@@ -1256,6 +1296,46 @@
     },
     {
       "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "circleBans",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_circle_bans_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "circleBans",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "circleMemberAudit",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_circle_member_audit_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "circleMemberAudit",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
       "permissive": "PERMISSIVE",
       "policy_name": "circles_admin_native_exec_circles",
       "roles": ["circles_admin_native_executor"],
@@ -1330,6 +1410,26 @@
       "policy_name": "circles_app_deny_anon_authenticated",
       "roles": ["anon", "authenticated"],
       "schema_name": "circles_app",
+      "table_name": "contentTakedowns",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_content_takedowns_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "contentTakedowns",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
       "table_name": "conversationParticipants",
       "using_qualification": "false",
       "with_check_qualification": "false"
@@ -1361,6 +1461,46 @@
       "roles": ["circles_app_runtime"],
       "schema_name": "circles_app",
       "table_name": "conversations",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "devicePushTokens",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_device_push_tokens_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "devicePushTokens",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "directMessageRequests",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_direct_message_requests_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "directMessageRequests",
       "using_qualification": "true",
       "with_check_qualification": "true"
     },
@@ -1455,6 +1595,26 @@
       "with_check_qualification": "true"
     },
     {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "liveViewerMutes",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_live_viewer_mutes_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "liveViewerMutes",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
       "command": "SELECT",
       "permissive": "PERMISSIVE",
       "policy_name": "circles_admin_read_liveviewers",
@@ -1481,6 +1641,26 @@
       "roles": ["circles_app_runtime"],
       "schema_name": "circles_app",
       "table_name": "liveViewers",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "mediaDeletionJobs",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_media_deletion_jobs_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "mediaDeletionJobs",
       "using_qualification": "true",
       "with_check_qualification": "true"
     },
@@ -1586,6 +1766,26 @@
     },
     {
       "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "moderationAppeals",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_moderation_appeals_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "moderationAppeals",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
       "permissive": "PERMISSIVE",
       "policy_name": "circles_admin_native_exec_moderationcases",
       "roles": ["circles_admin_native_executor"],
@@ -1621,6 +1821,26 @@
       "roles": ["circles_app_runtime"],
       "schema_name": "circles_app",
       "table_name": "moderationCases",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "postShares",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_post_shares_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "postShares",
       "using_qualification": "true",
       "with_check_qualification": "true"
     },
@@ -1705,6 +1925,26 @@
       "with_check_qualification": "true"
     },
     {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "rateLimitBuckets",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_rate_limit_buckets_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "rateLimitBuckets",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
       "command": "SELECT",
       "permissive": "PERMISSIVE",
       "policy_name": "circles_admin_read_reactions",
@@ -1761,6 +2001,66 @@
       "roles": ["circles_app_runtime"],
       "schema_name": "circles_app",
       "table_name": "reports",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "safetyAdminActions",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_safety_admin_actions_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "safetyAdminActions",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "safetyReports",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_safety_reports_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "safetyReports",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "scheduledStreams",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_scheduled_streams_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "scheduledStreams",
       "using_qualification": "true",
       "with_check_qualification": "true"
     },
@@ -1856,6 +2156,126 @@
     },
     {
       "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "teenGraduationChoices",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_teen_graduation_choices_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "teenGraduationChoices",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "teenGraduationReminders",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_teen_graduation_reminders_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "teenGraduationReminders",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "userAgeRecords",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_user_age_records_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "userAgeRecords",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "userBlockCutoffs",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_user_block_cutoffs_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "userBlockCutoffs",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "userBlocks",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_user_blocks_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "userBlocks",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
+      "permissive": "RESTRICTIVE",
+      "policy_name": "circles_app_deny_anon_authenticated",
+      "roles": ["anon", "authenticated"],
+      "schema_name": "circles_app",
+      "table_name": "userMutes",
+      "using_qualification": "false",
+      "with_check_qualification": "false"
+    },
+    {
+      "command": "ALL",
+      "permissive": "PERMISSIVE",
+      "policy_name": "runtime_user_mutes_policy",
+      "roles": ["circles_app_runtime"],
+      "schema_name": "circles_app",
+      "table_name": "userMutes",
+      "using_qualification": "true",
+      "with_check_qualification": "true"
+    },
+    {
+      "command": "ALL",
       "permissive": "PERMISSIVE",
       "policy_name": "circles_admin_native_exec_users",
       "roles": ["circles_admin_native_executor"],
@@ -1905,5 +2325,5 @@
       "with_check_qualification": "true"
     }
   ],
-  "source_schema_sha256": "35cc5c0d8d01777d13b6b2bc08cae906e26c82c628fecdc49d18676c7d04320f"
+  "source_schema_sha256": "18e9a96e6e0156df1e82992453e5afaf47e415640518b4af4480423a199c42d4"
 }

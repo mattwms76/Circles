@@ -78,12 +78,14 @@ vi.mock("@/components/status-message", () => ({
 }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
-vi.mock("@/components/safety-actions", () => ({
-  SafetyActions: "SafetyActions",
+vi.mock("@/components/person-safety-menu", () => ({
+  PersonSafetyMenu: "PersonSafetyMenu",
+}));
+vi.mock("@/components/action-menu", () => ({
+  MoreButton: "MoreButton",
 }));
 vi.mock("@/components/report-controls", () => ({
-  ContentActions: "ContentActions",
-  ReportButton: "ReportButton",
+  ContentActionsMenu: "ContentActionsMenu",
 }));
 vi.mock("@/components/chat-media-parts", () => ({
   ChatVideo: "ChatVideo",

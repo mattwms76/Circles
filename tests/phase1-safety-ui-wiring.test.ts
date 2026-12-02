@@ -1,13 +1,20 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { chatScreenSource } from "./helpers/chat-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 
 describe("Phase 1 safety controls are reachable in the app", () => {
   it("offers block and mute on the profile screen and in direct chats", () => {
+    // Mute, Report and Block live together in one quiet "⋯" menu on both surfaces.
     expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
-      /<SafetyActions/,
+      /<PersonSafetyMenu/,
     );
-    expect(chatScreenSource()).toMatch(/<SafetyActions/);
+    expect(chatScreenSource()).toMatch(/<PersonSafetyMenu/);
+    const menu = readFileSync("components/person-safety-menu.tsx", "utf8");
+    expect(menu).toMatch(/usePersonSafety\(/);
+    expect(menu).toMatch(/safety\.onBlock\(\)/);
+    expect(menu).toMatch(/safety\.onMute\(\)/);
+    expect(menu).toMatch(/targetType: "user"/);
     const actions = sourceWithDataHooks("components/safety-actions.tsx");
     expect(actions).toMatch(/social\.block\.useMutation/);
     expect(actions).toMatch(/social\.mute\.useMutation/);

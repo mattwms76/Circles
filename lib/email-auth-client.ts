@@ -35,7 +35,7 @@ export type EmailAuthRequestOptions = {
   isCurrent?: () => boolean;
 };
 
-export type EmailAuthClientErrorCode =
+type EmailAuthClientErrorCode =
   | "email_auth_status_unavailable"
   | "email_auth_failed"
   | "email_auth_link_required"
@@ -100,7 +100,7 @@ export function emailAuthErrorMessage(code: EmailAuthClientErrorCode): string {
   }
 }
 
-export function emailAuthClientKind(): EmailAuthClientKind {
+function emailAuthClientKind(): EmailAuthClientKind {
   return Platform.OS === "web" ? "web" : "native";
 }
 

@@ -5,7 +5,15 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import { Button, C, IconButton, Logo } from "@/components/circles-ui";
+import {
+  Button,
+  C,
+  Heading,
+  IconButton,
+  Logo,
+  T,
+} from "@/components/circles-ui";
+import { SPACE, TYPE } from "../../lib/ui-scales";
 import { EmailAuthForm } from "@/components/email-auth-form";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
 
@@ -85,28 +93,36 @@ export function CirclesLoginModal({
                 />
               </View>
               {/*
-                Email sign-in is opt-in via CIRCLES_EMAIL_AUTH_ENABLED and ships disabled, which
-                used to leave this dialog advertising no working sign-in at all. Offer the
-                account provider as a first-class option here so the default configuration can
-                still sign in, and do it above the email form rather than as a footnote.
+                Heading first, then the primary method, then alternatives. Email sign-in is
+                opt-in via CIRCLES_EMAIL_AUTH_ENABLED and ships disabled, so the account
+                provider is the primary method and is always offered. The email form is an
+                alternative: when it is unavailable it is left out, not shown as an error.
               */}
-              <View style={{ gap: 10 }}>
-                <Button
-                  title="Continue with Circles account"
-                  accessibilityLabel="Continue with Circles account"
-                  onPress={() => {
-                    setLogin(false);
-                    // Lazy: constants/oauth pulls in Expo native modules that must not load in
-                    // node test graphs which import this screen transitively.
-                    void import("@/constants/oauth").then(
-                      ({ startOAuthLogin }) => startOAuthLogin(),
-                    );
-                  }}
-                />
+              <View style={{ gap: SPACE[6] }}>
+                <Heading level={1} style={TYPE.title}>
+                  Sign in to Circles
+                </Heading>
+                <T variant="body" style={{ color: C.muted }}>
+                  New here? Continue with a Circles account to get started.
+                </T>
               </View>
+              <Button
+                title="Continue with Circles account"
+                accessibilityLabel="Continue with Circles account"
+                onPress={() => {
+                  setLogin(false);
+                  // Lazy: constants/oauth pulls in Expo native modules that must not load in
+                  // node test graphs which import this screen transitively.
+                  void import("@/constants/oauth").then(({ startOAuthLogin }) =>
+                    startOAuthLogin(),
+                  );
+                }}
+              />
               {loginVisible && (
                 <EmailAuthForm
                   mode="signIn"
+                  hideWhenUnavailable
+                  separator={<OrDivider />}
                   onAuthenticated={completeNativeLogin}
                   onClose={() => setLogin(false)}
                   onConnectExisting={connectExistingCirclesAccount}
@@ -118,5 +134,21 @@ export function CirclesLoginModal({
         </View>
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+function OrDivider() {
+  return (
+    <View
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      style={{ alignItems: "center", flexDirection: "row", gap: SPACE[12] }}
+    >
+      <View style={{ backgroundColor: C.border, flex: 1, height: 1 }} />
+      <T variant="meta" style={{ color: C.muted }}>
+        or
+      </T>
+      <View style={{ backgroundColor: C.border, flex: 1, height: 1 }} />
+    </View>
   );
 }

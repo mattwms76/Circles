@@ -71,7 +71,7 @@ export interface OAuthPendingStateQueryExecutor {
   query(text: string, values: unknown[]): Promise<QueryResult>;
 }
 
-export type NewWebOAuthPendingState = {
+type NewWebOAuthPendingState = {
   state: string;
   cookieBinding: string;
   redirectUri: string;
@@ -80,7 +80,7 @@ export type NewWebOAuthPendingState = {
   expiresAt: Date;
 };
 
-export type NewNativeOAuthPendingState = {
+type NewNativeOAuthPendingState = {
   state: string;
   flowToken: string;
   redirectUri: string;
@@ -95,14 +95,14 @@ export type ConsumedWebOAuthPendingState = {
   expiresAt: Date;
 };
 
-export type ConsumedNativeOAuthPendingState = {
+type ConsumedNativeOAuthPendingState = {
   redirectUri: string;
   nonce: string;
   expiresAt: Date;
   flowTokenFingerprint: string;
 };
 
-export interface OAuthPendingStateStore {
+interface OAuthPendingStateStore {
   createWeb(input: NewWebOAuthPendingState): Promise<void>;
   consumeWeb(input: {
     state: string;

@@ -38,7 +38,7 @@ function admissionKey() {
   return `${snapshot.admitted}:${snapshot.generation}`;
 }
 /** No protected media is mounted in loading, mismatch, error or signed-out states. */
-export function StoriesViewerState({
+function StoriesViewerState({
   message,
   onClose,
   onRetry,
