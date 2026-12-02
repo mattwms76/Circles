@@ -13,15 +13,13 @@ import { clientNetworkAddress } from "./client-identity";
  * remains for tests and as an injectable dependency.
  */
 
-export const EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT = 8;
-export const EMAIL_AUTH_NETWORK_THROTTLE_LIMIT = 32;
-export const EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT = 256;
-/** Historical export retained for focused callers; it is the account budget. */
-export const EMAIL_AUTH_THROTTLE_LIMIT = EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT;
-export const EMAIL_AUTH_THROTTLE_WINDOW_MS = 60_000;
-export const EMAIL_AUTH_THROTTLE_MAX_ENTRIES = 4_096;
+const EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT = 8;
+const EMAIL_AUTH_NETWORK_THROTTLE_LIMIT = 32;
+const EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT = 256;
+const EMAIL_AUTH_THROTTLE_WINDOW_MS = 60_000;
+const EMAIL_AUTH_THROTTLE_MAX_ENTRIES = 4_096;
 
-export type EmailAuthAdmissionKeys = {
+type EmailAuthAdmissionKeys = {
   accountKey: string;
   networkKey: string;
 };
@@ -59,7 +57,7 @@ export type EmailAuthAdmission = {
   ): boolean | Promise<boolean>;
 };
 
-export type EmailAuthThrottleLimits = {
+type EmailAuthThrottleLimits = {
   accountLimit: number;
   networkLimit: number;
   globalLimit: number;

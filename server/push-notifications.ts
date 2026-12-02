@@ -16,7 +16,7 @@ import { devicePushTokens } from "../drizzle/schema";
 import { requireDb } from "./require-db";
 import { errorKind, logWarning } from "./log";
 
-export const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
+const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const PUSH_TIMEOUT_MS = 10_000;
 const PUSH_CHUNK_SIZE = 100;
 
@@ -28,18 +28,18 @@ export function isExpoPushToken(value: unknown): value is string {
   return typeof value === "string" && EXPO_PUSH_TOKEN_PATTERN.test(value);
 }
 
-export type PushPayload = {
+type PushPayload = {
   title: string;
   body: string;
   data?: Record<string, string>;
 };
 
-export type ExpoPushTicket = {
+type ExpoPushTicket = {
   status: "ok" | "error";
   details?: { error?: string };
 };
 
-export type PushSendSummary = {
+type PushSendSummary = {
   attempted: number;
   accepted: number;
   invalidTokens: string[];
@@ -132,7 +132,7 @@ export async function sendExpoPush(
 }
 
 /** Installation credential is a bearer proof, never a push token or account secret. */
-export function installationSecretHash(secret: string): string {
+function installationSecretHash(secret: string): string {
   if (!/^[a-f0-9]{64}$/.test(secret))
     apiError("BAD_REQUEST", "Invalid push installation credential");
   return createHash("sha256")

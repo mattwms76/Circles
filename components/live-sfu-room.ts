@@ -93,7 +93,7 @@ export type LiveKitClientModule = {
   VideoPresets: Readonly<Record<string, unknown>>;
 };
 
-export type LiveSfuRole = "host" | "viewer";
+type LiveSfuRole = "host" | "viewer";
 
 const QUALITIES = new Set<LiveConnectionQuality>([
   "excellent",
@@ -103,7 +103,7 @@ const QUALITIES = new Set<LiveConnectionQuality>([
   "unknown",
 ]);
 
-export function liveConnectionQuality(value: unknown): LiveConnectionQuality {
+function liveConnectionQuality(value: unknown): LiveConnectionQuality {
   return typeof value === "string" &&
     QUALITIES.has(value as LiveConnectionQuality)
     ? (value as LiveConnectionQuality)

@@ -17,7 +17,7 @@ import {
  * expires with the same ten-minute window as the coturn path.
  */
 export const CLOUDFLARE_TURN_API_ORIGIN = "https://rtc.live.cloudflare.com";
-export const CLOUDFLARE_TURN_REQUEST_TIMEOUT_MS = 5_000;
+const CLOUDFLARE_TURN_REQUEST_TIMEOUT_MS = 5_000;
 const MAX_PROVIDER_TURN_URLS = 8;
 const MAX_PROVIDER_FIELD_LENGTH = 512;
 
@@ -31,7 +31,7 @@ export type TurnFetch = (
   },
 ) => Promise<{ status: number; json(): Promise<unknown> }>;
 
-export type TurnIssueOptions = Readonly<{
+type TurnIssueOptions = Readonly<{
   fetch?: TurnFetch;
   now?: number;
   timeoutMs?: number;
