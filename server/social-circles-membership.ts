@@ -78,6 +78,44 @@ async function recordMemberAudit(
   });
 }
 
+export async function createCircleInTransaction(
+  tx: SocialTransaction,
+  userId: number,
+  input: {
+    name: string;
+    description: string;
+    category: string;
+    privacy: "public" | "private";
+    image?: string;
+    color?: string;
+  },
+): Promise<number> {
+  await assertPlatformFeature(tx, "circleCreationEnabled");
+  const space = await viewerAgeBand(tx, userId);
+  if (!space)
+    apiError("PRECONDITION_FAILED", "Confirm your date of birth first");
+  await ensureProfileWithDb(tx, userId);
+  const upload = await assertCircleCoverImageOwnership(tx, userId, input.image);
+  const created = await tx
+    .insert(circles)
+    .values({
+      ownerId: userId,
+      name: input.name.trim(),
+      description: input.description.trim(),
+      category: input.category.trim(),
+      privacy: input.privacy,
+      image: input.image?.trim() || "",
+      color: input.color?.trim() || "#ED604A",
+      space,
+    })
+    .returning({ id: circles.id });
+  const id = created[0]?.id;
+  if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create circle");
+  await tx.insert(memberships).values({ circleId: id, userId, role: "owner" });
+  await claimMediaOwnership(tx, upload);
+  return id;
+}
+
 export async function createCircle(
   userId: number,
   input: {
@@ -90,38 +128,9 @@ export async function createCircle(
   },
 ): Promise<Circle> {
   const db = await requireDb();
-  const circleId = await db.transaction(async (tx) => {
-    await assertPlatformFeature(tx, "circleCreationEnabled");
-    const space = await viewerAgeBand(tx, userId);
-    if (!space)
-      apiError("PRECONDITION_FAILED", "Confirm your date of birth first");
-    await ensureProfileWithDb(tx, userId);
-    const upload = await assertCircleCoverImageOwnership(
-      tx,
-      userId,
-      input.image,
-    );
-    const created = await tx
-      .insert(circles)
-      .values({
-        ownerId: userId,
-        name: input.name.trim(),
-        description: input.description.trim(),
-        category: input.category.trim(),
-        privacy: input.privacy,
-        image: input.image?.trim() || "",
-        color: input.color?.trim() || "#ED604A",
-        space,
-      })
-      .returning({ id: circles.id });
-    const id = created[0]?.id;
-    if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create circle");
-    await tx
-      .insert(memberships)
-      .values({ circleId: id, userId, role: "owner" });
-    await claimMediaOwnership(tx, upload);
-    return id;
-  });
+  const circleId = await db.transaction((tx) =>
+    createCircleInTransaction(tx, userId, input),
+  );
   return circleOutputWithDb(db, circleId, userId);
 }
 

@@ -80,6 +80,7 @@ function activeStoryPredicate(): SQL {
   return and(
     isNull(stories.deletedAt),
     sql`${stories.expiresAt} > pg_catalog.clock_timestamp()`,
+    notTakenDownSql("story", stories.id),
   )!;
 }
 /** Every circle story requires CURRENT approved membership, including publicly discoverable circles. */

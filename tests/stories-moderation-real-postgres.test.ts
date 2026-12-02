@@ -17,7 +17,8 @@ vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
 
 const { hasStoryMediaAttachment } =
   await import("../server/story-media-references");
-const { storyReportSubject } = await import("../server/stories-service");
+const { getStoriesAuthor, getStoriesRail, storyReportSubject } =
+  await import("../server/stories-service");
 const { confirmAge } = await import("../server/age-service");
 const { takedownContent, restoreContent } =
   await import("../server/safety-service");
@@ -123,6 +124,43 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture.pool.query(
         `insert into circles_stories.stories ("authorId","circleId","operationId","payloadHash",text,media,"mediaType","createdAt","expiresAt")
          values (${AUTHOR},null,'${crypto.randomUUID()}','${"b".repeat(64)}','old','${media}','photo',now() - interval '25 hours',now() - interval '1 hour')`,
+      );
+      expect(await hasStoryMediaAttachment(fixture.db as never, media)).toBe(
+        false,
+      );
+    });
+
+    it("hides a taken-down story from getStoriesAuthor and getStoriesRail, and allows taking down captionless stories", async () => {
+      const beforeAuthor = await getStoriesAuthor(VIEWER, {
+        authorId: AUTHOR,
+        viewerScope: VIEWER,
+      });
+      expect(beforeAuthor.items.map((item) => item.id)).toContain(storyId);
+
+      await takedownContent(ADMIN, "story", storyId, "Harmful story");
+
+      const afterAuthor = await getStoriesAuthor(VIEWER, {
+        authorId: AUTHOR,
+        viewerScope: VIEWER,
+      });
+      expect(afterAuthor.items).toEqual([]);
+      const rail = await getStoriesRail(VIEWER, { viewerScope: VIEWER });
+      expect(
+        rail.groups.find((group) => group.author.id === AUTHOR),
+      ).toBeUndefined();
+
+      // Captionless photo story can also be taken down cleanly.
+      const media = `/media/social-encrypted/1/${crypto.randomUUID()}.jpg.enc`;
+      const inserted = await fixture.pool.query(
+        `insert into circles_stories.stories ("authorId","circleId","operationId","payloadHash",text,media,"mediaType")
+         values (${AUTHOR},null,'${crypto.randomUUID()}','${"c".repeat(64)}','','${media}','photo') returning id`,
+      );
+      const captionlessId = inserted.rows[0].id as number;
+      await takedownContent(
+        ADMIN,
+        "story",
+        captionlessId,
+        "Harmful image without caption",
       );
       expect(await hasStoryMediaAttachment(fixture.db as never, media)).toBe(
         false,

@@ -25,8 +25,15 @@ function positiveSafeIdString(value: unknown): string | null {
 }
 
 export function routeForPushPayload(data: unknown): string | null {
+  if (data === undefined) return "/updates";
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const payload = data as PushNotificationPayload;
+  // Production push notifications omit `data` fields on the wire to protect account handovers,
+  // telling the recipient to open Circles to check for updates. Route that empty payload to the
+  // authenticated updates inbox while rejecting unknown `kind` tags or untrusted fields.
+  if (payload.kind === undefined && Object.keys(payload).length === 0) {
+    return "/updates";
+  }
   if (typeof payload.kind !== "string") return null;
 
   switch (payload.kind) {
@@ -72,9 +79,9 @@ export function resolveNotificationResponseRoute(response: unknown): {
       ? (request as { identifier: string }).identifier || null
       : null;
   const content = (request as { content?: unknown }).content;
-  const data =
-    content && typeof content === "object"
-      ? (content as { data?: unknown }).data
-      : undefined;
+  if (!content || typeof content !== "object" || Array.isArray(content)) {
+    return { identifier, route: null };
+  }
+  const data = (content as { data?: unknown }).data;
   return { identifier, route: routeForPushPayload(data) };
 }
