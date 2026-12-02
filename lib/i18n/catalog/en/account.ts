@@ -1,4 +1,36 @@
 export const account = {
+  movingToAdultSpace: "Moving to Adult Space",
+  graduationLoadError: "We couldn’t load this",
+  graduationUpcoming:
+    "On {birthday} you move to Adult Space. Teen Space closes for you then, along with your teen follows, messages and posts.",
+  graduationChooseCircles:
+    "For each circle you own, choose whether to start a new adult version of it. Only its name, description and privacy carry over. Members are not moved and are not told.",
+  graduationChoicesOpenSoon: "You can choose in the week before your birthday.",
+  noCirclesToMove: "No circles to move",
+  youDontOwnTeenSpaceCircles: "You don’t own any Teen Space circles.",
+  graduationChoiceMove:
+    "A new adult version will be created after your birthday.",
+  graduationChoiceLeave: "This circle stays in Teen Space.",
+  graduationChoiceNone:
+    "No choice yet. It stays in Teen Space unless you choose to move it.",
+  moveIt: "Move it",
+  moveCircleToAdultSpace: "Move {name} to Adult Space",
+  leaveIt: "Leave it",
+  leaveCircleInTeenSpace: "Leave {name} in Teen Space",
+  graduationMoving: {
+    one: "Happy birthday. You chose to bring {count} circle with you. Each one starts fresh in Adult Space, with you as owner.",
+    other:
+      "Happy birthday. You chose to bring {count} circles with you. Each one starts fresh in Adult Space, with you as owner.",
+  },
+  createMyAdultCircles: "Create my adult circles",
+  nothingToDo: "Nothing to do",
+  yourAdultCirclesAreReady: "Your adult circles are ready.",
+  nothingWaitingForYou: "There’s nothing waiting for you here.",
+  graduationBannerMovingTitle: "Your circles are ready to move",
+  graduationBannerUpcomingTitle: "Teen Space closes on your birthday",
+  graduationBannerMovingBody: "Create the circles you chose in Adult Space.",
+  graduationBannerUpcomingBody: "Choose what happens to the circles you own.",
+  graduationBannerLabel: "{title}. {body}",
   emailConfirmation: "Email confirmation",
   thisConfirmationLinkIsInvalidOr:
     "This confirmation link is invalid or has expired",
