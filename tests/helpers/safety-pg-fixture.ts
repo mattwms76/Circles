@@ -49,7 +49,8 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0035_moderation_appeals.sql",
   "operations/migrations/0036_device_push_tokens.sql",
   "operations/migrations/0051_circles_push_installation_ownership.sql",
-  "operations/migrations/0052_circles_safety_report_attempts.sql",
+  "operations/migrations/0052_circles_live_mutes_and_schedules.sql",
+  "operations/migrations/0053_circles_teen_graduation.sql",
   "operations/migrations/0037_circles_age_spaces.sql",
   "operations/migrations/0038_circles_dm_safety.sql",
   "operations/migrations/0039_circles_platform_safety.sql",
@@ -67,6 +68,9 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   // these fixtures' contracts.
   "operations/migrations/0049_circles_member_audit.sql",
   "operations/migrations/0050_circles_bans_and_shares.sql",
+  "operations/migrations/0054_circles_runtime_sequence_grants_and_deny_policies.sql",
+  "operations/migrations/0055_circles_fk_covering_indexes.sql",
+  "operations/migrations/0056_circles_safety_report_attempts.sql",
 ];
 
 async function freePort(): Promise<number> {

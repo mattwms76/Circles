@@ -526,7 +526,7 @@ export type CircleMemberAuditRow = typeof circleMemberAudit.$inferSelect;
 
 /**
  * One row per report a reporter files, re-reports included. The daily budget counts these rows,
- * so a re-report spends budget exactly like a new one. See 0052_circles_safety_report_attempts.
+ * so a re-report spends budget exactly like a new one. See 0056_circles_safety_report_attempts.
  */
 export const safetyReportAttempts = circlesApp.table(
   "safetyReportAttempts",

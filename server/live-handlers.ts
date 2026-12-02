@@ -36,6 +36,7 @@ import {
   activeHostLeases,
   liveChat,
   liveSignals,
+  liveViewerMutes,
   liveViewers,
   streams,
 } from "../drizzle/live-schema";
@@ -1087,6 +1088,19 @@ export async function handleLiveSendChat(
       assertCurrentLiveHostRole(circleAccess);
     }
     await assertActiveParticipantInTransaction(tx, stream, ctx.user.id);
+    if (stream.hostId !== ctx.user.id) {
+      const [muted] = await tx
+        .select({ id: liveViewerMutes.id })
+        .from(liveViewerMutes)
+        .where(
+          and(
+            eq(liveViewerMutes.streamId, stream.id),
+            eq(liveViewerMutes.userId, ctx.user.id),
+          ),
+        )
+        .limit(1);
+      if (muted) forbidden("The host has muted you in this stream.");
+    }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,
       participantId: ctx.user.id,
@@ -1150,6 +1164,61 @@ export async function handleLiveReact(
  * Authorization mirrors hosting: the caller must hold host authority on this stream, or moderate
  * the circle the stream belongs to.
  */
+/**
+ * Host-only: stop one viewer sending chat on this stream. The viewer stays in the stream; only
+ * their chat is blocked, and the check is enforced at send time. Circle moderators cannot mute:
+ * muting is a host decision about their own broadcast.
+ */
+export async function handleLiveMuteViewer(
+  ctx: LiveContext,
+  input: { streamId: number; userId: number },
+) {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const stream = await lockLiveStream(tx, input.streamId);
+    if (stream.hostId !== ctx.user.id) {
+      forbidden("Only the host can mute a viewer on their stream.");
+    }
+    if (input.userId === ctx.user.id) {
+      apiError("BAD_REQUEST", "You cannot mute yourself.");
+    }
+    await tx
+      .insert(liveViewerMutes)
+      .values({
+        streamId: input.streamId,
+        userId: input.userId,
+        mutedBy: ctx.user.id,
+      })
+      .onConflictDoNothing({
+        target: [liveViewerMutes.streamId, liveViewerMutes.userId],
+      });
+  });
+  return { success: true } as const;
+}
+
+/** Host-only: lift a mute, so the viewer can chat again on this stream. */
+export async function handleLiveUnmuteViewer(
+  ctx: LiveContext,
+  input: { streamId: number; userId: number },
+) {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const stream = await lockLiveStream(tx, input.streamId);
+    if (stream.hostId !== ctx.user.id) {
+      forbidden("Only the host can unmute a viewer on their stream.");
+    }
+    await tx
+      .delete(liveViewerMutes)
+      .where(
+        and(
+          eq(liveViewerMutes.streamId, input.streamId),
+          eq(liveViewerMutes.userId, input.userId),
+        ),
+      );
+  });
+  return { success: true } as const;
+}
+
 export async function handleLiveRemoveChat(
   ctx: LiveContext,
   input: { streamId: number; chatId: number },
