@@ -470,6 +470,11 @@ function OwnProfileActions({
               }}
             />
             <Button
+              title={t("profile.notificationPreferences")}
+              secondary
+              onPress={() =>
+                requireAuth(() => router.push("/updates/preferences"))
+              }
               title={t("profile.switchLanguage", {
                 language: getLocale() === "es" ? "Español" : "English",
               })}
