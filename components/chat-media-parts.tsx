@@ -26,7 +26,7 @@ export function ChatVideo({ uri, width }: { uri: string; width: number }) {
   );
 }
 
-export function ChatVideoSource({
+function ChatVideoSource({
   uri,
   width,
   onRetry,

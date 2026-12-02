@@ -21,7 +21,7 @@ function opaqueIdentity(source: object): string {
   }
   return `opaque-object:${id}`;
 }
-export function mediaSourceUri(source: unknown): string {
+function mediaSourceUri(source: unknown): string {
   if (typeof source === "string") return source;
   if (
     source &&

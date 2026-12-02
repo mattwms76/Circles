@@ -99,7 +99,7 @@ export function survivingStoryId(
     .find((story) => activeItems.some((active) => active.id === story.id));
   return (next ?? activeItems[0])?.id ?? null;
 }
-export type StoryNavigation =
+type StoryNavigation =
   | { kind: "story"; storyId: number }
   | { kind: "author"; authorId: number }
   | { kind: "end" };
@@ -138,7 +138,7 @@ export function storyPlaybackDuration(
     ? Math.min(STORY_VIDEO_MAX_PLAYBACK_MS, durationSeconds * 1_000)
     : STORY_VIDEO_MAX_PLAYBACK_MS;
 }
-export type StoryDisplayLedger = {
+type StoryDisplayLedger = {
   visibleMs: number;
   lastMonotonicMs: number;
   lastServerMs: number;
