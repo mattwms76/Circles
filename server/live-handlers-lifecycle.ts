@@ -56,6 +56,7 @@ import {
 } from "./live-service";
 import { closeLiveKitRoom, shouldReconcileLiveKitRoom } from "./livekit-rooms";
 import { assertPlatformFeature } from "./platform-settings";
+import { markScheduledStreamStarted } from "./scheduled-streams";
 import { requireDb } from "./require-db";
 import {
   assertCircleCoverImageOwnership,
@@ -208,6 +209,13 @@ export async function handleLiveCreate(
       .update(activeHostLeases)
       .set({ streamId: created.id, lastHeartbeatAt: now })
       .where(eq(activeHostLeases.hostId, ctx.user.id));
+    await markScheduledStreamStarted(
+      tx,
+      ctx.user.id,
+      circleId,
+      created.id,
+      now,
+    );
     return created;
   });
 
