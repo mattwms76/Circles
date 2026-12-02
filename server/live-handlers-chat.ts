@@ -161,6 +161,19 @@ export async function handleLiveReact(
       assertCurrentLiveHostRole(circleAccess);
     }
     await assertActiveParticipantInTransaction(tx, stream, ctx.user.id);
+    if (stream.hostId !== ctx.user.id) {
+      const [muted] = await tx
+        .select({ id: liveViewerMutes.id })
+        .from(liveViewerMutes)
+        .where(
+          and(
+            eq(liveViewerMutes.streamId, stream.id),
+            eq(liveViewerMutes.userId, ctx.user.id),
+          ),
+        )
+        .limit(1);
+      if (muted) forbidden("The host has muted you in this stream.");
+    }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,
       participantId: ctx.user.id,
@@ -196,11 +209,20 @@ export async function handleLiveMuteViewer(
   input: { streamId: number; userId: number },
 ) {
   const db = await requireDb();
+  const accessibleStream = await getStreamOrThrow(input.streamId);
   await db.transaction(async (tx) => {
+    const circleAccess = await lockLiveCircleAccess(
+      tx,
+      ctx.user.id,
+      accessibleStream.circleId,
+    );
     const stream = await lockLiveStream(tx, input.streamId);
+    assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+    if (stream.status !== "live") notFound();
     if (stream.hostId !== ctx.user.id) {
       forbidden("Only the host can mute a viewer on their stream.");
     }
+    assertCurrentLiveHostRole(circleAccess);
     if (input.userId === ctx.user.id) {
       apiError("BAD_REQUEST", "You cannot mute yourself.");
     }
@@ -224,11 +246,20 @@ export async function handleLiveUnmuteViewer(
   input: { streamId: number; userId: number },
 ) {
   const db = await requireDb();
+  const accessibleStream = await getStreamOrThrow(input.streamId);
   await db.transaction(async (tx) => {
+    const circleAccess = await lockLiveCircleAccess(
+      tx,
+      ctx.user.id,
+      accessibleStream.circleId,
+    );
     const stream = await lockLiveStream(tx, input.streamId);
+    assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+    if (stream.status !== "live") notFound();
     if (stream.hostId !== ctx.user.id) {
       forbidden("Only the host can unmute a viewer on their stream.");
     }
+    assertCurrentLiveHostRole(circleAccess);
     await tx
       .delete(liveViewerMutes)
       .where(
