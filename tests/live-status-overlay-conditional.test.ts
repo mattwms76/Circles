@@ -28,7 +28,7 @@ describe("D28-018 live viewer-status overlay width", () => {
     expect(liveScreenSource).toContain("d28LiveStatusOverlayStyles.badge");
     expect(liveScreenSource).toContain("d28LiveStatusOverlayStyles.text");
     expect(liveScreenSource).toContain(
-      "{mediaBadgeLabel} · {live.viewers} watching",
+      "{String(mediaBadgeLabel)} · {Number(live.viewers)} watching",
     );
   });
 });

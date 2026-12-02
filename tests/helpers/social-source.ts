@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * The social service was split from a single server/social-service.ts into
@@ -18,7 +18,7 @@ const SOCIAL_SOURCE_FILES = [
 ];
 
 export function socialServiceSource(): string {
-  return SOCIAL_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join(
+  return SOCIAL_SOURCE_FILES.map((path) => readLocalizedSource(path)).join(
     "\n",
   );
 }

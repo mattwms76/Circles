@@ -7,7 +7,7 @@ const ts = require("typescript");
 const React = require("react");
 const jsx = require("react/jsx-runtime");
 const root = process.cwd();
-exports.runScenario = async function runScenario(mode) {
+exports.runScenario = async function runScenario(mode, options = {}) {
   const hashes = {};
   const silentConsole = { log() {}, error() {}, warn() {} };
   const modules = {};
@@ -143,6 +143,12 @@ exports.runScenario = async function runScenario(mode) {
   hooks.useLayoutEffect = hooks.useEffect;
   modules.react = hooks;
   modules["react/jsx-runtime"] = jsx;
+  // Copy comes from the real translation layer, passed in by the test.
+  if (options.i18n) {
+    modules["./i18n"] = options.i18n;
+    modules["../lib/i18n"] = options.i18n;
+    modules["@/lib/i18n"] = options.i18n;
+  }
   modules["react-native"] = {
     Platform: { OS: "android" },
     KeyboardAvoidingView: "KeyboardAvoidingView",

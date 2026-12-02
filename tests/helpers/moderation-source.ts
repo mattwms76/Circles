@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * components/moderation-workspace.tsx is a thin shell: state lives in hooks/moderation-workspace/*
@@ -28,6 +29,6 @@ export function moderationWorkspaceSource(): string {
     ...components.map((name) => `components/moderation-workspace/${name}`),
     "components/moderation-workspace.tsx",
   ]
-    .map((path) => readFileSync(path, "utf8"))
+    .map((path) => readLocalizedSource(path))
     .join("\n");
 }

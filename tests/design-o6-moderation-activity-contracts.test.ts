@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Children, isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { moderationWorkspaceSource } from "./helpers/moderation-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 vi.mock("react-native", () => ({
   Alert: { alert: vi.fn() },
@@ -71,7 +71,7 @@ const { formatModerationReportCount, moderationDecisionLayout } =
   await import("../components/moderation-workspace");
 const { ActivityRow } = await import("../app/updates/index");
 const source = (path: string) =>
-  readFileSync(join(process.cwd(), path), "utf8");
+  readLocalizedSource(join(process.cwd(), path), "utf8");
 // The workspace and the parts, styles and formatter split out of it are one contract.
 const workspace = [
   moderationWorkspaceSource(),
@@ -229,7 +229,7 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
 
   it("suppresses only the queue screen-header eyebrow and keeps the Reports eyebrow", () => {
     expect(workspace).toMatch(
-      /selectedCaseId !== null \?\s*<T variant="eyebrow">CIRCLE CARE<\/T>\s*: null/,
+      /selectedCaseId !== null \?\s*\(?\s*<T variant="eyebrow">CIRCLE CARE<\/T>\s*\)?\s*: null/,
     );
     expect(workspace).toMatch(
       /<T style=\{s.eyebrow\}>CIRCLE CARE<\/T>\s*<Heading style=\{s.title\}>Reports/,

@@ -1,14 +1,14 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   d28014PrivacyPillControlStyle,
   d28014PrivacyPillLabelStyle,
 } from "../lib/privacy-pill";
 import { createScreenSource } from "./helpers/create-source";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const createSource = [
   createScreenSource(),
-  readFileSync(
+  readLocalizedSource(
     new URL("../components/composer-pill.tsx", import.meta.url),
     "utf8",
   ),
