@@ -21,8 +21,12 @@ describe("live avatar provider source contract", () => {
     expect(source).toMatch(
       /useEffect\(\s*\(\) => registerVisibleUserId\(userId\),\s*\[registerVisibleUserId, userId\],\s*\)/,
     );
+    // Fast fallback poll while realtime is down, slow safety net while it is connected.
+    expect(source).toMatch(
+      /refetchInterval: requestEnabled\s*\?\s*liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_AVATAR_ACTIVE_POLL_MS,\s*LIVE_AVATAR_SAFETY_NET_MS,\s*\)\s*:\s*false/,
+    );
     expect(source).toContain(
-      "refetchInterval: requestEnabled ? LIVE_AVATAR_REFETCH_MS : false",
+      'authState === "authenticated" && realtimeStreamHealthy === true',
     );
     expect(source).toContain("refetchIntervalInBackground: false");
     expect(source).toContain('from "@/hooks/use-foreground-state"');

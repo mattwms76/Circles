@@ -41,14 +41,22 @@ function ageBandOfAlias(alias: string): SQL {
 /** The viewer's current band as a scalar subquery (null when they have no eligible record). */
 export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
   if (viewerId === null) return sql<AgeBand | null>`null::text`;
+  return viewerRefAgeBandSql(sql`${viewerId}::integer`);
+}
+
+/**
+ * The same scalar subquery for a viewer given as a SQL reference (for example a column of a
+ * candidate-recipient set), so batch audience checks share this one definition.
+ */
+export function viewerRefAgeBandSql(viewerRef: SQL): SQL<AgeBand | null> {
   return sql<AgeBand | null>`(
     select ${ageBandOfAlias("viewer_age")}
     from ${userAgeRecords} as viewer_age
-    where viewer_age."userId" = ${viewerId}::integer
+    where viewer_age."userId" = ${viewerRef}
       and ${eligibleAgeRecord("viewer_age")}
       and not exists (
         select 1 from ${accountSuspensions} as viewer_suspension
-        where viewer_suspension."userId" = ${viewerId}::integer
+        where viewer_suspension."userId" = ${viewerRef}
       )
   )`;
 }
@@ -64,17 +72,25 @@ export function viewerCanSeeUserSql(
   userId: SQLWrapper | SQL,
 ): SQL {
   if (viewerId === null) return sql`false`;
+  return viewerRefCanSeeUserSql(sql`${viewerId}::integer`, userId);
+}
+
+/** `viewerCanSeeUserSql` for a viewer given as a SQL reference rather than a bound id. */
+export function viewerRefCanSeeUserSql(
+  viewerRef: SQL,
+  userId: SQLWrapper | SQL,
+): SQL {
   return sql`(exists (
     select 1
     from ${userAgeRecords} as target_age
     where target_age."userId" = ${userId}
       and ${eligibleAgeRecord("target_age")}
-      and ${ageBandOfAlias("target_age")} = ${viewerAgeBandSql(viewerId)}
+      and ${ageBandOfAlias("target_age")} = ${viewerRefAgeBandSql(viewerRef)}
   ) and not exists (
     select 1
     from ${userBlocks} as block_pair
-    where (block_pair."blockerId" = ${viewerId}::integer and block_pair."blockedId" = ${userId})
-       or (block_pair."blockerId" = ${userId} and block_pair."blockedId" = ${viewerId}::integer)
+    where (block_pair."blockerId" = ${viewerRef} and block_pair."blockedId" = ${userId})
+       or (block_pair."blockerId" = ${userId} and block_pair."blockedId" = ${viewerRef})
   ) and not exists (
     select 1 from ${accountSuspensions} as target_suspension
     where target_suspension."userId" = ${userId}
@@ -128,7 +144,15 @@ export function circleInViewerSpaceSql(
   circleSpace: SQLWrapper | SQL,
 ): SQL {
   if (viewerId === null) return sql`false`;
-  return sql`(${circleSpace} is not null and ${circleSpace} = ${viewerAgeBandSql(viewerId)})`;
+  return circleInViewerRefSpaceSql(sql`${viewerId}::integer`, circleSpace);
+}
+
+/** `circleInViewerSpaceSql` for a viewer given as a SQL reference rather than a bound id. */
+export function circleInViewerRefSpaceSql(
+  viewerRef: SQL,
+  circleSpace: SQLWrapper | SQL,
+): SQL {
+  return sql`(${circleSpace} is not null and ${circleSpace} = ${viewerRefAgeBandSql(viewerRef)})`;
 }
 
 export type ViewerAgeState = {
