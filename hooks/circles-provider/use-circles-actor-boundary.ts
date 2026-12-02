@@ -7,6 +7,7 @@ import { resetActorScopedClientState } from "../../lib/actor-boundary";
 import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 import type { useCirclesNotices } from "./use-circles-notices";
+import { t } from "../../lib/i18n";
 
 export function useCirclesActorBoundary(
   ctx: Pick<
@@ -88,10 +89,7 @@ export function useCirclesActorBoundary(
       if (credentialAdmission.getSnapshot().admitted) {
         Auth.beginIncompleteLogoutCredentialAdmission();
       }
-      showNotice(
-        "Private image cleanup failed. Retry secure sign-out before continuing.",
-        "error",
-      );
+      showNotice(t("shell.privateImageCleanupFailedRetrySecure"), "error");
     });
     return () => {
       disposed = true;

@@ -7,6 +7,7 @@ import {
   CIRCLE_HOME_WELCOME_MAX,
   type CircleHome,
 } from "../shared/circle-home";
+import { formatNumber, t } from "./i18n";
 
 export { CIRCLE_HOME_RULE_MAX, CIRCLE_HOME_RULES_MAX, CIRCLE_HOME_WELCOME_MAX };
 
@@ -160,21 +161,23 @@ export function validateCircleHomeDraft(
   draft: CircleHomeDraft,
 ): string | undefined {
   if (circleHomeTextLength(draft.welcomeMessage) > CIRCLE_HOME_WELCOME_MAX) {
-    return `Keep the welcome message under ${CIRCLE_HOME_WELCOME_MAX.toLocaleString()} characters.`;
+    return t("circle.keepTheWelcomeMessageUnderCharacters", {
+      CIRCLE_HOME_WELCOME_MAX: formatNumber(CIRCLE_HOME_WELCOME_MAX),
+    });
   }
 
   const rules = circleHomeRulesFromText(draft.rulesText);
   if (rules.length > CIRCLE_HOME_RULES_MAX) {
-    return `Use up to ${CIRCLE_HOME_RULES_MAX} rules.`;
+    return t("circle.useUpToRules", { CIRCLE_HOME_RULES_MAX });
   }
 
   if (rules.some((rule) => circleHomeTextLength(rule) > CIRCLE_HOME_RULE_MAX)) {
-    return `Keep each rule under ${CIRCLE_HOME_RULE_MAX} characters.`;
+    return t("circle.keepEachRuleUnderCharacters", { CIRCLE_HOME_RULE_MAX });
   }
 
   const uniqueRules = new Set(rules.map(circleHomeRuleKey));
   if (uniqueRules.size !== rules.length) {
-    return "Each circle rule needs to be unique.";
+    return t("circle.eachCircleRuleNeedsToBe");
   }
 
   return undefined;
@@ -194,5 +197,5 @@ export function getReadableCircleHomeError(error: unknown): string {
   if (error instanceof Error && error.message.trim()) {
     return error.message;
   }
-  return "That change could not be saved. Please try again.";
+  return t("circle.thatChangeCouldNotBeSaved");
 }

@@ -58,6 +58,7 @@ import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 import { InPageBackControl } from "../hooks/use-shell-back-control";
+import { t } from "../lib/i18n";
 
 type FollowTarget = {
   id: number;
@@ -138,7 +139,7 @@ function ProfileFollowActions({
           const result = await direct.mutateAsync({ userId: target.id });
           if (!followScopeIsCurrent(scope)) return;
           router.push(
-            `/chat/${result.id}?name=${encodeURIComponent(target.name || "Conversation")}`,
+            `/chat/${result.id}?name=${encodeURIComponent(target.name || t("profile.conversation"))}`,
           );
         } catch (error) {
           if (!followScopeIsCurrent(scope)) return;
@@ -146,8 +147,8 @@ function ProfileFollowActions({
           const requestSent = isMessageRequestSent(error);
           notify(
             requestSent
-              ? "Message request sent. You can chat once they accept."
-              : "We couldn’t open a conversation. Check your connection and try again.",
+              ? t("profile.messageRequestSentYouCanChat")
+              : t("profile.weCouldntOpenAConversationCheck"),
             requestSent ? "info" : "error",
           );
         } finally {
@@ -190,7 +191,10 @@ function ProfileFollowActions({
           if (!followScopeIsCurrent(scope)) return;
           setFollowError({
             scope,
-            message: `Couldn’t ${desiredFollowing ? "follow" : "unfollow"} ${target.name}. Check your connection and try again.`,
+            message: t("profile.couldntCheckYourConnectionAndTry", {
+              value: desiredFollowing ? "follow" : "unfollow",
+              name: target.name,
+            }),
           });
         } finally {
           if (!followScopeIsCurrent(scope)) return;
@@ -229,13 +233,13 @@ function ProfileFollowActions({
           title={
             followPending
               ? target.isFollowing
-                ? "Unfollowing…"
-                : "Following…"
+                ? t("profile.unfollowing")
+                : t("profile.following")
               : target.isFollowing
-                ? "Following"
-                : "Follow"
+                ? t("common.following")
+                : t("profile.follow")
           }
-          accessibilityLabel={`${target.isFollowing ? "Unfollow" : "Follow"} ${target.name}`}
+          accessibilityLabel={`${target.isFollowing ? t("profile.unfollow") : t("profile.follow")} ${target.name}`}
           secondary={target.isFollowing}
           loading={followPending}
           disabled={followPending || directPending}
@@ -243,8 +247,14 @@ function ProfileFollowActions({
           style={{ flex: stackActions ? undefined : 1, minWidth: 0 }}
         />
         <Button
-          title={directPending ? "Opening conversation…" : "Say hello"}
-          accessibilityLabel={`Open a direct conversation with ${target.name}`}
+          title={
+            directPending
+              ? t("profile.openingConversation")
+              : t("profile.sayHello")
+          }
+          accessibilityLabel={t("profile.openADirectConversationWith", {
+            name: target.name,
+          })}
           icon="chatbubble-outline"
           secondary
           loading={directPending}
@@ -355,7 +365,7 @@ function OwnProfileActions({
         }
         refetchProfile();
         void invalidateProfileViews(utils);
-        notify("Your profile feels a little more you.", "success");
+        notify(t("profile.yourProfileFeelsALittleMore"), "success");
       } catch (error) {
         if (!profileUpdateScopeIsCurrent(scope)) return;
         if (!editorOwnership.isCurrent(submittedEditor)) return;
@@ -408,7 +418,7 @@ function OwnProfileActions({
           }}
         >
           <Button
-            title="Edit profile"
+            title={t("profile.editProfile")}
             secondary
             onPress={() => {
               setProfileUpdateError(null);
@@ -420,7 +430,7 @@ function OwnProfileActions({
             }}
           />
           <Button
-            title="Edit interests"
+            title={t("common.editInterests")}
             secondary
             onPress={() => router.push("/onboarding?edit=1")}
             style={{
@@ -431,7 +441,7 @@ function OwnProfileActions({
         </View>
         <View testID="profile-account-settings" style={{ gap: SPACE[8] }}>
           <Heading level={2} variant="eyebrow" style={{ color: C.secondary }}>
-            ACCOUNT SETTINGS
+            {t("profile.accountSettings")}
           </Heading>
           <View
             style={{
@@ -440,7 +450,7 @@ function OwnProfileActions({
             }}
           >
             <Button
-              title="Account & security"
+              title={t("profile.accountSecurity")}
               secondary
               onPress={() =>
                 requireAuth(() => router.push("/account/security"))
@@ -451,7 +461,7 @@ function OwnProfileActions({
               }}
             />
             <Button
-              title="Connect email sign-in"
+              title={t("profile.connectEmailSignIn")}
               secondary
               onPress={() => requireAuth(() => router.push("/account/email"))}
               style={{
@@ -547,12 +557,16 @@ export default function ProfileScreen({
   });
   const statsLayout = a26ProfileStatsLayout(width, fontScale);
   return (
-    <AppShell title={p?.name ?? (personId ? "Profile" : "Your profile")}>
+    <AppShell
+      title={
+        p?.name ?? (personId ? t("common.profile") : t("common.yourProfile"))
+      }
+    >
       {onBack && (
         <InPageBackControl>
           <Button
-            title="Back"
-            accessibilityLabel="Go back from this profile"
+            title={t("profile.back")}
+            accessibilityLabel={t("profile.goBackFromThisProfile")}
             icon="arrow-back"
             secondary
             onPress={onBack}
@@ -563,9 +577,9 @@ export default function ProfileScreen({
       {invalidPersonRoute ? (
         <Empty
           icon="person-outline"
-          title="This person couldn’t be found."
-          text="Try exploring other creators."
-          action="Discover people"
+          title={t("profile.thisPersonCouldntBeFound")}
+          text={t("profile.tryExploringOtherCreators")}
+          action={t("profile.discoverPeople")}
           onAction={() => router.push("/discover")}
         />
       ) : own && authPresentation === "checking" ? (
@@ -573,17 +587,17 @@ export default function ProfileScreen({
       ) : own && authPresentation === "error" ? (
         <Empty
           icon="person-outline"
-          title="We couldn’t confirm your sign-in."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("common.weCouldntConfirmYourSignIn")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void refresh()}
         />
       ) : own && authPresentation === "guest" ? (
         <Empty
           icon="person-outline"
-          title="A space that’s all you."
-          text="Sign in to create your profile, connect with people, and keep your favourite moments."
-          action="Make yourself at home"
+          title={t("profile.aSpaceThatsAllYou")}
+          text={t("profile.signInToCreateYourProfile")}
+          action={t("profile.makeYourselfAtHome")}
           onAction={showLogin}
         />
       ) : profile.isLoading ? (
@@ -591,23 +605,25 @@ export default function ProfileScreen({
       ) : profile.isError ? (
         <Empty
           icon="person-outline"
-          title="We couldn’t load this profile."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("profile.weCouldntLoadThisProfile")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void profile.refetch()}
         />
       ) : !p ? (
         <Empty
-          title="This person couldn’t be found."
-          text="Try exploring other creators."
-          action="Discover people"
+          title={t("profile.thisPersonCouldntBeFound")}
+          text={t("profile.tryExploringOtherCreators")}
+          action={t("profile.discoverPeople")}
           onAction={() => router.push("/discover")}
         />
       ) : (
         <>
           <View style={[s.between, { marginBottom: 17 }]}>
             <T style={s.eyebrow}>
-              {own ? "YOUR LITTLE CORNER" : "MEET YOUR PEOPLE"}
+              {own
+                ? t("profile.yourLittleCorner")
+                : t("profile.meetYourPeople")}
             </T>
             {!own && accountId !== null && (
               <PersonSafetyMenu
@@ -625,13 +641,13 @@ export default function ProfileScreen({
                 onPress={async () => {
                   try {
                     await logout();
-                    notify("You’re signed out. See you soon.", "success");
+                    notify(t("profile.youreSignedOutSeeYouSoon"), "success");
                   } catch {
                     // CirclesProvider keeps the outcome-specific recovery UI
                     // visible, including the only explicit retry action.
                   }
                 }}
-                label="Sign out"
+                label={t("profile.signOut")}
               />
             )}
           </View>
@@ -688,7 +704,7 @@ export default function ProfileScreen({
               @{p.handle}
             </T>
             <T variant="body" style={{ color: C.muted }}>
-              {p.bio || "A new face. A new connection."}
+              {p.bio || t("profile.aNewFaceANewConnection")}
             </T>
             {!own && (
               <ProfileFollowActions
@@ -719,8 +735,10 @@ export default function ProfileScreen({
                 {
                   key: "following",
                   displayValue: formatA26ProfileStatCount(p.following),
-                  label: "following",
-                  accessibilityLabel: `${p.following} following`,
+                  label: t("profile.followingStat"),
+                  accessibilityLabel: t("profile.followingCount", {
+                    count: p.following,
+                  }),
                 },
               ].map((stat) => (
                 <View
@@ -757,13 +775,13 @@ export default function ProfileScreen({
           {own && <AccountDataControls />}
           <View style={[s.row, { gap: 9, marginBottom: 22, paddingTop: 8 }]}>
             <Pill
-              title="Moments"
+              title={t("common.moments")}
               selected={tab === "Moments"}
               onPress={() => setTab("Moments")}
             />
             {own && (
               <Pill
-                title="Saved"
+                title={t("profile.saved")}
                 icon="bookmark-outline"
                 selected={tab === "Saved"}
                 onPress={() => setTab("Saved")}
@@ -778,11 +796,11 @@ export default function ProfileScreen({
               icon="images-outline"
               title={
                 tab === "Saved"
-                  ? "We couldn’t load your saved moments."
-                  : "We couldn’t load these moments."
+                  ? t("profile.weCouldntLoadYourSavedMoments")
+                  : t("profile.weCouldntLoadTheseMoments")
               }
-              text="Check your connection and try again."
-              action="Try again"
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => void feed.refetch()}
             />
           ) : feedDisplayState.kind === "empty" ? (
@@ -791,17 +809,19 @@ export default function ProfileScreen({
               icon="images-outline"
               title={
                 tab === "Saved"
-                  ? "Keep a little inspiration."
+                  ? t("profile.keepALittleInspiration")
                   : own
-                    ? "Your first moment awaits."
-                    : "More moments to come."
+                    ? t("profile.yourFirstMomentAwaits")
+                    : t("profile.moreMomentsToCome")
               }
               text={
                 tab === "Saved"
-                  ? "Tap the bookmark on a moment to keep it here."
-                  : "A photo, a thought, a small part of your day."
+                  ? t("profile.tapTheBookmarkOnAMoment")
+                  : t("profile.aPhotoAThoughtASmall")
               }
-              action={own && tab !== "Saved" ? "Share a moment" : undefined}
+              action={
+                own && tab !== "Saved" ? t("common.shareAMoment") : undefined
+              }
               onAction={() => router.push("/create")}
             />
           ) : (
@@ -816,15 +836,15 @@ export default function ProfileScreen({
                     tone="error"
                     message={
                       feedDisplayState.retryMode === "next"
-                        ? "We couldn’t load more moments. Your loaded moments are still here."
-                        : "We couldn’t refresh these moments. Your loaded moments are still here."
+                        ? t("profile.weCouldntLoadMoreMomentsYour")
+                        : t("profile.weCouldntRefreshTheseMomentsYour")
                     }
                   />
                   <Button
                     title={
                       feedDisplayState.retryMode === "next"
-                        ? "Try loading more"
-                        : "Refresh moments"
+                        ? t("profile.tryLoadingMore")
+                        : t("common.refreshMoments")
                     }
                     secondary
                     loading={
@@ -844,7 +864,7 @@ export default function ProfileScreen({
                 </View>
               ) : feed.hasNextPage ? (
                 <Button
-                  title="Load more moments"
+                  title={t("profile.loadMoreMoments")}
                   secondary
                   loading={feed.isFetchingNextPage}
                   onPress={() => void feed.fetchNextPage()}
@@ -854,11 +874,19 @@ export default function ProfileScreen({
                 <View
                   testID="profile-feed-end"
                   accessible
-                  accessibilityLabel={`${posts.length} ${tab === "Saved" ? "saved " : ""}${countNoun(posts.length, "moment")} loaded. End of list.`}
+                  accessibilityLabel={t("profile.loadedEndOfList", {
+                    length: posts.length,
+                    value: tab === "Saved" ? "saved " : "",
+                    value2: countNoun(posts.length, "moment"),
+                  })}
                   style={{ alignItems: "center", paddingVertical: 14 }}
                 >
                   <T style={{ color: C.secondary, fontSize: 12 }}>
-                    {`All ${posts.length} ${tab === "Saved" ? "saved " : ""}${countNoun(posts.length, "moment")} loaded.`}
+                    {t("profile.allLoaded", {
+                      length: posts.length,
+                      value: tab === "Saved" ? "saved " : "",
+                      value2: countNoun(posts.length, "moment"),
+                    })}
                   </T>
                 </View>
               )}
