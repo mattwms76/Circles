@@ -20,9 +20,9 @@ A poster is stored as an ordinary encrypted managed upload and linked in `circle
 
 `components/post-video.tsx` renders the poster (or a plain porcelain card for older videos) with a coral play button. The video player and its `/api/media/` request are created only after the member presses play.
 
-## Migration 0056 (prepared, not applied)
+## Migration 0058 (prepared, not applied)
 
-`operations/migrations/0056_circles_post_video_posters.sql` creates the table with forced RLS, the runtime policy and the restrictive anon/authenticated deny policy, and is owner-gated like 0054/0055. Code deployed before it is applied probes for the table, publishes video posts without posters and leaves poster uploads unclaimed so normal reclamation removes them. After the owner applies 0056, posters start appearing within a minute without a restart.
+`operations/migrations/0058_circles_post_video_posters.sql` creates the table with forced RLS, the runtime policy and the restrictive anon/authenticated deny policy, and is owner-gated like 0054/0055. Code deployed before it is applied probes for the table, publishes video posts without posters and leaves poster uploads unclaimed so normal reclamation removes them. After the owner applies 0058, posters start appearing within a minute without a restart.
 
 ## Build note
 
