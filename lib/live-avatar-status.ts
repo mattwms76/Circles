@@ -14,7 +14,7 @@ export type LiveAvatarQueryResult = {
   isLoading: boolean;
 };
 
-export type LiveAvatarStatusResolution = {
+type LiveAvatarStatusResolution = {
   liveHostIds: ReadonlySet<number>;
   nextExpiryAt: number | null;
 };
@@ -67,7 +67,7 @@ export function chunkLiveAvatarUserIds(userIds: readonly number[]): number[][] {
   return chunks;
 }
 
-export function liveAvatarExpiryMs(stream: LiveAvatarStream): number | null {
+function liveAvatarExpiryMs(stream: LiveAvatarStream): number | null {
   if (typeof stream.liveExpiresAt !== "string") return null;
   const value = Date.parse(stream.liveExpiresAt);
   return Number.isFinite(value) ? value : null;

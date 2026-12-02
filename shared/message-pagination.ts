@@ -11,7 +11,7 @@ type MessageOrderFields = Pick<Message, "id" | "createdAt">;
  * Orders a page chronologically and uses the immutable message ID as the tie-breaker. The
  * tie-breaker is required because database timestamps can legitimately be shared by many rows.
  */
-export function compareMessagesChronologically(
+function compareMessagesChronologically(
   left: MessageOrderFields,
   right: MessageOrderFields,
 ): number {

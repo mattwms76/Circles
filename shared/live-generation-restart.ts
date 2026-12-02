@@ -1,9 +1,9 @@
-export type ActiveLiveViewer = {
+type ActiveLiveViewer = {
   userId: number;
   generation: number;
 };
 
-export type HostGenerationRestartSignal = {
+type HostGenerationRestartSignal = {
   streamId: number;
   fromId: number;
   toId: number;

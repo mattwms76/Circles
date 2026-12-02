@@ -85,11 +85,6 @@ describe("CBA-03 bounded member and comment pagination", () => {
   });
 
   it("uses a capped compatibility prefix and limit-plus-one keyset readers before profile projection", () => {
-    const members = section(
-      serviceSource,
-      "export async function listMembers(",
-      "export async function listMembersPage(",
-    );
     const membersPage = section(
       serviceSource,
       "export async function listMembersPage(",
@@ -106,9 +101,7 @@ describe("CBA-03 bounded member and comment pagination", () => {
       "export async function createComment(",
     );
 
-    expect(members).toContain("listMembersPage(userId, circleId");
     expect(comments).toContain("listCommentsPage(userId, postId");
-    expect(members).toContain("SOCIAL_LEGACY_LIST_MAX_LIMIT");
     expect(comments).toContain("SOCIAL_LEGACY_LIST_MAX_LIMIT");
     expect(membersPage).toContain(".limit(limit + 1)");
     expect(commentsPage).toContain(".limit(limit + 1)");

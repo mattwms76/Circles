@@ -10,7 +10,7 @@ import { apiError } from "./api-error";
 type Db = CirclesDatabase | CirclesTransaction;
 
 /** Reports one person can file in any rolling 24 hours. Re-reports count too. */
-export const SAFETY_REPORTS_PER_DAY = 30;
+const SAFETY_REPORTS_PER_DAY = 30;
 
 /**
  * Files (or refreshes) one reporter's report about one target in the platform safety queue.

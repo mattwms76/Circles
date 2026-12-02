@@ -54,7 +54,18 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
       "EXPO_PUBLIC_WEB_URL",
       "PUBLIC_URL",
     ]),
+    // Preferred production media transport: all three or none.
+    productionLiveSfu: Object.freeze([
+      "LIVEKIT_URL",
+      "LIVEKIT_API_KEY",
+      "LIVEKIT_API_SECRET",
+    ]),
+    // Required P2P fallback relay when LiveKit is not configured: one pair.
     productionLive: Object.freeze(["TURN_SERVER_URLS", "TURN_SHARED_SECRET"]),
+    productionLiveManagedTurn: Object.freeze([
+      "CLOUDFLARE_TURN_KEY_ID",
+      "CLOUDFLARE_TURN_KEY_API_TOKEN",
+    ]),
     // Owner-issued config-plane authority, never public or required for ordinary runtime/CI.
     // Missing key or approved deletion plugin keeps reclamation charged and unavailable.
     optionalServerSecrets: Object.freeze(["CIRCLES_STORAGE_OPERATOR_KEY"]),
@@ -106,6 +117,12 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "PUBLIC_URL",
     "TURN_SERVER_URLS",
     "TURN_SHARED_SECRET",
+    "CLOUDFLARE_TURN_KEY_ID",
+    "CLOUDFLARE_TURN_KEY_API_TOKEN",
+    "LIVEKIT_URL",
+    "LIVEKIT_API_KEY",
+    "LIVEKIT_API_SECRET",
+    "LIVE_SFU_VIEWER_LIMIT",
     "VITE_APP_ID",
     "VITE_OAUTH_PORTAL_URL",
     "WEB_ORIGIN",
@@ -156,6 +173,12 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "PUBLIC_URL",
     "TURN_SERVER_URLS",
     "TURN_SHARED_SECRET",
+    "CLOUDFLARE_TURN_KEY_ID",
+    "CLOUDFLARE_TURN_KEY_API_TOKEN",
+    "LIVEKIT_URL",
+    "LIVEKIT_API_KEY",
+    "LIVEKIT_API_SECRET",
+    "LIVE_SFU_VIEWER_LIMIT",
     "VITE_APP_ID",
     "VITE_OAUTH_PORTAL_URL",
     "WEB_ORIGIN",
@@ -175,6 +198,7 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
   "server/social-service.ts",
   "server/storage.ts",
   "server/turn-config.ts",
+  "server/livekit-config.ts",
   "server/_core/cookies.ts",
   "server/_core/cors.ts",
   "server/_core/frontend-origins.ts",
@@ -427,12 +451,124 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
       );
     }
 
-    if (env.NODE_ENV === "production") {
-      for (const name of ENVIRONMENT_CONTRACT.runtime.productionLive) {
+    const sfuNames = ENVIRONMENT_CONTRACT.runtime.productionLiveSfu;
+    const sfuConfigured = sfuNames.filter((name) => hasValue(env[name]));
+    if (sfuConfigured.length > 0 && sfuConfigured.length < sfuNames.length) {
+      for (const name of sfuNames) {
         if (!hasValue(env[name]))
           errors.push(
-            issue(name, "is required for production live operations"),
+            issue(
+              name,
+              "is required when any LiveKit SFU setting is configured",
+            ),
           );
+      }
+    }
+    if (hasValue(env.LIVEKIT_URL)) {
+      let liveKitUrl = null;
+      try {
+        liveKitUrl = new URL(env.LIVEKIT_URL);
+      } catch {
+        // Reported below without echoing the value.
+      }
+      const loopback =
+        liveKitUrl !== null &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(liveKitUrl.hostname);
+      const secureUrl =
+        liveKitUrl !== null &&
+        (env.NODE_ENV === "production"
+          ? liveKitUrl.protocol === "wss:" && !loopback
+          : liveKitUrl.protocol === "wss:" ||
+            (liveKitUrl.protocol === "ws:" && loopback));
+      if (
+        !secureUrl ||
+        (liveKitUrl.pathname !== "/" && liveKitUrl.pathname !== "") ||
+        liveKitUrl.username !== "" ||
+        liveKitUrl.password !== "" ||
+        liveKitUrl.search !== "" ||
+        liveKitUrl.hash !== ""
+      ) {
+        errors.push(
+          issue(
+            "LIVEKIT_URL",
+            "must be a credential-free, path-free wss: origin (ws: and loopback only outside production)",
+          ),
+        );
+      }
+    }
+    if (
+      hasValue(env.LIVE_SFU_VIEWER_LIMIT) &&
+      !(
+        /^[1-9]\d{0,3}$/.test(env.LIVE_SFU_VIEWER_LIMIT) &&
+        Number(env.LIVE_SFU_VIEWER_LIMIT) <= 5000
+      )
+    ) {
+      errors.push(
+        issue("LIVE_SFU_VIEWER_LIMIT", "must be an integer from 1 to 5000"),
+      );
+    }
+    const managedTurnNames =
+      ENVIRONMENT_CONTRACT.runtime.productionLiveManagedTurn;
+    const managedTurnConfigured = managedTurnNames.filter((name) =>
+      hasValue(env[name]),
+    );
+    if (
+      managedTurnConfigured.length > 0 &&
+      managedTurnConfigured.length < managedTurnNames.length
+    ) {
+      for (const name of managedTurnNames) {
+        if (!hasValue(env[name]))
+          errors.push(
+            issue(
+              name,
+              "is required when managed Cloudflare TURN is configured",
+            ),
+          );
+      }
+    }
+    if (
+      managedTurnConfigured.length > 0 &&
+      ENVIRONMENT_CONTRACT.runtime.productionLive.some((name) =>
+        hasValue(env[name]),
+      )
+    ) {
+      errors.push(
+        issue(
+          "CLOUDFLARE_TURN_KEY_ID",
+          "must not be combined with TURN_SERVER_URLS/TURN_SHARED_SECRET; choose one relay provider",
+        ),
+      );
+    }
+
+    if (env.NODE_ENV === "production") {
+      if (
+        hasValue(env.LIVEKIT_API_SECRET) &&
+        Buffer.byteLength(env.LIVEKIT_API_SECRET, "utf8") < 32
+      ) {
+        errors.push(
+          issue("LIVEKIT_API_SECRET", "must contain at least 32 bytes"),
+        );
+      }
+      if (sfuConfigured.length === 0) {
+        // Production prefers the SFU. Without it, Live keeps the small P2P
+        // audience and must never silently fall back to STUN-only media.
+        warnings.push(
+          issue(
+            "LIVEKIT_URL",
+            "is not configured; production Live falls back to P2P (4 viewers). Configure LiveKit for SFU media",
+          ),
+        );
+        if (managedTurnConfigured.length === 0) {
+          for (const name of ENVIRONMENT_CONTRACT.runtime.productionLive) {
+            if (!hasValue(env[name]))
+              errors.push(
+                issue(
+                  name,
+                  "is required for production P2P live operations (or configure CLOUDFLARE_TURN_KEY_ID/CLOUDFLARE_TURN_KEY_API_TOKEN, or LiveKit)",
+                ),
+              );
+          }
+        }
       }
       if (
         hasValue(env.TURN_SHARED_SECRET) &&

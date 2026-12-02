@@ -94,7 +94,7 @@ function resolveCookieSecret(): string {
 
 const STORAGE_BUCKET_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
-export function configuredStorageBucket(
+function configuredStorageBucket(
   environment: NodeJS.ProcessEnv = process.env,
 ): string {
   const configured = environment.CIRCLES_STORAGE_BUCKET;

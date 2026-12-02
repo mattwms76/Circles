@@ -34,22 +34,20 @@ export function confirmAction(
 }
 
 /**
- * Block and mute for one person, shown on their profile and in a direct conversation.
- * Block hides you from each other everywhere and stops messages; mute is silent and one-way.
- * Both are applied by the server, which is the only authority on who can see whom.
+ * Block and mute for one person, offered from the "⋯" menu on their profile and in a direct
+ * conversation. Block hides you from each other everywhere and stops messages, and is always
+ * confirmed first; mute is silent and one-way. Both are applied by the server, which is the
+ * only authority on who can see whom.
  */
-export function SafetyActions({
+export function usePersonSafety({
   targetUserId,
   targetName,
   onChanged,
-  children,
 }: {
   targetUserId: number;
   targetName: string;
   /** Called after a block succeeds so the screen can leave a conversation that no longer exists. */
   onChanged?: (change: "blocked" | "muted" | "unmuted") => void;
-  /** Extra actions rendered after block and mute, such as Report. */
-  children?: React.ReactNode;
 }) {
   const { user, notify } = useCircles();
   const { utils, muted, block, mute, unmute } = useSafetyActionsData({ user });
@@ -100,29 +98,7 @@ export function SafetyActions({
     }
   }
 
-  return (
-    <View
-      accessibilityRole="toolbar"
-      accessibilityLabel={`Safety actions for ${label}`}
-      style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE[8] }}
-    >
-      <Button
-        title={isMuted ? "Unmute" : "Mute"}
-        accessibilityLabel={`${isMuted ? "Unmute" : "Mute"} ${label}`}
-        secondary
-        disabled={busy}
-        onPress={() => void onMute()}
-      />
-      <Button
-        title="Block"
-        accessibilityLabel={`Block ${label}`}
-        secondary
-        disabled={busy}
-        onPress={() => void onBlock()}
-      />
-      {children}
-    </View>
-  );
+  return { label, isMuted, busy, onBlock, onMute };
 }
 
 /** People the viewer has blocked or muted, with a way to undo each. */

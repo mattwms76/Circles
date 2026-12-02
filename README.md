@@ -22,8 +22,6 @@ For an independent clone, use Node.js 22 and the `pnpm@9.12.0` version pinned in
 
 The [GitHub CI workflow](.github/workflows/ci.yml) runs on `main` pushes, pull requests, and manual dispatches. It verifies the environment contract, TypeScript and regression tests, then compiles the API and web/iOS/Android Expo bundles without production credentials or database writes. Read [continuous-integration.md](docs/continuous-integration.md) for build artifacts and local reproduction. Bundle compilation is not a signed native release. Use EAS Build for Android and iOS binaries. The placeholder application id is `com.circlesapp.circles`; replace it in `app.config.ts` and `shared/oauth-redirect-contract.ts` before a store submission.
 
-The [repository audit](docs/repository-audit.md) records the verified original 155-file upload and the environment/CI improvements added afterward.
-
 ## Durable sessions and API recovery
 
 Authentication requires a durable session row bound to the user, application and expiry. The session identifier is random, only its fingerprint is stored, and the maximum lifetime is12hours. Missing/revoked/expired rows or unavailable storage fail closed. REST and tRPC logout revoke every valid credential presented in that request; client logout captures the native bearer before clearing local credentials and account caches. Remote revocation failure is reported honestly after local cleanup. This is not account-wide logout or cancellation of requests already authorized.
