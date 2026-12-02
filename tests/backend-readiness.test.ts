@@ -60,6 +60,27 @@ describe("private backend readiness", () => {
       }).ok,
     ).toBe(true);
   });
+  it("stays ready after approved additive migrations add tables", () => {
+    // Live had 47 RLS tables on 2 Dec 2026 and reported not ready under the old exact check.
+    expect(
+      readinessFromEvidence({
+        runtime_role: "circles_app_runtime",
+        app_table_count: 47,
+        oauth_store_ready: true,
+        rate_limit_store_ready: true,
+        critical_contract_ready: true,
+      }).ok,
+    ).toBe(true);
+    expect(
+      readinessFromEvidence({
+        runtime_role: "circles_app_runtime",
+        app_table_count: 26,
+        oauth_store_ready: true,
+        rate_limit_store_ready: true,
+        critical_contract_ready: true,
+      }).ok,
+    ).toBe(false);
+  });
   it("fails closed when a required critical catalog object drifts", () => {
     expect(
       readinessFromEvidence({
