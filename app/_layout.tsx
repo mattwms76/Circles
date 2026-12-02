@@ -24,6 +24,7 @@ import { SourceRevalidation } from "@/components/source-revalidation";
 import { PlatformMaintenanceNotice } from "@/components/platform-maintenance-notice";
 import { SearchShortcut } from "@/components/search-shortcut";
 import { AgeGate } from "@/components/age-gate";
+import { useLocale } from "@/lib/i18n/use-locale";
 import { ErrorBoundary as ScreenErrorBoundary } from "@/components/error-boundary";
 
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -57,6 +58,10 @@ export default function RootLayout() {
       }),
   );
   const [trpcClient] = useState(() => createTRPCClient());
+  // Screens read copy with t() during render; remounting the route tree when the
+  // locale changes (only the development pseudo-locale toggle today) re-renders
+  // every screen in the new locale while keeping session and query caches.
+  const locale = useLocale();
 
   const resetProtectedNavigation = useCallback(() => {
     try {
@@ -100,7 +105,7 @@ export default function RootLayout() {
                 {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
                 {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
                 {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-                <PlatformMaintenanceNotice>
+                <PlatformMaintenanceNotice key={locale}>
                   <Stack
                     screenOptions={{ headerShown: false }}
                     screenLayout={({ children }) => (
