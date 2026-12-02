@@ -335,6 +335,44 @@ describe.skipIf(!hasSafetyPostgres)(
       }
     });
 
+    it("notifies the room participants when an admin takes down a live stream or suspends its host", async () => {
+      const { safetyRouter } = await import("../server/safety-router");
+      await q(`update circles_app.users set role = 'admin' where id = $1`, [
+        BYSTANDER,
+      ]);
+      const adminCaller = safetyRouter.createCaller({
+        user: { id: BYSTANDER, role: "admin" } as never,
+        req: {} as never,
+        res: {} as never,
+      });
+      const stream = await startStream({});
+      await watch(stream, VIEWER);
+      const seen = new Map<number, RealtimeEvent[]>();
+      const offs = [HOST, VIEWER].map((id) =>
+        subscribeRealtime(id, (event) =>
+          seen.set(id, [...(seen.get(id) ?? []), event]),
+        ),
+      );
+      try {
+        await adminCaller.adminTakedown({
+          targetType: "live_stream",
+          targetId: stream,
+          reason: "Ended by admin",
+        });
+        const state = { type: "live", streamId: stream, kind: "state" };
+        await vi.waitFor(() => {
+          expect(seen.get(HOST)).toEqual(
+            expect.arrayContaining([state, { type: "live_list" }]),
+          );
+          expect(seen.get(VIEWER)).toEqual(
+            expect.arrayContaining([state, { type: "live_list" }]),
+          );
+        });
+      } finally {
+        for (const off of offs) off();
+      }
+    });
+
     it("a failed mutation publishes nothing", async () => {
       const stream = await startStream({});
       const seen: RealtimeEvent[] = [];
