@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 /**
  * The social service was split from a single server/social-service.ts into
@@ -11,14 +11,34 @@ const SOCIAL_SOURCE_FILES = [
   "server/social-core.ts",
   "server/social-profiles.ts",
   "server/social-circles.ts",
+  "server/social-circles-core.ts",
+  "server/social-circles-home.ts",
+  "server/social-circles-membership.ts",
+  "server/social-circles-settings.ts",
   "server/social-feed.ts",
   "server/social-comments.ts",
   "server/social-posts.ts",
   "server/social-messages.ts",
+  "server/social-messages-access.ts",
+  "server/social-messages-inbox.ts",
+  "server/social-messages-thread.ts",
 ];
 
 export function socialServiceSource(): string {
   return SOCIAL_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join(
     "\n",
   );
+}
+
+/**
+ * A module and the parts it was split into (server/<base>.ts plus server/<base>-*.ts), read as one
+ * text so source-contract tests keep covering the same code after a split.
+ */
+export function moduleFamilySource(base: string): string {
+  const parts = readdirSync("server")
+    .filter((name) => name.startsWith(`${base}-`) && name.endsWith(".ts"))
+    .sort();
+  return [`${base}.ts`, ...parts]
+    .map((name) => readFileSync(`server/${name}`, "utf8"))
+    .join("\n");
 }
