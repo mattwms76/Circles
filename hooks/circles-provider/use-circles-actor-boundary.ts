@@ -1,4 +1,5 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { attachOfflineQueryCache } from "../../lib/offline-query-cache";
 import { credentialAdmission } from "../../lib/credential-admission";
 import * as Auth from "@/lib/_core/auth";
 import { clearPrivateImageCaches } from "@/lib/media-cache";
@@ -106,6 +107,11 @@ export function useCirclesActorBoundary(
     setLogin,
     setNotice,
   ]);
+
+  useEffect(() => {
+    if (typeof admittedActor !== "number") return;
+    return attachOfflineQueryCache(queryClient, admittedActor);
+  }, [admittedActor, queryClient]);
 
   return {};
 }
