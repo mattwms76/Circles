@@ -110,6 +110,8 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 8,
+    minHeight: 44,
+    justifyContent: "center",
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 999,
