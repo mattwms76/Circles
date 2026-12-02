@@ -9,6 +9,7 @@ import {
 import { isRemediation11CommentAuthorityDenial } from "../../lib/comment-authority";
 import type { usePostCardBase } from "./use-post-card-base";
 import { ActivePostSource } from "./shared";
+import { t } from "../../lib/i18n";
 
 export function usePostCardCommentAccess(
   ctx: Pick<
@@ -122,7 +123,10 @@ export function usePostCardCommentAccess(
       }
     });
   };
-  const mediaAccessibilityLabel = `${post.mediaType === "video" ? "Video" : "Photo"} shared by ${post.author.name}`;
+  const mediaAccessibilityLabel =
+    post.mediaType === "video"
+      ? t("feed.videoSharedBy", { name: post.author.name })
+      : t("feed.photoSharedBy", { name: post.author.name });
   const currentSourceScope = useRef<ActivePostSource | null>(null);
   const [previousActionsAvailable, setPreviousActionsAvailable] =
     useState(actionsAvailable);

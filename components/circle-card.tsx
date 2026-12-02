@@ -21,6 +21,8 @@ import {
   isDirectoryWideCard,
 } from "../lib/directory-ui";
 import { useCircleCardInstanceData } from "../hooks/server/use-circle-card-instance-data";
+import { t } from "../lib/i18n";
+import { circleCategoryLabel } from "../lib/i18n/labels";
 
 type JoinError = { scope: string; message: string };
 
@@ -41,6 +43,8 @@ export function CircleCard({ circle }: { circle: Circle }) {
 
 function CircleCardInstance({ circle }: { circle: Circle }) {
   const router = useRouter();
+  // One deliberate glyph for a cover-less circle: the first letter of its name.
+  const circleInitial = (circle.name.trim()[0] ?? "C").toUpperCase();
   const { user, requireAuth, notify } = useCircles();
   const { utils, join } = useCircleCardInstanceData();
   const circleScope = batch3AccountResourceScope(
@@ -114,8 +118,8 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             void invalidateCircleDirectories(utils);
             notify(
               result.role === "pending"
-                ? "Your request is with the circle owner."
-                : "You’re in. Say hello to your people!",
+                ? t("circle.yourRequestIsWithTheCircle")
+                : t("circle.youreInSayHelloToYour"),
               "success",
             );
           },
@@ -124,8 +128,12 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             if (!isCurrentCircleScope(capturedScope)) return;
             const message =
               circle.privacy === "private"
-                ? `Couldn’t request to join ${circle.name}. Check your connection and try again.`
-                : `Couldn’t join ${circle.name}. Check your connection and try again.`;
+                ? t("circle.couldntRequestToJoinCheckYour", {
+                    name: circle.name,
+                  })
+                : t("circle.couldntJoinCheckYourConnectionAnd", {
+                    name: circle.name,
+                  });
             setPendingJoinScope((current) =>
               current === capturedScope.scope ? null : current,
             );
@@ -163,11 +171,40 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
           flexShrink: 0,
         }}
       >
-        <Image
-          source={{ uri: circle.image }}
-          style={{ width: "100%", aspectRatio: 16 / 9 }}
-          contentFit="cover"
-        />
+        {/*
+          A circle without a cover used to render Image with an empty uri, which painted a bare
+          grey rectangle that read as a broken image. Cover-less circles are legitimate, so show a
+          deliberate placeholder instead: the circle's own colour, with its initial.
+        */}
+        {circle.image ? (
+          <Image
+            accessible={false}
+            source={{ uri: circle.image }}
+            style={{ width: "100%", aspectRatio: 16 / 9 }}
+            contentFit="cover"
+          />
+        ) : (
+          <View
+            style={{
+              width: "100%",
+              aspectRatio: 16 / 9,
+              backgroundColor: circle.color || C.soft,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T
+              style={{
+                fontSize: 34,
+                fontWeight: "800",
+                color: C.onInk,
+                opacity: 0.9,
+              }}
+            >
+              {circleInitial}
+            </T>
+          </View>
+        )}
         <View
           style={{
             position: "absolute",
@@ -202,7 +239,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
               fontWeight: "600",
             }}
           >
-            {circle.category}
+            {circleCategoryLabel(circle.category)}
           </T>
         </View>
       </Pressable>
@@ -217,7 +254,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
         <Pressable
           onPress={() => router.push(`/circle/${circle.id}`)}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${circle.name}`}
+          accessibilityLabel={t("common.open", { name: circle.name })}
           style={{
             width: "100%",
             minWidth: 0,
@@ -253,10 +290,10 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
           <Button
             title={
               circle.role === "pending"
-                ? "Requested"
+                ? t("common.requested")
                 : circle.joined
-                  ? "Your circle"
-                  : "Join circle"
+                  ? t("circle.yourCircle")
+                  : t("common.joinCircle")
             }
             secondary={!!circle.joined || circle.role === "pending"}
             loading={isJoinPending}
@@ -278,7 +315,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             variant="meta"
             style={{ color: C.secondary }}
           >
-            {joinError.message} Try again when you’re ready.
+            {t("circle.tryAgainWhenYoureReady", { message: joinError.message })}
           </T>
         )}
       </View>

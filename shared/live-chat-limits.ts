@@ -17,7 +17,7 @@ export const MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW = 1;
 
 export type LiveChatAdmissionKind = "chat" | "reaction";
 
-export type LiveChatAdmissionCounts = Readonly<{
+type LiveChatAdmissionCounts = Readonly<{
   streamRows: number;
   participantRows: number;
   recentParticipantRows: number;

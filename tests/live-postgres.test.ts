@@ -22,9 +22,45 @@ import {
   MAX_LIVE_SIGNALS_PER_STREAM,
   liveRouter,
 } from "../server/live-router";
+import { TokenVerifier } from "livekit-server-sdk";
+import { loadLiveKitConfiguration } from "../server/livekit-config";
+import * as liveKitRooms from "../server/livekit-rooms";
+import { applyLiveKitParticipantLeft } from "../server/livekit-webhook";
+import type { CirclesDatabase } from "../server/db";
 
-const mocks = vi.hoisted(() => ({ getDb: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getDb: vi.fn(),
+  // When set, the server selects the LiveKit SFU transport with this cap.
+  sfuViewerLimit: null as string | null,
+  liveKitParticipantConnected: false,
+}));
 vi.mock("../server/db", () => ({ getDb: mocks.getDb }));
+vi.mock("../server/live-transport", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../server/live-transport")>();
+  return {
+    ...actual,
+    loadLiveMediaTransport: () =>
+      mocks.sfuViewerLimit === null
+        ? actual.loadLiveMediaTransport({ NODE_ENV: "test" })
+        : actual.loadLiveMediaTransport({
+            LIVEKIT_URL: "ws://127.0.0.1:7880",
+            LIVEKIT_API_KEY: "devkey",
+            LIVEKIT_API_SECRET: "synthetic-dev-only",
+            LIVE_SFU_VIEWER_LIMIT: mocks.sfuViewerLimit,
+          }),
+  };
+});
+// RoomService calls are recorded; no SFU process is required.
+vi.mock("../server/livekit-rooms", () => ({
+  closeLiveKitRoom: vi.fn(async () => undefined),
+  removeLiveKitParticipant: vi.fn(async () => undefined),
+  reconcileLiveKitRoom: vi.fn(async () => []),
+  shouldReconcileLiveKitRoom: vi.fn(() => true),
+  isLiveKitParticipantConnected: vi.fn(
+    async () => mocks.liveKitParticipantConnected,
+  ),
+}));
 vi.mock("../server/turn-config", () => ({
   createTurnIceConfiguration: () => null,
   loadTurnConfiguration: () => null,
@@ -40,7 +76,10 @@ vi.mock("../server/social-service", () => ({
 
 const enabled = process.env.CIRCLES_REMEDIATION11_LIVE_PG16 === "1";
 const fixtureRoot = process.env.CIRCLES_REMEDIATION11_LIVE_PG16_DIR;
-const bin = "/usr/lib/postgresql/16/bin";
+// Hosted CI has PostgreSQL 16 at this path; CIRCLES_PG16_BIN lets a local run
+// point at any 16 install (matching the sibling fixtures), instead of silently
+// skipping because the binary is somewhere else.
+const bin = process.env.CIRCLES_PG16_BIN || "/usr/lib/postgresql/16/bin";
 const fixtureUser = "circles_remediation11_live";
 let pool: Pool | undefined;
 let dataDir: string | undefined;
@@ -265,6 +304,11 @@ describe.skipIf(!enabled)(
       await stopFixture();
     }, 20_000);
     beforeEach(async () => {
+      mocks.sfuViewerLimit = null;
+      mocks.liveKitParticipantConnected = false;
+      vi.mocked(liveKitRooms.closeLiveKitRoom).mockClear();
+      vi.mocked(liveKitRooms.removeLiveKitParticipant).mockClear();
+      vi.mocked(liveKitRooms.reconcileLiveKitRoom).mockClear();
       await database().query(`
       TRUNCATE circles_app.streams, circles_app."activeHostLeases", circles_app."liveViewers", circles_app."liveSignals", circles_app.circles, circles_app.memberships, circles_app."userAgeRecords" RESTART IDENTITY;
       INSERT INTO circles_app.circles (id, privacy, space, "ownerId") VALUES (1, 'private', 'adult', 10);
@@ -468,6 +512,172 @@ describe.skipIf(!enabled)(
         'select "fromGeneration" from circles_app."liveSignals" where kind = \'join\' and "fromId" = 20',
       );
       expect(marker.rows).toEqual([{ fromGeneration: current.generation }]);
+    });
+    describe("LiveKit SFU transport", () => {
+      const sfuConfig = () =>
+        loadLiveKitConfiguration({
+          LIVEKIT_URL: "ws://127.0.0.1:7880",
+          LIVEKIT_API_KEY: "devkey",
+          LIVEKIT_API_SECRET: "synthetic-dev-only",
+        })!;
+      const verifier = new TokenVerifier("devkey", "synthetic-dev-only");
+
+      it("mints subscribe-only viewer tokens beyond the P2P cap, without P2P signalling", async () => {
+        mocks.sfuViewerLimit = "6";
+        const joins = [];
+        for (const actor of [20, 1000, 1001, 1002, 1003, 1004]) {
+          joins.push(await caller(actor).join({ streamId: 71 }));
+        }
+        for (const [index, joined] of joins.entries()) {
+          expect(joined.transport).toBe("sfu");
+          expect(joined.ice).toBeNull();
+          expect(joined.sfu).toMatchObject({
+            url: "ws://127.0.0.1:7880",
+            room: "circles-live-71",
+            hostIdentity: "circles-user-10",
+          });
+          const claims = await verifier.verify(joined.sfu!.token);
+          expect(claims.sub).toBe(
+            `circles-user-${[20, 1000, 1001, 1002, 1003, 1004][index]}`,
+          );
+          expect(claims.video).toMatchObject({
+            room: "circles-live-71",
+            canPublish: false,
+            canSubscribe: true,
+            canPublishData: false,
+          });
+          expect(claims.attributes?.["circles.generation"]).toBe(
+            String(joined.generation),
+          );
+        }
+        await expect(caller(1005).join({ streamId: 71 })).rejects.toMatchObject(
+          { code: "CONFLICT" },
+        );
+        // SFU joins never write P2P negotiation rows.
+        const signals = await database().query(
+          'select count(*)::int as total from circles_app."liveSignals"',
+        );
+        expect(signals.rows[0].total).toBe(0);
+        await expect(
+          caller(20).relay({ streamId: 71, generation: joins[0]!.generation }),
+        ).rejects.toMatchObject({ code: "CONFLICT" });
+      });
+
+      it("keeps circle authorization: a non-member receives no SFU token", async () => {
+        mocks.sfuViewerLimit = "200";
+        await database().query(
+          `INSERT INTO circles_app."userAgeRecords" ("userId", "dateOfBirth", status, "verificationMethod", "verificationStatus") VALUES (99, '2000-01-01', 'accepted', 'self_declared', 'self_declared')`,
+        );
+        // Same privacy rule as the P2P join: a non-member cannot confirm the private room exists.
+        await expect(caller(99).join({ streamId: 71 })).rejects.toMatchObject({
+          code: "NOT_FOUND",
+        });
+      });
+
+      it("gives only the host a publish grant and removes SFU participants on leave/end", async () => {
+        mocks.sfuViewerLimit = "200";
+        const host = await caller(10).join({ streamId: 71 });
+        const hostClaims = await verifier.verify(host.sfu!.token);
+        expect(hostClaims.sub).toBe("circles-user-10");
+        expect(hostClaims.video).toMatchObject({
+          canPublish: true,
+          canSubscribe: false,
+        });
+        expect(hostClaims.attributes?.["circles.role"]).toBe("host");
+
+        const viewer = await caller(20).join({ streamId: 71 });
+        await caller(20).leave({ streamId: 71, generation: viewer.generation });
+        expect(liveKitRooms.removeLiveKitParticipant).toHaveBeenCalledWith(
+          expect.objectContaining({ apiKey: "devkey" }),
+          71,
+          20,
+        );
+        await caller(10).end({ streamId: 71, generation: host.generation });
+        expect(liveKitRooms.closeLiveKitRoom).toHaveBeenCalledWith(
+          expect.objectContaining({ apiKey: "devkey" }),
+          71,
+        );
+      });
+
+      it("applies verified webhook departures by generation only", async () => {
+        mocks.sfuViewerLimit = "200";
+        const db = drizzle(database()) as unknown as CirclesDatabase;
+        const prior = await caller(20).join({ streamId: 71 });
+        const current = await caller(20).join({ streamId: 71 });
+        await expect(
+          applyLiveKitParticipantLeft(
+            db,
+            {
+              streamId: 71,
+              userId: 20,
+              role: "viewer",
+              generation: prior.generation,
+            },
+            sfuConfig(),
+          ),
+        ).resolves.toBe("stale");
+        mocks.liveKitParticipantConnected = true;
+        await expect(
+          applyLiveKitParticipantLeft(
+            db,
+            {
+              streamId: 71,
+              userId: 20,
+              role: "viewer",
+              generation: current.generation,
+            },
+            sfuConfig(),
+          ),
+        ).resolves.toBe("stale");
+        mocks.liveKitParticipantConnected = false;
+        await expect(
+          applyLiveKitParticipantLeft(
+            db,
+            {
+              streamId: 71,
+              userId: 20,
+              role: "viewer",
+              generation: current.generation,
+            },
+            sfuConfig(),
+          ),
+        ).resolves.toBe("viewer-left");
+        const viewer = await database().query(
+          'select "leftAt" is not null as left from circles_app."liveViewers" where "userId" = 20',
+        );
+        expect(viewer.rows).toEqual([{ left: true }]);
+
+        // A replaced host generation cannot end the stream; the current one does.
+        await expect(
+          applyLiveKitParticipantLeft(
+            db,
+            { streamId: 71, userId: 10, role: "host", generation: 0 },
+            sfuConfig(),
+          ),
+        ).resolves.toBe("stale");
+        await expect(
+          applyLiveKitParticipantLeft(
+            db,
+            { streamId: 71, userId: 10, role: "viewer", generation: 1 },
+            sfuConfig(),
+          ),
+        ).resolves.toBe("stale");
+        await expect(
+          applyLiveKitParticipantLeft(
+            db,
+            { streamId: 71, userId: 10, role: "host", generation: 1 },
+            sfuConfig(),
+          ),
+        ).resolves.toBe("host-ended");
+        const stream = await database().query(
+          "select status::text from circles_app.streams where id = 71",
+        );
+        expect(stream.rows).toEqual([{ status: "ended" }]);
+        expect(liveKitRooms.closeLiveKitRoom).toHaveBeenCalledWith(
+          expect.anything(),
+          71,
+        );
+      });
     });
   },
 );

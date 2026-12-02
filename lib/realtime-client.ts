@@ -4,6 +4,18 @@ import { parseSseEvents } from "./sse-parser";
 
 export { parseSseEvents };
 
+const BASE_RETRY_DELAY_MS = 1_000;
+const MAX_RETRY_DELAY_MS = 30_000;
+
+function retryDelay(attempt: number): number {
+  const exponentialDelay = Math.min(
+    MAX_RETRY_DELAY_MS,
+    BASE_RETRY_DELAY_MS * 2 ** Math.min(attempt, 30),
+  );
+  const jitteredDelay = exponentialDelay * (0.5 + Math.random());
+  return Math.min(MAX_RETRY_DELAY_MS, Math.round(jitteredDelay));
+}
+
 /**
  * React Native sets `navigator.product` to "ReactNative". We sniff that rather
  * than importing react-native here: this module is loaded by node test graphs
@@ -25,11 +37,9 @@ function isReactNativeRuntime(): boolean {
  *    cannot stream a response body reliably)
  *
  * Both use the session bearer token in the Authorization header — never in the
- * URL. Returns a close function; on any failure it simply gives up and the
- * caller's polling fallback remains. onStateChange, when given, reports the
- * stream's health (true once the event body is live, false when it ends or
- * fails) so callers can tighten their polling fallback while connected and
- * fall back to the fast cadence when it drops.
+ * URL. Failed or ended streams retry with capped exponential backoff and jitter,
+ * looking up a fresh token each time. Polling remains the correctness fallback.
+ * onStateChange reports stream health so callers can tune their poll cadence.
  */
 export function connectRealtime(
   onEvent: (event: RealtimeEvent) => void,
@@ -37,64 +47,137 @@ export function connectRealtime(
 ): {
   close: () => void;
 } {
-  const controller = new AbortController();
   let closed = false;
-  let closeTransport: () => void = () => controller.abort();
+  let activeController: AbortController | null = null;
+  let closeTransport: (() => void) | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let cancelRetry: (() => void) | null = null;
+  let lastState: boolean | undefined;
 
-  // The stream only runs while the caller wants it. A close() that lands while
-  // the dynamic import or session-token lookup is still pending must stop the
-  // connection from being opened at all: closing only the controller afterwards
-  // would leave a live XHR fetch running with no way to stop it.
-  const isClosed = () => closed || controller.signal.aborted;
-
-  void (async () => {
-    try {
-      // Lazy: constants/oauth pulls in Expo native modules that must not load
-      // in tests or other non-app graphs that import this client statically.
-      const { getApiRequestUrl } = await import("../constants/oauth");
-      const token = await Auth.getSessionToken();
-      if (isClosed()) return;
-      const url = getApiRequestUrl("/api/realtime/events");
-      if (isReactNativeRuntime()) {
-        if (isClosed()) return;
-        closeTransport = openBoundedXhrStream(
-          url,
-          token,
-          onEvent,
-          onStateChange,
-        );
+  const reportState = (connected: boolean) => {
+    if (lastState === connected) return;
+    lastState = connected;
+    onStateChange?.(connected);
+  };
+  const deliverEvent = (event: RealtimeEvent) => {
+    if (!closed) onEvent(event);
+  };
+  const stopTransport = () => {
+    const stop = closeTransport;
+    closeTransport = null;
+    stop?.();
+  };
+  const waitBeforeRetry = (delay: number): Promise<boolean> =>
+    new Promise((resolve) => {
+      if (closed) {
+        resolve(false);
         return;
       }
-      if (isClosed()) return;
-      const response = await fetch(url, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        signal: controller.signal,
-      });
-      if (!response.ok || !response.body) return;
-      onStateChange?.(true);
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const parsed = parseSseEvents(buffer);
-        buffer = parsed.rest;
-        for (const event of parsed.events) onEvent(event);
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        cancelRetry = null;
+        resolve(!closed);
+      }, delay);
+      cancelRetry = () => {
+        if (retryTimer !== null) clearTimeout(retryTimer);
+        retryTimer = null;
+        cancelRetry = null;
+        resolve(false);
+      };
+    });
+
+  void (async () => {
+    let attempt = 0;
+    while (!closed) {
+      const controller = new AbortController();
+      activeController = controller;
+      try {
+        // Lazy: constants/oauth pulls in Expo native modules that must not load
+        // in tests or other non-app graphs that import this client statically.
+        const { getApiRequestUrl } = await import("../constants/oauth");
+        const token = await Auth.getSessionToken();
+        // close() while either lookup is pending must prevent opening any transport.
+        if (closed || controller.signal.aborted) break;
+        const url = getApiRequestUrl("/api/realtime/events");
+        if (isReactNativeRuntime()) {
+          await new Promise<void>((resolve) => {
+            const closeNative = openBoundedXhrStream(
+              url,
+              token,
+              deliverEvent,
+              (connected) => {
+                if (!closed) reportState(connected);
+                if (!connected) resolve();
+              },
+            );
+            closeTransport = () => {
+              closeNative();
+              resolve();
+            };
+            // Native callbacks can run synchronously during send(), including a
+            // caller closing from onEvent/onStateChange before assignment above.
+            if (closed) closeTransport();
+          });
+        } else {
+          const response = await fetch(url, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            signal: controller.signal,
+          });
+          if (closed) break;
+          const mediaType = response.headers
+            .get("content-type")
+            ?.split(";", 1)[0]
+            ?.trim()
+            .toLowerCase();
+          if (
+            !response.ok ||
+            !response.body ||
+            mediaType !== "text/event-stream"
+          ) {
+            throw new Error("Realtime stream could not be established");
+          }
+          reportState(true);
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done || closed) break;
+            buffer += decoder.decode(value, { stream: true });
+            const parsed = parseSseEvents(buffer);
+            buffer = parsed.rest;
+            for (const event of parsed.events) {
+              if (closed) break;
+              deliverEvent(event);
+            }
+          }
+        }
+        if (!closed) reportState(false);
+      } catch {
+        // A failed or unreachable stream is retried; polling remains the fallback.
+        if (!closed) reportState(false);
+      } finally {
+        // Retire the old request before retrying, including rejected non-SSE bodies.
+        controller.abort();
+        stopTransport();
+        if (activeController === controller) activeController = null;
       }
-      onStateChange?.(false);
-    } catch {
-      // Closed or unreachable: polling continues to keep the UI fresh.
-      onStateChange?.(false);
+
+      if (closed) break;
+      const shouldRetry = await waitBeforeRetry(retryDelay(attempt));
+      attempt += 1;
+      if (!shouldRetry) break;
     }
   })();
 
   return {
     close: () => {
+      if (closed) return;
       closed = true;
-      controller.abort();
-      closeTransport();
+      cancelRetry?.();
+      activeController?.abort();
+      stopTransport();
+      if (lastState === true) reportState(false);
     },
   };
 }
@@ -112,7 +195,7 @@ export const XHR_STREAM_MAX_LIFETIME_MS = 30 * 60 * 1000;
 /**
  * Opens the native transport and renews it before its buffer can grow without
  * bound. Renewal is invisible to the caller: the stream stays healthy across
- * the swap, and only a genuine drop reports false.
+ * the swap, and only a genuine drop reports false (and triggers a retry).
  */
 function openBoundedXhrStream(
   url: string,
@@ -122,8 +205,7 @@ function openBoundedXhrStream(
 ): () => void {
   let closed = false;
   // True for the synchronous span in which renewal tears the old request down.
-  // Without it the teardown's `false` would reach the caller and briefly relax
-  // the poll cadence for a stream that is about to be healthy again.
+  // Without it the teardown's `false` would briefly relax the poll cadence.
   let renewing = false;
   let closeCurrent: (() => void) | null = null;
   let renewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -137,16 +219,24 @@ function openBoundedXhrStream(
 
   const open = () => {
     if (closed) return;
+    let ended = false;
     closeCurrent = openXhrStream(url, token, onEvent, (connected) => {
       // A drop ends this attempt's renewal deadline; renewal itself is not a
       // drop and must stay silent.
       if (!connected) {
         clearRenewal();
         if (renewing) return;
+        ended = true;
       }
       onStateChange?.(connected);
     });
     clearRenewal();
+    // send() can fail synchronously: do not leave a renewal behind for a dead attempt.
+    if (closed || ended) {
+      closeCurrent();
+      closeCurrent = null;
+      return;
+    }
     renewTimer = setTimeout(() => {
       renewTimer = null;
       if (closed) return;
@@ -161,6 +251,7 @@ function openBoundedXhrStream(
   open();
 
   return () => {
+    if (closed) return;
     closed = true;
     clearRenewal();
     closeCurrent?.();
@@ -198,38 +289,38 @@ function openXhrStream(
   xhr.setRequestHeader("Accept", "text/event-stream");
   if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
 
-  // Literal readyState values: 2 = HEADERS_RECEIVED, 4 = DONE. Reading the
-  // XMLHttpRequest class constants breaks under a stubbed constructor in tests.
+  // Literal values: 2 = HEADERS_RECEIVED, 4 = DONE. Class constants break under stubs.
   const HEADERS_RECEIVED = 2;
   const DONE = 4;
 
   xhr.onreadystatechange = () => {
-    // Headers are in as soon as we leave UNSENT/OPENED: the stream is live.
-    if (!closed && xhr.readyState >= HEADERS_RECEIVED && xhr.status === 200) {
+    if (
+      !closed &&
+      !finished &&
+      xhr.readyState >= HEADERS_RECEIVED &&
+      xhr.status === 200
+    ) {
       onStateChange?.(true);
     }
     if (xhr.readyState === DONE) finish();
   };
 
   xhr.onprogress = () => {
-    if (closed) return;
+    if (closed || finished) return;
     const text = xhr.responseText ?? "";
     if (text.length <= consumed) return;
-    // Prepend any bytes left over from the previous tick: an SSE frame can be
-    // split across progress notifications, and dropping the partial tail here
-    // would lose that event permanently (the next chunk does not repeat its
-    // `data: ` prefix). consumed tracks the XHR text we still owe the parser.
+    // Keep a frame split across progress ticks, not just the newly arrived text.
     const chunk = pending + text.slice(consumed);
     consumed = text.length;
     const parsed = parseSseEvents(chunk);
     pending = parsed.rest;
-    for (const event of parsed.events) onEvent(event);
+    for (const event of parsed.events) {
+      if (closed || finished) break;
+      onEvent(event);
+    }
   };
 
-  // No timeout handler: a streaming request must not be cut short by a client
-  // request timeout, and XHR only fires ontimeout when `xhr.timeout` is a
-  // positive number, which it deliberately is not here. A hung connection is
-  // bounded by the renewal deadline instead.
+  // No request timeout: a streaming request is bounded by the renewal deadline.
   xhr.onerror = finish;
   xhr.onabort = finish;
 
@@ -240,6 +331,7 @@ function openXhrStream(
   }
 
   return () => {
+    if (closed) return;
     closed = true;
     try {
       xhr.abort();

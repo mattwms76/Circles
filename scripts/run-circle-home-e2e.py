@@ -84,6 +84,9 @@ PHASE1_SCHEMA_MIGRATIONS = (
     "drizzle/0005_content_space.sql",
 )
 STORIES_MIGRATION = "operations/migrations/0033_circles_stories.sql"
+# Applied only to the runner-owned disposable fixture so Stories readiness matches the current
+# /media/ contract. This prepared, owner-gated migration is never applied to a real database here.
+MEDIA_PREFIX_MIGRATION = "operations/migrations/0047_circles_media_prefix.sql"
 # Fixed test names only: this runner never accepts a caller-supplied config, DSN, port, or URL.
 SUITES = (
     "circle-home",
@@ -170,6 +173,8 @@ def fixture_migrations(suite: str) -> tuple[str, ...]:
     stories_migration = STORIES_MIGRATION
     if not PROJECT_ROOT.joinpath(stories_migration).is_file():
         fail("Stories E2E requires the prepared private Stories migration")
+    if not PROJECT_ROOT.joinpath(MEDIA_PREFIX_MIGRATION).is_file():
+        fail("Fixtures require the prepared media-prefix migration for current Stories readiness")
     # Stories is part of every fixture: the Phase 1 safety code reads and deletes story rows.
     migrations += (stories_migration,)
     if not all(
@@ -181,7 +186,7 @@ def fixture_migrations(suite: str) -> tuple[str, ...]:
         PROJECT_ROOT.joinpath(path).is_file() for path in PHASE1_SCHEMA_MIGRATIONS
     ):
         fail("Fixtures require the complete Phase 1 schema migrations")
-    migrations += PHASE1_SCHEMA_MIGRATIONS
+    migrations += PHASE1_SCHEMA_MIGRATIONS + (MEDIA_PREFIX_MIGRATION,)
     return migrations
 
 
@@ -240,7 +245,6 @@ def fixture_environment(home: Path) -> dict[str, str]:
         "LC_ALL": "C.UTF-8",
         "PATH": f"{NODE.parent}:{PG_BIN}:/usr/bin:/bin",
         "NODE_ENV": "test",
-        "CIRCLES_ALLOW_SELF_DECLARED_AGE": "true",
         "CI": "1",
         "NO_COLOR": "1",
         "VITE_CONFIG_NATIVE_IGNORE_WARNING": "true",
@@ -278,7 +282,7 @@ def apply_fixture_schema(
             + MEDIA_UPLOAD_BUDGET_MIGRATIONS
             + INBOX_SNAPSHOT_MIGRATIONS
             + PHASE1_SCHEMA_MIGRATIONS
-            + (STORIES_MIGRATION,)
+            + (STORIES_MIGRATION, MEDIA_PREFIX_MIGRATION)
         )
         for relative_path in initial_migrations:
             db.execute((PROJECT_ROOT / relative_path).read_text(encoding="utf-8"))
@@ -478,6 +482,11 @@ def apply_fixture_schema(
                 "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'; "
                 + (PROJECT_ROOT / relative_path).read_text(encoding="utf-8")
             )
+        # This prepared, owner-gated migration is applied only to this runner-owned disposable DB.
+        db.execute(
+            "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'; "
+            + (PROJECT_ROOT / MEDIA_PREFIX_MIGRATION).read_text(encoding="utf-8")
+        )
         db.execute(
             """
             INSERT INTO circles_app."userAgeRecords"

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 const MAX_OAUTH_PROVIDER_ORIGIN_LENGTH = 2_048;
 
 /**
@@ -68,9 +69,32 @@ export function assertCanonicalOAuthProviderConfiguration(): string {
   return ENV.oAuthServerUrl;
 }
 
+/**
+ * The session signing secret. CIRCLES_SESSION_SECRET is the canonical name and the one a
+ * buyer deployment sets; JWT_SECRET remains accepted only as a non-production legacy alias.
+ *
+ * Outside production an unset secret used to fall through to "", which makes an HS256 key
+ * zero-length. jose rejects such a key, so that is a fail-closed auth break rather than a
+ * forgeable token, but Preview and staging still should not be needlessly broken or weak.
+ * Generate a per-process random secret instead: local development keeps working, sessions
+ * invalidate on restart as any dev key should, and nothing ever signs with "". Production
+ * returns "" and the startup assertion in server/_core/index.ts refuses to boot without the
+ * canonical variable, so an unconfigured production process never reaches the signing path.
+ */
+function resolveCookieSecret(): string {
+  const canonical = process.env.CIRCLES_SESSION_SECRET?.trim() ?? "";
+  if (canonical.length > 0) return canonical;
+  const legacy = process.env.JWT_SECRET?.trim() ?? "";
+  if (legacy.length > 0) {
+    return process.env.NODE_ENV === "production" ? "" : legacy;
+  }
+  if (process.env.NODE_ENV === "production") return "";
+  return randomBytes(32).toString("base64url");
+}
+
 const STORAGE_BUCKET_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
-export function configuredStorageBucket(
+function configuredStorageBucket(
   environment: NodeJS.ProcessEnv = process.env,
 ): string {
   const configured = environment.CIRCLES_STORAGE_BUCKET;
@@ -84,11 +108,7 @@ export const ENV = {
     process.env.EXPO_PUBLIC_APP_ID ??
     process.env.VITE_APP_ID ??
     "",
-  cookieSecret:
-    process.env.CIRCLES_SESSION_SECRET ??
-    (process.env.NODE_ENV === "production"
-      ? ""
-      : (process.env.JWT_SECRET ?? "")),
+  cookieSecret: resolveCookieSecret(),
   databaseUrl: process.env.DATABASE_URL ?? "",
   oAuthServerUrl: configuredOAuthProviderOrigin(),
   ownerOpenId: process.env.OWNER_OPEN_ID ?? "",

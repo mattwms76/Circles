@@ -1,14 +1,23 @@
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
-import { Pressable, ScrollView, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  type HostInstance,
+} from "react-native";
 import { UserAvatar } from "@/components/user-avatar";
-import { ContentActions } from "@/components/report-controls";
+import { ContentActionsMenu } from "@/components/report-controls";
+import { MoreButton } from "@/components/action-menu";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import { ago, C, Empty, Icon, s, T } from "@/components/circles-ui";
 import { ChatVideo, webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import type { TranscriptScrollView } from "../../lib/transcript-anchor";
+import { t } from "../../lib/i18n";
 
 export function ChatThread({
   chatMediaWidth,
@@ -59,14 +68,14 @@ export function ChatThread({
       contentContainerStyle={{ padding: 22, gap: 20, flexGrow: 1 }}
     >
       <View style={{ alignItems: "center", marginBottom: 15 }}>
-        <T style={s.eyebrow}>GOOD CONVERSATIONS START WITH KINDNESS</T>
+        <T style={s.eyebrow}>{t("chat.goodConversationsStartWithKindness")}</T>
       </View>
       {messages.hasNextPage && !hasOlderPageError && (
         <Pressable
           disabled={isFetchingEarlierMessages}
           onPress={loadEarlierMessages}
           accessibilityRole="button"
-          accessibilityLabel="Load earlier messages"
+          accessibilityLabel={t("chat.loadEarlierMessages")}
           {...controlAccessibilityProps({
             disabled: isFetchingEarlierMessages,
             busy: isFetchingEarlierMessages,
@@ -81,8 +90,8 @@ export function ChatThread({
         >
           <T style={{ color: C.action, fontSize: 12, fontWeight: "700" }}>
             {isFetchingEarlierMessages
-              ? "Loading earlier messages…"
-              : "Load earlier messages"}
+              ? t("chat.loadingEarlierMessages")
+              : t("chat.loadEarlierMessages")}
           </T>
         </Pressable>
       )}
@@ -91,7 +100,7 @@ export function ChatThread({
           disabled={isFetchingEarlierMessages}
           onPress={loadEarlierMessages}
           accessibilityRole="button"
-          accessibilityLabel="Retry loading earlier messages"
+          accessibilityLabel={t("chat.retryLoadingEarlierMessages")}
           {...controlAccessibilityProps({
             disabled: isFetchingEarlierMessages,
             busy: isFetchingEarlierMessages,
@@ -111,7 +120,7 @@ export function ChatThread({
               fontWeight: "700",
             }}
           >
-            Could not load earlier messages. Try again.
+            {t("chat.couldNotLoadEarlierMessagesTry")}
           </T>
         </Pressable>
       )}
@@ -119,146 +128,236 @@ export function ChatThread({
         <Empty
           headingLevel={2}
           icon="chatbubble-outline"
-          title="A hello goes a long way."
-          text="You’re connected. Start the conversation."
+          title={t("chat.aHelloGoesALongWay")}
+          text={t("chat.youreConnectedStartTheConversation")}
         />
       )}
-      {loadedMessages.map((message) => {
-        const own = message.author.id === user.id;
-        return (
-          <View
-            key={message.id}
-            style={{
-              flexDirection: own ? "row-reverse" : "row",
-              alignItems: "flex-end",
-              gap: SPACE[8],
-            }}
+      {loadedMessages.map((message) => (
+        <ChatMessage
+          key={message.id}
+          message={message}
+          own={message.author.id === user.id}
+          chatMediaWidth={chatMediaWidth}
+          onRemoved={() => void messages.refetch()}
+        />
+      ))}
+    </ScrollView>
+  );
+}
+
+type ChatMessageModel = ChatScreenModel["loadedMessages"][number];
+
+/**
+ * One message. Its actions (Report for someone else's message, Delete for your own) stay out
+ * of the conversation: long-press the bubble, or on the web use the quiet "⋯" beside it, which
+ * appears on hover and is always reachable from the keyboard.
+ */
+function ChatMessage({
+  message,
+  own,
+  chatMediaWidth,
+  onRemoved,
+}: {
+  message: ChatMessageModel;
+  own: boolean;
+  chatMediaWidth: ChatScreenModel["chatMediaWidth"];
+  onRemoved: () => void;
+}) {
+  const trigger = useRef<HostInstance | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const openMenu = () => setMenuOpen(true);
+  const groupBubble = Platform.OS !== "web" && !message.media;
+  const hoverProps =
+    Platform.OS === "web"
+      ? ({
+          onMouseEnter: () => setHovered(true),
+          onMouseLeave: () => setHovered(false),
+        } as Record<string, unknown>)
+      : {};
+
+  return (
+    <View
+      {...hoverProps}
+      style={{
+        flexDirection: own ? "row-reverse" : "row",
+        alignItems: "flex-end",
+        gap: SPACE[8],
+      }}
+    >
+      {!own && (
+        // Reserve exactly the metadata line and column gap so the
+        // avatar's lower edge anchors the bubble, not its timestamp.
+        <View
+          style={{
+            flexShrink: 0,
+            marginBottom: TYPE.meta.lineHeight + SPACE[6],
+          }}
+        >
+          <UserAvatar
+            uri={message.author.avatar}
+            name={message.author.name}
+            size={27}
+            userId={message.author.id}
+          />
+        </View>
+      )}
+      <View
+        style={{
+          maxWidth: "80%",
+          minWidth: 0,
+          flexShrink: 1,
+          alignItems: own ? "flex-end" : "flex-start",
+          gap: SPACE[6],
+        }}
+      >
+        {!own && (
+          <T
+            variant="meta"
+            style={[
+              { color: C.muted, minWidth: 0, maxWidth: "100%" },
+              webLongTextWrap,
+            ]}
           >
-            {!own && (
-              // Reserve exactly the metadata line and column gap so the
-              // avatar's lower edge anchors the bubble, not its timestamp.
-              <View
-                style={{
-                  flexShrink: 0,
-                  marginBottom: TYPE.meta.lineHeight + SPACE[6],
-                }}
-              >
-                <UserAvatar
-                  uri={message.author.avatar}
-                  name={message.author.name}
-                  size={27}
-                  userId={message.author.id}
-                />
-              </View>
-            )}
+            {message.author.name}
+          </T>
+        )}
+        <View
+          style={{
+            flexDirection: own ? "row-reverse" : "row",
+            alignItems: "center",
+            gap: SPACE[4],
+            maxWidth: "100%",
+            minWidth: 0,
+          }}
+        >
+          <Pressable
+            onLongPress={openMenu}
+            delayLongPress={400}
+            focusable={false}
+            // Native screen readers read a text bubble as one element with a "Message actions"
+            // action. Media bubbles stay ungrouped so their own player and retry controls remain
+            // reachable; the web keeps its "⋯" button instead.
+            accessible={groupBubble}
+            accessibilityLabel={
+              groupBubble
+                ? `${own ? t("chat.you") : message.author.name}: ${message.text}`
+                : undefined
+            }
+            accessibilityHint={t("chat.doubleTapAndHoldForMessage")}
+            accessibilityActions={[
+              { name: "longpress", label: t("chat.messageActions") },
+            ]}
+            onAccessibilityAction={openMenu}
+            style={{ minWidth: 0, maxWidth: "100%", flexShrink: 1 }}
+          >
             <View
               style={{
-                maxWidth: "80%",
+                backgroundColor: own ? C.action : C.paper,
+                borderWidth: own ? 0 : 1,
+                borderColor: C.border,
+                borderRadius: 17,
+                borderBottomRightRadius: own ? 4 : 17,
+                borderBottomLeftRadius: own ? 17 : 4,
                 minWidth: 0,
+                maxWidth: "100%",
                 flexShrink: 1,
-                alignItems: own ? "flex-end" : "flex-start",
-                gap: SPACE[6],
+                padding: SPACE[12],
+                gap: SPACE[8],
               }}
             >
-              {!own && (
+              {message.media &&
+                (/\.mp4(?:\.enc)?(?:\?|$)/i.test(message.media) ? (
+                  <ChatVideo uri={message.media} width={chatMediaWidth} />
+                ) : (
+                  <Image
+                    source={{ uri: message.media }}
+                    accessible
+                    accessibilityLabel={t("chat.photoAttachment")}
+                    style={{
+                      width: chatMediaWidth,
+                      aspectRatio: 1.38,
+                      borderRadius: 9,
+                    }}
+                    contentFit="cover"
+                    unavailableLabel={t("common.photoUnavailable")}
+                    retryLabel={t("common.retryPhoto")}
+                    unavailableContent={
+                      <StatusMessage
+                        message={t("common.photoUnavailable2")}
+                        tone="error"
+                        style={{
+                          fontSize: 12,
+                          fontWeight: "700",
+                          textAlign: "center",
+                        }}
+                      />
+                    }
+                  />
+                ))}
+              {!!message.text && (
                 <T
-                  variant="meta"
+                  variant="body"
                   style={[
-                    { color: C.muted, minWidth: 0, maxWidth: "100%" },
+                    {
+                      color: own ? C.actionText : C.ink,
+                      minWidth: 0,
+                      maxWidth: "100%",
+                      flexShrink: 1,
+                    },
                     webLongTextWrap,
                   ]}
                 >
-                  {message.author.name}
+                  {message.text}
                 </T>
               )}
-              <View
-                style={{
-                  backgroundColor: own ? C.action : C.paper,
-                  borderWidth: own ? 0 : 1,
-                  borderColor: C.border,
-                  borderRadius: 17,
-                  borderBottomRightRadius: own ? 4 : 17,
-                  borderBottomLeftRadius: own ? 17 : 4,
-                  minWidth: 0,
-                  maxWidth: "100%",
-                  flexShrink: 1,
-                  padding: SPACE[12],
-                  gap: SPACE[8],
-                }}
-              >
-                {message.media &&
-                  (/\.mp4(?:\.enc)?(?:\?|$)/i.test(message.media) ? (
-                    <ChatVideo uri={message.media} width={chatMediaWidth} />
-                  ) : (
-                    <Image
-                      source={{ uri: message.media }}
-                      accessible
-                      accessibilityLabel="Photo attachment"
-                      style={{
-                        width: chatMediaWidth,
-                        aspectRatio: 1.38,
-                        borderRadius: 9,
-                      }}
-                      contentFit="cover"
-                      unavailableLabel="Photo unavailable"
-                      retryLabel="Retry photo"
-                      unavailableContent={
-                        <StatusMessage
-                          message="Photo unavailable."
-                          tone="error"
-                          style={{
-                            fontSize: 12,
-                            fontWeight: "700",
-                            textAlign: "center",
-                          }}
-                        />
-                      }
-                    />
-                  ))}
-                {!!message.text && (
-                  <T
-                    variant="body"
-                    style={[
-                      {
-                        color: own ? C.actionText : C.ink,
-                        minWidth: 0,
-                        maxWidth: "100%",
-                        flexShrink: 1,
-                      },
-                      webLongTextWrap,
-                    ]}
-                  >
-                    {message.text}
-                  </T>
-                )}
-              </View>
-              <ContentActions
-                targetType="message"
-                targetId={message.id}
-                own={own}
-                onRemoved={() => void messages.refetch()}
-              />
-              <View style={[s.row, { gap: SPACE[6] }]}>
-                <T variant="meta" style={{ color: C.muted }}>
-                  {ago(message.createdAt)}
-                </T>
-                {own && (
-                  <>
-                    <Icon
-                      name={message.read ? "checkmark-done" : "checkmark"}
-                      color={message.read ? C.green : C.muted}
-                      size={12}
-                    />
-                    <T variant="meta" style={{ color: C.muted }}>
-                      {message.read ? "Seen" : "Sent"}
-                    </T>
-                  </>
-                )}
-              </View>
             </View>
-          </View>
-        );
-      })}
-    </ScrollView>
+          </Pressable>
+          {Platform.OS === "web" && (
+            <MoreButton
+              buttonRef={trigger}
+              label={t("chat.messageActions")}
+              expanded={menuOpen}
+              visible={hovered || focused}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              onPress={openMenu}
+            />
+          )}
+        </View>
+        <View style={[s.row, { gap: SPACE[6] }]}>
+          <T variant="meta" style={{ color: C.muted }}>
+            {ago(message.createdAt)}
+          </T>
+          {own && (
+            <>
+              <Icon
+                name={message.read ? "checkmark-done" : "checkmark"}
+                color={message.read ? C.green : C.muted}
+                size={12}
+              />
+              <T variant="meta" style={{ color: C.muted }}>
+                {message.read ? t("chat.seen") : t("chat.sent")}
+              </T>
+            </>
+          )}
+        </View>
+      </View>
+      <ContentActionsMenu
+        targetType="message"
+        targetId={message.id}
+        own={own}
+        onRemoved={onRemoved}
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={
+          own
+            ? t("chat.yourMessage")
+            : t("chat.messageFrom", { name: message.author.name })
+        }
+        triggerRef={trigger}
+      />
+    </View>
   );
 }

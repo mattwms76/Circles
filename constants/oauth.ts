@@ -28,12 +28,7 @@ const env = {
   apiBaseUrl: extra.apiBaseUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
 };
 
-export const OAUTH_PORTAL_URL = env.portal;
-export const OAUTH_SERVER_URL = env.server;
-export const APP_ID = env.appId;
-export const OWNER_OPEN_ID = env.ownerId;
-export const OWNER_NAME = env.ownerName;
-export const API_BASE_URL = env.apiBaseUrl;
+const API_BASE_URL = env.apiBaseUrl;
 
 export const SESSION_TOKEN_KEY = "app_session_token";
 export const USER_INFO_KEY = "circles-user-info";
@@ -45,7 +40,7 @@ type NativeOAuthPreparation = {
   expiresIn: number;
 };
 
-export type StartOAuthLoginOptions = {
+type StartOAuthLoginOptions = {
   /** Only the protected email-connection migration may request this route. */
   continuation?: OAuthContinuation;
 };
@@ -149,7 +144,7 @@ function getWebFrontendOrigin(): string {
  * - Web: the public API callback endpoint
  * - Native: the app's fixed the previous platform deep link
  */
-export const getRedirectUri = () => {
+const getRedirectUri = () => {
   if (ReactNative.Platform.OS === "web") return apiUrl("/api/oauth/callback");
   return CIRCLES_NATIVE_OAUTH_REDIRECT_URI;
 };
@@ -158,7 +153,7 @@ export const getRedirectUri = () => {
  * The web login entrypoint. It does not construct OAuth state in the client;
  * the server sets an HttpOnly state/nonce cookie and redirects to the previous platform.
  */
-export const getLoginUrl = (options?: StartOAuthLoginOptions) => {
+const getLoginUrl = (options?: StartOAuthLoginOptions) => {
   if (ReactNative.Platform.OS !== "web") {
     throw new Error("Native login must be started with startOAuthLogin");
   }
@@ -177,7 +172,6 @@ async function prepareNativeOAuthLogin(
   (NativeOAuthPreparation & { pendingFlow: NativeOAuthPendingFlow }) | null
 > {
   const url = new URL(apiUrl("/api/oauth/mobile/start"));
-  url.searchParams.set("redirectUri", getRedirectUri());
 
   const response = await fetch(url.toString(), {
     method: "GET",
@@ -231,9 +225,9 @@ async function setNativeOAuthPendingFlow(
 }
 
 /**
- * Returns the full native flow identity for the callback's server-side code
- * exchange. Raw legacy values remain readable only to finish a flow already
- * started by an older client.
+ * Returns the full native flow identity for encrypted handoff redemption.
+ * Legacy storage may be read for cleanup, but legacy code/state callbacks are
+ * never exchanged by either the client or server.
  */
 export async function getNativeOAuthPendingFlow(): Promise<NativeOAuthPendingFlow | null> {
   if (ReactNative.Platform.OS === "web") return null;
@@ -244,11 +238,6 @@ export async function getNativeOAuthPendingFlow(): Promise<NativeOAuthPendingFlo
   );
 }
 
-/** Returns the token for backwards-compatible callers that do not need flow metadata. */
-export async function getNativeOAuthFlowToken(): Promise<string | null> {
-  return (await getNativeOAuthPendingFlow())?.flowToken ?? null;
-}
-
 export async function isNativeOAuthPendingFlowCurrent(
   expected: NativeOAuthPendingFlow,
 ): Promise<boolean> {
@@ -256,6 +245,43 @@ export async function isNativeOAuthPendingFlowCurrent(
     await getNativeOAuthPendingFlow(),
     expected,
   );
+}
+
+/** The flow token stays in SecureStore/this header, never the browser or URL. */
+export async function exchangeNativeOAuthHandoff(
+  handoff: string,
+  flowToken: string,
+): Promise<{ app_session_id?: string; error?: string }> {
+  if (
+    handoff.length > 8_192 ||
+    !/^v1\.[A-Za-z0-9_-]+$/.test(handoff) ||
+    !/^[A-Za-z0-9_-]{32,128}$/.test(flowToken)
+  )
+    throw new Error("Invalid OAuth handoff");
+  const response = await fetch(apiUrl("/api/oauth/mobile/exchange"), {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "X-Circles-OAuth-Flow": flowToken,
+    },
+    body: JSON.stringify({ handoff }),
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    app_session_id?: string;
+    error?: string;
+  };
+  if (!response.ok) throw new Error("Unable to complete secure sign in");
+  if (
+    typeof payload.app_session_id !== "string" ||
+    !payload.app_session_id ||
+    payload.app_session_id.length > 4_096
+  )
+    throw new Error("Secure sign in did not return a session");
+  return payload;
 }
 
 /** Deletes only a matching token-generation pair, never a newer native flow. */
@@ -271,15 +297,6 @@ export async function clearNativeOAuthPendingFlowIfCurrent(
     await SecureStore.deleteItemAsync(NATIVE_OAUTH_FLOW_KEY);
     return true;
   });
-}
-
-/** Legacy clear for explicit abandonment paths that do not hold a flow snapshot. */
-export async function clearNativeOAuthFlowToken(): Promise<void> {
-  if (ReactNative.Platform.OS !== "web") {
-    await runNativeOAuthStorageTransition(async () => {
-      await SecureStore.deleteItemAsync(NATIVE_OAUTH_FLOW_KEY);
-    });
-  }
 }
 
 /**
@@ -331,6 +348,7 @@ export async function startOAuthLogin(
     throw new Error("Unable to open the secure sign-in page");
   }
 
-  // The OAuth provider returns to /oauth/callback through Expo Linking.
+  // The server returns only an encrypted handoff through Expo Linking after
+  // the provider code has been exchanged at its configured HTTPS callback.
   return null;
 }

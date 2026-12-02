@@ -52,16 +52,16 @@ const CONSUME_WEB_PENDING_STATE_SQL = `
     expires_at AS "expiresAt"
 `;
 
-const CONSUME_NATIVE_PENDING_STATE_SQL = `
+const CONSUME_NATIVE_CALLBACK_STATE_SQL = `
   DELETE FROM circles_auth.oauth_pending_states
   WHERE flow_kind = 'native'
     AND state_fingerprint = $1
-    AND flow_token_fingerprint = $2
     AND expires_at > pg_catalog.clock_timestamp()
   RETURNING
     redirect_uri AS "redirectUri",
     nonce,
     frontend_origin AS "frontendOrigin",
+    flow_token_fingerprint AS "flowTokenFingerprint",
     expires_at AS "expiresAt"
 `;
 
@@ -71,7 +71,7 @@ export interface OAuthPendingStateQueryExecutor {
   query(text: string, values: unknown[]): Promise<QueryResult>;
 }
 
-export type NewWebOAuthPendingState = {
+type NewWebOAuthPendingState = {
   state: string;
   cookieBinding: string;
   redirectUri: string;
@@ -80,7 +80,7 @@ export type NewWebOAuthPendingState = {
   expiresAt: Date;
 };
 
-export type NewNativeOAuthPendingState = {
+type NewNativeOAuthPendingState = {
   state: string;
   flowToken: string;
   redirectUri: string;
@@ -95,22 +95,22 @@ export type ConsumedWebOAuthPendingState = {
   expiresAt: Date;
 };
 
-export type ConsumedNativeOAuthPendingState = {
+type ConsumedNativeOAuthPendingState = {
   redirectUri: string;
   nonce: string;
   expiresAt: Date;
+  flowTokenFingerprint: string;
 };
 
-export interface OAuthPendingStateStore {
+interface OAuthPendingStateStore {
   createWeb(input: NewWebOAuthPendingState): Promise<void>;
   consumeWeb(input: {
     state: string;
     cookieBinding: string;
   }): Promise<ConsumedWebOAuthPendingState | null>;
   createNative(input: NewNativeOAuthPendingState): Promise<void>;
-  consumeNative(input: {
+  consumeNativeCallback(input: {
     state: string;
-    flowToken: string;
   }): Promise<ConsumedNativeOAuthPendingState | null>;
 }
 
@@ -237,17 +237,25 @@ export class PostgresOAuthPendingStateStore implements OAuthPendingStateStore {
     ]);
   }
 
-  async consumeNative(input: {
+  async consumeNativeCallback(input: {
     state: string;
-    flowToken: string;
   }): Promise<ConsumedNativeOAuthPendingState | null> {
-    const result = await this.query(CONSUME_NATIVE_PENDING_STATE_SQL, [
+    // The provider returns only to our HTTPS callback, not to a native scheme.
+    // Exact unguessable state authorizes this single-use server-side exchange;
+    // the stored fingerprint binds the resulting ticket to its native initiator.
+    const result = await this.query(CONSUME_NATIVE_CALLBACK_STATE_SQL, [
       fingerprintOAuthPendingStateSecret(input.state),
-      fingerprintOAuthPendingStateSecret(input.flowToken),
     ]);
     const base = readConsumedBase(result.rows[0]);
-    if (!base || result.rows[0]?.frontendOrigin !== null) return null;
-    return base;
+    const flowTokenFingerprint = result.rows[0]?.flowTokenFingerprint;
+    if (
+      !base ||
+      result.rows[0]?.frontendOrigin !== null ||
+      typeof flowTokenFingerprint !== "string" ||
+      !/^[0-9a-f]{64}$/.test(flowTokenFingerprint)
+    )
+      return null;
+    return { ...base, flowTokenFingerprint };
   }
 }
 

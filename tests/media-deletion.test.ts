@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   MEDIA_DELETION_BASE_DELAY_MS,
   MEDIA_DELETION_MAX_ATTEMPTS,
@@ -28,13 +28,16 @@ describe("media deletion backoff", () => {
 
 function fakeStore(
   jobs: { id: number; storageKey: string; attempts: number }[],
+  attachedKeys: readonly string[] = [],
 ): MediaDeletionStore & {
   confirmed: number[];
   attempts: { id: number; attempts: number; failed: boolean }[];
+  deferred: number[];
 } {
   const record = {
     confirmed: [] as number[],
     attempts: [] as { id: number; attempts: number; failed: boolean }[],
+    deferred: [] as number[],
   };
   return {
     ...record,
@@ -46,6 +49,12 @@ function fakeStore(
     },
     async markAttempt(id, attempts, _nextAttemptAt, failed) {
       record.attempts.push({ id, attempts, failed });
+    },
+    async hasAttachment(storageKey) {
+      return attachedKeys.includes(storageKey);
+    },
+    async defer(id) {
+      record.deferred.push(id);
     },
   };
 }
@@ -112,6 +121,29 @@ describe("media deletion drain", () => {
     expect(store.attempts).toEqual([
       { id: 9, attempts: MEDIA_DELETION_MAX_ATTEMPTS, failed: true },
     ]);
+  });
+
+  it("defers a referenced object without calling storage or consuming attempts", async () => {
+    const store = fakeStore(
+      [{ id: 10, storageKey: "still-attached", attempts: 3 }],
+      ["still-attached"],
+    );
+    const deleteObject = vi.fn(async () => true);
+    const result = await drainMediaDeletionJobs({
+      store,
+      available: true,
+      deleteObject,
+      now,
+    });
+    expect(deleteObject).not.toHaveBeenCalled();
+    expect(store.deferred).toEqual([10]);
+    expect(store.attempts).toEqual([]);
+    expect(result).toEqual({
+      available: true,
+      confirmed: 0,
+      retried: 0,
+      failed: 0,
+    });
   });
 });
 

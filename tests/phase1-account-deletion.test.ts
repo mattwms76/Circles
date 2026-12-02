@@ -24,6 +24,7 @@ const { safetyRouter } = await import("../server/safety-router");
 const { socialRouter } = await import("../server/social-router");
 const { resetAccountExportLimiter, EXPORTS_PER_HOUR, exportAccountData } =
   await import("../server/account-service");
+const { emailIdentityStore } = await import("../server/_core/email-identity");
 const { shellScrubPlan } = await import("../server/account-data-registry");
 
 function dobYearsAgo(years: number): string {
@@ -50,19 +51,26 @@ describe("account deletion and export wiring (static)", () => {
     expect(source).not.toMatch(/publicProcedure/);
   });
 
-  it("offers download and delete from the profile and the age screens, with a double confirmation", () => {
+  it("offers download and delete from the profile and the age screens, with a confirm and a credential proof", () => {
     const controls = sourceWithDataHooks(
       "components/account-data-controls.tsx",
     );
     expect(controls).toMatch(/account\.exportData/);
     expect(controls).toMatch(/account\.delete/);
-    expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(2);
+    // One confirmation dialog, then a typed proof the server verifies. A second dialog asking
+    // for the same click was replaced: it proved nothing a stolen session could not also click.
+    expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(1);
+    expect(controls).toContain("password: proof");
     expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
       /own && <AccountDataControls/,
     );
     const gate = sourceWithDataHooks("components/age-gate.tsx");
     expect(gate).toMatch(/accountData \? <AccountDataControls/);
-    expect(gate).toMatch(/Sign in to Circles" accountData=\{false\}/);
+    // The signed-out welcome is its own screen and never offers account data controls.
+    expect(gate).toContain("<SignedOutWelcome onSignIn={showLogin} />");
+    expect(
+      sourceWithDataHooks("components/signed-out-welcome.tsx"),
+    ).not.toContain("AccountDataControls");
   });
 
   it("ships a guarded migration that purges stories and keeps filed reports", () => {
@@ -238,6 +246,99 @@ describe.skipIf(!hasSafetyPostgres)(
       ).resolves.toMatchObject({ section: "posts" });
     });
 
+    it("lets an OAuth-only account delete with confirmEmail despite email auth being configured", async () => {
+      // The gap this covers: with email auth configured, every account holding a
+      // provider email used to enter the password-only branch. OAuth registration
+      // stores an email but never a Supabase password identity, so those people
+      // could never satisfy it and never reached the confirm-email fallback -
+      // which blocked their right to erasure entirely.
+      const oauthOnly = await q(
+        `insert into circles_app.users (id,"openId",name,email,"loginMethod")
+         values (940,'oauth-only','OAuth Only','oauth.only@example.test','oauth')
+         returning id`,
+      );
+      expect(oauthOnly.rows).toHaveLength(1);
+
+      const saved = {
+        enabled: process.env.CIRCLES_EMAIL_AUTH_ENABLED,
+        url: process.env.SUPABASE_AUTH_URL,
+        key: process.env.SUPABASE_AUTH_PUBLISHABLE_KEY,
+      };
+      process.env.CIRCLES_EMAIL_AUTH_ENABLED = "true";
+      process.env.SUPABASE_AUTH_URL =
+        "https://vvclcsqletcxzoaayqzq.supabase.co";
+      process.env.SUPABASE_AUTH_PUBLISHABLE_KEY =
+        "sb_publishable_abcdefghijklmnop1234";
+      const lookup = vi
+        .spyOn(emailIdentityStore, "listSubjectsForUser")
+        .mockResolvedValue([]);
+      try {
+        // Reaching the fallback at all is the fix; without a linked provider
+        // subject the password branch must not be demanded.
+        await expect(
+          account(940).delete({
+            confirm: "DELETE",
+            confirmEmail: "oauth.only@example.test",
+          }),
+        ).resolves.toMatchObject({ deleted: true });
+        expect(await count("circles_app.users", `id=940`)).toBe(0);
+      } finally {
+        lookup.mockRestore();
+        for (const [name, value] of [
+          ["CIRCLES_EMAIL_AUTH_ENABLED", saved.enabled],
+          ["SUPABASE_AUTH_URL", saved.url],
+          ["SUPABASE_AUTH_PUBLISHABLE_KEY", saved.key],
+        ] as const) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+      }
+    });
+
+    it.each(["unavailable", "unexpected"])(
+      "rejects email confirmation without mutating account data when identity lookup is %s",
+      async (failure) => {
+        vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
+        vi.stubEnv(
+          "SUPABASE_AUTH_URL",
+          "https://vvclcsqletcxzoaayqzq.supabase.co",
+        );
+        vi.stubEnv(
+          "SUPABASE_AUTH_PUBLISHABLE_KEY",
+          "sb_publishable_abcdefghijklmnop1234",
+        );
+        const { EmailIdentityUnavailableError } =
+          await import("../server/_core/email-identity");
+        const lookup = vi
+          .spyOn(emailIdentityStore, "listSubjectsForUser")
+          .mockRejectedValue(
+            failure === "unavailable"
+              ? new EmailIdentityUnavailableError()
+              : new Error("lookup failed"),
+          );
+        const provider = vi.spyOn(globalThis, "fetch");
+        try {
+          await expect(
+            account(LEAVER).delete({
+              confirm: "DELETE",
+              confirmEmail: "p1@example.test",
+            }),
+          ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+          expect(lookup).toHaveBeenCalledWith(LEAVER);
+          expect(provider).not.toHaveBeenCalled();
+          expect(await count("circles_app.users", "id=1")).toBe(1);
+          expect(await count("circles_app.profiles", '\"userId\"=1')).toBe(1);
+          expect(await count('circles_app."mediaDeletionJobs"', "true")).toBe(
+            0,
+          );
+        } finally {
+          lookup.mockRestore();
+          provider.mockRestore();
+          vi.unstubAllEnvs();
+        }
+      },
+    );
+
     it("requires the explicit confirmation word", async () => {
       await expect(
         account(LEAVER).delete({ confirm: "yes" } as never),
@@ -247,7 +348,10 @@ describe.skipIf(!hasSafetyPostgres)(
 
     it("erases the account and everything hanging off it, and queues stored files for deletion", async () => {
       const threadId = await seedLeaverContent();
-      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      const result = await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: "p1@example.test",
+      });
       expect(result).toMatchObject({
         deleted: true,
         retainedAgeRefusal: false,
@@ -322,7 +426,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_publish."circlePrompts" ("circleId",body,"updatedBy") values (93,'prompt',${LEAVER})`,
       );
 
-      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      const result = await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: "p1@example.test",
+      });
       expect(result).toMatchObject({
         circlesTransferred: 2,
         circlesDeleted: 1,
@@ -377,7 +484,10 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_app."userBlocks" ("blockerId","blockedId") values (${MOD},${LEAVER})`,
       );
-      const result = await account(LEAVER).delete({ confirm: "DELETE" });
+      const result = await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: "p1@example.test",
+      });
       expect(result).toMatchObject({
         circlesTransferred: 1,
         circlesDeleted: 4,
@@ -394,7 +504,10 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await social(FRIEND).report({ postId: 710, reason: "bad" });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: "p1@example.test",
+        }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
       expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(1);
 
@@ -408,14 +521,20 @@ describe.skipIf(!hasSafetyPostgres)(
         reason: "under review",
       });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: "p1@example.test",
+        }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
       // They can still download their data while suspended.
       await expect(account(LEAVER).exportData()).resolves.toBeTruthy();
 
       await safety(ADMIN, "admin").adminUnsuspend({ userId: LEAVER });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: "p1@example.test",
+        }),
       ).resolves.toMatchObject({
         deleted: true,
       });
@@ -433,7 +552,10 @@ describe.skipIf(!hasSafetyPostgres)(
       });
       await safety(ADMIN, "admin").adminUnsuspend({ userId: LEAVER });
       await expect(
-        account(LEAVER).delete({ confirm: "DELETE" }),
+        account(LEAVER).delete({
+          confirm: "DELETE",
+          confirmEmail: "p1@example.test",
+        }),
       ).resolves.toMatchObject({ deleted: true });
 
       const rows = await q(
@@ -462,7 +584,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app.posts (id,"authorId",text) values (720,${MOD},'harmful')`,
       );
       await social(FRIEND).report({ postId: 720, reason: "harmful" });
-      await account(FRIEND).delete({ confirm: "DELETE" });
+      await account(FRIEND).delete({
+        confirm: "DELETE",
+        confirmEmail: "p2@example.test",
+      });
       const rows = await q(
         `select "reporterId","subjectUserId",status from circles_app."safetyReports"`,
       );
@@ -476,7 +601,10 @@ describe.skipIf(!hasSafetyPostgres)(
 
     it("lets people without a finished age step, and refused under-16s, erase their data", async () => {
       await expect(
-        account(NO_AGE).delete({ confirm: "DELETE" }),
+        account(NO_AGE).delete({
+          confirm: "DELETE",
+          confirmEmail: "p5@example.test",
+        }),
       ).resolves.toMatchObject({ deleted: true, retainedAgeRefusal: false });
       expect(await count("circles_app.users", `id=${NO_AGE}`)).toBe(0);
     });
@@ -486,7 +614,10 @@ describe.skipIf(!hasSafetyPostgres)(
         `select status from circles_app."userAgeRecords" where "userId"=${KID}`,
       );
       expect(record.rows[0]?.status).toBe("refused_under_minimum");
-      const result = await account(KID).delete({ confirm: "DELETE" });
+      const result = await account(KID).delete({
+        confirm: "DELETE",
+        confirmEmail: "p4@example.test",
+      });
       expect(result).toMatchObject({ deleted: true, retainedAgeRefusal: true });
       const shell = await q(
         `select name,email,"loginMethod" from circles_app.users where id=${KID}`,
@@ -507,7 +638,10 @@ describe.skipIf(!hasSafetyPostgres)(
       await q(
         `insert into circles_app."activeHostLeases" ("hostId","streamId") values (${LEAVER},null)`,
       );
-      await account(LEAVER).delete({ confirm: "DELETE" });
+      await account(LEAVER).delete({
+        confirm: "DELETE",
+        confirmEmail: "p1@example.test",
+      });
       expect(await count("circles_app.users", `id=${LEAVER}`)).toBe(0);
       const stream = await q(
         `select id,"hostId",status from circles_app.streams order by id`,
@@ -688,7 +822,10 @@ describe.skipIf(!hasSafetyPostgres)(
       }
 
       await expect(
-        account(KID).delete({ confirm: "DELETE" }),
+        account(KID).delete({
+          confirm: "DELETE",
+          confirmEmail: "p4@example.test",
+        }),
       ).resolves.toMatchObject({ retainedAgeRefusal: true });
 
       const after = await references();

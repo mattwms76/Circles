@@ -136,6 +136,7 @@ jobs:
               "ok",
               "liveRelay",
               "liveReady",
+              "rateLimitStore",
               "mediaUploadBudget",
               "mediaUploadReady",
           }
@@ -144,6 +145,7 @@ jobs:
           assert all(type(response[key]) is bool for key in expected_keys)
           assert response["ok"] is False
           assert response["liveReady"] is False
+          assert response["rateLimitStore"] is False
           assert response["mediaUploadReady"] is False
           PY
           printf 'container liveness passed; absent datastore readiness correctly blocked\n'

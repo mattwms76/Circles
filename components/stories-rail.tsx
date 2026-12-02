@@ -13,6 +13,7 @@ import { SPACE } from "../lib/ui-scales";
 import { HOME_MOMENT_TILE_WIDTH } from "../lib/directory-ui";
 import { useOwnStoriesFallback } from "../hooks/server/use-own-stories-fallback";
 import { useStoriesRailQuery } from "../hooks/server/use-stories-rail-query";
+import { t } from "../lib/i18n";
 
 export function StoriesRail({
   viewerId,
@@ -80,8 +81,8 @@ export function StoriesRail({
       horizontal
       showsVerticalScrollIndicator={false}
       showsHorizontalScrollIndicator={false}
-      accessibilityLabel="Stories"
-      accessibilityHint="Swipe sideways to browse stories that disappear after 24 hours"
+      accessibilityLabel={t("stories.stories")}
+      accessibilityHint={t("stories.swipeSidewaysToBrowseStoriesThat")}
       style={{ marginTop: 23, marginBottom: 21 }}
       contentContainerStyle={{
         gap: SPACE[16],
@@ -94,7 +95,9 @@ export function StoriesRail({
         onPress={onAdd}
         accessibilityRole="button"
         accessibilityLabel={
-          viewerId === null ? "Sign in to add a story" : "Add story"
+          viewerId === null
+            ? t("stories.signInToAddAStory")
+            : t("stories.addStory")
         }
         style={{
           alignItems: "center",
@@ -135,7 +138,7 @@ export function StoriesRail({
           ellipsizeMode="tail"
           style={{ width: "100%", textAlign: "center", color: C.muted }}
         >
-          Add story
+          {t("stories.addStory")}
         </T>
       </Pressable>
       {viewerId === null ? (
@@ -144,15 +147,15 @@ export function StoriesRail({
           variant="meta"
           style={{ color: C.secondary, maxWidth: 190 }}
         >
-          Sign in to share and watch stories.
+          {t("stories.signInToShareAndWatch")}
         </T>
       ) : rail.isError ? (
         <View testID="home-stories-error" style={{ gap: 7, maxWidth: 220 }}>
           <T accessibilityRole="alert" variant="meta">
-            We couldn’t load Stories. Please try again.
+            {t("stories.weCouldntLoadStoriesPleaseTry")}
           </T>
           <Button
-            title="Retry Stories"
+            title={t("stories.retryStories")}
             secondary
             loading={rail.isFetching}
             onPress={() => void rail.refetch()}
@@ -164,7 +167,7 @@ export function StoriesRail({
           variant="meta"
           style={{ color: C.secondary }}
         >
-          Loading Stories…
+          {t("stories.loadingStories")}
         </T>
       ) : !currentPages ? (
         <View
@@ -172,10 +175,10 @@ export function StoriesRail({
           style={{ gap: 7, maxWidth: 220 }}
         >
           <T variant="meta" style={{ color: C.secondary }}>
-            Stories aren’t available right now.
+            {t("stories.storiesArentAvailableRightNow")}
           </T>
           <Button
-            title="Check Stories availability"
+            title={t("stories.checkStoriesAvailability")}
             secondary
             loading={rail.isFetching}
             onPress={() => void rail.refetch()}
@@ -189,7 +192,15 @@ export function StoriesRail({
               testID={`home-story-author-${group.author.id}`}
               onPress={() => onAuthor(group.author.id)}
               accessibilityRole="button"
-              accessibilityLabel={`${group.author.id === viewerId ? "Your story" : `${group.author.name}’s stories`}, ${group.hasUnwatched ? "unwatched stories" : "all watched"}`}
+              accessibilityLabel={t("stories.railAuthorLabel", {
+                owner:
+                  group.author.id === viewerId
+                    ? t("stories.yourStory")
+                    : t("stories.authorsStories", { name: group.author.name }),
+                state: group.hasUnwatched
+                  ? t("stories.unwatchedStories")
+                  : t("stories.allWatched"),
+              })}
               style={{
                 alignItems: "center",
                 gap: SPACE[6],
@@ -225,7 +236,7 @@ export function StoriesRail({
                 style={{ width: "100%", textAlign: "center", color: C.ink }}
               >
                 {group.author.id === viewerId
-                  ? "Your story"
+                  ? t("stories.yourStory")
                   : group.author.name.split(" ")[0]}
               </T>
             </Pressable>
@@ -236,12 +247,12 @@ export function StoriesRail({
               variant="meta"
               style={{ color: C.secondary, maxWidth: 200 }}
             >
-              No stories right now. Share a little of your day.
+              {t("stories.noStoriesRightNowShareA")}
             </T>
           )}
           {rail.hasNextPage && (
             <Button
-              title="More Stories"
+              title={t("stories.moreStories")}
               secondary
               loading={rail.isFetchingNextPage}
               disabled={rail.isFetching}

@@ -5,7 +5,7 @@ import {
 } from "../../shared/const.js";
 import { ForbiddenError } from "../../shared/_core/errors.js";
 import { create as createAxios, type AxiosInstance } from "axios";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, compactVerify, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
@@ -34,7 +34,7 @@ import type {
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 
-export type SessionPayload = {
+type SessionPayload = {
   openId: string;
   appId: string;
   name: string;

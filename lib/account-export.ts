@@ -6,9 +6,15 @@
  */
 
 export type ExportFirstPage = Record<string, unknown> & {
-  pagination?: { pageSize: number; truncated: Record<string, number | null> };
+  pagination?: {
+    pageSize: number;
+    truncated: Record<string, number | string | null>;
+  };
 };
-export type ExportSectionPage = { rows: unknown[]; nextAfterId: number | null };
+export type ExportSectionPage = {
+  rows: unknown[];
+  nextAfterId: number | string | null;
+};
 
 /** A hard stop so a misbehaving server can never keep the client looping forever. */
 export const MAX_EXPORT_PAGES_PER_SECTION = 500;
@@ -17,7 +23,7 @@ export async function collectFullExport(
   first: ExportFirstPage,
   fetchSection: (input: {
     section: string;
-    afterId: number;
+    afterId: number | string;
   }) => Promise<ExportSectionPage>,
 ): Promise<Record<string, unknown>> {
   const result: Record<string, unknown> = { ...first };

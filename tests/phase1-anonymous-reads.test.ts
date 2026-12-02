@@ -87,17 +87,13 @@ describe("anonymous callers", () => {
   });
 
   it.each([
-    ["feed", { filter: "for-you" }],
     ["feedPage", { filter: "for-you" }],
     ["circles", {}],
     ["circlesPage", {}],
     ["circle", { id: 1 }],
-    ["profiles", {}],
     ["profilesPage", {}],
     ["profile", { id: 1 }],
-    ["members", { circleId: 1 }],
     ["membersPage", { circleId: 1 }],
-    ["comments", { postId: 1 }],
     ["commentsPage", { postId: 1 }],
   ])("social.%s is refused", async (name, input) => {
     const caller = socialRouter.createCaller(guest) as unknown as Record<
@@ -198,6 +194,16 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app.posts (id,"authorId",text,media,"mediaType") values (300,$1,'photo',$2,'photo')`,
         [TEEN_OWNER, `/media/${key(2)}`],
       );
+      // A third upload referenced only by a live global story from the teen owner.
+      await fixture.pool.query(
+        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes,"claimedAt") values ($1,$2,$3,'image/jpeg',10,now())`,
+        [TEEN_OWNER, key(3), `/media/${key(3)}`],
+      );
+      await fixture.pool.query(
+        `insert into circles_stories.stories ("authorId","operationId","payloadHash",text,"mediaType",media)
+         values ($1,'00000000-0000-4000-8000-000000000400','0'||repeat('0',63),'story','photo',$2)`,
+        [TEEN_OWNER, `/media/${key(3)}`],
+      );
     });
 
     const allowed = async (n: number, viewer: number | null) =>
@@ -227,6 +233,27 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await allowed(1, SUSPENDED_TEEN)).toBe(false);
       // The uploader always sees their own file.
       expect(await allowed(1, TEEN_OWNER)).toBe(true);
+    });
+
+    it("serves story media only to viewers who can see the author", async () => {
+      // Same teen, same key shape as the public cases above, but referenced by a
+      // global story rather than an avatar or post. This pins the outer gate in
+      // withAuthorizedSocialMedia: media is denied whenever the uploader is not
+      // visible to the viewer (age space, blocks, suspension) regardless of which
+      // reference kind would otherwise authorize it. The story feed applies the
+      // same predicate via visibleStoryPredicate, so the two must agree.
+      expect(await allowed(3, TEEN_VIEWER)).toBe(true);
+      expect(await allowed(3, ADULT)).toBe(false);
+      expect(await allowed(3, NO_AGE)).toBe(false);
+      expect(await allowed(3, TEEN_OWNER)).toBe(true);
+    });
+
+    it("stops serving story media once the story is deleted", async () => {
+      await fixture.pool.query(
+        `update circles_stories.stories set "deletedAt" = now()
+         where "operationId" = '00000000-0000-4000-8000-000000000400'`,
+      );
+      expect(await allowed(3, TEEN_VIEWER)).toBe(false);
     });
 
     it("hides media between people who blocked each other", async () => {

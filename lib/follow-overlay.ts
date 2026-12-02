@@ -10,7 +10,7 @@ export type ScopedFollowValues = {
   values: Record<number, boolean>;
 };
 
-export type FollowOverlayPersonRow = {
+type FollowOverlayPersonRow = {
   id: number;
   isFollowing?: boolean;
 };
@@ -30,5 +30,8 @@ export function pruneFollowOverlayAgainstPeople(
     }),
   );
   if (Object.keys(values).length === 0) return null;
+  if (Object.keys(values).length === Object.keys(current.values).length) {
+    return current;
+  }
   return { scope: current.scope, values };
 }

@@ -35,6 +35,7 @@ function setup(options: { host?: boolean } = {}) {
     live: {
       relay: { query: vi.fn() },
       peerAuthority: { query: vi.fn() },
+      leave: { mutate: vi.fn(async () => ({ success: true })) },
       end: { mutate: vi.fn(async () => ({ success: true })) },
     },
   };
@@ -110,6 +111,30 @@ describe("live media core", () => {
     expect(stopTransport).toHaveBeenCalledTimes(1);
     expect(errors).toEqual(["Stream ended"]);
     expect(phases).toEqual(["error"]);
+  });
+
+  it("releases a viewer lease after terminal access revocation", () => {
+    const { core, api } = setup();
+
+    core.terminate({ message: "Access revoked" });
+
+    expect(api.live.leave.mutate).toHaveBeenCalledOnce();
+    expect(api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 41,
+      generation: 5,
+    });
+  });
+
+  it("ends a host stream after terminal access revocation", () => {
+    const { core, api } = setup({ host: true });
+
+    core.terminate({ message: "Access revoked" });
+
+    expect(api.live.end.mutate).toHaveBeenCalledOnce();
+    expect(api.live.end.mutate).toHaveBeenCalledWith({
+      streamId: 41,
+      generation: 5,
+    });
   });
 
   it("captures a generation request only while the session can issue one, and invalidates it on change", () => {

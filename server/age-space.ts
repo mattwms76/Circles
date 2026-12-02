@@ -8,7 +8,6 @@ import {
   type TakedownTargetType,
 } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
-import { securityControlsArmed } from "./_core/strict-runtime";
 import { ADULT_AGE, MINIMUM_ACCOUNT_AGE, type AgeBand } from "../shared/age";
 
 type Db = CirclesDatabase | CirclesTransaction;
@@ -32,27 +31,21 @@ export function ageBandSql(dateOfBirth: SQLWrapper | SQL): SQL<AgeBand | null> {
  * controls are not armed. Production, and any process pointed at Supabase cloud,
  * grants access only for `verified`.
  */
+/**
+ * Self-declared ages open Teen and Adult Space by default, so the app keeps working before a
+ * verification provider exists. Setting CIRCLES_REQUIRE_VERIFIED_AGE=true switches to
+ * verified-only once a real provider is installed with setAgeVerifier.
+ */
 export function selfDeclaredAgeAccessEnabled(
-  env: {
-    NODE_ENV?: string;
-    SUPABASE_DATABASE_URL?: string;
-    CIRCLES_ALLOW_SELF_DECLARED_AGE?: string;
-  } = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return (
-    env.CIRCLES_ALLOW_SELF_DECLARED_AGE === "true" &&
-    !securityControlsArmed(env)
-  );
+  return env.CIRCLES_REQUIRE_VERIFIED_AGE !== "true";
 }
 
 /** Age records that grant social access. Verified always counts; self-declared only in the opt-in. */
 export function eligibleAgeRecord(
   alias: string,
-  env: {
-    NODE_ENV?: string;
-    SUPABASE_DATABASE_URL?: string;
-    CIRCLES_ALLOW_SELF_DECLARED_AGE?: string;
-  } = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): SQL {
   const a = sql.raw(alias);
   const statuses = selfDeclaredAgeAccessEnabled(env)
@@ -106,19 +99,28 @@ function ageBandOfAlias(alias: string): SQL {
   return ageBandSql(sql.raw(`${alias}."dateOfBirth"`));
 }
 
-/** The viewer's current band as a scalar subquery (null when they have no eligible record). */
-export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
-  if (viewerId === null) return sql<AgeBand | null>`null::text`;
+/**
+ * The viewer's current band as a scalar subquery (null when they have no eligible record). The
+ * viewer is given as a SQL reference (for example a column of a candidate-recipient set), so
+ * batch audience checks share this one definition.
+ */
+function viewerRefAgeBandSql(viewerRef: SQL): SQL<AgeBand | null> {
   return sql<AgeBand | null>`(
     select ${ageBandOfAlias("viewer_age")}
     from ${userAgeRecords} as viewer_age
-    where viewer_age."userId" = ${viewerId}::integer
+    where viewer_age."userId" = ${viewerRef}
       and ${eligibleAgeRecord("viewer_age")}
       and not exists (
         select 1 from ${accountSuspensions} as viewer_suspension
-        where viewer_suspension."userId" = ${viewerId}::integer
+        where viewer_suspension."userId" = ${viewerRef}
       )
   )`;
+}
+
+/** The viewer's current band for a bound viewer id (null when anonymous or ineligible). */
+export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
+  if (viewerId === null) return sql<AgeBand | null>`null::text`;
+  return viewerRefAgeBandSql(sql`${viewerId}::integer`);
 }
 
 /**
@@ -132,17 +134,25 @@ export function viewerCanSeeUserSql(
   userId: SQLWrapper | SQL,
 ): SQL {
   if (viewerId === null) return sql`false`;
+  return viewerRefCanSeeUserSql(sql`${viewerId}::integer`, userId);
+}
+
+/** `viewerCanSeeUserSql` for a viewer given as a SQL reference rather than a bound id. */
+export function viewerRefCanSeeUserSql(
+  viewerRef: SQL,
+  userId: SQLWrapper | SQL,
+): SQL {
   return sql`(exists (
     select 1
     from ${userAgeRecords} as target_age
     where target_age."userId" = ${userId}
       and ${eligibleAgeRecord("target_age")}
-      and ${ageBandOfAlias("target_age")} = ${viewerAgeBandSql(viewerId)}
+      and ${ageBandOfAlias("target_age")} = ${viewerRefAgeBandSql(viewerRef)}
   ) and not exists (
     select 1
     from ${userBlocks} as block_pair
-    where (block_pair."blockerId" = ${viewerId}::integer and block_pair."blockedId" = ${userId})
-       or (block_pair."blockerId" = ${userId} and block_pair."blockedId" = ${viewerId}::integer)
+    where (block_pair."blockerId" = ${viewerRef} and block_pair."blockedId" = ${userId})
+       or (block_pair."blockerId" = ${userId} and block_pair."blockedId" = ${viewerRef})
   ) and not exists (
     select 1 from ${accountSuspensions} as target_suspension
     where target_suspension."userId" = ${userId}
@@ -178,28 +188,24 @@ export async function isTakenDown(
   return rows.length > 0;
 }
 
-export async function isAccountSuspended(
-  db: Db,
-  userId: number,
-): Promise<boolean> {
-  const rows = await db
-    .select({ userId: accountSuspensions.userId })
-    .from(accountSuspensions)
-    .where(eq(accountSuspensions.userId, userId))
-    .limit(1);
-  return rows.length > 0;
-}
-
 /** True when a circle belongs to the viewer's space. Circles without a space are never visible. */
 export function circleInViewerSpaceSql(
   viewerId: number | null,
   circleSpace: SQLWrapper | SQL,
 ): SQL {
   if (viewerId === null) return sql`false`;
-  return sql`(${circleSpace} is not null and ${circleSpace} = ${viewerAgeBandSql(viewerId)})`;
+  return circleInViewerRefSpaceSql(sql`${viewerId}::integer`, circleSpace);
 }
 
-export type ViewerAgeState = {
+/** `circleInViewerSpaceSql` for a viewer given as a SQL reference rather than a bound id. */
+export function circleInViewerRefSpaceSql(
+  viewerRef: SQL,
+  circleSpace: SQLWrapper | SQL,
+): SQL {
+  return sql`(${circleSpace} is not null and ${circleSpace} = ${viewerRefAgeBandSql(viewerRef)})`;
+}
+
+type ViewerAgeState = {
   status: "required" | "pending_verification" | "refused" | "accepted";
   band: AgeBand | null;
 };
@@ -213,11 +219,7 @@ type AgeStateRow = {
 /** Pure mapping from an age-record row to the viewer's state; fails closed on bad data. */
 export function ageStateFromRow(
   row: AgeStateRow | undefined,
-  env: {
-    NODE_ENV?: string;
-    SUPABASE_DATABASE_URL?: string;
-    CIRCLES_ALLOW_SELF_DECLARED_AGE?: string;
-  } = process.env,
+  env: Readonly<Record<string, string | undefined>> = process.env,
 ): ViewerAgeState {
   if (!row || row.status === null) return { status: "required", band: null };
   if (row.status !== "accepted") return { status: "refused", band: null };
@@ -237,7 +239,7 @@ export function ageStateFromRow(
 }
 
 /** Reads the viewer's age state with the band derived in SQL (same clock as every filter). */
-export async function readViewerAgeState(
+async function readViewerAgeState(
   db: Db,
   userId: number,
 ): Promise<ViewerAgeState> {

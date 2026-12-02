@@ -1,4 +1,4 @@
-export const D28_005_COMPACT_ROW_MAX_WIDTH = 380;
+const D28_005_COMPACT_ROW_MAX_WIDTH = 380;
 
 /**
  * Moves the People-row action below the profile target before a compact card

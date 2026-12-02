@@ -52,6 +52,8 @@ async function startInstance(bundle) {
         "synthetic-local-oauth-shared-signing-key-never-production",
       CIRCLES_OAUTH_API_URL: "https://oauth.synthetic.invalid",
       CIRCLES_OAUTH_PORTAL_URL: "https://oauth.synthetic.invalid",
+      // Native flows need an operator-declared server callback origin (never inferred from Host).
+      OAUTH_CALLBACK_ORIGIN: "https://api.synthetic.invalid",
       FRONTEND_ORIGIN: "https://web.synthetic.invalid",
     },
     stdio: ["ignore", "ignore", "pipe", "ipc"],
@@ -117,11 +119,12 @@ async function stopInstance(instance) {
   clearTimeout(timer);
   assert(instance.stopped, "ApiCleanupFailed");
 }
-async function request(instance, path, headers = {}, method = "GET") {
+async function request(instance, path, headers = {}, method = "GET", body) {
   assert(path.startsWith("/api/"));
   return fetch(`http://127.0.0.1:${instance.port}${path}`, {
     headers,
     method,
+    body: body === undefined ? undefined : JSON.stringify(body),
     redirect: "manual",
     signal: AbortSignal.timeout(10000),
   });
@@ -135,11 +138,52 @@ async function nativeStart(instance) {
   assert(state && flow.flowToken);
   return { state, flowToken: flow.flowToken };
 }
-async function nativeComplete(instance, flow) {
+// Current native sign-in is two steps, both on real routes:
+//   1. the provider returns to the server callback, which atomically consumes the pending
+//      flow (one DELETE ... RETURNING shared by every API process) and redirects to the app
+//      with a sealed `handoff` only the initiating flow can redeem;
+//   2. the app posts that handoff plus the flow token to /api/oauth/mobile/exchange.
+// The retired /api/oauth/mobile route (410) is no longer used.
+// One-shot browser/provider callback: consumes the pending state, returns the sealed handoff.
+async function nativeHandoff(instance, flow) {
+  const callback = await request(
+    instance,
+    `/api/oauth/callback?code=synthetic-code&state=${encodeURIComponent(flow.state)}`,
+  );
+  const location = callback.headers.get("location");
+  return location ? new URL(location).searchParams.get("handoff") : null;
+}
+// Redeem an existing handoff with a given flow token (the exchange step, repeatable).
+async function nativeRedeem(instance, handoff, flow) {
   return request(
     instance,
-    `/api/oauth/mobile?code=synthetic-code&state=${encodeURIComponent(flow.state)}`,
-    { "x-circles-oauth-flow": flow.flowToken },
+    "/api/oauth/mobile/exchange",
+    {
+      "x-circles-oauth-flow": flow.flowToken,
+      "content-type": "application/json",
+    },
+    "POST",
+    { handoff },
+  );
+}
+async function nativeComplete(instance, flow) {
+  const callback = await request(
+    instance,
+    `/api/oauth/callback?code=synthetic-code&state=${encodeURIComponent(flow.state)}`,
+  );
+  const location = callback.headers.get("location");
+  if (callback.status !== 302 || !location) return callback;
+  const handoff = new URL(location).searchParams.get("handoff");
+  if (!handoff) return callback;
+  return request(
+    instance,
+    "/api/oauth/mobile/exchange",
+    {
+      "x-circles-oauth-flow": flow.flowToken,
+      "content-type": "application/json",
+    },
+    "POST",
+    { handoff },
   );
 }
 export async function runDrill() {
@@ -316,15 +360,23 @@ export async function runDrill() {
       },
     );
     await step(
-      "wrong native flow token cannot consume the correct pending state",
+      "wrong native flow token is refused at exchange and leaves the handoff usable",
       async () => {
+        // The callback is one-shot per flow: it consumes the pending state and yields a sealed
+        // handoff. A wrong flow token must be refused at the exchange, and the same handoff must
+        // still redeem with the exact token. Re-running the callback here would consume the state.
         const flow = await nativeStart(a2);
+        const handoff = await nativeHandoff(b, flow);
         assert.equal(
-          (await nativeComplete(b, { ...flow, flowToken: "x".repeat(43) }))
-            .status,
+          (
+            await nativeRedeem(b, handoff, {
+              ...flow,
+              flowToken: "x".repeat(43),
+            })
+          ).status,
           400,
         );
-        assert.equal((await nativeComplete(b, flow)).status, 200);
+        assert.equal((await nativeRedeem(b, handoff, flow)).status, 200);
       },
     );
     await step(

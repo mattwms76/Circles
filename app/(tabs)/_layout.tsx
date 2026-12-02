@@ -8,8 +8,10 @@ import { C, Icon, T, type IconName } from "@/components/circles-ui";
 import { useCircles } from "@/hooks/circles-context";
 import { appShellLayout } from "@/lib/app-shell-layout";
 import { d28024TabCaptionMode } from "@/lib/tab-presentation";
+import { t } from "../../lib/i18n";
 
-export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+type TabBarProps = Pick<BottomTabBarProps, "state" | "navigateToTab">;
+export function TabBar({ state, navigateToTab }: TabBarProps) {
   const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -21,14 +23,26 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   if (layout.wide || activeRoute?.name === "messages") return null;
   const captionMode = d28024TabCaptionMode(layout.availableWidth, fontScale);
   const icons: Record<string, [IconName, IconName, string, string]> = {
-    index: ["home-outline", "home", "Home", "Home"],
-    discover: ["compass-outline", "compass", "Discover", "Discover"],
-    circles: ["ellipse-outline", "ellipse", "Circles", "Circles"],
-    profile: ["person-outline", "person", "You", "Profile"],
+    index: ["home-outline", "home", t("shell.home"), t("shell.home")],
+    discover: [
+      "compass-outline",
+      "compass",
+      t("shell.discover"),
+      t("shell.discover"),
+    ],
+    circles: [
+      "ellipse-outline",
+      "ellipse",
+      t("shell.circles2"),
+      t("shell.circles2"),
+    ],
+    profile: ["person-outline", "person", t("shell.you"), t("common.profile")],
   };
   return (
     <View
       testID="app-shell-tab-bar"
+      role="navigation"
+      aria-label={t("shell.main")}
       style={{
         backgroundColor: C.bg,
         borderTopWidth: 1,
@@ -50,7 +64,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           <React.Fragment key={route.key}>
             {index === 2 && (
               <Pressable
-                accessibilityLabel="Share a moment or create a circle"
+                accessibilityLabel={t("shell.shareAMomentOrCreateA")}
                 accessibilityRole="button"
                 onPress={() => requireAuth(() => router.push("/create"))}
                 style={{
@@ -73,7 +87,9 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
               {...controlAccessibilityProps({ selected }, "tab")}
               onPress={() => navigateToTab(route.key)}
               style={{
-                flex: captionMode === "selected" && selected ? 2 : 1,
+                // Three shares (others keep their 44-point minimum) give the one visible
+                // caption about 110 points at 320 wide: enough for "Discover" at 2× text.
+                flex: captionMode === "selected" && selected ? 3 : 1,
                 minWidth: 44,
                 minHeight: 44,
                 alignItems: "center",
@@ -118,14 +134,14 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: C.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="discover" options={{ title: "Discover" }} />
-      <Tabs.Screen name="circles" options={{ title: "Circles" }} />
+      <Tabs.Screen name="index" options={{ title: t("shell.home") }} />
+      <Tabs.Screen name="discover" options={{ title: t("shell.discover") }} />
+      <Tabs.Screen name="circles" options={{ title: t("shell.circles2") }} />
       <Tabs.Screen
         name="messages"
-        options={{ title: "Messages", href: null }}
+        options={{ title: t("common.messages"), href: null }}
       />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="profile" options={{ title: t("common.profile") }} />
     </Tabs>
   );
 }

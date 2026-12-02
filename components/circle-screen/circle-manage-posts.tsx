@@ -7,6 +7,7 @@ import {
 import { Button, C, Empty, Loading, s, T } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleManagePosts({
   canManageCircleContents,
@@ -33,7 +34,7 @@ export function CircleManagePosts({
   return (
     <>
       <T style={{ fontSize: 17, fontWeight: "700", marginTop: 8 }}>
-        Moderate posts
+        {t("circle.moderatePosts")}
       </T>
       {managePostsDisplayState.kind === "loading" ? (
         <Loading />
@@ -41,17 +42,17 @@ export function CircleManagePosts({
         <Empty
           headingLevel={2}
           icon="images-outline"
-          title="We couldn’t load posts to moderate."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("circle.weCouldntLoadPostsToModerate")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void feed.refetch()}
         />
       ) : managePostsDisplayState.kind === "empty" ? (
         <Empty
           headingLevel={2}
           icon="images-outline"
-          title="No circle posts to moderate."
-          text="Moments shared with this circle will appear here."
+          title={t("circle.noCirclePostsToModerate")}
+          text={t("circle.momentsSharedWithThisCircleWill")}
         />
       ) : (
         <View style={{ gap: 12 }}>
@@ -90,7 +91,9 @@ export function CircleManagePosts({
                 </T>
                 <Button
                   title={
-                    isManagePostExpanded ? "Show less" : "Read full moment"
+                    isManagePostExpanded
+                      ? t("circle.showLess")
+                      : t("circle.readFullMoment")
                   }
                   secondary
                   disabled={!canManageCircleContents}
@@ -114,8 +117,8 @@ export function CircleManagePosts({
                 <Button
                   title={
                     deleteActionPending
-                      ? "Removing post…"
-                      : "Remove from circle"
+                      ? t("circle.removingPost")
+                      : t("circle.removeFromCircle")
                   }
                   secondary
                   icon="trash-outline"
@@ -134,7 +137,7 @@ export function CircleManagePosts({
           />
           {!managePostsDisplayState.showRetainedError && feed.hasNextPage && (
             <Button
-              title="Show more moments"
+              title={t("circle.showMoreMoments")}
               secondary
               loading={feed.isFetchingNextPage}
               onPress={() => void feed.fetchNextPage()}

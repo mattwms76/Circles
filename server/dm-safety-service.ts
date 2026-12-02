@@ -11,7 +11,13 @@ import {
   type SQL,
   type SQLWrapper,
 } from "drizzle-orm";
-import { conversations, follows, messages, users } from "../drizzle/schema";
+import {
+  conversations,
+  follows,
+  messages,
+  profiles,
+  users,
+} from "../drizzle/schema";
 import {
   directMessageRequests,
   userAgeRecords,
@@ -23,6 +29,7 @@ import { liveViewers, streams } from "../drizzle/live-schema";
 import type { Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { publishRealtime } from "./realtime-bus";
 import {
   assertUserVisibleToViewer,
   isUserVisibleToViewer,
@@ -191,7 +198,7 @@ export async function unblockUser(
   return { blocked: false };
 }
 
-export type BlockedUser = { userId: number; name: string; blockedAt: string };
+type BlockedUser = { userId: number; name: string; blockedAt: string };
 
 /** The people this user has blocked (so they can unblock). Never shows who blocked *them*. */
 export async function listBlockedUsers(userId: number): Promise<BlockedUser[]> {
@@ -199,11 +206,12 @@ export async function listBlockedUsers(userId: number): Promise<BlockedUser[]> {
   const rows = await db
     .select({
       userId: userBlocks.blockedId,
-      name: users.name,
+      name: profiles.name,
       createdAt: userBlocks.createdAt,
     })
     .from(userBlocks)
     .innerJoin(users, eq(users.id, userBlocks.blockedId))
+    .leftJoin(profiles, eq(profiles.userId, userBlocks.blockedId))
     .where(
       and(
         eq(userBlocks.blockerId, userId),
@@ -348,7 +356,12 @@ export async function recordMessageRequest(
   targetUserId: number,
 ): Promise<void> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
+  const created = await db.transaction(async (tx) => {
+    // Serialize first-contact admissions for this sender before the existing-row check and count.
+    // Different recipients otherwise race on the same daily cap and can both spend its last slot.
+    await tx.execute(
+      sql`SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('circles.message-requests:' || ${userId}::text, 0))`,
+    );
     const existing = await tx
       .select({
         id: directMessageRequests.id,
@@ -363,14 +376,17 @@ export async function recordMessageRequest(
       )
       .limit(1)
       .for("update");
-    if (existing[0]) return;
+    if (existing[0]) return false;
     const recent = await tx
       .select({ total: sql<number>`count(*)` })
       .from(directMessageRequests)
       .where(
         and(
           eq(directMessageRequests.senderId, userId),
-          gt(directMessageRequests.createdAt, sql`now() - interval '24 hours'`),
+          gt(
+            directMessageRequests.createdAt,
+            sql`pg_catalog.clock_timestamp() - interval '24 hours'`,
+          ),
         ),
       );
     if (Number(recent[0]?.total ?? 0) >= MESSAGE_REQUESTS_PER_DAY) {
@@ -379,19 +395,35 @@ export async function recordMessageRequest(
         "You've sent a lot of message requests today. Try again tomorrow.",
       );
     }
-    await tx
+    const inserted = await tx
       .insert(directMessageRequests)
-      .values({ senderId: userId, recipientId: targetUserId })
+      .values({
+        senderId: userId,
+        recipientId: targetUserId,
+        createdAt: sql`pg_catalog.clock_timestamp()`,
+      })
       .onConflictDoNothing({
         target: [
           directMessageRequests.senderId,
           directMessageRequests.recipientId,
         ],
-      });
+      })
+      .returning({ id: directMessageRequests.id });
+    return inserted.length > 0;
   });
+  if (!created) return;
+  // After commit, nudge the recipient's open Message Requests screen through the realtime
+  // stream so it refetches now instead of on its 15 s backstop poll. The hint carries no
+  // content, and nobody who has muted the sender or cannot see them is nudged.
+  const notifiable = await filterNotifiableRecipients(db, userId, [
+    targetUserId,
+  ]);
+  if (notifiable.includes(targetUserId)) {
+    publishRealtime(targetUserId, { type: "activity" });
+  }
 }
 
-export type MessageRequestItem = {
+type MessageRequestItem = {
   id: number;
   from: Pick<Profile, "id" | "name">;
   createdAt: string;
@@ -406,11 +438,12 @@ export async function listIncomingMessageRequests(
     .select({
       id: directMessageRequests.id,
       senderId: directMessageRequests.senderId,
-      name: users.name,
+      name: profiles.name,
       createdAt: directMessageRequests.createdAt,
     })
     .from(directMessageRequests)
     .innerJoin(users, eq(users.id, directMessageRequests.senderId))
+    .leftJoin(profiles, eq(profiles.userId, directMessageRequests.senderId))
     .where(
       and(
         eq(directMessageRequests.recipientId, userId),
@@ -468,7 +501,7 @@ export async function respondToMessageRequest(
 
 /** At most this many messages per sender in any rolling 60 seconds (all conversations). */
 export const MESSAGES_PER_MINUTE = 30;
-export const MESSAGE_RATE_LIMIT_MESSAGE =
+const MESSAGE_RATE_LIMIT_MESSAGE =
   "You're sending messages too quickly. Wait a moment and try again.";
 
 /**
@@ -531,18 +564,19 @@ export async function unmuteUser(
   return { muted: false };
 }
 
-export type MutedUser = { userId: number; name: string; mutedAt: string };
+type MutedUser = { userId: number; name: string; mutedAt: string };
 
 export async function listMutedUsers(userId: number): Promise<MutedUser[]> {
   const db = await requireDb();
   const rows = await db
     .select({
       userId: userMutes.mutedId,
-      name: users.name,
+      name: profiles.name,
       createdAt: userMutes.createdAt,
     })
     .from(userMutes)
     .innerJoin(users, eq(users.id, userMutes.mutedId))
+    .leftJoin(profiles, eq(profiles.userId, userMutes.mutedId))
     .where(
       and(
         eq(userMutes.muterId, userId),

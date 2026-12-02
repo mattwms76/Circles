@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 vi.mock("../server/db", () => ({ getDb: mocks.getDb }));
 
 const originalEnabled = process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED;
+const originalLiveAccepted = process.env.CIRCLES_LIVE_RELEASE_ACCEPTED;
+const originalNodeEnv = process.env.NODE_ENV;
+const originalTurnUrls = process.env.TURN_SERVER_URLS;
+const originalTurnSecret = process.env.TURN_SHARED_SECRET;
 
 const enabledSettings: MobileFeatureSettings = {
   registrationsOpen: true,
@@ -53,9 +57,54 @@ afterEach(() => {
   } else {
     process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED = originalEnabled;
   }
+  if (originalLiveAccepted === undefined) {
+    delete process.env.CIRCLES_LIVE_RELEASE_ACCEPTED;
+  } else {
+    process.env.CIRCLES_LIVE_RELEASE_ACCEPTED = originalLiveAccepted;
+  }
+  if (originalNodeEnv === undefined) {
+    Reflect.deleteProperty(process.env, "NODE_ENV");
+  } else {
+    process.env.NODE_ENV = originalNodeEnv;
+  }
+  if (originalTurnUrls === undefined) delete process.env.TURN_SERVER_URLS;
+  else process.env.TURN_SERVER_URLS = originalTurnUrls;
+  if (originalTurnSecret === undefined) delete process.env.TURN_SHARED_SECRET;
+  else process.env.TURN_SHARED_SECRET = originalTurnSecret;
 });
 
 describe("platform mobile feature settings", () => {
+  it("keeps production Live unavailable until owner acceptance and the admin flag pass", async () => {
+    process.env.NODE_ENV = "production";
+    delete process.env.CIRCLES_LIVE_RELEASE_ACCEPTED;
+    disableIntegration();
+    const reader = executorFor(settingsResult(enabledSettings));
+    await expect(
+      assertPlatformFeature(reader.executor, "liveStreamingEnabled"),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(reader.execute).not.toHaveBeenCalled();
+    await expect(getPlatformStatus()).resolves.toEqual({
+      integration: "inactive",
+      feature_readiness: false,
+      settings: null,
+      liveAvailability: "unavailable",
+    });
+
+    process.env.CIRCLES_LIVE_RELEASE_ACCEPTED = "true";
+    enableIntegration();
+    const acceptedReader = executorFor(settingsResult(enabledSettings));
+    await expect(
+      assertPlatformFeature(acceptedReader.executor, "liveStreamingEnabled"),
+    ).resolves.toBeUndefined();
+    expect(acceptedReader.execute).toHaveBeenCalledOnce();
+    mocks.getDb.mockResolvedValue(acceptedReader.executor);
+    await expect(getPlatformStatus()).resolves.toMatchObject({
+      integration: "active",
+      feature_readiness: true,
+      liveAvailability: "unavailable",
+    });
+  });
+
   it("is inactive by default without opening a database connection or fabricating settings", async () => {
     disableIntegration();
     const { executor, execute } = executorFor(settingsResult(enabledSettings));

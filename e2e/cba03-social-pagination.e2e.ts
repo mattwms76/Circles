@@ -143,38 +143,44 @@ afterAll(async () => {
   target = null;
 });
 
-describe.sequential("CBA-03 real PostgreSQL comment pagination", () => {
-  it("allows a signed-in non-member a public page while denying a private page and retaining approved-member access", async () => {
-    const publicPage = await listCommentsPage(5, 101, { limit: 2 });
-    expect(publicPage.items.map((comment) => comment.id)).toEqual([301, 302]);
-    expect(publicPage.hasMore).toBe(true);
+describe(
+  "CBA-03 real PostgreSQL comment pagination",
+  { concurrent: false },
+  () => {
+    it("allows a signed-in non-member a public page while denying a private page and retaining approved-member access", async () => {
+      const publicPage = await listCommentsPage(5, 101, { limit: 2 });
+      expect(publicPage.items.map((comment) => comment.id)).toEqual([301, 302]);
+      expect(publicPage.hasMore).toBe(true);
 
-    await expect(listCommentsPage(5, 105, { limit: 2 })).rejects.toMatchObject({
-      code: "FORBIDDEN",
+      await expect(
+        listCommentsPage(5, 105, { limit: 2 }),
+      ).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+
+      const memberPage = await listCommentsPage(3, 105, { limit: 2 });
+      expect(memberPage).toMatchObject({
+        hasMore: false,
+        nextCursor: null,
+        items: [{ id: 305, text: "private member comment" }],
+      });
     });
 
-    const memberPage = await listCommentsPage(3, 105, { limit: 2 });
-    expect(memberPage).toMatchObject({
-      hasMore: false,
-      nextCursor: null,
-      items: [{ id: 305, text: "private member comment" }],
-    });
-  });
+    it("uses the exact microsecond timestamp and ID tie-breaker to traverse every real SQL row once", async () => {
+      const first = await listCommentsPage(5, 101, { limit: 2 });
+      expect(first.items.map((comment) => comment.id)).toEqual([301, 302]);
+      expect(first.nextCursor).toEqual({
+        createdAt: new Date("2026-10-29T12:34:56.123Z"),
+        createdAtExact: SHARED_TIMESTAMP_EXACT,
+        id: 302,
+      });
 
-  it("uses the exact microsecond timestamp and ID tie-breaker to traverse every real SQL row once", async () => {
-    const first = await listCommentsPage(5, 101, { limit: 2 });
-    expect(first.items.map((comment) => comment.id)).toEqual([301, 302]);
-    expect(first.nextCursor).toEqual({
-      createdAt: new Date("2026-10-29T12:34:56.123Z"),
-      createdAtExact: SHARED_TIMESTAMP_EXACT,
-      id: 302,
+      const second = await listCommentsPage(5, 101, {
+        cursor: first.nextCursor ?? undefined,
+        limit: 2,
+      });
+      expect(second.items.map((comment) => comment.id)).toEqual([303, 304]);
+      expect(second).toMatchObject({ hasMore: false, nextCursor: null });
     });
-
-    const second = await listCommentsPage(5, 101, {
-      cursor: first.nextCursor ?? undefined,
-      limit: 2,
-    });
-    expect(second.items.map((comment) => comment.id)).toEqual([303, 304]);
-    expect(second).toMatchObject({ hasMore: false, nextCursor: null });
-  });
-});
+  },
+);

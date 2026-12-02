@@ -11,35 +11,31 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-type MobileExchangeResponse = {
-  app_session_id?: string;
-  error?: string;
-};
+import { t } from "../../lib/i18n";
 
 function friendlyOAuthError(value: string | null | undefined): string {
   const error = value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
   if (error.includes("access_denied") || error.includes("access denied")) {
-    return "Sign-in was cancelled. You can return to Circles and try again.";
+    return t("auth.signInWasCancelledYouCan");
   }
   if (
     error.includes("temporarily_unavailable") ||
     error.includes("temporarily unavailable") ||
     error.includes("server_error")
   ) {
-    return "Sign-in is temporarily unavailable. Please try again shortly.";
+    return t("auth.signInIsTemporarilyUnavailablePlease");
   }
   if (
     error.includes("invalid_request") ||
     error.includes("missing oauth callback parameters") ||
     error.includes("expired")
   ) {
-    return "This sign-in link is no longer valid. Please return to Circles and try again.";
+    return t("auth.thisSignInLinkIsNo");
   }
   if (error.includes("network") || error.includes("fetch")) {
-    return "We couldn't reach secure sign-in. Check your connection and try again.";
+    return t("auth.weCouldntReachSecureSignIn");
   }
-  return "We couldn't complete that sign-in. Please return to Circles and try again.";
+  return t("auth.weCouldntCompleteThatSignIn");
 }
 
 function firstRouteValue(value: string | string[] | undefined): string | null {
@@ -52,42 +48,14 @@ function confirmationFailureMessage(
     remoteRevocationFailed: boolean;
   } | null,
 ): string {
-  const base = "We couldn't confirm the new secure session. Please try again.";
+  const base = t("auth.weCouldntConfirmTheNewSecure");
   if (cleanup?.localCleanupFailed) {
-    return `${base} This device could not clear the incomplete sign-in. Please close and reopen Circles before trying again.`;
+    return t("auth.thisDeviceCouldNotClearThe", { base });
   }
   if (cleanup?.remoteRevocationFailed) {
-    return `${base} This device was cleared, but secure sign-out could not be confirmed. Please try signing in again shortly.`;
+    return t("auth.thisDeviceWasClearedButSecure", { base });
   }
   return base;
-}
-
-async function exchangeNativeOAuthCode(
-  code: string,
-  state: string,
-  flowToken: string,
-): Promise<MobileExchangeResponse> {
-  const apiBaseUrl = OAuth.getApiBaseUrl();
-  if (!apiBaseUrl) throw new Error("OAuth API URL is unavailable");
-
-  const url = new URL("/api/oauth/mobile", `${apiBaseUrl}/`);
-  url.searchParams.set("code", code);
-  url.searchParams.set("state", state);
-
-  const response = await fetch(url.toString(), {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "X-Circles-OAuth-Flow": flowToken,
-    },
-    cache: "no-store",
-  });
-  const payload = (await response
-    .json()
-    .catch(() => ({}))) as MobileExchangeResponse;
-  if (!response.ok)
-    throw new Error(payload.error || "Unable to complete secure sign in");
-  return payload;
 }
 
 export default function OAuthCallback() {
@@ -95,6 +63,7 @@ export default function OAuthCallback() {
   const { completeNativeLogin, completeNativeLoginWithResult } = useCircles();
   const callbackGeneration = useRef(0);
   const params = useLocalSearchParams<{
+    handoff?: string | string[];
     code?: string | string[];
     state?: string | string[];
     error?: string | string[];
@@ -122,38 +91,56 @@ export default function OAuthCallback() {
       > = null;
       let completed = false;
       try {
-        let code = firstRouteValue(params.code);
-        let state = firstRouteValue(params.state);
+        let handoff = firstRouteValue(params.handoff);
+        let legacy = params.code !== undefined || params.state !== undefined;
         let error = firstRouteValue(params.error);
 
-        if (!code && !state && !error) {
+        if (
+          params.handoff === undefined &&
+          !legacy &&
+          params.error === undefined
+        ) {
           const initialUrl = await Linking.getInitialURL();
           if (!isCurrent()) return;
           if (initialUrl) {
             const callbackUrl = new URL(initialUrl);
-            code = callbackUrl.searchParams.get("code");
-            state = callbackUrl.searchParams.get("state");
+            handoff =
+              callbackUrl.searchParams.getAll("handoff").length === 1
+                ? callbackUrl.searchParams.get("handoff")
+                : null;
+            legacy =
+              callbackUrl.searchParams.has("code") ||
+              callbackUrl.searchParams.has("state");
             error = callbackUrl.searchParams.get("error");
           }
         }
 
+        // Never send provider code/state from a custom-scheme callback to an
+        // exchange endpoint, even when a handoff is also supplied.
+        if (legacy) {
+          setCurrentError(t("auth.thisSignInLinkIsNo2"));
+          return;
+        }
         if (error) {
           setCurrentError(friendlyOAuthError(error));
           return;
         }
-        if (!code || !state) {
-          setCurrentError(
-            "This sign-in link is missing information. Please return to Circles and try again.",
-          );
+        if (
+          !handoff ||
+          handoff.length > 8_192 ||
+          !/^v1\.[A-Za-z0-9_-]+$/.test(handoff)
+        ) {
+          setCurrentError(t("auth.thisSignInLinkIsMissing"));
           return;
         }
 
         const flow = await OAuth.getNativeOAuthPendingFlow();
         pendingFlow = flow;
-        if (!flow) {
-          throw new Error(
-            "This sign-in request has expired. Please try again.",
-          );
+        if (
+          !flow ||
+          (flow.expiresAt !== null && flow.expiresAt <= Date.now())
+        ) {
+          throw new Error(t("auth.thisSignInRequestHasExpired"));
         }
         if (
           !isCurrent() ||
@@ -162,12 +149,10 @@ export default function OAuthCallback() {
           return;
         }
 
-        // exchangeNativeOAuthCode(code, state) now also binds the exact local
-        // pending-flow token, so the server's state/nonce authority cannot be
-        // reused by a superseded callback generation.
-        const result = await exchangeNativeOAuthCode(
-          code,
-          state,
+        // A ticket is useless without this exact local initiating secret; an
+        // intercepted ticket from another flow cannot substitute a session.
+        const result = await OAuth.exchangeNativeOAuthHandoff(
+          handoff,
           flow.flowToken,
         );
         if (
@@ -245,6 +230,7 @@ export default function OAuthCallback() {
   }, [
     completeNativeLogin,
     completeNativeLoginWithResult,
+    params.handoff,
     params.code,
     params.state,
     params.error,
@@ -259,10 +245,10 @@ export default function OAuthCallback() {
       <ScreenMetadata
         title={
           status === "error"
-            ? "Sign-in problem"
+            ? t("auth.signInProblem")
             : status === "success"
-              ? "Signed in"
-              : "Secure sign-in"
+              ? t("auth.signedIn")
+              : t("auth.secureSignIn")
         }
       />
       <ScrollView
@@ -287,7 +273,7 @@ export default function OAuthCallback() {
             <>
               <ActivityIndicator size="large" color={C.coral} />
               <StatusMessage
-                message="Completing secure sign-in…"
+                message={t("auth.completingSecureSignIn")}
                 testID="oauth-callback-status"
                 style={{ textAlign: "center" }}
               />
@@ -295,7 +281,7 @@ export default function OAuthCallback() {
           )}
           {status === "success" && (
             <StatusMessage
-              message="Signed in. Opening your circles…"
+              message={t("auth.signedInOpeningYourCircles")}
               tone="success"
               testID="oauth-callback-status"
               style={{ textAlign: "center" }}
@@ -313,7 +299,7 @@ export default function OAuthCallback() {
                   textAlign: "center",
                 }}
               >
-                Authentication failed
+                {t("auth.authenticationFailed")}
               </T>
               <StatusMessage
                 message={errorMessage}
@@ -325,7 +311,7 @@ export default function OAuthCallback() {
                 }}
               />
               <Button
-                title="Back to Circles"
+                title={t("auth.backToCircles")}
                 onPress={() => router.replace("/")}
                 style={{ width: "100%", minHeight: 44 }}
               />

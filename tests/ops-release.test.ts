@@ -37,6 +37,11 @@ function attestation(productionOrigin: string) {
   // These are deliberately synthetic operator inputs claiming "real" evidence,
   // testing only validator behavior, never actual release/device/provider proof.
   const passed = { status: "passed", source: "real" };
+  const passedChecklist = (names: string[]) => ({
+    ...passed,
+    evidenceRef: "evidence://test/release-checklist",
+    checks: Object.fromEntries(names.map((name) => [name, true])),
+  });
   return {
     target: "store",
     requiredPlatforms: ["ios", "android"],
@@ -57,27 +62,103 @@ function attestation(productionOrigin: string) {
       productionOrigin,
     },
     requiredProviders: [
+      { name: "oauth", secrets: [] },
+      { name: "database", secrets: ["SUPABASE_DATABASE_URL"] },
+      { name: "forge-api", secrets: ["CIRCLES_STORAGE_SECRET"] },
+      { name: "session-signing", secrets: ["CIRCLES_SESSION_SECRET"] },
       {
         name: "turn-relay",
         secrets: ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"],
       },
     ],
     providers: {
+      oauth: { configured: true, secrets: {} },
+      database: {
+        configured: true,
+        secrets: { SUPABASE_DATABASE_URL: true },
+      },
+      "forge-api": {
+        configured: true,
+        secrets: { CIRCLES_STORAGE_SECRET: true },
+      },
+      "session-signing": {
+        configured: true,
+        secrets: { CIRCLES_SESSION_SECRET: true },
+      },
       "turn-relay": {
         configured: true,
         secrets: { TURN_SERVER_URLS: true, TURN_SHARED_SECRET: true },
       },
     },
+    live: { enabled: false },
     evidence: {
       apiContainer: passed,
       apiHealth: passed,
-      liveRelay: passed,
+      liveRelay: { status: "not_run" },
+      accountFlows: passedChecklist([
+        "existingAccountSignIn",
+        "firstTimeAccountCreation",
+        "durableSessionRestore",
+        "logoutRevocation",
+        "accountRecovery",
+      ]),
+      encryptedBackup: passedChecklist([
+        "encryptedArtifact",
+        "checksumsVerified",
+        "scopeReviewed",
+      ]),
+      isolatedRestore: passedChecklist([
+        "isolatedTarget",
+        "dataIntegrityVerified",
+        "noProductionWrites",
+      ]),
       claims: { signedBuild: true },
       nativeBuilds: {
-        ios: { ...passed, signing: "signed" },
-        android: { ...passed, signing: "signed" },
+        ios: {
+          ...passed,
+          signing: "signed",
+          artifactSha256: "a".repeat(64),
+          provenanceRef: "evidence://test/ios-build",
+          signingEvidenceRef: "evidence://test/ios-signing",
+        },
+        android: {
+          ...passed,
+          signing: "signed",
+          artifactSha256: "b".repeat(64),
+          provenanceRef: "evidence://test/android-build",
+          signingEvidenceRef: "evidence://test/android-signing",
+        },
       },
-      devices: { ios: passed, android: passed },
+      devices: {
+        ios: {
+          ...passedChecklist([
+            "nativeModule",
+            "login",
+            "deepLink",
+            "secureStore",
+            "privateReads",
+            "camera",
+            "microphone",
+            "hostViewer",
+            "teardown",
+          ]),
+          physicalDevice: true,
+        },
+        android: {
+          ...passedChecklist([
+            "nativeModule",
+            "login",
+            "deepLink",
+            "secureStore",
+            "privateReads",
+            "camera",
+            "microphone",
+            "hostViewer",
+            "teardown",
+          ]),
+          physicalDevice: true,
+        },
+      },
     },
   };
 }

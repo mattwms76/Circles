@@ -1,4 +1,4 @@
-export type D28LiveLeaveDialogOpenInput = {
+type D28LiveLeaveDialogOpenInput = {
   isCurrentHost: boolean;
   dismissKeyboard: () => void;
   openConfirmation: () => void;

@@ -23,6 +23,7 @@ import { TYPE } from "../../lib/ui-scales";
 import { ContentActions } from "@/components/report-controls";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { identityTextStyle } from "../../hooks/post-card/shared";
+import { t } from "../../lib/i18n";
 
 export function PostCardCommentsModal({
   actionBusy,
@@ -58,7 +59,7 @@ export function PostCardCommentsModal({
 >) {
   return (
     <Modal
-      accessibilityLabel="Comments"
+      accessibilityLabel={t("feed.comments")}
       visible={commentsOpen}
       transparent
       animationType="slide"
@@ -104,11 +105,11 @@ export function PostCardCommentsModal({
             >
               <View style={s.between}>
                 <Heading style={{ fontSize: 19, fontWeight: "700" }}>
-                  The conversation
+                  {t("feed.theConversation")}
                 </Heading>
                 <IconButton
                   icon="close"
-                  label="Close comments"
+                  label={t("feed.closeComments")}
                   onPress={() => setCommentsOpen(false)}
                 />
               </View>
@@ -119,15 +120,15 @@ export function PostCardCommentsModal({
                   icon="chatbubble-ellipses-outline"
                   title={
                     commentsAuthorityLost
-                      ? "Comments are unavailable."
-                      : "We couldn’t load the comments."
+                      ? t("feed.commentsAreUnavailable")
+                      : t("feed.weCouldntLoadTheComments")
                   }
                   text={
                     commentsAuthorityLost
-                      ? "Your access could not be confirmed. Check access before reopening."
-                      : "Check your connection and try again."
+                      ? t("feed.yourAccessCouldNotBeConfirmed")
+                      : t("common.checkYourConnectionAndTryAgain")
                   }
-                  action={actionsAvailable ? "Try again" : undefined}
+                  action={actionsAvailable ? t("common.tryAgain") : undefined}
                   onAction={
                     actionsAvailable ? () => void comments.refetch() : undefined
                   }
@@ -140,7 +141,7 @@ export function PostCardCommentsModal({
                     textAlign: "center",
                   }}
                 >
-                  Be the first to say something kind.
+                  {t("feed.beTheFirstToSaySomething")}
                 </T>
               ) : (
                 <View style={{ gap: 16 }}>
@@ -188,12 +189,12 @@ export function PostCardCommentsModal({
                     <View style={{ alignItems: "center", gap: 8 }}>
                       {comments.isFetchNextPageError && (
                         <StatusMessage
-                          message="We couldn’t load more comments. Try again."
+                          message={t("feed.weCouldntLoadMoreCommentsTry")}
                           tone="error"
                         />
                       )}
                       <Button
-                        title="Load more comments"
+                        title={t("feed.loadMoreComments")}
                         secondary
                         loading={comments.isFetchingNextPage}
                         disabled={
@@ -220,9 +221,9 @@ export function PostCardCommentsModal({
                   value={commentText}
                   onChangeText={setCommentText}
                   editable={actionsAvailable && !isCommentSubmitting}
-                  placeholder="Add to the conversation…"
+                  placeholder={t("feed.addToTheConversation")}
                   placeholderTextColor={C.muted}
-                  accessibilityLabel="Comment text"
+                  accessibilityLabel={t("feed.commentText")}
                   style={{
                     flex: 1,
                     minWidth: 0,
@@ -246,10 +247,10 @@ export function PostCardCommentsModal({
                   onPress={submitComment}
                   label={
                     isCommentSubmitting
-                      ? "Sending comment"
+                      ? t("feed.sendingComment")
                       : commentText.trim()
-                        ? "Send comment"
-                        : "Enter a comment to send"
+                        ? t("feed.sendComment")
+                        : t("feed.enterACommentToSend")
                   }
                 />
               </View>

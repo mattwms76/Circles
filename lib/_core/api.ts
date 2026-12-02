@@ -113,28 +113,6 @@ export type ApiUser = {
   lastSignedIn: string;
 };
 
-// OAuth callback handler - exchange code for session token
-// Calls /api/oauth/mobile endpoint which returns JSON with app_session_id and user
-export async function exchangeOAuthCode(
-  code: string,
-  state: string,
-): Promise<{ sessionToken: string; user: ApiUser }> {
-  // Use GET with query params
-  const params = new URLSearchParams({ code, state });
-  const endpoint = `/api/oauth/mobile?${params.toString()}`;
-  const result = await apiCall<{ app_session_id: string; user: ApiUser }>(
-    endpoint,
-  );
-
-  // Convert app_session_id to sessionToken for compatibility
-  const sessionToken = result.app_session_id;
-
-  return {
-    sessionToken,
-    user: result.user,
-  };
-}
-
 // Logout
 export async function logout(nativeBearer?: string | null): Promise<void> {
   if (

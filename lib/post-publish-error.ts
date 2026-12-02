@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+import { localizeKnownMessage } from "./i18n/labels";
 const SAFE_LOCAL_RECORDING_ERRORS = new Set([
   "This MP4 file is incomplete or damaged. Record it again and try again.",
   "Choose a standard MP4 video. QuickTime, WebM, and other video formats are not supported.",
@@ -21,7 +23,7 @@ export function postPublishErrorMessage(failure: unknown): string {
     failure instanceof Error &&
     SAFE_LOCAL_RECORDING_ERRORS.has(failure.message)
   )
-    return failure.message;
+    return localizeKnownMessage(failure.message);
   const code =
     failure &&
     typeof failure === "object" &&
@@ -32,16 +34,13 @@ export function postPublishErrorMessage(failure: unknown): string {
       ? failure.data.code
       : undefined;
   if (code === "UNAUTHORIZED")
-    return "Sign in again before publishing. Your draft is still here.";
-  if (code === "FORBIDDEN")
-    return "You no longer have permission to share with this audience. Choose another audience and try again.";
+    return t("create.signInAgainBeforePublishingYour");
+  if (code === "FORBIDDEN") return t("create.youNoLongerHavePermissionTo");
   if (code === "CONFLICT")
-    return "The original publication cannot be reused. Retry keeps its original identifier; changing your draft starts a new publication.";
+    return t("create.theOriginalPublicationCannotBeReused");
   if (code === "PRECONDITION_FAILED")
-    return "Retry-safe publishing is temporarily unavailable. Your local draft has been kept.";
-  if (code === "PAYLOAD_TOO_LARGE")
-    return "Your video is too large to upload. Choose a smaller clip.";
-  if (code === "BAD_REQUEST")
-    return "This draft could not be published. Check its media and caption, then try again.";
-  return "Could not share. Your draft is still here. Please try again.";
+    return t("create.retrySafePublishingIsTemporarilyUnavailable");
+  if (code === "PAYLOAD_TOO_LARGE") return t("create.yourVideoIsTooLargeTo");
+  if (code === "BAD_REQUEST") return t("create.thisDraftCouldNotBePublished");
+  return t("create.couldNotShareYourDraftIs");
 }

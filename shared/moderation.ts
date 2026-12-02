@@ -3,7 +3,6 @@ import type { Post } from "./social";
 export const MODERATION_PAGE_DEFAULT = 20;
 export const MODERATION_PAGE_MAX = 50;
 export const MODERATION_NOTE_MAX = 500;
-export const MODERATION_REASON_MAX = 500;
 export const MODERATION_REASONS_MAX = 20;
 export const MODERATION_HISTORY_MAX = 20;
 export type ModerationDecision = "keep" | "remove";

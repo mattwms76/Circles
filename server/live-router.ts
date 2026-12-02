@@ -1,5 +1,7 @@
 import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
+import { requireDb } from "./require-db";
+import { assertPlatformFeature } from "./platform-settings";
 import {
   liveListInput,
   liveCreateInput,
@@ -14,7 +16,16 @@ import {
   liveChatInput,
   liveSendChatInput,
   liveReactInput,
+  liveRemoveChatInput,
+  liveViewerMuteInput,
+  liveScheduleInput,
+  liveCancelScheduleInput,
 } from "./live-schemas";
+import {
+  cancelScheduledStream,
+  listUpcomingScheduledStreams,
+  scheduleStream,
+} from "./scheduled-streams";
 import {
   handleLiveList,
   handleLiveCreate,
@@ -28,8 +39,24 @@ import {
   handleLiveSignal,
   handleLiveChat,
   handleLiveSendChat,
+  handleLiveMuteViewer,
+  handleLiveRemoveChat,
+  handleLiveUnmuteViewer,
   handleLiveReact,
 } from "./live-handlers";
+import {
+  noteLiveHeartbeat,
+  notifyLiveChat,
+  notifyLiveChatRemoved,
+  notifyLiveReaction,
+  notifyLiveStreamEnded,
+  notifyLiveViewersChanged,
+} from "./live-realtime";
+
+const liveEnabledProcedure = spaceProcedure.use(async ({ next }) => {
+  await assertPlatformFeature(await requireDb(), "liveStreamingEnabled");
+  return next();
+});
 
 // Tests and callers have always imported the live limits and pure helpers from here.
 export * from "./live-limits";
@@ -37,7 +64,6 @@ export {
   canHostCircleRole,
   canSendSignal,
   hasActiveHostLease,
-  hasActiveLease,
   hasActiveViewerLease,
   hasCurrentLiveSignalGeneration,
   hostLeaseBelongsToStream,
@@ -45,7 +71,6 @@ export {
   isP2pAudienceAtCapacity,
   signalPayloadIsValid,
   wouldExceedLiveSignalQuota,
-  type LiveSignalSession,
 } from "./live-service";
 
 /**
@@ -53,6 +78,8 @@ export {
  * `live-service.ts`, as `social-router.ts` does for the social code.
  */
 export const liveRouter = router({
+  // handleLiveList validates viewer scope before requiring the database, then
+  // enforces the same feature gate before issuing its query.
   list: spaceProcedure
     .input(liveListInput)
     .query(({ ctx, input }) => handleLiveList(ctx, input)),
@@ -61,47 +88,109 @@ export const liveRouter = router({
     .input(liveCreateInput)
     .mutation(({ ctx, input }) => handleLiveCreate(ctx, input)),
 
-  end: spaceProcedure
-    .input(liveEndInput)
-    .mutation(({ ctx, input }) => handleLiveEnd(ctx, input)),
+  end: spaceProcedure.input(liveEndInput).mutation(async ({ ctx, input }) => {
+    const result = await handleLiveEnd(ctx, input);
+    // Realtime hints run only after the authoritative write committed.
+    notifyLiveStreamEnded(input.streamId);
+    return result;
+  }),
 
-  heartbeat: spaceProcedure
+  heartbeat: liveEnabledProcedure
     .input(liveHeartbeatInput)
-    .mutation(({ ctx, input }) => handleLiveHeartbeat(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveHeartbeat(ctx, input);
+      void noteLiveHeartbeat(input.streamId, input.ready);
+      return result;
+    }),
 
-  join: spaceProcedure
+  join: liveEnabledProcedure
     .input(liveJoinInput)
-    .mutation(({ ctx, input }) => handleLiveJoin(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveJoin(ctx, input);
+      // A host reload is not an audience change; a viewer join is.
+      if (result.hostId !== ctx.user.id)
+        notifyLiveViewersChanged(input.streamId);
+      return result;
+    }),
 
-  relay: spaceProcedure
+  relay: liveEnabledProcedure
     .input(liveRelayInput)
     .query(({ ctx, input }) => handleLiveRelay(ctx, input)),
 
-  peerAuthority: spaceProcedure
+  peerAuthority: liveEnabledProcedure
     .input(livePeerAuthorityInput)
     .query(({ ctx, input }) => handleLivePeerAuthority(ctx, input)),
 
   leave: spaceProcedure
     .input(liveLeaveInput)
-    .mutation(({ ctx, input }) => handleLiveLeave(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveLeave(ctx, input);
+      notifyLiveViewersChanged(input.streamId);
+      return result;
+    }),
 
-  signals: spaceProcedure
+  signals: liveEnabledProcedure
     .input(liveSignalsInput)
     .query(({ ctx, input }) => handleLiveSignals(ctx, input)),
 
-  signal: spaceProcedure
+  signal: liveEnabledProcedure
     .input(liveSignalInput)
     .mutation(({ ctx, input }) => handleLiveSignal(ctx, input)),
 
-  chat: spaceProcedure
+  chat: liveEnabledProcedure
     .input(liveChatInput)
     .query(({ ctx, input }) => handleLiveChat(ctx, input)),
 
-  sendChat: spaceProcedure
+  sendChat: liveEnabledProcedure
     .input(liveSendChatInput)
-    .mutation(({ ctx, input }) => handleLiveSendChat(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveSendChat(ctx, input);
+      notifyLiveChat(input.streamId, ctx.user.id);
+      return result;
+    }),
 
-  react: spaceProcedure
+  /**
+   * Host or circle moderator removes one chat line from their own broadcast. Like end/leave this
+   * is wind-down moderation, so it stays available when live streaming is switched off.
+   */
+  removeChat: spaceProcedure
+    .input(liveRemoveChatInput)
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveRemoveChat(ctx, input);
+      notifyLiveChatRemoved(input.streamId);
+      return result;
+    }),
+
+  /** Host-only: stop one viewer sending chat on this stream. */
+  muteViewer: liveEnabledProcedure
+    .input(liveViewerMuteInput)
+    .mutation(({ ctx, input }) => handleLiveMuteViewer(ctx, input)),
+
+  /** Host-only: lift a viewer's chat mute on this stream. */
+  unmuteViewer: liveEnabledProcedure
+    .input(liveViewerMuteInput)
+    .mutation(({ ctx, input }) => handleLiveUnmuteViewer(ctx, input)),
+
+  /** Host schedules a stream; a reminder push goes to the host 15 minutes before it starts. */
+  scheduleStream: liveEnabledProcedure
+    .input(liveScheduleInput)
+    .mutation(({ ctx, input }) => scheduleStream(ctx.user.id, input)),
+
+  /** Host cancels one of their own upcoming schedules. */
+  cancelScheduledStream: liveEnabledProcedure
+    .input(liveCancelScheduleInput)
+    .mutation(({ ctx, input }) => cancelScheduledStream(ctx.user.id, input.id)),
+
+  /** The host's own upcoming schedules, soonest first. */
+  upcomingScheduledStreams: liveEnabledProcedure.query(({ ctx }) =>
+    listUpcomingScheduledStreams(ctx.user.id),
+  ),
+
+  react: liveEnabledProcedure
     .input(liveReactInput)
-    .mutation(({ ctx, input }) => handleLiveReact(ctx, input)),
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveReact(ctx, input);
+      notifyLiveReaction(input.streamId, ctx.user.id);
+      return result;
+    }),
 });

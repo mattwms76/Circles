@@ -71,14 +71,12 @@ export function storageOperatorDeletion(
   };
 }
 
-export type StorageDnsAddress = {
+type StorageDnsAddress = {
   address: string;
   family: number;
 };
 
-export type StorageDnsResolver = (
-  hostname: string,
-) => Promise<StorageDnsAddress[]>;
+type StorageDnsResolver = (hostname: string) => Promise<StorageDnsAddress[]>;
 
 type StorageDnsResolutionOptions = {
   /** Cancellation applies to the wait, although Node's DNS promise itself cannot be cancelled. */
@@ -86,7 +84,7 @@ type StorageDnsResolutionOptions = {
   timeoutMs?: number;
 };
 
-export type PinnedStorageTarget = {
+type PinnedStorageTarget = {
   url: URL;
   hostname: string;
   address: string;
@@ -107,7 +105,7 @@ export class StorageOperationTimeoutError extends StorageOperationError {
   }
 }
 
-export type StorageRequestOptions = {
+type StorageRequestOptions = {
   /** Handler-scoped cancellation signal; callers retain ownership of its lifecycle. */
   signal?: AbortSignal;
 };
@@ -570,13 +568,6 @@ export async function storagePut(
   }
   await uploadResp.body?.cancel().catch(() => undefined);
 
-  return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
-}
-
-export async function storageGet(
-  relKey: string,
-): Promise<{ key: string; url: string }> {
-  const key = normalizeKey(relKey);
   return { key, url: `${MANAGED_MEDIA_URL_PREFIX}${key}` };
 }
 

@@ -13,6 +13,9 @@ vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
 vi.mock("@/components/stories-rail", () => ({ StoriesRail: "StoriesRail" }));
+vi.mock("@/components/graduation-banner", () => ({
+  GraduationBanner: "GraduationBanner",
+}));
 
 type SidebarCircle = {
   id: number;
@@ -320,7 +323,11 @@ describe("D26 Shell navigation and sidebar accessibility", () => {
     );
     expect(resolveAppNavigationSection("/live/host-9")).toBe("live");
     expect(resolveAppNavigationSection("/account/email")).toBe("profile");
-    expect(resolveAppNavigationSection("/person/7/")).toBe("profile");
+    // Your own public profile keeps Profile selected; somebody else's never highlights "You".
+    expect(resolveAppNavigationSection("/person/7/", 7)).toBe("profile");
+    expect(resolveAppNavigationSection("/person/7/", 8)).toBeNull();
+    expect(resolveAppNavigationSection("/person/7")).toBeNull();
+    expect(resolveAppNavigationSection("/person/70", 7)).toBeNull();
     expect(resolveAppNavigationSection("/chatty")).toBeNull();
     expect(resolveAppNavigationSection("/lively")).toBeNull();
     expect(resolveAppNavigationSection("/account/emailing")).toBeNull();

@@ -14,9 +14,7 @@ import { type InsertUser, users } from "../drizzle/schema";
 import {
   DatabaseUnavailableError,
   getDatabaseUnavailableReason,
-  isDatabaseUnavailableError,
   recordDatabaseUnavailableReason,
-  type DatabaseUnavailableReason,
 } from "./db-errors";
 import { ENV } from "./_core/env";
 import { getPostgresConnectionOptions } from "./_core/postgres-config.mjs";
@@ -26,6 +24,7 @@ import {
 } from "./runtime-role-pool";
 import { assertPlatformFeature } from "./platform-settings";
 import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
+import { runDatabaseShutdownHooks } from "./database-shutdown-hooks";
 
 export const databaseSchema = {
   ...coreSchema,
@@ -49,18 +48,6 @@ export type CirclesTransaction = Parameters<
 
 let pool: RuntimeRolePool | null = null;
 let database: CirclesDatabase | null = null;
-
-export {
-  DatabaseUnavailableError,
-  getDatabaseUnavailableReason,
-  isDatabaseUnavailableError,
-  type DatabaseUnavailableReason,
-};
-
-/** Historical name kept so existing imports and instanceof checks continue to work. */
-export const PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
-// eslint-disable-next-line @typescript-eslint/no-redeclare -- value + type alias of the same class
-export type PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
 
 /**
  * Lazily creates the PostgreSQL-only application database. There is deliberately
@@ -246,5 +233,6 @@ export async function closePostgresPool(): Promise<void> {
   const activePool = pool;
   pool = null;
   database = null;
+  await runDatabaseShutdownHooks();
   if (activePool) await activePool.end();
 }

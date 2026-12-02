@@ -24,6 +24,8 @@ import {
   type ThemeLabPreviewScheme,
   type ThemeLabPreviewTokenName,
 } from "@/lib/batch5-theme-lab";
+import { t } from "../../lib/i18n";
+import { PseudoLocaleToggle } from "../../components/dev/pseudo-locale-toggle";
 
 function ColorSwatch({
   name,
@@ -56,14 +58,16 @@ function ColorSwatch({
 
 export default function ThemeLabScreen() {
   const [pressCount, setPressCount] = useState(0);
-  const [lastAction, setLastAction] = useState("No preview actions yet");
+  const [lastAction, setLastAction] = useState(() =>
+    t("dev.noPreviewActionsYet"),
+  );
   const [previewScheme, setPreviewScheme] =
     useState<ThemeLabPreviewScheme>("light");
   const palette = themeLabPreviewPalettes[previewScheme];
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <ScreenMetadata title="Theme Lab" />
+      <ScreenMetadata title={t("dev.themeLab")} />
       <StatusBar style={previewScheme === "dark" ? "light" : "dark"} />
       <SafeAreaView
         edges={["top", "bottom", "left", "right"]}
@@ -86,16 +90,17 @@ export default function ThemeLabScreen() {
                 {...{ "aria-level": 1 }}
                 style={[styles.title, { color: palette.foreground }]}
               >
-                Theme Lab
+                {t("dev.themeLab")}
               </Text>
               <Text style={[styles.body, { color: palette.muted }]}>
-                Preview palettes only within Theme Lab. Choosing a palette does
-                not change the app theme.
+                {t("dev.previewPalettesOnlyWithinThemeLab")}
               </Text>
             </View>
 
+            <PseudoLocaleToggle palette={palette} />
+
             <View
-              accessibilityLabel="Theme Lab preview palette"
+              accessibilityLabel={t("dev.themeLabPreviewPalette")}
               accessibilityRole="radiogroup"
               style={styles.schemeGroup}
             >
@@ -104,13 +109,16 @@ export default function ThemeLabScreen() {
                   previewScheme,
                   scheme,
                 );
-                const displayName = scheme === "light" ? "Light" : "Dark";
+                const displayName =
+                  scheme === "light" ? t("dev.light") : t("dev.dark");
 
                 return (
                   <Pressable
                     key={scheme}
-                    accessibilityHint="Changes the preview in Theme Lab only; it does not change the app theme."
-                    accessibilityLabel={`${displayName} preview palette`}
+                    accessibilityHint={t("dev.changesThePreviewInThemeLab")}
+                    accessibilityLabel={t("dev.previewPalette", {
+                      displayName,
+                    })}
                     accessibilityRole="radio"
                     {...controlAccessibilityProps(
                       {
@@ -121,7 +129,9 @@ export default function ThemeLabScreen() {
                     )}
                     onPress={() => {
                       setPreviewScheme(scheme);
-                      setLastAction(`Selected ${displayName} preview palette`);
+                      setLastAction(
+                        t("dev.selectedPreviewPalette", { displayName }),
+                      );
                     }}
                     style={({ pressed }) => [
                       styles.schemeToggle,
@@ -138,7 +148,7 @@ export default function ThemeLabScreen() {
                         { color: toggleColors.titleColor },
                       ]}
                     >
-                      {displayName} preview
+                      {t("dev.preview", { displayName })}
                     </Text>
                     <Text
                       style={[
@@ -146,7 +156,7 @@ export default function ThemeLabScreen() {
                         { color: toggleColors.subtitleColor },
                       ]}
                     >
-                      Scoped token set
+                      {t("dev.scopedTokenSet")}
                     </Text>
                   </Pressable>
                 );
@@ -165,23 +175,26 @@ export default function ThemeLabScreen() {
               <Text
                 style={[styles.sectionTitle, { color: palette.foreground }]}
               >
-                Preview action tokens
+                {t("dev.previewActionTokens")}
               </Text>
               <Text style={[styles.body, { color: palette.muted }]}>
-                These controls use the selected scoped palette; they do not
-                apply app-wide settings.
+                {t("dev.theseControlsUseTheSelectedScoped")}
               </Text>
 
               <View style={styles.actionGroup}>
                 {themeLabPreviewActions.map((action) => (
                   <Pressable
                     key={action.label}
-                    accessibilityHint="Records a local Theme Lab preview interaction."
-                    accessibilityLabel={`Preview ${action.label} token`}
+                    accessibilityHint={t("dev.recordsALocalThemeLabPreview")}
+                    accessibilityLabel={t("dev.previewToken", {
+                      label: action.label,
+                    })}
                     accessibilityRole="button"
                     onPress={() => {
                       setPressCount((count) => count + 1);
-                      setLastAction(`Previewed ${action.label} token`);
+                      setLastAction(
+                        t("dev.previewedToken", { label: action.label }),
+                      );
                     }}
                     style={({ pressed }) => [
                       styles.tokenAction,
@@ -220,7 +233,7 @@ export default function ThemeLabScreen() {
                     { color: palette.foreground },
                   ]}
                 >
-                  Scoped preview details
+                  {t("dev.scopedPreviewDetails")}
                 </Text>
                 <Text
                   style={[
@@ -229,7 +242,7 @@ export default function ThemeLabScreen() {
                     { color: palette.muted },
                   ]}
                 >
-                  Preview interactions: {pressCount}
+                  {t("dev.previewInteractions", { pressCount })}
                 </Text>
                 <Text
                   style={[
@@ -238,7 +251,7 @@ export default function ThemeLabScreen() {
                     { color: palette.muted },
                   ]}
                 >
-                  Last action: {lastAction}
+                  {t("dev.lastAction", { lastAction })}
                 </Text>
               </View>
             </View>
@@ -255,10 +268,10 @@ export default function ThemeLabScreen() {
               <Text
                 style={[styles.sectionTitle, { color: palette.foreground }]}
               >
-                Scoped palette values
+                {t("dev.scopedPaletteValues")}
               </Text>
               <Text style={[styles.body, { color: palette.muted }]}>
-                Live values for the selected Theme Lab preview.
+                {t("dev.liveValuesForTheSelectedTheme")}
               </Text>
               <View style={styles.swatchList}>
                 {themeLabPreviewTokenNames.map((name) => (

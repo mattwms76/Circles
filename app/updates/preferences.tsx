@@ -7,11 +7,11 @@ import {
 } from "@/components/activity-preferences";
 import { AppShell } from "@/components/app-shell";
 import { useCircles } from "@/hooks/circles-context";
+import { InPageBackControl } from "../../hooks/use-shell-back-control";
 import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/activity-repairs";
 import { activityScopeKey } from "@/lib/activity-ui";
 import {
   Heading,
-  Button,
   C,
   Empty,
   IconButton,
@@ -19,10 +19,12 @@ import {
   s,
   T,
 } from "@/components/circles-ui";
+import { t } from "../../lib/i18n";
 
 export default function ActivityPreferencesScreen() {
   const router = useRouter();
   const { authState, refresh, showLogin, user } = useCircles();
+  // Exactly one way back: the shell header on narrow layouts, this close button on wide ones.
 
   return (
     <AppShell>
@@ -32,9 +34,9 @@ export default function ActivityPreferencesScreen() {
         authState === "guest" ? (
           <Empty
             icon="options-outline"
-            title="Choose your Updates after signing in."
-            text="Sign in to decide which future activity belongs in your inbox."
-            action="Sign in"
+            title={t("activity.chooseYourUpdatesAfterSigningIn")}
+            text={t("activity.signInToDecideWhichFuture")}
+            action={t("common.signIn")}
             onAction={showLogin}
           />
         ) : (
@@ -45,9 +47,9 @@ export default function ActivityPreferencesScreen() {
             />
             <Empty
               icon="alert-circle-outline"
-              title="We couldn’t check your sign-in."
-              text="Check your connection, then try again before changing update preferences."
-              action="Try again"
+              title={t("activity.weCouldntCheckYourSignIn")}
+              text={t("activity.checkYourConnectionThenTryAgain3")}
+              action={t("common.tryAgain")}
               onAction={refresh}
             />
           </View>
@@ -58,27 +60,25 @@ export default function ActivityPreferencesScreen() {
             style={[s.between, { gap: SPACE[12], alignItems: "flex-start" }]}
           >
             <View style={{ flex: 1, minWidth: 0, gap: SPACE[6] }}>
-              <T variant="eyebrow">YOUR ACTIVITY</T>
-              <Heading variant="title">Update preferences</Heading>
+              <T variant="eyebrow">{t("activity.yourActivity")}</T>
+              <Heading variant="title">
+                {t("activity.updatePreferences")}
+              </Heading>
             </View>
-            <IconButton
-              icon="close"
-              label="Back to Updates"
-              onPress={() => router.replace("/updates")}
-            />
+            <InPageBackControl>
+              <IconButton
+                icon="close"
+                label={t("activity.backToUpdates")}
+                onPress={() => router.replace("/updates")}
+              />
+            </InPageBackControl>
           </View>
           <T variant="body" style={{ color: C.secondary }}>
-            Make Updates fit the way you want to keep up with your circles.
+            {t("activity.makeUpdatesFitTheWayYou")}
           </T>
           <ActivityPreferencesPanel
             key={activityScopeKey({ viewerId: user.id })}
             viewerId={user.id}
-          />
-          <Button
-            title="Back to Updates"
-            secondary
-            onPress={() => router.replace("/updates")}
-            style={{ alignSelf: "flex-start" }}
           />
         </View>
       )}

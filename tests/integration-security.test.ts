@@ -109,7 +109,7 @@ describe("SEC27 integration configuration boundaries", () => {
       "::ffff:127.0.0.1/128",
       "10.12.0.1/24",
       "2001:db8::1/64",
-      "10.0.0.0/16",
+      "8.0.0.0/16",
       "proxy",
       "10.12.0.0/24,",
     ]) {
@@ -145,7 +145,6 @@ describe("SEC27 integration configuration boundaries", () => {
     );
     vi.resetModules();
     vi.stubEnv("CIRCLES_OAUTH_API_URL", "https://provider.example.test");
-    vi.stubEnv("CIRCLES_ALLOW_SELF_DECLARED_AGE", "");
     vi.stubEnv("CIRCLES_MEDIA_ENCRYPTION_KEY", "m".repeat(32));
     vi.stubEnv("CIRCLES_EMAIL_AUTH_ENABLED", "true");
     vi.stubEnv("SUPABASE_AUTH_URL", "https://abcdefghijklmnopqrst.supabase.co");

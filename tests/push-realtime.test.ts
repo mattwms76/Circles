@@ -9,6 +9,7 @@ import {
 } from "../server/push-notifications";
 import {
   publishRealtime,
+  receiveRealtimeBroadcast,
   subscribeRealtime,
   realtimeSubscriberCount,
 } from "../server/realtime-bus";
@@ -103,6 +104,29 @@ describe("realtime bus", () => {
     expect(() => publishRealtime(9, { type: "activity" })).not.toThrow();
     unsubscribe();
   });
+
+  it("delivers valid remote broadcasts and ignores malformed or content-bearing payloads", () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeRealtime(10, (event) => seen.push(event));
+    receiveRealtimeBroadcast({
+      instanceId: "another-api-instance",
+      userId: 10,
+      event: { type: "message", conversationId: 41 },
+    });
+    receiveRealtimeBroadcast({
+      instanceId: "another-api-instance",
+      userId: 10,
+      event: { type: "message", conversationId: 41, body: "private content" },
+    });
+    receiveRealtimeBroadcast({
+      instanceId: "another-api-instance",
+      userId: "10",
+      event: { type: "activity" },
+    });
+
+    expect(seen).toEqual([{ type: "message", conversationId: 41 }]);
+    unsubscribe();
+  });
 });
 
 describe("SSE stream parsing", () => {
@@ -125,6 +149,13 @@ describe("SSE stream parsing", () => {
 });
 
 describe("push and realtime wiring", () => {
+  it("uses PostgreSQL LISTEN/NOTIFY for replica delivery and releases it on shutdown", () => {
+    const realtimeBus = read("server/realtime-bus.ts");
+    expect(realtimeBus).toContain("LISTEN ${CHANNEL}");
+    expect(realtimeBus).toContain("pg_catalog.pg_notify");
+    expect(realtimeBus).toContain("registerDatabaseShutdownHook");
+  });
+
   it("exposes the push router and the SSE endpoint", () => {
     expect(read("server/routers.ts")).toContain("push: pushRouter");
     expect(read("server/_core/realtime.ts")).toContain("/api/realtime/events");

@@ -1,18 +1,9 @@
-import { LEGACY_STARTER_MEDIA_PATHS } from "./legacy-starter-media";
-
 /**
  * Managed social uploads are stored under this route after the server encrypts and records them.
  * This deliberately accepts the exact storage key shape produced by socialRouter.upload, rather
  * than treating an arbitrary pathname as a managed resource.
  */
 export const MANAGED_MEDIA_URL_PREFIX = "/media/";
-
-/**
- * Rows and the stories check constraint written before the storage-prefix migration
- * use this path. Readers accept it so those rows keep resolving. New writes use
- * MANAGED_MEDIA_URL_PREFIX. The historical spelling is required for that match.
- */
-export const LEGACY_MANAGED_MEDIA_URL_PREFIX = "/manus-storage/";
 
 const SOCIAL_ENCRYPTED_UPLOAD_KEY =
   /^social-encrypted\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4)\.enc$/;
@@ -28,16 +19,12 @@ export const TRUSTED_STARTER_MEDIA_URLS: ReadonlySet<string> = new Set([
   "/starter/portrait-4.jpg",
   "/starter/portrait-5.jpeg",
   "/starter/portrait-6.jpg",
-  ...Object.keys(LEGACY_STARTER_MEDIA_PATHS),
 ]);
 
 function managedPrefix(value: string): string | null {
-  if (value.startsWith(MANAGED_MEDIA_URL_PREFIX))
-    return MANAGED_MEDIA_URL_PREFIX;
-  if (value.startsWith(LEGACY_MANAGED_MEDIA_URL_PREFIX)) {
-    return LEGACY_MANAGED_MEDIA_URL_PREFIX;
-  }
-  return null;
+  return value.startsWith(MANAGED_MEDIA_URL_PREFIX)
+    ? MANAGED_MEDIA_URL_PREFIX
+    : null;
 }
 
 /**
@@ -74,13 +61,9 @@ function decodedPathname(value: string): string | null {
 }
 
 /** Identifies absolute, protocol-relative, encoded, or malformed paths imitating managed media. */
-export function isManagedMediaPathLookalike(value: string): boolean {
+function isManagedMediaPathLookalike(value: string): boolean {
   const pathname = decodedPathname(value);
-  return (
-    pathname !== null &&
-    (pathname.startsWith(MANAGED_MEDIA_URL_PREFIX) ||
-      pathname.startsWith(LEGACY_MANAGED_MEDIA_URL_PREFIX))
-  );
+  return pathname !== null && pathname.startsWith(MANAGED_MEDIA_URL_PREFIX);
 }
 
 export function isTrustedStarterMediaUrl(value: string): boolean {
@@ -95,7 +78,7 @@ export function isAllowedMediaAttachmentReference(value: string): boolean {
 }
 
 /** Encrypted media gets the authenticated application route, never an arbitrary origin. */
-export function isEncryptedManagedSocialMediaUrl(value: string): boolean {
+function isEncryptedManagedSocialMediaUrl(value: string): boolean {
   return managedSocialMediaKeyFromUrl(value) !== null;
 }
 

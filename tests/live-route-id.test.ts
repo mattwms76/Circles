@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parsePositiveSafeId } from "../lib/feed-ui-helpers";
+import { readLocalizedSource } from "./helpers/localized-source";
 
-const liveRoute = readFileSync("app/live/[id].tsx", "utf8");
+const liveRoute = readLocalizedSource("app/live/[id].tsx", "utf8");
 
 describe("live route id", () => {
   it("rejects non-canonical ids that Number() would silently coerce", () => {

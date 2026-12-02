@@ -59,6 +59,7 @@ export function CirclesProviderView({
   | "realtimeStreamHealthy"
   | "refresh"
   | "requireAuth"
+  | "realtimeStreamHealthy"
   | "setLogin"
   | "setPasswordResetResult"
   | "showLogin"
@@ -75,8 +76,8 @@ export function CirclesProviderView({
           : auth.isLoading,
         authState,
         requireAuth,
-        notify: showNotice,
         realtimeStreamHealthy,
+        notify: showNotice,
         refresh,
         showLogin,
         logout,
