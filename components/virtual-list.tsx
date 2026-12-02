@@ -32,11 +32,19 @@ export function VirtualList<T>({
   contentContainerStyle,
   itemSeparatorHeight = 0,
 }: VirtualListProps<T>): ReactElement {
-  const FlatListComponent = (
-    RN as unknown as {
-      FlatList?: (props: Record<string, unknown>) => ReactElement;
+  let FlatListComponent:
+    ((props: Record<string, unknown>) => ReactElement) | undefined;
+  try {
+    if ("FlatList" in RN) {
+      FlatListComponent = (
+        RN as unknown as {
+          FlatList?: (props: Record<string, unknown>) => ReactElement;
+        }
+      ).FlatList;
     }
-  ).FlatList;
+  } catch {
+    FlatListComponent = undefined;
+  }
 
   if (typeof FlatListComponent === "function") {
     return (
