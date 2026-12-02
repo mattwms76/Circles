@@ -570,14 +570,14 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 37 canonical tables, 251 columns, eight enums, 42 FKs, 37 PKs and 22 checks", () => {
+  it("retains exactly 37 canonical tables, 253 columns, eight enums, 42 FKs, 37 PKs and 24 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
     // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
     expect(configs).toHaveLength(37);
     expect(byName.size).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(251);
+    ).toBe(253); // +2 space columns (posts, socialUploads) from drizzle/0005_content_space.sql
     expect(actualForeignKeys()).toHaveLength(42);
     expect(
       configs.reduce(
@@ -590,7 +590,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     ).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(22);
+    ).toBe(24); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {
