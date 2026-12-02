@@ -7,6 +7,8 @@
  * so ahead-of-now is clamped instead.
  */
 
+import { formatNumber, t } from "./i18n";
+
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -16,11 +18,19 @@ export function formatRelativeTime(
   now = Date.now(),
 ): string {
   const value = new Date(date).getTime();
-  if (!Number.isFinite(value)) return "now";
+  if (!Number.isFinite(value)) return t("time.now");
 
   const elapsed = Math.max(0, now - value);
-  if (elapsed < MINUTE_MS) return "now";
-  if (elapsed < HOUR_MS) return `${Math.floor(elapsed / MINUTE_MS)}m`;
-  if (elapsed < DAY_MS) return `${Math.floor(elapsed / HOUR_MS)}h`;
-  return `${Math.floor(elapsed / DAY_MS)}d`;
+  if (elapsed < MINUTE_MS) return t("time.now");
+  if (elapsed < HOUR_MS) return ago("time.minutesAgo", elapsed / MINUTE_MS);
+  if (elapsed < DAY_MS) return ago("time.hoursAgo", elapsed / HOUR_MS);
+  return ago("time.daysAgo", elapsed / DAY_MS);
+}
+
+function ago(
+  key: "time.minutesAgo" | "time.hoursAgo" | "time.daysAgo",
+  units: number,
+): string {
+  const count = Math.floor(units);
+  return t(key, { count, value: formatNumber(count) });
 }

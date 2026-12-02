@@ -12,8 +12,18 @@ vi.mock("../constants/oauth", () => ({
   getApiRequestUrl: (path: string) => `https://api.example.test${path}`,
 }));
 
+// Captured before any test installs fake timers, so it is always the real one.
+const realSetImmediate = globalThis.setImmediate;
+
+/**
+ * Lets every pending promise settle. A real macrotask only runs once the microtask queue is
+ * empty, so this does not depend on how many await steps the stream reader takes (a fixed count
+ * of Promise.resolve() turns broke when Vitest 5 changed that number).
+ */
 async function flushMicrotasks() {
-  for (let i = 0; i < 20; i += 1) await Promise.resolve();
+  for (let i = 0; i < 3; i += 1) {
+    await new Promise<void>((resolve) => realSetImmediate(() => resolve()));
+  }
 }
 
 afterEach(() => {

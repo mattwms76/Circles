@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { C } from "@/lib/circles-theme";
 import { SPACE, TYPE } from "@/lib/ui-scales";
+import { t } from "../lib/i18n";
 
 type Props = {
   // Supplied as JSX children (createElement's third argument), never as a prop.
@@ -66,21 +67,20 @@ export function DefaultFallback({
 }) {
   return (
     <View style={styles.root} accessibilityRole="alert">
-      <Text style={styles.title}>Something went wrong</Text>
+      <Text style={styles.title}>{t("shell.somethingWentWrong")}</Text>
       <Text style={styles.body}>
-        This screen didn’t load properly. Your posts, messages and circles are
-        safe. Try again, and if it keeps happening, close the app and reopen it.
+        {t("shell.thisScreenDidntLoadProperlyYour")}
       </Text>
       <Pressable
         onPress={reset}
         accessibilityRole="button"
-        accessibilityLabel="Try loading this screen again"
+        accessibilityLabel={t("shell.tryLoadingThisScreenAgain")}
         style={({ pressed }) => [
           styles.button,
           pressed && styles.buttonPressed,
         ]}
       >
-        <Text style={styles.buttonText}>Try again</Text>
+        <Text style={styles.buttonText}>{t("common.tryAgain")}</Text>
       </Pressable>
       {__DEV__ ? <Text style={styles.detail}>{error.message}</Text> : null}
     </View>

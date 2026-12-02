@@ -18,6 +18,7 @@ import {
   EmailRecoveryFrame,
 } from "@/components/email-recovery-form";
 import { StatusMessage } from "@/components/status-message";
+import { t } from "../../lib/i18n";
 /** Email confirmation never treats a provider fragment as a Circles session. */
 export default function EmailConfirmationScreen() {
   const { authState, refresh, showLogin, user } = useCircles();
@@ -25,21 +26,25 @@ export default function EmailConfirmationScreen() {
   const signedIn = authPresentation === "authenticated" && !!user;
   const { fragment } = useEmailLinkFragment(false);
   return (
-    <AppShell title="Email confirmation" scroll={false} sidebar={false}>
-      <EmailRecoveryFrame title="Email confirmation">
+    <AppShell
+      title={t("account.emailConfirmation")}
+      scroll={false}
+      sidebar={false}
+    >
+      <EmailRecoveryFrame title={t("account.emailConfirmation")}>
         {fragment.hasProviderError ? (
           <>
             <StatusMessage
-              message="This confirmation link is invalid or has expired"
+              message={t("account.thisConfirmationLinkIsInvalidOr")}
               tone="error"
             />
             <T variant="body" style={{ color: C.secondary }}>
-              Enter your email address to request a new confirmation link.
+              {t("account.enterYourEmailAddressToRequest")}
             </T>
             <EmailDeliveryForm kind="confirmation" />
             {!signedIn && (
               <Button
-                title="Sign in to Circles"
+                title={t("account.signInToCircles")}
                 secondary
                 onPress={showLogin}
               />
@@ -58,15 +63,15 @@ export default function EmailConfirmationScreen() {
               variant="body"
               style={{ color: C.secondary, textAlign: "center" }}
             >
-              Checking your sign-in…
+              {t("account.checkingYourSignIn")}
             </T>
           </View>
         ) : authPresentation === "error" ? (
           <Empty
             icon="mail-open-outline"
-            title="We couldn’t confirm your sign-in."
-            text="Check your connection and try again."
-            action="Try again"
+            title={t("common.weCouldntConfirmYourSignIn")}
+            text={t("common.checkYourConnectionAndTryAgain")}
+            action={t("common.tryAgain")}
             onAction={() => void refresh()}
           />
         ) : (
@@ -79,18 +84,23 @@ export default function EmailConfirmationScreen() {
           >
             <Icon name="mail-open-outline" size={40} color={C.action} />
             <Heading variant="sectionTitle" style={{ textAlign: "center" }}>
-              {signedIn ? "You’re already signed in." : "Finish signing in."}
+              {signedIn
+                ? t("account.youreAlreadySignedIn")
+                : t("account.finishSigningIn")}
             </Heading>
             <T
               variant="body"
               style={{ color: C.secondary, maxWidth: 380, textAlign: "center" }}
             >
               {signedIn
-                ? "You can return to your people and circles."
-                : "Your email link has opened. Sign in with your email and password to continue. If the link has expired, return to account creation to request a fresh confirmation."}
+                ? t("account.youCanReturnToYourPeople")
+                : t("account.yourEmailLinkHasOpenedSign")}
             </T>
             {!signedIn && (
-              <Button title="Sign in to Circles" onPress={showLogin} />
+              <Button
+                title={t("account.signInToCircles")}
+                onPress={showLogin}
+              />
             )}
           </View>
         )}

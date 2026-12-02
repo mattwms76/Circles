@@ -1,0 +1,102 @@
+export const feed = {
+  mediaLoading: "{label} loading",
+  videoSharedBy: "Video shared by {name}",
+  photoSharedBy: "Photo shared by {name}",
+  lessScrollingMoreBelonging: "LESS SCROLLING. MORE BELONGING.",
+  yourDailyConnection: "Your daily connection",
+  yourWorldALittleCloser: "Your world, a little closer",
+  goodPeopleSharedPassionsRealMoments:
+    "Good people. Shared passions. Real moments.",
+  you: "You",
+  feedFilters: "Feed filters",
+  forYou: "For you",
+  aSmallPauseInTheConnection: "A small pause in the connection.",
+  reconnect: "Reconnect",
+  followYourKindOfPeople: "Follow your kind of people.",
+  yourCircleStartsHere: "Your circle starts here.",
+  roomForYourFirstMoment: "Room for your first moment.",
+  discoverCreatorsAndFollowThemTo:
+    "Discover creators and follow them to bring their posts here.",
+  joinACircleToSeeWhat: "Join a circle to see what your community is sharing.",
+  beTheFirstToShareSomething:
+    "Be the first to share something that brings people together.",
+  findACircle: "Find a circle",
+  explore: "Explore",
+  weCouldntLoadMoreMomentsYour:
+    "We couldn’t load more moments. Your loaded moments are still here.",
+  weCouldntRefreshMomentsYourLoaded:
+    "We couldn’t refresh moments. Your loaded moments are still here.",
+  retryLoadingMoreMoments: "Retry loading more moments",
+  showMoreMoments: "Show more moments",
+  endOfFeedExampleCommunityContent:
+    "End of feed. Example community content. Your own story starts with sign-in.",
+  youreAllCaughtUpGoMake: "You’re all caught up. Go make a moment.",
+  retry: "Retry {unavailableLabel}",
+  commentsAndActionsAreUnavailableCheck:
+    "Comments and actions are unavailable. Check access to try again.",
+  checkCommentAccess: "Check comment access",
+  unlikeMoment: "Unlike moment",
+  likeMoment: "Like moment",
+  openComments: "Open {comments} comments",
+  shareMoment: "Share moment",
+  removeSavedPost: "Remove saved post",
+  saveMoment: "Save moment",
+  openAllComments: "Open all {comments} comments",
+  viewAllComments: "View all {comments} comments",
+  openCircle: "Open {circleName} circle",
+  comments: "Comments",
+  theConversation: "The conversation",
+  closeComments: "Close comments",
+  commentsAreUnavailable: "Comments are unavailable.",
+  weCouldntLoadTheComments: "We couldn’t load the comments.",
+  yourAccessCouldNotBeConfirmed:
+    "Your access could not be confirmed. Check access before reopening.",
+  beTheFirstToSaySomething: "Be the first to say something kind.",
+  weCouldntLoadMoreCommentsTry: "We couldn’t load more comments. Try again.",
+  loadMoreComments: "Load more comments",
+  addToTheConversation: "Add to the conversation…",
+  commentText: "Comment text",
+  sendingComment: "Sending comment",
+  sendComment: "Send comment",
+  enterACommentToSend: "Enter a comment to send",
+  openSProfile: "Open {name}'s profile",
+  momentOptions: "Moment options",
+  keepYourCircleKind: "Keep your circle kind.",
+  reportInappropriateContent: "Report inappropriate content",
+  removeMyMoment: "Remove my moment",
+  play: "Play {accessibilityLabel}",
+  exampleCommunityContentYourOwnStory:
+    "Example community content · Your own story starts with sign-in.",
+  retryAttachment: "Retry attachment",
+  sharingCouldNotOpen: "Sharing could not open.",
+  weCouldntAddYourCommentTry: "We couldn’t add your comment. Try again.",
+  reportReceivedThankYouForLooking:
+    "Report received. Thank you for looking out for your circle.",
+  weCouldntSendYourReportTry: "We couldn’t send your report. Try again.",
+  postRemoved: "Post removed.",
+  weCouldntRemoveThisPostTry: "We couldn’t remove this post. Try again.",
+  weCouldntLikeThisPostTry: "We couldn’t like this post. Try again.",
+  weCouldntRemoveYourReactionTry:
+    "We couldn’t remove your reaction. Try again.",
+  savedToYourCollection: "Saved to your collection.",
+  removedFromSavedPosts: "Removed from saved posts.",
+  weCouldntUpdateYourSavedPosts:
+    "We couldn’t update your saved posts. Try again.",
+  addAStoryOrAFew: "Add a story or a few words first.",
+  removeUnsupportedCharactersFromYourStory:
+    "Remove unsupported characters from your story.",
+  keepYourStoryWithin2000: "Keep your story within 2,000 characters.",
+  addAMomentOrAFew: "Add a moment or a few words first.",
+  keepYourMomentUnder10000: "Keep your moment under 10,000 characters.",
+  giveYourCircleANameWith:
+    "Give your circle a name with at least 2 characters.",
+  keepYourCircleNameUnder140: "Keep your circle name under 140 characters.",
+  tellPeopleWhatBringsYourCircle:
+    "Tell people what brings your circle together.",
+  keepYourCircleDescriptionUnder5:
+    "Keep your circle description under 5,000 characters.",
+  chooseACategoryForYourCircle: "Choose a category for your circle.",
+  keepYourCircleCategoryUnder80:
+    "Keep your circle category under 80 characters.",
+  giveYourLiveSessionATitle: "Give your live session a title.",
+} as const;

@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { needsShellBackControl } from "../lib/app-navigation-state";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 /**
  * Three mobile rough edges found in the phone preview: a navigation control stranded inside a
@@ -9,7 +9,7 @@ import { needsShellBackControl } from "../lib/app-navigation-state";
  * Messages having no exit. Each is pinned here so it cannot regress.
  */
 const root = path.resolve(import.meta.dirname, "..");
-const read = (rel: string) => readFileSync(path.join(root, rel), "utf8");
+const read = (rel: string) => readLocalizedSource(path.join(root, rel), "utf8");
 
 describe("every feed control stays visible", () => {
   const home = read("app/(tabs)/index.tsx");

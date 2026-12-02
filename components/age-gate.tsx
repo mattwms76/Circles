@@ -15,6 +15,7 @@ import { AccountDataControls } from "./account-data-controls";
 import { SignedOutWelcome } from "./signed-out-welcome";
 import { useAgeStepScreenData } from "../hooks/server/use-age-step-screen-data";
 import { useAgeGateData } from "../hooks/server/use-age-gate-data";
+import { t } from "../lib/i18n";
 
 /**
  * Mandatory age step. Signed-in people without a confirmed date of birth (new sign-ups and
@@ -49,14 +50,20 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
     return <AgeStepScreen onDone={() => void status.refetch()} />;
   if (status.error || !status.data) {
     return (
-      <AgeShell title="We couldn't check your account">
-        <Button title="Try again" onPress={() => void status.refetch()} />
+      <AgeShell title={t("ageGate.weCouldntCheckYourAccount")}>
+        <Button
+          title={t("common.tryAgain")}
+          onPress={() => void status.refetch()}
+        />
       </AgeShell>
     );
   }
   return (
-    <AgeShell title="We couldn't check your account">
-      <Button title="Try again" onPress={() => void status.refetch()} />
+    <AgeShell title={t("ageGate.weCouldntCheckYourAccount")}>
+      <Button
+        title={t("common.tryAgain")}
+        onPress={() => void status.refetch()}
+      />
     </AgeShell>
   );
 }
@@ -94,7 +101,7 @@ function AgeShell({
 
 function AgeRefusedScreen() {
   return (
-    <AgeShell title="Circles isn't available yet">
+    <AgeShell title={t("ageGate.circlesIsntAvailableYet")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {UNDER_MINIMUM_AGE_MESSAGE}
       </T>
@@ -104,7 +111,7 @@ function AgeRefusedScreen() {
 
 function SuspendedScreen() {
   return (
-    <AgeShell title="Account suspended">
+    <AgeShell title={t("ageGate.accountSuspended")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {ACCOUNT_SUSPENDED_MESSAGE}
       </T>
@@ -114,10 +121,9 @@ function SuspendedScreen() {
 
 function AgePendingScreen() {
   return (
-    <AgeShell title="Checking your age">
+    <AgeShell title={t("ageGate.checkingYourAge")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
-        We’re confirming your age. You’ll be able to use Circles once that’s
-        done.
+        {t("ageGate.wereConfirmingYourAgeYoullBe")}
       </T>
     </AgeShell>
   );
@@ -140,14 +146,12 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <AgeShell title="What's your date of birth?">
+    <AgeShell title={t("ageGate.whatsYourDateOfBirth")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
-        Circles has a Teen Space for 16 and 17 year olds and an Adult Space for
-        18 and over. They never mix. You can’t change this later, so please
-        enter it correctly. It’s kept private and never shown on your profile.
+        {t("ageGate.circlesHasATeenSpaceFor")}
       </T>
       <Input
-        label="Date of birth (YYYY-MM-DD)"
+        label={t("ageGate.dateOfBirthYyyyMmDd")}
         value={value}
         onChangeText={setValue}
         placeholder="2008-05-21"
@@ -158,12 +162,12 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
       />
       {preview?.kind === "band" ? (
         <T style={{ color: C.secondary }}>
-          You’ll join {AGE_BAND_LABELS[preview.band]}.
+          {t("ageGate.youllJoin", { value: AGE_BAND_LABELS[preview.band] })}
         </T>
       ) : null}
       {message ? <T style={{ color: C.warning }}>{message}</T> : null}
       <Button
-        title="Continue"
+        title={t("ageGate.continue")}
         onPress={submit}
         loading={confirm.isPending}
         disabled={confirm.isPending || value.trim().length !== 10}

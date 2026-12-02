@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { chatScreenSource } from "./helpers/chat-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 describe("Phase 1 safety controls are reachable in the app", () => {
   it("offers block and mute on the profile screen and in direct chats", () => {
@@ -10,7 +10,10 @@ describe("Phase 1 safety controls are reachable in the app", () => {
       /<PersonSafetyMenu/,
     );
     expect(chatScreenSource()).toMatch(/<PersonSafetyMenu/);
-    const menu = readFileSync("components/person-safety-menu.tsx", "utf8");
+    const menu = readLocalizedSource(
+      "components/person-safety-menu.tsx",
+      "utf8",
+    );
     expect(menu).toMatch(/usePersonSafety\(/);
     expect(menu).toMatch(/safety\.onBlock\(\)/);
     expect(menu).toMatch(/safety\.onMute\(\)/);

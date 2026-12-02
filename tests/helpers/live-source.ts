@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * The live router was split on 19 Nov 2026: server/live-router.ts now only wires procedures to
@@ -22,5 +22,5 @@ const LIVE_SOURCE_FILES = [
 ];
 
 export function liveServerSource(): string {
-  return LIVE_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join("\n");
+  return LIVE_SOURCE_FILES.map((path) => readLocalizedSource(path)).join("\n");
 }

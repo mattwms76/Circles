@@ -8,6 +8,7 @@ import {
   formatScheduledStart,
   scheduleOptions,
 } from "@/lib/stream-schedule-options";
+import { t } from "@/lib/i18n";
 
 /**
  * Lets a host plan a stream ahead. The server pushes them a reminder 15 minutes before it starts;
@@ -42,23 +43,23 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
   return (
     <View style={[s.card, { padding: SPACE[16], gap: SPACE[12] }]}>
       <Heading level={2} variant="cardTitle">
-        Schedule a stream
+        {t("live.scheduleAStream")}
       </Heading>
       <T variant="meta" style={{ color: C.secondary }}>
-        We’ll remind you 15 minutes before it starts.
+        {t("live.scheduleReminderNote")}
       </T>
       <Input
-        label="Stream title"
+        label={t("live.streamTitle")}
         value={title}
         onChangeText={setTitle}
-        placeholder="What are you streaming?"
-        accessibilityLabel="Stream title"
+        placeholder={t("live.whatAreYouStreaming")}
+        accessibilityLabel={t("live.streamTitle")}
         maxLength={160}
       />
       <View
         style={[s.row, { flexWrap: "wrap", gap: SPACE[8] }]}
         accessibilityRole="radiogroup"
-        accessibilityLabel="Start time"
+        accessibilityLabel={t("live.startTime")}
       >
         {options.map((option) => {
           const selected = option.key === choice;
@@ -92,7 +93,7 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
         </T>
       ) : null}
       <Button
-        title="Schedule"
+        title={t("live.schedule")}
         icon="calendar-outline"
         onPress={submit}
         loading={schedule.isPending}
@@ -102,14 +103,17 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
       {items.length > 0 ? (
         <View style={{ gap: SPACE[8] }}>
           <Heading level={3} variant="label">
-            Coming up
+            {t("live.comingUp")}
           </Heading>
           {items.map((item) => (
             <View
               key={item.id}
               style={[s.between, { gap: SPACE[12] }]}
               accessible
-              accessibilityLabel={`${item.title}, ${formatScheduledStart(new Date(item.startsAt))}`}
+              accessibilityLabel={t("live.scheduledStreamLabel", {
+                title: item.title,
+                startsAt: formatScheduledStart(new Date(item.startsAt)),
+              })}
             >
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T numberOfLines={1}>{item.title}</T>
@@ -118,9 +122,11 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
                 </T>
               </View>
               <Button
-                title="Cancel"
+                title={t("common.cancel")}
                 secondary
-                accessibilityLabel={`Cancel ${item.title}`}
+                accessibilityLabel={t("live.cancelScheduledStream", {
+                  title: item.title,
+                })}
                 loading={cancel.isPending && cancel.variables?.id === item.id}
                 onPress={() => cancel.mutate({ id: item.id })}
               />

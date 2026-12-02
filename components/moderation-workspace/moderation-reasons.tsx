@@ -3,6 +3,7 @@ import { Heading, s, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import { formatModerationReportCount } from "../moderation-format";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationReasons({
   selected,
@@ -12,7 +13,7 @@ export function ModerationReasons({
   return (
     <View style={[s.card, styles.section]}>
       <Heading level={2} style={styles.sectionTitle}>
-        Why people reported this
+        {t("moderation.whyPeopleReportedThis")}
       </Heading>
       {selected.reasons.length ? (
         <View style={{ gap: 8 }}>
@@ -27,7 +28,9 @@ export function ModerationReasons({
           ))}
         </View>
       ) : (
-        <T style={styles.muted}>No report reasons are available.</T>
+        <T style={styles.muted}>
+          {t("moderation.noReportReasonsAreAvailable")}
+        </T>
       )}
     </View>
   );

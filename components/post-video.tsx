@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useVideoPlayer, VideoView } from "expo-video";
+import { t } from "../lib/i18n";
 
 const VIDEO_FRAME = { width: "100%", aspectRatio: 1.38 } as const;
 
@@ -63,7 +64,7 @@ export function PostVideoPoster({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Play ${accessibilityLabel}`}
+      accessibilityLabel={t("feed.play", { accessibilityLabel })}
       onPress={onPlay}
       style={[VIDEO_FRAME, styles.poster]}
     >
@@ -113,7 +114,7 @@ function PostVideoSource({
   if (source === null) {
     return (
       <MediaPlaceholder
-        label={`${accessibilityLabel} loading`}
+        label={t("feed.mediaLoading", { label: accessibilityLabel })}
         style={VIDEO_FRAME}
       />
     );
@@ -122,13 +123,13 @@ function PostVideoSource({
   if (failed) {
     return (
       <MediaPlaceholder
-        label="Video unavailable"
+        label={t("common.videoUnavailable")}
         style={VIDEO_FRAME}
-        retryLabel="Retry video"
+        retryLabel={t("common.retryVideo")}
         onRetry={onRetry}
       >
         <StatusMessage
-          message="Video unavailable."
+          message={t("common.videoUnavailable2")}
           tone="error"
           style={{ fontSize: 14, fontWeight: "700", textAlign: "center" }}
         />

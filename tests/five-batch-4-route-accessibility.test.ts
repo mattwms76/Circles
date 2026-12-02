@@ -1,15 +1,18 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 import { postCardSource } from "./helpers/post-card-source";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const home = sourceWithDataHooks("app/(tabs)/index.tsx");
 const liveLobby = sourceWithDataHooks("app/live/index.tsx");
 const liveScreen = sourceWithDataHooks("app/live/[id].tsx");
-const oauthCallback = readFileSync("app/oauth/callback.tsx", "utf8");
+const oauthCallback = readLocalizedSource("app/oauth/callback.tsx", "utf8");
 const postCard = postCardSource();
-const statusMessage = readFileSync("components/status-message.tsx", "utf8");
+const statusMessage = readLocalizedSource(
+  "components/status-message.tsx",
+  "utf8",
+);
 
 describe("Batch 4 route contrast, status, and media accessibility", () => {
   it("keeps changed normal status and action pairs at normal-text contrast", () => {
@@ -126,8 +129,8 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
   });
 
   it("uses only truthful generic post-media descriptions and keeps controls scoped and operable", () => {
-    expect(postCard).toContain(
-      'const mediaAccessibilityLabel = `${post.mediaType === "video" ? "Video" : "Photo"} shared by ${post.author.name}`;',
+    expect(postCard).toMatch(
+      /const mediaAccessibilityLabel =\s*post\.mediaType === "video"\s*\? `Video shared by \$\{post\.author\.name\}`\s*: `Photo shared by \$\{post\.author\.name\}`;/,
     );
     expect(postCard).toContain('accessibilityRole="image"');
     expect(postCard).toContain("accessibilityLabel={mediaAccessibilityLabel}");

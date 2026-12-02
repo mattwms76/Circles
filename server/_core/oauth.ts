@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie as parseCookieHeader } from "cookie";
 import { APPLICATION_SESSION_TTL_MS } from "../../shared/const.js";
 import {
   CIRCLES_NATIVE_OAUTH_REDIRECT_URI,

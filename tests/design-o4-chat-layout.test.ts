@@ -1,15 +1,15 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { visibleUnreadCount } from "../lib/messaging-state";
 import { chatScreenSource } from "./helpers/chat-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 // The chat screen and the parts split out of it are one contract.
 const chat = [
   chatScreenSource(),
-  readFileSync("components/chat-media-parts.tsx", "utf8"),
-  readFileSync("components/chat-guard-recovery.tsx", "utf8"),
+  readLocalizedSource("components/chat-media-parts.tsx", "utf8"),
+  readLocalizedSource("components/chat-guard-recovery.tsx", "utf8"),
 ].join("\n");
 const inbox = sourceWithDataHooks("app/(tabs)/messages.tsx");
 
@@ -48,7 +48,7 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
   });
 
   it("uses a two-line title with an exact full accessible name and an explicit scrollable disclosure", () => {
-    const header = readFileSync(
+    const header = readLocalizedSource(
       "components/chat-screen/chat-header.tsx",
       "utf8",
     );

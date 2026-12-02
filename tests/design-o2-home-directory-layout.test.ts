@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   DIRECTORY_WIDE_COVER_WIDTH,
@@ -9,9 +8,10 @@ import {
 import { d28005PeopleRowActionLayout } from "../lib/people-row";
 import { TYPE } from "../lib/ui-scales";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const source = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  readLocalizedSource(new URL(`../${path}`, import.meta.url), "utf8");
 const home = sourceWithDataHooks("app/(tabs)/index.tsx");
 const discover = sourceWithDataHooks("app/(tabs)/discover.tsx");
 const circles = sourceWithDataHooks("app/(tabs)/circles.tsx");
@@ -72,8 +72,8 @@ describe("o2 measured directory layout", () => {
     expect(storyRail.match(/width: HOME_MOMENT_TILE_WIDTH/g)).toHaveLength(2);
     expect(storyRail.match(/ellipsizeMode="tail"/g)).toHaveLength(2);
     expect(storyRail).toContain("`${group.author.name}’s stories`");
-    expect(storyRail).toContain(
-      'viewerId === null ? "Sign in to add a story" : "Add story"',
+    expect(storyRail).toMatch(
+      /viewerId === null\s*\? "Sign in to add a story"\s*: "Add story"/,
     );
     expect(storyRail).toContain("flexShrink: 0");
     expect(home).toContain("<StoriesRail");

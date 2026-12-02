@@ -13,6 +13,7 @@ import { Heading, ago, Button, C, Icon, s, T } from "./circles-ui";
 import { formatModerationReportCount } from "./moderation-format";
 import { styles } from "./moderation-workspace-styles";
 import { useAppealSectionData } from "../hooks/server/use-appeal-section-data";
+import { t } from "../lib/i18n";
 
 export type ResolutionStatus = {
   message: string;
@@ -41,15 +42,15 @@ export function CaseRow({
   const isFinal = item.status !== "open";
   const statusLabel = isFinal
     ? item.status === "kept"
-      ? "Kept — final"
-      : "Removed — final"
-    : "Open";
+      ? t("moderation.keptFinal")
+      : t("moderation.removedFinal")
+    : t("moderation.open");
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open report case ${item.id}`}
-      accessibilityHint="Opens the current report details and review history."
+      accessibilityLabel={t("moderation.openReportCase", { id: item.id })}
+      accessibilityHint={t("moderation.opensTheCurrentReportDetailsAnd")}
       {...controlAccessibilityProps({ disabled })}
       disabled={disabled}
       onPress={onOpen}
@@ -73,7 +74,10 @@ export function CaseRow({
           {item.reportCount === 1 ? "report" : "reports"}
         </T>
         <T style={styles.caseDetail}>
-          Last reported {ago(item.lastReportedAt)} · {statusLabel}
+          {t("moderation.lastReported", {
+            lastReportedAt: ago(item.lastReportedAt),
+            statusLabel,
+          })}
         </T>
       </View>
       <Icon name="chevron-forward" size={19} color={C.muted} />
@@ -120,49 +124,58 @@ export function AppealSection({
   return (
     <View style={[s.card, styles.section]}>
       <Heading level={2} style={styles.sectionTitle}>
-        Appeal
+        {t("moderation.appeal")}
       </Heading>
       <T style={styles.muted}>
         {appeal.status === "pending"
-          ? "The author appealed this removal."
+          ? t("moderation.theAuthorAppealedThisRemoval")
           : appeal.status === "upheld"
-            ? "This appeal was reviewed and the removal stands."
-            : "This appeal was reviewed and the removal was overturned on the record. The deleted post itself cannot be restored."}
+            ? t("moderation.thisAppealWasReviewedAndThe")
+            : t("moderation.thisAppealWasReviewedAndThe2")}
       </T>
       <T style={styles.historyNote}>{appeal.reason}</T>
       {appeal.decisionNote ? (
-        <T style={styles.muted}>Reviewer note: {appeal.decisionNote}</T>
+        <T style={styles.muted}>
+          {t("moderation.reviewerNote", { decisionNote: appeal.decisionNote })}
+        </T>
       ) : null}
       {appeal.status === "pending" ? (
         selfReview ? (
           <T style={styles.muted}>
-            You can’t decide an appeal about your own post. Another current
-            owner or moderator can review it.
+            {t("moderation.youCantDecideAnAppealAbout")}
           </T>
         ) : (
           <>
             <TextInput
-              accessibilityLabel="Appeal decision note"
+              accessibilityLabel={t("moderation.appealDecisionNote")}
               value={note}
               onChangeText={setNote}
               editable={!pending}
               multiline
-              placeholder="Optional note for the appeal record"
+              placeholder={t("moderation.optionalNoteForTheAppealRecord")}
               placeholderTextColor={C.secondary}
               style={[styles.noteInput, pending && styles.disabled]}
             />
             <View style={styles.decisionActions}>
               <Button
-                title={pending === "uphold" ? "Upholding…" : "Uphold removal"}
-                accessibilityLabel="Uphold removal"
+                title={
+                  pending === "uphold"
+                    ? t("moderation.upholding")
+                    : t("moderation.upholdRemoval")
+                }
+                accessibilityLabel={t("moderation.upholdRemoval")}
                 secondary
                 loading={pending === "uphold"}
                 disabled={!!pending}
                 onPress={() => decideNow("uphold")}
               />
               <Button
-                title={pending === "overturn" ? "Overturning…" : "Overturn"}
-                accessibilityLabel="Overturn removal"
+                title={
+                  pending === "overturn"
+                    ? t("moderation.overturning")
+                    : t("moderation.overturn")
+                }
+                accessibilityLabel={t("moderation.overturnRemoval")}
                 loading={pending === "overturn"}
                 disabled={!!pending}
                 onPress={() => decideNow("overturn")}
@@ -170,7 +183,7 @@ export function AppealSection({
             </View>
             {failed ? (
               <T style={styles.muted}>
-                We couldn’t record that appeal decision. Please try again.
+                {t("moderation.weCouldntRecordThatAppealDecision")}
               </T>
             ) : null}
           </>
@@ -182,7 +195,11 @@ export function AppealSection({
 
 export function ReviewHistory({ actions }: { actions: ModerationAction[] }) {
   if (actions.length === 0) {
-    return <T style={styles.muted}>No final decision has been recorded yet.</T>;
+    return (
+      <T style={styles.muted}>
+        {t("moderation.noFinalDecisionHasBeenRecorded")}
+      </T>
+    );
   }
 
   return (
@@ -202,8 +219,10 @@ export function ReviewHistory({ actions }: { actions: ModerationAction[] }) {
           </View>
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <T style={styles.historyTitle}>
-              {moderationDecisionLabel(action.decision)} by{" "}
-              {action.reviewer?.name ?? "a former reviewer"}
+              {t("moderation.by", {
+                decision: moderationDecisionLabel(action.decision),
+              })}{" "}
+              {action.reviewer?.name ?? t("moderation.aFormerReviewer")}
             </T>
             <T style={styles.historyTime}>{ago(action.createdAt)}</T>
             {action.note ? (

@@ -8,6 +8,7 @@ import {
 } from "../shared/stories";
 import { isDefinitivePostPublishError } from "./post-publish-attempt";
 import { isCanonicalManagedSocialMediaUrl } from "../shared/media";
+import { t } from "./i18n";
 
 export const STORY_PUBLISH_PAYLOAD_VERSION = 1;
 type StoryPublishPayload = Omit<StoryCreateInput, "operationId">;
@@ -164,7 +165,7 @@ export function storyPublicationIssue({
   isError: boolean;
 }): string | null {
   if (isError) return STORIES_UNAVAILABLE_MESSAGE;
-  if (!confirmed || isFetching) return "Checking Stories availability…";
+  if (!confirmed || isFetching) return t("stories.checkingStoriesAvailability");
   return status?.ready === true ? null : STORIES_UNAVAILABLE_MESSAGE;
 }
 

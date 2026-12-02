@@ -367,7 +367,7 @@ afterAll(async () => {
   dbFacade.database = null;
 });
 
-describe.sequential("Activity Inbox isolated HTTP E2E", () => {
+describe("Activity Inbox isolated HTTP E2E", { concurrent: false }, () => {
   it("starts empty and exposes only the documented bounded default preferences", async () => {
     expect(await listActivity()).toMatchObject({
       viewerId: 6,

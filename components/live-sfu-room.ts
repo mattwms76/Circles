@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n";
 /**
  * LiveKit SFU room wrapper shared by the web and native adapters.
  *
@@ -134,9 +135,9 @@ export function liveConnectionQualityLabel(
     case "good":
       return "Connection: good";
     case "poor":
-      return "Connection: poor — video quality may drop";
+      return t("live.connectionPoorVideoQualityMayDrop");
     case "lost":
-      return "Connection lost — reconnecting";
+      return t("live.connectionLostReconnecting");
     default:
       return "Connection: checking…";
   }

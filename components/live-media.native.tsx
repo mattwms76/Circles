@@ -34,6 +34,7 @@ import {
   type LiveKitClientModule,
   type LiveSfuRemoteTrack,
 } from "./live-sfu-room";
+import { t } from "../lib/i18n";
 
 type NativeDescription = {
   type: "offer" | "answer";
@@ -214,7 +215,7 @@ export default function LiveMedia({
   const expoGoMessage =
     Constants.appOwnership === "expo" ||
     Constants.executionEnvironment === "storeClient"
-      ? "Live video needs a development or release build; Expo Go cannot load the native WebRTC module."
+      ? t("live.liveVideoNeedsADevelopmentOr")
       : null;
   const displayedStatus = expoGoMessage ?? status;
   const statusPresentation = liveMediaStatusPresentation(
@@ -368,8 +369,7 @@ export default function LiveMedia({
         await session.start();
       } catch {
         if (!active) return;
-        const message =
-          "Live video native support is unavailable. Rebuild the app with the WebRTC config plugin.";
+        const message = t("live.liveVideoNativeSupportIsUnavailable");
         setStatus(message);
         callbacks.onMediaPhaseChange?.({
           phase: "error",
@@ -449,7 +449,7 @@ export default function LiveMedia({
         >
           {connectionQuality
             ? liveConnectionQualityLabel(connectionQuality)
-            : "Some networks need a TURN relay for reliable video."}
+            : t("live.someNetworksNeedATurnRelay")}
         </Text>
       </View>
     </View>

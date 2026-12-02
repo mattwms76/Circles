@@ -28,6 +28,7 @@ import {
   requiresNativeMediaAuthorization,
   resolveMediaUrlForRenderer,
 } from "@/shared/media";
+import { t } from "../lib/i18n";
 
 function resolveMediaUrl(uri: string): string {
   return resolveMediaUrlForRenderer(uri, {
@@ -96,7 +97,7 @@ export function MediaPlaceholder({
   style,
   children,
   onRetry,
-  retryLabel = "Retry attachment",
+  retryLabel = t("feed.retryAttachment"),
   testID,
 }: {
   label: string;
@@ -124,7 +125,7 @@ export function MediaPlaceholder({
           onPress={onRetry}
           style={styles.retry}
         >
-          <Text style={styles.retryText}>Try again</Text>
+          <Text style={styles.retryText}>{t("common.tryAgain")}</Text>
         </Pressable>
       )}
     </View>
@@ -255,7 +256,12 @@ function ImageRenderer({
           label={unavailableLabel}
           style={style}
           testID={props.testID}
-          retryLabel={retryLabel ?? `Retry ${unavailableLabel.toLowerCase()}`}
+          retryLabel={
+            retryLabel ??
+            t("feed.retry", {
+              unavailableLabel: unavailableLabel.toLowerCase(),
+            })
+          }
           onRetry={retryCount === 0 ? retry : undefined}
         >
           {unavailableContent ?? (
