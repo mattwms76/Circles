@@ -58,10 +58,10 @@ const appealNote = z
     (value) => moderationTextLength(value) <= MODERATION_APPEAL_NOTE_MAX,
     "Appeal decision note is too long",
   );
-export const moderationAppealInput = scope
+const moderationAppealInput = scope
   .extend({ caseId: id, reason: appealReason })
   .strict();
-export const moderationAppealDecisionInput = scope
+const moderationAppealDecisionInput = scope
   .extend({
     caseId: id,
     decision: z.enum(["uphold", "overturn"]),

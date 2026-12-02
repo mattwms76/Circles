@@ -16,10 +16,6 @@ import {
  */
 export const LEGACY_APPLICATION_SESSION_COOKIE_NAME = "webdev_app_session";
 
-/** @deprecated Logout compatibility export; do not use for authentication or issuance. */
-export const APPLICATION_SESSION_COOKIE_NAME =
-  LEGACY_APPLICATION_SESSION_COOKIE_NAME;
-
 export function isSecureRequest(req: Request) {
   // A direct TLS server reports https without a forwarding header. Once a forwarding header is
   // present, require one of the explicit trusted-hop contracts below instead of trusting it by

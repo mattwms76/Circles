@@ -38,17 +38,12 @@ function ageBandOfAlias(alias: string): SQL {
   return ageBandSql(sql.raw(`${alias}."dateOfBirth"`));
 }
 
-/** The viewer's current band as a scalar subquery (null when they have no eligible record). */
-export function viewerAgeBandSql(viewerId: number | null): SQL<AgeBand | null> {
-  if (viewerId === null) return sql<AgeBand | null>`null::text`;
-  return viewerRefAgeBandSql(sql`${viewerId}::integer`);
-}
-
 /**
- * The same scalar subquery for a viewer given as a SQL reference (for example a column of a
- * candidate-recipient set), so batch audience checks share this one definition.
+ * The viewer's current band as a scalar subquery (null when they have no eligible record). The
+ * viewer is given as a SQL reference (for example a column of a candidate-recipient set), so
+ * batch audience checks share this one definition.
  */
-export function viewerRefAgeBandSql(viewerRef: SQL): SQL<AgeBand | null> {
+function viewerRefAgeBandSql(viewerRef: SQL): SQL<AgeBand | null> {
   return sql<AgeBand | null>`(
     select ${ageBandOfAlias("viewer_age")}
     from ${userAgeRecords} as viewer_age
@@ -126,18 +121,6 @@ export async function isTakenDown(
   return rows.length > 0;
 }
 
-export async function isAccountSuspended(
-  db: Db,
-  userId: number,
-): Promise<boolean> {
-  const rows = await db
-    .select({ userId: accountSuspensions.userId })
-    .from(accountSuspensions)
-    .where(eq(accountSuspensions.userId, userId))
-    .limit(1);
-  return rows.length > 0;
-}
-
 /** True when a circle belongs to the viewer's space. Circles without a space are never visible. */
 export function circleInViewerSpaceSql(
   viewerId: number | null,
@@ -155,7 +138,7 @@ export function circleInViewerRefSpaceSql(
   return sql`(${circleSpace} is not null and ${circleSpace} = ${viewerRefAgeBandSql(viewerRef)})`;
 }
 
-export type ViewerAgeState = {
+type ViewerAgeState = {
   status: "required" | "pending_verification" | "refused" | "accepted";
   band: AgeBand | null;
 };
@@ -167,7 +150,7 @@ type AgeStateRow = {
 };
 
 /** Pure mapping from an age-record row to the viewer's state; fails closed on bad data. */
-export function ageStateFromRow(row: AgeStateRow | undefined): ViewerAgeState {
+function ageStateFromRow(row: AgeStateRow | undefined): ViewerAgeState {
   if (!row || row.status === null) return { status: "required", band: null };
   if (row.status !== "accepted") return { status: "refused", band: null };
   if (row.verificationStatus === "pending") {
@@ -181,7 +164,7 @@ export function ageStateFromRow(row: AgeStateRow | undefined): ViewerAgeState {
 }
 
 /** Reads the viewer's age state with the band derived in SQL (same clock as every filter). */
-export async function readViewerAgeState(
+async function readViewerAgeState(
   db: Db,
   userId: number,
 ): Promise<ViewerAgeState> {

@@ -23,7 +23,6 @@ import {
   type LiveKitClientModule,
   type LiveSfuRemoteTracks,
 } from "./live-sfu-room";
-export type { LiveMediaProps } from "./live-media-shared";
 
 function browserIceConfiguration(
   relay: Parameters<typeof liveIceServerList>[0],

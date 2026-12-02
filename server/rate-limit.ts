@@ -24,17 +24,17 @@ import { logWarning } from "./log";
  * of one process, so they stay per-process by design (see server/_core/index.ts).
  */
 
-export const RATE_LIMIT_KEY_MAX_LENGTH = 200;
-export const RATE_LIMIT_MEMORY_MAX_KEYS = 10_000;
+const RATE_LIMIT_KEY_MAX_LENGTH = 200;
+const RATE_LIMIT_MEMORY_MAX_KEYS = 10_000;
 
-export type RateLimitHit = {
+type RateLimitHit = {
   /** Attempts in the current window, including this one. */
   attempts: number;
   /** Milliseconds until the window restarts. */
   retryAfterMs: number;
 };
 
-export type RateLimitStore = {
+type RateLimitStore = {
   readonly kind: "database" | "memory";
   hit(key: string, windowMs: number, now: number): Promise<RateLimitHit>;
 };
@@ -100,7 +100,7 @@ function isMissingTable(error: unknown): boolean {
   return false;
 }
 
-export class TableMissingError extends Error {
+class TableMissingError extends Error {
   constructor() {
     super("rateLimitBuckets table is not installed");
     this.name = "TableMissingError";
@@ -111,7 +111,7 @@ export class TableMissingError extends Error {
 const PRUNE_PROBABILITY = 0.01;
 const PRUNE_AFTER_HOURS = 24;
 
-export class DatabaseRateLimitStore implements RateLimitStore {
+class DatabaseRateLimitStore implements RateLimitStore {
   readonly kind = "database" as const;
 
   constructor(private readonly db: RateLimitDatabase) {}
@@ -247,7 +247,7 @@ async function hitWithPolicy(
   }
 }
 
-export type RateLimitRule = {
+type RateLimitRule = {
   /** Short stable name, e.g. "account-export". Part of the stored key. */
   scope: string;
   /** Who is limited. Must not be a raw email address or network address; pass a digest or id. */
@@ -256,7 +256,7 @@ export type RateLimitRule = {
   windowMs: number;
 };
 
-export type RateLimitDecision = {
+type RateLimitDecision = {
   allowed: boolean;
   attempts: number;
   retryAfterSeconds: number;

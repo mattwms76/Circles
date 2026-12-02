@@ -31,8 +31,7 @@ import {
 export const LIVEKIT_WEBHOOK_PATH = "/api/livekit/webhook";
 const LIVEKIT_WEBHOOK_BODY_BYTES = 64 * 1024;
 
-export type LiveKitWebhookOutcome =
-  "ignored" | "viewer-left" | "host-ended" | "stale";
+type LiveKitWebhookOutcome = "ignored" | "viewer-left" | "host-ended" | "stale";
 
 type ParticipantLeft = Readonly<{
   streamId: number;
@@ -125,7 +124,7 @@ export async function applyLiveKitParticipantLeft(
   return viewer ? "viewer-left" : "stale";
 }
 
-export type LiveKitWebhookDependencies = Readonly<{
+type LiveKitWebhookDependencies = Readonly<{
   loadConfiguration?: () => LiveKitConfiguration | null;
   database?: () => Promise<CirclesDatabase>;
 }>;

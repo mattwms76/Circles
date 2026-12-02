@@ -1,4 +1,4 @@
-export type ReadReceiptParticipant = {
+type ReadReceiptParticipant = {
   userId: number;
   lastReadMessageId: number;
   /** For circle conversations, only a currently approved member is an active receipt source. */

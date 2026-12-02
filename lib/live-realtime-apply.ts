@@ -26,12 +26,6 @@ export type LiveRealtimeUtils = {
   };
 };
 
-export function isLiveRealtimeEvent(
-  event: RealtimeEvent,
-): event is Extract<RealtimeEvent, { type: "live" | "live_list" }> {
-  return event.type === "live" || event.type === "live_list";
-}
-
 const KEEP_IN_FLIGHT = { cancelRefetch: false } as const;
 
 /** Returns true when the event was a live hint (and has been applied). */
