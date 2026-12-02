@@ -127,6 +127,51 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await takedown(OWN_POST)).toBeUndefined();
     });
 
+    it("soft-deletes an author's own post when it has an open report, preserving evidence and refusing repeat resolutions", async () => {
+      const { safetyRouter } = await import("../server/safety-router");
+      const adminCaller = safetyRouter.createCaller({
+        user: { id: OWNER, role: "admin" } as never,
+        req: {} as never,
+        res: {} as never,
+      });
+      await fixture.pool.query(
+        `update circles_app.users set role = 'admin' where id = $1`,
+        [OWNER],
+      );
+      await adminCaller.report({
+        targetType: "post",
+        targetId: MEMBER_POST,
+        reason: "Harassment or bullying",
+      });
+
+      await caller(AUTHOR).deletePost({ postId: MEMBER_POST });
+
+      expect(await postRow(MEMBER_POST)).toEqual({
+        id: MEMBER_POST,
+        media: MEDIA,
+      });
+      expect(await takedown(MEMBER_POST)).toEqual({
+        reason: "author_deleted",
+        takenDownBy: AUTHOR,
+      });
+
+      const queue = await adminCaller.adminQueue({ status: "open" });
+      const reportId = queue.items[0]!.id;
+      const resolved = await adminCaller.adminResolve({
+        reportId,
+        action: "takedown",
+        note: "confirmed",
+      });
+      expect(resolved.status).toBe("actioned");
+
+      await expect(
+        adminCaller.adminResolve({
+          reportId,
+          action: "dismiss",
+        }),
+      ).rejects.toMatchObject({ code: "CONFLICT" });
+    });
+
     it("refuses a plain member deleting someone else's post", async () => {
       await expect(
         caller(MEMBER).deletePost({ postId: MEMBER_POST }),
