@@ -11,6 +11,7 @@ const {
   handleLiveChat,
   handleLiveMuteViewer,
   handleLiveUnmuteViewer,
+  handleLiveReact,
   handleLiveSendChat,
 } = await import("../server/live-handlers");
 
@@ -139,6 +140,23 @@ describe.skipIf(!hasSafetyPostgres)(
       await expect(
         handleLiveMuteViewer(ctx(HOST), { streamId: STREAM, userId: HOST }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+
+    it("blocks a muted viewer from sending heart reactions into liveChat and refuses muting on an ended stream", async () => {
+      await handleLiveMuteViewer(ctx(HOST), {
+        streamId: STREAM,
+        userId: VIEWER,
+      });
+      await expect(
+        handleLiveReact(ctx(VIEWER), { streamId: STREAM }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await fixture.pool.query(
+        `update circles_app.streams set status = 'ended', "endedAt" = now() where id = $1`,
+        [STREAM],
+      );
+      await expect(
+        handleLiveMuteViewer(ctx(HOST), { streamId: STREAM, userId: OTHER }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
 
     it("keeps one mute row when the host mutes the same viewer twice", async () => {

@@ -15,6 +15,10 @@ import {
 } from "./livekit-config";
 import { endHostStreamAtomically } from "./live-service";
 import {
+  notifyLiveStreamEnded,
+  notifyLiveViewersChanged,
+} from "./live-realtime";
+import {
   closeLiveKitRoom,
   isLiveKitParticipantConnected,
 } from "./livekit-rooms";
@@ -105,6 +109,7 @@ export async function applyLiveKitParticipantLeft(
       if (error instanceof TRPCError) return "stale";
       throw error;
     }
+    notifyLiveStreamEnded(stream.id);
     await closeLiveKitRoom(config, stream.id);
     return "host-ended";
   }
@@ -121,6 +126,7 @@ export async function applyLiveKitParticipantLeft(
       ),
     )
     .returning({ generation: liveViewers.generation });
+  if (viewer) notifyLiveViewersChanged(stream.id);
   return viewer ? "viewer-left" : "stale";
 }
 

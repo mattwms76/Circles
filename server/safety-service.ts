@@ -1,7 +1,16 @@
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { circles, comments, messages, posts, users } from "../drizzle/schema";
-import { activeHostLeases, liveSignals, streams } from "../drizzle/live-schema";
+import {
+  activeHostLeases,
+  liveSignals,
+  liveViewers,
+  streams,
+} from "../drizzle/live-schema";
+import { loadLiveTransportOrNull } from "./live-handlers-shared";
+import { closeLiveKitRoom } from "./livekit-rooms";
+import { notifyLiveStreamEnded } from "./live-realtime";
+import { publishRealtime } from "./realtime-bus";
 import {
   accountSuspensions,
   contentTakedowns,
@@ -246,18 +255,65 @@ async function recordAdminAction(
   });
 }
 
+type EndedStreamNotice = {
+  streamId: number;
+  recipientIds: number[];
+};
+
 /** Ends live streams immediately (used by takedown and suspension). */
-async function endStreams(tx: CirclesTransaction, streamIds: number[]) {
-  if (!streamIds.length) return;
-  await tx
+async function endStreams(
+  tx: CirclesTransaction,
+  streamIds: number[],
+): Promise<EndedStreamNotice[]> {
+  if (!streamIds.length) return [];
+  const ended = await tx
     .update(streams)
     .set({ status: "ended", endedAt: new Date() })
-    .where(and(inArray(streams.id, streamIds), eq(streams.status, "live")));
-  await tx.delete(liveSignals).where(inArray(liveSignals.streamId, streamIds));
+    .where(and(inArray(streams.id, streamIds), eq(streams.status, "live")))
+    .returning({ id: streams.id, hostId: streams.hostId });
+  if (!ended.length) return [];
+  const endedIds = ended.map((row) => row.id);
+  const viewerRows = await tx
+    .select({ streamId: liveViewers.streamId, userId: liveViewers.userId })
+    .from(liveViewers)
+    .where(
+      and(
+        inArray(liveViewers.streamId, endedIds),
+        sql`${liveViewers.leftAt} is null`,
+      ),
+    );
+  await tx.delete(liveSignals).where(inArray(liveSignals.streamId, endedIds));
   await tx
     .update(activeHostLeases)
     .set({ streamId: null, lastHeartbeatAt: null })
-    .where(inArray(activeHostLeases.streamId, streamIds));
+    .where(inArray(activeHostLeases.streamId, endedIds));
+  return ended.map((stream) => {
+    const recipients = new Set<number>();
+    if (stream.hostId !== null) recipients.add(stream.hostId);
+    for (const v of viewerRows) {
+      if (v.streamId === stream.id) recipients.add(v.userId);
+    }
+    return { streamId: stream.id, recipientIds: [...recipients] };
+  });
+}
+
+async function finalizeEndedStreamsPostCommit(
+  notices: readonly EndedStreamNotice[],
+): Promise<void> {
+  if (!notices.length) return;
+  const transport = loadLiveTransportOrNull();
+  for (const { streamId, recipientIds } of notices) {
+    notifyLiveStreamEnded(streamId);
+    // A taken-down stream or suspended host is filtered out by resolveLiveRealtimeAudience,
+    // so also notify the participants who were in the room when the stream was ended.
+    for (const userId of recipientIds) {
+      publishRealtime(userId, { type: "live", streamId, kind: "state" });
+      publishRealtime(userId, { type: "live_list" });
+    }
+    if (transport?.kind === "sfu") {
+      await closeLiveKitRoom(transport.livekit, streamId);
+    }
+  }
 }
 
 async function takedownWithTx(
@@ -291,7 +347,8 @@ async function takedownWithTx(
       },
       setWhere: ne(contentTakedowns.source, "author_deleted"),
     });
-  if (targetType === "live_stream") await endStreams(tx, [targetId]);
+  const ended =
+    targetType === "live_stream" ? await endStreams(tx, [targetId]) : [];
   await recordAdminAction(tx, {
     adminId,
     action: "takedown",
@@ -300,6 +357,7 @@ async function takedownWithTx(
     reportId,
     note: reason,
   });
+  return ended;
 }
 
 async function suspendWithTx(
@@ -331,7 +389,7 @@ async function suspendWithTx(
     .select({ id: streams.id })
     .from(streams)
     .where(and(eq(streams.hostId, userId), eq(streams.status, "live")));
-  await endStreams(
+  const ended = await endStreams(
     tx,
     live.map((row) => row.id),
   );
@@ -343,6 +401,7 @@ async function suspendWithTx(
     reportId,
     note: reason,
   });
+  return ended;
 }
 
 async function closeReportsOnTarget(
@@ -384,7 +443,7 @@ export async function resolveSafetyReport(
   },
 ): Promise<{ status: "actioned" | "dismissed" }> {
   const db = await requireDb();
-  return db.transaction(async (tx) => {
+  const { status, ended } = await db.transaction(async (tx) => {
     const rows = await tx
       .select()
       .from(safetyReports)
@@ -397,11 +456,12 @@ export async function resolveSafetyReport(
       fail("CONFLICT", "Report has already been resolved");
     }
     const note = input.note ?? report.reason;
+    let endedStreams: EndedStreamNotice[] = [];
     if (input.action === "takedown") {
       if (report.targetType === "user") {
         fail("BAD_REQUEST", "Use suspend for reports about a person");
       }
-      await takedownWithTx(
+      endedStreams = await takedownWithTx(
         tx,
         adminId,
         report.targetType,
@@ -413,7 +473,13 @@ export async function resolveSafetyReport(
       if (report.subjectUserId === null) {
         fail("NOT_FOUND", "This account no longer exists");
       }
-      await suspendWithTx(tx, adminId, report.subjectUserId, note, report.id);
+      endedStreams = await suspendWithTx(
+        tx,
+        adminId,
+        report.subjectUserId,
+        note,
+        report.id,
+      );
     } else {
       await recordAdminAction(tx, {
         adminId,
@@ -424,17 +490,22 @@ export async function resolveSafetyReport(
         note: input.note,
       });
     }
-    const status = input.action === "dismiss" ? "dismissed" : "actioned";
+    const nextStatus =
+      input.action === "dismiss"
+        ? ("dismissed" as const)
+        : ("actioned" as const);
     await closeReportsOnTarget(
       tx,
       adminId,
       report.targetType,
       report.targetId,
-      status,
+      nextStatus,
       input.note,
     );
-    return { status };
+    return { status: nextStatus, ended: endedStreams };
   });
+  await finalizeEndedStreamsPostCommit(ended);
+  return { status };
 }
 
 export async function takedownContent(
@@ -444,8 +515,15 @@ export async function takedownContent(
   reason: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
-    await takedownWithTx(tx, adminId, targetType, targetId, reason, null);
+  const ended = await db.transaction(async (tx) => {
+    const endedStreams = await takedownWithTx(
+      tx,
+      adminId,
+      targetType,
+      targetId,
+      reason,
+      null,
+    );
     await closeReportsOnTarget(
       tx,
       adminId,
@@ -454,7 +532,9 @@ export async function takedownContent(
       "actioned",
       reason,
     );
+    return endedStreams;
   });
+  await finalizeEndedStreamsPostCommit(ended);
   return { success: true };
 }
 
@@ -492,10 +572,12 @@ export async function suspendAccount(
   reason: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
-    await suspendWithTx(tx, adminId, userId, reason, null);
+  const ended = await db.transaction(async (tx) => {
+    const endedStreams = await suspendWithTx(tx, adminId, userId, reason, null);
     await closeReportsOnTarget(tx, adminId, "user", userId, "actioned", reason);
+    return endedStreams;
   });
+  await finalizeEndedStreamsPostCommit(ended);
   return { success: true };
 }
 
