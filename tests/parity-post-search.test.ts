@@ -290,6 +290,6 @@ describe("admin parity post search", () => {
       '{ filter: "for-you", search, limit: UI_COLLECTION_PAGE_SIZE }',
     );
     expect(discover).not.toContain("const posts = feedItems.filter");
-    expect(discover).toContain("feedItems.map((post)");
+    expect(discover).toContain("data={feedItems}");
   });
 });

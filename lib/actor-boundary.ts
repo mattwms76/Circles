@@ -1,3 +1,4 @@
+import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryFilters, QueryKey } from "@tanstack/react-query";
 import type { AuthGateState } from "@/lib/feed-ui-helpers";
 
@@ -89,6 +90,7 @@ const protectedCacheFilter: QueryFilters = {
 export async function resetActorScopedClientState(
   queryClient: ActorBoundaryQueryClient,
 ): Promise<void> {
+  clearOfflineQueryCache();
   let cancellation: Promise<void> | undefined;
   try {
     cancellation = queryClient.cancelQueries(protectedCacheFilter);
