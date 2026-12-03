@@ -11,11 +11,13 @@ operator capability. Content deletion therefore _queues_ a job (`circles_app."me
 | ------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | `mediaDeletion`     | `drainConfiguredMediaDeletions`: deletes up to 25 queued objects, retries with backoff, marks `confirmed` / `failed` | 5 minutes        |
 | `uploadReclamation` | `reconcileExpiredMediaUploads`: expires uploads abandoned for 24 h and releases their quota after confirmed deletion | 1 hour           |
+| `removedContentPurge` | `purgeDueRemovedContent`: deletes removed posts whose 90-day hold has ended (no pending appeal), queues their media and poster, sets `purgedAt` (needs 0060; does nothing before) | 1 day (first run 10 min after start) |
 
 The story purge (`circles_stories.purge_expired_stories`) is **not** run here. Migration 0040
 schedules it daily with `pg_cron` (Supabase has it) and the app's database role has no `EXECUTE`
 on that SECURITY DEFINER function. If `pg_cron` is missing, schedule
-`SELECT circles_stories.purge_expired_stories();` from any scheduler as the owner.
+`SELECT circles_stories.purge_expired_stories();` from any scheduler as the owner. Since 0060 it keeps
+a taken-down story until its 90-day hold ends (`contentTakedowns."purgeAfter"`), then deletes it.
 
 ## Safe defaults
 

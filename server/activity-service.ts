@@ -33,6 +33,7 @@ import { getActivityPostTarget } from "./social-service";
 import { lockActivityRecipient } from "./activity-events";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { loadTakedownHold, publicHold } from "./removed-content-hold";
 
 const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
 type Database = CirclesDatabase | CirclesTransaction;
@@ -425,6 +426,19 @@ export async function resolveActivityTarget(
       .where(eq(moderationAppeals.caseId, modCase.id))
       .limit(1);
     const appeal = appealRows[0];
+    // The removed post is held for REMOVED_CONTENT_HOLD_DAYS; appeals close when the hold ends.
+    // Before migration 0060 there is no hold to report and the window is not enforced.
+    const holdState =
+      modCase.status === "removed"
+        ? await loadTakedownHold(
+            db,
+            "post",
+            modCase.postId ?? modCase.sourcePostId,
+          )
+        : ({ ready: false } as const);
+    const appealWindowOpen = holdState.ready
+      ? holdState.hold?.appealOpen === true
+      : true;
     return {
       viewerId,
       activityId: id,
@@ -436,8 +450,10 @@ export async function resolveActivityTarget(
           item.kind === "moderation_post_removed" &&
           modCase.status === "removed" &&
           modCase.subjectUserId === viewerId &&
-          !appeal,
+          !appeal &&
+          appealWindowOpen,
         appealStatus: appeal ? appeal.status : null,
+        hold: publicHold(holdState),
       },
     };
   }

@@ -5,6 +5,10 @@ import { contentTakedowns } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { isTakenDown } from "./age-space";
 import {
+  assertTakedownNotPurged,
+  insertTakedownIfAbsent,
+} from "./removed-content-hold";
+import {
   canModerateCircle,
   lockCircleAccessForProtectedMutation,
   requireDb,
@@ -18,6 +22,8 @@ type RemovalReason =
 /**
  * Soft delete. The row stays in the database as evidence (for reports, appeals and lawful
  * requests) and a takedown record hides it on every read path, for everyone including its author.
+ * It is held for REMOVED_CONTENT_HOLD_DAYS; a removed post is then permanently deleted
+ * (server/removed-content-purge.ts).
  * Idempotent: removing something already removed changes nothing.
  */
 export async function softDeleteContent(
@@ -29,28 +35,26 @@ export async function softDeleteContent(
     reason: RemovalReason;
   },
 ): Promise<void> {
-  await db
-    .insert(contentTakedowns)
-    .values({
-      targetType: input.targetType,
-      targetId: input.targetId,
-      reason: input.reason,
-      source: input.reason,
-      takenDownBy: input.removedBy,
-    })
-    .onConflictDoNothing({
-      target: [contentTakedowns.targetType, contentTakedowns.targetId],
-    });
+  // The hold clock (REMOVED_CONTENT_HOLD_DAYS) starts now; an existing removal keeps its own.
+  await insertTakedownIfAbsent(db, {
+    targetType: input.targetType,
+    targetId: input.targetId,
+    reason: input.reason,
+    source: input.reason,
+    takenDownBy: input.removedBy,
+  });
 }
 
 /**
  * Undoes a circle-moderation removal (an overturned appeal). Only a record whose source is still
- * circle moderation is lifted: an admin takedown that took over the record stays.
+ * circle moderation is lifted: an admin takedown that took over the record stays. Refused once
+ * the post was permanently deleted at the end of its hold.
  */
 export async function restoreCircleModerationRemoval(
   db: Db,
   postId: number,
 ): Promise<void> {
+  await assertTakedownNotPurged(db, "post", postId);
   await db
     .delete(contentTakedowns)
     .where(

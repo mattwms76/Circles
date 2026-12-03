@@ -172,6 +172,11 @@ vi.mock("@/shared/moderation", () => ({
   moderationTextLength: (value: string) => Array.from(value).length,
 }));
 
+vi.mock(
+  "@/shared/removed-content-hold",
+  async () => import("../shared/removed-content-hold"),
+);
+
 vi.mock("@/lib/moderation-ui", () => ({
   boundModerationNote: (value: string) => value,
   isConfirmedModerationAuthorityLoss: () => false,
