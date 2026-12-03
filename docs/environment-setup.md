@@ -32,24 +32,37 @@ Those values are for a browser on the development machine. On a physical device,
 
 The following variables are required by `node scripts/check-env.mjs --mode runtime`. Sign-in is Supabase email/password. Object storage is Supabase Storage. Leave the optional legacy token-exchange URLs blank.
 
-| Variable                         | Used by                                              | Handling                                                                                                                                                          |
-| -------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CIRCLES_APP_ID`                 | Session app binding                                  | Stable identifier. Copy the previous value when taking over an existing database.                                                                                 |
-| `CIRCLES_SESSION_SECRET`         | Session signing and media encryption key derivation  | **Private.** At least 32 characters. Copy the previous secret unchanged if existing sessions or encrypted uploads must remain readable.                           |
-| `CIRCLES_EMAIL_AUTH_ENABLED`     | Email/password sign-in                               | Set to `true` in production.                                                                                                                                      |
-| `SUPABASE_AUTH_URL`              | Supabase Auth origin                                 | Exact `https://<project-ref>.supabase.co`.                                                                                                                        |
-| `SUPABASE_AUTH_PUBLISHABLE_KEY`  | Supabase Auth                                        | Publishable key only. Never a service-role key.                                                                                                                  |
-| `SUPABASE_DATABASE_URL`          | Private PostgreSQL                                   | **Private server-only.** Session pooler, `circles_app_login`, certificate-verified TLS.                                                                           |
-| `CIRCLES_STORAGE_URL`            | Supabase Storage API origin                          | **Server-only.** Usually the same project origin as Auth.                                                                                                        |
-| `CIRCLES_STORAGE_SECRET`         | Supabase Storage uploads and signed downloads        | **Private server-only service-role key.**                                                                                                                         |
-| `CIRCLES_STORAGE_OBJECT_ORIGINS` | Allowed signed-object hosts                          | Must include the storage origin before media transfers succeed.                                                                                                  |
-| `EXPO_PUBLIC_API_BASE_URL`       | Native API base                                      | Browser-safe HTTP(S) API base. Use local port 3000 only for local development.                                                                                    |
+| Variable                         | Used by                                             | Handling                                                                                                                                |
+| -------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `CIRCLES_APP_ID`                 | Session app binding                                 | Stable identifier. Copy the previous value when taking over an existing database.                                                       |
+| `CIRCLES_SESSION_SECRET`         | Session signing and media encryption key derivation | **Private.** At least 32 characters. Copy the previous secret unchanged if existing sessions or encrypted uploads must remain readable. |
+| `CIRCLES_EMAIL_AUTH_ENABLED`     | Email/password sign-in                              | Set to `true` in production.                                                                                                            |
+| `SUPABASE_AUTH_URL`              | Supabase Auth origin                                | Exact `https://<project-ref>.supabase.co`.                                                                                              |
+| `SUPABASE_AUTH_PUBLISHABLE_KEY`  | Supabase Auth                                       | Publishable key only. Never a service-role key.                                                                                         |
+| `SUPABASE_DATABASE_URL`          | Private PostgreSQL                                  | **Private server-only.** Session pooler, `circles_app_login`, certificate-verified TLS.                                                 |
+| `CIRCLES_STORAGE_URL`            | Supabase Storage API origin                         | **Server-only.** Usually the same project origin as Auth.                                                                               |
+| `CIRCLES_STORAGE_SECRET`         | Supabase Storage uploads and signed downloads       | **Private server-only service-role key.**                                                                                               |
+| `CIRCLES_STORAGE_OBJECT_ORIGINS` | Allowed signed-object hosts                         | Must include the storage origin before media transfers succeed.                                                                         |
+| `EXPO_PUBLIC_API_BASE_URL`       | Native API base                                     | Browser-safe HTTP(S) API base. Use local port 3000 only for local development.                                                          |
 
 `DATABASE_URL` is a legacy administrative MySQL transfer/rollback source, not the current app datastore. `DRIZZLE_DATABASE_URL` is likewise not an API runtime setting. Do not supply either to the API, rerun migrations/seed as setup, or point development tests at the shared selected database.
 
 The runtime check confirms only presence and safe shape where relevant; it does not make database calls, retrieve secrets, or call OAuth/storage services. For `CIRCLES_SESSION_SECRET`, it enforces a **32 Unicode-character minimum**. It cannot prove randomness, so generate and protect the value in the deployment secret store.
 
 For Expo Web, configure at least one exact trusted frontend origin. Local development supplies both `EXPO_PACKAGER_PROXY_URL` and `EXPO_WEB_PREVIEW_URL`; a custom deployment may use one of `FRONTEND_ORIGIN`, `WEB_ORIGIN`, `EXPO_PUBLIC_WEB_URL`, or `PUBLIC_URL` instead. Origins must be scheme + host + optional port only—no path, query, fragment, or credentials. OAuth callback approval additionally consumes `OAUTH_CALLBACK_ORIGIN`, `API_ORIGIN`, `API_BASE_URL`, and `EXPO_PUBLIC_API_BASE_URL`; the preview origins can derive the paired API origin.
+
+## Universal Links and App Links
+
+Native builds claim `https://<host>/circle/…`, `/live/…` and `/chat/…` links for one host. `app.config.ts` reads it from `EXPO_PUBLIC_APP_LINK_HOST` at build time: unset means `vibie.social`; an empty value builds without associated domains or an https intent filter; any other value must be a bare host name (no scheme, path, port or wildcard) or the config fails. Android gets two intent filters: the custom `circles://` scheme (not verified) and an `autoVerify` filter holding only `https` + the link host, so the app never claims https on other hosts.
+
+Verification needs two files on that host, served as JSON with no redirect:
+
+| File                                      | Built from                                                                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `/.well-known/apple-app-site-association` | `APPLE_TEAM_ID` (10 characters) + `APPLE_BUNDLE_ID` (default `com.circlesapp.circles`); paths `/circle/*`, `/live/*`, `/chat/*` |
+| `/.well-known/assetlinks.json`            | `ANDROID_PACKAGE_NAME` (default `com.circlesapp.circles`) + `ANDROID_CERT_SHA256` (comma-separated SHA-256 fingerprints)        |
+
+The API serves both (`server/_core/well-known.ts`) and answers 404 for a file whose values are missing or invalid, never a partial file. `scripts/build-published-web.sh` also writes them into `dist-web/.well-known/` for hosts that serve the web origin from static files (`scripts/write-well-known.mjs`). These are server/build-time settings, not secrets, but keep them out of `EXPO_PUBLIC_*`. Include the Play App Signing certificate fingerprint in `ANDROID_CERT_SHA256`, and keep the bundle id and package in step with `app.config.ts`. See [published-hosting.md](published-hosting.md) for routing.
 
 ## Optional metadata and compatibility aliases
 
@@ -59,10 +72,10 @@ The values below are **already consumed as legacy fallbacks** by the current cod
 
 | Canonical setting                | Consumed legacy/public compatibility aliases                                                                                                                                   |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `CIRCLES_APP_ID`               | `VITE_APP_ID`, `EXPO_PUBLIC_APP_ID`                                                                                                                                            |
-| `CIRCLES_SESSION_SECRET`               | `JWT_SECRET` for legacy server cookie handling only; social media encryption intentionally reads canonical `CIRCLES_SESSION_SECRET` directly.                                        |
-| `CIRCLES_OAUTH_PORTAL_URL`         | `OAUTH_PORTAL_URL`, `VITE_OAUTH_PORTAL_URL`, `EXPO_PUBLIC_OAUTH_PORTAL_URL`                                                                                                    |
-| `CIRCLES_OAUTH_API_URL`            | `OAUTH_SERVER_URL`, `EXPO_PUBLIC_OAUTH_SERVER_URL`                                                                                                                             |
+| `CIRCLES_APP_ID`                 | `VITE_APP_ID`, `EXPO_PUBLIC_APP_ID`                                                                                                                                            |
+| `CIRCLES_SESSION_SECRET`         | `JWT_SECRET` for legacy server cookie handling only; social media encryption intentionally reads canonical `CIRCLES_SESSION_SECRET` directly.                                  |
+| `CIRCLES_OAUTH_PORTAL_URL`       | `OAUTH_PORTAL_URL`, `VITE_OAUTH_PORTAL_URL`, `EXPO_PUBLIC_OAUTH_PORTAL_URL`                                                                                                    |
+| `CIRCLES_OAUTH_API_URL`          | `OAUTH_SERVER_URL`, `EXPO_PUBLIC_OAUTH_SERVER_URL`                                                                                                                             |
 | Browser/API origin configuration | `EXPO_PACKAGER_PROXY_URL`, `EXPO_WEB_PREVIEW_URL`, `FRONTEND_ORIGIN`, `WEB_ORIGIN`, `EXPO_PUBLIC_WEB_URL`, `PUBLIC_URL`, `OAUTH_CALLBACK_ORIGIN`, `API_ORIGIN`, `API_BASE_URL` |
 
 `.env.example` lists every currently consumed variable—including optional origins and aliases—and `--mode template` compares it with explicit source references. `NODE_ENV`, `PORT`, and `EXPO_OS` are process/framework-managed rather than template settings.
