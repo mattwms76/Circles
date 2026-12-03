@@ -1,4 +1,5 @@
--- PREPARED ONLY. Not applied live. Needs explicit postgres owner approval.
+-- APPLIED live on 3 Dec 2026 as migration version 20261203133444, with postgres owner approval.
+-- Do not run it again. The guards below are kept as written when it was applied.
 -- Moves every circle onto the shared category list (shared/circle-categories.ts) and adds
 -- circles_category_check so the database only accepts categories from that list.
 --

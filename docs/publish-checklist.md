@@ -22,6 +22,7 @@ account holder; the rest are done or tracked in a PR.
 | 0060 removed-content 90-day hold (`purgeAfter`/`purgedAt`, story purge keeps held stories) | Prepared, needs owner approval |
 | 0032 app login hardening | In effect: login on, no superuser or RLS bypass, runtime membership set-only, connection limit 20. The file itself cannot re-run because it checks the original password. |
 | `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
+| 0064 circle category list | Applied 3 Dec 2026 with owner approval (version 20261203133444). Do not run it again. |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |
 
 ## Age policy
