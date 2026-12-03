@@ -28,8 +28,11 @@ import {
 } from "@/shared/email-auth-contract";
 import { useAccountSecurityContentData } from "../../hooks/server/use-account-security-content-data";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function AccountSecurityScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { user, authState, requireAuth, refresh } = useCircles();
   if (authState === "checking")
     return (

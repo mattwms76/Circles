@@ -34,4 +34,6 @@ if [ ! -f "$OUTPUT_DIR/index.html" ]; then
   echo "build-published-web: $OUTPUT_DIR/index.html was not produced." >&2
   exit 1
 fi
+# Universal Links / App Links verification files, when their env values are set.
+node scripts/write-well-known.mjs "$OUTPUT_DIR"
 echo "build-published-web: wrote $OUTPUT_DIR"

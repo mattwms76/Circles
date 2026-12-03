@@ -11,6 +11,12 @@ import {
   d28024TabCaptionMode,
 } from "../lib/tab-presentation";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 const runtime = vi.hoisted(() => ({
   dimensions: { width: 320, fontScale: 2 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },

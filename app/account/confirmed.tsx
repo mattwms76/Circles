@@ -19,8 +19,11 @@ import {
 } from "@/components/email-recovery-form";
 import { StatusMessage } from "@/components/status-message";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 /** Email confirmation never treats a provider fragment as a Circles session. */
 export default function EmailConfirmationScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { authState, refresh, showLogin, user } = useCircles();
   const authPresentation = resolveD28008AuthPresentation(authState, !!user);
   const signedIn = authPresentation === "authenticated" && !!user;

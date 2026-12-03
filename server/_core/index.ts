@@ -9,6 +9,7 @@ import express, {
 import { createServer, type Server } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
+import { registerWellKnownRoutes } from "./well-known";
 import {
   MAX_EMAIL_AUTH_BODY_BYTES,
   registerEmailAuthRoutes,
@@ -528,6 +529,8 @@ export function createApiServer() {
       redirect: false,
     }),
   );
+  // Universal Links / App Links verification files (404 until configured).
+  registerWellKnownRoutes(app);
 
   const trustedProxy = configuredTrustedProxyPolicy();
   if (trustedProxy) {

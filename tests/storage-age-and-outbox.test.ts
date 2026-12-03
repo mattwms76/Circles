@@ -169,26 +169,28 @@ describe("actor-scoped offline draft outbox, locale persistence, and Universal/A
   });
 
   it("declares iOS Universal Links and Android HTTPS App Links for circles, live, and chat", () => {
-    expect(appConfig.ios?.associatedDomains).toContain("applinks:vibie.social");
-    const data = appConfig.android?.intentFilters?.[0]?.data ?? [];
-    expect(data).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          scheme: "https",
-          host: "vibie.social",
-          pathPrefix: "/circle/",
-        }),
-        expect.objectContaining({
-          scheme: "https",
-          host: "vibie.social",
-          pathPrefix: "/live/",
-        }),
-        expect.objectContaining({
-          scheme: "https",
-          host: "vibie.social",
-          pathPrefix: "/chat/",
-        }),
-      ]),
-    );
+    expect(appConfig.ios?.associatedDomains).toEqual(["applinks:vibie.social"]);
+    const filters = appConfig.android?.intentFilters ?? [];
+    expect(filters).toHaveLength(2);
+    const [schemeFilter, httpsFilter] = filters;
+    // The custom scheme stays in its own, unverified filter.
+    expect(schemeFilter?.autoVerify).toBeUndefined();
+    expect(schemeFilter?.data).toEqual([{ scheme: appConfig.scheme }]);
+    // The verified filter holds only https for the link host: Android combines
+    // every data element of one filter, so nothing else may share it.
+    expect(httpsFilter?.autoVerify).toBe(true);
+    expect(httpsFilter?.data).toEqual([
+      { scheme: "https", host: "vibie.social", pathPrefix: "/circle/" },
+      { scheme: "https", host: "vibie.social", pathPrefix: "/live/" },
+      { scheme: "https", host: "vibie.social", pathPrefix: "/chat/" },
+    ]);
+    for (const filter of filters) {
+      const data = [filter.data ?? []].flat();
+      if (data.some((entry) => entry.scheme === "https")) {
+        expect(data.every((entry) => entry.scheme === "https")).toBe(true);
+        expect(data.every((entry) => entry.host === "vibie.social")).toBe(true);
+      }
+      expect(data.some((entry) => entry.host === "*")).toBe(false);
+    }
   });
 });

@@ -10,7 +10,7 @@ Circles publishes as a static web frontend plus a container API on the same orig
 | ------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Web frontend | `scripts/build-published-web.sh` → `dist-web/` | Installs the committed lockfile with pnpm 9.12.0, then runs `expo export --platform web` with `CIRCLES_WEB_OUTPUT=single`. |
 | API          | `Dockerfile`                                   | Unchanged: Node 22.23.4 (digest-pinned), `node dist/index.js`, honours `PORT`, health check on `/api/ready`.               |
-| Routing      | Project config `routes`                        | `/api/*` → server; `/*` → static with SPA fallback.                                                                        |
+| Routing      | Project config `routes`                        | `/api/*` and `/.well-known/*` → server; `/*` → static with SPA fallback.                                                   |
 
 The published build uses Expo's single-page output because the hosting layer answers unknown page paths with the root `index.html`. Static output writes literal files such as `circle/[id].html`, which a host cannot match to `/circle/42`. Preview and local development keep `static` output; only the publish build sets `CIRCLES_WEB_OUTPUT=single`, and any other value fails the build. The web client already calls the API at `window.location.origin`, so the same-origin `/api/*` rule needs no client change.
 
@@ -21,7 +21,7 @@ A clean copy of the checkout with an empty pnpm store built in 43 seconds (1,278
 ## Owner steps before the first publish
 
 1. Set the container environment from `.env.example`: `CIRCLES_APP_ID`, `CIRCLES_SESSION_SECRET`, `SUPABASE_DATABASE_URL`, `SUPABASE_AUTH_URL`, `SUPABASE_AUTH_PUBLISHABLE_KEY`, `CIRCLES_EMAIL_AUTH_ENABLED=true`, and the Supabase Storage settings.
-2. Put the web export and the API behind one origin. Route `/api/*` and `/starter/*` to the container and every other path to `index.html`.
+2. Put the web export and the API behind one origin. Route `/api/*`, `/starter/*` and `/.well-known/*` to the container and every other path to `index.html`. The container serves the Universal Links / App Links files with `application/json` and answers 404 until `APPLE_TEAM_ID` / `ANDROID_CERT_SHA256` are set (docs/environment-setup.md). If the host cannot route `/.well-known/*` to the container, the web build also writes the files into `dist-web/.well-known/`; then make sure the host serves `apple-app-site-association` (no extension) as `application/json` without a redirect, and note that an unconfigured file falls back to `index.html` instead of 404.
 3. After the domain is known, set `FRONTEND_ORIGIN` to that exact origin.
 4. Add `<origin>/account/confirmed` and `<origin>/account/reset` to the Supabase Auth redirect allow-list, and configure custom SMTP.
 5. Confirm `/api/ready` returns 200 and that email sign-in, a circle page, and a media upload work on the published domain.

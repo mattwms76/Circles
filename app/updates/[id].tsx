@@ -31,6 +31,7 @@ import {
 import { useActivityDetailData } from "../../hooks/server/use-activity-detail-data";
 import { useModerationTargetCardData } from "../../hooks/server/use-moderation-target-card-data";
 import { getFormattingLocale, t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 import {
   isRemovedContentAppealOpen,
   type RemovedContentHold,
@@ -388,6 +389,8 @@ export function ActivityDetail({
 }
 
 export default function ActivityDetailScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const activityId = parseActivityRouteId(Array.isArray(id) ? undefined : id);
   const router = useRouter();
