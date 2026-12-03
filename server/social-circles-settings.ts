@@ -3,12 +3,17 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
+import { scheduledStreams, streams } from "../drizzle/live-schema";
 import { circles, memberships } from "../drizzle/schema";
 import type { Circle } from "../shared/social";
 import { assertCircleInViewerSpace } from "./age-space";
 import { apiError } from "./api-error";
+import {
+  endLiveStreamsInTransaction,
+  finalizeEndedStreamsPostCommit,
+} from "./live-stream-ending";
 import {
   normalizeCirclePrompt,
   readCirclePrompt,
@@ -185,19 +190,45 @@ export async function transferCircleOwnership(
 /**
  * Deletes a circle and everything hanging off it. Owner-only, and deliberately unambiguous: the
  * rows cascade, so this is offered only for a circle the owner actually wants gone.
+ *
+ * streams.circleId is ON DELETE SET NULL, and a circle-less stream is a global one. A stream still
+ * live in this circle would therefore become visible to the whole age space the moment the circle
+ * row goes, so every live stream in it is ended first, in the same transaction (after the circle
+ * lock, which every live write takes before its lease and stream locks). Upcoming schedules for the
+ * circle are cancelled too. Realtime hints and LiveKit room closure run after commit.
  */
 export async function deleteCircle(
   actorId: number,
   circleId: number,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
+  const ended = await db.transaction(async (tx) => {
     const circle = await lockCircleForProtectedMutation(tx, circleId);
     await assertCircleInViewerSpace(tx, actorId, circle);
     if (circle.ownerId !== actorId) {
       apiError("FORBIDDEN", "Only the circle owner may delete it");
     }
+    const live = await tx
+      .select({ id: streams.id })
+      .from(streams)
+      .where(and(eq(streams.circleId, circleId), eq(streams.status, "live")));
+    const endedStreams = await endLiveStreamsInTransaction(
+      tx,
+      live.map((row) => row.id),
+    );
+    await tx
+      .update(scheduledStreams)
+      .set({ cancelledAt: new Date() })
+      .where(
+        and(
+          eq(scheduledStreams.circleId, circleId),
+          isNull(scheduledStreams.cancelledAt),
+          isNull(scheduledStreams.startedStreamId),
+        ),
+      );
     await tx.delete(circles).where(eq(circles.id, circleId));
+    return endedStreams;
   });
+  await finalizeEndedStreamsPostCommit(ended);
   return { success: true };
 }
