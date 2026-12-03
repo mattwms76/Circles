@@ -59,12 +59,15 @@ Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats r
 
 ## Checks
 
+Run the local merge gate before every push or merge. It runs the main CI job's checks in order and stops at the first failure:
+
 ```sh
-pnpm check
-pnpm lint:ci
-pnpm test
-pnpm build
+pnpm verify          # format, env template, types, zero-warning lint, tests, remediation contracts, API build
+pnpm verify:quick    # format, types and lint only
+pnpm hooks:install   # once per clone: runs verify:quick before every git push
 ```
+
+With PostgreSQL 17 installed locally, `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. While GitHub Actions is unavailable, `pnpm verify` is the only merge gate; CI does not replace it.
 
 The native launcher, splash, adaptive icon and monochrome assets use the Circles ring identity. Platform logo metadata is separate from bundled native assets.
 
