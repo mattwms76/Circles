@@ -165,10 +165,20 @@ export class EmailAuthThrottle {
 }
 
 /**
- * Admission control backed by the shared rate-limit store. Three independent budgets (one global,
- * one per network, one per account) as in `EmailAuthThrottle`. They are checked widest first and
- * stop at the first refusal, so a flood that is already refused does not also write a counter
- * row per budget.
+ * Admission control backed by the shared rate-limit store. Three independent budgets (per network,
+ * per account, one global) as in `EmailAuthThrottle`. The shared store can only count, not peek,
+ * so the budgets are consumed narrowest-first and stop at the first refusal:
+ *
+ *  - network first: it is the requester's own budget, so a network that is already refused cannot
+ *    go on charging the account budget of whatever email it names;
+ *  - account next;
+ *  - global last, charged only for a request both narrower budgets admitted. A refused flood
+ *    therefore never consumes the budget every other client shares: one network can spend at most
+ *    its own network limit of the global budget per window.
+ *
+ * A refused request leaves every later budget untouched, as in the in-memory variant. Without a
+ * peek, the budgets before the refusing one are still charged; with this order those are only the
+ * requester's own network budget and the account it named.
  */
 export class SharedEmailAuthThrottle implements EmailAuthAdmission {
   private readonly limits: EmailAuthThrottleLimits;
@@ -189,11 +199,6 @@ export class SharedEmailAuthThrottle implements EmailAuthAdmission {
     }
     const budgets = [
       {
-        scope: "email-auth-global",
-        key: "all",
-        limit: this.limits.globalLimit,
-      },
-      {
         scope: "email-auth-network",
         key: keys.networkKey,
         limit: this.limits.networkLimit,
@@ -202,6 +207,11 @@ export class SharedEmailAuthThrottle implements EmailAuthAdmission {
         scope: "email-auth-account",
         key: keys.accountKey,
         limit: this.limits.accountLimit,
+      },
+      {
+        scope: "email-auth-global",
+        key: "all",
+        limit: this.limits.globalLimit,
       },
     ];
     for (const budget of budgets) {

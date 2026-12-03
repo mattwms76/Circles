@@ -142,6 +142,64 @@ describe("SharedEmailAuthThrottle", () => {
     ]);
   });
 
+  it("a single network's flood cannot spend the global budget everyone shares", async () => {
+    // Production shape: the global budget is far wider than one network's.
+    const throttle = new SharedEmailAuthThrottle(
+      { accountLimit: 8, networkLimit: 32, globalLimit: 256 },
+      env,
+    );
+    let admitted = 0;
+    // One network hammers 1,000 different accounts inside one window.
+    for (let n = 0; n < 1_000; n += 1) {
+      if (
+        await throttle.checkAndRecordAdmission(
+          { accountKey: `flood-${n}`, networkKey: "attacker" },
+          1000,
+        )
+      ) {
+        admitted += 1;
+      }
+    }
+    expect(admitted).toBe(32);
+    // Only the 32 admitted attempts were charged globally, so 224 strangers still get in.
+    const others: boolean[] = [];
+    for (let n = 0; n < 224; n += 1) {
+      others.push(
+        await throttle.checkAndRecordAdmission(
+          { accountKey: `person-${n}`, networkKey: `home-${n}` },
+          1000,
+        ),
+      );
+    }
+    expect(others.every(Boolean)).toBe(true);
+    // And the global budget still holds exactly at its limit.
+    expect(
+      await throttle.checkAndRecordAdmission(
+        { accountKey: "one-more", networkKey: "home-one-more" },
+        1000,
+      ),
+    ).toBe(false);
+  });
+
+  it("a refused network stops charging the account it names", async () => {
+    const throttle = new SharedEmailAuthThrottle(
+      { accountLimit: 3, networkLimit: 2, globalLimit: 100 },
+      env,
+    );
+    const ask = (networkKey: string) =>
+      throttle.checkAndRecordAdmission(
+        { accountKey: "victim", networkKey },
+        1000,
+      );
+    expect([await ask("attacker"), await ask("attacker")]).toEqual([
+      true,
+      true,
+    ]);
+    // The attacker's network is now refused; further attempts must not burn the victim's budget.
+    for (let n = 0; n < 20; n += 1) expect(await ask("attacker")).toBe(false);
+    expect(await ask("victim-home")).toBe(true);
+  });
+
   it("refuses incomplete keys", async () => {
     const throttle = new SharedEmailAuthThrottle({}, env);
     expect(

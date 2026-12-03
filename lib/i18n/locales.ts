@@ -37,6 +37,10 @@ export function catalogFor(locale: AppLocale): TranslatedCatalog {
   return LOCALES[locale].catalog;
 }
 
+export function isShippedLocale(tag: string): tag is ShippedLocale {
+  return Object.prototype.hasOwnProperty.call(LOCALES, tag);
+}
+
 /**
  * Picks the best shipped locale for the device's preferred language tags:
  * an exact (case-insensitive) match first, then the bare language subtag, then English.
