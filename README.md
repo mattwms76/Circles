@@ -67,7 +67,7 @@ pnpm verify:quick    # format, types and lint only
 pnpm hooks:install   # once per clone: runs verify:quick before every git push
 ```
 
-With PostgreSQL 17 installed locally, `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. While GitHub Actions is unavailable, `pnpm verify` is the only merge gate; CI does not replace it.
+With PostgreSQL 16 and 17 and the `age` CLI installed locally (as CI installs them), `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. While GitHub Actions is unavailable, `pnpm verify` is the only merge gate; CI does not replace it.
 
 The native launcher, splash, adaptive icon and monochrome assets use the Circles ring identity. Platform logo metadata is separate from bundled native assets.
 

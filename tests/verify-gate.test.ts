@@ -52,12 +52,20 @@ describe("local verify gate", () => {
     expect(nodeVersionOk("24.1.0")).toBe(true);
   });
 
-  it("detects a local PostgreSQL and honours the skip switch", () => {
+  it("detects a local PostgreSQL plus age and honours the skip switch", () => {
     const yes = () => true;
-    expect(hasLocalPostgres({} as NodeJS.ProcessEnv, yes)).toBe(true);
+    const env = { PATH: "/usr/bin" } as unknown as NodeJS.ProcessEnv;
+    expect(hasLocalPostgres(env, yes)).toBe(true);
+    // PostgreSQL without the `age` CLI cannot run test:ci.
+    expect(hasLocalPostgres(env, (p) => !String(p).endsWith("/age"))).toBe(
+      false,
+    );
     expect(
       hasLocalPostgres(
-        { CIRCLES_VERIFY_SKIP_POSTGRES: "1" } as unknown as NodeJS.ProcessEnv,
+        {
+          CIRCLES_VERIFY_SKIP_POSTGRES: "1",
+          PATH: "/usr/bin",
+        } as unknown as NodeJS.ProcessEnv,
         yes,
       ),
     ).toBe(false);

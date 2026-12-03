@@ -20,10 +20,21 @@ export function nodeVersionOk(version = process.versions.node) {
   return major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1]);
 }
 
+/**
+ * True when `test:ci` can run: the same PostgreSQL 16 and 17 server binaries and `age` CLI that
+ * tests/helpers/require-postgres.setup.ts requires (and CI installs).
+ */
 export function hasLocalPostgres(env = process.env, exists = existsSync) {
   if (env.CIRCLES_VERIFY_SKIP_POSTGRES === "1") return false;
-  const bin = env.POSTGRES17_BIN ?? "/usr/lib/postgresql/17/bin";
-  return exists(`${bin}/initdb`) || exists(`${bin}/postgres`);
+  const bins = [
+    env.CIRCLES_SAFETY_PG_BIN || "/usr/lib/postgresql/17/bin",
+    env.CIRCLES_SOCIAL_PG_BIN || "/usr/lib/postgresql/16/bin",
+  ];
+  if (!bins.every((bin) => exists(`${bin}/initdb`) && exists(`${bin}/postgres`))) {
+    return false;
+  }
+  const path = (env.PATH ?? "").split(":").filter(Boolean);
+  return path.some((dir) => exists(`${dir}/age`));
 }
 
 /** The ordered steps for a run. Each step is [label, pnpm script arguments]. */
@@ -57,7 +68,7 @@ function main(argv) {
   const postgres = !quick && hasLocalPostgres();
   if (!quick && !postgres) {
     console.warn(
-      "verify: no local PostgreSQL 17 found, so PostgreSQL-backed tests will skip. CI requires them.",
+      "verify: PostgreSQL 16 and 17 binaries and the `age` CLI were not all found, so PostgreSQL-backed tests will skip. CI requires them.",
     );
   }
   const pnpm = process.env.npm_execpath?.includes("pnpm")
