@@ -93,6 +93,7 @@ describe("migration static contracts", () => {
       "0061_circles_validate_stream_host_fk.sql": "20261203122307",
       "0062_circles_health_runs_force_rls.sql": "20261203122330",
       "0063_circles_ops_health_contract_refresh.sql": "20261203133355",
+      "0064_circles_category_list.sql": "20261203133444",
     };
     for (const [name, version] of Object.entries(applied)) {
       const head = readFileSync(path.join(migrationsDir, name), "utf8")

@@ -10,7 +10,7 @@ them, because that would change the recorded order.
 
 `0060` to `0062` were prepared as `0052` to `0054` on 30 Nov 2026 and renumbered on 3 Dec 2026,
 before any of them ran, because main had already used `0052` to `0059` for other files.
-On 3 Dec 2026, `0061` to `0063` were applied live and `0060` was retired without being applied,
+On 3 Dec 2026, `0061` to `0064` were applied live and `0060` was retired without being applied,
 because live already had an index on each of its columns. On the same day, every older file
 that was already live had its header updated to say so.
 
