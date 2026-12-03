@@ -52,6 +52,19 @@ export function parseDateOfBirth(value: string): CalendarDate | null {
   return { year, month, day };
 }
 
+/**
+ * Shapes what someone types into the date-of-birth field as `YYYY-MM-DD`. The iOS number pad
+ * has no "-" key, so the separators are inserted as digits are typed; pasted or hand-typed
+ * separators ("2008/05/21", "2008-05-21") are normalised the same way. Only the first eight
+ * digits are kept and no trailing hyphen is added, so backspace removes digits naturally.
+ */
+export function formatDateOfBirthInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
 /** The calendar date of `instant` in UTC, which is the zone the database also uses. */
 function utcCalendarDate(instant: Date): CalendarDate {
   return {

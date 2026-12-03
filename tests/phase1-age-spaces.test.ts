@@ -13,6 +13,7 @@ import {
   ageBandForAge,
   assessDateOfBirth,
   completedYears,
+  formatDateOfBirthInput,
   parseDateOfBirth,
 } from "../shared/age";
 import {
@@ -71,6 +72,38 @@ describe("age rules (pure)", () => {
     expect(parseDateOfBirth("2009-02-29")).toBeNull();
     expect(parseDateOfBirth("2009-13-01")).toBeNull();
     expect(parseDateOfBirth("14/11/2008")).toBeNull();
+  });
+
+  it("inserts YYYY-MM-DD separators as digits are typed on a number pad", () => {
+    // Typing one digit at a time, as the iOS number pad (no "-" key) does.
+    let value = "";
+    const shown: string[] = [];
+    for (const digit of "20080521") {
+      value = formatDateOfBirthInput(value + digit);
+      shown.push(value);
+    }
+    expect(shown).toEqual([
+      "2",
+      "20",
+      "200",
+      "2008",
+      "2008-0",
+      "2008-05",
+      "2008-05-2",
+      "2008-05-21",
+    ]);
+    expect(parseDateOfBirth(value)).toEqual({ year: 2008, month: 5, day: 21 });
+  });
+
+  it("normalises pasted or hand-typed separators and ignores extra characters", () => {
+    expect(formatDateOfBirthInput("2008-05-21")).toBe("2008-05-21");
+    expect(formatDateOfBirthInput("2008/05/21")).toBe("2008-05-21");
+    expect(formatDateOfBirthInput(" 2008.05.21 ")).toBe("2008-05-21");
+    expect(formatDateOfBirthInput("200805219")).toBe("2008-05-21");
+    expect(formatDateOfBirthInput("2008-")).toBe("2008");
+    expect(formatDateOfBirthInput("2008-05-")).toBe("2008-05");
+    expect(formatDateOfBirthInput("")).toBe("");
+    expect(formatDateOfBirthInput("abc")).toBe("");
   });
 
   it("puts 16-17 in Teen Space, 18+ in Adult Space and refuses under-16s", () => {

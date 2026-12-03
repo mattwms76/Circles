@@ -7,6 +7,7 @@ import {
   ACCOUNT_SUSPENDED_MESSAGE,
   AGE_BAND_LABELS,
   assessDateOfBirth,
+  formatDateOfBirthInput,
   UNDER_MINIMUM_AGE_MESSAGE,
 } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
@@ -153,7 +154,8 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
       <Input
         label={t("ageGate.dateOfBirthYyyyMmDd")}
         value={value}
-        onChangeText={setValue}
+        // The iOS number pad has no "-" key, so hyphens are inserted as digits are typed.
+        onChangeText={(next) => setValue(formatDateOfBirthInput(next))}
         placeholder="2008-05-21"
         autoCapitalize="none"
         autoCorrect={false}

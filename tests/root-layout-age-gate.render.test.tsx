@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
+import { act } from "react-test-renderer";
 import { allText, renderTree, rerender } from "./helpers/render-tree";
 
 const fixture = vi.hoisted(() => ({
@@ -15,6 +16,12 @@ const fixture = vi.hoisted(() => ({
   },
   stackMounts: 0,
   stackUnmounts: 0,
+  dobInput: null as {
+    value: string;
+    onChangeText: (value: string) => void;
+    inputMode?: string;
+  } | null,
+  continueDisabled: null as boolean | null,
 }));
 
 vi.mock("@/global.css", () => ({}));
@@ -149,11 +156,20 @@ vi.mock("@/components/circles-ui", async () => {
   const text = ({ children }: { children?: React.ReactNode }) =>
     React.createElement("Text", null, children);
   return {
-    Button: ({ title }: { title: string }) =>
-      React.createElement("Button", null, title),
+    Button: ({ title, disabled }: { title: string; disabled?: boolean }) => {
+      if (title === "Continue") fixture.continueDisabled = !!disabled;
+      return React.createElement("Button", null, title);
+    },
     C: { bg: "#fff", secondary: "#666", warning: "#c00" },
     Heading: text,
-    Input: () => React.createElement("Input"),
+    Input: (props: {
+      value: string;
+      onChangeText: (value: string) => void;
+      inputMode?: string;
+    }) => {
+      fixture.dobInput = props;
+      return React.createElement("Input", { value: props.value });
+    },
     Loading: () =>
       React.createElement("Text", null, "Bringing your world together…"),
     T: text,
@@ -186,6 +202,8 @@ beforeEach(() => {
   };
   fixture.stackMounts = 0;
   fixture.stackUnmounts = 0;
+  fixture.dobInput = null;
+  fixture.continueDisabled = null;
 });
 
 describe("root age gate navigator lifecycle", () => {
@@ -222,5 +240,30 @@ describe("root age gate navigator lifecycle", () => {
     expect(allText(renderer)).toContain("Protected route content");
     expect(fixture.stackMounts).toBe(1);
     expect(fixture.stackUnmounts).toBe(0);
+  });
+
+  it("lets a number-pad user type a date of birth without a hyphen key", async () => {
+    fixture.authState = "authenticated";
+    fixture.user = { id: 5, name: "Matt" };
+    fixture.ageStatus = {
+      isLoading: false,
+      isError: false,
+      error: null,
+      data: { state: "required" },
+      refetch: vi.fn(),
+    };
+    await renderTree(createElement(RootLayout));
+    expect(fixture.dobInput?.inputMode).toBe("numeric");
+    expect(fixture.continueDisabled).toBe(true);
+
+    for (const digit of "20080521") {
+      const input = fixture.dobInput!;
+      await act(async () => {
+        input.onChangeText(input.value + digit);
+      });
+    }
+
+    expect(fixture.dobInput?.value).toBe("2008-05-21");
+    expect(fixture.continueDisabled).toBe(false);
   });
 });
