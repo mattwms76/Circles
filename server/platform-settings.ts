@@ -1,3 +1,4 @@
+import { isRecord } from "../shared/guards";
 import { sql, type SQL } from "drizzle-orm";
 import {
   PLATFORM_UPLOAD_HARD_CAP_BYTES,
@@ -8,6 +9,8 @@ import {
 } from "../shared/platform-settings";
 import { getDb } from "./db";
 import { apiError } from "./api-error";
+import { securityControlsArmed } from "./_core/strict-runtime";
+import { describeLiveMediaTransport } from "./live-transport";
 
 /**
  * The narrow common surface implemented by both a Drizzle database and its
@@ -35,8 +38,16 @@ function platformSettingsIntegrationEnabled(): boolean {
   return process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED === "true";
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function liveReleaseAccepted(): boolean {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.CIRCLES_LIVE_RELEASE_ACCEPTED === "true"
+  );
+}
+
+/** LiveKit SFU, or P2P with a validated TURN relay (never STUN-only). */
+function liveRelayConfigured(): boolean {
+  return describeLiveMediaTransport().configured;
 }
 
 function parseMobileFeatureSettings(
@@ -129,6 +140,18 @@ async function readMobileFeatureSettings(
   return settings;
 }
 
+/** Read the admin Live switch without defaulting to enabled on missing settings. */
+export async function isLiveFeatureEnabled(
+  executor: PlatformSettingsExecutor,
+): Promise<boolean> {
+  if (!platformSettingsIntegrationEnabled()) return false;
+  try {
+    return (await readMobileFeatureSettings(executor)).liveStreamingEnabled;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Safely reports whether the optional integration can currently read its
  * bounded feature DTO. Status is observational only and never enables a write.
@@ -139,6 +162,9 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "inactive",
       feature_readiness: false,
       settings: null,
+      ...(process.env.NODE_ENV === "production"
+        ? { liveAvailability: "unavailable" as const }
+        : {}),
     };
   }
 
@@ -149,6 +175,9 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
         integration: "active",
         feature_readiness: false,
         settings: null,
+        ...(process.env.NODE_ENV === "production"
+          ? { liveAvailability: "unavailable" as const }
+          : {}),
       };
     }
     const settings = await readMobileFeatureSettings(db);
@@ -156,12 +185,25 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "active",
       feature_readiness: true,
       settings,
+      ...(process.env.NODE_ENV === "production"
+        ? {
+            liveAvailability:
+              liveReleaseAccepted() &&
+              settings.liveStreamingEnabled &&
+              liveRelayConfigured()
+                ? ("available" as const)
+                : ("unavailable" as const),
+          }
+        : {}),
     };
   } catch {
     return {
       integration: "active",
       feature_readiness: false,
       settings: null,
+      ...(process.env.NODE_ENV === "production"
+        ? { liveAvailability: "unavailable" as const }
+        : {}),
     };
   }
 }
@@ -170,13 +212,42 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
  * Authoritatively admits a feature mutation. Enabled mode has no defaults:
  * a missing, malformed, or unavailable reader fails closed with a safe 503.
  */
+const MAINTENANCE_MESSAGE =
+  "Circles is temporarily unavailable for maintenance.";
+
+function settingsClosed(): boolean {
+  return !platformSettingsIntegrationEnabled() && securityControlsArmed();
+}
+
+export async function assertSocialWritesOpen(
+  executor: PlatformSettingsExecutor,
+): Promise<void> {
+  if (!platformSettingsIntegrationEnabled()) {
+    if (securityControlsArmed()) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
+    return;
+  }
+  const settings = await readMobileFeatureSettings(executor);
+  if (settings.maintenanceMode) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
+}
+
 export async function assertPlatformFeature(
   executor: PlatformSettingsExecutor,
   key: PlatformFeature,
 ): Promise<void> {
-  if (!platformSettingsIntegrationEnabled()) return;
+  if (
+    key === "liveStreamingEnabled" &&
+    process.env.NODE_ENV === "production" &&
+    (!platformSettingsIntegrationEnabled() || !liveReleaseAccepted())
+  ) {
+    featureUnavailable();
+  }
+  if (!platformSettingsIntegrationEnabled()) {
+    if (settingsClosed()) featureUnavailable();
+    return;
+  }
 
   const settings = await readMobileFeatureSettings(executor);
+  if (settings.maintenanceMode) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
   if (!settings[key]) featureUnavailable();
 }
 
@@ -192,10 +263,13 @@ export async function assertPlatformUploadSizeWithLimit(
     apiError("BAD_REQUEST", "Upload size is invalid.");
   }
   if (bytes > PLATFORM_UPLOAD_HARD_CAP_BYTES) uploadTooLarge();
-  if (!platformSettingsIntegrationEnabled())
+  if (!platformSettingsIntegrationEnabled()) {
+    if (settingsClosed()) featureUnavailable();
     return PLATFORM_UPLOAD_HARD_CAP_BYTES;
+  }
 
   const settings = await readMobileFeatureSettings(executor);
+  if (settings.maintenanceMode) apiError("FORBIDDEN", MAINTENANCE_MESSAGE);
   const maxBytes = Math.min(
     PLATFORM_UPLOAD_HARD_CAP_BYTES,
     settings.maxUploadMb * 1024 * 1024,

@@ -2,9 +2,8 @@ import { CIRCLE_PROMPT_MAX } from "../shared/limits";
 import { and, desc, eq } from "drizzle-orm";
 import { circlePrompts, promptPosts } from "../drizzle/member-features-schema";
 import { posts } from "../drizzle/schema";
-import type { CirclesDatabase, CirclesTransaction } from "./db";
-
-export { CIRCLE_PROMPT_MAX };
+import { notTakenDownSql, viewerCanSeeUserSql } from "./age-space";
+import type { CirclesTransaction } from "./db";
 
 export function normalizeCirclePrompt(value: string): string {
   const body = value.trim().replace(/\s+/g, " ");
@@ -14,7 +13,11 @@ export function normalizeCirclePrompt(value: string): string {
   return body;
 }
 
-export async function readCirclePrompt(db: CirclesDatabase, circleId: number) {
+export async function readCirclePrompt(
+  db: CirclesTransaction,
+  circleId: number,
+  viewerId: number | null,
+) {
   const current = await db
     .select({
       body: circlePrompts.body,
@@ -39,6 +42,9 @@ export async function readCirclePrompt(db: CirclesDatabase, circleId: number) {
       and(
         eq(promptPosts.circleId, circleId),
         eq(promptPosts.promptBody, prompt.body),
+        eq(posts.circleId, circleId),
+        viewerCanSeeUserSql(viewerId, posts.authorId),
+        notTakenDownSql("post", posts.id),
       ),
     )
     .orderBy(desc(posts.id))

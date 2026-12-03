@@ -1,7 +1,7 @@
 -- Shared rate-limit counters (sign-in, account data export). PREPARED ONLY -- not applied live.
--- Like 0028-0041 this needs explicit postgres owner approval. Until it is applied the server
--- logs one warning ("rate_limit.store_fallback") and uses its in-memory limiter, so deploying
--- the code before this migration is safe; it is only per-instance until the table exists.
+-- Like 0028-0041 this needs explicit postgres owner approval. Production sign-in/export
+-- rate limits fail closed until this shared table is installed; development may use a
+-- temporary in-memory fallback. Do not apply this migration without owner approval.
 -- Rollback: drop the table; counters are disposable.
 BEGIN;
 SET LOCAL lock_timeout = '2s';

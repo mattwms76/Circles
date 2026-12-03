@@ -1,15 +1,13 @@
 {
   "version": 1,
   "endpoints": {
-    "social.feed": {
+    "social.feedPage": {
       "input": {
-        "filter": "for-you"
+        "filter": "for-you",
+        "limit": 20
       }
     },
     "social.circles": {
-      "input": {}
-    },
-    "social.profiles": {
       "input": {}
     },
     "social.publicationStatus": {

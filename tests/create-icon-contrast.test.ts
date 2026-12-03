@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readLocalizedSource } from "./helpers/localized-source";
 
-const circlesScreenSource = readFileSync(
+const circlesScreenSource = readLocalizedSource(
   resolve(process.cwd(), "app/(tabs)/circles.tsx"),
   "utf8",
 );

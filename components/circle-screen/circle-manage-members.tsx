@@ -13,6 +13,7 @@ import {
 } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleManageMembers({
   approveManagedMember,
@@ -46,7 +47,7 @@ export function CircleManageMembers({
   return (
     <View style={{ gap: 12 }}>
       <Heading level={2} style={{ fontSize: 17, fontWeight: "700" }}>
-        Manage members
+        {t("circle.manageMembers")}
       </Heading>
       {manageOutcome && manageOutcome.operation.scope === circleActionScope && (
         <StatusMessage
@@ -60,17 +61,17 @@ export function CircleManageMembers({
         <Empty
           headingLevel={2}
           icon="people-outline"
-          title="We couldn’t load members to manage."
-          text="Check your connection and try again."
-          action="Try again"
+          title={t("circle.weCouldntLoadMembersToManage")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
           onAction={() => void members.refetch()}
         />
       ) : manageMembersDisplayState.kind === "empty" ? (
         <Empty
           headingLevel={2}
           icon="people-outline"
-          title="No member requests or members yet."
-          text="Join requests and members will appear here when there are people to manage."
+          title={t("circle.noMemberRequestsOrMembersYet")}
+          text={t("circle.joinRequestsAndMembersWillAppear")}
         />
       ) : (
         <View style={{ gap: 12 }}>
@@ -118,7 +119,7 @@ export function CircleManageMembers({
                       }}
                     >
                       {member.role === "pending"
-                        ? "Requesting to join"
+                        ? t("circle.requestingToJoin")
                         : member.role}
                     </T>
                   </View>
@@ -138,8 +139,8 @@ export function CircleManageMembers({
                       <Button
                         title={
                           approveActionPending
-                            ? "Approving request…"
-                            : "Approve request"
+                            ? t("circle.approvingRequest")
+                            : t("circle.approveRequest")
                         }
                         secondary
                         loading={approveActionPending}
@@ -158,11 +159,11 @@ export function CircleManageMembers({
                           title={
                             roleActionPending
                               ? removesModeratorRole
-                                ? "Removing moderator role…"
-                                : "Appointing moderator…"
+                                ? t("circle.removingModeratorRole")
+                                : t("circle.appointingModerator")
                               : removesModeratorRole
-                                ? "Remove moderator role"
-                                : "Appoint moderator"
+                                ? t("circle.removeModeratorRole")
+                                : t("circle.appointModerator")
                           }
                           secondary
                           loading={roleActionPending}
@@ -184,11 +185,11 @@ export function CircleManageMembers({
                         title={
                           removeActionPending
                             ? declinesRequest
-                              ? "Declining request…"
-                              : "Removing member…"
+                              ? t("circle.decliningRequest")
+                              : t("circle.removingMember")
                             : declinesRequest
-                              ? "Decline"
-                              : "Remove member"
+                              ? t("common.decline")
+                              : t("circle.removeMember")
                         }
                         secondary
                         loading={removeActionPending}
@@ -216,7 +217,7 @@ export function CircleManageMembers({
           {!manageMembersDisplayState.showRetainedError &&
             members.hasNextPage && (
               <Button
-                title="Show more members"
+                title={t("circle.showMoreMembers")}
                 secondary
                 loading={members.isFetchingNextPage}
                 onPress={() => void members.fetchNextPage()}

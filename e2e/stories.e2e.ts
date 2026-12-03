@@ -117,7 +117,7 @@ async function publish(actor = 1, circleId?: number) {
 }
 const mediaKey =
   "social-encrypted/1/11111111-1111-4111-8111-111111111111.jpg.enc";
-const mediaUrl = `/manus-storage/${mediaKey}`;
+const mediaUrl = `/media/${mediaKey}`;
 async function uploadFixture() {
   await admin.query(
     `INSERT INTO circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes)
@@ -243,6 +243,10 @@ afterAll(async () => {
 beforeEach(async () => {
   await admin.query(
     "TRUNCATE circles_stories.stories RESTART IDENTITY CASCADE",
+  );
+  // The hourly limiter survives story truncation; isolate only this suite's synthetic counters.
+  await admin.query(
+    `DELETE FROM circles_app."rateLimitBuckets" WHERE "bucketKey" LIKE 'story-create:%'`,
   );
   await admin.query('DELETE FROM circles_app."applicationSessions"');
   for (const actor of users.values())
@@ -448,7 +452,7 @@ describe("Stories isolated HTTP and PG17", () => {
     expect(
       await enqueueAuthorizedSocialMedia(db, mediaKey, 1, () => true),
     ).toBe(true); // existing owner-upload policy
-    expect(await hasStoryMediaAttachment(db, mediaUrl)).toBe(true); // no physical erasure inferred
+    expect(await hasStoryMediaAttachment(db, mediaUrl)).toBe(false); // expired story media is unattached so reclamation can release it
   });
   it("checks circle Story media through the final parent lock and membership recheck", async () => {
     await uploadFixture();

@@ -1,17 +1,9 @@
-export type LiveTerminalState = {
+import { isRecord } from "../shared/guards";
+import { t } from "../lib/i18n";
+type LiveTerminalState = {
   kind: "access-revoked" | "ended";
   message: string;
 };
-
-type UnknownRecord = Record<string, unknown>;
-
-const ACCESS_REVOKED_MESSAGE =
-  "Your access to this live moment has been revoked.";
-const ENDED_MESSAGE = "This live moment has ended.";
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function errorCode(error: unknown): string | null {
   if (!isRecord(error)) return null;
@@ -37,10 +29,13 @@ export function terminalLiveStateForError(
 ): LiveTerminalState | null {
   const code = errorCode(error);
   if (code === "FORBIDDEN" || code === "UNAUTHORIZED") {
-    return { kind: "access-revoked", message: ACCESS_REVOKED_MESSAGE };
+    return {
+      kind: "access-revoked",
+      message: t("live.yourAccessToThisLiveMoment"),
+    };
   }
   if (code === "NOT_FOUND") {
-    return { kind: "ended", message: ENDED_MESSAGE };
+    return { kind: "ended", message: t("live.thisLiveMomentHasEnded") };
   }
   return null;
 }

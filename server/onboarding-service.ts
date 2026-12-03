@@ -1,5 +1,6 @@
+import { countValue, toIso as asIso } from "./social-core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
 import {
   INTERESTS,
   interestMatches,
@@ -36,24 +37,11 @@ type OnboardingProfileRow = {
   onboardingCompletedAt: Date | null;
 };
 
-export type SaveOnboardingInput = {
+type SaveOnboardingInput = {
   interests: InterestId[];
   /** Omitted saves advance an incomplete profile to circles, but preserve completion. */
   step?: "circles" | "first-post";
 };
-
-function onboardingError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
-}
-
-function countValue(value: unknown): number {
-  const count = Number(value ?? 0);
-  return Number.isFinite(count) ? count : 0;
-}
-
-function asIso(value: Date): string {
-  return value.toISOString();
-}
 
 function asOnboardingStatus(row: OnboardingProfileRow): OnboardingStatus {
   return {
@@ -101,7 +89,7 @@ async function lockOwnMutableOnboardingProfile(
     .for("update");
   const row = rows[0];
   if (!row)
-    onboardingError("INTERNAL_SERVER_ERROR", "Unable to initialize onboarding");
+    apiError("INTERNAL_SERVER_ERROR", "Unable to initialize onboarding");
   return row;
 }
 
@@ -128,10 +116,7 @@ async function withLockedOwnOnboardingProfile<Result>(
   if (typeof transactionalDb.transaction !== "function") {
     const current = await findOwnOnboardingProfile(db, userId);
     if (!current)
-      onboardingError(
-        "INTERNAL_SERVER_ERROR",
-        "Unable to initialize onboarding",
-      );
+      apiError("INTERNAL_SERVER_ERROR", "Unable to initialize onboarding");
     return apply(db as unknown as CirclesTransaction, current);
   }
   return transactionalDb.transaction(async (tx) =>
@@ -176,8 +161,7 @@ export async function saveOnboarding(
       .where(eq(profiles.userId, userId))
       .returning(ONBOARDING_PROFILE_FIELDS);
     const row = rows[0];
-    if (!row)
-      onboardingError("INTERNAL_SERVER_ERROR", "Unable to save onboarding");
+    if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to save onboarding");
     return asOnboardingStatus(row);
   });
 }
@@ -198,8 +182,7 @@ export async function finishOnboarding(
       .where(eq(profiles.userId, userId))
       .returning(ONBOARDING_PROFILE_FIELDS);
     const row = rows[0];
-    if (!row)
-      onboardingError("INTERNAL_SERVER_ERROR", "Unable to finish onboarding");
+    if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to finish onboarding");
     return asOnboardingStatus(row);
   });
 }

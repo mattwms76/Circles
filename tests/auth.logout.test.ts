@@ -12,16 +12,16 @@ import { SDKServer, sdk } from "../server/_core/sdk";
 import { appRouter } from "../server/routers";
 import type { TrpcContext } from "../server/_core/context";
 import {
-  APPLICATION_SESSION_COOKIE_NAME,
+  LEGACY_APPLICATION_SESSION_COOKIE_NAME,
   getSessionCookieName,
 } from "../server/_core/cookies";
 
 const memory = vi.hoisted(() => {
   // Synthetic test-only values are set before the immutable ENV module imports.
-  process.env.MANUS_PROJECT_ID = "circles-test-app";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "circles-test-app";
+  process.env.CIRCLES_SESSION_SECRET =
     "synthetic-session-signing-secret-for-auth-logout-tests";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
 
   type Stored = {
@@ -142,7 +142,7 @@ function createAuthContext(
     openId: "sample-user",
     email: "sample@example.com",
     name: "Sample User",
-    loginMethod: "manus",
+    loginMethod: "email",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
@@ -207,14 +207,14 @@ describe("auth.logout", () => {
 
     expect(result).toEqual({ success: true });
     expect(clearedCookies.map((cookie) => cookie.name)).toEqual([
-      APPLICATION_SESSION_COOKIE_NAME,
+      LEGACY_APPLICATION_SESSION_COOKIE_NAME,
       LEGACY_COOKIE_NAME,
       getSessionCookieName(ctx.req),
     ]);
     for (const cookie of clearedCookies) {
       expect(cookie.options).toMatchObject({
         secure: true,
-        sameSite: "none",
+        sameSite: "lax",
         httpOnly: true,
         path: "/",
       });
@@ -229,7 +229,7 @@ describe("auth.logout", () => {
 
     expect(result).toEqual({ success: true });
     expect(clearedCookies.map((cookie) => cookie.name)).toEqual([
-      APPLICATION_SESSION_COOKIE_NAME,
+      LEGACY_APPLICATION_SESSION_COOKIE_NAME,
       LEGACY_COOKIE_NAME,
       getSessionCookieName(ctx.req),
     ]);
@@ -323,7 +323,7 @@ describe("auth.logout", () => {
     } as TrpcContext["req"]);
     const { ctx, clearedCookies } = createAuthContext("http", {
       authorization: `Bearer ${bearer}`,
-      cookie: `${APPLICATION_SESSION_COOKIE_NAME}=${applicationCookie}; ${fallbackName}=${fallbackCookie}`,
+      cookie: `${LEGACY_APPLICATION_SESSION_COOKIE_NAME}=${applicationCookie}; ${fallbackName}=${fallbackCookie}`,
     });
 
     await expect(appRouter.createCaller(ctx).auth.logout()).resolves.toEqual({
@@ -333,7 +333,7 @@ describe("auth.logout", () => {
     await expect(sdk.verifySession(applicationCookie)).resolves.toBeNull();
     await expect(sdk.verifySession(fallbackCookie)).resolves.toBeNull();
     expect(clearedCookies.map((cookie) => cookie.name)).toEqual([
-      APPLICATION_SESSION_COOKIE_NAME,
+      LEGACY_APPLICATION_SESSION_COOKIE_NAME,
       LEGACY_COOKIE_NAME,
       fallbackName,
     ]);
@@ -361,7 +361,7 @@ describe("auth.logout", () => {
         method: "POST",
         headers: {
           authorization: `Bearer ${bearer}`,
-          cookie: `${APPLICATION_SESSION_COOKIE_NAME}=${applicationCookie}; ${fallbackName}=${fallbackCookie}`,
+          cookie: `${LEGACY_APPLICATION_SESSION_COOKIE_NAME}=${applicationCookie}; ${fallbackName}=${fallbackCookie}`,
         },
       });
       expect(response.status).toBe(200);
@@ -382,7 +382,7 @@ describe("auth.logout", () => {
         error: "Logout is temporarily unavailable",
       });
       const cleared = failedResponse.headers.get("set-cookie") ?? "";
-      expect(cleared).toContain(`${APPLICATION_SESSION_COOKIE_NAME}=`);
+      expect(cleared).toContain(`${LEGACY_APPLICATION_SESSION_COOKIE_NAME}=`);
       expect(cleared).toContain(`${fallbackName}=`);
     } finally {
       await new Promise<void>((resolve, reject) =>
@@ -405,14 +405,14 @@ describe("auth.logout", () => {
       const response = await fetch(`${url}/api/auth/logout`, {
         method: "POST",
         headers: {
-          cookie: `${APPLICATION_SESSION_COOKIE_NAME}=${browserCookie}; ${fallbackName}=${browserCookie}`,
+          cookie: `${LEGACY_APPLICATION_SESSION_COOKIE_NAME}=${browserCookie}; ${fallbackName}=${browserCookie}`,
         },
       });
       expect(response.status).toBe(403);
       await expect(sdk.verifySession(browserCookie)).resolves.not.toBeNull();
 
       const { ctx } = createAuthContext("http", {
-        cookie: `${APPLICATION_SESSION_COOKIE_NAME}=${browserCookie}`,
+        cookie: `${LEGACY_APPLICATION_SESSION_COOKIE_NAME}=${browserCookie}`,
       });
       delete ctx.req.headers.origin;
       await expect(
@@ -441,7 +441,7 @@ describe("auth.logout", () => {
       "synthetic session store write failure",
     );
     expect(clearedCookies.map((cookie) => cookie.name)).toEqual([
-      APPLICATION_SESSION_COOKIE_NAME,
+      LEGACY_APPLICATION_SESSION_COOKIE_NAME,
       LEGACY_COOKIE_NAME,
       getSessionCookieName(ctx.req),
     ]);

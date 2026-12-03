@@ -87,17 +87,13 @@ describe("anonymous callers", () => {
   });
 
   it.each([
-    ["feed", { filter: "for-you" }],
     ["feedPage", { filter: "for-you" }],
     ["circles", {}],
     ["circlesPage", {}],
     ["circle", { id: 1 }],
-    ["profiles", {}],
     ["profilesPage", {}],
     ["profile", { id: 1 }],
-    ["members", { circleId: 1 }],
     ["membersPage", { circleId: 1 }],
-    ["comments", { postId: 1 }],
     ["commentsPage", { postId: 1 }],
   ])("social.%s is refused", async (name, input) => {
     const caller = socialRouter.createCaller(guest) as unknown as Record<
@@ -186,17 +182,27 @@ describe.skipIf(!hasSafetyPostgres)(
       for (const n of [1, 2]) {
         await fixture.pool.query(
           `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes,"claimedAt") values ($1,$2,$3,'image/jpeg',10,now())`,
-          [TEEN_OWNER, key(n), `/manus-storage/${key(n)}`],
+          [TEEN_OWNER, key(n), `/media/${key(n)}`],
         );
       }
       // Avatar (public discovery reference) and a global post photo.
       await fixture.pool.query(
         `insert into circles_app.profiles ("userId",name,handle,bio,avatar) values ($1,'Teen','teen1','',$2)`,
-        [TEEN_OWNER, `/manus-storage/${key(1)}`],
+        [TEEN_OWNER, `/media/${key(1)}`],
       );
       await fixture.pool.query(
         `insert into circles_app.posts (id,"authorId",text,media,"mediaType") values (300,$1,'photo',$2,'photo')`,
-        [TEEN_OWNER, `/manus-storage/${key(2)}`],
+        [TEEN_OWNER, `/media/${key(2)}`],
+      );
+      // A third upload referenced only by a live global story from the teen owner.
+      await fixture.pool.query(
+        `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes,"claimedAt") values ($1,$2,$3,'image/jpeg',10,now())`,
+        [TEEN_OWNER, key(3), `/media/${key(3)}`],
+      );
+      await fixture.pool.query(
+        `insert into circles_stories.stories ("authorId","operationId","payloadHash",text,"mediaType",media)
+         values ($1,'00000000-0000-4000-8000-000000000400','0'||repeat('0',63),'story','photo',$2)`,
+        [TEEN_OWNER, `/media/${key(3)}`],
       );
     });
 
@@ -209,6 +215,15 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await allowed(2, null)).toBe(false);
     });
 
+    it("serves media whose stored creation space is teen only inside Teen Space", async () => {
+      await fixture.pool.query(
+        `update circles_app."socialUploads" set space = 'teen'`,
+      );
+      expect(await allowed(2, TEEN_VIEWER)).toBe(true);
+      expect(await allowed(2, TEEN_OWNER)).toBe(true);
+      expect(await allowed(2, ADULT)).toBe(false);
+    });
+
     it("serves a teen's public media only inside Teen Space", async () => {
       expect(await allowed(1, TEEN_VIEWER)).toBe(true);
       expect(await allowed(2, TEEN_VIEWER)).toBe(true);
@@ -218,6 +233,27 @@ describe.skipIf(!hasSafetyPostgres)(
       expect(await allowed(1, SUSPENDED_TEEN)).toBe(false);
       // The uploader always sees their own file.
       expect(await allowed(1, TEEN_OWNER)).toBe(true);
+    });
+
+    it("serves story media only to viewers who can see the author", async () => {
+      // Same teen, same key shape as the public cases above, but referenced by a
+      // global story rather than an avatar or post. This pins the outer gate in
+      // withAuthorizedSocialMedia: media is denied whenever the uploader is not
+      // visible to the viewer (age space, blocks, suspension) regardless of which
+      // reference kind would otherwise authorize it. The story feed applies the
+      // same predicate via visibleStoryPredicate, so the two must agree.
+      expect(await allowed(3, TEEN_VIEWER)).toBe(true);
+      expect(await allowed(3, ADULT)).toBe(false);
+      expect(await allowed(3, NO_AGE)).toBe(false);
+      expect(await allowed(3, TEEN_OWNER)).toBe(true);
+    });
+
+    it("stops serving story media once the story is deleted", async () => {
+      await fixture.pool.query(
+        `update circles_stories.stories set "deletedAt" = now()
+         where "operationId" = '00000000-0000-4000-8000-000000000400'`,
+      );
+      expect(await allowed(3, TEEN_VIEWER)).toBe(false);
     });
 
     it("hides media between people who blocked each other", async () => {

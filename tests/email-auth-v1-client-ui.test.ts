@@ -16,6 +16,12 @@ import {
   type EmailAuthFailureCode,
 } from "../shared/email-auth-contract";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 type Effect = () => void | (() => void);
 type Props = Record<string, unknown> & { children?: ReactNode };
 const host = vi.hoisted(() => ({
@@ -57,6 +63,14 @@ const mocks = vi.hoisted(() => ({
   requestReset: vi.fn(),
   completeReset: vi.fn(),
   change: vi.fn(),
+  status: {
+    enabled: true,
+    ready: true,
+    emailEnabled: true,
+    googleEnabled: false,
+    confirmationRequired: true,
+  },
+  statusFails: false,
 }));
 vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
@@ -138,13 +152,10 @@ vi.mock("@/lib/email-auth-client", () => ({
       super(EMAIL_AUTH_FAILURE_MESSAGES[code]);
     }
   },
-  readEmailAuthStatus: async () => ({
-    enabled: true,
-    ready: true,
-    emailEnabled: true,
-    googleEnabled: false,
-    confirmationRequired: true,
-  }),
+  readEmailAuthStatus: async () => {
+    if (mocks.statusFails) throw new Error("status unavailable");
+    return { ...mocks.status };
+  },
   signInWithEmailPassword: mocks.signIn,
   signUpWithEmailPassword: mocks.signUp,
   connectEmailPassword: vi.fn(),
@@ -331,6 +342,14 @@ beforeEach(() => {
   mocks.clearToken.mockImplementation(() => {
     mocks.fragment.accessToken = null;
   });
+  mocks.status = {
+    enabled: true,
+    ready: true,
+    emailEnabled: true,
+    googleEnabled: false,
+    confirmationRequired: true,
+  };
+  mocks.statusFails = false;
   mocks.signIn.mockReset().mockResolvedValue(undefined);
   mocks.signUp.mockReset().mockResolvedValue(signup);
   mocks.resend.mockReset().mockResolvedValue(delivery);
@@ -363,7 +382,7 @@ async function readyForm(
 }
 
 describe("email auth v1 credential form interactions", () => {
-  it("offers no ordinary Manus sign-in and closes before the existing-account email route entry", async () => {
+  it("offers no ordinary the previous platform sign-in and closes before the existing-account email route entry", async () => {
     const order: string[] = [];
     const form = await readyForm(
       () => {
@@ -374,7 +393,7 @@ describe("email auth v1 credential form interactions", () => {
         mocks.router.push("/account/email");
       },
     );
-    expect(text(form.tree)).not.toMatch(/Manus|OAuth/);
+    expect(text(form.tree)).not.toMatch(/the previous platform|OAuth/);
     expect(text(form.tree)).toContain(
       "Have an existing Circles account? Link it to email",
     );
@@ -697,4 +716,68 @@ describe("email auth v1 security screen authority and controls", () => {
       expect(text(render(SecurityScreen))).toContain("after 12 hours");
     },
   );
+});
+
+describe("email sign-in availability presentation", () => {
+  async function availabilityForm(
+    props: { hideWhenUnavailable?: boolean; mode?: "signIn" | "connect" } = {},
+  ) {
+    const screen = () =>
+      EmailAuthForm({
+        mode: props.mode ?? "signIn",
+        presentation: "embedded",
+        hideWhenUnavailable: props.hideWhenUnavailable,
+        separator: "SEPARATOR",
+        onAuthenticated: async () => true,
+        onClose: vi.fn(),
+      });
+    mount(screen);
+    await settle();
+    return render(screen);
+  }
+
+  it("leaves a disabled email method out entirely when another method is offered", async () => {
+    mocks.status = { ...mocks.status, enabled: false, emailEnabled: false };
+    const tree = await availabilityForm({ hideWhenUnavailable: true });
+    expect(tree).toBeNull();
+  });
+
+  it("leaves a not-ready email method out when another method is offered", async () => {
+    mocks.status = { ...mocks.status, ready: false };
+    expect(await availabilityForm({ hideWhenUnavailable: true })).toBeNull();
+  });
+
+  it("offers only a quiet retry, never an error, when the check itself failed", async () => {
+    mocks.statusFails = true;
+    const tree = await availabilityForm({ hideWhenUnavailable: true });
+    expect(text(tree)).toContain("Email sign-in didn’t load.");
+    expect(element(tree, "Button", "Try email again")).toBeTruthy();
+    expect(
+      all(tree).filter((child) => child.props.tone === "error"),
+    ).toHaveLength(0);
+  });
+
+  it("shows the separator and form once email sign-in is available", async () => {
+    const tree = await availabilityForm({ hideWhenUnavailable: true });
+    expect(text(tree)).toContain("SEPARATOR");
+    expect(element(tree, "Input", "Email address")).toBeTruthy();
+  });
+
+  it("explains an unavailable sole method with a calm note in user terms", async () => {
+    mocks.status = { ...mocks.status, enabled: false, emailEnabled: false };
+    const tree = await availabilityForm();
+    const note = all(tree).find(
+      (child) => child.props.message === "Email sign-in isn’t available",
+    );
+    expect(note?.props.tone).toBe("info");
+    expect(text(tree)).not.toMatch(/environment|Supabase/);
+  });
+
+  it("describes connecting email without naming the auth provider", async () => {
+    const tree = await availabilityForm({ mode: "connect" });
+    expect(text(tree)).toContain(
+      "Use an email address you’ve already confirmed.",
+    );
+    expect(text(tree)).not.toContain("Supabase");
+  });
 });

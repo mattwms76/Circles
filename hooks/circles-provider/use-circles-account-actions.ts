@@ -22,6 +22,7 @@ import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 import type { useCirclesNotices } from "./use-circles-notices";
 import type { useCirclesLogout } from "./use-circles-logout";
+import { t } from "../../lib/i18n";
 
 export function useCirclesAccountActions(
   ctx: Pick<
@@ -48,8 +49,7 @@ export function useCirclesAccountActions(
   } = ctx;
   const logoutEverywhere = useCallback(async () => {
     const accountId = currentAccountRef.current;
-    if (!accountId)
-      throw new Error("Sign in before signing out of all devices.");
+    if (!accountId) throw new Error(t("shell.signInBeforeSigningOutOf"));
     // The continuation belongs to the initiating account and credential
     // generation. Polling can observe the revoked session as a guest before
     // this acknowledgement arrives; that is the expected result of revocation,
@@ -67,10 +67,7 @@ export function useCirclesAccountActions(
           (observedAccount !== null && observedAccount !== accountId);
         if (superseded) return;
         await runLogout(true);
-        showNotice(
-          "You’re signed out of all devices. Sign in again to continue.",
-          "success",
-        );
+        showNotice(t("shell.youreSignedOutOfAllDevices"), "success");
       },
     );
   }, [runLogout, showNotice, utils, currentAccountRef]);
@@ -130,17 +127,11 @@ export function useCirclesAccountActions(
       remoteLogout: Api.logout,
     });
     if (result.cleanup?.localCleanupFailed) {
-      showNotice(
-        "This device could not clear incomplete sign-in. Close and reopen Circles before retrying.",
-        "error",
-      );
+      showNotice(t("shell.thisDeviceCouldNotClearIncomplete"), "error");
     } else if (result.cleanup?.remoteRevocationFailed) {
-      showNotice(
-        "This device was cleared, but secure sign-out could not be confirmed. Please retry shortly.",
-        "error",
-      );
+      showNotice(t("shell.thisDeviceWasClearedButSecure"), "error");
     } else if (!result.authenticatedUser) {
-      showNotice("We couldn’t confirm sign-in. Please try again.", "error");
+      showNotice(t("shell.weCouldntConfirmSignInPlease"), "error");
     }
     const completion: NativeLoginCompletionResult = {
       authenticated: result.authenticatedUser !== null,

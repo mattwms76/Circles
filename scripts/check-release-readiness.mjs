@@ -12,12 +12,74 @@ export const EXIT_CODES = Object.freeze({
 
 const TARGETS = new Set(["internal-preview", "store"]);
 const PLATFORMS = new Set(["android", "ios"]);
+const ACCOUNT_FLOW_CHECKS = Object.freeze([
+  "existingAccountSignIn",
+  "firstTimeAccountCreation",
+  "durableSessionRestore",
+  "logoutRevocation",
+  "accountRecovery",
+]);
+const BACKUP_CHECKS = Object.freeze([
+  "encryptedArtifact",
+  "checksumsVerified",
+  "scopeReviewed",
+]);
+const RESTORE_CHECKS = Object.freeze([
+  "isolatedTarget",
+  "dataIntegrityVerified",
+  "noProductionWrites",
+]);
+const CORE_PROVIDER_CONTRACTS = Object.freeze([
+  { name: "oauth", secrets: [] },
+  { name: "database", secrets: ["SUPABASE_DATABASE_URL"] },
+  { name: "forge-api", secrets: ["CIRCLES_STORAGE_SECRET"] },
+  { name: "session-signing", secrets: ["CIRCLES_SESSION_SECRET"] },
+]);
+const LIVE_NETWORK_CHECKS = Object.freeze([
+  "turnCredentials",
+  "forcedRelayMedia",
+  "hostViewerDifferentNetworks",
+  "iosPhysicalDevice",
+  "androidPhysicalDevice",
+]);
+const LIVE_SFU_CHECKS = Object.freeze([
+  "sfuTokens",
+  "subscribeOnlyViewers",
+  "adaptiveSimulcast",
+  "reconnect",
+  "hostViewerDifferentNetworks",
+  "iosPhysicalDevice",
+  "androidPhysicalDevice",
+]);
+const LIVE_MEDIA_TRANSPORTS = new Set(["sfu", "p2p"]);
+const LIVE_MEDIA_PROVIDER_NAMES = new Set(["turn-relay", "livekit-sfu"]);
+const LIVE_MEDIA_SECRET_SETS = Object.freeze({
+  sfu: [["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"]],
+  p2p: [
+    ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"],
+    ["CLOUDFLARE_TURN_KEY_ID", "CLOUDFLARE_TURN_KEY_API_TOKEN"],
+  ],
+});
+const CORE_DEVICE_CHECKS = Object.freeze([
+  "nativeModule",
+  "login",
+  "deepLink",
+  "secureStore",
+  "privateReads",
+]);
+const LIVE_DEVICE_CHECKS = Object.freeze([
+  "camera",
+  "microphone",
+  "hostViewer",
+  "teardown",
+]);
 const PREVIEW_HOST_SUFFIXES = Object.freeze([
-  ".manus.computer",
   ".exp.direct",
   ".ngrok.io",
   ".ngrok.app",
   ".ngrok-free.app",
+  // Stand-in for temporary preview hosts in release checks. example.test is not a store origin.
+  ".example.test",
 ]);
 
 function isRecord(value) {
@@ -121,7 +183,7 @@ function getRequiredPlatforms(input, checks) {
   return [...platforms].sort();
 }
 
-function validateManifest(input, checks) {
+function validateManifest(input, checks, liveChecks) {
   const manifest = input.manifest;
   if (!isRecord(manifest)) {
     checks.push(
@@ -165,25 +227,27 @@ function validateManifest(input, checks) {
     ),
   );
 
-  const nativeWebRtc = manifest.nativeWebRtc;
-  const requiresNativeWebRtc =
-    isRecord(nativeWebRtc) && nativeWebRtc.required === true;
-  if (requiresNativeWebRtc) {
-    checks.push(
+  if (input.live?.enabled === true) {
+    const nativeWebRtc = manifest.nativeWebRtc;
+    const nativeWebRtcReady =
+      isRecord(nativeWebRtc) &&
+      nativeWebRtc.required === true &&
+      nativeWebRtc.configPlugin === true;
+    liveChecks.push(
       check(
         "manifest.native-webrtc-plugin",
-        "manifest",
-        nativeWebRtc.configPlugin === true ? "pass" : "blocked",
-        nativeWebRtc.configPlugin === true
-          ? "The native WebRTC config plugin is declared."
-          : "Native WebRTC requires its config plugin in app configuration.",
+        "live",
+        nativeWebRtcReady ? "pass" : "blocked",
+        nativeWebRtcReady
+          ? "Live's native WebRTC module and config plugin are declared."
+          : "Live activation requires the native WebRTC module and config plugin.",
       ),
     );
     if (input.target === "internal-preview") {
-      checks.push(
+      liveChecks.push(
         check(
           "manifest.preview-surface",
-          "manifest",
+          "live",
           manifest.previewSurface === "standalone" ? "pass" : "blocked",
           manifest.previewSurface === "standalone"
             ? "Preview is an internal standalone native build."
@@ -257,14 +321,89 @@ function validateApi(input, checks) {
   }
 }
 
-function validateProviders(input, checks) {
+/** Server-selected Live media transport; absent means the legacy P2P attestation. */
+function liveMediaTransport(input) {
+  const transport = isRecord(input) ? input.live?.transport : undefined;
+  return transport === undefined ? "p2p" : transport;
+}
+
+function validateLiveMediaProvider(
+  transport,
+  declarations,
+  providers,
+  liveChecks,
+) {
+  if (!LIVE_MEDIA_TRANSPORTS.has(transport)) {
+    liveChecks.push(
+      check(
+        "live.transport",
+        "live",
+        "blocked",
+        'live.transport must be "sfu" (LiveKit) or "p2p" (TURN relay).',
+      ),
+    );
+    return;
+  }
+  const name = transport === "sfu" ? "livekit-sfu" : "turn-relay";
+  const label = transport === "sfu" ? "LiveKit SFU" : "TURN relay";
+  const declarationsForName = declarations.filter(
+    (entry) => isRecord(entry) && entry.name === name,
+  );
+  const declaration =
+    declarationsForName.length === 1 ? declarationsForName[0] : null;
+  const declaredSecrets = Array.isArray(declaration?.secrets)
+    ? declaration.secrets
+    : [];
+  // P2P accepts exactly one relay provider: coturn TURN REST or Cloudflare.
+  const secretSet = LIVE_MEDIA_SECRET_SETS[transport].find((names) =>
+    names.every((secret) => declaredSecrets.includes(secret)),
+  );
+  const contractComplete =
+    declarationsForName.length === 1 && secretSet !== undefined;
+  liveChecks.push(
+    check(
+      `providers.${name}.contract`,
+      "live",
+      contractComplete ? "pass" : "blocked",
+      contractComplete
+        ? `Live acceptance declares the ${label} provider and its server settings.`
+        : `Live activation requires the ${label} provider and its server settings.`,
+    ),
+  );
+  const provider = providers[name];
+  liveChecks.push(
+    check(
+      `providers.${name}`,
+      "live",
+      isRecord(provider) && provider.configured === true ? "pass" : "blocked",
+      isRecord(provider) && provider.configured === true
+        ? `Live ${label} provider configuration is attested.`
+        : `Live ${label} provider configuration is absent.`,
+    ),
+  );
+  const secretStates =
+    isRecord(provider) && isRecord(provider.secrets) ? provider.secrets : {};
+  for (const secretName of secretSet ?? LIVE_MEDIA_SECRET_SETS[transport][0]) {
+    liveChecks.push(
+      check(
+        `providers.${name}.secret.${secretName}`,
+        "live",
+        secretStates[secretName] === true ? "pass" : "blocked",
+        secretStates[secretName] === true
+          ? `Required Live ${label} secret setup is attested without reading its value.`
+          : `Required Live ${label} secret setup is absent.`,
+      ),
+    );
+  }
+}
+
+function validateProviders(input, checks, liveChecks) {
   const required = input.requiredProviders;
   const providers = input.providers;
-  if (
-    !Array.isArray(required) ||
-    required.length === 0 ||
-    !isRecord(providers)
-  ) {
+  const requiredIsValid = Array.isArray(required) && required.length > 0;
+  const providersAreValid = isRecord(providers);
+  const declarations = requiredIsValid ? required : [];
+  if (!requiredIsValid || !providersAreValid) {
     checks.push(
       check(
         "providers.contract",
@@ -273,33 +412,42 @@ function validateProviders(input, checks) {
         "Required provider and secret attestations are required; do not supply secret values.",
       ),
     );
-    return;
   }
 
-  if (
-    input.target === "store" ||
-    input.manifest?.nativeWebRtc?.required === true
-  ) {
-    const relay = required.find((entry) => entry?.name === "turn-relay");
+  for (const contract of CORE_PROVIDER_CONTRACTS) {
+    const declaration = declarations.find(
+      (entry) => isRecord(entry) && entry.name === contract.name,
+    );
     const complete =
-      Array.isArray(relay?.secrets) &&
-      ["TURN_SERVER_URLS", "TURN_SHARED_SECRET"].every((name) =>
-        relay.secrets.includes(name),
-      );
+      isRecord(declaration) &&
+      Array.isArray(declaration.secrets) &&
+      contract.secrets.every((name) => declaration.secrets.includes(name));
     checks.push(
       check(
-        "providers.turn-relay.contract",
+        `providers.${contract.name}.contract`,
         "providers",
         complete ? "pass" : "blocked",
         complete
-          ? "Production live relay setup is explicitly required."
-          : "Live-enabled releases require the TURN relay provider and both server settings.",
+          ? `The ${contract.name} provider and its required secret names are declared.`
+          : `The ${contract.name} provider declaration and required secret names are mandatory for the core app.`,
       ),
     );
   }
 
+  validateLiveMediaProvider(
+    liveMediaTransport(input),
+    declarations,
+    providersAreValid ? providers : {},
+    liveChecks,
+  );
+
   const names = new Set();
-  for (const requirement of required) {
+  for (const requirement of declarations) {
+    if (
+      isRecord(requirement) &&
+      LIVE_MEDIA_PROVIDER_NAMES.has(requirement.name)
+    )
+      continue;
     if (
       !isRecord(requirement) ||
       typeof requirement.name !== "string" ||
@@ -321,7 +469,7 @@ function validateProviders(input, checks) {
       return;
     }
     names.add(requirement.name);
-    const configured = providers[requirement.name];
+    const configured = providersAreValid ? providers[requirement.name] : null;
     checks.push(
       check(
         `providers.${requirement.name}`,
@@ -382,7 +530,41 @@ function assessRealEvidence(checks, id, record, label) {
   );
 }
 
-function validateEvidence(input, platforms, checks) {
+function assessChecklistEvidence(checks, id, record, label, requiredChecks) {
+  const accepted =
+    isRecord(record) && record.status === "passed" && record.source === "real";
+  if (!accepted) {
+    assessRealEvidence(checks, id, record, label);
+    return;
+  }
+  checks.push(
+    check(
+      `${id}.reference`,
+      "evidence",
+      typeof record.evidenceRef === "string" && record.evidenceRef.trim()
+        ? "pass"
+        : "prerequisite",
+      typeof record.evidenceRef === "string" && record.evidenceRef.trim()
+        ? `${label} has a recorded evidence reference.`
+        : `${label} needs a non-secret evidence reference.`,
+    ),
+  );
+  const outcomes = isRecord(record.checks) ? record.checks : {};
+  for (const name of requiredChecks) {
+    checks.push(
+      check(
+        `${id}.${name}`,
+        "evidence",
+        outcomes[name] === true ? "pass" : "prerequisite",
+        outcomes[name] === true
+          ? `${label}: ${name} passed.`
+          : `${label}: ${name} needs a real recorded pass.`,
+      ),
+    );
+  }
+}
+
+function validateEvidence(input, platforms, checks, liveChecks) {
   const evidence = isRecord(input.evidence) ? input.evidence : {};
   assessRealEvidence(
     checks,
@@ -397,15 +579,45 @@ function validateEvidence(input, platforms, checks) {
     "Deployed API health check",
   );
 
-  if (
-    input.target === "store" ||
-    input.manifest?.nativeWebRtc?.required === true
-  ) {
-    assessRealEvidence(
-      checks,
-      "evidence.live-relay",
+  if (liveMediaTransport(input) === "sfu") {
+    assessChecklistEvidence(
+      liveChecks,
+      "evidence.live-sfu",
+      evidence.liveSfu,
+      "Real LiveKit SFU and multi-network Live acceptance",
+      LIVE_SFU_CHECKS,
+    );
+  } else {
+    assessChecklistEvidence(
+      liveChecks,
+      "evidence.live-network",
       evidence.liveRelay,
-      "Real two-party live relay/network verification",
+      "Real TURN and multi-network Live acceptance",
+      LIVE_NETWORK_CHECKS,
+    );
+  }
+
+  if (input.target === "store") {
+    assessChecklistEvidence(
+      checks,
+      "evidence.account-flows",
+      evidence.accountFlows,
+      "Real account-flow acceptance",
+      ACCOUNT_FLOW_CHECKS,
+    );
+    assessChecklistEvidence(
+      checks,
+      "evidence.encrypted-backup",
+      evidence.encryptedBackup,
+      "Encrypted backup and integrity acceptance",
+      BACKUP_CHECKS,
+    );
+    assessChecklistEvidence(
+      checks,
+      "evidence.isolated-restore",
+      evidence.isolatedRestore,
+      "Isolated restore acceptance",
+      RESTORE_CHECKS,
     );
   }
 
@@ -441,12 +653,93 @@ function validateEvidence(input, platforms, checks) {
       );
     }
 
-    assessRealEvidence(
-      checks,
-      `evidence.device.${platform}`,
-      devices[platform],
-      `${platform} device verification`,
-    );
+    if (input.target === "store" || signedClaim) {
+      const passedRealBuild =
+        isRecord(nativeBuild) &&
+        nativeBuild.status === "passed" &&
+        nativeBuild.source === "real";
+      checks.push(
+        check(
+          `evidence.native-build-artifact.${platform}`,
+          "evidence",
+          typeof nativeBuild?.artifactSha256 === "string" &&
+            /^[a-f0-9]{64}$/i.test(nativeBuild.artifactSha256)
+            ? "pass"
+            : "prerequisite",
+          typeof nativeBuild?.artifactSha256 === "string" &&
+            /^[a-f0-9]{64}$/i.test(nativeBuild.artifactSha256)
+            ? `${platform} signed artifact digest is recorded.`
+            : `${platform} build needs a SHA-256 digest for the signed artifact.`,
+        ),
+      );
+      for (const [key, label] of [
+        ["provenanceRef", "build provenance"],
+        ["signingEvidenceRef", "signing evidence"],
+      ]) {
+        const hasReference =
+          typeof nativeBuild?.[key] === "string" &&
+          nativeBuild[key].trim().length > 0;
+        checks.push(
+          check(
+            `evidence.native-build-${key}.${platform}`,
+            "evidence",
+            hasReference ? "pass" : "prerequisite",
+            hasReference
+              ? `${platform} ${label} is referenced.`
+              : `${platform} build needs a non-secret ${label} reference.`,
+          ),
+        );
+      }
+      checks.push(
+        check(
+          `evidence.native-build-signing.${platform}`,
+          "evidence",
+          nativeBuild?.signing === "signed"
+            ? "pass"
+            : passedRealBuild
+              ? "blocked"
+              : "prerequisite",
+          nativeBuild?.signing === "signed"
+            ? `${platform} artifact is attested as signed.`
+            : `${platform} store artifact must be signed and verifiable.`,
+        ),
+      );
+    }
+
+    const device = devices[platform];
+    if (input.target === "store") {
+      assessChecklistEvidence(
+        checks,
+        `evidence.device.${platform}`,
+        device,
+        `${platform} core physical-device verification`,
+        CORE_DEVICE_CHECKS,
+      );
+      assessChecklistEvidence(
+        liveChecks,
+        `evidence.live-device.${platform}`,
+        device,
+        `${platform} Live physical-device verification`,
+        LIVE_DEVICE_CHECKS,
+      );
+      checks.push(
+        check(
+          `evidence.device.physical.${platform}`,
+          "evidence",
+          device?.physicalDevice === true ? "pass" : "prerequisite",
+          device?.physicalDevice === true
+            ? `${platform} was verified on physical hardware.`
+            : `${platform} acceptance must run on physical hardware, not a simulator.`,
+        ),
+      );
+    } else {
+      assessRealEvidence(
+        checks,
+        `evidence.device.${platform}`,
+        device,
+        `${platform} device verification`,
+      );
+    }
   }
 }
 
@@ -456,6 +749,7 @@ function validateEvidence(input, platforms, checks) {
  */
 export function evaluateReleaseReadiness(input) {
   const checks = [];
+  const liveChecks = [];
   if (!isRecord(input) || !TARGETS.has(input.target)) {
     checks.push(
       check(
@@ -467,23 +761,48 @@ export function evaluateReleaseReadiness(input) {
     );
   } else {
     const platforms = getRequiredPlatforms(input, checks);
-    validateManifest(input, checks);
+    validateManifest(input, checks, liveChecks);
     validateApi(input, checks);
-    validateProviders(input, checks);
-    validateEvidence(input, platforms, checks);
+    validateProviders(input, checks, liveChecks);
+    validateEvidence(input, platforms, checks, liveChecks);
   }
 
-  const hasBlocked = checks.some((item) => item.status === "blocked");
-  const hasPrerequisite = checks.some((item) => item.status === "prerequisite");
-  const status = hasBlocked
+  const coreHasBlocked = checks.some((item) => item.status === "blocked");
+  const coreHasPrerequisite = checks.some(
+    (item) => item.status === "prerequisite",
+  );
+  const coreStatus = coreHasBlocked
     ? "blocked"
-    : hasPrerequisite
+    : coreHasPrerequisite
       ? "prerequisites"
       : "ready";
+  const liveEnabled = isRecord(input) && input.live?.enabled === true;
+  const liveStatus = liveChecks.some((item) => item.status === "blocked")
+    ? "blocked"
+    : liveChecks.some((item) => item.status === "prerequisite")
+      ? "prerequisites"
+      : "ready";
+  const gatedChecks = liveEnabled ? [...checks, ...liveChecks] : checks;
+  const status = gatedChecks.some((item) => item.status === "blocked")
+    ? "blocked"
+    : gatedChecks.some((item) => item.status === "prerequisite")
+      ? "prerequisites"
+      : "ready";
+  const liveAvailability =
+    liveEnabled && coreStatus === "ready" && liveStatus === "ready"
+      ? "available"
+      : "unavailable";
   return Object.freeze({
     status,
     exitCode: EXIT_CODES[status],
+    coreStatus,
     checks: Object.freeze(checks),
+    live: Object.freeze({
+      enabled: liveEnabled,
+      status: liveEnabled ? liveStatus : "disabled",
+      availability: liveAvailability,
+      checks: Object.freeze(liveChecks),
+    }),
   });
 }
 

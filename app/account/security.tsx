@@ -27,8 +27,12 @@ import {
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
 } from "@/shared/email-auth-contract";
 import { useAccountSecurityContentData } from "../../hooks/server/use-account-security-content-data";
+import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function AccountSecurityScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { user, authState, requireAuth, refresh } = useCircles();
   if (authState === "checking")
     return (
@@ -40,9 +44,9 @@ export default function AccountSecurityScreen() {
     return (
       <AppShell sidebar={false}>
         <Empty
-          title="We couldn’t confirm your sign-in."
-          text="Your private account data wasn’t shown. Check your connection and try again."
-          action="Try again"
+          title={t("common.weCouldntConfirmYourSignIn")}
+          text={t("account.yourPrivateAccountDataWasntShown")}
+          action={t("common.tryAgain")}
           onAction={refresh}
         />
       </AppShell>
@@ -51,9 +55,9 @@ export default function AccountSecurityScreen() {
     return (
       <AppShell sidebar={false}>
         <Empty
-          title="Sign in required"
-          text="Sign in to manage your account security."
-          action="Sign in"
+          title={t("account.signInRequired")}
+          text={t("account.signInToManageYourAccount")}
+          action={t("common.signIn")}
           onAction={() => requireAuth()}
         />
       </AppShell>
@@ -76,7 +80,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
   const logoutRequest = useEmailRecoveryRequest();
   return (
     <AppShell sidebar={false} scroll={false}>
-      <EmailRecoveryFrame title="Account & security">
+      <EmailRecoveryFrame title={t("account.accountSecurity")}>
         {!authenticated ? (
           <Loading />
         ) : (
@@ -87,35 +91,36 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
               <Loading />
             ) : status.isError ? (
               <Empty
-                title="We couldn’t load account security."
-                text="Check your connection and try again. You can still sign out of all devices below."
-                action="Try again"
+                title={t("account.weCouldntLoadAccountSecurity")}
+                text={t("account.checkYourConnectionAndTryAgain")}
+                action={t("common.tryAgain")}
                 onAction={() => void status.refetch()}
               />
             ) : !security ? (
               <Empty
-                title="Account security is unavailable."
-                text="Refresh to load security for the account you’re signed into."
-                action="Try again"
+                title={t("account.accountSecurityIsUnavailable")}
+                text={t("account.refreshToLoadSecurityForThe")}
+                action={t("common.tryAgain")}
                 onAction={() => void status.refetch()}
               />
             ) : (
               <>
                 <View style={{ gap: 12 }}>
                   <Heading style={{ fontSize: 19, fontWeight: "700" }}>
-                    Sign-in method
+                    {t("account.signInMethod")}
                   </Heading>
                   <T style={{ color: C.secondary }}>
                     {security.linked
-                      ? "Email sign-in is linked to your Circles account."
-                      : "Email sign-in is not linked to your Circles account."}
+                      ? t("account.emailSignInIsLinkedTo")
+                      : t("account.emailSignInIsNotLinked")}
                   </T>
                   <T style={{ color: C.secondary }}>
-                    {security.accountEmail || "No account email is stored."}
+                    {security.accountEmail ||
+                      t("account.noAccountEmailIsStored")}
                   </T>
                   {security.showConnect && (
                     <Button
-                      title="Connect email sign-in"
+                      title={t("account.connectEmailSignIn")}
                       secondary
                       onPress={() =>
                         requireAuth(() => router.push("/account/email"))
@@ -124,8 +129,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                   )}
                   {!status.data?.emailAuthAvailable && (
                     <T style={{ color: C.secondary }}>
-                      Email authentication is unavailable right now. Please try
-                      again later.
+                      {t("account.emailAuthenticationIsUnavailableRightNow")}
                     </T>
                   )}
                 </View>
@@ -148,20 +152,19 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
               }}
             >
               <Heading style={{ fontSize: 19, fontWeight: "700" }}>
-                Sign out of all devices
+                {t("account.signOutOfAllDevices")}
               </Heading>
               <T style={{ color: C.secondary }}>
-                End every Circles session for this account, including this
-                device.
+                {t("account.endEveryCirclesSessionForThis")}
               </T>
               {confirmLogout ? (
                 <>
                   <StatusMessage
                     tone="info"
-                    message="Sign out on every device? You’ll need to sign in again to continue."
+                    message={t("account.signOutOnEveryDeviceYoull")}
                   />
                   <Button
-                    title="Confirm sign out of all devices"
+                    title={t("account.confirmSignOutOfAllDevices")}
                     disabled={logoutRequest.pending}
                     loading={logoutRequest.pending}
                     onPress={() =>
@@ -174,7 +177,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                     }
                   />
                   <Button
-                    title="Cancel"
+                    title={t("common.cancel")}
                     secondary
                     disabled={logoutRequest.pending}
                     onPress={() => setConfirmLogout(false)}
@@ -182,7 +185,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                 </>
               ) : (
                 <Button
-                  title="Sign out of all devices"
+                  title={t("account.signOutOfAllDevices")}
                   secondary
                   disabled={logoutRequest.pending}
                   onPress={() => setConfirmLogout(true)}
@@ -191,17 +194,19 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
               {confirmLogout && logoutRequest.error && (
                 <StatusMessage
                   tone="error"
-                  message="We couldn’t sign out of all devices. Please try again. If secure sign-out recovery is shown, finish that recovery before continuing."
+                  message={t("account.weCouldntSignOutOfAll")}
                 />
               )}
             </View>
-            <T
-              style={{ color: C.secondary, fontSize: 13 }}
-            >{`For your security, you'll be asked to sign in again after ${EMAIL_AUTH_SESSION_LIFETIME_HOURS} hours.`}</T>
+            <T style={{ color: C.secondary, fontSize: 13 }}>
+              {t("account.forYourSecurityYoullBeAsked", {
+                EMAIL_AUTH_SESSION_LIFETIME_HOURS,
+              })}
+            </T>
           </>
         )}
         <Button
-          title="Back to profile"
+          title={t("account.backToProfile")}
           secondary
           onPress={() => router.push("/profile")}
         />
@@ -228,9 +233,9 @@ function PasswordChangeForm({
   const validation = validationShown
     ? (emailDeliveryInputError(email) ??
       (!currentPassword
-        ? "Enter your current password."
+        ? t("account.enterYourCurrentPassword")
         : currentPassword.length > EMAIL_AUTH_MAX_PASSWORD_LENGTH
-          ? "Your current password is too long."
+          ? t("account.yourCurrentPasswordIsTooLong")
           : newPasswordInputError(newPassword, confirmation)))
     : null;
   const clearPasswords = () => {
@@ -277,11 +282,11 @@ function PasswordChangeForm({
       }}
     >
       <Heading style={{ fontSize: 19, fontWeight: "700" }}>
-        Change password
+        {t("account.changePassword")}
       </Heading>
       <Input
-        accessibilityLabel="Email sign-in address"
-        label="EMAIL ADDRESS"
+        accessibilityLabel={t("account.emailSignInAddress")}
+        label={t("common.emailAddress")}
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
@@ -296,8 +301,8 @@ function PasswordChangeForm({
         returnKeyType="next"
       />
       <Input
-        accessibilityLabel="Current password"
-        label="CURRENT PASSWORD"
+        accessibilityLabel={t("account.currentPassword")}
+        label={t("account.currentPassword2")}
         autoComplete="current-password"
         textContentType="password"
         secureTextEntry
@@ -310,8 +315,8 @@ function PasswordChangeForm({
         returnKeyType="next"
       />
       <Input
-        accessibilityLabel="New password"
-        label="NEW PASSWORD"
+        accessibilityLabel={t("account.newPassword")}
+        label={t("account.newPassword2")}
         autoComplete="new-password"
         textContentType="newPassword"
         secureTextEntry
@@ -324,8 +329,8 @@ function PasswordChangeForm({
         returnKeyType="next"
       />
       <Input
-        accessibilityLabel="Confirm new password"
-        label="CONFIRM NEW PASSWORD"
+        accessibilityLabel={t("account.confirmNewPassword")}
+        label={t("account.confirmNewPassword2")}
         autoComplete="new-password"
         textContentType="newPassword"
         secureTextEntry
@@ -343,14 +348,14 @@ function PasswordChangeForm({
         <StatusMessage message={validation ?? request.error} tone="error" />
       )}
       <Button
-        title="Change password"
+        title={t("account.changePassword")}
         disabled={busy}
         loading={request.pending}
         onPress={submit}
       />
       {request.pending && (
         <Button
-          title="Cancel"
+          title={t("common.cancel")}
           secondary
           onPress={() => {
             request.cancel();

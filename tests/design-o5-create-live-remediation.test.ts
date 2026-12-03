@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import { SPACE, TYPE } from "../lib/ui-scales";
@@ -12,13 +11,14 @@ import { contrastRatio } from "../lib/ui-accessibility";
 import { d28LiveStatusOverlayStyles } from "../lib/live-status-overlay";
 import { createScreenSource } from "./helpers/create-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "web" },
   Appearance: { getColorScheme: () => "light" },
 }));
 
-const source = (path: string) => readFileSync(path, "utf8");
+const source = (path: string) => readLocalizedSource(path, "utf8");
 // The create screen and the composer pieces split out of it are one contract.
 const create = [
   createScreenSource(),
@@ -137,7 +137,9 @@ describe("o5 Create and Live design remediation", () => {
       paddingBottom: SPACE[12],
       alignItems: "flex-start",
     });
-    expect(detail).toContain("{mediaBadgeLabel} · {live.viewers} watching");
+    expect(detail).toContain(
+      "{String(mediaBadgeLabel)} · {Number(live.viewers)} watching",
+    );
   });
   it("shows browser playback controls only for live media without changing transport refs or autoplay", () => {
     const web = source("components/live-media.web.tsx");

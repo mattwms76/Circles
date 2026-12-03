@@ -8,6 +8,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
 import { expandComponents } from "./helpers/expand-components";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 const stateHarness = vi.hoisted(() => ({
   values: [] as unknown[],
   cursor: 0,
@@ -73,11 +79,19 @@ const scenario = vi.hoisted(() => ({
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
+  ContentActionsMenu: () => null,
 }));
 vi.mock("@/components/safety-actions", () => ({
-  SafetyActions: () => null,
+  usePersonSafety: () => ({}),
   BlockedAndMutedPeople: () => null,
   confirmAction: async () => true,
+}));
+vi.mock("@/components/person-safety-menu", () => ({
+  PersonSafetyMenu: () => null,
+}));
+vi.mock("@/components/action-menu", () => ({
+  ActionMenu: () => null,
+  MoreButton: () => null,
 }));
 vi.mock("@/components/message-requests", () => ({
   MessageRequests: () => null,
@@ -300,6 +314,13 @@ vi.mock("@/lib/trpc", () => ({
       messages: { useInfiniteQuery: () => scenario.messages },
       report: { useMutation: () => scenario.report },
       savePost: { useMutation: () => scenario.mutation },
+      sharePost: {
+        useMutation: () => ({
+          mutate: () => undefined,
+          mutateAsync: async () => ({ shared: true, shares: 0 }),
+          isPending: false,
+        }),
+      },
       sendMessage: { useMutation: () => scenario.mutation },
       upload: { useMutation: () => scenario.mutation },
     },
@@ -482,7 +503,7 @@ describe("D26 media and messaging behavior", () => {
     const pendingOuter = renderDirect(() =>
       mediaModule.Image({
         source: {
-          uri: "/manus-storage/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
+          uri: "/media/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
         },
         accessible: true,
         accessibilityLabel: "Photo attachment",

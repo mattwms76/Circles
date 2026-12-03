@@ -38,13 +38,12 @@ export function loadLocalEnvironment(
 export const ENVIRONMENT_CONTRACT = Object.freeze({
   runtime: Object.freeze({
     required: Object.freeze([
-      "MANUS_PROJECT_ID",
-      "MANUS_OAUTH_PORTAL_URL",
-      "MANUS_OAUTH_API_URL",
-      "MANUS_JWT_SECRET",
+      "CIRCLES_APP_ID",
+      "CIRCLES_SESSION_SECRET",
+      "CIRCLES_EMAIL_AUTH_ENABLED",
       "SUPABASE_DATABASE_URL",
-      "BUILT_IN_FORGE_API_URL",
-      "BUILT_IN_FORGE_API_KEY",
+      "CIRCLES_STORAGE_URL",
+      "CIRCLES_STORAGE_SECRET",
       "EXPO_PUBLIC_API_BASE_URL",
     ]),
     trustedFrontendOrigins: Object.freeze([
@@ -55,19 +54,41 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
       "EXPO_PUBLIC_WEB_URL",
       "PUBLIC_URL",
     ]),
+    // Preferred production media transport: all three or none.
+    productionLiveSfu: Object.freeze([
+      "LIVEKIT_URL",
+      "LIVEKIT_API_KEY",
+      "LIVEKIT_API_SECRET",
+    ]),
+    // Required P2P fallback relay when LiveKit is not configured: one pair.
     productionLive: Object.freeze(["TURN_SERVER_URLS", "TURN_SHARED_SECRET"]),
+    productionLiveManagedTurn: Object.freeze([
+      "CLOUDFLARE_TURN_KEY_ID",
+      "CLOUDFLARE_TURN_KEY_API_TOKEN",
+    ]),
     // Owner-issued config-plane authority, never public or required for ordinary runtime/CI.
     // Missing key or approved deletion plugin keeps reclamation charged and unavailable.
     optionalServerSecrets: Object.freeze(["CIRCLES_STORAGE_OPERATOR_KEY"]),
   }),
   platformManaged: Object.freeze(["NODE_ENV", "PORT", "EXPO_OS"]),
   sourceNames: Object.freeze([
+    "ANDROID_CERT_SHA256",
+    "ANDROID_PACKAGE_NAME",
+    "APPLE_BUNDLE_ID",
+    "APPLE_TEAM_ID",
+    "EXPO_PUBLIC_APP_LINK_HOST",
     "API_BASE_URL",
     "API_ORIGIN",
-    "BUILT_IN_FORGE_API_KEY",
-    "BUILT_IN_FORGE_API_URL",
+    "CIRCLES_REQUIRE_VERIFIED_AGE",
+    "CIRCLES_MEDIA_ENCRYPTION_KEY",
+    "CIRCLES_STORAGE_BUCKET",
+    "CIRCLES_STORAGE_SECRET",
+    "CIRCLES_STORAGE_URL",
+    "CIRCLES_OWNER_NOTIFY_TOKEN",
+    "CIRCLES_OWNER_NOTIFY_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
+    "CIRCLES_LIVE_RELEASE_ACCEPTED",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
@@ -76,6 +97,8 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "CIRCLES_WEB_OUTPUT",
     "DATABASE_URL",
     "SUPABASE_AUTH_URL",
+    "SUPABASE_POOLER_HOST",
+    "EXPO_PUBLIC_SUPABASE_AUTH_URL",
     "SUPABASE_AUTH_PUBLISHABLE_KEY",
     "SUPABASE_DATABASE_URL",
     "EXPO_PACKAGER_PROXY_URL",
@@ -89,10 +112,10 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "EXPO_WEB_PREVIEW_URL",
     "FRONTEND_ORIGIN",
     "JWT_SECRET",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
-    "MANUS_PROJECT_ID",
+    "CIRCLES_SESSION_SECRET",
+    "CIRCLES_OAUTH_API_URL",
+    "CIRCLES_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
     "OAUTH_CALLBACK_ORIGIN",
     "OAUTH_PORTAL_URL",
     "OAUTH_SERVER_URL",
@@ -101,25 +124,45 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "PUBLIC_URL",
     "TURN_SERVER_URLS",
     "TURN_SHARED_SECRET",
+    "CLOUDFLARE_TURN_KEY_ID",
+    "CLOUDFLARE_TURN_KEY_API_TOKEN",
+    "LIVEKIT_URL",
+    "LIVEKIT_API_KEY",
+    "LIVEKIT_API_SECRET",
+    "LIVE_SFU_VIEWER_LIMIT",
     "VITE_APP_ID",
     "VITE_OAUTH_PORTAL_URL",
     "WEB_ORIGIN",
   ]),
   templateKeys: Object.freeze([
+    "ANDROID_CERT_SHA256",
+    "ANDROID_PACKAGE_NAME",
+    "APPLE_BUNDLE_ID",
+    "APPLE_TEAM_ID",
+    "EXPO_PUBLIC_APP_LINK_HOST",
     "API_BASE_URL",
     "API_ORIGIN",
-    "BUILT_IN_FORGE_API_KEY",
-    "BUILT_IN_FORGE_API_URL",
+    "CIRCLES_REQUIRE_VERIFIED_AGE",
+    "CIRCLES_MEDIA_ENCRYPTION_KEY",
+    "CIRCLES_STORAGE_BUCKET",
+    "CIRCLES_STORAGE_SECRET",
+    "CIRCLES_STORAGE_URL",
+    "CIRCLES_OWNER_NOTIFY_TOKEN",
+    "CIRCLES_OWNER_NOTIFY_URL",
     "CIRCLES_EMAIL_AUTH_ENABLED",
     "CIRCLES_EMAIL_REDIRECT_ORIGIN",
+    "CIRCLES_LIVE_RELEASE_ACCEPTED",
     "CIRCLES_PLATFORM_SETTINGS_ENABLED",
     "CIRCLES_PRIVATE_MEDIA_STORE",
+    "CIRCLES_PUSH_MESSAGE_PREVIEWS",
     "CIRCLES_STORAGE_OBJECT_ORIGINS",
     "CIRCLES_STORAGE_OPERATOR_KEY",
     "CIRCLES_TRUSTED_PROXY_CIDRS",
     "CIRCLES_WEB_OUTPUT",
     "DATABASE_URL",
     "SUPABASE_AUTH_URL",
+    "SUPABASE_POOLER_HOST",
+    "EXPO_PUBLIC_SUPABASE_AUTH_URL",
     "SUPABASE_AUTH_PUBLISHABLE_KEY",
     "SUPABASE_DATABASE_URL",
     "EXPO_PACKAGER_PROXY_URL",
@@ -133,10 +176,10 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "EXPO_WEB_PREVIEW_URL",
     "FRONTEND_ORIGIN",
     "JWT_SECRET",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
-    "MANUS_PROJECT_ID",
+    "CIRCLES_SESSION_SECRET",
+    "CIRCLES_OAUTH_API_URL",
+    "CIRCLES_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
     "OAUTH_CALLBACK_ORIGIN",
     "OAUTH_PORTAL_URL",
     "OAUTH_SERVER_URL",
@@ -145,6 +188,12 @@ export const ENVIRONMENT_CONTRACT = Object.freeze({
     "PUBLIC_URL",
     "TURN_SERVER_URLS",
     "TURN_SHARED_SECRET",
+    "CLOUDFLARE_TURN_KEY_ID",
+    "CLOUDFLARE_TURN_KEY_API_TOKEN",
+    "LIVEKIT_URL",
+    "LIVEKIT_API_KEY",
+    "LIVEKIT_API_SECRET",
+    "LIVE_SFU_VIEWER_LIMIT",
     "VITE_APP_ID",
     "VITE_OAUTH_PORTAL_URL",
     "WEB_ORIGIN",
@@ -158,12 +207,15 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
   "drizzle.config.ts",
   "scripts/load-env.js",
   "scripts/preview-api-proxy.cjs",
+  "server/age-space.ts",
+  "server/_core/app-links.mjs",
   "server/db.ts",
   "server/platform-settings.ts",
   "server/private-media-store.ts",
   "server/social-service.ts",
   "server/storage.ts",
   "server/turn-config.ts",
+  "server/livekit-config.ts",
   "server/_core/cookies.ts",
   "server/_core/cors.ts",
   "server/_core/frontend-origins.ts",
@@ -174,7 +226,9 @@ export const ENV_REFERENCE_SOURCE_FILES = Object.freeze([
   "server/_core/email-auth-errors.ts",
   "server/_core/email-auth-types.ts",
   "server/_core/index.ts",
+  "server/_core/notification.ts",
   "server/_core/oauth.ts",
+  "server/_core/oauth-state.ts",
   "server/_core/postgres-config.mjs",
   "server/_core/runtimeSecurity.ts",
 ]);
@@ -190,8 +244,9 @@ const PUBLIC_URL_KEYS = new Set([
   "EXPO_PUBLIC_WEB_URL",
   "EXPO_WEB_PREVIEW_URL",
   "FRONTEND_ORIGIN",
-  "MANUS_OAUTH_API_URL",
-  "MANUS_OAUTH_PORTAL_URL",
+  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_OAUTH_PORTAL_URL",
+  "SUPABASE_AUTH_URL",
   "OAUTH_CALLBACK_ORIGIN",
   "OAUTH_PORTAL_URL",
   "OAUTH_SERVER_URL",
@@ -211,6 +266,7 @@ const ORIGIN_ONLY_KEYS = new Set([
   "FRONTEND_ORIGIN",
   "OAUTH_CALLBACK_ORIGIN",
   "PUBLIC_URL",
+  "SUPABASE_AUTH_URL",
   "WEB_ORIGIN",
 ]);
 
@@ -239,7 +295,7 @@ function validatePublicUrls(env) {
   for (const name of PUBLIC_URL_KEYS) {
     const value = env[name];
     if (!hasValue(value)) continue;
-    if (name === "MANUS_OAUTH_API_URL" || name === "OAUTH_SERVER_URL") {
+    if (name === "CIRCLES_OAUTH_API_URL" || name === "OAUTH_SERVER_URL") {
       try {
         const url = new URL(value);
         if (
@@ -295,6 +351,14 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
 
   const errors = validatePublicUrls(env);
   const warnings = [];
+  if (
+    hasValue(env.CIRCLES_EMAIL_AUTH_ENABLED) &&
+    !["true", "false"].includes(env.CIRCLES_EMAIL_AUTH_ENABLED)
+  ) {
+    errors.push(
+      issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be exactly true or false"),
+    );
+  }
 
   if (
     hasValue(env.CIRCLES_STORAGE_OBJECT_ORIGINS) &&
@@ -315,10 +379,14 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
       ),
     );
   }
-  if (hasValue(env.MANUS_OAUTH_API_URL) && hasValue(env.OAUTH_SERVER_URL)) {
+  if (
+    env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" &&
+    hasValue(env.CIRCLES_OAUTH_API_URL) &&
+    hasValue(env.OAUTH_SERVER_URL)
+  ) {
     try {
       if (
-        new URL(env.MANUS_OAUTH_API_URL).origin !==
+        new URL(env.CIRCLES_OAUTH_API_URL).origin !==
         new URL(env.OAUTH_SERVER_URL).origin
       ) {
         errors.push(
@@ -334,12 +402,13 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
   }
   if (
     env.NODE_ENV === "production" &&
-    !hasValue(env.MANUS_OAUTH_API_URL) &&
+    env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" &&
+    !hasValue(env.CIRCLES_OAUTH_API_URL) &&
     hasValue(env.OAUTH_SERVER_URL)
   ) {
     errors.push(
       issue(
-        "MANUS_OAUTH_API_URL",
+        "CIRCLES_OAUTH_API_URL",
         "is required for production provider trust; a legacy-only alias is insufficient",
       ),
     );
@@ -351,12 +420,173 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
         errors.push(issue(name, "is required at runtime"));
     }
 
-    if (env.NODE_ENV === "production") {
-      for (const name of ENVIRONMENT_CONTRACT.runtime.productionLive) {
+    const emailAuthEnabled = env.CIRCLES_EMAIL_AUTH_ENABLED === "true";
+    const production = env.NODE_ENV === "production";
+    if (
+      production &&
+      hasValue(env.CIRCLES_EMAIL_AUTH_ENABLED) &&
+      !emailAuthEnabled
+    ) {
+      errors.push(
+        issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be true in production"),
+      );
+    }
+    const emailAuthRequired = emailAuthEnabled || production;
+    const authModeRequired = emailAuthRequired
+      ? ["SUPABASE_AUTH_URL", "SUPABASE_AUTH_PUBLISHABLE_KEY"]
+      : ["CIRCLES_OAUTH_PORTAL_URL", "CIRCLES_OAUTH_API_URL"];
+    for (const name of authModeRequired) {
+      if (!hasValue(env[name])) {
+        errors.push(
+          issue(name, "is required for the selected authentication mode"),
+        );
+      }
+    }
+    if (
+      emailAuthRequired &&
+      hasValue(env.SUPABASE_AUTH_URL) &&
+      !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(env.SUPABASE_AUTH_URL)
+    ) {
+      errors.push(
+        issue(
+          "SUPABASE_AUTH_URL",
+          "must be a canonical Supabase project origin",
+        ),
+      );
+    }
+    if (
+      emailAuthRequired &&
+      hasValue(env.SUPABASE_AUTH_PUBLISHABLE_KEY) &&
+      !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(
+        env.SUPABASE_AUTH_PUBLISHABLE_KEY,
+      )
+    ) {
+      errors.push(
+        issue(
+          "SUPABASE_AUTH_PUBLISHABLE_KEY",
+          "must be a valid Supabase publishable key",
+        ),
+      );
+    }
+
+    const sfuNames = ENVIRONMENT_CONTRACT.runtime.productionLiveSfu;
+    const sfuConfigured = sfuNames.filter((name) => hasValue(env[name]));
+    if (sfuConfigured.length > 0 && sfuConfigured.length < sfuNames.length) {
+      for (const name of sfuNames) {
         if (!hasValue(env[name]))
           errors.push(
-            issue(name, "is required for production live operations"),
+            issue(
+              name,
+              "is required when any LiveKit SFU setting is configured",
+            ),
           );
+      }
+    }
+    if (hasValue(env.LIVEKIT_URL)) {
+      let liveKitUrl = null;
+      try {
+        liveKitUrl = new URL(env.LIVEKIT_URL);
+      } catch {
+        // Reported below without echoing the value.
+      }
+      const loopback =
+        liveKitUrl !== null &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(liveKitUrl.hostname);
+      const secureUrl =
+        liveKitUrl !== null &&
+        (env.NODE_ENV === "production"
+          ? liveKitUrl.protocol === "wss:" && !loopback
+          : liveKitUrl.protocol === "wss:" ||
+            (liveKitUrl.protocol === "ws:" && loopback));
+      if (
+        !secureUrl ||
+        (liveKitUrl.pathname !== "/" && liveKitUrl.pathname !== "") ||
+        liveKitUrl.username !== "" ||
+        liveKitUrl.password !== "" ||
+        liveKitUrl.search !== "" ||
+        liveKitUrl.hash !== ""
+      ) {
+        errors.push(
+          issue(
+            "LIVEKIT_URL",
+            "must be a credential-free, path-free wss: origin (ws: and loopback only outside production)",
+          ),
+        );
+      }
+    }
+    if (
+      hasValue(env.LIVE_SFU_VIEWER_LIMIT) &&
+      !(
+        /^[1-9]\d{0,3}$/.test(env.LIVE_SFU_VIEWER_LIMIT) &&
+        Number(env.LIVE_SFU_VIEWER_LIMIT) <= 5000
+      )
+    ) {
+      errors.push(
+        issue("LIVE_SFU_VIEWER_LIMIT", "must be an integer from 1 to 5000"),
+      );
+    }
+    const managedTurnNames =
+      ENVIRONMENT_CONTRACT.runtime.productionLiveManagedTurn;
+    const managedTurnConfigured = managedTurnNames.filter((name) =>
+      hasValue(env[name]),
+    );
+    if (
+      managedTurnConfigured.length > 0 &&
+      managedTurnConfigured.length < managedTurnNames.length
+    ) {
+      for (const name of managedTurnNames) {
+        if (!hasValue(env[name]))
+          errors.push(
+            issue(
+              name,
+              "is required when managed Cloudflare TURN is configured",
+            ),
+          );
+      }
+    }
+    if (
+      managedTurnConfigured.length > 0 &&
+      ENVIRONMENT_CONTRACT.runtime.productionLive.some((name) =>
+        hasValue(env[name]),
+      )
+    ) {
+      errors.push(
+        issue(
+          "CLOUDFLARE_TURN_KEY_ID",
+          "must not be combined with TURN_SERVER_URLS/TURN_SHARED_SECRET; choose one relay provider",
+        ),
+      );
+    }
+
+    if (env.NODE_ENV === "production") {
+      if (
+        hasValue(env.LIVEKIT_API_SECRET) &&
+        Buffer.byteLength(env.LIVEKIT_API_SECRET, "utf8") < 32
+      ) {
+        errors.push(
+          issue("LIVEKIT_API_SECRET", "must contain at least 32 bytes"),
+        );
+      }
+      if (sfuConfigured.length === 0) {
+        // Production prefers the SFU. Without it, Live keeps the small P2P
+        // audience and must never silently fall back to STUN-only media.
+        warnings.push(
+          issue(
+            "LIVEKIT_URL",
+            "is not configured; production Live falls back to P2P (4 viewers). Configure LiveKit for SFU media",
+          ),
+        );
+        if (managedTurnConfigured.length === 0) {
+          for (const name of ENVIRONMENT_CONTRACT.runtime.productionLive) {
+            if (!hasValue(env[name]))
+              errors.push(
+                issue(
+                  name,
+                  "is required for production P2P live operations (or configure CLOUDFLARE_TURN_KEY_ID/CLOUDFLARE_TURN_KEY_API_TOKEN, or LiveKit)",
+                ),
+              );
+          }
+        }
       }
       if (
         hasValue(env.TURN_SHARED_SECRET) &&
@@ -368,11 +598,20 @@ export function validateEnvironment(env = process.env, mode = "runtime") {
       }
     }
 
-    const signingSecret = env.MANUS_JWT_SECRET;
+    if (
+      hasValue(env.CIRCLES_LIVE_RELEASE_ACCEPTED) &&
+      !["true", "false"].includes(env.CIRCLES_LIVE_RELEASE_ACCEPTED)
+    ) {
+      errors.push(
+        issue("CIRCLES_LIVE_RELEASE_ACCEPTED", "must be exactly true or false"),
+      );
+    }
+
+    const signingSecret = env.CIRCLES_SESSION_SECRET;
     if (hasValue(signingSecret) && Array.from(signingSecret).length < 32) {
       errors.push(
         issue(
-          "MANUS_JWT_SECRET",
+          "CIRCLES_SESSION_SECRET",
           "must contain at least 32 Unicode characters",
         ),
       );

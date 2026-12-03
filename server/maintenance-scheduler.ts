@@ -2,11 +2,13 @@
  * In-server scheduled maintenance.
  *
  * Deleting an account, post or upload only *queues* a physical-deletion job; nothing used to run
- * that queue, so deleted media stayed in storage. This module is the missing runner. It owns two
+ * that queue, so deleted media stayed in storage. This module is the missing runner. It owns four
  * recurring jobs and starts with the API server:
  *
  *   - mediaDeletion:     drains the physical-deletion queue (server/media-deletion.ts)
  *   - uploadReclamation: expires abandoned uploads and releases their quota (server/media-upload-reclamation.ts)
+ *   - scheduledStreamReminders: pushes hosts 15 minutes before a scheduled stream (server/scheduled-streams.ts)
+ *   - graduationReminders: tells teens once that Teen Space closes on their birthday (server/teen-graduation.ts)
  *
  * Safe defaults
  *   - On by default only in production (NODE_ENV=production); off in dev and tests.
@@ -23,18 +25,35 @@
  */
 
 import { sql } from "drizzle-orm";
+import { repairAllCircleGovernance } from "./circle-governance";
+import { securityControlsArmed } from "./_core/strict-runtime";
 import { drainConfiguredMediaDeletions } from "./media-deletion";
 import { reconcileExpiredMediaUploads } from "./media-upload-reclamation";
 import { requireDb } from "./require-db";
+import { sendDueScheduleReminders } from "./scheduled-streams";
+import { sendGraduationReminders } from "./teen-graduation";
 import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
 
-export type MaintenanceJobName = "mediaDeletion" | "uploadReclamation";
+export type MaintenanceJobName =
+  | "mediaDeletion"
+  | "uploadReclamation"
+  | "circleGovernance"
+  | "scheduledStreamReminders"
+  | "graduationReminders";
 
-export type MaintenanceJob = {
+type MaintenanceJob = {
   name: MaintenanceJobName;
   intervalMs: number;
+  /**
+   * Whether the job needs a physical-delete implementation to do any useful work.
+   * Reclamation does not: it still expires abandoned reservations and reports the
+   * charged-but-undeletable set. Gating it behind the operator key meant an
+   * unconfigured deployment accumulated permanent budget charges with no runner
+   * ever looking at them.
+   */
+  requiresDeletion: boolean;
   /** Stable advisory-lock key so only one instance runs this job at a time. */
   lockKey: string;
   run: (db: CirclesDatabase) => Promise<Record<string, number | string>>;
@@ -48,7 +67,7 @@ export function maintenanceJobsEnabled(
   const flag = env.CIRCLES_MAINTENANCE_JOBS?.trim().toLowerCase();
   if (flag === "on" || flag === "true" || flag === "1") return true;
   if (flag === "off" || flag === "false" || flag === "0") return false;
-  return env.NODE_ENV === "production";
+  return securityControlsArmed(env);
 }
 
 function intervalMs(raw: string | undefined, fallbackSeconds: number): number {
@@ -64,6 +83,7 @@ export function defaultMaintenanceJobs(
   return [
     {
       name: "mediaDeletion",
+      requiresDeletion: true,
       intervalMs: intervalMs(env.CIRCLES_MEDIA_DELETION_INTERVAL_SECONDS, 300),
       lockKey: "circles.maintenance.media-deletion.v1",
       async run(db) {
@@ -80,6 +100,7 @@ export function defaultMaintenanceJobs(
     },
     {
       name: "uploadReclamation",
+      requiresDeletion: false,
       intervalMs: intervalMs(
         env.CIRCLES_UPLOAD_RECLAMATION_INTERVAL_SECONDS,
         3_600,
@@ -93,6 +114,43 @@ export function defaultMaintenanceJobs(
         return { examined: page.results.length, deleted };
       },
     },
+    {
+      name: "circleGovernance",
+      // Governance repairs ownership records; it never deletes storage.
+      requiresDeletion: false,
+      intervalMs: intervalMs(
+        env.CIRCLES_CIRCLE_GOVERNANCE_INTERVAL_SECONDS,
+        300,
+      ),
+      lockKey: "circles.maintenance.circle-governance.v1",
+      async run(db) {
+        return db.transaction(async (tx) => repairAllCircleGovernance(tx));
+      },
+    },
+    {
+      // Pushes each host 15 minutes before a scheduled stream. Every reminder is claimed in the
+      // database before it is sent, so overlapping runs never send one twice.
+      name: "scheduledStreamReminders",
+      requiresDeletion: false,
+      intervalMs: intervalMs(env.CIRCLES_STREAM_REMINDER_INTERVAL_SECONDS, 60),
+      lockKey: "circles.maintenance.scheduled-stream-reminders.v1",
+      async run() {
+        return sendDueScheduleReminders();
+      },
+    },
+    {
+      // Tells a teen, once, that Teen Space closes on their 18th birthday.
+      name: "graduationReminders",
+      requiresDeletion: false,
+      intervalMs: intervalMs(
+        env.CIRCLES_GRADUATION_REMINDER_INTERVAL_SECONDS,
+        3_600,
+      ),
+      lockKey: "circles.maintenance.graduation-reminders.v1",
+      async run() {
+        return sendGraduationReminders();
+      },
+    },
   ];
 }
 
@@ -101,7 +159,7 @@ export function physicalDeletionAvailable(): boolean {
   return storageOperatorDeletion().available;
 }
 
-export type RunOutcome =
+type RunOutcome =
   | { status: "skipped"; reason: "deletion_unavailable" | "lock_held" }
   | { status: "ok"; counts: Record<string, number | string> }
   | { status: "failed"; kind: string };
@@ -113,7 +171,7 @@ export async function runMaintenanceJob(
 ): Promise<RunOutcome> {
   const deletionAvailable =
     options.deletionAvailable ?? physicalDeletionAvailable;
-  if (!deletionAvailable())
+  if (job.requiresDeletion && !deletionAvailable())
     return { status: "skipped", reason: "deletion_unavailable" };
   try {
     const db = await requireDb();
@@ -136,7 +194,7 @@ export async function runMaintenanceJob(
   }
 }
 
-export type MaintenanceScheduler = { stop: () => void };
+type MaintenanceScheduler = { stop: () => void };
 
 /**
  * Starts the recurring jobs. Timers are unref'd so they never keep the process alive, and a job
@@ -154,11 +212,17 @@ export function startMaintenanceScheduler(
   const jobs = options.jobs ?? defaultMaintenanceJobs(env);
   const deletionAvailable =
     options.deletionAvailable ?? physicalDeletionAvailable;
+  const inert = jobs
+    .filter((job) => job.requiresDeletion && !deletionAvailable())
+    .map((job) => job.name);
   logWarning(
-    deletionAvailable()
+    inert.length === 0
       ? "maintenance.started"
       : "maintenance.started_inert_without_storage_operator",
-    { jobs: jobs.map((job) => job.name).join(",") },
+    {
+      jobs: jobs.map((job) => job.name).join(","),
+      ...(inert.length > 0 ? { inert: inert.join(",") } : {}),
+    },
   );
 
   const running = new Set<MaintenanceJobName>();

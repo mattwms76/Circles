@@ -9,6 +9,7 @@ import {
 } from "../shared/moderation";
 import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
+import { infiniteQueryDirection } from "./infinite-query-input";
 import {
   decideModerationAppeal,
   getModerationCaseDetail,
@@ -16,7 +17,7 @@ import {
   resolveModerationCase,
   submitModerationAppeal,
 } from "./moderation-service";
-import { apiError } from "./api-error";
+import { assertViewerScope } from "./api-error";
 
 const id = z.number().int().positive().max(2_147_483_647);
 const scope = z.object({ circleId: id, viewerScope: id }).strict();
@@ -34,6 +35,7 @@ export const moderationListInput = scope
     filter: z.enum(["open", "resolved"]),
     cursor: cursor.optional(),
     limit: z.number().int().min(1).max(MODERATION_PAGE_MAX).optional(),
+    direction: infiniteQueryDirection,
   })
   .strict();
 export const moderationDetailInput = scope.extend({ caseId: id }).strict();
@@ -56,22 +58,16 @@ const appealNote = z
     (value) => moderationTextLength(value) <= MODERATION_APPEAL_NOTE_MAX,
     "Appeal decision note is too long",
   );
-export const moderationAppealInput = scope
+const moderationAppealInput = scope
   .extend({ caseId: id, reason: appealReason })
   .strict();
-export const moderationAppealDecisionInput = scope
+const moderationAppealDecisionInput = scope
   .extend({
     caseId: id,
     decision: z.enum(["uphold", "overturn"]),
     note: appealNote,
   })
   .strict();
-
-function assertViewerScope(viewerId: number, viewerScope: number): void {
-  if (viewerScope !== viewerId) {
-    apiError("CONFLICT", "Account changed. Please try again.");
-  }
-}
 
 /** Current protected context is authoritative; viewerScope is only an account-cache affinity key. */
 export const moderationRouter = router({

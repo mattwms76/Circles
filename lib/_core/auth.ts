@@ -6,18 +6,8 @@ import { logoutCredentialFromSession } from "../logout-recovery";
 import {
   credentialAdmission,
   type CredentialAdmissionLogoutAttempt,
-  type CredentialAdmissionSnapshot,
   type CredentialAdmissionStorage,
 } from "../credential-admission";
-
-export type User = {
-  id: number;
-  openId: string;
-  name: string | null;
-  email: string | null;
-  loginMethod: string | null;
-  lastSignedIn: Date;
-};
 
 let credentialAdmissionInitialization: Promise<void> | null = null;
 
@@ -55,14 +45,6 @@ export function initializeCredentialAdmission(): Promise<void> {
     );
   }
   return credentialAdmissionInitialization;
-}
-
-export function getCredentialAdmissionSnapshot(): CredentialAdmissionSnapshot {
-  return credentialAdmission.getSnapshot();
-}
-
-export function subscribeCredentialAdmission(listener: () => void): () => void {
-  return credentialAdmission.subscribe(listener);
 }
 
 /**
@@ -269,43 +251,6 @@ export async function clearLocalSessionCredentials(): Promise<LocalCredentialCle
       cachedUserInfo.status === "fulfilled" ? "cleared" : "failed",
     httpOnlySessionCookie: "not_applicable",
   };
-}
-
-export async function getUserInfo(): Promise<User | null> {
-  try {
-    let info: string | null = null;
-    if (Platform.OS === "web") {
-      // Use localStorage for web
-      info = window.localStorage.getItem(USER_INFO_KEY);
-    } else {
-      // Use SecureStore for native
-      info = await SecureStore.getItemAsync(USER_INFO_KEY);
-    }
-
-    if (!info) {
-      return null;
-    }
-    const user = JSON.parse(info);
-    return user;
-  } catch {
-    console.error("[Auth] Failed to get user info");
-    return null;
-  }
-}
-
-export async function setUserInfo(user: User): Promise<void> {
-  try {
-    if (Platform.OS === "web") {
-      // Use localStorage for web
-      window.localStorage.setItem(USER_INFO_KEY, JSON.stringify(user));
-      return;
-    }
-
-    // Use SecureStore for native
-    await SecureStore.setItemAsync(USER_INFO_KEY, JSON.stringify(user));
-  } catch {
-    console.error("[Auth] Failed to set user info");
-  }
 }
 
 export async function clearUserInfo(): Promise<void> {

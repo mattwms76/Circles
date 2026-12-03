@@ -9,11 +9,7 @@ export type EmailAuthAsyncScope = {
 };
 
 export type EmailAuthAvailability =
-  | "loading"
-  | "retry"
-  | "notReady"
-  | "disabled"
-  | "available";
+  "loading" | "retry" | "notReady" | "disabled" | "available";
 
 /**
  * Each guard is local to one rendered dialog instance. A completion can update

@@ -5,7 +5,6 @@ import {
   createCorsMiddleware,
   isLoopbackApiHost,
   trustedFrontendWebOrigins,
-  trustedExpoWebOrigins,
 } from "../server/_core/cors";
 import {
   clearLegacySessionCookie,
@@ -70,7 +69,7 @@ describe("Mobile API origin and cookie isolation", () => {
       "EXPO_WEB_PREVIEW_URL",
       "https://8328-sandbox.region.preview.example.test",
     );
-    expect([...trustedExpoWebOrigins()].sort()).toEqual([
+    expect([...trustedFrontendWebOrigins()].sort()).toEqual([
       "https://8081-sandbox.region.preview.example.test",
       "https://8328-sandbox.region.preview.example.test",
     ]);
@@ -205,7 +204,7 @@ describe("Mobile API origin and cookie isolation", () => {
       const previousPackager = process.env.EXPO_PACKAGER_PROXY_URL;
       try {
         process.env.EXPO_PACKAGER_PROXY_URL = origin;
-        expect([...trustedExpoWebOrigins()]).toEqual([]);
+        expect([...trustedFrontendWebOrigins()]).toEqual([]);
         const base = await testServer(false, new Set([origin]));
         const remote = await fetch(`${base}/read`, {
           headers: { Origin: origin },
@@ -240,7 +239,7 @@ describe("Mobile API origin and cookie isolation", () => {
       expect(options).toMatchObject({
         httpOnly: true,
         path: "/",
-        sameSite: "none",
+        sameSite: "lax",
         secure: true,
       });
     }
@@ -259,7 +258,7 @@ describe("Mobile API origin and cookie isolation", () => {
         ...base,
         headers: {
           "x-forwarded-proto": "https",
-          "x-manus-preview-proxy": "1",
+          "x-circles-preview-proxy": "1",
         },
         socket: { remoteAddress: "127.0.0.1" },
       } as unknown as Request),
@@ -273,7 +272,7 @@ describe("Mobile API origin and cookie isolation", () => {
       hostname: "3000-sandbox.preview.example.test",
     } as Request;
     const currentName = getSessionCookieName(request);
-    const tossableParentName = `manus_session_${SESSION_COOKIE_SUFFIX}`;
+    const tossableParentName = `circles_session_${SESSION_COOKIE_SUFFIX}`;
     expect(currentName).toMatch(/^__Host-/);
     expect(
       getSessionCookieName({ ...request, protocol: "http" } as Request),
@@ -284,7 +283,7 @@ describe("Mobile API origin and cookie isolation", () => {
         protocol: "http",
         hostname: "127.0.0.1",
       } as Request),
-    ).toBe(`manus_local_session_${SESSION_COOKIE_SUFFIX}`);
+    ).toBe(`circles_local_session_${SESSION_COOKIE_SUFFIX}`);
     for (const cookie of [
       `${LEGACY_COOKIE_NAME}=legacy-token; ${currentName}=current-project-token`,
       `${tossableParentName}=attacker-token; ${currentName}=current-project-token`,
@@ -330,7 +329,7 @@ describe("Mobile API origin and cookie isolation", () => {
         options: {
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },
@@ -340,7 +339,7 @@ describe("Mobile API origin and cookie isolation", () => {
           domain: ".example.test",
           httpOnly: true,
           path: "/",
-          sameSite: "none",
+          sameSite: "lax",
           secure: true,
         },
       },

@@ -1,14 +1,9 @@
+import { isRecord, validTimestamp } from "../shared/guards";
 export type ChatEditorAuthorityLatch = {
   scope: string;
   messagesDataUpdatedAt: number;
   metadataDataUpdatedAt: number;
 };
-
-type ErrorRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is ErrorRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 function hasExplicitAuthorityCode(value: unknown): boolean {
   return value === "UNAUTHORIZED" || value === "FORBIDDEN";
@@ -29,12 +24,6 @@ export function isExplicitChatEditorAuthorityError(error: unknown): boolean {
   const shape = isRecord(error.shape) ? error.shape : null;
   const shapeData = shape && isRecord(shape.data) ? shape.data : null;
   return hasExplicitAuthorityCode(shapeData?.code);
-}
-
-function validTimestamp(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : 0;
 }
 
 /** Captures the exact cached generations that pre-date an explicit denial. */

@@ -26,8 +26,12 @@ import {
   EMAIL_AUTH_MAX_PASSWORD_LENGTH,
   type PasswordUpdateResult,
 } from "@/shared/email-auth-contract";
+import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function PasswordResetScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const {
     showLogin,
     user,
@@ -88,15 +92,13 @@ export default function PasswordResetScreen() {
   };
   return (
     <AppShell scroll={false} sidebar={false}>
-      <EmailRecoveryFrame title="Reset password">
+      <EmailRecoveryFrame title={t("account.resetPassword")}>
         {Platform.OS !== "web" ? (
           <>
             <T style={{ color: C.secondary }}>
-              Password reset links open in a web browser. Open the link from
-              your email in your browser to choose a new password, then return
-              here to sign in.
+              {t("account.passwordResetLinksOpenInA")}
             </T>
-            <Button title="Back to sign in" onPress={showLogin} />
+            <Button title={t("account.backToSignIn")} onPress={showLogin} />
           </>
         ) : !fragment.captured && !result ? (
           <Loading />
@@ -113,31 +115,35 @@ export default function PasswordResetScreen() {
               />
             )}
             <Button
-              title="Sign in"
-              accessibilityLabel="Sign in with your new password"
+              title={t("common.signIn")}
+              accessibilityLabel={t("account.signInWithYourNewPassword")}
               onPress={signIn}
             />
           </>
         ) : state === "invalid" ? (
           <>
             <StatusMessage
-              message="This reset link is invalid or has expired"
+              message={t("account.thisResetLinkIsInvalidOr")}
               tone="error"
             />
             <T style={{ color: C.secondary }}>
-              Enter your email address to request a new link.
+              {t("account.enterYourEmailAddressToRequest2")}
             </T>
             <EmailDeliveryForm kind="reset" />
-            <Button title="Back to sign in" secondary onPress={showLogin} />
+            <Button
+              title={t("account.backToSignIn")}
+              secondary
+              onPress={showLogin}
+            />
           </>
         ) : (
           <View style={{ gap: 14 }}>
             <T style={{ color: C.secondary }}>
-              Choose a new password. You’ll sign in again after updating it.
+              {t("account.chooseANewPasswordYoullSign")}
             </T>
             <Input
-              accessibilityLabel="New password"
-              label="NEW PASSWORD"
+              accessibilityLabel={t("account.newPassword")}
+              label={t("account.newPassword2")}
               autoComplete="new-password"
               textContentType="newPassword"
               secureTextEntry
@@ -151,8 +157,8 @@ export default function PasswordResetScreen() {
               returnKeyType="next"
             />
             <Input
-              accessibilityLabel="Confirm new password"
-              label="CONFIRM NEW PASSWORD"
+              accessibilityLabel={t("account.confirmNewPassword")}
+              label={t("account.confirmNewPassword2")}
               autoComplete="new-password"
               textContentType="newPassword"
               secureTextEntry
@@ -174,14 +180,16 @@ export default function PasswordResetScreen() {
               />
             )}
             <Button
-              title="Update password"
-              accessibilityLabel="Update password"
+              title={t("account.updatePassword")}
+              accessibilityLabel={t("account.updatePassword")}
               disabled={request.pending}
               loading={request.pending}
               onPress={submit}
             />
             <Button
-              title={request.pending ? "Cancel" : "Back to sign in"}
+              title={
+                request.pending ? t("common.cancel") : t("account.backToSignIn")
+              }
               secondary
               onPress={() => {
                 request.cancel();

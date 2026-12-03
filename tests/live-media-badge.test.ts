@@ -16,6 +16,6 @@ describe("D28-017 Live media badge", () => {
     expect(liveScreenSource).toContain(
       "d28LiveMediaBadgeLabel(mediaState.phase)",
     );
-    expect(liveScreenSource).toContain("· {live.viewers} watching");
+    expect(liveScreenSource).toContain("· {Number(live.viewers)} watching");
   });
 });

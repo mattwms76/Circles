@@ -35,7 +35,7 @@ const guard = vm.runInNewContext(
 
 const require = createRequire(import.meta.url);
 const nativePackageRoot = new URL(
-  "../node_modules/react-native-webrtc/",
+  "../node_modules/@livekit/react-native-webrtc/",
   import.meta.url,
 );
 const Description = require(
@@ -55,7 +55,7 @@ describe("LIVE-01 pinned native host-component export", () => {
       JSON.parse(
         readFileSync(new URL("package.json", nativePackageRoot), "utf8"),
       ).version,
-    ).toBe("155.0.0");
+    ).toBe("150.2.0");
     expect(
       JSON.parse(
         readFileSync(
@@ -63,11 +63,14 @@ describe("LIVE-01 pinned native host-component export", () => {
           "utf8",
         ),
       ).version,
-    ).toBe("0.86.3");
+    ).toBe("0.88.1");
     expect(
       readFileSync(new URL("src/RTCView.ts", nativePackageRoot), "utf8"),
-    ).toContain("requireNativeComponent<RTCVideoViewProps>('RTCVideoView')");
+    ).toContain(
+      "requireNativeComponent<RTCVideoViewProps>('LKRNRTCVideoView')",
+    );
     expect(guard(validModule)).toBe(true);
+    expect(guard({ ...validModule, RTCView: "LKRNRTCVideoView" })).toBe(true);
     expect(
       guard({ ...validModule, RTCView: function LinkedHostComponent() {} }),
     ).toBe(true);
@@ -109,7 +112,7 @@ describe("LIVE-01 pinned native host-component export", () => {
     );
     const expoGuard = nativeSource.indexOf("if (expoGoMessage)");
     const nativeImport = nativeSource.indexOf(
-      'await import("react-native-webrtc")',
+      'await import("@livekit/react-native-webrtc")',
     );
     expect(expoGuard).toBeGreaterThan(-1);
     expect(nativeSource.indexOf("return;", expoGuard)).toBeLessThan(
@@ -199,16 +202,17 @@ describe("LIVE-02 public SDP wire serialization", () => {
       sdpMid: "0",
       liveOfferEpoch: 3,
     });
-    for (const platform of ["native", "web"]) {
-      const source = readFileSync(
-        new URL(`../components/live-media.${platform}.tsx`, import.meta.url),
-        "utf8",
-      );
-      expect(
-        source.match(
-          /serializeLiveSessionDescription\(\s*peer\.connection\.localDescription\s*,?\s*\)/g,
-        ),
-      ).toHaveLength(3);
-    }
+    // Both transports now route SDP through the one shared session module, so
+    // every caller is normalized in a single place: the host offer plus the two
+    // tagged/untagged answer branches.
+    const sessionSource = readFileSync(
+      new URL("../components/live-media-session.ts", import.meta.url),
+      "utf8",
+    );
+    expect(
+      sessionSource.match(
+        /serializeLiveSessionDescription\(\s*peer\.connection\.localDescription\s*,?\s*\)/g,
+      ),
+    ).toHaveLength(3);
   });
 });

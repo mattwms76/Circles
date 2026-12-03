@@ -4,7 +4,7 @@ import { MAX_UPLOAD_BYTES, MP4_PARSER_LIMITS } from "../shared/limits";
 
 export const MAX_MP4_UPLOAD_BYTES = MAX_UPLOAD_BYTES;
 export const MAX_MP4_DURATION_SECONDS = 5 * 60;
-export const MAX_MP4_PIXELS = 16 * 1024 * 1024;
+const MAX_MP4_PIXELS = 16 * 1024 * 1024;
 
 const MAX_TOP_LEVEL_BOXES = MP4_PARSER_LIMITS.maxTopLevelBoxes;
 const MAX_MOOV_BYTES = MP4_PARSER_LIMITS.maxMoovBytes;
@@ -44,8 +44,7 @@ type ParsedMp4 = {
 };
 
 type WorkerResult =
-  | { ok: true; parsed: ParsedMp4 }
-  | { ok: false; message: string };
+  { ok: true; parsed: ParsedMp4 } | { ok: false; message: string };
 
 /**
  * The worker receives only a detached copy of an already byte-bounded upload. It uses the

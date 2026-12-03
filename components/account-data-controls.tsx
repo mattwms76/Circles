@@ -3,10 +3,11 @@ import { useState } from "react";
 import { Platform, Share, View } from "react-native";
 
 import { useCircles } from "@/hooks/circles-context";
-import { Button, C, T } from "@/components/circles-ui";
+import { Button, C, Input, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
 import { SPACE } from "../lib/ui-scales";
 import { useAccountDataControlsData } from "../hooks/server/use-account-data-controls-data";
+import { t } from "../lib/i18n";
 
 /** Hands the export to the person: a file download on the web, the share sheet on phones. */
 async function deliverExport(json: string): Promise<void> {
@@ -36,6 +37,8 @@ export function AccountDataControls() {
   const { exportData, deleteAccount, fetchExportSection } =
     useAccountDataControlsData();
   const [message, setMessage] = useState<string | null>(null);
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const [proof, setProof] = useState("");
 
   async function download() {
     setMessage(null);
@@ -46,12 +49,12 @@ export function AccountDataControls() {
         fetchExportSection,
       );
       await deliverExport(JSON.stringify(data, null, 2));
-      notify("Your data is ready.", "success");
+      notify(t("account.yourDataIsReady"), "success");
     } catch (error) {
       setMessage(
         error instanceof Error && error.message
           ? error.message
-          : "We couldn’t prepare your data. Try again.",
+          : t("account.weCouldntPrepareYourDataTry"),
       );
     }
   }
@@ -59,50 +62,82 @@ export function AccountDataControls() {
   async function remove() {
     setMessage(null);
     const first = await confirmAction(
-      "Delete your account?",
-      "Your profile, posts, comments, messages, follows and photos will be permanently deleted. Circles you own go to another member, or are deleted if you are the only one in them.",
-      "Continue",
+      t("account.deleteYourAccount"),
+      t("account.yourProfilePostsCommentsMessagesFollows"),
+      t("account.continue"),
     );
     if (!first) return;
-    const second = await confirmAction(
-      "This can’t be undone",
-      "Download your data first if you want a copy. Delete your account now?",
-      "Delete my account",
-    );
-    if (!second) return;
+    // A destructive action needs a real second factor, not a constant anyone can type.
+    // The server decides whether this is checked as a password or as the account email.
+    setConfirmingDeletion(true);
+  }
+
+  async function confirmDeletion() {
+    setMessage(null);
     try {
-      await deleteAccount.mutateAsync({ confirm: "DELETE" });
-      notify("Your account has been deleted.", "success");
+      await deleteAccount.mutateAsync({
+        confirm: "DELETE",
+        password: proof,
+        confirmEmail: proof,
+      });
+      notify(t("account.yourAccountHasBeenDeleted"), "success");
       void Promise.resolve(logout()).catch(() => undefined);
     } catch (error) {
       setMessage(
         error instanceof Error && error.message
           ? error.message
-          : "We couldn’t delete your account. Try again.",
+          : t("account.weCouldntDeleteYourAccountTry"),
       );
     }
   }
 
   return (
     <View style={{ gap: SPACE[8], marginTop: SPACE[12] }}>
-      <T variant="bodyStrong">Your data</T>
+      <T variant="bodyStrong">{t("account.yourData")}</T>
       <T variant="meta" style={{ color: C.muted }}>
-        Download a copy of what Circles holds about you, or delete your account.
+        {t("account.downloadACopyOfWhatCircles")}
       </T>
       <Button
-        title="Download my data"
+        title={t("account.downloadMyData")}
         icon="download-outline"
         secondary
         loading={exportData.isPending}
         onPress={() => void download()}
       />
       <Button
-        title="Delete my account"
+        title={t("account.deleteMyAccount")}
         icon="trash-outline"
         secondary
         loading={deleteAccount.isPending}
         onPress={() => void remove()}
       />
+      {confirmingDeletion ? (
+        <View style={{ gap: SPACE[8] }}>
+          <Input
+            label={t("account.confirmToDelete")}
+            placeholder={t("account.yourPasswordOrYourAccountEmail")}
+            secureTextEntry
+            value={proof}
+            onChangeText={setProof}
+            accessibilityLabel={t("account.confirmToDelete")}
+          />
+          <Button
+            title={t("account.deleteMyAccountNow")}
+            accessibilityLabel={t("account.deleteMyAccountNow")}
+            loading={deleteAccount.isPending}
+            disabled={proof.trim().length < 3}
+            onPress={() => void confirmDeletion()}
+          />
+          <Button
+            title={t("common.cancel")}
+            secondary
+            onPress={() => {
+              setConfirmingDeletion(false);
+              setProof("");
+            }}
+          />
+        </View>
+      ) : null}
       {message ? (
         <T variant="meta" style={{ color: C.coral }}>
           {message}

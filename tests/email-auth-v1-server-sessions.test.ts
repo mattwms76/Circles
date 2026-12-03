@@ -9,8 +9,8 @@ import {
 } from "../server/_core/application-sessions";
 
 vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "synthetic-email-auth-v1-session-app";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "synthetic-email-auth-v1-session-app";
+  process.env.CIRCLES_SESSION_SECRET =
     "synthetic-email-auth-v1-signing-key-not-production";
 });
 const { SDKServer } = await import("../server/_core/sdk");
@@ -170,8 +170,8 @@ describe("email auth v1 watermark session semantics", () => {
 
 const { issueOAuthSessionForActor } = await import("../server/_core/oauth");
 
-describe("email auth v1 retained Manus link revocation cutoff", () => {
-  it("rejects a Manus link whose provider check began before revoke-all and admits one that began after", async () => {
+describe("email auth v1 retained the previous platform link revocation cutoff", () => {
+  it("rejects a the previous platform link whose provider check began before revoke-all and admits one that began after", async () => {
     vi.useFakeTimers();
     const start = Date.parse("2026-11-11T10:00:00Z");
     vi.setSystemTime(start);

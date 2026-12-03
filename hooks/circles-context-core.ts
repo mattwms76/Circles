@@ -29,6 +29,9 @@ export type CirclesState = {
   clearPasswordResetResult: () => void;
   completeNativeLogin: () => Promise<boolean>;
   completeNativeLoginWithResult: () => Promise<NativeLoginCompletionResult>;
+  // True only while the web realtime stream is live (see use-circles-live);
+  // false on native, which has no stream and keeps its fast poll cadence.
+  realtimeStreamHealthy: boolean;
 };
 
 export const CirclesContext = createContext<CirclesState | null>(null);

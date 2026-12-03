@@ -104,7 +104,10 @@ function safeUserError(error: unknown, fallback: string): Error {
   return new Error(fallback);
 }
 
-function readBoundedBytes(file: File, maxBytes: number): Uint8Array {
+async function readBoundedBytes(
+  file: File,
+  maxBytes: number,
+): Promise<Uint8Array> {
   const limit = uploadLimit(maxBytes);
   let info;
   try {
@@ -144,12 +147,12 @@ function readBoundedBytes(file: File, maxBytes: number): Uint8Array {
       throw new Error("This video file changed before it could be inspected.");
     }
 
-    const bytes = handle.readBytes(handleSize);
+    const bytes = await handle.readBytes(handleSize);
     if (bytes.byteLength !== handleSize) {
       throw new Error("This video file could not be read completely.");
     }
     // Detect a file that grew after the stat/open checks without reading it unboundedly.
-    if (handle.readBytes(1).byteLength !== 0) {
+    if ((await handle.readBytes(1)).byteLength !== 0) {
       throw new Error("This video file changed before it could be inspected.");
     }
     return bytes;
@@ -171,7 +174,7 @@ function nextAdoptedFilename(): string {
   return `recorded-${randomUUID()}.mp4`;
 }
 
-function base64FromBytes(bytes: Uint8Array): string {
+export function base64FromBytes(bytes: Uint8Array): string {
   const chunks: string[] = [];
   const chunkSize = 3 * 8192;
 
@@ -214,7 +217,7 @@ export async function prepareRecordedVideo(
   const source = new File(uri);
   let adopted: File | undefined;
   try {
-    const sourceBytes = readBoundedBytes(source, maxBytes);
+    const sourceBytes = await readBoundedBytes(source, maxBytes);
     inspectRecordedMp4(sourceBytes, { maxDurationSeconds, maxBytes });
 
     const directory = ownedDirectory();
@@ -222,7 +225,7 @@ export async function prepareRecordedVideo(
     adopted = new File(directory, nextAdoptedFilename());
     await source.copy(adopted);
 
-    const bytes = readBoundedBytes(adopted, maxBytes);
+    const bytes = await readBoundedBytes(adopted, maxBytes);
     const metadata = inspectRecordedMp4(bytes, {
       maxDurationSeconds,
       maxBytes,
@@ -262,7 +265,7 @@ export async function recordedVideoBase64(
     );
   }
 
-  const bytes = readBoundedBytes(new File(draft.localUri), maxBytes);
+  const bytes = await readBoundedBytes(new File(draft.localUri), maxBytes);
   const metadata = inspectRecordedMp4(bytes, {
     maxDurationSeconds: draft.maxDurationSeconds,
     maxBytes,

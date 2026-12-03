@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 
-function isForegroundAppState(status: string | null): boolean {
+function isForegroundAppState(status: string | null | undefined): boolean {
   return status === "active";
 }
 

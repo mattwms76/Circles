@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { securityControlsArmed } from "./_core/strict-runtime";
 
 /** coturn REST credentials remain useful for a short, bounded allocation window. */
 export const TURN_CREDENTIAL_TTL_SECONDS = 10 * 60;
@@ -11,14 +12,32 @@ const MIN_SHARED_SECRET_BYTES = 32;
 
 type TurnEnvironment = Readonly<{
   NODE_ENV?: string;
+  SUPABASE_DATABASE_URL?: string;
   TURN_SERVER_URLS?: string;
   TURN_SHARED_SECRET?: string;
+  CLOUDFLARE_TURN_KEY_ID?: string;
+  CLOUDFLARE_TURN_KEY_API_TOKEN?: string;
 }>;
 
-export type TurnConfiguration = Readonly<{
+/** Self-hosted coturn (or any TURN REST shared-secret server) signed locally per join. */
+export type CoturnTurnConfiguration = Readonly<{
+  provider?: "coturn";
   urls: readonly string[];
   sharedSecret: string;
 }>;
+
+/**
+ * Cloudflare Realtime TURN: the long-lived key API token stays on the server
+ * and is exchanged per join for a short-lived credential (see turn-credentials.ts).
+ */
+export type CloudflareTurnConfiguration = Readonly<{
+  provider: "cloudflare";
+  keyId: string;
+  apiToken: string;
+}>;
+
+export type TurnConfiguration =
+  CoturnTurnConfiguration | CloudflareTurnConfiguration;
 
 export type TurnIceConfiguration = Readonly<{
   iceServers: readonly [
@@ -156,20 +175,55 @@ function validateSharedSecret(value: string): string {
  * this only when serving a live operation: an absent relay must disable live
  * production operations, not prevent unrelated API routes from booting.
  */
+function loadCloudflareTurnConfiguration(
+  keyId: string | undefined,
+  apiToken: string | undefined,
+): CloudflareTurnConfiguration | null {
+  if (!keyId && !apiToken) return null;
+  if (!keyId || !apiToken) {
+    throw new TurnConfigurationError(
+      "CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN must be configured together.",
+    );
+  }
+  if (!/^[A-Za-z0-9]{16,64}$/.test(keyId)) {
+    throw new TurnConfigurationError(
+      "CLOUDFLARE_TURN_KEY_ID must be the alphanumeric TURN key id from the Cloudflare Realtime dashboard.",
+    );
+  }
+  if (!/^[A-Za-z0-9._~+/=-]{32,512}$/.test(apiToken)) {
+    throw new TurnConfigurationError(
+      "CLOUDFLARE_TURN_KEY_API_TOKEN must be the provider-issued TURN key API token without whitespace.",
+    );
+  }
+  return Object.freeze({ provider: "cloudflare" as const, keyId, apiToken });
+}
+
 export function loadTurnConfiguration(
   env: TurnEnvironment = process.env as TurnEnvironment,
 ): TurnConfiguration | null {
   const urls = env.TURN_SERVER_URLS;
   const sharedSecret = env.TURN_SHARED_SECRET;
-  const production = env.NODE_ENV === "production";
+  const strict = securityControlsArmed(env);
+  const coturnConfigured = !!urls || !!sharedSecret;
+  const cloudflare = loadCloudflareTurnConfiguration(
+    env.CLOUDFLARE_TURN_KEY_ID,
+    env.CLOUDFLARE_TURN_KEY_API_TOKEN,
+  );
+
+  if (cloudflare && coturnConfigured) {
+    throw new TurnConfigurationError(
+      "configure either Cloudflare Realtime TURN or TURN_SERVER_URLS/TURN_SHARED_SECRET, not both.",
+    );
+  }
+  if (cloudflare) return cloudflare;
 
   if (
     (urls === undefined || urls === "") &&
     (sharedSecret === undefined || sharedSecret === "")
   ) {
-    if (production) {
+    if (strict) {
       throw new TurnConfigurationError(
-        "production live streaming requires TURN_SERVER_URLS and TURN_SHARED_SECRET. Configure a coturn REST relay before starting live operations.",
+        "production live streaming requires TURN_SERVER_URLS and TURN_SHARED_SECRET (or CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_KEY_API_TOKEN). Configure a managed or coturn REST relay before starting live operations.",
       );
     }
     return null;
@@ -182,9 +236,20 @@ export function loadTurnConfiguration(
   }
 
   return Object.freeze({
+    provider: "coturn" as const,
     urls: parseTurnUrls(urls),
     sharedSecret: validateSharedSecret(sharedSecret),
   });
+}
+
+/** Validates one provider-returned TURN URL with the same rules as TURN_SERVER_URLS. */
+export function isSafeProviderTurnUrl(url: string): boolean {
+  try {
+    validateTurnUrl(url);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function credentialTtlSeconds(): number {
@@ -205,6 +270,11 @@ export function createTurnIceConfiguration(
   now = Date.now(),
 ): TurnIceConfiguration | null {
   if (!config) return null;
+  if (config.provider === "cloudflare") {
+    throw new TurnConfigurationError(
+      "Cloudflare Realtime TURN credentials are issued asynchronously; use issueTurnIceConfiguration.",
+    );
+  }
   if (!Number.isSafeInteger(userId) || userId <= 0) {
     throw new TurnConfigurationError(
       "a positive authenticated user id is required to issue relay credentials.",

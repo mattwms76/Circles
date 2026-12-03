@@ -44,6 +44,29 @@ vi.mock("../server/social-service", async (importOriginal) => {
 afterEach(() => vi.clearAllMocks());
 
 describe("social upload request cancellation", () => {
+  it("does not begin work when the request already disconnected before handler setup", async () => {
+    const request = Object.assign(new EventEmitter(), { aborted: true });
+    const response = Object.assign(new EventEmitter(), {
+      destroyed: false,
+      writableEnded: false,
+    });
+    const caller = socialRouter.createCaller({
+      user: { id: 7 } as never,
+      req: request as never,
+      res: response as never,
+    });
+
+    await expect(
+      caller.upload({
+        base64: Buffer.from("not-uploaded").toString("base64"),
+        mimeType: "image/jpeg",
+      }),
+    ).rejects.toMatchObject({ code: "CLIENT_CLOSED_REQUEST" });
+    expect(socialUploadMocks.getDb).not.toHaveBeenCalled();
+    expect(socialUploadMocks.reserveSocialUploadBudget).not.toHaveBeenCalled();
+    expect(socialUploadMocks.storagePut).not.toHaveBeenCalled();
+  });
+
   it("passes an actual recorded MP4 through hardened validation with a request-scoped storage signal and settled listeners", async () => {
     const request = Object.assign(new EventEmitter(), { aborted: false });
     const response = Object.assign(new EventEmitter(), { writableEnded: true });
@@ -57,7 +80,7 @@ describe("social upload request cancellation", () => {
         reservationId: "cba06-cancellation-reservation",
         userId: input.userId,
         storageKey: input.storageKey,
-        url: `/manus-storage/${input.storageKey}`,
+        url: `/media/${input.storageKey}`,
         objectBytes: input.objectBytes,
       }),
     );
@@ -72,7 +95,7 @@ describe("social upload request cancellation", () => {
         receivedSignal = options.signal;
         return {
           key,
-          url: `/manus-storage/${key}`,
+          url: `/media/${key}`,
         };
       },
     );
@@ -94,7 +117,7 @@ describe("social upload request cancellation", () => {
       }),
     ).resolves.toEqual(
       expect.objectContaining({
-        url: expect.stringMatching(/^\/manus-storage\/social-encrypted\/7\//),
+        url: expect.stringMatching(/^\/media\/social-encrypted\/7\//),
       }),
     );
 

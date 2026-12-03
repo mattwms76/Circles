@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * The live router was split on 19 Nov 2026: server/live-router.ts now only wires procedures to
@@ -9,11 +9,18 @@ import { readFileSync } from "node:fs";
 const LIVE_SOURCE_FILES = [
   "server/live-router.ts",
   "server/live-service.ts",
+  "server/live-service-rules.ts",
+  "server/live-service-locks.ts",
+  "server/live-service-signals.ts",
   "server/live-handlers.ts",
+  "server/live-handlers-shared.ts",
+  "server/live-handlers-lifecycle.ts",
+  "server/live-handlers-transport.ts",
+  "server/live-handlers-chat.ts",
   "server/live-schemas.ts",
   "server/live-limits.ts",
 ];
 
 export function liveServerSource(): string {
-  return LIVE_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join("\n");
+  return LIVE_SOURCE_FILES.map((path) => readLocalizedSource(path)).join("\n");
 }

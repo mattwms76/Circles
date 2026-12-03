@@ -214,8 +214,8 @@ describe("same-origin Preview API proxy", () => {
       res.setHeader("Content-Type", "application/json");
       res.end(
         JSON.stringify({
-          limiter: req.headers["x-manus-preview-limiter"],
-          marker: req.headers["x-manus-preview-proxy"],
+          limiter: req.headers["x-circles-preview-limiter"],
+          marker: req.headers["x-circles-preview-proxy"],
           forwardedFor: req.headers["x-forwarded-for"] ?? null,
           protocol: req.headers["x-forwarded-proto"],
         }),
@@ -233,8 +233,8 @@ describe("same-origin Preview API proxy", () => {
     const first = await fetch(`${proxy.url}/api/media/public`, {
       headers: {
         "X-Forwarded-For": "203.0.113.10",
-        "X-Manus-Preview-Limiter": "forged",
-        "X-Manus-Preview-Proxy": "forged",
+        "X-Circles-Preview-Limiter": "forged",
+        "X-Circles-Preview-Proxy": "forged",
       },
     });
     const firstBucket = await first.json();

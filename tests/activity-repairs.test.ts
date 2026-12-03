@@ -8,12 +8,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
 import { expandComponents } from "./helpers/expand-components";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 const runtime = vi.hoisted(() => ({
   authState: "authenticated" as
-    | "checking"
-    | "authenticated"
-    | "guest"
-    | "error",
+    "checking" | "authenticated" | "guest" | "error",
   user: { id: 7, name: "Avery" } as { id: number; name: string | null } | null,
   refresh: vi.fn(),
   showLogin: vi.fn(),
@@ -213,6 +216,13 @@ vi.mock("@/lib/trpc", () => ({
       likePost: { useMutation: () => runtime.mutation },
       report: { useMutation: () => runtime.mutation },
       savePost: { useMutation: () => runtime.mutation },
+      sharePost: {
+        useMutation: () => ({
+          mutate: () => undefined,
+          mutateAsync: async () => ({ shared: true, shares: 0 }),
+          isPending: false,
+        }),
+      },
     },
   },
 }));

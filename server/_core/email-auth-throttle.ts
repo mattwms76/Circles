@@ -7,21 +7,19 @@ import { clientNetworkAddress } from "./client-identity";
  * Sign-in / sign-up / reset admission control.
  *
  * The default in production is `SharedEmailAuthThrottle`, which counts in the shared rate-limit
- * store (database table, with an explicit in-memory fallback; see server/rate-limit.ts), so the
- * budgets hold across server instances and restarts. `EmailAuthThrottle` is the synchronous
- * in-process variant with its own capacity bound; it remains for tests and as an injectable
- * dependency.
+ * store (database table; see server/rate-limit.ts), so the budgets hold across server instances
+ * and restarts. Only non-production auto mode may use the temporary in-memory fallback.
+ * `EmailAuthThrottle` is the synchronous in-process variant with its own capacity bound; it
+ * remains for tests and as an injectable dependency.
  */
 
-export const EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT = 8;
-export const EMAIL_AUTH_NETWORK_THROTTLE_LIMIT = 32;
-export const EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT = 256;
-/** Historical export retained for focused callers; it is the account budget. */
-export const EMAIL_AUTH_THROTTLE_LIMIT = EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT;
-export const EMAIL_AUTH_THROTTLE_WINDOW_MS = 60_000;
-export const EMAIL_AUTH_THROTTLE_MAX_ENTRIES = 4_096;
+const EMAIL_AUTH_ACCOUNT_THROTTLE_LIMIT = 8;
+const EMAIL_AUTH_NETWORK_THROTTLE_LIMIT = 32;
+const EMAIL_AUTH_GLOBAL_THROTTLE_LIMIT = 256;
+const EMAIL_AUTH_THROTTLE_WINDOW_MS = 60_000;
+const EMAIL_AUTH_THROTTLE_MAX_ENTRIES = 4_096;
 
-export type EmailAuthAdmissionKeys = {
+type EmailAuthAdmissionKeys = {
   accountKey: string;
   networkKey: string;
 };
@@ -59,7 +57,7 @@ export type EmailAuthAdmission = {
   ): boolean | Promise<boolean>;
 };
 
-export type EmailAuthThrottleLimits = {
+type EmailAuthThrottleLimits = {
   accountLimit: number;
   networkLimit: number;
   globalLimit: number;
@@ -167,10 +165,20 @@ export class EmailAuthThrottle {
 }
 
 /**
- * Admission control backed by the shared rate-limit store. Three independent budgets (one global,
- * one per network, one per account) as in `EmailAuthThrottle`. They are checked widest first and
- * stop at the first refusal, so a flood that is already refused does not also write a counter
- * row per budget.
+ * Admission control backed by the shared rate-limit store. Three independent budgets (per network,
+ * per account, one global) as in `EmailAuthThrottle`. The shared store can only count, not peek,
+ * so the budgets are consumed narrowest-first and stop at the first refusal:
+ *
+ *  - network first: it is the requester's own budget, so a network that is already refused cannot
+ *    go on charging the account budget of whatever email it names;
+ *  - account next;
+ *  - global last, charged only for a request both narrower budgets admitted. A refused flood
+ *    therefore never consumes the budget every other client shares: one network can spend at most
+ *    its own network limit of the global budget per window.
+ *
+ * A refused request leaves every later budget untouched, as in the in-memory variant. Without a
+ * peek, the budgets before the refusing one are still charged; with this order those are only the
+ * requester's own network budget and the account it named.
  */
 export class SharedEmailAuthThrottle implements EmailAuthAdmission {
   private readonly limits: EmailAuthThrottleLimits;
@@ -191,11 +199,6 @@ export class SharedEmailAuthThrottle implements EmailAuthAdmission {
     }
     const budgets = [
       {
-        scope: "email-auth-global",
-        key: "all",
-        limit: this.limits.globalLimit,
-      },
-      {
         scope: "email-auth-network",
         key: keys.networkKey,
         limit: this.limits.networkLimit,
@@ -204,6 +207,11 @@ export class SharedEmailAuthThrottle implements EmailAuthAdmission {
         scope: "email-auth-account",
         key: keys.accountKey,
         limit: this.limits.accountLimit,
+      },
+      {
+        scope: "email-auth-global",
+        key: "all",
+        limit: this.limits.globalLimit,
       },
     ];
     for (const budget of budgets) {

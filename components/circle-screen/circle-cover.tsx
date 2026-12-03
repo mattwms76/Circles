@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { Image } from "@/components/media-image";
 import { C, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { circleCategoryLabel } from "../../lib/i18n/labels";
 
 export function CircleCover({
   coverAspectRatio,
@@ -18,6 +19,7 @@ export function CircleCover({
       }}
     >
       <Image
+        accessible={false}
         source={{ uri: group.image }}
         style={{ width: "100%", aspectRatio: coverAspectRatio }}
         contentFit="cover"
@@ -35,13 +37,13 @@ export function CircleCover({
         }}
       >
         <T
-          accessibilityLabel={group.category}
+          accessibilityLabel={circleCategoryLabel(group.category)}
           numberOfLines={2}
           ellipsizeMode="tail"
           variant="eyebrow"
           style={{ color: C.secondary }}
         >
-          {group.category.toUpperCase()}
+          {circleCategoryLabel(group.category).toUpperCase()}
         </T>
       </View>
     </View>

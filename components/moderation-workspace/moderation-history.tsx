@@ -3,6 +3,7 @@ import { Heading, s } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import { AppealSection, ReviewHistory } from "../moderation-workspace-parts";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationHistory({
   circleId,
@@ -15,7 +16,7 @@ export function ModerationHistory({
   return (
     <View style={[s.card, styles.section]}>
       <Heading level={2} style={styles.sectionTitle}>
-        Review history
+        {t("moderation.reviewHistory")}
       </Heading>
       {selected.appeal ? (
         <AppealSection
