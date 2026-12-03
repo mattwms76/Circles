@@ -1,7 +1,13 @@
+import {
+  requestFeedRefresh,
+  requestNextFeedPage,
+  resolveFeedPagingControls,
+} from "../../lib/feed-ui-helpers";
 import { PostCard } from "@/components/post-card";
 import { Button, C, Empty, Loading, T } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleFeedTab({
   circleId,
@@ -29,8 +35,8 @@ export function CircleFeedTab({
           <Empty
             headingLevel={2}
             icon="lock-closed-outline"
-            title="A little space, just for members."
-            text="Request to join this circle to see its moments and join the conversation."
+            title={t("circle.aLittleSpaceJustForMembers")}
+            text={t("circle.requestToJoinThisCircleTo")}
           />
         ) : feedDisplayState.kind === "loading" ? (
           <Loading />
@@ -38,18 +44,19 @@ export function CircleFeedTab({
           <Empty
             headingLevel={2}
             icon="images-outline"
-            title="We couldn’t load this circle’s moments."
-            text="Check your connection and try again."
-            action="Try again"
-            onAction={() => void feed.refetch()}
+            title={t("circle.weCouldntLoadThisCirclesMoments")}
+            text={t("common.checkYourConnectionAndTryAgain")}
+            action={t("common.tryAgain")}
+            actionLoading={feed.isFetching}
+            onAction={() => requestFeedRefresh(feed)}
           />
         ) : feedDisplayState.kind === "empty" ? (
           <Empty
             headingLevel={2}
             icon="images-outline"
-            title="Make the first connection."
-            text="Share a moment with the circle and give people something to talk about."
-            action="Share a moment"
+            title={t("circle.makeTheFirstConnection")}
+            text={t("circle.shareAMomentWithTheCircle")}
+            action={t("common.shareAMoment")}
             onAction={() =>
               requireAuth(() => router.push(`/create?circleId=${circleId}`))
             }
@@ -64,16 +71,24 @@ export function CircleFeedTab({
             <CircleRetainedPageRecovery
               displayState={feedDisplayState}
               itemName="moments"
-              onRetryNextPage={() => void feed.fetchNextPage()}
-              onRefresh={() => void feed.refetch()}
+              onRetryNextPage={() => requestNextFeedPage(feed)}
+              onRefresh={() => requestFeedRefresh(feed)}
+              pending={
+                resolveFeedPagingControls({
+                  displayState: feedDisplayState,
+                  hasNextPage: feed.hasNextPage,
+                  isFetching: feed.isFetching,
+                  isFetchingNextPage: feed.isFetchingNextPage,
+                }).retryPending
+              }
             />
             {!feedDisplayState.showRetainedError &&
               (feed.hasNextPage ? (
                 <Button
-                  title="Show more moments"
+                  title={t("circle.showMoreMoments")}
                   secondary
                   loading={feed.isFetchingNextPage}
-                  onPress={() => void feed.fetchNextPage()}
+                  onPress={() => requestNextFeedPage(feed)}
                   style={{ alignSelf: "center", marginTop: 8 }}
                 />
               ) : (
@@ -85,7 +100,7 @@ export function CircleFeedTab({
                     paddingVertical: 14,
                   }}
                 >
-                  You’ve reached the end of these moments.
+                  {t("circle.youveReachedTheEndOfThese2")}
                 </T>
               ))}
           </>

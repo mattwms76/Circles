@@ -1,3 +1,4 @@
+import { validTimestamp } from "../shared/guards";
 import type { AuthGateState } from "@/lib/feed-ui-helpers";
 
 export type ModerationRouteAuthGate =
@@ -28,12 +29,6 @@ export type ModerationAuthorityLatch = {
   /** An open detail needs a new authorized detail as well as a new authorized list. */
   requiresDetail: boolean;
 };
-
-function validTimestamp(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : 0;
-}
 
 /** Captures the cache generation that existed when a known authority denial arrived. */
 export function createModerationAuthorityLatch({

@@ -7,7 +7,7 @@ const ts = require("typescript");
 const React = require("react");
 const jsx = require("react/jsx-runtime");
 const root = process.cwd();
-exports.runScenario = async function runScenario(mode) {
+exports.runScenario = async function runScenario(mode, options = {}) {
   const hashes = {};
   const silentConsole = { log() {}, error() {}, warn() {} };
   const modules = {};
@@ -143,6 +143,12 @@ exports.runScenario = async function runScenario(mode) {
   hooks.useLayoutEffect = hooks.useEffect;
   modules.react = hooks;
   modules["react/jsx-runtime"] = jsx;
+  // Copy comes from the real translation layer, passed in by the test.
+  if (options.i18n) {
+    modules["./i18n"] = options.i18n;
+    modules["../lib/i18n"] = options.i18n;
+    modules["@/lib/i18n"] = options.i18n;
+  }
   modules["react-native"] = {
     Platform: { OS: "android" },
     KeyboardAvoidingView: "KeyboardAvoidingView",
@@ -165,6 +171,8 @@ exports.runScenario = async function runScenario(mode) {
     Logo: "Logo",
     T: "T",
   };
+  // The sign-in modal reads spacing and type tokens; values are irrelevant here.
+  modules["../lib/ui-scales"] = { SPACE: {}, TYPE: {} };
   modules["@/components/email-auth-form"] = { EmailAuthForm: "EmailAuthForm" };
   modules["@/components/status-message"] = { StatusMessage: "StatusMessage" };
   const proof = `h.${btoa(JSON.stringify({ tokenUse: "logout-only" }))}.s`;
@@ -204,6 +212,17 @@ exports.runScenario = async function runScenario(mode) {
   const Api = load("lib/_core/api.ts");
   modules["@/lib/_core/api"] = Api;
   modules["./api"] = Api;
+  const sharedGuards = load("shared/guards.ts");
+  modules["../shared/guards"] = sharedGuards;
+  modules["@/shared/guards"] = sharedGuards;
+  const offlineDrafts = load("lib/offline-draft-outbox.ts");
+  modules["./offline-draft-outbox"] = offlineDrafts;
+  modules["../lib/offline-draft-outbox"] = offlineDrafts;
+  modules["../../lib/offline-draft-outbox"] = offlineDrafts;
+  const offlineCache = load("lib/offline-query-cache.ts");
+  modules["./offline-query-cache"] = offlineCache;
+  modules["../lib/offline-query-cache"] = offlineCache;
+  modules["../../lib/offline-query-cache"] = offlineCache;
   const clientSession = load("lib/client-session.ts");
   modules["@/lib/client-session"] = clientSession;
   const transitions = load("hooks/native-login-transition.ts");
@@ -254,6 +273,7 @@ exports.runScenario = async function runScenario(mode) {
   modules["../lib/push-registration"] = {
     registerForPushNotifications: async () => null,
     unregisterForPushNotifications: async () => true,
+    subscribeToPushResponses: () => () => {},
   };
   modules["../lib/realtime-client"] = {
     connectRealtime: () => ({ close: () => {} }),
@@ -268,6 +288,9 @@ exports.runScenario = async function runScenario(mode) {
   };
   modules["../../lib/live-chat-realtime-apply"] =
     modules["../lib/live-chat-realtime-apply"];
+  modules["../lib/live-realtime-apply"] = {
+    applyLiveRealtimeEvent: () => false,
+  };
   const qc = {
     cancelQueries: async () => {},
     clear() {},

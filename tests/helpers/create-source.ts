@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * app/create.tsx is a thin shell: the Create screen's state lives in hooks/create/* (composed by
@@ -38,7 +38,7 @@ export const CREATE_SOURCE_FILES = [
 ];
 
 export function createScreenSource(): string {
-  return CREATE_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join(
+  return CREATE_SOURCE_FILES.map((path) => readLocalizedSource(path)).join(
     "\n",
   );
 }

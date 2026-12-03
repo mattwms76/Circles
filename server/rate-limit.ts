@@ -3,8 +3,10 @@ import { getDb } from "./db";
 import {
   DatabaseUnavailableError,
   getDatabaseUnavailableReason,
+  pgErrorCode,
 } from "./db-errors";
 import { logWarning } from "./log";
+import { securityControlsArmed } from "./_core/strict-runtime";
 
 /**
  * The one rate limiter for limits that protect people (sign-in, data export).
@@ -13,29 +15,28 @@ import { logWarning } from "./log";
  * `circles_app."rateLimitBuckets"` (migration 0042): one atomic upsert per attempt, so the
  * count is exact across server instances and survives restarts. The in-memory store is an
  * explicit fallback, never a silent one:
- *   - `RATE_LIMIT_STORE=memory` selects it on purpose (local development, single instance).
+ *   - `RATE_LIMIT_STORE=memory` selects it on purpose for local, single-instance development;
+ *     production rejects this mode because it splits the protection budget by instance.
  *   - `RATE_LIMIT_STORE=database` never falls back: a missing table or database is an error.
- *   - unset: the database is used; if the table has not been installed yet, one warning
- *     (`rate_limit.store_fallback`) is logged and the in-memory store is used; the database is
- *     tried again after five minutes, so applying the migration needs no restart.
- *     If there is no database at all, development uses memory and production fails closed with
- *     the typed `DatabaseUnavailableError` (a 503), because sign-in and export need the database
- *     anyway.
+ *   - unset: the database is used; if the table has not been installed yet, development logs one
+ *     warning (`rate_limit.store_fallback`) and temporarily uses memory, retrying after five
+ *     minutes. Production fails closed with `DatabaseUnavailableError` until the shared table is
+ *     installed; it never silently weakens the limit to per-process storage.
  * Transport admission and the media work budget are different: they bound concurrency and CPU
  * of one process, so they stay per-process by design (see server/_core/index.ts).
  */
 
-export const RATE_LIMIT_KEY_MAX_LENGTH = 200;
-export const RATE_LIMIT_MEMORY_MAX_KEYS = 10_000;
+const RATE_LIMIT_KEY_MAX_LENGTH = 200;
+const RATE_LIMIT_MEMORY_MAX_KEYS = 10_000;
 
-export type RateLimitHit = {
+type RateLimitHit = {
   /** Attempts in the current window, including this one. */
   attempts: number;
   /** Milliseconds until the window restarts. */
   retryAfterMs: number;
 };
 
-export type RateLimitStore = {
+type RateLimitStore = {
   readonly kind: "database" | "memory";
   hit(key: string, windowMs: number, now: number): Promise<RateLimitHit>;
 };
@@ -93,15 +94,10 @@ type RateLimitDatabase = {
 
 /** PostgreSQL `undefined_table`: migration 0042 has not been applied. */
 function isMissingTable(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current; depth += 1) {
-    if ((current as { code?: unknown }).code === "42P01") return true;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return false;
+  return pgErrorCode(error) === "42P01";
 }
 
-export class TableMissingError extends Error {
+class TableMissingError extends Error {
   constructor() {
     super("rateLimitBuckets table is not installed");
     this.name = "TableMissingError";
@@ -112,7 +108,7 @@ export class TableMissingError extends Error {
 const PRUNE_PROBABILITY = 0.01;
 const PRUNE_AFTER_HOURS = 24;
 
-export class DatabaseRateLimitStore implements RateLimitStore {
+class DatabaseRateLimitStore implements RateLimitStore {
   readonly kind = "database" as const;
 
   constructor(private readonly db: RateLimitDatabase) {}
@@ -200,15 +196,29 @@ async function hitWithPolicy(
   environment: NodeJS.ProcessEnv,
 ): Promise<RateLimitHit> {
   const mode = configuredStore(environment);
-  if (fellBackAt !== null && now - fellBackAt >= FALLBACK_RETRY_MS) {
+  // In-memory limiting is a development convenience only: never in production, and never once
+  // security controls are armed (for example a process pointed at Supabase cloud).
+  const allowMemory =
+    environment.NODE_ENV !== "production" &&
+    !securityControlsArmed(environment);
+  if (mode === "memory") {
+    if (!allowMemory) {
+      throw new DatabaseUnavailableError("configuration_invalid");
+    }
+    return consumeFrom(memoryStore, key, windowMs, now);
+  }
+  if (
+    fellBackAt !== null &&
+    (!allowMemory || now - fellBackAt >= FALLBACK_RETRY_MS)
+  ) {
     fellBackAt = null;
   }
-  if (mode === "memory" || fellBackAt !== null) {
+  if (allowMemory && fellBackAt !== null) {
     return consumeFrom(memoryStore, key, windowMs, now);
   }
   const db = await getDb();
   if (!db) {
-    if (mode === "auto" && environment.NODE_ENV !== "production") {
+    if (mode === "auto" && !securityControlsArmed(environment)) {
       return consumeFrom(memoryStore, key, windowMs, now);
     }
     throw new DatabaseUnavailableError(
@@ -223,7 +233,7 @@ async function hitWithPolicy(
       now,
     );
   } catch (error) {
-    if (error instanceof TableMissingError && mode === "auto") {
+    if (error instanceof TableMissingError && mode === "auto" && allowMemory) {
       fellBackAt = now;
       logWarning("rate_limit.store_fallback", {
         reason: "rateLimitBuckets_table_missing",
@@ -231,11 +241,14 @@ async function hitWithPolicy(
       });
       return consumeFrom(memoryStore, key, windowMs, now);
     }
+    if (error instanceof TableMissingError && !allowMemory) {
+      throw new DatabaseUnavailableError("query_failed");
+    }
     throw error;
   }
 }
 
-export type RateLimitRule = {
+type RateLimitRule = {
   /** Short stable name, e.g. "account-export". Part of the stored key. */
   scope: string;
   /** Who is limited. Must not be a raw email address or network address; pass a digest or id. */
@@ -244,7 +257,7 @@ export type RateLimitRule = {
   windowMs: number;
 };
 
-export type RateLimitDecision = {
+type RateLimitDecision = {
   allowed: boolean;
   attempts: number;
   retryAfterSeconds: number;

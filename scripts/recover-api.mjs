@@ -2,8 +2,8 @@
 /**
  * Guarded, one-shot API recovery utility.
  *
- * This file intentionally does not know how to call Manus Host MCP/job tools. In
- * Manus, an orchestrator must refresh the real service environment, restart the
+ * This file intentionally does not know how to call the previous platform Host MCP/job tools. In
+ * the previous platform, an orchestrator must refresh the real service environment, restart the
  * known API service, then run this verifier. This utility only supports a named
  * local service manager or a finite, explicit restart adapter.
  */
@@ -57,6 +57,9 @@ export const REQUIRED_IDENTITY_SEQUENCES = Object.freeze({
   streams: "streams_id_seq",
   liveSignals: "liveSignals_id_seq",
   liveChat: "liveChat_id_seq",
+  liveViewerMutes: "liveViewerMutes_id_seq",
+  scheduledStreams: "scheduledStreams_id_seq",
+  teenGraduationChoices: "teenGraduationChoices_id_seq",
 });
 export const REQUIRED_IDENTITY_TABLES = Object.freeze(
   Object.keys(REQUIRED_IDENTITY_SEQUENCES),
@@ -177,6 +180,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "mediaType",
     "createdAt",
     "updatedAt",
+    "space",
   ]),
   reactions: Object.freeze(["id", "postId", "userId", "type", "createdAt"]),
   bookmarks: Object.freeze(["id", "postId", "userId", "createdAt"]),
@@ -234,6 +238,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "bytes",
     "createdAt",
     "claimedAt",
+    "space",
   ]),
   mediaDeletionJobs: Object.freeze([
     "id",
@@ -253,6 +258,8 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "platform",
     "createdAt",
     "updatedAt",
+    "installationSecretHash",
+    "pushEnabled",
   ]),
   socialSeedMarkers: Object.freeze(["key", "completedAt"]),
   _dataMigrations: Object.freeze([
@@ -302,6 +309,35 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "payload",
     "createdAt",
   ]),
+  liveViewerMutes: Object.freeze([
+    "id",
+    "streamId",
+    "userId",
+    "mutedBy",
+    "createdAt",
+  ]),
+  scheduledStreams: Object.freeze([
+    "id",
+    "hostId",
+    "circleId",
+    "title",
+    "startsAt",
+    "reminderSentAt",
+    "startedStreamId",
+    "cancelledAt",
+    "createdAt",
+  ]),
+  teenGraduationChoices: Object.freeze([
+    "id",
+    "userId",
+    "circleId",
+    "choice",
+    "decidedAt",
+    "movedCircleId",
+    "movedAt",
+  ]),
+  teenGraduationReminders: Object.freeze(["userId", "sentAt"]),
+  postVideoPosters: Object.freeze(["postId", "poster", "createdAt"]),
   liveChat: Object.freeze([
     "id",
     "streamId",
@@ -334,6 +370,14 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "status",
     "createdAt",
     "respondedAt",
+  ]),
+  // Report budget (migration 0048): one row per filing, re-reports included.
+  safetyReportAttempts: Object.freeze([
+    "id",
+    "reporterId",
+    "targetType",
+    "targetId",
+    "createdAt",
   ]),
   // Phase 1 safety (migration 0035): platform reports, takedowns and suspensions.
   safetyReports: Object.freeze([
@@ -373,6 +417,23 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "targetId",
     "reportId",
     "note",
+    "createdAt",
+  ]),
+  circleBans: Object.freeze([
+    "id",
+    "circleId",
+    "userId",
+    "bannedBy",
+    "createdAt",
+  ]),
+  postShares: Object.freeze(["id", "postId", "userId", "createdAt"]),
+  circleMemberAudit: Object.freeze([
+    "id",
+    "circleId",
+    "actorId",
+    "subjectId",
+    "action",
+    "detail",
     "createdAt",
   ]),
 });
@@ -468,6 +529,26 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     command: "*",
   }),
   liveChat: Object.freeze({ name: "runtime_live_chat_policy", command: "*" }),
+  liveViewerMutes: Object.freeze({
+    name: "runtime_live_viewer_mutes_policy",
+    command: "*",
+  }),
+  scheduledStreams: Object.freeze({
+    name: "runtime_scheduled_streams_policy",
+    command: "*",
+  }),
+  teenGraduationChoices: Object.freeze({
+    name: "runtime_teen_graduation_choices_policy",
+    command: "*",
+  }),
+  teenGraduationReminders: Object.freeze({
+    name: "runtime_teen_graduation_reminders_policy",
+    command: "*",
+  }),
+  postVideoPosters: Object.freeze({
+    name: "runtime_post_video_posters_policy",
+    command: "*",
+  }),
   userAgeRecords: Object.freeze({
     name: "runtime_user_age_records_policy",
     command: "*",
@@ -492,6 +573,10 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     name: "runtime_safety_reports_policy",
     command: "*",
   }),
+  safetyReportAttempts: Object.freeze({
+    name: "runtime_safety_report_attempts_policy",
+    command: "*",
+  }),
   contentTakedowns: Object.freeze({
     name: "runtime_content_takedowns_policy",
     command: "*",
@@ -504,26 +589,41 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
     name: "runtime_safety_admin_actions_policy",
     command: "*",
   }),
+  circleBans: Object.freeze({
+    name: "runtime_circle_bans_policy",
+    command: "*",
+  }),
+  postShares: Object.freeze({
+    name: "runtime_post_shares_policy",
+    command: "*",
+  }),
+  circleMemberAudit: Object.freeze({
+    name: "runtime_circle_member_audit_policy",
+    command: "*",
+  }),
 });
 
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
-  "MANUS_PROJECT_ID",
-  "MANUS_OAUTH_PORTAL_URL",
-  "MANUS_OAUTH_API_URL",
-  "MANUS_JWT_SECRET",
+  "CIRCLES_APP_ID",
+  "CIRCLES_EMAIL_AUTH_ENABLED",
+  "CIRCLES_SESSION_SECRET",
   "SUPABASE_DATABASE_URL",
-  "BUILT_IN_FORGE_API_URL",
-  "BUILT_IN_FORGE_API_KEY",
+  "CIRCLES_STORAGE_URL",
+  "CIRCLES_STORAGE_SECRET",
   "EXPO_PUBLIC_API_BASE_URL",
 ]);
 
 const SAFE_RUNTIME_KEYS = new Set([
   ...REQUIRED_RUNTIME_KEYS,
+  "CIRCLES_EMAIL_AUTH_ENABLED",
+  "CIRCLES_EMAIL_REDIRECT_ORIGIN",
   "API_BASE_URL",
   "API_ORIGIN",
-  "BUILT_IN_FORGE_API_KEY",
-  "BUILT_IN_FORGE_API_URL",
+  "CIRCLES_STORAGE_SECRET",
+  "CIRCLES_STORAGE_URL",
   "SUPABASE_DATABASE_URL",
+  "SUPABASE_AUTH_URL",
+  "SUPABASE_AUTH_PUBLISHABLE_KEY",
   "EXPO_PACKAGER_PROXY_URL",
   "EXPO_PUBLIC_API_BASE_URL",
   "EXPO_PUBLIC_APP_ID",
@@ -535,10 +635,10 @@ const SAFE_RUNTIME_KEYS = new Set([
   "EXPO_WEB_PREVIEW_URL",
   "FRONTEND_ORIGIN",
   "JWT_SECRET",
-  "MANUS_JWT_SECRET",
-  "MANUS_OAUTH_API_URL",
-  "MANUS_OAUTH_PORTAL_URL",
-  "MANUS_PROJECT_ID",
+  "CIRCLES_SESSION_SECRET",
+  "CIRCLES_OAUTH_API_URL",
+  "CIRCLES_OAUTH_PORTAL_URL",
+  "CIRCLES_APP_ID",
   "NODE_ENV",
   "OAUTH_CALLBACK_ORIGIN",
   "OAUTH_PORTAL_URL",
@@ -561,7 +661,12 @@ const SOURCE_ROUTERS = Object.freeze([
   { file: "server/platform-router.ts", namespace: "platform", indent: 2 },
   { file: "server/moderation-router.ts", namespace: "moderation", indent: 2 },
   { file: "server/activity-router.ts", namespace: "activity", indent: 2 },
-  { file: "server/social-router.ts", namespace: "social", indent: 2 },
+  { file: "server/social-router-safety.ts", namespace: "social", indent: 2 },
+  { file: "server/social-router-people.ts", namespace: "social", indent: 2 },
+  { file: "server/social-router-circles.ts", namespace: "social", indent: 2 },
+  { file: "server/social-router-posts.ts", namespace: "social", indent: 2 },
+  { file: "server/social-router-messages.ts", namespace: "social", indent: 2 },
+  { file: "server/social-router-uploads.ts", namespace: "social", indent: 2 },
   { file: "server/onboarding-router.ts", namespace: "onboarding", indent: 2 },
   { file: "server/circle-home-router.ts", namespace: "circleHome", indent: 2 },
   { file: "server/live-router.ts", namespace: "live", indent: 2 },
@@ -634,11 +739,6 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     input: { limit: 6 },
   },
-  "social.feed": {
-    expected: "array",
-    requiresAuth: true,
-    input: { filter: "for-you" },
-  },
   "social.feedPage": {
     expected: "paged-object",
     requiresAuth: true,
@@ -660,27 +760,28 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     input: { limit: 20 },
     identifier: { source: "circleId", field: "circleId" },
   },
+  // Owner/moderator only, like moderation.list: an ordinary probe account receives FORBIDDEN.
+  "social.bansPage": {
+    expected: "paged-object",
+    requiresAuth: true,
+    input: { limit: 20 },
+    identifier: { source: "circleId", field: "circleId" },
+  },
   "social.circles": { expected: "array", requiresAuth: true, input: {} },
+  "social.graduationStatus": {
+    expected: "object",
+    requiresAuth: true,
+    input: {},
+  },
   "social.circle": {
     expected: "object",
     requiresAuth: true,
     identifier: { source: "circleId", field: "id" },
   },
-  "social.profiles": { expected: "array", requiresAuth: true, input: {} },
   "social.profile": {
     expected: "object-or-null",
     requiresAuth: true,
     identifier: { source: "profileId", field: "id" },
-  },
-  "social.members": {
-    expected: "array",
-    requiresAuth: true,
-    identifier: { source: "circleId", field: "circleId" },
-  },
-  "social.comments": {
-    expected: "array",
-    requiresAuth: true,
-    identifier: { source: "postId", field: "postId" },
   },
   "social.commentsPage": {
     expected: "paged-object",
@@ -711,6 +812,7 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
   "social.messageRequests": { expected: "array", requiresAuth: true },
   "social.mutedUsers": { expected: "array", requiresAuth: true },
   "live.list": { expected: "array", requiresAuth: true },
+  "live.upcomingScheduledStreams": { expected: "array", requiresAuth: true },
   "live.signals": {
     expected: "array",
     requiresAuth: true,
@@ -968,10 +1070,6 @@ function hasFixedPort(url, port) {
   return effectivePort === String(port);
 }
 
-function isTemporarySandboxHost(url) {
-  return url.hostname.endsWith(".manus.computer");
-}
-
 function isLoopbackHost(url) {
   const hostname = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   return ["127.0.0.1", "::1", "localhost"].includes(hostname);
@@ -1014,7 +1112,7 @@ function verificationOrigin(value) {
 
 /**
  * Verify-only is a post-refresh/public-origin boundary. It deliberately accepts
- * a proxied HTTPS origin (including a current *.manus.computer port-443
+ * a proxied HTTPS origin (including a current *.example.test port-443
  * Preview) without treating it as the internal API:3000 restart target.
  *
  * @param {Record<string, string | undefined>} configuration
@@ -1080,18 +1178,65 @@ export function validateRefreshConfiguration(
   for (const key of REQUIRED_RUNTIME_KEYS) {
     if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
   }
+  const emailAuthEnabled = configuration.CIRCLES_EMAIL_AUTH_ENABLED === "true";
   if (
-    hasValue(configuration.MANUS_JWT_SECRET) &&
-    Array.from(configuration.MANUS_JWT_SECRET).length < 32
+    hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) &&
+    !["true", "false"].includes(configuration.CIRCLES_EMAIL_AUTH_ENABLED)
   ) {
     errors.push(
-      issue("MANUS_JWT_SECRET", "must contain at least 32 characters"),
+      issue("CIRCLES_EMAIL_AUTH_ENABLED", "must be exactly true or false"),
+    );
+  }
+  if (hasValue(configuration.CIRCLES_EMAIL_AUTH_ENABLED) && !emailAuthEnabled) {
+    errors.push(
+      issue(
+        "CIRCLES_EMAIL_AUTH_ENABLED",
+        "must be true for production API recovery",
+      ),
+    );
+  }
+  const authModeRequiredKeys = [
+    "SUPABASE_AUTH_URL",
+    "SUPABASE_AUTH_PUBLISHABLE_KEY",
+  ];
+  for (const key of authModeRequiredKeys) {
+    if (!hasValue(configuration[key])) errors.push(issue(key, "is required"));
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_URL) &&
+    !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(
+      configuration.SUPABASE_AUTH_URL,
+    )
+  ) {
+    errors.push(
+      issue("SUPABASE_AUTH_URL", "must be a canonical Supabase project origin"),
+    );
+  }
+  if (
+    hasValue(configuration.SUPABASE_AUTH_PUBLISHABLE_KEY) &&
+    !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(
+      configuration.SUPABASE_AUTH_PUBLISHABLE_KEY,
+    )
+  ) {
+    errors.push(
+      issue(
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+        "must be a valid Supabase publishable key",
+      ),
+    );
+  }
+  if (
+    hasValue(configuration.CIRCLES_SESSION_SECRET) &&
+    Array.from(configuration.CIRCLES_SESSION_SECRET).length < 32
+  ) {
+    errors.push(
+      issue("CIRCLES_SESSION_SECRET", "must contain at least 32 characters"),
     );
   }
   for (const key of [
-    "MANUS_OAUTH_PORTAL_URL",
-    "MANUS_OAUTH_API_URL",
-    "BUILT_IN_FORGE_API_URL",
+    "CIRCLES_OAUTH_PORTAL_URL",
+    "CIRCLES_OAUTH_API_URL",
+    "CIRCLES_STORAGE_URL",
   ]) {
     if (
       hasValue(configuration[key]) &&
@@ -1126,10 +1271,6 @@ export function validateRefreshConfiguration(
         `must be a credential-free HTTP(S) origin on ${API_PORT}`,
       ),
     );
-  } else if (isTemporarySandboxHost(apiOrigin)) {
-    errors.push(
-      issue("API_BASE_URL", "must not use a temporary Manus session hostname"),
-    );
   } else if (
     !isInternalApiOrigin(apiOrigin) &&
     (!configured.origin || apiOrigin.origin !== configured.origin.origin)
@@ -1160,7 +1301,7 @@ export function validateRefreshConfiguration(
     }
   }
 
-  for (const key of ["MANUS_PROJECT_ID", "MANUS_JWT_SECRET"]) {
+  for (const key of ["CIRCLES_APP_ID", "CIRCLES_SESSION_SECRET"]) {
     if (
       hasValue(referenceEnvironment[key]) &&
       hasValue(configuration[key]) &&
@@ -1180,7 +1321,7 @@ export function validateRefreshConfiguration(
 function extractProcedureBlocks(sourceText, namespace, indent) {
   const spaces = " ".repeat(indent);
   const startPattern = new RegExp(
-    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*(publicProcedure|protectedProcedure|spaceProcedure|adminProcedure)(?=\\.|\\s)`,
+    `^${spaces}([A-Za-z][A-Za-z0-9_]*)\\s*:\\s*([A-Za-z][A-Za-z0-9_]*Procedure)(?=\\.|\\s)`,
     "gm",
   );
   const starts = [...sourceText.matchAll(startPattern)];
@@ -1461,7 +1602,13 @@ function endpointInput(endpoint, ids, manifest) {
 function hasActiveLiveContextAttestation(endpoint, input, auth) {
   if (!endpoint.name.startsWith("live.") || !endpoint.requiresAuth) return true;
   // Discovery is signed-in since Phase 1.6 but is not tied to one stream or generation.
-  if (endpoint.name === "live.list") return true;
+  // The host's own upcoming schedules are per-user too, so they need no stream context either.
+  if (
+    endpoint.name === "live.list" ||
+    endpoint.name === "live.upcomingScheduledStreams"
+  ) {
+    return true;
+  }
   const context = auth?.activeLiveContext;
   if (!plainObject(context) || !positiveInteger(context.streamId)) return false;
   if (!positiveInteger(context.generation)) return false;
@@ -2215,15 +2362,15 @@ export async function waitForApiReadiness({
   for (let attempt = 1; attempt <= READINESS_ATTEMPTS; attempt += 1) {
     const response = await callReadOnlyQuery({
       apiBaseUrl,
-      endpoint: "social.feed",
-      input: { filter: "for-you" },
+      endpoint: "social.feedPage",
+      input: { filter: "for-you", limit: 20 },
       fetchImpl,
     });
     const payload = response.ok ? trpcPayload(response.text) : null;
-    if (payload?.ok && Array.isArray(payload.value)) {
+    if (payload?.ok && Array.isArray(payload.value?.items)) {
       return { ok: true, attempts: attempt };
     }
-    // Phase 1.6: social.feed requires sign-in, so an anonymous probe gets the tRPC
+    // Phase 1.6: the feed reader requires sign-in, so an anonymous probe gets the tRPC
     // UNAUTHORIZED error from the running API. Only a real tRPC error body counts (a bare
     // proxy 401 does not); database readiness is checked separately before restart.
     if (isTrpcUnauthorizedBody(response.text)) {

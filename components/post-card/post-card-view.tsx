@@ -48,6 +48,7 @@ export function PostCardView({
   submitReport,
   toggleLike,
   toggleSave,
+  recordShare,
   user,
 }: Pick<
   PostCardModel,
@@ -88,6 +89,7 @@ export function PostCardView({
   | "submitReport"
   | "toggleLike"
   | "toggleSave"
+  | "recordShare"
   | "user"
 >) {
   return (
@@ -130,6 +132,7 @@ export function PostCardView({
         setCommentsOpen={setCommentsOpen}
         toggleLike={toggleLike}
         toggleSave={toggleSave}
+        recordShare={recordShare}
       />
       <PostCardAccessNotice
         checkingCommentAccess={checkingCommentAccess}

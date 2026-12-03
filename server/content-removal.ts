@@ -1,18 +1,18 @@
 import { and, eq } from "drizzle-orm";
-import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
 import { comments, conversations, messages, posts } from "../drizzle/schema";
 import { contentTakedowns } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { isTakenDown } from "./age-space";
 import {
   canModerateCircle,
-  membershipRoleWithDb,
+  lockCircleAccessForProtectedMutation,
   requireDb,
 } from "./social-core";
 
 type Db = CirclesDatabase | CirclesTransaction;
 
-export type RemovalReason =
+type RemovalReason =
   "author_deleted" | "moderator_removed" | "circle_moderation";
 
 /**
@@ -62,13 +62,9 @@ export async function restoreCircleModerationRemoval(
     );
 }
 
-function notFound(message: string): never {
-  throw new TRPCError({ code: "NOT_FOUND", message });
-}
-
 /**
  * An author may delete their own comment. A moderator or owner of the circle the post belongs to
- * may remove any comment on it.
+ * may remove any comment on it only while still in the circle's age space.
  */
 export async function deleteComment(
   userId: number,
@@ -87,16 +83,18 @@ export async function deleteComment(
       .limit(1);
     const comment = rows[0];
     if (!comment || (await isTakenDown(tx, "comment", commentId))) {
-      notFound("Comment not found");
+      apiError("NOT_FOUND", "Comment not found");
     }
     const isAuthor = comment.authorId === userId;
-    let byModerator = false;
     if (!isAuthor) {
-      const role = comment.circleId
-        ? await membershipRoleWithDb(tx, userId, comment.circleId)
-        : null;
-      byModerator = canModerateCircle(role);
-      if (!byModerator) notFound("Comment not found");
+      if (comment.circleId === null) apiError("NOT_FOUND", "Comment not found");
+      // Match membership mutations: lock the circle, check the current space, then re-read role.
+      const { role } = await lockCircleAccessForProtectedMutation(
+        tx,
+        userId,
+        comment.circleId,
+      );
+      if (!canModerateCircle(role)) apiError("NOT_FOUND", "Comment not found");
     }
     await softDeleteContent(tx, {
       targetType: "comment",
@@ -110,7 +108,7 @@ export async function deleteComment(
 
 /**
  * An author may delete their own message (direct or circle chat). A moderator or owner of a
- * circle may remove messages in that circle's chat.
+ * circle may remove messages in that circle's chat only while still in its age space.
  */
 export async function deleteMessage(
   userId: number,
@@ -130,15 +128,18 @@ export async function deleteMessage(
       .limit(1);
     const message = rows[0];
     if (!message || (await isTakenDown(tx, "message", messageId))) {
-      notFound("Message not found");
+      apiError("NOT_FOUND", "Message not found");
     }
     const isAuthor = message.authorId === userId;
     if (!isAuthor) {
-      const role =
-        message.kind === "circle" && message.circleId
-          ? await membershipRoleWithDb(tx, userId, message.circleId)
-          : null;
-      if (!canModerateCircle(role)) notFound("Message not found");
+      if (message.kind !== "circle" || message.circleId === null)
+        apiError("NOT_FOUND", "Message not found");
+      const { role } = await lockCircleAccessForProtectedMutation(
+        tx,
+        userId,
+        message.circleId,
+      );
+      if (!canModerateCircle(role)) apiError("NOT_FOUND", "Message not found");
     }
     await softDeleteContent(tx, {
       targetType: "message",

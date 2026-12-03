@@ -386,294 +386,318 @@ afterAll(async () => {
   dbFacade.database = null;
 });
 
-describe.sequential("Moderator Report Workspace isolated HTTP E2E", () => {
-  it("maps eligible pre-0012 circle reports into anonymous aggregate cases without reporter fields", async () => {
-    const legacy = await storedCase(101);
-    expect(legacy).toMatchObject({
-      sourcePostId: 101,
-      postId: 101,
-      status: "open",
-      reportCount: 2,
-    });
+describe(
+  "Moderator Report Workspace isolated HTTP E2E",
+  { concurrent: false },
+  () => {
+    it("maps eligible pre-0012 circle reports into anonymous aggregate cases without reporter fields", async () => {
+      const legacy = await storedCase(101);
+      expect(legacy).toMatchObject({
+        sourcePostId: 101,
+        postId: 101,
+        status: "open",
+        reportCount: 2,
+      });
 
-    const page = resultData<ModerationPage>(await listCases(1, "open"));
-    const item = page.items.find((candidate) => candidate.id === legacy.id);
-    expect(page).toMatchObject({ circleId: 11, viewerScope: 1 });
-    expect(item).toMatchObject({
-      id: legacy.id,
-      postId: 101,
-      status: "open",
-      reportCount: 2,
-      canResolve: true,
-      blockedReason: null,
-    });
+      const page = resultData<ModerationPage>(await listCases(1, "open"));
+      const item = page.items.find((candidate) => candidate.id === legacy.id);
+      expect(page).toMatchObject({ circleId: 11, viewerScope: 1 });
+      expect(item).toMatchObject({
+        id: legacy.id,
+        postId: 101,
+        status: "open",
+        reportCount: 2,
+        canResolve: true,
+        blockedReason: null,
+      });
 
-    const caseDetail = resultData<ModerationDetail>(await detail(1, legacy.id));
-    expect(caseDetail).toMatchObject({
-      circleId: 11,
-      viewerScope: 1,
-      item: { id: legacy.id, reportCount: 2 },
-      post: { id: 101 },
-      reasons: [{ reason: "Legacy abuse", count: 2 }],
-      history: [],
-    });
-    expectNoReporterIdentity(page);
-    expectNoReporterIdentity(caseDetail);
+      const caseDetail = resultData<ModerationDetail>(
+        await detail(1, legacy.id),
+      );
+      expect(caseDetail).toMatchObject({
+        circleId: 11,
+        viewerScope: 1,
+        item: { id: legacy.id, reportCount: 2 },
+        post: { id: 101 },
+        reasons: [{ reason: "Legacy abuse", count: 2 }],
+        history: [],
+      });
+      expectNoReporterIdentity(page);
+      expectNoReporterIdentity(caseDetail);
 
-    const reporterColumns = await adminPool!.query<{ column_name: string }>(
-      `SELECT column_name
+      const reporterColumns = await adminPool!.query<{ column_name: string }>(
+        `SELECT column_name
          FROM information_schema.columns
         WHERE table_schema = 'circles_app'
           AND table_name IN ('moderationCases', 'moderationActions')
           AND lower(column_name) LIKE '%reporter%'`,
-    );
-    expect(reporterColumns.rows).toEqual([]);
-  });
+      );
+      expect(reporterColumns.rows).toEqual([]);
+    });
 
-  it("denies guest, member, pending, and foreign-circle authority and rejects stale account scope before reads", async () => {
-    const legacy = await storedCase(101);
-    const guest = await listCases(null, "open");
-    const mismatched = await listCases(1, "open", { viewerScope: 2 });
-    const staleDetail = await detail(1, legacy.id, { viewerScope: 2 });
-    expect(guest).toMatchObject({ status: 401, errorCode: "UNAUTHORIZED" });
-    expect(mismatched).toMatchObject({ status: 409, errorCode: "CONFLICT" });
-    expect(staleDetail).toMatchObject({ status: 409, errorCode: "CONFLICT" });
+    it("denies guest, member, pending, and foreign-circle authority and rejects stale account scope before reads", async () => {
+      const legacy = await storedCase(101);
+      const guest = await listCases(null, "open");
+      const mismatched = await listCases(1, "open", { viewerScope: 2 });
+      const staleDetail = await detail(1, legacy.id, { viewerScope: 2 });
+      expect(guest).toMatchObject({ status: 401, errorCode: "UNAUTHORIZED" });
+      expect(mismatched).toMatchObject({ status: 409, errorCode: "CONFLICT" });
+      expect(staleDetail).toMatchObject({ status: 409, errorCode: "CONFLICT" });
 
-    for (const actorId of [3, 4, 5]) {
-      const denied = await listCases(actorId, "open");
-      const deniedDetail = await detail(actorId, legacy.id);
-      expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-      expect(deniedDetail).toMatchObject({
+      for (const actorId of [3, 4, 5]) {
+        const denied = await listCases(actorId, "open");
+        const deniedDetail = await detail(actorId, legacy.id);
+        expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+        expect(deniedDetail).toMatchObject({
+          status: 403,
+          errorCode: "FORBIDDEN",
+        });
+      }
+    });
+
+    it("aggregates real report retries from the existing source action without duplicate reporter contributions", async () => {
+      await report(102, "Retry-safe reason", 3);
+      await report(102, "Retry-safe reason", 3);
+      await report(102, "Second member reason", 7);
+
+      const case102 = await storedCase(102);
+      expect(case102).toMatchObject({
+        status: "open",
+        reportCount: 2,
+        postId: 102,
+      });
+      const legacyRows = await adminPool!.query<{ count: string }>(
+        `SELECT count(*)::text AS count
+         FROM circles_app.reports
+        WHERE "postId" = 102`,
+      );
+      expect(Number(legacyRows.rows[0]?.count ?? 0)).toBe(2);
+
+      const caseDetail = resultData<ModerationDetail>(
+        await detail(2, case102.id),
+      );
+      expect(caseDetail.reasons).toEqual([
+        { reason: "Retry-safe reason", count: 1 },
+        { reason: "Second member reason", count: 1 },
+      ]);
+      expectNoReporterIdentity(caseDetail);
+    });
+
+    it("uses newest-first keyset pages, separates open/resolved filters, and blocks self-review", async () => {
+      await report(103, "Race review source", 3);
+      const legacy = await storedCase(101);
+      const selfReview = await storedCase(106);
+      const first = resultData<ModerationPage>(
+        await listCases(1, "open", { limit: 1 }),
+      );
+      expect(first.items).toHaveLength(1);
+      expect(first.nextCursor).not.toBeNull();
+      const second = resultData<ModerationPage>(
+        await listCases(1, "open", { limit: 50, cursor: first.nextCursor! }),
+      );
+      const ids = [...first.items, ...second.items].map((item) => item.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(second.items.every((item) => item.id < first.nextCursor!.id)).toBe(
+        true,
+      );
+      expect(ids).toContain(legacy.id);
+
+      const subjectDetail = resultData<ModerationDetail>(
+        await detail(1, selfReview.id),
+      );
+      expect(subjectDetail.item).toMatchObject({
+        canResolve: false,
+        blockedReason: "self_review",
+      });
+      expect(
+        await resolve(selfReview.id, "keep", "self-review forbidden", 1),
+      ).toMatchObject({
         status: 403,
         errorCode: "FORBIDDEN",
       });
-    }
-  });
-
-  it("aggregates real report retries from the existing source action without duplicate reporter contributions", async () => {
-    await report(102, "Retry-safe reason", 3);
-    await report(102, "Retry-safe reason", 3);
-    await report(102, "Second member reason", 7);
-
-    const case102 = await storedCase(102);
-    expect(case102).toMatchObject({
-      status: "open",
-      reportCount: 2,
-      postId: 102,
+      expect(
+        resultData<ModerationPage>(await listCases(1, "resolved")),
+      ).toMatchObject({ items: [] });
+      expectSuccess(
+        await resolve(
+          selfReview.id,
+          "keep",
+          "Reviewed by another moderator",
+          2,
+        ),
+      );
+      expect(
+        resultData<ModerationDetail>(await detail(1, selfReview.id)).item,
+      ).toMatchObject({
+        status: "kept",
+        canResolve: false,
+        blockedReason: "self_review",
+      });
+      expect(
+        resultData<ModerationPage>(await listCases(1, "resolved")).items,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            id: selfReview.id,
+            status: "kept",
+            canResolve: false,
+            blockedReason: "self_review",
+          }),
+        ]),
+      );
+      expect(
+        await resolve(
+          selfReview.id,
+          "keep",
+          "Reviewed by another moderator",
+          1,
+        ),
+      ).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
     });
-    const legacyRows = await adminPool!.query<{ count: string }>(
-      `SELECT count(*)::text AS count
-         FROM circles_app.reports
-        WHERE "postId" = 102`,
-    );
-    expect(Number(legacyRows.rows[0]?.count ?? 0)).toBe(2);
 
-    const caseDetail = resultData<ModerationDetail>(
-      await detail(2, case102.id),
-    );
-    expect(caseDetail.reasons).toEqual([
-      { reason: "Retry-safe reason", count: 1 },
-      { reason: "Second member reason", count: 1 },
-    ]);
-    expectNoReporterIdentity(caseDetail);
-  });
+    it("keeps final histories after target deletion, preserves final state for later reports, and removes through the existing deletion path", async () => {
+      const keepCase = await storedCase(101);
+      expectSuccess(
+        await resolve(keepCase.id, "keep", "  reviewed and kept  ", 1),
+      );
+      expectSuccess(await resolve(keepCase.id, "keep", "reviewed and kept", 1));
+      expect(await actionCount(keepCase.id)).toBe(1);
 
-  it("uses newest-first keyset pages, separates open/resolved filters, and blocks self-review", async () => {
-    await report(103, "Race review source", 3);
-    const legacy = await storedCase(101);
-    const selfReview = await storedCase(106);
-    const first = resultData<ModerationPage>(
-      await listCases(1, "open", { limit: 1 }),
-    );
-    expect(first.items).toHaveLength(1);
-    expect(first.nextCursor).not.toBeNull();
-    const second = resultData<ModerationPage>(
-      await listCases(1, "open", { limit: 50, cursor: first.nextCursor! }),
-    );
-    const ids = [...first.items, ...second.items].map((item) => item.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(second.items.every((item) => item.id < first.nextCursor!.id)).toBe(
-      true,
-    );
-    expect(ids).toContain(legacy.id);
-
-    const subjectDetail = resultData<ModerationDetail>(
-      await detail(1, selfReview.id),
-    );
-    expect(subjectDetail.item).toMatchObject({
-      canResolve: false,
-      blockedReason: "self_review",
-    });
-    expect(
-      await resolve(selfReview.id, "keep", "self-review forbidden", 1),
-    ).toMatchObject({
-      status: 403,
-      errorCode: "FORBIDDEN",
-    });
-    expect(
-      resultData<ModerationPage>(await listCases(1, "resolved")),
-    ).toMatchObject({ items: [] });
-    expectSuccess(
-      await resolve(selfReview.id, "keep", "Reviewed by another moderator", 2),
-    );
-    expect(
-      resultData<ModerationDetail>(await detail(1, selfReview.id)).item,
-    ).toMatchObject({
-      status: "kept",
-      canResolve: false,
-      blockedReason: "self_review",
-    });
-    expect(
-      resultData<ModerationPage>(await listCases(1, "resolved")).items,
-    ).toEqual(
-      expect.arrayContaining([
+      // A later legitimate source report updates aggregate evidence but cannot reopen or rewrite history.
+      await report(101, "Later report after final keep", 2);
+      const kept = resultData<ModerationDetail>(await detail(1, keepCase.id));
+      expect(kept.item).toMatchObject({
+        status: "kept",
+        canResolve: false,
+        blockedReason: "resolved",
+        reportCount: 3,
+      });
+      expect(kept.history).toEqual([
         expect.objectContaining({
-          id: selfReview.id,
-          status: "kept",
-          canResolve: false,
-          blockedReason: "self_review",
+          decision: "keep",
+          note: "reviewed and kept",
+          reviewer: expect.objectContaining({
+            id: 1,
+            name: expect.any(String),
+          }),
         }),
-      ]),
-    );
-    expect(
-      await resolve(selfReview.id, "keep", "Reviewed by another moderator", 1),
-    ).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-  });
+      ]);
 
-  it("keeps final histories after target deletion, preserves final state for later reports, and removes through the existing deletion path", async () => {
-    const keepCase = await storedCase(101);
-    expectSuccess(
-      await resolve(keepCase.id, "keep", "  reviewed and kept  ", 1),
-    );
-    expectSuccess(await resolve(keepCase.id, "keep", "reviewed and kept", 1));
-    expect(await actionCount(keepCase.id)).toBe(1);
+      // The author deletes their own post; a moderator removal is a soft delete instead.
+      expectSuccess(await trpc("social.deletePost", { postId: 101 }, 6));
+      const unavailableKept = resultData<ModerationDetail>(
+        await detail(1, keepCase.id),
+      );
+      expect(unavailableKept).toMatchObject({
+        item: { status: "kept", postId: null },
+        post: null,
+      });
+      expect(unavailableKept.history).toHaveLength(1);
 
-    // A later legitimate source report updates aggregate evidence but cannot reopen or rewrite history.
-    await report(101, "Later report after final keep", 2);
-    const kept = resultData<ModerationDetail>(await detail(1, keepCase.id));
-    expect(kept.item).toMatchObject({
-      status: "kept",
-      canResolve: false,
-      blockedReason: "resolved",
-      reportCount: 3,
+      const removeCase = await storedCase(102);
+      expectSuccess(
+        await resolve(removeCase.id, "remove", "Remove confirmed", 1),
+      );
+      const removed = resultData<ModerationDetail>(
+        await detail(1, removeCase.id),
+      );
+      expect(removed).toMatchObject({
+        // Phase 1: a moderator removal is a soft delete (content kept as evidence), so the case
+        // keeps its post id while the post itself is no longer served.
+        item: { status: "removed", postId: 102, blockedReason: "resolved" },
+        post: null,
+        history: [
+          expect.objectContaining({
+            decision: "remove",
+            note: "Remove confirmed",
+          }),
+        ],
+      });
+      expect(await actionCount(removeCase.id)).toBe(1);
+      expectNoReporterIdentity(unavailableKept);
+      expectNoReporterIdentity(removed);
     });
-    expect(kept.history).toEqual([
-      expect.objectContaining({
-        decision: "keep",
-        note: "reviewed and kept",
-        reviewer: expect.objectContaining({ id: 1, name: expect.any(String) }),
-      }),
-    ]);
 
-    expectSuccess(await trpc("social.deletePost", { postId: 101 }, 1));
-    const unavailableKept = resultData<ModerationDetail>(
-      await detail(1, keepCase.id),
-    );
-    expect(unavailableKept).toMatchObject({
-      item: { status: "kept", postId: null },
-      post: null,
-    });
-    expect(unavailableKept.history).toHaveLength(1);
+    it("serializes opposing concurrent final decisions, keeps exact desired retries idempotent, and rejects authority revoked after queue load", async () => {
+      const raceCase = await storedCase(103);
+      const [owner, moderator] = await Promise.all([
+        resolve(raceCase.id, "keep", "race decision", 1),
+        resolve(raceCase.id, "remove", "race decision", 2),
+      ]);
+      expect([owner.status, moderator.status].sort()).toEqual([200, 409]);
+      const resolved = resultData<ModerationDetail>(
+        await detail(1, raceCase.id),
+      );
+      expect(resolved.item.status).toMatch(/^(kept|removed)$/);
+      expect(resolved.history).toHaveLength(1);
+      expect(await actionCount(raceCase.id)).toBe(1);
+      const action = resolved.history[0]!;
+      expect(action.reviewer).not.toBeNull();
+      expectSuccess(
+        await resolve(
+          raceCase.id,
+          action.decision,
+          action.note,
+          action.reviewer!.id,
+        ),
+      );
+      expect(await actionCount(raceCase.id)).toBe(1);
 
-    const removeCase = await storedCase(102);
-    expectSuccess(
-      await resolve(removeCase.id, "remove", "Remove confirmed", 1),
-    );
-    const removed = resultData<ModerationDetail>(
-      await detail(1, removeCase.id),
-    );
-    expect(removed).toMatchObject({
-      // Phase 1: a moderator removal is a soft delete (content kept as evidence), so the case
-      // keeps its post id while the post itself is no longer served.
-      item: { status: "removed", postId: 102, blockedReason: "resolved" },
-      post: null,
-      history: [
-        expect.objectContaining({
-          decision: "remove",
-          note: "Remove confirmed",
-        }),
-      ],
-    });
-    expect(await actionCount(removeCase.id)).toBe(1);
-    expectNoReporterIdentity(unavailableKept);
-    expectNoReporterIdentity(removed);
-  });
-
-  it("serializes opposing concurrent final decisions, keeps exact desired retries idempotent, and rejects authority revoked after queue load", async () => {
-    const raceCase = await storedCase(103);
-    const [owner, moderator] = await Promise.all([
-      resolve(raceCase.id, "keep", "race decision", 1),
-      resolve(raceCase.id, "remove", "race decision", 2),
-    ]);
-    expect([owner.status, moderator.status].sort()).toEqual([200, 409]);
-    const resolved = resultData<ModerationDetail>(await detail(1, raceCase.id));
-    expect(resolved.item.status).toMatch(/^(kept|removed)$/);
-    expect(resolved.history).toHaveLength(1);
-    expect(await actionCount(raceCase.id)).toBe(1);
-    const action = resolved.history[0]!;
-    expect(action.reviewer).not.toBeNull();
-    expectSuccess(
-      await resolve(
+      expectSuccess(
+        await trpc("social.removeMember", { circleId: 11, userId: 2 }, 1),
+      );
+      const revokedList = await listCases(2, "resolved");
+      const revokedResolve = await resolve(
         raceCase.id,
         action.decision,
         action.note,
-        action.reviewer!.id,
-      ),
-    );
-    expect(await actionCount(raceCase.id)).toBe(1);
+        2,
+      );
+      expect(revokedList).toMatchObject({
+        status: 403,
+        errorCode: "FORBIDDEN",
+      });
+      expect(revokedResolve).toMatchObject({
+        status: 403,
+        errorCode: "FORBIDDEN",
+      });
 
-    expectSuccess(
-      await trpc("social.removeMember", { circleId: 11, userId: 2 }, 1),
-    );
-    const revokedList = await listCases(2, "resolved");
-    const revokedResolve = await resolve(
-      raceCase.id,
-      action.decision,
-      action.note,
-      2,
-    );
-    expect(revokedList).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-    expect(revokedResolve).toMatchObject({
-      status: 403,
-      errorCode: "FORBIDDEN",
+      const resolvedPage = resultData<ModerationPage>(
+        await listCases(1, "resolved"),
+      );
+      expect(resolvedPage.items.map((item) => item.id)).toEqual(
+        expect.arrayContaining([
+          raceCase.id,
+          (await storedCase(101)).id,
+          (await storedCase(102)).id,
+        ]),
+      );
     });
 
-    const resolvedPage = resultData<ModerationPage>(
-      await listCases(1, "resolved"),
-    );
-    expect(resolvedPage.items.map((item) => item.id)).toEqual(
-      expect.arrayContaining([
-        raceCase.id,
-        (await storedCase(101)).id,
-        (await storedCase(102)).id,
-      ]),
-    );
-  });
-
-  it("keeps the 39-table app schema (27 contract tables plus later migrations) private with healthy local operations metadata", async () => {
-    const tableCount = await adminPool!.query<{ count: string }>(
-      `SELECT count(*)::text AS count
+    it("keeps the 39-table app schema (27 contract tables plus later migrations) private with healthy local operations metadata", async () => {
+      const tableCount = await adminPool!.query<{ count: string }>(
+        `SELECT count(*)::text AS count
          FROM pg_catalog.pg_class relation_catalog
          JOIN pg_catalog.pg_namespace namespace_catalog
            ON namespace_catalog.oid = relation_catalog.relnamespace
         WHERE namespace_catalog.nspname = 'circles_app'
           AND relation_catalog.relkind IN ('r', 'p')`,
-    );
-    expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(40);
+      );
+      expect(Number(tableCount.rows[0]?.count ?? 0)).toBe(40);
 
-    const boundary = await adminPool!.query<{
-      relname: string;
-      relrowsecurity: boolean;
-      runtime_select: boolean;
-      runtime_insert: boolean;
-      runtime_update: boolean;
-      runtime_delete: boolean;
-      anon_select: boolean;
-      authenticated_select: boolean;
-      service_role_select: boolean;
-      policy_count: string;
-    }>(
-      `SELECT relation_catalog.relname,
+      const boundary = await adminPool!.query<{
+        relname: string;
+        relrowsecurity: boolean;
+        runtime_select: boolean;
+        runtime_insert: boolean;
+        runtime_update: boolean;
+        runtime_delete: boolean;
+        anon_select: boolean;
+        authenticated_select: boolean;
+        service_role_select: boolean;
+        policy_count: string;
+      }>(
+        `SELECT relation_catalog.relname,
               relation_catalog.relrowsecurity,
               has_table_privilege('circles_app_runtime', relation_catalog.oid, 'SELECT') AS runtime_select,
               has_table_privilege('circles_app_runtime', relation_catalog.oid, 'INSERT') AS runtime_insert,
@@ -689,31 +713,34 @@ describe.sequential("Moderator Report Workspace isolated HTTP E2E", () => {
         WHERE namespace_catalog.nspname = 'circles_app'
           AND relation_catalog.relname = ANY($1::name[])
         ORDER BY relation_catalog.relname`,
-      [["moderationActions", "moderationCases"]],
-    );
-    expect(boundary.rows).toHaveLength(2);
-    for (const row of boundary.rows) {
-      expect(row.relrowsecurity).toBe(true);
-      expect(row.runtime_select && row.runtime_insert).toBe(true);
-      expect(row.runtime_update).toBe(row.relname !== "moderationActions");
-      expect(row.runtime_delete).toBe(row.relname !== "moderationActions");
-      expect(
-        row.anon_select || row.authenticated_select || row.service_role_select,
-      ).toBe(false);
-      expect(Number(row.policy_count)).toBe(1);
-    }
+        [["moderationActions", "moderationCases"]],
+      );
+      expect(boundary.rows).toHaveLength(2);
+      for (const row of boundary.rows) {
+        expect(row.relrowsecurity).toBe(true);
+        expect(row.runtime_select && row.runtime_insert).toBe(true);
+        expect(row.runtime_update).toBe(row.relname !== "moderationActions");
+        expect(row.runtime_delete).toBe(row.relname !== "moderationActions");
+        expect(
+          row.anon_select ||
+            row.authenticated_select ||
+            row.service_role_select,
+        ).toBe(false);
+        expect(Number(row.policy_count)).toBe(1);
+      }
 
-    const health = await adminPool!.query<{
-      healthy: boolean;
-      error_code: string | null;
-    }>(
-      "SELECT healthy, error_code FROM circles_ops.run_daily_migration_health()",
-    );
-    // The daily health function (0011) pins exactly the original 27 tables. This fixture also
-    // carries the later migrations (member features, Phase 1 safety), so it reports drift until
-    // a health-extension migration is prepared (listed as an open decision in FIXES-REPORT.md).
-    expect(health.rows).toEqual([
-      { healthy: false, error_code: "drift_detected" },
-    ]);
-  });
-});
+      const health = await adminPool!.query<{
+        healthy: boolean;
+        error_code: string | null;
+      }>(
+        "SELECT healthy, error_code FROM circles_ops.run_daily_migration_health()",
+      );
+      // The daily health function (0011) pins exactly the original 27 tables. This fixture also
+      // carries the later migrations (member features, Phase 1 safety), so it reports drift until
+      // a health-extension migration is prepared (listed as an open decision in FIXES-REPORT.md).
+      expect(health.rows).toEqual([
+        { healthy: false, error_code: "drift_detected" },
+      ]);
+    });
+  },
+);

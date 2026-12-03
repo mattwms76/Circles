@@ -7,13 +7,18 @@ import {
   EMAIL_AUTH_FAILURE_MESSAGES,
   isEmailAuthFailureCode,
 } from "./email-auth-recovery";
+import { t } from "./i18n";
 
 export const EMAIL_SIGN_UP_MESSAGES = {
-  email_auth_weak_password: "Use at least 8 characters for your password.",
-  email_auth_rate_limited:
-    "Too many attempts. Please wait and try again later.",
-  email_auth_delivery_unavailable:
-    "Account emails are unavailable right now. Please try again later.",
+  get email_auth_weak_password() {
+    return t("auth.useAtLeast8CharactersFor");
+  },
+  get email_auth_rate_limited() {
+    return t("auth.tooManyAttemptsPleaseWaitAnd");
+  },
+  get email_auth_delivery_unavailable() {
+    return t("auth.accountEmailsAreUnavailableRightNow");
+  },
 } as const;
 
 export function emailAuthInputError(
@@ -22,14 +27,14 @@ export function emailAuthInputError(
   signUp: boolean,
 ): string | null {
   if (!email.trim() || !password)
-    return "Enter your email address and password to continue.";
+    return t("auth.enterYourEmailAddressAndPassword");
   if (
     email.trim().length > EMAIL_AUTH_MAX_EMAIL_LENGTH ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   )
-    return "Enter a valid email address.";
+    return t("auth.enterAValidEmailAddress");
   if (password.length > EMAIL_AUTH_MAX_PASSWORD_LENGTH)
-    return "Your password is too long.";
+    return t("auth.yourPasswordIsTooLong");
   if (signUp && password.length < EMAIL_AUTH_MIN_PASSWORD_LENGTH)
     return EMAIL_SIGN_UP_MESSAGES.email_auth_weak_password;
   return null;
@@ -49,6 +54,6 @@ export function emailAuthFormFailure(error: unknown, signUp: boolean): string {
     return EMAIL_SIGN_UP_MESSAGES[code as keyof typeof EMAIL_SIGN_UP_MESSAGES];
   }
   return signUp
-    ? "We couldn't create that account. Please try again."
-    : "Email or password is incorrect, or sign-in is unavailable. Please try again.";
+    ? t("auth.weCouldntCreateThatAccountPlease")
+    : t("auth.emailOrPasswordIsIncorrectOr");
 }

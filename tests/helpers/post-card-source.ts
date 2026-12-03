@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * PostCard is a thin shell: state lives in hooks/post-card/* (composed by use-post-card.ts) and
@@ -24,7 +24,7 @@ export const POST_CARD_SOURCE_FILES = [
 ];
 
 export function postCardSource(): string {
-  return POST_CARD_SOURCE_FILES.map((path) => readFileSync(path, "utf8")).join(
+  return POST_CARD_SOURCE_FILES.map((path) => readLocalizedSource(path)).join(
     "\n",
   );
 }

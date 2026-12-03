@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import { apiError } from "./api-error";
+import { consumeRateLimit } from "./rate-limit";
 import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import {
   circles,
@@ -33,8 +35,11 @@ import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
 import {
   circleInViewerSpaceSql,
+  contentInViewerSpaceSql,
   isCircleSpaceVisibleToViewer,
+  viewerAgeBand,
   viewerCanSeeUserSql,
+  notTakenDownSql,
 } from "./age-space";
 import { isStoriesReady } from "./stories-readiness";
 import { isMediaUploadBudgetReady } from "./media-upload-budget";
@@ -75,13 +80,14 @@ function activeStoryPredicate(): SQL {
   return and(
     isNull(stories.deletedAt),
     sql`${stories.expiresAt} > pg_catalog.clock_timestamp()`,
+    notTakenDownSql("story", stories.id),
   )!;
 }
 /** Every circle story requires CURRENT approved membership, including publicly discoverable circles. */
 function visibleStoryPredicate(viewerId: number): SQL {
   // Teen Space and Adult Space never mix: the author must be in the viewer's age space, and a
   // circle story needs a circle in that same space.
-  return sql`(${viewerCanSeeUserSql(viewerId, stories.authorId)} AND (${stories.circleId} IS NULL OR EXISTS (
+  return sql`(${viewerCanSeeUserSql(viewerId, stories.authorId)} AND ${contentInViewerSpaceSql(viewerId, stories.authorId, stories.createdAt, stories.space)} AND (${stories.circleId} IS NULL OR EXISTS (
     SELECT 1 FROM ${memberships}
     INNER JOIN ${circles} ON ${circles.id} = ${memberships.circleId}
     WHERE ${memberships.circleId} = ${stories.circleId}
@@ -90,10 +96,34 @@ function visibleStoryPredicate(viewerId: number): SQL {
       AND ${circleInViewerSpaceSql(viewerId, circles.space)} LIMIT 1
   )))`;
 }
-async function displayAuthor(
+/**
+ * Author identity for a story payload, resolved only when the viewer is allowed to see that
+ * person. Story *items* are already filtered by `visibleStoryPredicate`, but the author object
+ * was attached unconditionally and fell back to `users.name` — the private provider name that
+ * profile reads deliberately refuse. Any signed-in user could therefore enumerate story author
+ * ids and read the name, handle and avatar of blocked, suspended, or other-age-space users.
+ *
+ * Visibility is evaluated in the same round trip as the identity lookup, and an invisible author
+ * is masked to a neutral member shape. Callers that need to distinguish the two cases (the
+ * author page) check `visible` first.
+ */
+/**
+ * Resolves a story author, reporting separately whether the viewer is allowed to see them.
+ *
+ * Story *items* are filtered by `visibleStoryPredicate`, but the author object was previously
+ * attached unconditionally and fell back to `users.name` — the private provider name that profile
+ * reads deliberately refuse. Any signed-in user could enumerate story author ids and read the
+ * name, handle and avatar of blocked, suspended, or other-age-space users.
+ *
+ * Visibility is evaluated in the same round trip as the identity lookup. An invisible author is
+ * masked to a neutral member shape; callers that must not confirm the account exists (the author
+ * page) check `visible` and return not-found instead.
+ */
+async function resolveStoryAuthor(
   tx: CirclesTransaction,
   authorId: number,
-): Promise<StoryAuthor> {
+  viewerId: number,
+): Promise<{ author: StoryAuthor; visible: boolean }> {
   const [row] = await tx
     .select({
       id: users.id,
@@ -101,16 +131,43 @@ async function displayAuthor(
       profileName: profiles.name,
       handle: profiles.handle,
       avatar: profiles.avatar,
+      visible: sql<boolean>`${viewerCanSeeUserSql(viewerId, sql`${users.id}::integer`)}`,
     })
     .from(users)
     .leftJoin(profiles, eq(profiles.userId, users.id))
-    .where(eq(users.id, authorId))
+    .where(
+      and(
+        eq(users.id, authorId),
+        // Metadata needs its own current visibility check even when no stories are visible.
+        // As with exact-profile reads, self metadata remains available without initializing it.
+        viewerId === authorId
+          ? undefined
+          : viewerCanSeeUserSql(viewerId, users.id),
+      ),
+    )
     .limit(1);
+  // Explicitly false, never merely falsy: the real query always yields a boolean, and a fixture
+  // that omits the column must not be read as "visible".
+  const visible = row?.visible === true;
+  if (!row || !visible) return { author: maskStoryAuthor(authorId), visible };
+  return {
+    author: {
+      id: authorId,
+      name: row.profileName?.trim() || row.userName?.trim() || "Circles member",
+      handle: row.handle || `member-${authorId}`,
+      avatar: row.avatar || null,
+    },
+    visible,
+  };
+}
+
+/** Neutral shape for an author the viewer is not allowed to see. Carries no profile identity. */
+function maskStoryAuthor(authorId: number): StoryAuthor {
   return {
     id: authorId,
-    name: row?.profileName?.trim() || row?.userName?.trim() || "Circles member",
-    handle: row?.handle || `member-${authorId}`,
-    avatar: row?.avatar || null,
+    name: "Circles member",
+    handle: `member-${authorId}`,
+    avatar: null,
   };
 }
 
@@ -212,7 +269,7 @@ async function railRows(
   return result.rows as RailRow[];
 }
 
-export type StoriesRailOptions = {
+type StoriesRailOptions = {
   viewerScope?: number | null;
   limit?: number;
   cursor?: StoriesCursor;
@@ -264,7 +321,7 @@ export async function getStoriesRail(
       : [];
     const groups: StoryGroup[] = await Promise.all(
       current.map(async (row) => ({
-        author: await displayAuthor(tx, row.authorId),
+        author: (await resolveStoryAuthor(tx, row.authorId, viewerId)).author,
         count: Number(row.count),
         watchedCount: Number(row.watchedCount),
         hasUnwatched: Number(row.watchedCount) < Number(row.count),
@@ -294,6 +351,12 @@ export async function getStoriesAuthor(
   assertStoriesViewerScope(input.viewerScope, viewerId);
   const db = await requireStoriesDb();
   return db.transaction(async (tx) => {
+    // An author the viewer may not see must be indistinguishable from an author with no stories:
+    // returning a masked-but-present author would confirm the account exists.
+    const authorPage = await resolveStoryAuthor(tx, input.authorId, viewerId);
+    if (!authorPage.visible) {
+      fail("NOT_FOUND", "Story author is unavailable");
+    }
     const lockedCircleIds = await lockCandidateCircleParents(tx, viewerId, [
       input.authorId,
     ]);
@@ -323,7 +386,7 @@ export async function getStoriesAuthor(
     return {
       viewerId,
       serverTime: await serverTime(tx),
-      author: await displayAuthor(tx, input.authorId),
+      author: authorPage.author,
       items: rows as StoryItem[],
     };
   });
@@ -413,7 +476,7 @@ async function lockStoryUpload(
 }
 
 /** Request facade supplies a read-only durable session recheck; direct trusted callers need none. */
-export type StoryBeforeWrite = (tx: CirclesTransaction) => Promise<void>;
+type StoryBeforeWrite = (tx: CirclesTransaction) => Promise<void>;
 
 export async function createStory(
   viewerId: number,
@@ -522,6 +585,20 @@ export async function createStory(
       await beforeWrite?.(tx);
       return { viewerId, storyId: existing.id, expiresAt: existing.expiresAt };
     }
+    // Publishing is a storage- and rail-visible write, so it is limited per person
+    // like the other expensive member-driven writes.
+    const budget = await consumeRateLimit({
+      scope: "story-create",
+      key: String(viewerId),
+      limit: 30,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!budget.allowed) {
+      apiError(
+        "TOO_MANY_REQUESTS",
+        "Too many stories published. Try again later.",
+      );
+    }
     // All publications count, including soft-deleted tombstones. Deleting does not reset the rolling budget.
     const recent = await tx
       .select({ id: stories.id })
@@ -551,6 +628,7 @@ export async function createStory(
         text: input.text,
         media: input.media ?? null,
         mediaType: input.mediaType,
+        space: (await viewerAgeBand(tx, viewerId)) ?? undefined,
       })
       .returning({ id: stories.id, expiresAt: exactTime(stories.expiresAt) });
     if (!created) fail("INTERNAL_SERVER_ERROR", "Unable to publish story");
@@ -645,4 +723,31 @@ export async function deleteStory(
         );
     return { viewerId, storyId: input.storyId, success: true };
   });
+}
+
+/**
+ * The author of a story that the viewer is allowed to report. A story that is removed, expired,
+ * taken down, or not visible to the viewer is reported as not found, so the reply does not reveal
+ * that the story exists.
+ */
+export async function storyReportSubject(
+  db: CirclesDatabase,
+  viewerId: number,
+  storyId: number,
+): Promise<number> {
+  const rows = await db
+    .select({ authorId: stories.authorId })
+    .from(stories)
+    .where(
+      and(
+        eq(stories.id, storyId),
+        activeStoryPredicate(),
+        visibleStoryPredicate(viewerId),
+        notTakenDownSql("story", stories.id),
+      ),
+    )
+    .limit(1);
+  const story = rows[0];
+  if (!story) fail("NOT_FOUND", "Story not found");
+  return story.authorId;
 }

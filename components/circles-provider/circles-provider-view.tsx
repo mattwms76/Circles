@@ -26,6 +26,7 @@ export function CirclesProviderView({
   notice,
   noticeBottom,
   passwordResetResult,
+  realtimeStreamHealthy,
   refresh,
   requireAuth,
   setLogin,
@@ -34,7 +35,6 @@ export function CirclesProviderView({
   showNotice,
   signOutAfterPasswordUpdate,
   visibleUser,
-  realtimeStreamHealthy,
 }: Pick<
   CirclesProviderModel,
   | "actorBoundaryActor"
@@ -56,15 +56,16 @@ export function CirclesProviderView({
   | "notice"
   | "noticeBottom"
   | "passwordResetResult"
+  | "realtimeStreamHealthy"
   | "refresh"
   | "requireAuth"
+  | "realtimeStreamHealthy"
   | "setLogin"
   | "setPasswordResetResult"
   | "showLogin"
   | "showNotice"
   | "signOutAfterPasswordUpdate"
   | "visibleUser"
-  | "realtimeStreamHealthy"
 >) {
   return (
     <Context.Provider
@@ -75,6 +76,7 @@ export function CirclesProviderView({
           : auth.isLoading,
         authState,
         requireAuth,
+        realtimeStreamHealthy,
         notify: showNotice,
         refresh,
         showLogin,
@@ -85,7 +87,6 @@ export function CirclesProviderView({
         clearPasswordResetResult: () => setPasswordResetResult(null),
         completeNativeLogin,
         completeNativeLoginWithResult,
-        realtimeStreamHealthy,
       }}
     >
       {actorResetRequired ? null : (

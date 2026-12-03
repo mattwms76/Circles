@@ -3,6 +3,8 @@ export type PostPublishPayload = {
   media?: string;
   mediaType: "text" | "photo" | "video";
   circleId?: number;
+  /** Managed poster image for a video post. */
+  mediaPoster?: string;
 };
 export type PostPublishAttempt = PostPublishPayload & {
   clientPublishId: string;
@@ -11,11 +13,13 @@ export type PostPublishAttempt = PostPublishPayload & {
 export function canonicalPostPublishPayload(
   payload: PostPublishPayload,
 ): PostPublishPayload {
+  const mediaPoster = payload.mediaPoster?.trim() || undefined;
   return {
     text: payload.text.trim(),
     media: payload.media?.trim() || undefined,
     mediaType: payload.mediaType,
     circleId: payload.circleId,
+    ...(mediaPoster ? { mediaPoster } : {}),
   };
 }
 

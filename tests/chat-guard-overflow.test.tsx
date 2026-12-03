@@ -7,6 +7,12 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expandComponents } from "./helpers/expand-components";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 const stateHarness = vi.hoisted(() => ({
   cursor: 0,
   reset() {
@@ -51,11 +57,19 @@ const scenario = vi.hoisted(() => ({
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
+  ContentActionsMenu: () => null,
 }));
 vi.mock("@/components/safety-actions", () => ({
-  SafetyActions: () => null,
+  usePersonSafety: () => ({}),
   BlockedAndMutedPeople: () => null,
   confirmAction: async () => true,
+}));
+vi.mock("@/components/person-safety-menu", () => ({
+  PersonSafetyMenu: () => null,
+}));
+vi.mock("@/components/action-menu", () => ({
+  ActionMenu: () => null,
+  MoreButton: () => null,
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();

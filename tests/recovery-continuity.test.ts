@@ -26,8 +26,7 @@ function ageCliAvailable(): boolean {
 
 beforeEach(() => {
   previousMediaOrigin = process.env.EXPO_PUBLIC_API_BASE_URL;
-  process.env.EXPO_PUBLIC_API_BASE_URL =
-    "https://current-preview.manus.computer";
+  process.env.EXPO_PUBLIC_API_BASE_URL = "https://current-preview.example.test";
 });
 
 function temporaryDirectory() {
@@ -57,7 +56,7 @@ function syntheticInventory() {
     media: [
       {
         storage_key: key,
-        url: `/manus-storage/${key}`,
+        url: `/media/${key}`,
         mime_type: "image/jpeg",
         bytes: 3,
         references: {
@@ -92,9 +91,22 @@ describe("recovery continuity", () => {
     });
 
     const malformed = syntheticInventory();
-    malformed.media[0].url =
-      "https://untrusted.example.test/manus-storage/not-allowed";
+    malformed.media[0].url = "https://untrusted.example.test/media/not-allowed";
     expect(() => validateInventoryDocument(malformed)).toThrow(
+      "inventory_invalid",
+    );
+  });
+
+  it("normalizes historical absolute managed URLs only on the configured API origin", () => {
+    const inventory = syntheticInventory();
+    const key = inventory.media[0]!.storage_key;
+    inventory.media[0]!.url = `https://current-preview.example.test/manus-storage/${key}`;
+    expect(validateInventoryDocument(inventory).media[0]!.url).toBe(
+      `/manus-storage/${key}`,
+    );
+
+    inventory.media[0]!.url = `https://untrusted.example.test/manus-storage/${key}`;
+    expect(() => validateInventoryDocument(inventory)).toThrow(
       "inventory_invalid",
     );
   });
@@ -116,7 +128,7 @@ describe("recovery continuity", () => {
             rows: [
               {
                 storage_key: key,
-                url: `/manus-storage/${key}`,
+                url: `/media/${key}`,
                 mime_type: "image/jpeg",
                 bytes: 3,
               },
@@ -181,7 +193,7 @@ describe("recovery continuity", () => {
     ).rejects.toThrow("media_source_not_allowlisted");
 
     const bytes = await fetchAppMedia({
-      origin: "https://current-preview.manus.computer",
+      origin: "https://current-preview.example.test",
       storageKey: syntheticKey(),
       bytes: 3,
       bearerToken: "synthetic-bearer",
@@ -196,11 +208,11 @@ describe("recovery continuity", () => {
     expect(bytes).toEqual(Buffer.from([1, 2, 3]));
     expect(requested).toContain(`/api/media/${syntheticKey()} GET error`);
     expect(
-      isAllowedMediaOrigin("https://current-preview.manus.computer"),
+      isAllowedMediaOrigin("https://current-preview.example.test"),
     ).toBeInstanceOf(URL);
     expect(
       isAllowedMediaOrigin(
-        "https://current-preview.manus.computer/not-an-origin",
+        "https://current-preview.example.test/not-an-origin",
       ),
     ).toBeNull();
   });
@@ -211,7 +223,7 @@ describe("recovery continuity", () => {
       "--inventory-file",
       "/private/inventory.json",
       "--media-origin",
-      "https://current-preview.manus.computer",
+      "https://current-preview.example.test",
       "--media-auth-file",
       "/private/auth.json",
       "--recipient-file",
@@ -255,7 +267,7 @@ describe("recovery continuity", () => {
 
       const result = await exportContinuityPackage({
         inventoryFile,
-        mediaOrigin: "https://current-preview.manus.computer",
+        mediaOrigin: "https://current-preview.example.test",
         mediaAuthFile: authFile,
         recipientFile,
         outputFile,

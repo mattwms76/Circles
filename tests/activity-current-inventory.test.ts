@@ -18,7 +18,11 @@ describe("active Activity Inbox schema inventory", () => {
     );
     expect(LEGACY_TABLE_NAMES).toHaveLength(21);
     expect(LEGACY_TABLE_NAMES).not.toContain("activityItems");
-    expect(current).toHaveLength(39);
+    // 39 + circleBans + postShares (0047) + circleMemberAudit (0049)
+    // + liveViewerMutes and scheduledStreams (0052) + teenGraduationChoices and teenGraduationReminders (0053)
+    // + safetyReportAttempts (0056).
+    // + postVideoPosters (0058).
+    expect(current).toHaveLength(48);
     expect(current).toEqual(
       expect.arrayContaining([
         "activityItems",
@@ -27,6 +31,7 @@ describe("active Activity Inbox schema inventory", () => {
         "moderationAppeals",
         "mediaDeletionJobs",
         "devicePushTokens",
+        "safetyReportAttempts",
       ]),
     );
     expect(current).not.toContain("_dataMigrations");

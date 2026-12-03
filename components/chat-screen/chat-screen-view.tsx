@@ -7,6 +7,7 @@ import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { ChatHeader } from "./chat-header";
 import { ChatThread } from "./chat-thread";
 import { ChatComposerArea } from "./chat-composer-area";
+import { t } from "../../lib/i18n";
 
 export function ChatScreenView({
   asset,
@@ -94,7 +95,7 @@ export function ChatScreenView({
             >
               <Loading />
               <StatusMessage
-                message="Checking your sign-in…"
+                message={t("chat.checkingYourSignIn")}
                 tone="info"
                 style={{ fontSize: 14, textAlign: "center" }}
               />
@@ -104,16 +105,16 @@ export function ChatScreenView({
           <ChatGuardRecovery bottomInset={insets.bottom}>
             <View style={{ gap: 12 }}>
               <StatusMessage
-                message="We couldn’t confirm your sign-in. Try again."
+                message={t("chat.weCouldntConfirmYourSignIn")}
                 tone="error"
                 style={{ fontSize: 14, textAlign: "center" }}
               />
               <Empty
                 headingLevel={2}
                 icon="cloud-offline-outline"
-                title="Your conversation is waiting."
-                text="Check your connection, then try the sign-in check again."
-                action="Try again"
+                title={t("chat.yourConversationIsWaiting")}
+                text={t("chat.checkYourConnectionThenTryThe")}
+                action={t("common.tryAgain")}
                 onAction={refresh}
               />
             </View>
@@ -122,9 +123,9 @@ export function ChatScreenView({
           <ChatGuardRecovery bottomInset={insets.bottom}>
             <Empty
               headingLevel={2}
-              title="Your conversations are private."
-              text="Sign in to open this conversation."
-              action="Sign in"
+              title={t("chat.yourConversationsArePrivate")}
+              text={t("chat.signInToOpenThisConversation")}
+              action={t("common.signIn")}
               onAction={showLogin}
             />
           </ChatGuardRecovery>
@@ -133,9 +134,9 @@ export function ChatScreenView({
             <Empty
               headingLevel={2}
               icon="cloud-offline-outline"
-              title="Your sign-in needs another check."
-              text="Try again before opening this conversation."
-              action="Try again"
+              title={t("chat.yourSignInNeedsAnotherCheck")}
+              text={t("chat.tryAgainBeforeOpeningThisConversation")}
+              action={t("common.tryAgain")}
               onAction={refresh}
             />
           </ChatGuardRecovery>
@@ -143,9 +144,9 @@ export function ChatScreenView({
           <ChatGuardRecovery bottomInset={insets.bottom}>
             <Empty
               headingLevel={2}
-              title="This conversation is unavailable."
-              text="You no longer have access to this conversation."
-              action="Back to inbox"
+              title={t("chat.thisConversationIsUnavailable")}
+              text={t("chat.youNoLongerHaveAccessTo")}
+              action={t("chat.backToInbox")}
               onAction={() => router.replace("/messages")}
             />
           </ChatGuardRecovery>
@@ -157,11 +158,12 @@ export function ChatScreenView({
           <ChatGuardRecovery bottomInset={insets.bottom}>
             <Empty
               headingLevel={2}
-              title="This conversation is unavailable."
+              title={t("chat.thisConversationIsUnavailable")}
               text={
-                messagesError?.message ?? "This conversation is unavailable."
+                messagesError?.message ??
+                t("chat.thisConversationIsUnavailable")
               }
-              action="Back to inbox"
+              action={t("chat.backToInbox")}
               onAction={() => router.replace("/messages")}
             />
           </ChatGuardRecovery>

@@ -8,6 +8,7 @@ import {
   TextInput,
   View,
   type TextProps,
+  type TextInputInstance,
   type ViewStyle,
 } from "react-native";
 import { Image } from "@/components/media-image";
@@ -15,9 +16,11 @@ import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle as SvgCircle } from "react-native-svg";
 import { buttonVisualTokens } from "@/lib/ui-accessibility";
 import { LiveAvatarRing } from "@/components/live-avatar-ring";
+import { formatRelativeTime } from "../lib/relative-time";
 
 import { C, useResolvedColorValue } from "../lib/circles-theme";
 import { TYPE, SPACE, textMetrics, type TypeRole } from "../lib/ui-scales";
+import { t } from "../lib/i18n";
 export { C, TYPE, SPACE };
 export {
   CIRCLES_PALETTES,
@@ -43,7 +46,19 @@ export function Icon({
   size?: number;
   color?: string;
 }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  // Icons are decorative: every control that shows one carries its own label, so the icon-font
+  // glyph (a private-use character such as "\uf58d") must never leak into an accessible name.
+  return (
+    <Ionicons
+      name={name}
+      size={size}
+      color={color}
+      aria-hidden
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+    />
+  );
 }
 export type TProps = TextProps & { variant?: TypeRole };
 export function T({ style, variant, ...props }: TProps) {
@@ -121,7 +136,7 @@ export function Wordmark({ compact = false }: { compact?: boolean } = {}) {
           fontWeight: "800",
         }}
       >
-        circles
+        {t("shell.circles")}
         <T
           style={{
             color: C.coral,
@@ -146,6 +161,11 @@ export type AvatarProps = {
   livePulse?: boolean;
   /** Identity wrapper supplies authoritative accessible live state. */
   accessibilityLabel?: string;
+  /**
+   * Name the avatar for assistive tech with `name` when no name is shown next to it. Leave false
+   * (the default) where the name is adjacent so screen readers don't announce it twice.
+   */
+  labelled?: boolean;
 };
 
 function avatarFallback(name: string, size: number) {
@@ -181,12 +201,19 @@ export function Avatar({
   live = false,
   livePulse = false,
   accessibilityLabel,
+  labelled = false,
 }: AvatarProps) {
+  // A labelled avatar is one image named for the person. Otherwise the person's name is already
+  // adjacent (a row, a byline, a profile heading), so the picture is decorative and hidden.
+  const label = accessibilityLabel ?? (labelled && name ? name : undefined);
   return (
     <View
-      accessible={!!accessibilityLabel}
-      accessibilityRole={accessibilityLabel ? "image" : undefined}
-      accessibilityLabel={accessibilityLabel}
+      accessible={!!label}
+      accessibilityRole={label ? "image" : undefined}
+      accessibilityLabel={label}
+      aria-hidden={label ? undefined : true}
+      importantForAccessibility={label ? "yes" : "no-hide-descendants"}
+      accessibilityElementsHidden={!label}
       style={{
         width: size + (ring ? 8 : 0),
         height: size + (ring ? 8 : 0),
@@ -201,6 +228,7 @@ export function Avatar({
       {uri ? (
         <Image
           source={{ uri }}
+          accessible={false}
           style={{ width: size, height: size, borderRadius: size }}
           contentFit="cover"
           transition={180}
@@ -325,7 +353,8 @@ export function IconButton({
   color?: string;
   badge?: boolean;
   style?: ViewStyle;
-  label?: string;
+  /** Required: an icon glyph name is not a meaningful screen-reader name. */
+  label: string;
   disabled?: boolean;
   loading?: boolean;
 }) {
@@ -334,7 +363,7 @@ export function IconButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label || icon}
+      accessibilityLabel={label}
       {...controlAccessibilityProps({ disabled: isDisabled, busy: loading })}
       disabled={isDisabled}
       onPress={onPress}
@@ -443,10 +472,8 @@ export type InputProps = {
   | "style"
 >;
 
-export const Input = React.forwardRef<
-  React.ElementRef<typeof TextInput>,
-  InputProps
->(function Input(
+type InputRef = TextInputInstance;
+export const Input = React.forwardRef<InputRef, InputProps>(function Input(
   {
     value,
     onChangeText,
@@ -563,7 +590,7 @@ export function Loading() {
     <View style={{ paddingVertical: 45, alignItems: "center", gap: 12 }}>
       <ActivityIndicator color={C.coral} />
       <T style={{ color: C.secondary, fontSize: 12 }}>
-        Bringing your world together…
+        {t("shell.bringingYourWorldTogether")}
       </T>
     </View>
   );
@@ -597,20 +624,10 @@ export const s = StyleSheet.create({
   divider: { height: 1, backgroundColor: C.border },
 });
 export const photo = {
-  mountains:
-    "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg",
-  lake: "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg",
-  coffee:
-    "https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg",
+  mountains: "/starter/mountains.jpg",
+  lake: "/starter/lake.jpg",
+  coffee: "/starter/coffee.jpeg",
 };
 export function ago(date: string) {
-  const minutes = Math.max(
-    1,
-    Math.floor((Date.now() - new Date(date).getTime()) / 60000),
-  );
-  return minutes < 60
-    ? `${minutes}m`
-    : minutes < 1440
-      ? `${Math.floor(minutes / 60)}h`
-      : `${Math.floor(minutes / 1440)}d`;
+  return formatRelativeTime(date);
 }

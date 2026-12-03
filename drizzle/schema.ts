@@ -3,6 +3,7 @@ import {
   check,
   type PgTableExtraConfigValue,
   bigint,
+  boolean,
   index,
   integer,
   jsonb,
@@ -38,7 +39,12 @@ export const mediaType = circlesApp.enum("media_type", [
   "photo",
   "video",
 ]);
-export const reactionType = circlesApp.enum("reaction_type", ["like"]);
+export const reactionType = circlesApp.enum("reaction_type", [
+  "like",
+  "love",
+  "celebrate",
+  "support",
+]);
 export const conversationKind = circlesApp.enum("conversation_kind", [
   "direct",
   "circle",
@@ -55,7 +61,7 @@ const inboxCreatedXid = () =>
     .default(sql`pg_catalog.pg_current_xact_id()::text::bigint`)
     .notNull();
 
-/** Core user table backing the existing Manus OAuth flow. */
+/** Core user table backing the existing the previous platform OAuth flow. */
 export const users = circlesApp.table("users", {
   id: generatedId(),
   openId: varchar("openId", { length: 64 })
@@ -225,6 +231,12 @@ export const posts = circlesApp.table(
     mediaType: mediaType("mediaType").notNull().default("text"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    /**
+     * Teen or Adult Space at the moment the post was created. Null until the
+     * content-space migration backfill runs; those rows use the author's date
+     * of birth on createdAt and stay hidden when that band is unknown.
+     */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table) => [
     foreignKey({
@@ -240,6 +252,37 @@ export const posts = circlesApp.table(
     index("posts_created_at_idx").on(table.createdAt),
     index("posts_circle_created_idx").on(table.circleId, table.createdAt),
     index("posts_author_created_idx").on(table.authorId, table.createdAt),
+    check(
+      "posts_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
+  ],
+);
+
+/**
+ * One poster image per video post, linked by createPost. The poster is a managed image upload
+ * authorized exactly like the post's video. Mirrors operations/migrations/0058 (prepared; the
+ * server probes for the table and skips posters until it exists).
+ */
+export const postVideoPosters = circlesApp.table(
+  "postVideoPosters",
+  {
+    postId: integer("postId").primaryKey(),
+    poster: varchar("poster", { length: 2048 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      name: "postVideoPosters_postId_fkey",
+      columns: [table.postId],
+      foreignColumns: [posts.id],
+    }).onDelete("cascade"),
+    index("post_video_posters_poster_idx").on(table.poster),
+    // Only a managed encrypted upload can be a poster (migration 0058).
+    check(
+      "post_video_posters_poster_check",
+      sql`${table.poster} LIKE '/media/social-encrypted/%'`,
+    ),
   ],
 );
 
@@ -413,6 +456,11 @@ export const messages = circlesApp.table(
       table.conversationId,
       table.createdAt,
     ),
+    // The per-sender rate limiter counts WHERE authorId AND createdAt > now() - 60s
+    // inside the send transaction, while holding the conversation row and an advisory
+    // lock. The only other index leads on conversationId, so that count was a full scan
+    // of the largest table and stretched lock hold time for every concurrent sender.
+    index("messages_author_created_idx").on(table.authorId, table.createdAt),
     uniqueIndex("messages_conversation_author_client_message_id_unique")
       .on(table.conversationId, table.authorId, table.clientMessageId)
       .where(sql`${table.clientMessageId} IS NOT NULL`),
@@ -497,6 +545,8 @@ export const socialUploads = circlesApp.table(
     createdAt: createdAt(),
     /** Null until an owning social mutation commits; allows safe client abort/retry cleanup. */
     claimedAt: timestamp("claimedAt", { withTimezone: true }),
+    /** Age space of the uploader when the object was stored. See posts.space. */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table) => [
     foreignKey({
@@ -506,6 +556,10 @@ export const socialUploads = circlesApp.table(
     }).onDelete("cascade"),
     unique("social_uploads_storage_key_unique").on(table.storageKey),
     index("social_uploads_user_idx").on(table.userId),
+    check(
+      "social_uploads_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
   ],
 );
 
@@ -567,6 +621,8 @@ export const devicePushTokens = circlesApp.table(
     platform: varchar("platform", { length: 16 }).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    installationSecretHash: varchar("installationSecretHash", { length: 64 }),
+    pushEnabled: boolean("pushEnabled").default(false).notNull(),
   },
   (table) => [
     foreignKey({

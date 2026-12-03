@@ -110,5 +110,41 @@ describe.skipIf(!hasPostgres16)(
       const prompt = await getCirclePrompt(2, 10);
       expect(prompt.posts).toHaveLength(0);
     });
+
+    it("hides responses from blocked authors and filters removed responses", async () => {
+      const { setCirclePrompt, getCirclePrompt } =
+        await import("../server/social-circles");
+      const { createPost } = await import("../server/social-posts");
+      const { softDeleteContent } = await import("../server/content-removal");
+
+      await setCirclePrompt(1, 10, "What are you building this week?");
+      await createPost(1, {
+        text: "Owner response",
+        mediaType: "text",
+        circleId: 10,
+      });
+      const memberResponse = await createPost(2, {
+        text: "Member response",
+        mediaType: "text",
+        circleId: 10,
+      });
+      await fixture.pool.query(
+        `insert into circles_app."userBlocks" ("blockerId","blockedId") values (2,1)`,
+      );
+
+      const afterBlock = await getCirclePrompt(2, 10);
+      expect(afterBlock.posts.map((post) => post.text)).toEqual([
+        "Member response",
+      ]);
+
+      await softDeleteContent(fixture.db as never, {
+        targetType: "post",
+        targetId: memberResponse.id,
+        removedBy: 1,
+        reason: "moderator_removed",
+      });
+      const afterRemoval = await getCirclePrompt(2, 10);
+      expect(afterRemoval.posts).toEqual([]);
+    });
   },
 );

@@ -15,15 +15,16 @@ const projectRoot = path.resolve(import.meta.dirname, "..");
 
 function canonicalRuntimeEnvironment(): Record<string, string> {
   return {
-    MANUS_PROJECT_ID: "test-project-id",
-    MANUS_OAUTH_PORTAL_URL: "https://oauth.example.test",
-    MANUS_OAUTH_API_URL: "https://oauth-api.example.test",
-    MANUS_JWT_SECRET: "x".repeat(32),
+    CIRCLES_APP_ID: "test-project-id",
+    CIRCLES_EMAIL_AUTH_ENABLED: "true",
+    CIRCLES_SESSION_SECRET: "x".repeat(32),
+    SUPABASE_AUTH_URL: "https://vvclcsqletcxzoaayqzq.supabase.co",
+    SUPABASE_AUTH_PUBLISHABLE_KEY: "sb_publishable_synthetic_test_key",
     SUPABASE_DATABASE_URL:
-      "postgresql://postgres.vvclcsqletcxzoaayqzq:synthetic-password@aws-0-eu-west-1.pooler.supabase.com:5432/postgres",
+      "postgresql://postgres.exampleprojectref000:synthetic-password@aws-1-example.pooler.supabase.com:5432/postgres",
     DATABASE_URL: "mysql://local.example.test/circles",
-    BUILT_IN_FORGE_API_URL: "https://storage.example.test",
-    BUILT_IN_FORGE_API_KEY: "test-only-key",
+    CIRCLES_STORAGE_URL: "https://storage.example.test",
+    CIRCLES_STORAGE_SECRET: "test-only-key",
     EXPO_PUBLIC_API_BASE_URL: "http://localhost:3000",
   };
 }
@@ -34,14 +35,14 @@ describe("environment configuration contract", () => {
     try {
       fs.writeFileSync(
         path.join(directory, ".env"),
-        "MANUS_PROJECT_ID=file-project\nEXPO_PUBLIC_API_BASE_URL=http://localhost:3000\n",
+        "CIRCLES_APP_ID=file-project\nEXPO_PUBLIC_API_BASE_URL=http://localhost:3000\n",
       );
       const target: Record<string, string> = {
-        MANUS_PROJECT_ID: "injected-project",
+        CIRCLES_APP_ID: "injected-project",
       };
       loadLocalEnvironment(directory, target);
       expect(target).toEqual({
-        MANUS_PROJECT_ID: "injected-project",
+        CIRCLES_APP_ID: "injected-project",
         EXPO_PUBLIC_API_BASE_URL: "http://localhost:3000",
       });
     } finally {
@@ -79,16 +80,16 @@ describe("environment configuration contract", () => {
 
   it("requires canonical runtime variables and never includes supplied values in errors", () => {
     const result = validateEnvironment(
-      { MANUS_JWT_SECRET: "value-that-must-not-be-logged" },
+      { CIRCLES_SESSION_SECRET: "value-that-must-not-be-logged" },
       "runtime",
     );
 
     expect(result.ok).toBe(false);
     expect(result.errors.map((entry) => entry.name)).toContain(
-      "MANUS_PROJECT_ID",
+      "CIRCLES_APP_ID",
     );
     expect(result.errors.map((entry) => entry.name)).toContain(
-      "MANUS_JWT_SECRET",
+      "CIRCLES_SESSION_SECRET",
     );
     expect(JSON.stringify(result.errors)).not.toContain(
       "value-that-must-not-be-logged",
@@ -101,6 +102,60 @@ describe("environment configuration contract", () => {
       "runtime",
     );
     expect(result).toMatchObject({ ok: true, errors: [] });
+  });
+
+  it("accepts a valid Supabase email-auth runtime without legacy OAuth URLs", () => {
+    const environment = canonicalRuntimeEnvironment();
+    environment.CIRCLES_EMAIL_AUTH_ENABLED = "true";
+    environment.SUPABASE_AUTH_URL = "https://abcdefghijklmnopqrst.supabase.co";
+    environment.SUPABASE_AUTH_PUBLISHABLE_KEY =
+      "sb_publishable_synthetic_email_auth_fixture";
+
+    expect(validateEnvironment(environment, "runtime")).toMatchObject({
+      ok: true,
+      errors: [],
+    });
+  });
+
+  it("rejects a production runtime with email authentication disabled", () => {
+    const environment = {
+      ...canonicalRuntimeEnvironment(),
+      CIRCLES_EMAIL_AUTH_ENABLED: "false",
+      NODE_ENV: "production",
+    };
+    const result = validateEnvironment(environment, "runtime");
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContainEqual({
+      name: "CIRCLES_EMAIL_AUTH_ENABLED",
+      reason: "must be true in production",
+    });
+  });
+
+  it("rejects a noncanonical Supabase project URL", () => {
+    const environment = canonicalRuntimeEnvironment();
+    environment.SUPABASE_AUTH_URL = "https://supabase.com";
+    const result = validateEnvironment(environment, "runtime");
+
+    expect(result.ok).toBe(false);
+    expect(result.errors).toContainEqual(
+      expect.objectContaining({ name: "SUPABASE_AUTH_URL" }),
+    );
+  });
+
+  it("requires valid Supabase values when email authentication is enabled", () => {
+    const environment = canonicalRuntimeEnvironment();
+    delete environment.SUPABASE_AUTH_URL;
+    delete environment.SUPABASE_AUTH_PUBLISHABLE_KEY;
+
+    const result = validateEnvironment(environment, "runtime");
+    expect(result.ok).toBe(false);
+    expect(result.errors.map((entry) => entry.name)).toEqual(
+      expect.arrayContaining([
+        "SUPABASE_AUTH_URL",
+        "SUPABASE_AUTH_PUBLISHABLE_KEY",
+      ]),
+    );
   });
 
   it("requires server-only Supabase PostgreSQL and rejects DATABASE_URL as a runtime substitute", () => {

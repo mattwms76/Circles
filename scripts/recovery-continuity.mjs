@@ -6,7 +6,7 @@
  * loads dotenv files, reads a private age identity, calls provider storage APIs,
  * restores data, mutates PostgreSQL, or uploads an artifact. The optional
  * signing-material input is deliberately file-based and opt-in: the running
- * process never reads MANUS_JWT_SECRET.
+ * process never reads CIRCLES_SESSION_SECRET.
  */
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
@@ -152,7 +152,39 @@ function numberFromDatabase(value) {
 }
 
 function canonicalMediaUrl(key) {
-  return `/manus-storage/${key}`;
+  return `/media/${key}`;
+}
+
+function normalizeInventoryMediaUrl(value, key) {
+  const canonical = canonicalMediaUrl(key);
+  const historical = `/manus-storage/${key}`;
+  if (value === canonical || value === historical) return value;
+  if (
+    typeof value !== "string" ||
+    value.length > 2_048 ||
+    value !== value.trim() ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  ) {
+    return null;
+  }
+  try {
+    const absolute = new URL(value);
+    const trustedOrigin = strictOrigin(process.env.EXPO_PUBLIC_API_BASE_URL);
+    if (
+      !trustedOrigin ||
+      absolute.origin !== trustedOrigin.origin ||
+      ![canonical, historical].includes(absolute.pathname) ||
+      absolute.username ||
+      absolute.password ||
+      absolute.search ||
+      absolute.hash
+    ) {
+      return null;
+    }
+    return absolute.pathname;
+  } catch {
+    return null;
+  }
 }
 
 function strictOrigin(value) {
@@ -252,11 +284,11 @@ export function validateInventoryDocument(
     const url = entry.url;
     const mimeType = entry.mime_type;
     const bytes = numberFromDatabase(entry.bytes);
+    const normalizedUrl = normalizeInventoryMediaUrl(url, key);
     if (
       typeof key !== "string" ||
       !MANAGED_STORAGE_KEY.test(key) ||
-      typeof url !== "string" ||
-      url !== canonicalMediaUrl(key) ||
+      !normalizedUrl ||
       typeof mimeType !== "string" ||
       !ALLOWED_MIME_TYPES.has(mimeType) ||
       !Number.isSafeInteger(bytes) ||
@@ -289,7 +321,13 @@ export function validateInventoryDocument(
     totalBytes += bytes;
     if (!Number.isSafeInteger(totalBytes) || totalBytes > maxTotalBytes)
       fail("inventory_byte_limit_exceeded");
-    return { storage_key: key, url, mime_type: mimeType, bytes, references };
+    return {
+      storage_key: key,
+      url: normalizedUrl,
+      mime_type: mimeType,
+      bytes,
+      references,
+    };
   });
   return {
     format: INVENTORY_FORMAT,
@@ -829,7 +867,7 @@ function packageManifest(inventory, objectRecords, tree, signingIncluded) {
     source_tree: tree,
     object_encoding: "app-media-proxy-plaintext-v1",
     recovery_requirement:
-      "Re-encrypt each object using the preserved MANUS_JWT_SECRET and circles-media-v1 derivation before restoring its canonical storage key.",
+      "Re-encrypt each object using the preserved CIRCLES_SESSION_SECRET and circles-media-v1 derivation before restoring its canonical storage key.",
     signing_material_included: signingIncluded,
     media: inventory.media.map((entry, index) => ({
       storage_key: entry.storage_key,
@@ -932,7 +970,7 @@ export async function exportContinuityPackage({
       const material = Buffer.from(
         JSON.stringify({
           format: "circles-signing-material-v1",
-          environment_key: "MANUS_JWT_SECRET",
+          environment_key: "CIRCLES_SESSION_SECRET",
           media_derivation: "sha256(secret || circles-media-v1)",
           value: signingMaterial.toString("utf8"),
         }) + "\n",
@@ -1123,8 +1161,8 @@ function helpText() {
     `Verify a private inventory without a database connection:\n` +
     `  node scripts/recovery-continuity.mjs --verify-inventory --inventory-file /private/media-inventory.json\n\n` +
     `Export every inventory object through the exact app /api/media/{canonical-key} endpoint:\n` +
-    `  node scripts/recovery-continuity.mjs --export --inventory-file /private/media-inventory.json --media-origin https://current-host.manus.computer --media-auth-file /private/media-auth.json --recipient-file /secure/backup/recipient.txt --output-file /private/circles-media-continuity.age\n\n` +
-    `Add --include-signing-material --signing-material-file /private/existing-signing-material only after an owner deliberately stages the existing unrotated MANUS_JWT_SECRET.\n`
+    `  node scripts/recovery-continuity.mjs --export --inventory-file /private/media-inventory.json --media-origin https://current-host.example.test --media-auth-file /private/media-auth.json --recipient-file /secure/backup/recipient.txt --output-file /private/circles-media-continuity.age\n\n` +
+    `Add --include-signing-material --signing-material-file /private/existing-signing-material only after an owner deliberately stages the existing unrotated CIRCLES_SESSION_SECRET.\n`
   );
 }
 

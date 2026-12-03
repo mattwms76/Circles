@@ -7,6 +7,12 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 type StateUpdater<T> = T | ((previous: T) => T);
 type Cleanup = (() => void) | void;
 

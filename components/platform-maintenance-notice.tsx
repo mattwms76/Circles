@@ -9,8 +9,9 @@ import { C, T } from "@/components/circles-ui";
 import { appShellLayout, APP_SHELL_MAX_WIDTH } from "../lib/app-shell-layout";
 import { SPACE } from "../lib/ui-scales";
 import { usePlatformMaintenanceNoticeData } from "../hooks/server/use-platform-maintenance-notice-data";
+import { t } from "../lib/i18n";
 
-/** Informational only: maintenance never unmounts navigation or a current live session. */
+/** Banner only. The server rejects new social and live writes while maintenance is on. */
 export function PlatformMaintenanceNotice({
   children,
 }: { children?: ReactNode } = {}) {
@@ -60,10 +61,11 @@ export function PlatformMaintenanceNotice({
               paddingHorizontal: layout.headerGutter,
             }}
           >
-            <T variant="bodyStrong">Circles is undergoing maintenance.</T>
+            <T variant="bodyStrong">
+              {t("shell.circlesIsUndergoingMaintenance")}
+            </T>
             <T variant="meta" style={{ color: C.secondary }}>
-              Some features may be temporarily unavailable. Your current
-              conversation stays open.
+              {t("shell.someFeaturesMayBeTemporarilyUnavailable")}
             </T>
           </View>
         </View>

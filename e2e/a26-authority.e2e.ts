@@ -36,9 +36,9 @@ const FOREIGN_IMAGE_KEY =
   "social-encrypted/6/123e4567-e89b-42d3-a456-426614174001.jpg.enc";
 const OWNED_VIDEO_KEY =
   "social-encrypted/1/123e4567-e89b-42d3-a456-426614174002.mp4.enc";
-const OWNED_IMAGE_URL = `/manus-storage/${OWNED_IMAGE_KEY}`;
-const FOREIGN_IMAGE_URL = `/manus-storage/${FOREIGN_IMAGE_KEY}`;
-const OWNED_VIDEO_URL = `/manus-storage/${OWNED_VIDEO_KEY}`;
+const OWNED_IMAGE_URL = `/media/${OWNED_IMAGE_KEY}`;
+const FOREIGN_IMAGE_URL = `/media/${FOREIGN_IMAGE_KEY}`;
+const OWNED_VIDEO_URL = `/media/${OWNED_VIDEO_KEY}`;
 
 /**
  * This is the only server mock in the suite. It supplies production routers/services with a real
@@ -203,11 +203,10 @@ function isQueryProcedure(procedure: string): boolean {
     "activity.preferences",
     "activity.resolveTarget",
     "circleHome.get",
-    "social.comments",
+    "social.commentsPage",
     "social.conversations",
     "social.circlesPage",
     "social.feedPage",
-    "social.members",
     "social.membersPage",
     "social.messages",
     "live.list",
@@ -944,170 +943,173 @@ afterAll(async () => {
   dbFacade.database = null;
 });
 
-describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
-  it("A26-001 reads a current private circle preview and message page through the actual social router", async () => {
-    circleConversationId = resultData<{ id: number }>(
-      await trpc("social.openCircleChat", { circleId: CIRCLE_ID }, 3),
-    ).id;
-    expect(
-      resultData<{ id: number }>(
-        await trpc("social.openCircleChat", { circleId: CIRCLE_ID }, 1),
-      ).id,
-    ).toBe(circleConversationId);
+describe(
+  "A26 authority isolated HTTP/Drizzle/PostgreSQL 17",
+  { concurrent: false },
+  () => {
+    it("A26-001 reads a current private circle preview and message page through the actual social router", async () => {
+      circleConversationId = resultData<{ id: number }>(
+        await trpc("social.openCircleChat", { circleId: CIRCLE_ID }, 3),
+      ).id;
+      expect(
+        resultData<{ id: number }>(
+          await trpc("social.openCircleChat", { circleId: CIRCLE_ID }, 1),
+        ).id,
+      ).toBe(circleConversationId);
 
-    initialReadMessageId = resultData<MessageWire>(
-      await trpc(
-        "social.sendMessage",
-        { conversationId: circleConversationId, text: PRIVATE_PREVIEW_TEXT },
-        1,
-      ),
-    ).id;
-    expectSuccess(
-      await trpc(
-        "social.markRead",
-        {
-          conversationId: circleConversationId,
-          throughMessageId: initialReadMessageId,
-        },
-        3,
-      ),
-    );
-    revokedReadMessageId = resultData<MessageWire>(
-      await trpc(
-        "social.sendMessage",
-        { conversationId: circleConversationId, text: PRIVATE_UNREAD_TEXT },
-        1,
-      ),
-    ).id;
-
-    const filtered = resultData<ConversationWire[]>(
-      await trpc(
-        "social.conversations",
-        { conversationId: circleConversationId, viewerScope: 3 },
-        3,
-      ),
-    );
-    expect(filtered).toEqual([
-      expect.objectContaining({
-        id: circleConversationId,
-        name: "Private fixture",
-        kind: "circle",
-        circleId: CIRCLE_ID,
-        lastMessage: PRIVATE_UNREAD_TEXT,
-        unread: 1,
-      }),
-    ]);
-
-    const page = resultData<MessageWire[]>(
-      await trpc(
-        "social.messages",
-        { conversationId: circleConversationId, limit: 20 },
-        3,
-      ),
-    );
-    expect(page.map((message) => message.text)).toEqual([
-      PRIVATE_PREVIEW_TEXT,
-      PRIVATE_UNREAD_TEXT,
-    ]);
-  });
-
-  it("A26-001 blocks the real HTTP preview at the parent lock, revokes, then returns no private preview, text, or read-state mutation", async () => {
-    const lockClient = await adminPool!.connect();
-    let committed = false;
-    let pendingPreview: Promise<TrpcWireResult> | null = null;
-    try {
-      await lockClient.query("BEGIN");
-      // This is the same parent-row serialization boundary used by removeMember. The reader is a
-      // real HTTP request; PostgreSQL catalog evidence below proves it reached the actual lock.
-      await lockClient.query(
-        "SELECT id FROM circles_app.circles WHERE id = $1 FOR UPDATE",
-        [CIRCLE_ID],
+      initialReadMessageId = resultData<MessageWire>(
+        await trpc(
+          "social.sendMessage",
+          { conversationId: circleConversationId, text: PRIVATE_PREVIEW_TEXT },
+          1,
+        ),
+      ).id;
+      expectSuccess(
+        await trpc(
+          "social.markRead",
+          {
+            conversationId: circleConversationId,
+            throughMessageId: initialReadMessageId,
+          },
+          3,
+        ),
       );
-      pendingPreview = trpc(
-        "social.conversations",
-        { conversationId: circleConversationId, viewerScope: 3 },
-        3,
-      );
-      await waitForBlockedCircleReader();
+      revokedReadMessageId = resultData<MessageWire>(
+        await trpc(
+          "social.sendMessage",
+          { conversationId: circleConversationId, text: PRIVATE_UNREAD_TEXT },
+          1,
+        ),
+      ).id;
 
-      // Remove the existing runner fixture membership while the exact parent lock is held. This
-      // makes revocation win before the blocked production preview can recheck current access.
-      await lockClient.query(
-        'DELETE FROM circles_app.memberships WHERE "circleId" = $1 AND "userId" = $2',
-        [CIRCLE_ID, 3],
+      const filtered = resultData<ConversationWire[]>(
+        await trpc(
+          "social.conversations",
+          { conversationId: circleConversationId, viewerScope: 3 },
+          3,
+        ),
       );
-      await lockClient.query("COMMIT");
-      committed = true;
+      expect(filtered).toEqual([
+        expect.objectContaining({
+          id: circleConversationId,
+          name: "Private fixture",
+          kind: "circle",
+          circleId: CIRCLE_ID,
+          lastMessage: PRIVATE_UNREAD_TEXT,
+          unread: 1,
+        }),
+      ]);
 
-      const deniedPreview = await pendingPreview;
-      expect(deniedPreview).toMatchObject({
-        status: 403,
-        errorCode: "FORBIDDEN",
-      });
-      expectPrivateTextAbsent(deniedPreview);
+      const page = resultData<MessageWire[]>(
+        await trpc(
+          "social.messages",
+          { conversationId: circleConversationId, limit: 20 },
+          3,
+        ),
+      );
+      expect(page.map((message) => message.text)).toEqual([
+        PRIVATE_PREVIEW_TEXT,
+        PRIVATE_UNREAD_TEXT,
+      ]);
+    });
 
-      // A fresh exact-thread filter has no eligible circle candidate after revocation, so it
-      // produces an empty metadata list rather than disclosing the stale preview.
-      const freshFiltered = await trpc(
-        "social.conversations",
-        { conversationId: circleConversationId, viewerScope: 3 },
-        3,
-      );
-      expectSuccess(freshFiltered);
-      expect(freshFiltered.data).toEqual([]);
-      expectPrivateTextAbsent(freshFiltered);
+    it("A26-001 blocks the real HTTP preview at the parent lock, revokes, then returns no private preview, text, or read-state mutation", async () => {
+      const lockClient = await adminPool!.connect();
+      let committed = false;
+      let pendingPreview: Promise<TrpcWireResult> | null = null;
+      try {
+        await lockClient.query("BEGIN");
+        // This is the same parent-row serialization boundary used by removeMember. The reader is a
+        // real HTTP request; PostgreSQL catalog evidence below proves it reached the actual lock.
+        await lockClient.query(
+          "SELECT id FROM circles_app.circles WHERE id = $1 FOR UPDATE",
+          [CIRCLE_ID],
+        );
+        pendingPreview = trpc(
+          "social.conversations",
+          { conversationId: circleConversationId, viewerScope: 3 },
+          3,
+        );
+        await waitForBlockedCircleReader();
 
-      const deniedMessages = await trpc(
-        "social.messages",
-        { conversationId: circleConversationId, limit: 20 },
-        3,
-      );
-      const deniedReceipt = await trpc(
-        "social.markRead",
-        {
-          conversationId: circleConversationId,
-          throughMessageId: revokedReadMessageId,
-        },
-        3,
-      );
-      for (const denied of [deniedMessages, deniedReceipt]) {
-        expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-        expectPrivateTextAbsent(denied);
-      }
-      const receipt = await adminPool!.query<{ lastReadMessageId: number }>(
-        `SELECT "lastReadMessageId"
+        // Remove the existing runner fixture membership while the exact parent lock is held. This
+        // makes revocation win before the blocked production preview can recheck current access.
+        await lockClient.query(
+          'DELETE FROM circles_app.memberships WHERE "circleId" = $1 AND "userId" = $2',
+          [CIRCLE_ID, 3],
+        );
+        await lockClient.query("COMMIT");
+        committed = true;
+
+        const deniedPreview = await pendingPreview;
+        expect(deniedPreview).toMatchObject({
+          status: 403,
+          errorCode: "FORBIDDEN",
+        });
+        expectPrivateTextAbsent(deniedPreview);
+
+        // A fresh exact-thread filter has no eligible circle candidate after revocation, so it
+        // produces an empty metadata list rather than disclosing the stale preview.
+        const freshFiltered = await trpc(
+          "social.conversations",
+          { conversationId: circleConversationId, viewerScope: 3 },
+          3,
+        );
+        expectSuccess(freshFiltered);
+        expect(freshFiltered.data).toEqual([]);
+        expectPrivateTextAbsent(freshFiltered);
+
+        const deniedMessages = await trpc(
+          "social.messages",
+          { conversationId: circleConversationId, limit: 20 },
+          3,
+        );
+        const deniedReceipt = await trpc(
+          "social.markRead",
+          {
+            conversationId: circleConversationId,
+            throughMessageId: revokedReadMessageId,
+          },
+          3,
+        );
+        for (const denied of [deniedMessages, deniedReceipt]) {
+          expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+          expectPrivateTextAbsent(denied);
+        }
+        const receipt = await adminPool!.query<{ lastReadMessageId: number }>(
+          `SELECT "lastReadMessageId"
            FROM circles_app."conversationParticipants"
           WHERE "conversationId" = $1 AND "userId" = $2
           LIMIT 1`,
-        [circleConversationId, 3],
-      );
-      expect(receipt.rows).toEqual([
-        { lastReadMessageId: initialReadMessageId },
-      ]);
-    } finally {
-      if (!committed) {
-        await lockClient.query("ROLLBACK").catch(() => undefined);
-      }
-      if (pendingPreview) await pendingPreview.catch(() => undefined);
-      lockClient.release();
-      // Remaining cases use the normal synthetic fixture state. This is neither production data
-      // nor an authorization bypass: the runner-owned record is restored only after assertions.
-      await adminPool!.query(
-        `INSERT INTO circles_app.memberships("circleId", "userId", role)
+          [circleConversationId, 3],
+        );
+        expect(receipt.rows).toEqual([
+          { lastReadMessageId: initialReadMessageId },
+        ]);
+      } finally {
+        if (!committed) {
+          await lockClient.query("ROLLBACK").catch(() => undefined);
+        }
+        if (pendingPreview) await pendingPreview.catch(() => undefined);
+        lockClient.release();
+        // Remaining cases use the normal synthetic fixture state. This is neither production data
+        // nor an authorization bypass: the runner-owned record is restored only after assertions.
+        await adminPool!.query(
+          `INSERT INTO circles_app.memberships("circleId", "userId", role)
          VALUES ($1, $2, 'member')
          ON CONFLICT ("circleId", "userId") DO UPDATE SET role = EXCLUDED.role`,
-        [CIRCLE_ID, 3],
-      );
-    }
-  });
+          [CIRCLE_ID, 3],
+        );
+      }
+    });
 
-  it("DB-15 rolls back a failed second participant and converges concurrent HTTP opens on one complete direct conversation", async () => {
-    const directKey = "1:6";
-    await adminPool!.query(
-      'DELETE FROM circles_app.conversations WHERE "directKey" = $1',
-      [directKey],
-    );
-    await adminPool!.query(`
+    it("DB-15 rolls back a failed second participant and converges concurrent HTTP opens on one complete direct conversation", async () => {
+      const directKey = "1:6";
+      await adminPool!.query(
+        'DELETE FROM circles_app.conversations WHERE "directKey" = $1',
+        [directKey],
+      );
+      await adminPool!.query(`
       CREATE FUNCTION e2e_fixture.reject_second_direct_participant()
       RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = pg_catalog
       AS $fixture$
@@ -1125,716 +1127,754 @@ describe.sequential("A26 authority isolated HTTP/Drizzle/PostgreSQL 17", () => {
         BEFORE INSERT ON circles_app."conversationParticipants"
         FOR EACH ROW EXECUTE FUNCTION e2e_fixture.reject_second_direct_participant();
     `);
-    try {
-      const failed = await trpc("social.openDirect", { userId: 6 }, 1);
-      expect(failed.status).toBe(500);
-      const remaining = await adminPool!.query<{ count: string }>(
-        'SELECT count(*)::text AS count FROM circles_app.conversations WHERE "directKey" = $1',
-        [directKey],
-      );
-      expect(remaining.rows).toEqual([{ count: "0" }]);
-    } finally {
-      await adminPool!.query(`
+      try {
+        const failed = await trpc("social.openDirect", { userId: 6 }, 1);
+        expect(failed.status).toBe(500);
+        const remaining = await adminPool!.query<{ count: string }>(
+          'SELECT count(*)::text AS count FROM circles_app.conversations WHERE "directKey" = $1',
+          [directKey],
+        );
+        expect(remaining.rows).toEqual([{ count: "0" }]);
+      } finally {
+        await adminPool!.query(`
         DROP TRIGGER IF EXISTS db15_synthetic_second_participant_fault
           ON circles_app."conversationParticipants";
         DROP FUNCTION IF EXISTS e2e_fixture.reject_second_direct_participant();
       `);
-    }
-    try {
-      const results = await Promise.all([
-        trpc("social.openDirect", { userId: 6 }, 1),
-        trpc("social.openDirect", { userId: 1 }, 6),
-        trpc("social.openDirect", { userId: 6 }, 1),
-      ]);
-      const ids = results.map(
-        (result) => resultData<{ id: number }>(result).id,
-      );
-      expect(new Set(ids).size).toBe(1);
-      const participants = await adminPool!.query<{ userId: number }>(
-        'SELECT "userId" FROM circles_app."conversationParticipants" WHERE "conversationId" = $1 ORDER BY "userId"',
-        [ids[0]],
-      );
-      expect(participants.rows).toEqual([{ userId: 1 }, { userId: 6 }]);
-    } finally {
-      await adminPool!.query(
-        'DELETE FROM circles_app.conversations WHERE "directKey" = $1',
-        [directKey],
-      );
-    }
-  });
-
-  it("preserves private pending/nonmember denials, the pending preference exception, and public private-circle teasers", async () => {
-    for (const actorId of [null, 4, 5]) {
-      const home = await trpc(
-        "circleHome.get",
-        { circleId: CIRCLE_ID },
-        actorId,
-      );
-      const members = await trpc(
-        "social.members",
-        { circleId: CIRCLE_ID },
-        actorId,
-      );
-      for (const denied of [home, members]) {
-        // Phase 1: there are no anonymous reads, so a guest is unauthenticated, not forbidden.
-        expect(denied).toMatchObject(
-          actorId === null
-            ? { status: 401, errorCode: "UNAUTHORIZED" }
-            : { status: 403, errorCode: "FORBIDDEN" },
-        );
-        expectPrivateTextAbsent(denied);
       }
-    }
-
-    const pendingPreference = await trpc(
-      "activity.preferences",
-      { circleId: CIRCLE_ID },
-      4,
-    );
-    expectSuccess(pendingPreference);
-    expect(pendingPreference.data).toMatchObject({
-      viewerId: 4,
-      circle: { id: CIRCLE_ID, name: "Private fixture", muted: false },
+      try {
+        const results = await Promise.all([
+          trpc("social.openDirect", { userId: 6 }, 1),
+          trpc("social.openDirect", { userId: 1 }, 6),
+          trpc("social.openDirect", { userId: 6 }, 1),
+        ]);
+        const ids = results.map(
+          (result) => resultData<{ id: number }>(result).id,
+        );
+        expect(new Set(ids).size).toBe(1);
+        const participants = await adminPool!.query<{ userId: number }>(
+          'SELECT "userId" FROM circles_app."conversationParticipants" WHERE "conversationId" = $1 ORDER BY "userId"',
+          [ids[0]],
+        );
+        expect(participants.rows).toEqual([{ userId: 1 }, { userId: 6 }]);
+      } finally {
+        await adminPool!.query(
+          'DELETE FROM circles_app.conversations WHERE "directKey" = $1',
+          [directKey],
+        );
+      }
     });
 
-    const directory = resultData<{
-      items: Record<string, unknown>[];
-    }>(
-      // Phase 1: no anonymous reads, so the teaser is read as a signed-in non-member.
-      await trpc("social.circlesPage", { limit: 20 }, 5),
-    );
-    const privateTeaser = directory.items.find((item) => item.id === CIRCLE_ID);
-    expect(privateTeaser).toMatchObject({
-      id: CIRCLE_ID,
-      privacy: "private",
-    });
-    // A signed-in outsider now gets viewer-specific flags, which must say "not a member".
-    expect(privateTeaser).toMatchObject({ joined: false });
-    expect(privateTeaser?.role ?? null).toBeNull();
-    for (const key of ["welcomeMessage", "rules", "pinnedPost", "members"]) {
-      expect(privateTeaser).not.toHaveProperty(key);
-    }
-  });
+    it("preserves private pending/nonmember denials, the pending preference exception, and public private-circle teasers", async () => {
+      for (const actorId of [null, 4, 5]) {
+        const home = await trpc(
+          "circleHome.get",
+          { circleId: CIRCLE_ID },
+          actorId,
+        );
+        const members = await trpc(
+          "social.membersPage",
+          { circleId: CIRCLE_ID, limit: 20 },
+          actorId,
+        );
+        for (const denied of [home, members]) {
+          // Phase 1: there are no anonymous reads, so a guest is unauthenticated, not forbidden.
+          expect(denied).toMatchObject(
+            actorId === null
+              ? { status: 401, errorCode: "UNAUTHORIZED" }
+              : { status: 403, errorCode: "FORBIDDEN" },
+          );
+          expectPrivateTextAbsent(denied);
+        }
+      }
 
-  it("A26-018 traverses private members through the actual HTTP exact microsecond cursor without duplication or gaps", async () => {
-    let userIds: number[] = [];
-    try {
-      userIds = await seedA26MemberCursorFixture();
-      const finalCursor = await collectA26MembersWithExactCursor(userIds);
-      const invalidExactCursor = await trpc(
-        "social.membersPage",
-        {
-          circleId: CIRCLE_ID,
-          limit: 2,
-          cursor: {
-            id: finalCursor.id,
-            createdAt: finalCursor.createdAt,
-            createdAtExact: "2025-10-26T11:22:33.121000Z",
-          },
-        },
-        1,
+      const pendingPreference = await trpc(
+        "activity.preferences",
+        { circleId: CIRCLE_ID },
+        4,
       );
-      expect(invalidExactCursor).toMatchObject({
-        status: 400,
-        errorCode: "BAD_REQUEST",
+      expectSuccess(pendingPreference);
+      expect(pendingPreference.data).toMatchObject({
+        viewerId: 4,
+        circle: { id: CIRCLE_ID, name: "Private fixture", muted: false },
       });
-    } finally {
-      if (userIds.length) await disposeA26MemberCursorFixture(userIds);
-    }
-  });
 
-  it("runs private feed, comments, Circle Home, and members readers before a real removal then fails closed afterward", async () => {
-    const insertedComment = await adminPool!.query<{ id: number }>(
-      `INSERT INTO circles_app.comments("postId", "authorId", text)
+      const directory = resultData<{
+        items: Record<string, unknown>[];
+      }>(
+        // Phase 1: no anonymous reads, so the teaser is read as a signed-in non-member.
+        await trpc("social.circlesPage", { limit: 20 }, 5),
+      );
+      const privateTeaser = directory.items.find(
+        (item) => item.id === CIRCLE_ID,
+      );
+      expect(privateTeaser).toMatchObject({
+        id: CIRCLE_ID,
+        privacy: "private",
+      });
+      // A signed-in outsider now gets viewer-specific flags, which must say "not a member".
+      expect(privateTeaser).toMatchObject({ joined: false });
+      expect(privateTeaser?.role ?? null).toBeNull();
+      for (const key of ["welcomeMessage", "rules", "pinnedPost", "members"]) {
+        expect(privateTeaser).not.toHaveProperty(key);
+      }
+    });
+
+    it("A26-018 traverses private members through the actual HTTP exact microsecond cursor without duplication or gaps", async () => {
+      let userIds: number[] = [];
+      try {
+        userIds = await seedA26MemberCursorFixture();
+        const finalCursor = await collectA26MembersWithExactCursor(userIds);
+        const invalidExactCursor = await trpc(
+          "social.membersPage",
+          {
+            circleId: CIRCLE_ID,
+            limit: 2,
+            cursor: {
+              id: finalCursor.id,
+              createdAt: finalCursor.createdAt,
+              createdAtExact: "2025-10-26T11:22:33.121000Z",
+            },
+          },
+          1,
+        );
+        expect(invalidExactCursor).toMatchObject({
+          status: 400,
+          errorCode: "BAD_REQUEST",
+        });
+      } finally {
+        if (userIds.length) await disposeA26MemberCursorFixture(userIds);
+      }
+    });
+
+    it("runs private feed, comments, Circle Home, and members readers before a real removal then fails closed afterward", async () => {
+      const insertedComment = await adminPool!.query<{ id: number }>(
+        `INSERT INTO circles_app.comments("postId", "authorId", text)
        VALUES (105, 1, $1)
        RETURNING id`,
-      [A26_PRIVATE_COMMENT_TEXT],
-    );
-    const priorPin = await adminPool!.query<{ pinnedPostId: number | null }>(
-      `SELECT "pinnedPostId"
+        [A26_PRIVATE_COMMENT_TEXT],
+      );
+      const priorPin = await adminPool!.query<{ pinnedPostId: number | null }>(
+        `SELECT "pinnedPostId"
          FROM circles_app.circles
         WHERE id = $1
         LIMIT 1`,
-      [CIRCLE_ID],
-    );
-    expect(priorPin.rows).toHaveLength(1);
-    await adminPool!.query(
-      'UPDATE circles_app.circles SET "pinnedPostId" = $2 WHERE id = $1',
-      [CIRCLE_ID, 105],
-    );
-
-    try {
-      await runReaderFirstRemoval({
-        label: "private feed final DTO mapping",
-        actorId: 3,
-        barrierTable: "profiles",
-        read: () =>
-          trpc(
-            "social.feedPage",
-            { filter: "for-you", circleId: CIRCLE_ID, limit: 20 },
-            3,
-          ),
-        assertBeforeRemoval: (result) => {
-          expect(
-            resultData<{ items: { id: number; text: string }[] }>(result).items,
-          ).toContainEqual(
-            expect.objectContaining({ id: 105, text: "Private fixture post" }),
-          );
-        },
-        assertAfterRemoval: (result) => {
-          expectSuccess(result);
-          expect(JSON.stringify(result)).not.toContain("Private fixture post");
-          expect(JSON.stringify(result)).not.toContain("Private fixture");
-        },
-      });
-
-      await runReaderFirstRemoval({
-        label: "private comments projection",
-        actorId: 3,
-        barrierTable: "profiles",
-        read: () => trpc("social.comments", { postId: 105 }, 3),
-        assertBeforeRemoval: (result) => {
-          expect(
-            resultData<{ id: number; text: string }[]>(result),
-          ).toContainEqual(
-            expect.objectContaining({
-              id: insertedComment.rows[0]?.id,
-              text: A26_PRIVATE_COMMENT_TEXT,
-            }),
-          );
-        },
-        assertAfterRemoval: (result) => {
-          expect(result).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-          expect(JSON.stringify(result)).not.toContain(
-            A26_PRIVATE_COMMENT_TEXT,
-          );
-        },
-      });
-
-      await runReaderFirstRemoval({
-        label: "private Circle Home projection",
-        actorId: 3,
-        barrierTable: "profiles",
-        read: () => trpc("circleHome.get", { circleId: CIRCLE_ID }, 3),
-        assertBeforeRemoval: (result) => {
-          expectSuccess(result);
-          expect(result.data).toMatchObject({
-            circleId: CIRCLE_ID,
-            pinnedPost: { id: 105, text: "Private fixture post" },
-          });
-        },
-        assertAfterRemoval: (result) => {
-          expect(result).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-          expect(JSON.stringify(result)).not.toContain("Private fixture post");
-        },
-      });
-
-      await runReaderFirstRemoval({
-        label: "private member projection",
-        actorId: 3,
-        barrierTable: "profiles",
-        read: () => trpc("social.members", { circleId: CIRCLE_ID }, 3),
-        assertBeforeRemoval: (result) => {
-          expect(
-            resultData<MemberWire[]>(result).map((member) => member.user.id),
-          ).toContain(3);
-        },
-        assertAfterRemoval: (result) => {
-          expect(result).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-          expect(JSON.stringify(result)).not.toContain("Fixture member");
-        },
-      });
-    } finally {
+        [CIRCLE_ID],
+      );
+      expect(priorPin.rows).toHaveLength(1);
       await adminPool!.query(
         'UPDATE circles_app.circles SET "pinnedPostId" = $2 WHERE id = $1',
-        [CIRCLE_ID, priorPin.rows[0]?.pinnedPostId ?? null],
+        [CIRCLE_ID, 105],
       );
-      await adminPool!.query("DELETE FROM circles_app.comments WHERE id = $1", [
-        insertedComment.rows[0]?.id ?? 0,
-      ]);
-    }
-  });
 
-  it("runs Activity item projection, circle preference, and target readers before removal and redacts/unsets them afterward", async () => {
-    let activityId = 0;
-    try {
-      await restoreFixtureMember(6);
-      const seeded = await adminPool!.query<{ id: number }>(
-        `INSERT INTO circles_app."activityItems"(
+      try {
+        await runReaderFirstRemoval({
+          label: "private feed final DTO mapping",
+          actorId: 3,
+          barrierTable: "profiles",
+          read: () =>
+            trpc(
+              "social.feedPage",
+              { filter: "for-you", circleId: CIRCLE_ID, limit: 20 },
+              3,
+            ),
+          assertBeforeRemoval: (result) => {
+            expect(
+              resultData<{ items: { id: number; text: string }[] }>(result)
+                .items,
+            ).toContainEqual(
+              expect.objectContaining({
+                id: 105,
+                text: "Private fixture post",
+              }),
+            );
+          },
+          assertAfterRemoval: (result) => {
+            expectSuccess(result);
+            expect(JSON.stringify(result)).not.toContain(
+              "Private fixture post",
+            );
+            expect(JSON.stringify(result)).not.toContain("Private fixture");
+          },
+        });
+
+        await runReaderFirstRemoval({
+          label: "private comments projection",
+          actorId: 3,
+          barrierTable: "profiles",
+          read: () =>
+            trpc("social.commentsPage", { postId: 105, limit: 20 }, 3),
+          assertBeforeRemoval: (result) => {
+            expect(
+              resultData<{ items: { id: number; text: string }[] }>(result)
+                .items,
+            ).toContainEqual(
+              expect.objectContaining({
+                id: insertedComment.rows[0]?.id,
+                text: A26_PRIVATE_COMMENT_TEXT,
+              }),
+            );
+          },
+          assertAfterRemoval: (result) => {
+            expect(result).toMatchObject({
+              status: 403,
+              errorCode: "FORBIDDEN",
+            });
+            expect(JSON.stringify(result)).not.toContain(
+              A26_PRIVATE_COMMENT_TEXT,
+            );
+          },
+        });
+
+        await runReaderFirstRemoval({
+          label: "private Circle Home projection",
+          actorId: 3,
+          barrierTable: "profiles",
+          read: () => trpc("circleHome.get", { circleId: CIRCLE_ID }, 3),
+          assertBeforeRemoval: (result) => {
+            expectSuccess(result);
+            expect(result.data).toMatchObject({
+              circleId: CIRCLE_ID,
+              pinnedPost: { id: 105, text: "Private fixture post" },
+            });
+          },
+          assertAfterRemoval: (result) => {
+            expect(result).toMatchObject({
+              status: 403,
+              errorCode: "FORBIDDEN",
+            });
+            expect(JSON.stringify(result)).not.toContain(
+              "Private fixture post",
+            );
+          },
+        });
+
+        await runReaderFirstRemoval({
+          label: "private member projection",
+          actorId: 3,
+          barrierTable: "profiles",
+          read: () =>
+            trpc("social.membersPage", { circleId: CIRCLE_ID, limit: 20 }, 3),
+          assertBeforeRemoval: (result) => {
+            expect(
+              resultData<MemberPageWire>(result).items.map(
+                (member) => member.user.id,
+              ),
+            ).toContain(3);
+          },
+          assertAfterRemoval: (result) => {
+            expect(result).toMatchObject({
+              status: 403,
+              errorCode: "FORBIDDEN",
+            });
+            expect(JSON.stringify(result)).not.toContain("Fixture member");
+          },
+        });
+      } finally {
+        await adminPool!.query(
+          'UPDATE circles_app.circles SET "pinnedPostId" = $2 WHERE id = $1',
+          [CIRCLE_ID, priorPin.rows[0]?.pinnedPostId ?? null],
+        );
+        await adminPool!.query(
+          "DELETE FROM circles_app.comments WHERE id = $1",
+          [insertedComment.rows[0]?.id ?? 0],
+        );
+      }
+    });
+
+    it("runs Activity item projection, circle preference, and target readers before removal and redacts/unsets them afterward", async () => {
+      let activityId = 0;
+      try {
+        await restoreFixtureMember(6);
+        const seeded = await adminPool!.query<{ id: number }>(
+          `INSERT INTO circles_app."activityItems"(
            "recipientId", "actorId", kind, "sourceId", "circleId", "postId"
          )
          VALUES (6, 3, 'comment_on_your_post', $1, $2, 105)
          RETURNING id`,
-        [A26_ACTIVITY_SOURCE_ID, CIRCLE_ID],
-      );
-      activityId = seeded.rows[0]?.id ?? 0;
-      expect(activityId).toBeGreaterThan(0);
+          [A26_ACTIVITY_SOURCE_ID, CIRCLE_ID],
+        );
+        activityId = seeded.rows[0]?.id ?? 0;
+        expect(activityId).toBeGreaterThan(0);
 
-      await runReaderFirstRemoval({
-        label: "Activity private-item projection",
-        actorId: 6,
-        barrierTable: "profiles",
-        read: () => trpc("activity.list", {}, 6),
-        assertBeforeRemoval: (result) => {
-          const item = resultData<ActivityPageWire>(result).items.find(
-            (candidate) => candidate.id === activityId,
-          );
-          expect(item).toMatchObject({
-            available: true,
-            actorName: "Fixture member",
-            circleName: "Private fixture",
-          });
-        },
-        assertAfterRemoval: (result) => {
-          const item = resultData<ActivityPageWire>(result).items.find(
-            (candidate) => candidate.id === activityId,
-          );
-          expect(item).toEqual({
-            id: activityId,
-            available: false,
-            actorName: null,
-            circleName: null,
-            kind: "comment_on_your_post",
-            createdAt: expect.any(String),
-            readAt: null,
-          });
-        },
-      });
+        await runReaderFirstRemoval({
+          label: "Activity private-item projection",
+          actorId: 6,
+          barrierTable: "profiles",
+          read: () => trpc("activity.list", {}, 6),
+          assertBeforeRemoval: (result) => {
+            const item = resultData<ActivityPageWire>(result).items.find(
+              (candidate) => candidate.id === activityId,
+            );
+            expect(item).toMatchObject({
+              available: true,
+              actorName: "Fixture member",
+              circleName: "Private fixture",
+            });
+          },
+          assertAfterRemoval: (result) => {
+            const item = resultData<ActivityPageWire>(result).items.find(
+              (candidate) => candidate.id === activityId,
+            );
+            expect(item).toEqual({
+              id: activityId,
+              available: false,
+              actorName: null,
+              circleName: null,
+              kind: "comment_on_your_post",
+              createdAt: expect.any(String),
+              readAt: null,
+            });
+          },
+        });
 
-      await runReaderFirstRemoval({
-        label: "Activity private-circle preference",
-        actorId: 6,
-        barrierTable: "activityCirclePreferences",
-        read: () => trpc("activity.preferences", { circleId: CIRCLE_ID }, 6),
-        assertBeforeRemoval: (result) => {
-          expectSuccess(result);
-          expect(result.data).toMatchObject({
-            viewerId: 6,
-            circle: { id: CIRCLE_ID, name: "Private fixture", muted: false },
-          });
-        },
-        assertAfterRemoval: (result) => {
-          expect(result).toMatchObject({ status: 404, errorCode: "NOT_FOUND" });
-          expect(JSON.stringify(result)).not.toContain("Private fixture");
-        },
-      });
+        await runReaderFirstRemoval({
+          label: "Activity private-circle preference",
+          actorId: 6,
+          barrierTable: "activityCirclePreferences",
+          read: () => trpc("activity.preferences", { circleId: CIRCLE_ID }, 6),
+          assertBeforeRemoval: (result) => {
+            expectSuccess(result);
+            expect(result.data).toMatchObject({
+              viewerId: 6,
+              circle: { id: CIRCLE_ID, name: "Private fixture", muted: false },
+            });
+          },
+          assertAfterRemoval: (result) => {
+            expect(result).toMatchObject({
+              status: 404,
+              errorCode: "NOT_FOUND",
+            });
+            expect(JSON.stringify(result)).not.toContain("Private fixture");
+          },
+        });
 
-      await runReaderFirstRemoval({
-        label: "Activity private post target",
-        actorId: 6,
-        barrierTable: "profiles",
-        read: () => trpc("activity.resolveTarget", { id: activityId }, 6),
-        assertBeforeRemoval: (result) => {
-          expect(resultData<ActivityTargetWire>(result)).toMatchObject({
-            target: { type: "post", post: { id: 105 } },
-          });
-        },
-        assertAfterRemoval: (result) => {
-          expect(resultData<ActivityTargetWire>(result)).toEqual({
-            viewerId: 6,
-            activityId,
-            target: null,
-          });
-        },
-      });
-    } finally {
-      await adminPool!
-        .query(
-          'DELETE FROM circles_app."activityItems" WHERE "sourceId" = $1',
-          [A26_ACTIVITY_SOURCE_ID],
-        )
-        .catch(() => undefined);
-      await adminPool!
-        .query(
-          'DELETE FROM circles_app.memberships WHERE "circleId" = $1 AND "userId" = $2',
-          [CIRCLE_ID, 6],
-        )
-        .catch(() => undefined);
-    }
-  });
+        await runReaderFirstRemoval({
+          label: "Activity private post target",
+          actorId: 6,
+          barrierTable: "profiles",
+          read: () => trpc("activity.resolveTarget", { id: activityId }, 6),
+          assertBeforeRemoval: (result) => {
+            expect(resultData<ActivityTargetWire>(result)).toMatchObject({
+              target: { type: "post", post: { id: 105 } },
+            });
+          },
+          assertAfterRemoval: (result) => {
+            expect(resultData<ActivityTargetWire>(result)).toEqual({
+              viewerId: 6,
+              activityId,
+              target: null,
+            });
+          },
+        });
+      } finally {
+        await adminPool!
+          .query(
+            'DELETE FROM circles_app."activityItems" WHERE "sourceId" = $1',
+            [A26_ACTIVITY_SOURCE_ID],
+          )
+          .catch(() => undefined);
+        await adminPool!
+          .query(
+            'DELETE FROM circles_app.memberships WHERE "circleId" = $1 AND "userId" = $2',
+            [CIRCLE_ID, 6],
+          )
+          .catch(() => undefined);
+      }
+    });
 
-  it("A26-019 makes removal win over a current private host before any live lease or stream is acquired", async () => {
-    const starter = [...TRUSTED_STARTER_MEDIA_URLS][0];
-    expect(starter).toBeTruthy();
-    const beforeStreams = await adminPool!.query<{ count: string }>(
-      `SELECT count(*)::text AS count
+    it("A26-019 makes removal win over a current private host before any live lease or stream is acquired", async () => {
+      const starter = [...TRUSTED_STARTER_MEDIA_URLS][0];
+      expect(starter).toBeTruthy();
+      const beforeStreams = await adminPool!.query<{ count: string }>(
+        `SELECT count(*)::text AS count
          FROM circles_app.streams
         WHERE "hostId" = 3 AND title = $1`,
-      [A26_REMOVED_HOST_TITLE],
-    );
-    const beforeLease = await adminPool!.query<{ count: string }>(
-      `SELECT count(*)::text AS count
+        [A26_REMOVED_HOST_TITLE],
+      );
+      const beforeLease = await adminPool!.query<{ count: string }>(
+        `SELECT count(*)::text AS count
          FROM circles_app."activeHostLeases"
         WHERE "hostId" = 3`,
-    );
-    const lockClient = await adminPool!.connect();
-    let committed = false;
-    let pendingCreate: Promise<TrpcWireResult> | null = null;
-    try {
-      await lockClient.query("BEGIN");
-      await lockClient.query(
-        "SELECT id FROM circles_app.circles WHERE id = $1 FOR UPDATE",
-        [CIRCLE_ID],
       );
-      pendingCreate = trpc(
-        "live.create",
-        {
-          title: A26_REMOVED_HOST_TITLE,
-          circleId: CIRCLE_ID,
-          thumbnail: starter,
-        },
-        3,
-      );
-      await waitForBlockedCircleReader();
-      await lockClient.query(
-        'DELETE FROM circles_app.memberships WHERE "circleId" = $1 AND "userId" = $2',
-        [CIRCLE_ID, 3],
-      );
-      await lockClient.query("COMMIT");
-      committed = true;
+      const lockClient = await adminPool!.connect();
+      let committed = false;
+      let pendingCreate: Promise<TrpcWireResult> | null = null;
+      try {
+        await lockClient.query("BEGIN");
+        await lockClient.query(
+          "SELECT id FROM circles_app.circles WHERE id = $1 FOR UPDATE",
+          [CIRCLE_ID],
+        );
+        pendingCreate = trpc(
+          "live.create",
+          {
+            title: A26_REMOVED_HOST_TITLE,
+            circleId: CIRCLE_ID,
+            thumbnail: starter,
+          },
+          3,
+        );
+        await waitForBlockedCircleReader();
+        await lockClient.query(
+          'DELETE FROM circles_app.memberships WHERE "circleId" = $1 AND "userId" = $2',
+          [CIRCLE_ID, 3],
+        );
+        await lockClient.query("COMMIT");
+        committed = true;
 
-      const denied = await pendingCreate;
-      expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-      const [afterStreams, afterLease] = await Promise.all([
-        adminPool!.query<{ count: string }>(
-          `SELECT count(*)::text AS count
+        const denied = await pendingCreate;
+        // A removed member is a non-member. Private rooms answer "not found" so the denial does not reveal the room.
+        expect(denied).toMatchObject({ status: 404, errorCode: "NOT_FOUND" });
+        const [afterStreams, afterLease] = await Promise.all([
+          adminPool!.query<{ count: string }>(
+            `SELECT count(*)::text AS count
              FROM circles_app.streams
             WHERE "hostId" = 3 AND title = $1`,
-          [A26_REMOVED_HOST_TITLE],
-        ),
-        adminPool!.query<{ count: string }>(
-          `SELECT count(*)::text AS count
+            [A26_REMOVED_HOST_TITLE],
+          ),
+          adminPool!.query<{ count: string }>(
+            `SELECT count(*)::text AS count
              FROM circles_app."activeHostLeases"
             WHERE "hostId" = 3`,
-        ),
-      ]);
-      expect(afterStreams.rows[0]?.count).toBe(beforeStreams.rows[0]?.count);
-      expect(afterLease.rows[0]?.count).toBe(beforeLease.rows[0]?.count);
-    } finally {
-      if (!committed) {
-        await lockClient.query("ROLLBACK").catch(() => undefined);
+          ),
+        ]);
+        expect(afterStreams.rows[0]?.count).toBe(beforeStreams.rows[0]?.count);
+        expect(afterLease.rows[0]?.count).toBe(beforeLease.rows[0]?.count);
+      } finally {
+        if (!committed) {
+          await lockClient.query("ROLLBACK").catch(() => undefined);
+        }
+        if (pendingCreate) await pendingCreate.catch(() => undefined);
+        lockClient.release();
+        await restoreFixtureMember(3);
       }
-      if (pendingCreate) await pendingCreate.catch(() => undefined);
-      lockClient.release();
-      await restoreFixtureMember(3);
-    }
-  });
+    });
 
-  it("keeps direct participants available while pending, nonmember, malformed, and stale-scope circle requests expose no private metadata", async () => {
-    const directConversationId = resultData<{ id: number }>(
-      await trpc("social.openDirect", { userId: 6 }, 3),
-    ).id;
-    resultData<MessageWire>(
-      await trpc(
-        "social.sendMessage",
-        { conversationId: directConversationId, text: DIRECT_TEXT },
-        6,
-      ),
-    );
-    const directPreview = resultData<ConversationWire[]>(
-      await trpc(
-        "social.conversations",
-        { conversationId: directConversationId, viewerScope: 3 },
-        3,
-      ),
-    );
-    expect(directPreview).toEqual([
-      expect.objectContaining({
-        id: directConversationId,
-        kind: "direct",
-        circleId: null,
-        lastMessage: DIRECT_TEXT,
-      }),
-    ]);
-    const directMessages = resultData<MessageWire[]>(
-      await trpc(
-        "social.messages",
-        { conversationId: directConversationId, limit: 20 },
-        3,
-      ),
-    );
-    expect(directMessages.map((message) => message.text)).toContain(
-      DIRECT_TEXT,
-    );
-
-    for (const actorId of [4, 5]) {
-      const deniedOpen = await trpc(
-        "social.openCircleChat",
-        { circleId: CIRCLE_ID },
-        actorId,
-      );
-      const deniedMessages = await trpc(
-        "social.messages",
-        { conversationId: circleConversationId, limit: 20 },
-        actorId,
-      );
-      for (const denied of [deniedOpen, deniedMessages]) {
-        expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-        expectPrivateTextAbsent(denied);
-      }
-    }
-
-    const staleScope = await trpc(
-      "social.conversations",
-      { conversationId: circleConversationId, viewerScope: 6 },
-      3,
-    );
-    expect(staleScope).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-    expectPrivateTextAbsent(staleScope);
-    for (const [procedure, input] of [
-      ["social.conversations", { conversationId: 0 }],
-      ["social.messages", { conversationId: circleConversationId, cursor: 0 }],
-      ["social.messages", { conversationId: circleConversationId, limit: 201 }],
-    ] as const) {
-      const malformed = await trpc(procedure, input, 3);
-      expect(malformed).toMatchObject({
-        status: 400,
-        errorCode: "BAD_REQUEST",
-      });
-      expectPrivateTextAbsent(malformed);
-    }
-  });
-
-  it("A26-002 invokes the actual live.create route and shared ownership validator without a media or live provider", async () => {
-    const before = await createdAuthorityStreams();
-    const hostile = await trpc(
-      "live.create",
-      { title: LIVE_TITLE, thumbnail: "https://attacker.example/pixel.png" },
-      1,
-    );
-    expect(hostile).toMatchObject({ status: 400, errorCode: "BAD_REQUEST" });
-    expect(await createdAuthorityStreams()).toBe(before);
-
-    // These are local authorization metadata fixtures only. No object is uploaded or fetched;
-    // the actual route validates the recorded owner, exact canonical URL, and stored MIME.
-    await adminPool!.query(
-      `INSERT INTO circles_app."socialUploads"("userId", "storageKey", url, "mimeType", bytes)
-       VALUES ($1, $2, $3, $4, $5), ($6, $7, $8, $9, $5), ($1, $10, $11, $12, $5)`,
-      [
-        1,
-        OWNED_IMAGE_KEY,
-        OWNED_IMAGE_URL,
-        "image/jpeg",
-        1,
-        6,
-        FOREIGN_IMAGE_KEY,
-        FOREIGN_IMAGE_URL,
-        "image/png",
-        OWNED_VIDEO_KEY,
-        OWNED_VIDEO_URL,
-        "video/mp4",
-      ],
-    );
-
-    const ownerImage = resultData<LiveWire>(
-      await trpc(
-        "live.create",
-        { title: LIVE_TITLE, thumbnail: OWNED_IMAGE_URL },
-        1,
-      ),
-    );
-    expect(ownerImage.thumbnail).toBe(OWNED_IMAGE_URL);
-    await endLiveStream(ownerImage.id);
-
-    const foreign = await trpc(
-      "live.create",
-      { title: LIVE_TITLE, thumbnail: FOREIGN_IMAGE_URL },
-      1,
-    );
-    const video = await trpc(
-      "live.create",
-      { title: LIVE_TITLE, thumbnail: OWNED_VIDEO_URL },
-      1,
-    );
-    expect(foreign).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
-    expect(video).toMatchObject({ status: 400, errorCode: "BAD_REQUEST" });
-    expect(await createdAuthorityStreams()).toBe(before + 1);
-
-    const starter = [...TRUSTED_STARTER_MEDIA_URLS][0];
-    expect(starter).toBeTruthy();
-    const trustedStarter = resultData<LiveWire>(
-      await trpc("live.create", { title: LIVE_TITLE, thumbnail: starter }, 1),
-    );
-    expect(trustedStarter.thumbnail).toBe(starter);
-    await endLiveStream(trustedStarter.id);
-    expect(await createdAuthorityStreams()).toBe(before + 2);
-  });
-
-  it("A26-017 continues more than 100 own Moments through actual HTTP without duplicate or missing rows", async () => {
-    let postIds: number[] = [];
-    try {
-      postIds = await seedA26FeedContinuation("A26-017 moments ");
-      const requests = await collectA26FeedContinuation(
-        { filter: "for-you", authorId: 1, limit: 24 },
-        postIds,
-      );
-      expect(requests).toBeGreaterThanOrEqual(5);
-      expect(requests).toBeLessThanOrEqual(8);
-    } finally {
-      if (postIds.length) await disposeA26FeedContinuation(postIds);
-    }
-  });
-
-  it("A26-017 continues more than 100 native Saved items through actual HTTP without duplicate or missing rows", async () => {
-    let postIds: number[] = [];
-    try {
-      postIds = await seedA26FeedContinuation("A26-017 saved ");
-      const requests = await collectA26FeedContinuation(
-        { filter: "saved", limit: 25 },
-        postIds,
-      );
-      expect(requests).toBeGreaterThanOrEqual(5);
-      expect(requests).toBeLessThanOrEqual(8);
-    } finally {
-      if (postIds.length) await disposeA26FeedContinuation(postIds);
-    }
-  });
-
-  it("SEC27-012 hides more than 2,000 newer private candidates and continues only from returned exact public cursors", async () => {
-    let fixture: Sec012CursorFixture | null = null;
-    try {
-      fixture = await seedSec012CursorFixture();
-      const privateIds = new Set(fixture.privatePostIds);
-
-      const first = resultData<FeedPageWire>(
+    it("keeps direct participants available while pending, nonmember, malformed, and stale-scope circle requests expose no private metadata", async () => {
+      const directConversationId = resultData<{ id: number }>(
+        await trpc("social.openDirect", { userId: 6 }, 3),
+      ).id;
+      resultData<MessageWire>(
         await trpc(
-          "social.feedPage",
-          { filter: "for-you", search: SEC012_SEARCH, limit: 2 },
-          5,
+          "social.sendMessage",
+          { conversationId: directConversationId, text: DIRECT_TEXT },
+          6,
         ),
       );
-      expect(first.items.map((item) => item.id)).toEqual(
-        fixture.publicPostIdsNewestFirst.slice(0, 2),
-      );
-      expect(first.items.every((item) => !privateIds.has(item.id))).toBe(true);
-      expect(
-        first.items.every((item) => item.text.startsWith(SEC012_PUBLIC_TEXT)),
-      ).toBe(true);
-      expect(first.hasMore).toBe(true);
-      expect(first.nextCursor).toMatchObject({
-        id: fixture.publicPostIdsNewestFirst[1],
-        createdAtExact: expect.stringMatching(A26_FEED_EXACT_TIMESTAMP),
-      });
-      expect(privateIds.has(first.nextCursor!.id)).toBe(false);
-      expect(JSON.stringify(first)).not.toContain(SEC012_PRIVATE_TEXT);
-
-      const second = resultData<FeedPageWire>(
+      const directPreview = resultData<ConversationWire[]>(
         await trpc(
-          "social.feedPage",
-          {
-            filter: "for-you",
-            search: SEC012_SEARCH,
-            limit: 2,
-            cursor: first.nextCursor,
-          },
-          5,
-        ),
-      );
-      expect(second.items.map((item) => item.id)).toEqual([
-        fixture.publicPostIdsNewestFirst[2],
-      ]);
-      expect(second.items[0]?.text).toMatch(
-        new RegExp(`^${SEC012_PUBLIC_TEXT}`),
-      );
-      expect(second).toMatchObject({ hasMore: false, nextCursor: null });
-      expect(JSON.stringify(second)).not.toContain(SEC012_PRIVATE_TEXT);
-    } finally {
-      if (fixture) await disposeSec012CursorFixture(fixture);
-    }
-  });
-
-  it("SEC27-013 serializes a private live card with removeMember and skips profiles when removal wins", async () => {
-    let streamId = 0;
-    const profileBarrier = await adminPool!.connect();
-    const parentLock = await adminPool!.connect();
-    let profileBarrierCommitted = false;
-    let parentLockCommitted = false;
-    let pendingRemoval: Promise<TrpcWireResult> | null = null;
-    let pendingList: Promise<TrpcWireResult> | null = null;
-    try {
-      streamId = await seedSec013LiveCard();
-      // Holding profiles makes a stale formatter observable: removal-wins must return the empty
-      // list while this lock remains held, because it must not project the host profile on denial.
-      await profileBarrier.query("BEGIN");
-      await profileBarrier.query(
-        'LOCK TABLE circles_app."profiles" IN ACCESS EXCLUSIVE MODE',
-      );
-      await parentLock.query("BEGIN");
-      await parentLock.query(
-        "SELECT id FROM circles_app.circles WHERE id = $1 FOR UPDATE",
-        [CIRCLE_ID],
-      );
-      pendingRemoval = trpc(
-        "social.removeMember",
-        { circleId: CIRCLE_ID, userId: 3 },
-        1,
-      );
-      await waitForBlockedParentRemoval();
-      pendingList = trpc(
-        "live.list",
-        { search: SEC013_LIVE_TITLE, readyOnly: true, viewerScope: 3 },
-        3,
-      );
-      await waitForBlockedParentShare();
-      await parentLock.query("COMMIT");
-      parentLockCommitted = true;
-
-      expectSuccess(await pendingRemoval);
-      const denied = resultData<{ id: number; title: string }[]>(
-        await pendingList,
-      );
-      expect(denied).toEqual([]);
-      expect(JSON.stringify(denied)).not.toContain("Fixture owner");
-
-      // Reader-first takes the same parent SHARE lock before its profile query. The remover then
-      // waits, so the in-flight card is coherent and the next list fails closed after removal.
-      await restoreFixtureMember(3);
-      pendingList = trpc(
-        "live.list",
-        { search: SEC013_LIVE_TITLE, readyOnly: true, viewerScope: 3 },
-        3,
-      );
-      await waitForBlockedLockingQuery(
-        '"circles_app"."profiles"',
-        "reader-first live-card profile projection after parent SHARE lock",
-      );
-      pendingRemoval = trpc(
-        "social.removeMember",
-        { circleId: CIRCLE_ID, userId: 3 },
-        1,
-      );
-      await waitForBlockedParentRemoval();
-      await profileBarrier.query("COMMIT");
-      profileBarrierCommitted = true;
-
-      const readerFirst = resultData<{ id: number; title: string }[]>(
-        await pendingList,
-      );
-      expect(readerFirst).toEqual([
-        expect.objectContaining({ id: streamId, title: SEC013_LIVE_TITLE }),
-      ]);
-      expectSuccess(await pendingRemoval);
-      const afterRemoval = resultData<{ id: number }[]>(
-        await trpc(
-          "live.list",
-          { search: SEC013_LIVE_TITLE, readyOnly: true, viewerScope: 3 },
+          "social.conversations",
+          { conversationId: directConversationId, viewerScope: 3 },
           3,
         ),
       );
-      expect(afterRemoval).toEqual([]);
-    } finally {
-      if (!parentLockCommitted) {
-        await parentLock.query("ROLLBACK").catch(() => undefined);
+      expect(directPreview).toEqual([
+        expect.objectContaining({
+          id: directConversationId,
+          kind: "direct",
+          circleId: null,
+          lastMessage: DIRECT_TEXT,
+        }),
+      ]);
+      const directMessages = resultData<MessageWire[]>(
+        await trpc(
+          "social.messages",
+          { conversationId: directConversationId, limit: 20 },
+          3,
+        ),
+      );
+      expect(directMessages.map((message) => message.text)).toContain(
+        DIRECT_TEXT,
+      );
+
+      for (const actorId of [4, 5]) {
+        const deniedOpen = await trpc(
+          "social.openCircleChat",
+          { circleId: CIRCLE_ID },
+          actorId,
+        );
+        const deniedMessages = await trpc(
+          "social.messages",
+          { conversationId: circleConversationId, limit: 20 },
+          actorId,
+        );
+        for (const denied of [deniedOpen, deniedMessages]) {
+          expect(denied).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+          expectPrivateTextAbsent(denied);
+        }
       }
-      if (!profileBarrierCommitted) {
-        await profileBarrier.query("ROLLBACK").catch(() => undefined);
+
+      const staleScope = await trpc(
+        "social.conversations",
+        { conversationId: circleConversationId, viewerScope: 6 },
+        3,
+      );
+      expect(staleScope).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+      expectPrivateTextAbsent(staleScope);
+      for (const [procedure, input] of [
+        ["social.conversations", { conversationId: 0 }],
+        [
+          "social.messages",
+          { conversationId: circleConversationId, cursor: 0 },
+        ],
+        [
+          "social.messages",
+          { conversationId: circleConversationId, limit: 201 },
+        ],
+      ] as const) {
+        const malformed = await trpc(procedure, input, 3);
+        expect(malformed).toMatchObject({
+          status: 400,
+          errorCode: "BAD_REQUEST",
+        });
+        expectPrivateTextAbsent(malformed);
       }
-      if (pendingList) await pendingList.catch(() => undefined);
-      if (pendingRemoval) await pendingRemoval.catch(() => undefined);
-      parentLock.release();
-      profileBarrier.release();
-      await restoreFixtureMember(3);
-      if (streamId) await disposeSec013LiveCard(streamId);
-    }
-  });
-});
+    });
+
+    it("A26-002 invokes the actual live.create route and shared ownership validator without a media or live provider", async () => {
+      const before = await createdAuthorityStreams();
+      const hostile = await trpc(
+        "live.create",
+        { title: LIVE_TITLE, thumbnail: "https://attacker.example/pixel.png" },
+        1,
+      );
+      expect(hostile).toMatchObject({ status: 400, errorCode: "BAD_REQUEST" });
+      expect(await createdAuthorityStreams()).toBe(before);
+
+      // These are local authorization metadata fixtures only. No object is uploaded or fetched;
+      // the actual route validates the recorded owner, exact canonical URL, and stored MIME.
+      await adminPool!.query(
+        `INSERT INTO circles_app."socialUploads"("userId", "storageKey", url, "mimeType", bytes)
+       VALUES ($1, $2, $3, $4, $5), ($6, $7, $8, $9, $5), ($1, $10, $11, $12, $5)`,
+        [
+          1,
+          OWNED_IMAGE_KEY,
+          OWNED_IMAGE_URL,
+          "image/jpeg",
+          1,
+          6,
+          FOREIGN_IMAGE_KEY,
+          FOREIGN_IMAGE_URL,
+          "image/png",
+          OWNED_VIDEO_KEY,
+          OWNED_VIDEO_URL,
+          "video/mp4",
+        ],
+      );
+
+      const ownerImage = resultData<LiveWire>(
+        await trpc(
+          "live.create",
+          { title: LIVE_TITLE, thumbnail: OWNED_IMAGE_URL },
+          1,
+        ),
+      );
+      expect(ownerImage.thumbnail).toBe(OWNED_IMAGE_URL);
+      await endLiveStream(ownerImage.id);
+
+      const foreign = await trpc(
+        "live.create",
+        { title: LIVE_TITLE, thumbnail: FOREIGN_IMAGE_URL },
+        1,
+      );
+      const video = await trpc(
+        "live.create",
+        { title: LIVE_TITLE, thumbnail: OWNED_VIDEO_URL },
+        1,
+      );
+      expect(foreign).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+      expect(video).toMatchObject({ status: 400, errorCode: "BAD_REQUEST" });
+      expect(await createdAuthorityStreams()).toBe(before + 1);
+
+      const starter = [...TRUSTED_STARTER_MEDIA_URLS][0];
+      expect(starter).toBeTruthy();
+      const trustedStarter = resultData<LiveWire>(
+        await trpc("live.create", { title: LIVE_TITLE, thumbnail: starter }, 1),
+      );
+      expect(trustedStarter.thumbnail).toBe(starter);
+      await endLiveStream(trustedStarter.id);
+      expect(await createdAuthorityStreams()).toBe(before + 2);
+    });
+
+    it("A26-017 continues more than 100 own Moments through actual HTTP without duplicate or missing rows", async () => {
+      let postIds: number[] = [];
+      try {
+        postIds = await seedA26FeedContinuation("A26-017 moments ");
+        const requests = await collectA26FeedContinuation(
+          { filter: "for-you", authorId: 1, limit: 24 },
+          postIds,
+        );
+        expect(requests).toBeGreaterThanOrEqual(5);
+        expect(requests).toBeLessThanOrEqual(8);
+      } finally {
+        if (postIds.length) await disposeA26FeedContinuation(postIds);
+      }
+    });
+
+    it("A26-017 continues more than 100 native Saved items through actual HTTP without duplicate or missing rows", async () => {
+      let postIds: number[] = [];
+      try {
+        postIds = await seedA26FeedContinuation("A26-017 saved ");
+        const requests = await collectA26FeedContinuation(
+          { filter: "saved", limit: 25 },
+          postIds,
+        );
+        expect(requests).toBeGreaterThanOrEqual(5);
+        expect(requests).toBeLessThanOrEqual(8);
+      } finally {
+        if (postIds.length) await disposeA26FeedContinuation(postIds);
+      }
+    });
+
+    it("SEC27-012 hides more than 2,000 newer private candidates and continues only from returned exact public cursors", async () => {
+      let fixture: Sec012CursorFixture | null = null;
+      try {
+        fixture = await seedSec012CursorFixture();
+        const privateIds = new Set(fixture.privatePostIds);
+
+        const first = resultData<FeedPageWire>(
+          await trpc(
+            "social.feedPage",
+            { filter: "for-you", search: SEC012_SEARCH, limit: 2 },
+            5,
+          ),
+        );
+        expect(first.items.map((item) => item.id)).toEqual(
+          fixture.publicPostIdsNewestFirst.slice(0, 2),
+        );
+        expect(first.items.every((item) => !privateIds.has(item.id))).toBe(
+          true,
+        );
+        expect(
+          first.items.every((item) => item.text.startsWith(SEC012_PUBLIC_TEXT)),
+        ).toBe(true);
+        expect(first.hasMore).toBe(true);
+        expect(first.nextCursor).toMatchObject({
+          id: fixture.publicPostIdsNewestFirst[1],
+          createdAtExact: expect.stringMatching(A26_FEED_EXACT_TIMESTAMP),
+        });
+        expect(privateIds.has(first.nextCursor!.id)).toBe(false);
+        expect(JSON.stringify(first)).not.toContain(SEC012_PRIVATE_TEXT);
+
+        const second = resultData<FeedPageWire>(
+          await trpc(
+            "social.feedPage",
+            {
+              filter: "for-you",
+              search: SEC012_SEARCH,
+              limit: 2,
+              cursor: first.nextCursor,
+            },
+            5,
+          ),
+        );
+        expect(second.items.map((item) => item.id)).toEqual([
+          fixture.publicPostIdsNewestFirst[2],
+        ]);
+        expect(second.items[0]?.text).toMatch(
+          new RegExp(`^${SEC012_PUBLIC_TEXT}`),
+        );
+        expect(second).toMatchObject({ hasMore: false, nextCursor: null });
+        expect(JSON.stringify(second)).not.toContain(SEC012_PRIVATE_TEXT);
+      } finally {
+        if (fixture) await disposeSec012CursorFixture(fixture);
+      }
+    });
+
+    it("SEC27-013 serializes a private live card with removeMember and skips profiles when removal wins", async () => {
+      let streamId = 0;
+      const profileBarrier = await adminPool!.connect();
+      const parentLock = await adminPool!.connect();
+      let profileBarrierCommitted = false;
+      let parentLockCommitted = false;
+      let pendingRemoval: Promise<TrpcWireResult> | null = null;
+      let pendingList: Promise<TrpcWireResult> | null = null;
+      try {
+        streamId = await seedSec013LiveCard();
+        // Holding profiles makes a stale formatter observable: removal-wins must return the empty
+        // list while this lock remains held, because it must not project the host profile on denial.
+        await profileBarrier.query("BEGIN");
+        await profileBarrier.query(
+          'LOCK TABLE circles_app."profiles" IN ACCESS EXCLUSIVE MODE',
+        );
+        await parentLock.query("BEGIN");
+        await parentLock.query(
+          "SELECT id FROM circles_app.circles WHERE id = $1 FOR UPDATE",
+          [CIRCLE_ID],
+        );
+        pendingRemoval = trpc(
+          "social.removeMember",
+          { circleId: CIRCLE_ID, userId: 3 },
+          1,
+        );
+        await waitForBlockedParentRemoval();
+        pendingList = trpc(
+          "live.list",
+          { search: SEC013_LIVE_TITLE, readyOnly: true, viewerScope: 3 },
+          3,
+        );
+        await waitForBlockedParentShare();
+        await parentLock.query("COMMIT");
+        parentLockCommitted = true;
+
+        expectSuccess(await pendingRemoval);
+        const denied = resultData<{ id: number; title: string }[]>(
+          await pendingList,
+        );
+        expect(denied).toEqual([]);
+        expect(JSON.stringify(denied)).not.toContain("Fixture owner");
+
+        // Reader-first takes the same parent SHARE lock before its profile query. The remover then
+        // waits, so the in-flight card is coherent and the next list fails closed after removal.
+        await restoreFixtureMember(3);
+        pendingList = trpc(
+          "live.list",
+          { search: SEC013_LIVE_TITLE, readyOnly: true, viewerScope: 3 },
+          3,
+        );
+        await waitForBlockedLockingQuery(
+          '"circles_app"."profiles"',
+          "reader-first live-card profile projection after parent SHARE lock",
+        );
+        pendingRemoval = trpc(
+          "social.removeMember",
+          { circleId: CIRCLE_ID, userId: 3 },
+          1,
+        );
+        await waitForBlockedParentRemoval();
+        await profileBarrier.query("COMMIT");
+        profileBarrierCommitted = true;
+
+        const readerFirst = resultData<{ id: number; title: string }[]>(
+          await pendingList,
+        );
+        expect(readerFirst).toEqual([
+          expect.objectContaining({ id: streamId, title: SEC013_LIVE_TITLE }),
+        ]);
+        expectSuccess(await pendingRemoval);
+        const afterRemoval = resultData<{ id: number }[]>(
+          await trpc(
+            "live.list",
+            { search: SEC013_LIVE_TITLE, readyOnly: true, viewerScope: 3 },
+            3,
+          ),
+        );
+        expect(afterRemoval).toEqual([]);
+      } finally {
+        if (!parentLockCommitted) {
+          await parentLock.query("ROLLBACK").catch(() => undefined);
+        }
+        if (!profileBarrierCommitted) {
+          await profileBarrier.query("ROLLBACK").catch(() => undefined);
+        }
+        if (pendingList) await pendingList.catch(() => undefined);
+        if (pendingRemoval) await pendingRemoval.catch(() => undefined);
+        parentLock.release();
+        profileBarrier.release();
+        await restoreFixtureMember(3);
+        if (streamId) await disposeSec013LiveCard(streamId);
+      }
+    });
+  },
+);

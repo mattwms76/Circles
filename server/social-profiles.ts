@@ -3,7 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { follows, profiles, users } from "../drizzle/schema";
 import type { Profile } from "../shared/social";
@@ -31,15 +31,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { apiError } from "./api-error";
-
-function isPostgresUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: unknown }).code === "23505"
-  );
-}
+import { isPostgresUniqueViolation } from "./db-errors";
 
 export async function getDisplayProfile(userId: number): Promise<Profile> {
   const db = await requireDb();
@@ -56,34 +48,6 @@ export async function getDisplayProfileWithDb(
 export async function getProfile(userId: number): Promise<Profile> {
   const db = await requireDb();
   return ensureProfileWithDb(db, userId);
-}
-
-export async function listProfiles(
-  viewerId: number | null,
-  search?: string,
-): Promise<Profile[]> {
-  const db = await requireDb();
-  const term = search?.trim();
-  const rows = await db
-    .select({ userId: profiles.userId })
-    .from(profiles)
-    .where(
-      and(
-        viewerCanSeeUserSql(viewerId, profiles.userId),
-        term
-          ? or(
-              ilike(profiles.name, `%${escapeSearchLikePattern(term)}%`),
-              ilike(profiles.handle, `%${escapeSearchLikePattern(term)}%`),
-            )
-          : undefined,
-      ),
-    )
-    .orderBy(asc(profiles.name))
-    .limit(100);
-  const result = await Promise.all(
-    rows.map((row) => findProfileWithDb(db, row.userId, viewerId)),
-  );
-  return result.filter((profile): profile is Profile => profile !== null);
 }
 
 export async function findProfile(
@@ -115,7 +79,8 @@ export async function listProfilesPage(
    * onboarding allowlist make duplicate or unknown JSON entries inert.
    */
   type RankedProfileRow = { userId: number | null; cursorValid: boolean };
-  const searchNeedle = term ? `%${term}%` : null;
+  // Escape LIKE metacharacters so a search for "50%_off" matches that literal text.
+  const searchNeedle = term ? `%${escapeSearchLikePattern(term)}%` : null;
   const cursorId = options.cursor?.id ?? null;
   const allowedInterests = sql.join(
     INTEREST_IDS.map((interest) => sql`${interest}`),

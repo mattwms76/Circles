@@ -32,7 +32,6 @@ vi.mock("../server/social-service", async (importOriginal) => {
   return {
     ...original,
     assertCircleCoverImageOwnership: liveDeps.assertImageOwnership,
-    canAccessCircle: vi.fn(),
     getDisplayProfile: vi.fn(),
     getProfile: liveDeps.getProfile,
   };

@@ -311,7 +311,7 @@ afterAll(async () => {
   dbFacade.database = null;
 });
 
-describe.sequential("Circle Home isolated HTTP E2E", () => {
+describe("Circle Home isolated HTTP E2E", { concurrent: false }, () => {
   it("requires sign-in for any home read, reads the default public home as a signed-in non-member, and gates private reads to approved members", async () => {
     // Phase 1: no anonymous reads. A guest is rejected before any circle lookup.
     for (const circleId of [11, 12]) {
@@ -591,8 +591,9 @@ describe.sequential("Circle Home isolated HTTP E2E", () => {
   });
 });
 
-describe.sequential(
+describe(
   "Joined directory isolated HTTP/PostgreSQL17 integrity",
+  { concurrent: false },
   () => {
     it("filters approved memberships before keyset pagination across the complete directory", async () => {
       const first = await trpc(

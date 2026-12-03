@@ -1,4 +1,4 @@
-import { parse as parseCookieHeader } from "cookie";
+import { parseCookie as parseCookieHeader } from "cookie";
 import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import {
   LEGACY_COOKIE_NAME,
@@ -15,10 +15,6 @@ import {
  * logout; it must never establish request identity after the host-cookie cutover.
  */
 export const LEGACY_APPLICATION_SESSION_COOKIE_NAME = "webdev_app_session";
-
-/** @deprecated Logout compatibility export; do not use for authentication or issuance. */
-export const APPLICATION_SESSION_COOKIE_NAME =
-  LEGACY_APPLICATION_SESSION_COOKIE_NAME;
 
 export function isSecureRequest(req: Request) {
   // A direct TLS server reports https without a forwarding header. Once a forwarding header is
@@ -39,7 +35,7 @@ export function getSessionCookieOptions(
   return {
     httpOnly: true,
     path: "/",
-    sameSite: secure ? "none" : "lax",
+    sameSite: "lax",
     secure,
   };
 }
@@ -69,14 +65,14 @@ function requestHostname(req: Request): string {
 
 export function getSessionCookieName(req: Request): string | undefined {
   if (isSecureRequest(req)) {
-    return `__Host-manus_session_${SESSION_COOKIE_SUFFIX}`;
+    return `__Host-circles_session_${SESSION_COOKIE_SUFFIX}`;
   }
 
   // A Secure __Host- cookie cannot exist on plain HTTP. Retain a separately
   // named cookie only for direct loopback development; never turn an arbitrary
   // insecure deployment into a non-host-prefixed identity surface.
   return isLoopbackApiHost(requestHostname(req))
-    ? `manus_local_session_${SESSION_COOKIE_SUFFIX}`
+    ? `circles_local_session_${SESSION_COOKIE_SUFFIX}`
     : undefined;
 }
 
@@ -132,7 +128,7 @@ export function getLegacySessionCookieOptions(
     ...(domain ? { domain } : {}),
     httpOnly: true,
     path: "/",
-    sameSite: secure ? "none" : "lax",
+    sameSite: "lax",
     secure,
   };
 }

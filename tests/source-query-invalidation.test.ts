@@ -27,12 +27,10 @@ function makeUtils(rejected: ReadonlySet<string> = new Set()): {
     calls,
     utils: {
       social: {
-        feed: procedure("social.feed"),
         feedPage: procedure("social.feedPage"),
         circles: procedure("social.circles"),
         circlesPage: procedure("social.circlesPage"),
         profile: procedure("social.profile"),
-        profiles: procedure("social.profiles"),
         profilesPage: procedure("social.profilesPage"),
         conversations: procedure("social.conversations"),
         conversationsPage: procedure("social.conversationsPage"),
@@ -46,12 +44,12 @@ function makeUtils(rejected: ReadonlySet<string> = new Set()): {
 }
 
 describe("shared source query invalidation helpers", () => {
-  it("invalidates both legacy and paged post feeds", async () => {
+  it("invalidates the paged post feed", async () => {
     const { calls, utils } = makeUtils();
 
     await expect(invalidatePostFeeds(utils)).resolves.toBeUndefined();
 
-    expect(calls).toEqual(["social.feed", "social.feedPage"]);
+    expect(calls).toEqual(["social.feedPage"]);
   });
 
   it("invalidates both legacy and paged circle directories", async () => {
@@ -69,9 +67,7 @@ describe("shared source query invalidation helpers", () => {
 
     expect(calls).toEqual([
       "social.profile",
-      "social.profiles",
       "social.profilesPage",
-      "social.feed",
       "social.feedPage",
       "social.conversations",
       "social.conversationsPage",
@@ -93,9 +89,7 @@ describe("shared source query invalidation helpers", () => {
 
     expect(calls).toEqual([
       "social.profile",
-      "social.profiles",
       "social.profilesPage",
-      "social.feed",
       "social.feedPage",
       "social.conversations",
       "social.conversationsPage",

@@ -18,9 +18,12 @@ import {
   resolveLiveAvatarStatus,
   type LiveAvatarQueryResult,
 } from "@/lib/live-avatar-status";
+import {
+  LIVE_AVATAR_ACTIVE_POLL_MS,
+  LIVE_AVATAR_SAFETY_NET_MS,
+  liveRefetchIntervalMs,
+} from "@/lib/live-realtime-apply";
 import { trpc } from "@/lib/trpc";
-
-const LIVE_AVATAR_REFETCH_MS = 10_000;
 
 type LiveAvatarContextValue = {
   isForeground: boolean;
@@ -43,10 +46,12 @@ function LiveAvatarAccountProvider({
   children,
   viewerScope,
   queryAuthority,
+  realtimeStreamHealthy,
 }: {
   children: React.ReactNode;
   viewerScope: number | null;
   queryAuthority: boolean;
+  realtimeStreamHealthy: boolean;
 }) {
   const foreground = useForegroundState();
   const registrations = useRef(new Map<number, number>());
@@ -108,7 +113,14 @@ function LiveAvatarAccountProvider({
         {
           enabled: requestEnabled,
           placeholderData: undefined,
-          refetchInterval: requestEnabled ? LIVE_AVATAR_REFETCH_MS : false,
+          // Realtime live_list hints refetch rings on start/end; this is the fallback.
+          refetchInterval: requestEnabled
+            ? liveRefetchIntervalMs(
+                realtimeStreamHealthy,
+                LIVE_AVATAR_ACTIVE_POLL_MS,
+                LIVE_AVATAR_SAFETY_NET_MS,
+              )
+            : false,
           refetchIntervalInBackground: false,
           refetchOnMount: "always",
           retry: false,
@@ -160,7 +172,7 @@ export function LiveAvatarProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const { authState, user } = useCircles();
+  const { authState, user, realtimeStreamHealthy } = useCircles();
   const authenticatedViewerScope = liveAvatarViewerScope(user?.id);
   const queryAuthority =
     authState === "guest" ||
@@ -174,6 +186,9 @@ export function LiveAvatarProvider({
       key={scopeKey}
       viewerScope={viewerScope}
       queryAuthority={queryAuthority}
+      realtimeStreamHealthy={
+        authState === "authenticated" && realtimeStreamHealthy === true
+      }
     >
       {children}
     </LiveAvatarAccountProvider>

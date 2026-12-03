@@ -4,9 +4,9 @@ Circles is an Expo / React Native / TypeScript mobile social app for iOS and And
 
 ## Running the app
 
-The fixed mobile starter uses Metro on port **8081** and the API on **3000**. Project runtime addresses and credentials are supplied by Manus; do not copy development hostnames into app code.
+The app uses Metro on port **8081** and the API on **3000**. Sign-in is Supabase email and password. Media bytes go to Supabase Storage, or to the optional database ciphertext store when object storage is not configured. See the operator notes at the repository root before taking over an existing database.
 
-The primary datastore is now Supabase PostgreSQL project `vvclcsqletcxzoaayqzq`, private schema `circles_app`. The API uses the server-only `SUPABASE_DATABASE_URL` with the `circles_app_login` session-pooler principal (production refuses the `postgres` superuser), certificate-verified TLS, then sets the restricted `circles_app_runtime` role per connection. Owner migrations and ops scripts may use separate privileged credentials; do not pass legacy `DATABASE_URL` (MySQL) or the superuser URL to the API. Current Manus OAuth, numeric user IDs and durable session revocation are retained; existing Supabase public/auth/private/storage schemas are separate and untouched.
+The primary datastore is Supabase PostgreSQL, private schema `circles_app`. The API uses the server-only `SUPABASE_DATABASE_URL` with the `circles_app_login` session-pooler principal (production refuses the `postgres` superuser), certificate-verified TLS, then sets the restricted `circles_app_runtime` role per connection. Owner migrations and ops scripts may use separate privileged credentials; do not pass legacy `DATABASE_URL` (MySQL) or the superuser URL to the API. Numeric user IDs and durable session revocation are retained.
 
 ```sh
 pnpm dev
@@ -14,15 +14,13 @@ pnpm dev
 
 This default is a Node.js 22 foreground supervisor requiring Linux/procfs, owning only its API and Metro children and refusing busy ports. It is not a deployment/service manager. For direct Node.js 22 POSIX development, run `pnpm dev:server` and `pnpm dev:metro` in separate terminals; those commands do not provide supervisor ownership or health-based restarts. Both local API paths load an owned, non-symlink, mode-0600 project-root `.env` (maximum 64 KiB) before eager backend imports, preserve existing process values including empty values, and strip legacy administrative database URLs. Production build/start still require injected settings and do not load local files.
 
-The private schema and original app data have already been migrated. Do not rerun generic `db:push`, archived MySQL migrations or seeding as setup or recovery. The original managed `DATABASE_URL` remains only an administrative transfer/rollback source and must not be passed to the API. See [the migration guide](docs/private-supabase-migration.md) and [applied cutover record](docs/supabase-cutover-confirmation.md). Development and published API instances use the same selected database; test writes affect stored data. All personal actions still require real Manus OAuth.
+The private schema and original app data have already been migrated. Do not rerun generic `db:push`, archived MySQL migrations or seeding as setup or recovery. The original managed `DATABASE_URL` remains only an administrative transfer/rollback source and must not be passed to the API. See [the migration guide](docs/private-supabase-migration.md) and [applied cutover record](docs/supabase-cutover-confirmation.md). Development and published API instances use the same selected database; test writes affect stored data. Personal actions require Supabase email/password sign-in.
 
 ## Environment configuration and GitHub CI
 
 For an independent clone, use Node.js 22 and the `pnpm@9.12.0` version pinned in `package.json`. Set `umask 077`, copy `.env.example` to `.env`, enforce `chmod 600 .env`, fill only authorized runtime values, and run `pnpm check:env --mode runtime` before starting the API. The checker alone neither injects settings into later processes nor proves readiness. The [environment setup guide](docs/environment-setup.md) explains public versus private settings, native-device API addresses, OAuth origins, and encrypted-media key handling. Real environment files are ignored by Git. In the managed app, platform-injected values retain priority over local placeholders.
 
-The [GitHub CI workflow](.github/workflows/ci.yml) runs on `main` pushes, pull requests, and manual dispatches. It verifies the environment contract, TypeScript and regression tests, then compiles the API and web/iOS/Android Expo bundles without production credentials or database writes. Read [continuous-integration.md](docs/continuous-integration.md) for build artifacts and local reproduction. Bundle compilation is not a signed native release; Dashboard mobile builds and device verification remain separate.
-
-The [repository audit](docs/repository-audit.md) records the verified original 155-file upload and the environment/CI improvements added afterward.
+The [GitHub CI workflow](.github/workflows/ci.yml) runs on `main` pushes, pull requests, and manual dispatches. It verifies the environment contract, TypeScript and regression tests, then compiles the API and web/iOS/Android Expo bundles without production credentials or database writes. Read [continuous-integration.md](docs/continuous-integration.md) for build artifacts and local reproduction. Bundle compilation is not a signed native release. Use EAS Build for Android and iOS binaries. The placeholder application id is `com.circlesapp.circles`; replace it in `app.config.ts` and `shared/oauth-redirect-contract.ts` before a store submission.
 
 ## Durable sessions and API recovery
 
@@ -30,14 +28,14 @@ Authentication requires a durable session row bound to the user, application and
 
 The applied PostgreSQL baseline includes the private durable-session table and indexes; original MySQL migrations are archived provenance, not PostgreSQL instructions. Existing stateless credentials must sign in again. Keep the app identity and signing key stable: encrypted media currently derives from that key. Do not rotate it as a logout workaround, and do not run unrelated historical remediation migrations over this source.
 
-The [API recovery guide](docs/api-recovery.md) documents `pnpm recover:api`, including guarded local-manager dry-run/apply and DB-free `--verify-only` after a Manus-controlled runtime refresh/restart. The utility discovers14reviewed query procedures, never invokes mutations to fabricate test context and fails strict mode on missing real authentication, existing IDs or viewer context. Example public verification (replace the origin with the current configured result):
+The [API recovery guide](docs/api-recovery.md) documents `pnpm recover:api`, including guarded local-manager dry-run/apply and DB-free `--verify-only` after an operator runtime refresh. The utility discovers14reviewed query procedures, never invokes mutations to fabricate test context and fails strict mode on missing real authentication, existing IDs or viewer context. Example public verification (replace the origin with the current configured result):
 
 ```sh
 pnpm recover:api --verify-only --project-dir /absolute/path/to/Circles \
   --api-base-url https://current-api-origin.example --strict
 ```
 
-The versioned [Expo/tRPC Recovery and Security skill](skills/expo-trpc-recovery-security/SKILL.md) contains the reusable workflow, tested utility and safe manifest template. Use its SKILL.md attachment with Manus's Add to My Skills action when installing it into another session/account; saving the source folder is not an account-installation claim. Its bundled script needs an explicit current app `--project-dir` and reviewed definitions if adapted to another app.
+The versioned [Expo/tRPC Recovery and Security skill](skills/expo-trpc-recovery-security/SKILL.md) contains the reusable workflow, tested utility and safe manifest template. Install the skill from its SKILL.md when adapting the workflow to another checkout; saving the source folder is not an account-installation claim. Its bundled script needs an explicit current app `--project-dir` and reviewed definitions if adapted to another app.
 
 ## Product areas
 
@@ -51,22 +49,25 @@ User-uploaded attachments are encrypted with authenticated encryption before the
 
 ## Native and live-video requirements
 
-Expo Web previews the common React Native UI. Expo Go can preview ordinary social screens but cannot load `react-native-webrtc`. Live video on native devices requires a **development or release build** containing the WebRTC native module and its config plugin. The Dashboard provides Android APK/AAB and iOS/TestFlight build actions from the accepted source. No store release artifact is implied by a source checkpoint.
+Expo Web previews the common React Native UI. Expo Go can preview ordinary social screens but cannot load `react-native-webrtc`. Live video on native devices requires a **development or release build** containing the WebRTC native module and its config plugin. Produce that binary with EAS Build (`eas build -p android` or `eas build -p ios`) after replacing the placeholder bundle id. No store release artifact is implied by a source checkpoint.
 
 Web live video uses browser camera/microphone permissions and actual WebRTC offer/answer/ICE media. Native uses the corresponding native module. Signaling, viewer membership and chat are authenticated. This is a small-community peer-to-peer implementation: the host sends an independent media connection to each viewer. It is not an SFU/CDN streaming platform for a large audience. Direct connectivity uses STUN; some NATs and corporate networks need a production TURN relay. TURN provisioning and physical-device / multi-network verification remain launch requirements. There are no simulated or prerecorded “live” broadcasts.
 
 Streams and viewers have short heartbeat leases. A broadcast becomes discoverable to other people only after camera capture is ready; an interrupted or expired host cannot leave a permanent live listing. Normal cleanup ends a host stream or leaves a viewer session, while leases cover crashes and forced termination. Native broadcasting is blocked before stream creation in unsupported Expo Go.
 
-Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, video transcoding, commercial ranking infrastructure and store submission are not claimed.
+Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. In development and release builds the app re-encodes picked and recorded videos on the device to roughly 720p H.264 MP4 (about 2 Mbps) before upload, and keeps the original when the encode is not smaller or fails; web and Expo Go upload the original. Video posts also upload one small poster frame (JPEG, at most 1280 px and 1 MB after server re-encoding) so feeds show the still and only fetch the video when a member presses play; see [docs/video-posters.md](docs/video-posters.md). Posters need prepared migration 0058; until it is applied, video posts publish without one. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, server-side video transcoding, commercial ranking infrastructure and store submission are not claimed.
 
 ## Checks
 
+Run the local merge gate before every push or merge. It runs the main CI job's checks in order and stops at the first failure:
+
 ```sh
-pnpm check
-pnpm lint:ci
-pnpm test
-pnpm build
+pnpm verify          # format, env template, types, zero-warning lint, tests, remediation contracts, API build
+pnpm verify:quick    # format, types and lint only
+pnpm hooks:install   # once per clone: runs verify:quick before every git push
 ```
+
+With PostgreSQL 16 and 17 and the `age` CLI installed locally (as CI installs them), `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. While GitHub Actions is unavailable, `pnpm verify` is the only merge gate; CI does not replace it.
 
 The native launcher, splash, adaptive icon and monochrome assets use the Circles ring identity. Platform logo metadata is separate from bundled native assets.
 

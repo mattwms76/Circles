@@ -1,6 +1,7 @@
 import type { AuthGateState } from "./feed-ui-helpers";
+import { t } from "./i18n";
 
-export type ProtectedActionResolution =
+type ProtectedActionResolution =
   | { kind: "run" }
   | { kind: "checking"; message: string }
   | { kind: "authError"; message: string }
@@ -21,14 +22,12 @@ export function resolveProtectedActionRequest(
     case "checking":
       return {
         kind: "checking",
-        message:
-          "We’re checking your sign-in. Please try that again when it finishes.",
+        message: t("auth.wereCheckingYourSignInPlease"),
       };
     case "error":
       return {
         kind: "authError",
-        message:
-          "We couldn’t confirm your sign-in. Check your connection and try again.",
+        message: t("auth.weCouldntConfirmYourSignIn2"),
       };
     default:
       return { kind: "guest" };

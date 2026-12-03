@@ -25,7 +25,7 @@ const EXPECTED_TABLE_HASH =
 const EXPECTED_FUNCTION_HASH =
   "cae00b98488bf5a9020b77296a98dd4808cf817374a3da1dab991ed2caa47cfc";
 const EXPECTED_POLICY_HASH =
-  "cbd2d5f1544bcfd76f5c35603c8115b8bcb533991d2fe66829e33dc3cda2ac63";
+  "9bcbf9b515aaf6d81b2d0b01b239101eaaa0fe9b3716f8f7f604854b7ec3e216";
 
 const APP_TABLE_SOURCES = Object.freeze({
   users: "drizzle/schema.ts",

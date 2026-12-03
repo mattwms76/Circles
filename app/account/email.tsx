@@ -1,24 +1,22 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
 import { Button, C, T } from "@/components/circles-ui";
 import { EmailAuthForm } from "@/components/email-auth-form";
-import { startOAuthLogin } from "@/constants/oauth";
 import { useCircles } from "@/hooks/circles-context";
 import {
   completeCurrentAuthOperation,
   type CurrentAuthOperation,
 } from "../../lib/auth-operation";
+import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function AccountEmailScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { authState, completeNativeLogin, refresh, user } = useCircles();
-  const [startingExistingProof, setStartingExistingProof] = useState(false);
-  const [existingProofError, setExistingProofError] = useState<string | null>(
-    null,
-  );
-
   const returnToProfile = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -38,25 +36,6 @@ export default function AccountEmailScreen() {
     [completeNativeLogin, returnToProfile],
   );
 
-  const verifyExistingCirclesAccount = useCallback(async () => {
-    if (startingExistingProof) return;
-    setStartingExistingProof(true);
-    setExistingProofError(null);
-    try {
-      // This retained legacy OAuth entry proves whichever Circles account the
-      // old provider returns for migration enrollment. It is not advertised as
-      // ordinary primary sign-in; any newly seen legacy identity still follows
-      // the existing provider registration policy.
-      await startOAuthLogin({ continuation: "/account/email" });
-    } catch {
-      setExistingProofError(
-        "We couldn't open secure verification. Please try again.",
-      );
-    } finally {
-      setStartingExistingProof(false);
-    }
-  }, [startingExistingProof]);
-
   if (authState === "checking") {
     return (
       <AppShell scroll={false} sidebar={false}>
@@ -75,7 +54,9 @@ export default function AccountEmailScreen() {
             style={{ alignItems: "center", gap: 12 }}
           >
             <ActivityIndicator color={C.coral} />
-            <T style={{ color: C.muted }}>Checking your Circles sign-in…</T>
+            <T style={{ color: C.muted }}>
+              {t("account.checkingYourCirclesSignIn")}
+            </T>
           </View>
         </ScrollView>
       </AppShell>
@@ -100,15 +81,14 @@ export default function AccountEmailScreen() {
               accessibilityRole="header"
               style={{ fontSize: 23, fontWeight: "800", textAlign: "center" }}
             >
-              We couldn’t confirm your sign-in
+              {t("account.weCouldntConfirmYourSignIn")}
             </T>
             <T style={{ color: C.secondary, textAlign: "center" }}>
-              Check your connection, then try again before adding an email
-              sign-in method.
+              {t("account.checkYourConnectionThenTryAgain")}
             </T>
-            <Button title="Try again" onPress={refresh} />
+            <Button title={t("common.tryAgain")} onPress={refresh} />
             <Button
-              title="Back to profile"
+              title={t("account.backToProfile")}
               secondary
               onPress={returnToProfile}
             />
@@ -136,26 +116,18 @@ export default function AccountEmailScreen() {
               accessibilityRole="header"
               style={{ fontSize: 23, fontWeight: "800", textAlign: "center" }}
             >
-              Sign in required
+              {t("account.signInRequired")}
             </T>
             <T style={{ color: C.secondary, textAlign: "center" }}>
-              Verify your existing Circles account before adding an email
-              sign-in method.
+              {t("account.signInWithEmailAccountsCreated")}
             </T>
-            {existingProofError && (
-              <T accessibilityRole="alert" style={{ color: C.secondary }}>
-                {existingProofError}
-              </T>
-            )}
             <Button
-              title="Verify existing Circles account"
-              accessibilityLabel="Verify existing Circles account"
-              disabled={startingExistingProof}
-              loading={startingExistingProof}
-              onPress={() => void verifyExistingCirclesAccount()}
+              title={t("account.backToSignIn")}
+              accessibilityLabel={t("account.backToSignIn")}
+              onPress={() => router.replace("/")}
             />
             <Button
-              title="Back to profile"
+              title={t("account.backToProfile")}
               secondary
               onPress={returnToProfile}
             />

@@ -7,6 +7,12 @@ import {
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { describe, expect, it, vi } from "vitest";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 function tabBarProps(state: BottomTabBarProps["state"]): BottomTabBarProps {
   return {
     state,
@@ -98,6 +104,21 @@ describe("bottom tab bar presentation", () => {
       "Circles",
       "Profile",
     ]);
+  });
+
+  it("navigates with the selected route key", () => {
+    const navigateToTab = vi.fn();
+    const tabs = collect(
+      TabBar({
+        ...tabBarProps({ index: 0, routes }),
+        navigateToTab,
+      }) as El,
+      (el) => el.props.accessibilityRole === "tab",
+    );
+
+    (tabs[1]?.props.onPress as (() => void) | undefined)?.();
+
+    expect(navigateToTab).toHaveBeenCalledWith("discover-route");
   });
 
   it("uses the compliant action colour for the selected tab and the secondary token for the rest, icons and labels alike", () => {

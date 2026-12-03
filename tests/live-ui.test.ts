@@ -15,6 +15,10 @@ vi.mock("react-native", () => ({
   Appearance: { getColorScheme: () => "light" },
 }));
 
+const sessionSource = readFileSync(
+  new URL("../components/live-media-session.ts", import.meta.url),
+  "utf8",
+);
 const nativeSource = readFileSync(
   new URL("../components/live-media.native.tsx", import.meta.url),
   "utf8",
@@ -97,18 +101,18 @@ describe("D26-19 live host setup cancellation authority", () => {
     ).toBe(current);
   });
 
-  it("wires the authenticated join lease callback in both transports before readiness and preserves ready callbacks", () => {
-    for (const source of [nativeSource, webSource]) {
-      const join = source.indexOf("const session = await api.live.join.mutate");
-      const lease = source.indexOf("liveHostLeaseFromJoin", join);
-      const leaseCallback = source.indexOf("onHostLease?.(hostLease)", lease);
-      const readyCallback = source.indexOf("onReady?.(hostCleanupGeneration)");
+  it("wires the authenticated join lease callback before readiness and preserves ready callbacks", () => {
+    // One shared session serves both transports, so the ordering contract is asserted once.
+    const source = sessionSource;
+    const join = source.indexOf("const session = await api.live.join.mutate");
+    const lease = source.indexOf("liveHostLeaseFromJoin", join);
+    const leaseCallback = source.indexOf("onHostLease?.(hostLease)", lease);
+    const readyCallback = source.indexOf("onReady?.(hostCleanupGeneration)");
 
-      expect(join).toBeGreaterThan(-1);
-      expect(lease).toBeGreaterThan(join);
-      expect(leaseCallback).toBeGreaterThan(lease);
-      expect(readyCallback).toBeGreaterThan(leaseCallback);
-    }
+    expect(join).toBeGreaterThan(-1);
+    expect(lease).toBeGreaterThan(join);
+    expect(leaseCallback).toBeGreaterThan(lease);
+    expect(readyCallback).toBeGreaterThan(leaseCallback);
   });
 });
 

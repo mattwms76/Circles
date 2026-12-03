@@ -70,11 +70,11 @@ class RunnerSafety(unittest.TestCase):
         with patch.dict(runner.os.environ, {
             "DATABASE_URL": "redacted-placeholder",
             "SUPABASE_DATABASE_URL": "redacted-placeholder",
-            "MANUS_JWT_SECRET": "redacted-placeholder",
+            "CIRCLES_SESSION_SECRET": "redacted-placeholder",
             "PGPASSWORD": "redacted-placeholder",
         }):
             env = runner.fixture_environment(Path("/tmp/synthetic-home"))
-        for key in ("DATABASE_URL", "SUPABASE_DATABASE_URL", "MANUS_JWT_SECRET", "PGPASSWORD"):
+        for key in ("DATABASE_URL", "SUPABASE_DATABASE_URL", "CIRCLES_SESSION_SECRET", "PGPASSWORD"):
             self.assertNotIn(key, env)
         self.assertEqual(env["NODE_ENV"], "test")
 
@@ -100,7 +100,8 @@ class RunnerSafety(unittest.TestCase):
                     + runner.MODERATION_MIGRATIONS
                     + (runner.STORIES_MIGRATION,)
                     + INBOX_MIGRATIONS
-                    + runner.PHASE1_SCHEMA_MIGRATIONS,
+                    + runner.PHASE1_SCHEMA_MIGRATIONS
+                    + (runner.MEDIA_PREFIX_MIGRATION,),
                 )
 
         moderation_code, moderation_evidence, _moderation_calls, processes, moderation_remains = self.simulate(suite="moderation")
@@ -121,6 +122,7 @@ class RunnerSafety(unittest.TestCase):
             *INBOX_MIGRATIONS,
             runner.STORIES_MIGRATION,
             *runner.PHASE1_SCHEMA_MIGRATIONS,
+            runner.MEDIA_PREFIX_MIGRATION,
         }
 
         class FixtureRoot:
@@ -147,6 +149,12 @@ class RunnerSafety(unittest.TestCase):
                             runner.fixture_migrations(suite)
                 finally:
                     available.add(missing)
+            available.remove(runner.MEDIA_PREFIX_MIGRATION)
+            try:
+                with self.assertRaisesRegex(RuntimeError, "media-prefix migration"):
+                    runner.fixture_migrations("circle-home")
+            finally:
+                available.add(runner.MEDIA_PREFIX_MIGRATION)
 
     def test_stop_failure_cannot_report_success_or_remove_live_data(self):
         code, evidence, calls, _processes, remains = self.simulate(stop_fails=True)

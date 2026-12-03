@@ -24,8 +24,13 @@ import {
   T,
 } from "@/components/circles-ui";
 import { useMessagesScreenData } from "../../hooks/server/use-messages-screen-data";
+import { t } from "../../lib/i18n";
+import { tabLabel } from "../../lib/i18n/labels";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function MessagesScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { authState, user, refresh, showLogin } = useCircles();
   const [filter, setFilter] = useState("All");
@@ -68,12 +73,12 @@ export default function MessagesScreen() {
         >
           <View style={{ flex: 1, minWidth: 0 }}>
             {populatedInbox ? (
-              <Heading variant="title">Messages</Heading>
+              <Heading variant="title">{t("common.messages")}</Heading>
             ) : (
               <>
-                <T variant="eyebrow">KEEP THE CONVERSATION GOING</T>
+                <T variant="eyebrow">{t("chat.keepTheConversationGoing")}</T>
                 <Heading style={[s.title, { marginTop: SPACE[8] }]}>
-                  A little hello.
+                  {t("chat.aLittleHello")}
                 </Heading>
               </>
             )}
@@ -81,14 +86,14 @@ export default function MessagesScreen() {
           <IconButton
             icon="create-outline"
             onPress={() => router.push("/discover")}
-            label="Find someone to message"
+            label={t("chat.findSomeoneToMessage")}
             style={{ marginLeft: "auto" }}
           />
         </View>
         <MessageRequests />
         {!populatedInbox && (
           <T variant="body" style={{ color: C.muted }}>
-            The best connections happen one conversation at a time.
+            {t("chat.theBestConnectionsHappenOneConversation")}
           </T>
         )}
         <View
@@ -108,8 +113,8 @@ export default function MessagesScreen() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Find a conversation"
-            accessibilityLabel="Search conversations"
+            placeholder={t("chat.findAConversation")}
+            accessibilityLabel={t("chat.searchConversations")}
             maxLength={120}
             placeholderTextColor={C.muted}
             style={{
@@ -124,7 +129,7 @@ export default function MessagesScreen() {
         <View style={[s.row, { gap: SPACE[8], flexWrap: "wrap" }]}>
           {["All", "Direct", "Circles"].map((item) => (
             <Pill
-              title={item}
+              title={tabLabel(item)}
               key={item}
               selected={filter === item}
               onPress={() => setFilter(item)}
@@ -137,7 +142,7 @@ export default function MessagesScreen() {
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 32 }}>
             <Loading />
             <StatusMessage
-              message="Checking your sign-in…"
+              message={t("chat.checkingYourSignIn")}
               tone="info"
               style={{ fontSize: 14, textAlign: "center" }}
             />
@@ -145,16 +150,16 @@ export default function MessagesScreen() {
         ) : authState === "error" ? (
           <View style={{ gap: 12 }}>
             <StatusMessage
-              message="We couldn’t confirm your sign-in. Try again."
+              message={t("chat.weCouldntConfirmYourSignIn")}
               tone="error"
               style={{ fontSize: 14, textAlign: "center" }}
             />
             <Empty
               headingLevel={2}
               icon="cloud-offline-outline"
-              title="Your inbox is waiting."
-              text="Check your connection, then try the sign-in check again."
-              action="Try again"
+              title={t("chat.yourInboxIsWaiting")}
+              text={t("chat.checkYourConnectionThenTryThe")}
+              action={t("common.tryAgain")}
               onAction={refresh}
             />
           </View>
@@ -162,9 +167,9 @@ export default function MessagesScreen() {
           <Empty
             headingLevel={2}
             icon="chatbubbles-outline"
-            title="Your conversations live here."
-            text="Sign in to message your people and chat with your circles."
-            action="Sign in"
+            title={t("chat.yourConversationsLiveHere")}
+            text={t("chat.signInToMessageYourPeople")}
+            action={t("common.signIn")}
             onAction={showLogin}
           />
         ) : conversations.isLoading ? (
@@ -172,15 +177,15 @@ export default function MessagesScreen() {
         ) : conversations.error ? (
           <View style={{ gap: 12 }}>
             <StatusMessage
-              message="Couldn’t open your inbox. Try again."
+              message={t("chat.couldntOpenYourInboxTryAgain")}
               tone="error"
               style={{ fontSize: 14, textAlign: "center" }}
             />
             <Empty
               headingLevel={2}
-              title="Your inbox is unavailable right now."
-              text="Check your connection and try again."
-              action="Try again"
+              title={t("chat.yourInboxIsUnavailableRightNow")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => {
                 void conversations.refetch();
               }}
@@ -190,18 +195,18 @@ export default function MessagesScreen() {
           <Empty
             headingLevel={2}
             icon="chatbubble-ellipses-outline"
-            title="No accessible conversations on this page."
-            text="Conversations may have changed. Continue to an older page or return to the newest conversations."
-            action="Newest conversations"
+            title={t("chat.noAccessibleConversationsOnThisPage")}
+            text={t("chat.conversationsMayHaveChangedContinueTo")}
+            action={t("chat.newestConversations")}
             onAction={() => setPaging({ scope, cursors: [] })}
           />
         ) : matchState === "no-match" ? (
           <Empty
             headingLevel={2}
             icon="search-outline"
-            title="No conversations match your filters."
-            text="Try a different search, or clear your search and filters to see every conversation."
-            action="Clear search and filters"
+            title={t("chat.noConversationsMatchYourFilters")}
+            text={t("chat.tryADifferentSearchOrClear")}
+            action={t("chat.clearSearchAndFilters")}
             onAction={() => {
               setSearch("");
               setFilter("All");
@@ -211,9 +216,9 @@ export default function MessagesScreen() {
           <Empty
             headingLevel={2}
             icon="chatbubble-ellipses-outline"
-            title="It starts with a hello."
-            text="Message a creator from their profile, or open the chat in a circle you’ve joined."
-            action="Find your people"
+            title={t("chat.itStartsWithAHello")}
+            text={t("chat.messageACreatorFromTheirProfile")}
+            action={t("chat.findYourPeople")}
             onAction={() => router.push("/discover")}
           />
         ) : (
@@ -277,7 +282,7 @@ export default function MessagesScreen() {
                     numberOfLines={1}
                     style={{ color: C.muted }}
                   >
-                    {conversation.lastMessage || "No messages yet."}
+                    {conversation.lastMessage || t("chat.noMessagesYet")}
                   </T>
                 </View>
                 <View
@@ -326,7 +331,7 @@ export default function MessagesScreen() {
             <View style={[s.row, { gap: 12, paddingVertical: 18 }]}>
               {cursor && (
                 <Pill
-                  title="Previous page"
+                  title={t("chat.previousPage")}
                   onPress={() =>
                     setPaging({ scope, cursors: cursors.slice(0, -1) })
                   }
@@ -334,7 +339,7 @@ export default function MessagesScreen() {
               )}
               {conversations.data?.nextCursor && (
                 <Pill
-                  title="Older conversations"
+                  title={t("chat.olderConversations")}
                   onPress={() => {
                     const next = conversations.data?.nextCursor;
                     if (next) setPaging({ scope, cursors: [...cursors, next] });

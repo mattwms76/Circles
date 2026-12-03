@@ -75,6 +75,29 @@ describe("client identity", () => {
     ).toHaveLength(1);
   });
 
+  it("reports each distinct proxy peer once, never the forwarded client, and stays bounded", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const from = (peer: string) =>
+      ({
+        ip: "10.0.0.1",
+        headers: { "x-forwarded-for": "198.51.100.23" },
+        socket: { remoteAddress: peer },
+      }) as unknown as Request;
+    clientNetworkAddress(from("10.1.2.3"));
+    clientNetworkAddress(from("10.1.2.3"));
+    clientNetworkAddress(from("10.1.2.4"));
+    for (let i = 0; i < 20; i++) clientNetworkAddress(from(`10.2.0.${i}`));
+    const calls = vi
+      .mocked(logWarning)
+      .mock.calls.filter(
+        (c) => c[0] === "client_identity.untrusted_forwarded_for",
+      );
+    expect(calls).toHaveLength(8);
+    const peers = calls.map((c) => (c[1] as { proxyPeer: string }).proxyPeer);
+    expect(peers.slice(0, 2)).toEqual(["10.1.2.3", "10.1.2.4"]);
+    expect(JSON.stringify(calls)).not.toContain("198.51.100.23");
+  });
+
   it("does not warn when there is no forwarding header", () => {
     vi.stubEnv("NODE_ENV", "production");
     clientNetworkAddress(req("10.0.0.1"));
@@ -117,6 +140,64 @@ describe("SharedEmailAuthThrottle", () => {
       true,
       false,
     ]);
+  });
+
+  it("a single network's flood cannot spend the global budget everyone shares", async () => {
+    // Production shape: the global budget is far wider than one network's.
+    const throttle = new SharedEmailAuthThrottle(
+      { accountLimit: 8, networkLimit: 32, globalLimit: 256 },
+      env,
+    );
+    let admitted = 0;
+    // One network hammers 1,000 different accounts inside one window.
+    for (let n = 0; n < 1_000; n += 1) {
+      if (
+        await throttle.checkAndRecordAdmission(
+          { accountKey: `flood-${n}`, networkKey: "attacker" },
+          1000,
+        )
+      ) {
+        admitted += 1;
+      }
+    }
+    expect(admitted).toBe(32);
+    // Only the 32 admitted attempts were charged globally, so 224 strangers still get in.
+    const others: boolean[] = [];
+    for (let n = 0; n < 224; n += 1) {
+      others.push(
+        await throttle.checkAndRecordAdmission(
+          { accountKey: `person-${n}`, networkKey: `home-${n}` },
+          1000,
+        ),
+      );
+    }
+    expect(others.every(Boolean)).toBe(true);
+    // And the global budget still holds exactly at its limit.
+    expect(
+      await throttle.checkAndRecordAdmission(
+        { accountKey: "one-more", networkKey: "home-one-more" },
+        1000,
+      ),
+    ).toBe(false);
+  });
+
+  it("a refused network stops charging the account it names", async () => {
+    const throttle = new SharedEmailAuthThrottle(
+      { accountLimit: 3, networkLimit: 2, globalLimit: 100 },
+      env,
+    );
+    const ask = (networkKey: string) =>
+      throttle.checkAndRecordAdmission(
+        { accountKey: "victim", networkKey },
+        1000,
+      );
+    expect([await ask("attacker"), await ask("attacker")]).toEqual([
+      true,
+      true,
+    ]);
+    // The attacker's network is now refused; further attempts must not burn the victim's budget.
+    for (let n = 0; n < 20; n += 1) expect(await ask("attacker")).toBe(false);
+    expect(await ask("victim-home")).toBe(true);
   });
 
   it("refuses incomplete keys", async () => {

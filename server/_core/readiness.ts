@@ -1,5 +1,7 @@
 import { getDb, type CirclesDatabase } from "../db";
-import { loadTurnConfiguration } from "../turn-config";
+import { isLiveFeatureEnabled } from "../platform-settings";
+import { describeRateLimitStore } from "../rate-limit";
+import { describeLiveMediaTransport } from "../live-transport";
 import { getMediaUploadBudgetStatus } from "../media-upload-budget-contract";
 import { withOperationDeadline } from "./bounded-network";
 import {
@@ -8,34 +10,50 @@ import {
 } from "./database-contracts";
 import { getEmailAuthStatus, isEmailAuthEnabled } from "./email-auth";
 
-export const READINESS_DATABASE_DEADLINE_MS = 5_000;
+const READINESS_DATABASE_DEADLINE_MS = 5_000;
 
-export type ReadinessEvidence = DatabaseReadinessEvidence;
+type ReadinessEvidence = DatabaseReadinessEvidence;
 
-export type BackendReadinessStatus = {
+type BackendReadinessStatus = {
   ok: boolean;
   database: boolean;
   oauthState: boolean;
+  rateLimitStore: boolean;
   liveRelay: boolean;
   mediaUploadBudget: boolean;
   emailAuth?: boolean;
 };
 
-export type PublicReadinessStatus = {
+type PublicReadinessStatus = {
   ok: boolean;
   liveRelay: boolean;
   liveReady: boolean;
+  rateLimitStore: boolean;
   mediaUploadBudget: boolean;
   mediaUploadReady: boolean;
 };
 
+/**
+ * The 27 durable application tables are the floor, not an exact count. Every approved additive
+ * migration adds RLS tables (live mutes, schedules, graduation, posters...), and an exact match
+ * silently turned production readiness off after each one. Fewer tables still fails closed, and
+ * the exact catalog checks live in critical_contract_ready.
+ */
+export const MIN_APP_TABLE_COUNT = 27;
+
 export function readinessFromEvidence(evidence: ReadinessEvidence | null) {
   const database =
     evidence?.runtime_role === "circles_app_runtime" &&
-    Number(evidence.app_table_count) === 27 &&
+    Number(evidence.app_table_count) >= MIN_APP_TABLE_COUNT &&
     evidence.critical_contract_ready === true;
   const oauthState = database && evidence?.oauth_store_ready === true;
-  return { ok: database && oauthState, database, oauthState };
+  const rateLimitStore = evidence?.rate_limit_store_ready === true;
+  return {
+    ok: database && oauthState && rateLimitStore,
+    database,
+    oauthState,
+    rateLimitStore,
+  };
 }
 
 /**
@@ -45,26 +63,29 @@ export function readinessFromEvidence(evidence: ReadinessEvidence | null) {
 export function publicReadinessFromStatus(
   status: Pick<
     BackendReadinessStatus,
-    "ok" | "liveRelay" | "mediaUploadBudget"
+    "ok" | "liveRelay" | "rateLimitStore" | "mediaUploadBudget"
   >,
 ): PublicReadinessStatus {
   return {
     ok: status.ok,
     liveRelay: status.liveRelay,
     liveReady: status.ok && status.liveRelay,
+    rateLimitStore: status.rateLimitStore,
     mediaUploadBudget: status.mediaUploadBudget,
     mediaUploadReady: status.ok && status.mediaUploadBudget,
   };
 }
 
 /** Catalog/permission aggregates only: no user rows, credentials or host names. */
-export const READINESS_SQL = DATABASE_READINESS_SQL;
+const READINESS_SQL = DATABASE_READINESS_SQL;
 
-export type ReadinessDependencies = {
+type ReadinessDependencies = {
   getDatabase?: typeof getDb;
   databaseDeadlineMs?: number;
   emailAuthEnabled?: boolean;
   getEmailStatus?: typeof getEmailAuthStatus;
+  isLiveFeatureEnabled?: typeof isLiveFeatureEnabled;
+  describeRateLimitStore?: typeof describeRateLimitStore;
 };
 
 export async function checkBackendReadiness(
@@ -98,13 +119,41 @@ export async function checkBackendReadiness(
   ).ready;
   let liveRelay = false;
   try {
-    liveRelay = loadTurnConfiguration() !== null;
+    const liveReleaseAccepted =
+      process.env.NODE_ENV !== "production" ||
+      (process.env.CIRCLES_LIVE_RELEASE_ACCEPTED === "true" &&
+        process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED === "true");
+    const liveAdminEnabled =
+      process.env.NODE_ENV !== "production" ||
+      (liveReleaseAccepted &&
+        database !== null &&
+        (await (dependencies.isLiveFeatureEnabled ?? isLiveFeatureEnabled)(
+          database,
+        )));
+    liveRelay =
+      liveReleaseAccepted &&
+      liveAdminEnabled &&
+      // A LiveKit SFU, or P2P with a validated TURN relay. A partial LiveKit
+      // configuration is never silently downgraded to P2P.
+      describeLiveMediaTransport().configured;
   } catch {
-    // Missing/unsafe relay disables live, not unrelated auth/feed/DM routes.
+    // Missing acceptance, admin enablement, or a safe media transport disables Live, not unrelated API routes.
   }
   const baseline = readinessFromEvidence(evidence);
+  const rateLimitStoreConfiguration = (
+    dependencies.describeRateLimitStore ?? describeRateLimitStore
+  )();
+  const rateLimitStore =
+    baseline.rateLimitStore &&
+    rateLimitStoreConfiguration.configured !== "memory" &&
+    !rateLimitStoreConfiguration.fellBackToMemory;
+  const coreBaseline = {
+    ...baseline,
+    ok: baseline.ok && rateLimitStore,
+    rateLimitStore,
+  };
   if (!(dependencies.emailAuthEnabled ?? isEmailAuthEnabled())) {
-    return { ...baseline, liveRelay, mediaUploadBudget };
+    return { ...coreBaseline, liveRelay, mediaUploadBudget };
   }
   let emailAuth = false;
   try {
@@ -118,7 +167,10 @@ export async function checkBackendReadiness(
   }
   return {
     ...baseline,
-    ok: baseline.ok && emailAuth,
+    ok: coreBaseline.ok && emailAuth,
+    database: coreBaseline.database,
+    oauthState: coreBaseline.oauthState,
+    rateLimitStore: coreBaseline.rateLimitStore,
     liveRelay,
     mediaUploadBudget,
     emailAuth,
