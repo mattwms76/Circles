@@ -1,17 +1,13 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { stories } from "../drizzle/stories-schema";
 import { circles, comments, messages, posts, users } from "../drizzle/schema";
+import { streams } from "../drizzle/live-schema";
 import {
-  activeHostLeases,
-  liveSignals,
-  liveViewers,
-  streams,
-} from "../drizzle/live-schema";
-import { loadLiveTransportOrNull } from "./live-handlers-shared";
-import { closeLiveKitRoom } from "./livekit-rooms";
-import { notifyLiveStreamEnded } from "./live-realtime";
-import { publishRealtime } from "./realtime-bus";
+  endLiveStreamsInTransaction,
+  finalizeEndedStreamsPostCommit,
+  type EndedStreamNotice,
+} from "./live-stream-ending";
 import {
   accountSuspensions,
   contentTakedowns,
@@ -270,67 +266,6 @@ async function recordAdminAction(
   });
 }
 
-type EndedStreamNotice = {
-  streamId: number;
-  recipientIds: number[];
-};
-
-/** Ends live streams immediately (used by takedown and suspension). */
-async function endStreams(
-  tx: CirclesTransaction,
-  streamIds: number[],
-): Promise<EndedStreamNotice[]> {
-  if (!streamIds.length) return [];
-  const ended = await tx
-    .update(streams)
-    .set({ status: "ended", endedAt: new Date() })
-    .where(and(inArray(streams.id, streamIds), eq(streams.status, "live")))
-    .returning({ id: streams.id, hostId: streams.hostId });
-  if (!ended.length) return [];
-  const endedIds = ended.map((row) => row.id);
-  const viewerRows = await tx
-    .select({ streamId: liveViewers.streamId, userId: liveViewers.userId })
-    .from(liveViewers)
-    .where(
-      and(
-        inArray(liveViewers.streamId, endedIds),
-        sql`${liveViewers.leftAt} is null`,
-      ),
-    );
-  await tx.delete(liveSignals).where(inArray(liveSignals.streamId, endedIds));
-  await tx
-    .update(activeHostLeases)
-    .set({ streamId: null, lastHeartbeatAt: null })
-    .where(inArray(activeHostLeases.streamId, endedIds));
-  return ended.map((stream) => {
-    const recipients = new Set<number>();
-    if (stream.hostId !== null) recipients.add(stream.hostId);
-    for (const v of viewerRows) {
-      if (v.streamId === stream.id) recipients.add(v.userId);
-    }
-    return { streamId: stream.id, recipientIds: [...recipients] };
-  });
-}
-
-async function finalizeEndedStreamsPostCommit(
-  notices: readonly EndedStreamNotice[],
-): Promise<void> {
-  if (!notices.length) return;
-  const transport = loadLiveTransportOrNull();
-  for (const { streamId, recipientIds } of notices) {
-    notifyLiveStreamEnded(streamId);
-    // A taken-down stream or suspended host is filtered out by resolveLiveRealtimeAudience,
-    // so also notify the participants who were in the room when the stream was ended.
-    for (const userId of recipientIds) {
-      publishRealtime(userId, { type: "live", streamId, kind: "state" });
-      publishRealtime(userId, { type: "live_list" });
-    }
-    if (transport?.kind === "sfu") {
-      await closeLiveKitRoom(transport.livekit, streamId);
-    }
-  }
-}
-
 async function takedownWithTx(
   tx: CirclesTransaction,
   adminId: number,
@@ -363,7 +298,9 @@ async function takedownWithTx(
       setWhere: ne(contentTakedowns.source, "author_deleted"),
     });
   const ended =
-    targetType === "live_stream" ? await endStreams(tx, [targetId]) : [];
+    targetType === "live_stream"
+      ? await endLiveStreamsInTransaction(tx, [targetId])
+      : [];
   await recordAdminAction(tx, {
     adminId,
     action: "takedown",
@@ -404,7 +341,7 @@ async function suspendWithTx(
     .select({ id: streams.id })
     .from(streams)
     .where(and(eq(streams.hostId, userId), eq(streams.status, "live")));
-  const ended = await endStreams(
+  const ended = await endLiveStreamsInTransaction(
     tx,
     live.map((row) => row.id),
   );
