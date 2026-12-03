@@ -38,7 +38,13 @@ export function useCircleManage(
     > &
     Pick<
       ReturnType<typeof useCircleMembership>,
-      "approve" | "deletePost" | "refresh" | "remove" | "role" | "utils"
+      | "approve"
+      | "decline"
+      | "deletePost"
+      | "refresh"
+      | "remove"
+      | "role"
+      | "utils"
     >,
 ) {
   const {
@@ -47,6 +53,7 @@ export function useCircleManage(
     circleActionScope,
     circleId,
     currentHome,
+    decline,
     deletePost,
     feed,
     homeEditorScope,
@@ -147,7 +154,8 @@ export function useCircleManage(
     if (!pendingAction) return;
 
     const declinesRequest = member.role === "pending";
-    remove.mutate(
+    // A pending request is declined, never removed: removal bans, a decline lets them ask again.
+    (declinesRequest ? decline : remove).mutate(
       { circleId, userId: member.user.id },
       {
         onSuccess: () => {
