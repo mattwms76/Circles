@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { Heading, Button, C, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { CircleManageBans } from "./circle-manage-bans";
 import { CircleManageHome } from "./circle-manage-home";
 import { CircleManageMembers } from "./circle-manage-members";
 import { CircleManagePosts } from "./circle-manage-posts";
@@ -122,6 +123,12 @@ export function CircleManageTab({
             removeManagedMember={removeManagedMember}
             updateMemberRole={updateMemberRole}
             user={user}
+          />
+          <CircleManageBans
+            canManageCircleContents={canManageCircleContents}
+            circleId={circleId}
+            narrowActions={narrowActions}
+            visible={group.role === "owner" || group.role === "moderator"}
           />
           <CircleManagePosts
             canManageCircleContents={canManageCircleContents}

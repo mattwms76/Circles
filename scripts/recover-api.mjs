@@ -760,6 +760,13 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     input: { limit: 20 },
     identifier: { source: "circleId", field: "circleId" },
   },
+  // Owner/moderator only, like moderation.list: an ordinary probe account receives FORBIDDEN.
+  "social.bansPage": {
+    expected: "paged-object",
+    requiresAuth: true,
+    input: { limit: 20 },
+    identifier: { source: "circleId", field: "circleId" },
+  },
   "social.circles": { expected: "array", requiresAuth: true, input: {} },
   "social.graduationStatus": {
     expected: "object",
