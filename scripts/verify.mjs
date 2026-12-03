@@ -30,7 +30,9 @@ export function hasLocalPostgres(env = process.env, exists = existsSync) {
     env.CIRCLES_SAFETY_PG_BIN || "/usr/lib/postgresql/17/bin",
     env.CIRCLES_SOCIAL_PG_BIN || "/usr/lib/postgresql/16/bin",
   ];
-  if (!bins.every((bin) => exists(`${bin}/initdb`) && exists(`${bin}/postgres`))) {
+  if (
+    !bins.every((bin) => exists(`${bin}/initdb`) && exists(`${bin}/postgres`))
+  ) {
     return false;
   }
   const path = (env.PATH ?? "").split(":").filter(Boolean);
