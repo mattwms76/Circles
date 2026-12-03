@@ -4,9 +4,11 @@ import { spaceProcedure } from "./age-gate";
 import {
   approveMember,
   createCircle,
+  declineJoinRequest,
   deleteCircle,
   joinCircle,
   leaveCircle,
+  listCircleBansPage,
   listMembersPage,
   removeMember,
   setCircleMembership,
@@ -128,6 +130,40 @@ export const socialCircleProcedures = {
       setMemberRole(ctx.user.id, input.circleId, input.userId, input.role),
     ),
 
+  /** Owner or moderator: the circle's bans, newest first, so one can be lifted. */
+  bansPage: spaceProcedure
+    .input(
+      z.object({
+        circleId: id,
+        cursor: feedPageCursor.optional(),
+        limit: pageLimit,
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const page = await listCircleBansPage(ctx.user.id, input.circleId, {
+        ...(input.cursor
+          ? {
+              cursor: {
+                createdAt: new Date(input.cursor.createdAt),
+                id: input.cursor.id,
+                createdAtExact: input.cursor.createdAtExact,
+              },
+            }
+          : {}),
+        limit: input.limit,
+      });
+      return {
+        ...page,
+        nextCursor: page.nextCursor
+          ? {
+              createdAt: page.nextCursor.createdAt.toISOString(),
+              id: page.nextCursor.id,
+              createdAtExact: page.nextCursor.createdAtExact,
+            }
+          : null,
+      };
+    }),
+
   unbanMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
@@ -144,5 +180,12 @@ export const socialCircleProcedures = {
     .input(z.object({ circleId: id, userId: id }))
     .mutation(({ ctx, input }) =>
       approveMember(ctx.user.id, input.circleId, input.userId),
+    ),
+
+  /** Owner or moderator: turn down a pending join request without banning the person. */
+  declineJoinRequest: spaceProcedure
+    .input(z.object({ circleId: id, userId: id }))
+    .mutation(({ ctx, input }) =>
+      declineJoinRequest(ctx.user.id, input.circleId, input.userId),
     ),
 };

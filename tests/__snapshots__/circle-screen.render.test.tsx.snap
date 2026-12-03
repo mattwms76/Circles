@@ -916,6 +916,55 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      ]
     },
     {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "level": 2,
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Banned"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "People removed from the circle can’t ask to join again until their ban is lifted."
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 13,
+         "lineHeight": 19
+        }
+       },
+       "children": [
+        "No one is banned from this circle."
+       ]
+      }
+     ]
+    },
+    {
      "type": "T",
      "props": {
       "style": {
@@ -1927,6 +1976,55 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
          },
          "children": null
         }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "level": 2,
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Banned"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "People removed from the circle can’t ask to join again until their ban is lifted."
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 13,
+         "lineHeight": 19
+        }
+       },
+       "children": [
+        "No one is banned from this circle."
        ]
       }
      ]

@@ -7,11 +7,11 @@ import {
   assertDepartureKeepsEligibleModerator,
   repairCircleGovernance,
 } from "./circle-governance";
-import { and, asc, eq, gt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
 import { circles, memberships } from "../drizzle/schema";
-import type { Circle, Member } from "../shared/social";
+import type { Circle, Member, Profile } from "../shared/social";
 import { recordMembershipApprovalActivity } from "./activity-events";
 import {
   assertCircleInViewerSpace,
@@ -467,6 +467,123 @@ export async function unbanCircleMember(
     });
   });
   return { success: true };
+}
+
+/**
+ * Declines a pending join request. Owner or moderator only, the same authority as approving one.
+ * Only a still-pending row is deleted, and no ban is recorded: the person may ask again later.
+ * The audit entry reuses the 0049 action vocabulary (member_removed, detail request_declined), so
+ * no CHECK change is needed before this can be deployed.
+ */
+export async function declineJoinRequest(
+  actorId: number,
+  circleId: number,
+  targetUserId: number,
+): Promise<{ success: true }> {
+  const db = await requireDb();
+  await db.transaction(async (tx) => {
+    const { actorRole, targetRole } = await lockForMemberManagement(
+      tx,
+      actorId,
+      circleId,
+      targetUserId,
+    );
+    if (!canModerateCircle(actorRole) || targetRole !== "pending") {
+      apiError(
+        "FORBIDDEN",
+        "Only an owner or moderator may decline a pending join request",
+      );
+    }
+    const declined = await tx
+      .delete(memberships)
+      .where(
+        and(
+          eq(memberships.circleId, circleId),
+          eq(memberships.userId, targetUserId),
+          eq(memberships.role, "pending"),
+        ),
+      )
+      .returning({ id: memberships.id });
+    if (declined.length === 0) {
+      apiError("NOT_FOUND", "That join request is no longer pending");
+    }
+    await recordMemberAudit(tx, {
+      circleId,
+      actorId,
+      subjectId: targetUserId,
+      action: "member_removed",
+      detail: "request_declined",
+    });
+  });
+  return { success: true };
+}
+
+export type CircleBan = { user: Profile; bannedAt: string };
+
+/**
+ * The people banned from a circle, newest ban first, so an owner or moderator can lift one.
+ * Bans on people the viewer cannot currently see (other age space, a block either way, a
+ * suspension) are left out, matching the member list. Before the optional 0050 bans table is
+ * provisioned there is nothing to list.
+ */
+export async function listCircleBansPage(
+  actorId: number,
+  circleId: number,
+  options: { cursor?: CircleDateIdCursor; limit?: number } = {},
+): Promise<CursorPage<CircleBan, CircleDateIdCursor>> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    const { role } = await lockCircleAccessForProtectedRead(
+      tx,
+      actorId,
+      circleId,
+    );
+    if (!canModerateCircle(role)) {
+      apiError("FORBIDDEN", "Only an owner or moderator may view bans");
+    }
+    const bansReady = await tx.execute(
+      sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+    );
+    if (
+      (bansReady.rows[0] as { present?: boolean } | undefined)?.present !== true
+    ) {
+      return { items: [], nextCursor: null, hasMore: false };
+    }
+    const clauses: SQL[] = [
+      eq(circleBans.circleId, circleId),
+      viewerCanSeeUserSql(actorId, circleBans.userId),
+    ];
+    if (options.cursor) {
+      const cursorCreatedAt = options.cursor.createdAtExact
+        ? sql`${options.cursor.createdAtExact}::timestamptz`
+        : options.cursor.createdAt;
+      clauses.push(
+        or(
+          lt(circleBans.createdAt, cursorCreatedAt),
+          and(
+            eq(circleBans.createdAt, cursorCreatedAt),
+            lt(circleBans.id, options.cursor.id),
+          ),
+        )!,
+      );
+    }
+    const limit = socialPageLimit(options.limit);
+    const rows = await tx
+      .select({
+        id: circleBans.id,
+        userId: circleBans.userId,
+        createdAt: circleBans.createdAt,
+        preciseCreatedAt: sql<string>`to_char(${circleBans.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
+      .from(circleBans)
+      .where(and(...clauses))
+      .orderBy(desc(circleBans.createdAt), desc(circleBans.id))
+      .limit(limit + 1);
+    return mapBoundedDateIdPage(rows, limit, async (row) => ({
+      user: await displayProfileWithDb(tx, row.userId, actorId),
+      bannedAt: row.createdAt.toISOString(),
+    }));
+  });
 }
 
 export async function approveMember(
