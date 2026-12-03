@@ -15,6 +15,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { CIRCLE_CATEGORIES } from "../shared/circle-categories";
 import type { InterestId, OnboardingStep } from "../shared/onboarding";
 
 /**
@@ -190,6 +191,13 @@ export const circles = circlesApp.table(
     check(
       "circles_space_check",
       sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
+    ),
+    // Added by operations/migrations/0064_circles_category_list.sql.
+    check(
+      "circles_category_check",
+      sql`${table.category} IN (${sql.raw(
+        CIRCLE_CATEGORIES.map((category) => `'${category}'`).join(", "),
+      )})`,
     ),
   ],
 );

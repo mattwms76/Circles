@@ -171,5 +171,10 @@ export const es = {
     fitness: "Fitness",
     music: "Música",
     food: "Comida",
+    travel: "Viajes",
+    books: "Libros",
+    gaming: "Videojuegos",
+    technology: "Tecnología",
+    art: "Arte",
   },
 } satisfies TranslatedCatalog;

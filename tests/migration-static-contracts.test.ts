@@ -112,6 +112,8 @@ describe("migration static contracts", () => {
     for (const name of [
       "0061_circles_validate_stream_host_fk.sql",
       "0062_circles_health_runs_force_rls.sql",
+      "0063_circles_ops_health_contract_refresh.sql",
+      "0064_circles_category_list.sql",
     ]) {
       const text = readFileSync(path.join(migrationsDir, name), "utf8");
       expect(text, name).toMatch(/DBPOLICY_OWNER_APPROVED_V1/);
