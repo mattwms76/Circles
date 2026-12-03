@@ -1,0 +1,4 @@
+#!/bin/sh
+# Circles pre-push gate: formatting, TypeScript and lint must pass before a push.
+# Install once per clone with `pnpm hooks:install`. Bypass only in an emergency: git push --no-verify
+exec node scripts/verify.mjs --quick
