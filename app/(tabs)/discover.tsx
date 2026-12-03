@@ -53,12 +53,15 @@ import {
   CollectionFooter,
   RetainedPagedError,
 } from "../../components/discover/discover-collection-controls";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 type ScopedFollowValues = { scope: string; values: Record<number, boolean> };
 type ScopedFollowPending = { scope: string; ids: Set<number> };
 type ScopedFollowError = { scope: string; personId: number; message: string };
 
 export default function DiscoverScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { user } = useCircles();
   const discoverScope = batch3AccountResourceScope(user?.id, "discover");
 

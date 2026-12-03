@@ -27,6 +27,11 @@ export const LOCALES = {
 export type ShippedLocale = keyof typeof LOCALES;
 export type AppLocale = ShippedLocale | typeof PSEUDO_LOCALE;
 
+/** Whether `tag` is exactly a shipped locale key (used to validate a saved choice). */
+export function isShippedLocale(tag: string): tag is ShippedLocale {
+  return Object.prototype.hasOwnProperty.call(LOCALES, tag);
+}
+
 let pseudoCatalog: TranslatedCatalog | undefined;
 
 export function catalogFor(locale: AppLocale): TranslatedCatalog {

@@ -60,8 +60,11 @@ import { ReportButton } from "@/components/report-controls";
 import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function LiveScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { id } = useLocalSearchParams<{ id: string | string[] }>();
   const streamId = parsePositiveSafeId(id);
 

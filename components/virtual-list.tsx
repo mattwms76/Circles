@@ -2,6 +2,8 @@ import type { ReactElement, ReactNode } from "react";
 import * as RN from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 
+import { getLocale } from "../lib/i18n";
+
 export type VirtualListProps<T> = {
   data: readonly T[];
   keyExtractor: (item: T, index: number) => string;
@@ -32,6 +34,10 @@ export function VirtualList<T>({
   contentContainerStyle,
   itemSeparatorHeight = 0,
 }: VirtualListProps<T>): ReactElement {
+  // FlatList cells only re-render when data or extraData change. The screen that
+  // owns this list re-renders on a language change (useLocale), so passing the
+  // active locale as extraData updates translated rows in place.
+  const locale = getLocale();
   let FlatListComponent:
     ((props: Record<string, unknown>) => ReactElement) | undefined;
   try {
@@ -50,6 +56,7 @@ export function VirtualList<T>({
     return (
       <FlatListComponent
         data={data}
+        extraData={locale}
         keyExtractor={keyExtractor}
         renderItem={({ item, index }: { item: T; index: number }) =>
           renderItem(item, index)

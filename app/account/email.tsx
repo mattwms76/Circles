@@ -10,8 +10,11 @@ import {
   type CurrentAuthOperation,
 } from "../../lib/auth-operation";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function AccountEmailScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { authState, completeNativeLogin, refresh, user } = useCircles();
   const returnToProfile = useCallback(() => {

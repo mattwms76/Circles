@@ -20,8 +20,11 @@ import {
   T,
 } from "@/components/circles-ui";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function ActivityPreferencesScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { authState, refresh, showLogin, user } = useCircles();
   // Exactly one way back: the shell header on narrow layouts, this close button on wide ones.

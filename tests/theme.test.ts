@@ -12,6 +12,12 @@ import {
   themeLabPreviewPalettes,
   themeLabPreviewSchemes,
 } from "../lib/batch5-theme-lab";
+
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
 vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));

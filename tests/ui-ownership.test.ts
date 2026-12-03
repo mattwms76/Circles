@@ -356,6 +356,9 @@ function fixture() {
       // Copy comes from the real translation layer (English catalog).
       if (path === resolve(root, "lib/i18n")) return i18n;
       if (path === resolve(root, "lib/i18n/labels")) return i18nLabels;
+      // Screens subscribe to language changes; this host has no React dispatcher.
+      if (path === resolve(root, "lib/i18n/use-locale"))
+        return { useLocale: i18n.getLocale };
       if (existsSync(path + ".ts")) return load(path + ".ts");
       if (existsSync(path + ".tsx")) return load(path + ".tsx");
       throw new Error(`Unsupported component import: ${spec}`);
