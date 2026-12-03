@@ -8,6 +8,9 @@ them, because that would change the recorded order.
 | 0016 | `0016_audit_remediation.sql`, then `0016_circles_validate_constraints.sql` |
 | 0017 | `0017_circles_dedicated_app_login.sql`, then `0017_member_features.sql` |
 
+`0060` to `0062` were prepared as `0052` to `0054` on 30 Nov 2026 and renumbered on 3 Dec 2026,
+before any of them ran, because main had already used `0052` to `0059` for other files.
+
 Rules for new migrations:
 
 - Take the next free number after the highest one in this folder. Never reuse a number.

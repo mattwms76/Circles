@@ -50,3 +50,19 @@ replay. The catalog checks below cover the schema that did build.
 
 The orphan refusal branch in `0053` was exercised: with one orphan row, it stopped and changed nothing,
 and the rolled-back test left no residue. Live application of `0052` to `0054` needs owner approval.
+
+## Renumbering, 3 Dec 2026
+
+Main had already used `0052` to `0059` by the time this branch was rebased, so the prepared files
+were renumbered before any of them ran:
+
+| Prepared as | Now | Change |
+|-------------|-----|--------|
+| `0052_circles_fk_covering_indexes.sql` | `0060_circles_fk_covering_indexes.sql` | Cut from 16 indexes to 6. Main's `0055_circles_fk_covering_indexes.sql` already covers the other 10 foreign keys on the same columns, so keeping them would build duplicate indexes. |
+| `0053_circles_validate_stream_host_fk.sql` | `0061_circles_validate_stream_host_fk.sql` | Renumbered only |
+| `0054_circles_health_runs_force_rls.sql` | `0062_circles_health_runs_force_rls.sql` | Renumbered only |
+
+The rehearsal could not build `0016`, so it could not see `circles_pinned_post_same_circle_idx`
+(`"pinnedPostId", id`). If that index exists on live, it already covers `circles."pinnedPostId"`.
+The approval packet, `operations/proposals/apply-0060-0062-approval.md`, has a read-only preflight
+that lists any index already leading on each of the 6 columns, and that statement is skipped.

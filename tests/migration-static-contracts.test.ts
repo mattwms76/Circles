@@ -75,7 +75,7 @@ describe("migration static contracts", () => {
 
   it("keeps CREATE INDEX CONCURRENTLY outside a transaction block", () => {
     const text = readFileSync(
-      path.join(migrationsDir, "0052_circles_fk_covering_indexes.sql"),
+      path.join(migrationsDir, "0060_circles_fk_covering_indexes.sql"),
       "utf8",
     );
     expect(text).toMatch(/CREATE INDEX CONCURRENTLY/);
@@ -84,9 +84,9 @@ describe("migration static contracts", () => {
 
   it("requires owner approval before every prepared change", () => {
     for (const name of [
-      "0052_circles_fk_covering_indexes.sql",
-      "0053_circles_validate_stream_host_fk.sql",
-      "0054_circles_health_runs_force_rls.sql",
+      "0060_circles_fk_covering_indexes.sql",
+      "0061_circles_validate_stream_host_fk.sql",
+      "0062_circles_health_runs_force_rls.sql",
     ]) {
       const text = readFileSync(path.join(migrationsDir, name), "utf8");
       expect(text, name).toMatch(/DBPOLICY_OWNER_APPROVED_V1/);
