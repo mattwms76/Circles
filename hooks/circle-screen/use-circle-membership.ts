@@ -56,11 +56,13 @@ export function useCircleMembership(
     setPendingMembershipScope,
   } = ctx;
   const utils = trpc.useUtils();
-  const { membership, chat, role, remove, approve, deletePost } =
+  const { membership, chat, role, remove, approve, decline, deletePost } =
     useCircleMutations();
   const refresh = () => {
     void circle.refetch();
     void members.refetch();
+    // Removing a member bans them, so the owner's Banned list changes too.
+    void utils.social.bansPage.invalidate({ circleId });
     void feed.refetch();
     void utils.circleHome.get.invalidate({ circleId });
     void invalidateCircleDirectories(utils);
@@ -175,6 +177,7 @@ export function useCircleMembership(
 
   return {
     approve,
+    decline,
     deletePost,
     isChatPending,
     isMembershipPending,
