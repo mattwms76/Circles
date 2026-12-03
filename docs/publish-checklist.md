@@ -18,7 +18,7 @@ account holder; the rest are done or tracked in a PR.
 
 | Item | State |
 |---|---|
-| 0028 to 0031, 0033 to 0042, 0045, 0046, 0051, 0052, 0053, 0058, 0059 | Applied |
+| 0028 to 0031, 0033 to 0059 (0052 is `live_mutes_and_schedules`) | Applied. 0043, 0044, 0056 and 0057 were applied on 3 Dec 2026, after a read-only catalog check found them missing while code depending on them was already on main. 0047 to 0050 were confirmed present in the live catalog the same day. |
 | 0032 app login hardening | In effect: login on, no superuser or RLS bypass, runtime membership set-only, connection limit 20. The file itself cannot re-run because it checks the original password. |
 | `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |
