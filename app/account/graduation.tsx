@@ -14,6 +14,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { useTeenGraduation } from "@/hooks/server/use-teen-graduation";
 import { SPACE } from "@/lib/ui-scales";
 import { getFormattingLocale, t } from "@/lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 function birthdayLabel(iso: string): string {
   return new Date(iso).toLocaleDateString(getFormattingLocale(), {
@@ -29,6 +30,8 @@ function birthdayLabel(iso: string): string {
  * follows, messages and posts never move: they stay in Teen Space by design.
  */
 export default function GraduationScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { user } = useCircles();
   const { status, setChoice, runMoves } = useTeenGraduation(Boolean(user));
   const data = status.data;

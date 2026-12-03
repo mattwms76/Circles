@@ -8,6 +8,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveD28008AuthPresentation } from "../lib/auth-presentation";
 import { expandComponents } from "./helpers/expand-components";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 const fixture = vi.hoisted(() => ({
   authState: "guest",
   user: null as { id: number; name: string } | null,

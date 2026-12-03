@@ -21,8 +21,11 @@ import {
 } from "@/components/circles-ui";
 import { useLiveLobbyData } from "../../hooks/server/use-live-lobby-data";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function LiveLobby() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { requireAuth, user } = useCircles();
   const { lives, platformStatus } = useLiveLobbyData();

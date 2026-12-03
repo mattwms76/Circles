@@ -42,6 +42,7 @@ import { useOnboardingScreenData } from "../hooks/server/use-onboarding-screen-d
 import { useOnboardingWizardData } from "../hooks/server/use-onboarding-wizard-data";
 import { t } from "../lib/i18n";
 import { circleCategoryLabel } from "../lib/i18n/labels";
+import { useLocale } from "../lib/i18n/use-locale";
 
 export type WizardScreen = "interests" | "circles" | "first-post";
 type FinishDestination = "circles" | "intro";
@@ -911,6 +912,8 @@ function OnboardingWizard({
 }
 
 export default function OnboardingScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { user, authLoading, authState } = useCircles();
   const params = useLocalSearchParams<{ edit?: string | string[] }>();
   const currentAccountId =

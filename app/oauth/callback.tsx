@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 function friendlyOAuthError(value: string | null | undefined): string {
   const error = value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
@@ -59,6 +60,8 @@ function confirmationFailureMessage(
 }
 
 export default function OAuthCallback() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { completeNativeLogin, completeNativeLoginWithResult } = useCircles();
   const callbackGeneration = useRef(0);

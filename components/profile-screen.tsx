@@ -59,6 +59,7 @@ import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-action
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 import { InPageBackControl } from "../hooks/use-shell-back-control";
 import { getLocale, setLocale, t } from "../lib/i18n";
+import { useLocale } from "../lib/i18n/use-locale";
 
 type FollowTarget = {
   id: number;
@@ -533,6 +534,8 @@ export default function ProfileScreen({
   invalidPersonRoute?: boolean;
   onBack?: () => void;
 }) {
+  // Re-render in place when the language changes (including the toggle below).
+  useLocale();
   const router = useRouter();
   // On narrow layouts the shell header owns the single back control.
   const { user, authState, refresh, requireAuth, notify, showLogin, logout } =

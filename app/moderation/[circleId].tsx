@@ -7,8 +7,11 @@ import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import { moderationScopeKey } from "@/lib/moderation-ui";
 import { resolveModerationRouteAuthGate } from "@/lib/moderation-authority";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function ModerationReportsScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { circleId: rawCircleId } = useLocalSearchParams<{
     circleId?: string | string[];
   }>();

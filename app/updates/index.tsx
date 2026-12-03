@@ -33,6 +33,7 @@ import {
 } from "@/components/circles-ui";
 import { useActivityInboxData } from "../../hooks/server/use-activity-inbox-data";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 const ACTIVITY_LABEL_PART_MAX = 120;
 
@@ -461,6 +462,8 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
 }
 
 export default function UpdatesScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { authState, refresh, showLogin, user } = useCircles();
   const routeGate = resolveActivityRouteGate({
     authState,
