@@ -35,8 +35,11 @@ import { displayUri } from "../../lib/display-uri";
 import { useCirclesScreenData } from "../../hooks/server/use-circles-screen-data";
 import { t } from "../../lib/i18n";
 import { circleCategoryLabel } from "../../lib/i18n/labels";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function CirclesScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const compactHero = width < 600;

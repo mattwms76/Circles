@@ -36,8 +36,11 @@ import { useCircles } from "@/hooks/circles-context";
 import { OnboardingEntry } from "@/components/onboarding-entry";
 import { useHomeScreenData } from "../../hooks/server/use-home-screen-data";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function HomeScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { user, authState, requireAuth } = useCircles();
