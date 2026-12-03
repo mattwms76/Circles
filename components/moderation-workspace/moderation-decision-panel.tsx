@@ -4,10 +4,31 @@ import { Heading, Button, C, Icon, s, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
 import { t } from "../../lib/i18n";
+import {
+  removedContentHoldDaysLeft,
+  type RemovedContentHold,
+} from "@/shared/removed-content-hold";
+
+/** How long a removed post is still held, for moderators; null when there is no hold. */
+export function moderatorHoldLine(
+  hold: RemovedContentHold | null | undefined,
+  appealPending: boolean,
+  now: Date = new Date(),
+): string | null {
+  if (!hold) return null;
+  if (hold.purgedAt) return t("moderation.removedPermanentlyDeleted");
+  const count = removedContentHoldDaysLeft(hold, now);
+  if (count > 0) return t("moderation.removedHoldDaysLeft", { count });
+  return appealPending
+    ? t("moderation.removedHoldEndsWithAppeal")
+    : t("moderation.removedHoldEnded");
+}
 
 export function ModerationDecisionPanel({
   blockedBySelf,
   confirmationLayout,
+  hold,
+  appealPending,
   controlsDisabled,
   decisionLayout,
   isFinal,
@@ -37,7 +58,15 @@ export function ModerationDecisionPanel({
   | "submitResolution"
   | "updateNote"
   | "webRemoveConfirmation"
-> & { item: NonNullable<ModerationWorkspaceModel["item"]> }) {
+> & {
+  item: NonNullable<ModerationWorkspaceModel["item"]>;
+  hold?: RemovedContentHold | null;
+  appealPending?: boolean;
+}) {
+  const holdLine =
+    item.status === "removed"
+      ? moderatorHoldLine(hold, appealPending === true)
+      : null;
   return (
     <View style={[s.card, styles.section]}>
       <Heading level={2} style={styles.sectionTitle}>
@@ -55,6 +84,7 @@ export function ModerationDecisionPanel({
             <T style={styles.muted}>
               {t("moderation.finalCasesAreReadOnlyAnd")}
             </T>
+            {holdLine ? <T style={styles.muted}>{holdLine}</T> : null}
           </View>
         </View>
       ) : blockedBySelf ? (

@@ -9,6 +9,8 @@
  *   - uploadReclamation: expires abandoned uploads and releases their quota (server/media-upload-reclamation.ts)
  *   - scheduledStreamReminders: pushes hosts 15 minutes before a scheduled stream (server/scheduled-streams.ts)
  *   - graduationReminders: tells teens once that Teen Space closes on their birthday (server/teen-graduation.ts)
+ *   - removedContentPurge: daily, permanently deletes removed posts at the end of their 90-day hold
+ *     and queues their media for deletion (server/removed-content-purge.ts)
  *
  * Safe defaults
  *   - On by default only in production (NODE_ENV=production); off in dev and tests.
@@ -21,7 +23,8 @@
  *   - A failing run is logged by category (never keys or content) and retried on the next tick.
  *
  * The story purge is deliberately NOT here: migration 0040 schedules it inside the database with
- * pg_cron, and the runtime role has no EXECUTE on that SECURITY DEFINER function.
+ * pg_cron, and the runtime role has no EXECUTE on that SECURITY DEFINER function. Migration 0060
+ * makes that function keep taken-down stories for the same 90-day hold.
  */
 
 import { sql } from "drizzle-orm";
@@ -32,6 +35,10 @@ import { reconcileExpiredMediaUploads } from "./media-upload-reclamation";
 import { requireDb } from "./require-db";
 import { sendDueScheduleReminders } from "./scheduled-streams";
 import { sendGraduationReminders } from "./teen-graduation";
+import {
+  purgeDueRemovedContent,
+  REMOVED_CONTENT_PURGE_DEFAULT_BATCH,
+} from "./removed-content-purge";
 import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
@@ -41,7 +48,8 @@ export type MaintenanceJobName =
   | "uploadReclamation"
   | "circleGovernance"
   | "scheduledStreamReminders"
-  | "graduationReminders";
+  | "graduationReminders"
+  | "removedContentPurge";
 
 type MaintenanceJob = {
   name: MaintenanceJobName;
@@ -54,6 +62,11 @@ type MaintenanceJob = {
    * ever looking at them.
    */
   requiresDeletion: boolean;
+  /**
+   * First run this long after start instead of a full interval. Lets a daily job run even when the
+   * server restarts more often than once a day.
+   */
+  initialDelayMs?: number;
   /** Stable advisory-lock key so only one instance runs this job at a time. */
   lockKey: string;
   run: (db: CirclesDatabase) => Promise<Record<string, number | string>>;
@@ -75,6 +88,13 @@ function intervalMs(raw: string | undefined, fallbackSeconds: number): number {
   const chosen =
     Number.isFinite(seconds) && seconds > 0 ? seconds : fallbackSeconds;
   return Math.max(MIN_INTERVAL_MS, Math.round(chosen * 1000));
+}
+
+function batchSize(raw: string | undefined, fallback: number): number {
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0
+    ? Math.min(value, 1_000)
+    : fallback;
 }
 
 export function defaultMaintenanceJobs(
@@ -149,6 +169,26 @@ export function defaultMaintenanceJobs(
       lockKey: "circles.maintenance.graduation-reminders.v1",
       async run() {
         return sendGraduationReminders();
+      },
+    },
+    {
+      // Permanently deletes removed posts once their 90-day hold has ended (no pending appeal).
+      // It only queues storage deletion, so it does not need the storage operator itself.
+      name: "removedContentPurge",
+      requiresDeletion: false,
+      intervalMs: intervalMs(
+        env.CIRCLES_REMOVED_CONTENT_PURGE_INTERVAL_SECONDS,
+        86_400,
+      ),
+      initialDelayMs: 10 * 60_000,
+      lockKey: "circles.maintenance.removed-content-purge.v1",
+      async run(db) {
+        return purgeDueRemovedContent(db, {
+          limit: batchSize(
+            env.CIRCLES_REMOVED_CONTENT_PURGE_BATCH,
+            REMOVED_CONTENT_PURGE_DEFAULT_BATCH,
+          ),
+        });
       },
     },
   ];
@@ -253,7 +293,18 @@ export function startMaintenanceScheduler(
     };
     const timer = setInterval(() => void tick(), job.intervalMs);
     timer.unref?.();
-    return timer;
+    const first =
+      job.initialDelayMs !== undefined && job.initialDelayMs < job.intervalMs
+        ? setTimeout(() => void tick(), job.initialDelayMs)
+        : null;
+    first?.unref?.();
+    return { timer, first };
   });
-  return { stop: () => timers.forEach((timer) => clearInterval(timer)) };
+  return {
+    stop: () =>
+      timers.forEach(({ timer, first }) => {
+        clearInterval(timer);
+        if (first) clearTimeout(first);
+      }),
+  };
 }

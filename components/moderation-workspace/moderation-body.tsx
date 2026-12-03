@@ -132,6 +132,8 @@ export function ModerationBody({
                 decisionLayout={decisionLayout}
                 isFinal={isFinal}
                 item={item}
+                hold={selected.hold}
+                appealPending={selected.appeal?.status === "pending"}
                 note={note}
                 pendingDecision={pendingDecision}
                 requestRemoval={requestRemoval}

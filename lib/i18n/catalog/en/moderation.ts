@@ -58,6 +58,14 @@ export const moderation = {
   decision: "Decision",
   keptFinal: "Kept — final",
   removedFinal: "Removed — final",
+  removedHoldDaysLeft: {
+    one: "Held for {count} more day, then permanently deleted.",
+    other: "Held for {count} more days, then permanently deleted.",
+  },
+  removedHoldEndsWithAppeal:
+    "Hold ended. Kept until the appeal is decided, then deleted if upheld.",
+  removedHoldEnded: "Hold ended. It will be permanently deleted shortly.",
+  removedPermanentlyDeleted: "Permanently deleted after its 90-day hold.",
   finalCasesAreReadOnlyAnd:
     "Final cases are read-only and later reports do not reopen them automatically.",
   youCantReviewYourOwnMoment: "You can’t review your own moment.",

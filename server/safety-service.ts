@@ -26,6 +26,10 @@ import {
 } from "./age-space";
 import { isBlockedEitherWay } from "./dm-safety-service";
 import { upsertSafetyReport } from "./safety-reports";
+import {
+  assertTakedownNotPurged,
+  upsertAdminTakedown,
+} from "./removed-content-hold";
 import { reportableTargetSubject } from "./social-service";
 
 type Db = CirclesDatabase | CirclesTransaction;
@@ -277,26 +281,14 @@ async function takedownWithTx(
   if ((await targetPreview(tx, targetType, targetId)) === null) {
     fail("NOT_FOUND", "Content not found");
   }
-  await tx
-    .insert(contentTakedowns)
-    .values({
-      targetType,
-      targetId,
-      reason: reason.trim(),
-      source: "admin",
-      takenDownBy: adminId,
-    })
-    // Content a circle moderator already removed is taken over, so the admin decision is what
-    // stands (an overturned circle appeal no longer lifts it). Author deletions stay as they are.
-    .onConflictDoUpdate({
-      target: [contentTakedowns.targetType, contentTakedowns.targetId],
-      set: {
-        reason: reason.trim(),
-        source: "admin",
-        takenDownBy: adminId,
-      },
-      setWhere: ne(contentTakedowns.source, "author_deleted"),
-    });
+  // Takes over a circle moderator's removal so the admin decision is what stands (an overturned
+  // circle appeal no longer lifts it), keeping its hold clock. Author deletions stay as they are.
+  await upsertAdminTakedown(tx, {
+    targetType,
+    targetId,
+    reason: reason.trim(),
+    takenDownBy: adminId,
+  });
   const ended =
     targetType === "live_stream"
       ? await endLiveStreamsInTransaction(tx, [targetId])
@@ -490,7 +482,10 @@ export async function takedownContent(
   return { success: true };
 }
 
-/** Reverses a takedown (for appeals). A taken-down live stream stays ended. */
+/**
+ * Reverses a takedown (for appeals). A taken-down live stream stays ended. Refused once the content
+ * was permanently deleted at the end of its 90-day hold.
+ */
 export async function restoreContent(
   adminId: number,
   targetType: TakedownTargetType,
@@ -499,6 +494,7 @@ export async function restoreContent(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
+    await assertTakedownNotPurged(tx, targetType, targetId);
     await tx.delete(contentTakedowns).where(
       and(
         eq(contentTakedowns.targetType, targetType),

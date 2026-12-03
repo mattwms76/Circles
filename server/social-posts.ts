@@ -717,7 +717,7 @@ async function deletePostWithAuthority(
   await releaseDeletedPostMedia(tx, poster, reason);
 }
 
-async function releaseDeletedPostMedia(
+export async function releaseDeletedPostMedia(
   tx: SocialTransaction,
   media: string | null,
   reason: MediaDeletionReason,

@@ -19,6 +19,7 @@ account holder; the rest are done or tracked in a PR.
 | Item | State |
 |---|---|
 | 0028 to 0031, 0033 to 0042, 0045, 0046, 0051, 0052, 0053, 0058, 0059 | Applied |
+| 0060 removed-content 90-day hold (`purgeAfter`/`purgedAt`, story purge keeps held stories) | Prepared, needs owner approval |
 | 0032 app login hardening | In effect: login on, no superuser or RLS bypass, runtime membership set-only, connection limit 20. The file itself cannot re-run because it checks the original password. |
 | `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |

@@ -30,7 +30,40 @@ import {
 } from "@/components/circles-ui";
 import { useActivityDetailData } from "../../hooks/server/use-activity-detail-data";
 import { useModerationTargetCardData } from "../../hooks/server/use-moderation-target-card-data";
-import { t } from "../../lib/i18n";
+import { getFormattingLocale, t } from "../../lib/i18n";
+import {
+  isRemovedContentAppealOpen,
+  type RemovedContentHold,
+} from "../../shared/removed-content-hold";
+
+function holdDateLabel(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return iso;
+  return date.toLocaleDateString(getFormattingLocale(), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** One line about the 90-day hold on the author's removed post, or null when there is none. */
+function removedPostHoldLine(
+  hold: RemovedContentHold | null,
+  appealStatus: "pending" | "upheld" | "overturned" | null,
+): string | null {
+  if (!hold || appealStatus === "overturned") return null;
+  if (hold.purgedAt) return t("activity.removedPostPermanentlyDeleted");
+  const date = holdDateLabel(hold.purgeAfter);
+  if (isRemovedContentAppealOpen(hold)) {
+    return appealStatus === null
+      ? t("activity.removedPostHeldUntil", { date })
+      : null;
+  }
+  if (appealStatus === "pending") return t("activity.removedPostHeldForAppeal");
+  return appealStatus === null
+    ? t("activity.removedPostAppealWindowClosed", { date })
+    : null;
+}
 
 function ModerationTargetCard({
   viewerId,
@@ -43,9 +76,11 @@ function ModerationTargetCard({
     circleId: number;
     canAppeal: boolean;
     appealStatus: "pending" | "upheld" | "overturned" | null;
+    hold: RemovedContentHold | null;
   };
   onChanged: () => void;
 }) {
+  const holdLine = removedPostHoldLine(target.hold, target.appealStatus);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -100,9 +135,15 @@ function ModerationTargetCard({
                   ? t("activity.yourAppealWasReviewedAndThe2")
                   : t("activity.aModeratorRemovedYourPostFrom")}
           </T>
+          {holdLine ? (
+            <T variant="body" style={{ color: C.secondary }}>
+              {holdLine}
+            </T>
+          ) : null}
         </View>
       </View>
-      {target.canAppeal ? (
+      {target.canAppeal &&
+      (target.hold === null || isRemovedContentAppealOpen(target.hold)) ? (
         <>
           <TextInput
             accessibilityLabel={t(
