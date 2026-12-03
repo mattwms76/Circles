@@ -118,8 +118,8 @@ describe("Discover and Create use the shared list", () => {
 });
 
 describe("migration 0064", () => {
-  it("is prepared only and owner-gated", () => {
-    expect(migration.split("\n")[0]).toMatch(/^-- PREPARED ONLY/);
+  it("is marked applied and owner-gated", () => {
+    expect(migration.split("\n")[0]).toMatch(/^-- APPLIED live on 3 Dec 2026/);
     expect(migration).toMatch(
       /SET circles\.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'/,
     );
