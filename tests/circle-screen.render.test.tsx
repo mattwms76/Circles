@@ -30,12 +30,15 @@ const fixture = vi.hoisted(() => ({
   },
   members: [] as unknown[],
   posts: [] as unknown[],
+  bans: [] as unknown[],
   mutate: {
     membership: vi.fn(),
     chat: vi.fn(),
     role: vi.fn(),
     remove: vi.fn(),
     approve: vi.fn(),
+    decline: vi.fn(),
+    unban: vi.fn(),
     deletePost: vi.fn(),
   },
   router: {
@@ -164,6 +167,9 @@ vi.mock("@/lib/trpc", () => {
         setRole: mutation("role"),
         removeMember: mutation("remove"),
         approveMember: mutation("approve"),
+        declineJoinRequest: mutation("decline"),
+        bansPage: infinite(() => fixture.bans),
+        unbanMember: mutation("unban"),
         deletePost: mutation("deletePost"),
       },
       circleHome: {
@@ -209,6 +215,7 @@ beforeEach(() => {
   fixture.circle.isLoading = false;
   fixture.circle.isError = false;
   fixture.members = [member(71, "Ari", "member"), member(72, "Bo", "owner")];
+  fixture.bans = [];
   fixture.posts = [
     { id: 1, text: "First walk", author: { name: "Bo" } },
     { id: 2, text: "Second", author: { name: "Ari" } },
@@ -365,6 +372,42 @@ describe("Circle screen characterisation", () => {
       expect(fixture.mutate.role.mock.calls).toMatchSnapshot();
       expect(fixture.mutate.deletePost.mock.calls).toMatchSnapshot();
       expect(snapshotTree(tree)).toMatchSnapshot();
+    });
+
+    it("declines a pending request without removing (and so banning) them", async () => {
+      const tree = await open();
+      await openTab(tree, "Manage");
+      const decline = byType(
+        tree,
+        "Button",
+        (n) => n.props.title === "Decline",
+      );
+      expect(decline).toHaveLength(1);
+      await press(decline[0]);
+      await flush();
+      expect(fixture.mutate.decline.mock.calls).toEqual([
+        [{ circleId: 7, userId: 73 }],
+      ]);
+      expect(fixture.mutate.remove).not.toHaveBeenCalled();
+    });
+
+    it("lists banned people and lifts a ban", async () => {
+      fixture.bans = [
+        {
+          user: { id: 80, name: "Dee", handle: "dee", avatar: null },
+          bannedAt: "2026-11-30T10:00:00.000Z",
+        },
+      ];
+      const tree = await open();
+      await openTab(tree, "Manage");
+      const lift = byType(tree, "Button", (n) => n.props.title === "Lift ban");
+      expect(lift).toHaveLength(1);
+      expect(lift[0].props.accessibilityLabel).toBe("Lift the ban on Dee");
+      await press(lift[0]);
+      await flush();
+      expect(fixture.mutate.unban.mock.calls).toEqual([
+        [{ circleId: 7, userId: 80 }],
+      ]);
     });
   });
 });

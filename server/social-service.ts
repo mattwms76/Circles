@@ -55,6 +55,8 @@ export {
   removeMember,
   unbanCircleMember,
   approveMember,
+  declineJoinRequest,
+  listCircleBansPage,
 } from "./social-circles";
 export {
   escapePostSearchLikePattern,
