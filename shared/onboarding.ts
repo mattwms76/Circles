@@ -1,3 +1,4 @@
+import type { CircleCategory } from "./circle-categories";
 import type { Circle } from "./social";
 
 /** Explicit, editable interests only. Do not infer these from private content. */
@@ -64,7 +65,12 @@ export const INTERESTS = [
     icon: "hardware-chip-outline",
   },
   { id: "art", label: "Art & making", category: "Art", icon: "brush-outline" },
-] as const;
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  category: CircleCategory;
+  icon: string;
+}[];
 export type InterestId = (typeof INTERESTS)[number]["id"];
 export const INTEREST_IDS = INTERESTS.map((interest) => interest.id) as [
   InterestId,

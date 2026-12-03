@@ -19,6 +19,7 @@ import {
 } from "./social-service";
 
 import {
+  circleCategoryInput,
   feedPageCursor,
   id,
   optionalMediaUrl,
@@ -32,7 +33,7 @@ export const socialCircleProcedures = {
       z.object({
         name: z.string().trim().min(2).max(140),
         description: z.string().trim().min(1).max(5_000),
-        category: z.string().trim().min(1).max(80),
+        category: circleCategoryInput,
         privacy: z.enum(["public", "private"]),
         image: optionalMediaUrl,
         color: z.string().trim().max(32).optional(),
@@ -50,7 +51,7 @@ export const socialCircleProcedures = {
           circleId: id,
           name: z.string().trim().min(2).max(140).optional(),
           description: z.string().trim().min(1).max(5_000).optional(),
-          category: z.string().trim().min(1).max(80).optional(),
+          category: circleCategoryInput.optional(),
           privacy: z.enum(["public", "private"]).optional(),
         })
         .strict(),

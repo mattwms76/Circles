@@ -35,6 +35,7 @@ import { displayUri } from "../../lib/display-uri";
 import { useCirclesScreenData } from "../../hooks/server/use-circles-screen-data";
 import { t } from "../../lib/i18n";
 import { circleCategoryLabel } from "../../lib/i18n/labels";
+import { CIRCLE_CATEGORIES } from "../../shared/circle-categories";
 import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function CirclesScreen() {
@@ -196,15 +197,7 @@ export default function CirclesScreen() {
           accessibilityHint={t("circle.swipeSidewaysToBrowseAllCircle")}
           contentContainerStyle={{ gap: 7, paddingRight: 20 }}
         >
-          {[
-            "All",
-            "Lifestyle",
-            "Outdoors",
-            "Design",
-            "Photography",
-            "Fitness",
-            "Music",
-          ].map((item) => (
+          {["All", ...CIRCLE_CATEGORIES].map((item) => (
             <Pill
               key={item}
               title={circleCategoryLabel(item)}

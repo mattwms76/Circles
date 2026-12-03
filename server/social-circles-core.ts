@@ -19,6 +19,10 @@ import {
 
 import { circles, memberships } from "../drizzle/schema";
 import {
+  circleCategoryStoredValues,
+  normalizeCircleCategory,
+} from "../shared/circle-categories";
+import {
   CIRCLE_HOME_ID_MAX,
   CIRCLE_HOME_RULE_MAX,
   CIRCLE_HOME_RULES_MAX,
@@ -155,6 +159,17 @@ export async function circleOutputWithDb(
   };
 }
 
+/**
+ * Exact category match. A known category also matches its older stored spellings; anything
+ * else is compared as given, never as a LIKE pattern, so `%` or `_` cannot widen the filter.
+ */
+export function circleCategoryFilterSql(value: string): SQL {
+  const category = normalizeCircleCategory(value);
+  return category
+    ? inArray(circles.category, circleCategoryStoredValues(category))
+    : eq(circles.category, value.trim());
+}
+
 export async function listCircles(
   viewerId: number | null,
   filters: { search?: string; category?: string },
@@ -168,7 +183,7 @@ export async function listCircles(
     );
   }
   if (filters.category?.trim())
-    clauses.push(ilike(circles.category, filters.category.trim()));
+    clauses.push(circleCategoryFilterSql(filters.category));
   clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   const rows = await db
     .select({ id: circles.id })
@@ -212,7 +227,7 @@ export async function listCirclesPage(
     );
   }
   if (filters.category?.trim()) {
-    clauses.push(ilike(circles.category, filters.category.trim()));
+    clauses.push(circleCategoryFilterSql(filters.category));
   }
   clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   if (filters.joinedOnly) {

@@ -83,7 +83,7 @@ const CIRCLE_DEFINITIONS = [
     name: "Slow Living",
     description:
       "Small rituals, unhurried tables, and room to notice what matters.",
-    category: "coffee",
+    category: "Food",
     image: COFFEE,
     color: "#B66A4D",
     ownerOpenId: "circles-example-ada",
@@ -91,7 +91,7 @@ const CIRCLE_DEFINITIONS = [
   {
     name: "The Great Outdoors",
     description: "Trail notes, wide skies, and invitations to step outside.",
-    category: "mountains",
+    category: "Outdoors",
     image: MOUNTAINS,
     color: "#58745D",
     ownerOpenId: "circles-example-jules",
@@ -100,7 +100,7 @@ const CIRCLE_DEFINITIONS = [
     name: "Design People",
     description:
       "Thoughtful process, useful critique, and kind creative company.",
-    category: "design",
+    category: "Design",
     image: PORTRAITS[2],
     color: "#6B6A9E",
     ownerOpenId: "circles-example-mina",
@@ -109,7 +109,7 @@ const CIRCLE_DEFINITIONS = [
     name: "Through the Lens",
     description:
       "Photographs with a point of view and the stories just outside the frame.",
-    category: "photo",
+    category: "Photography",
     image: PORTRAITS[3],
     color: "#536F86",
     ownerOpenId: "circles-example-sam",
@@ -117,7 +117,7 @@ const CIRCLE_DEFINITIONS = [
   {
     name: "Weekend Runners",
     description: "Easy miles, local routes, and a friendly reason to lace up.",
-    category: "running",
+    category: "Fitness",
     image: LAKE,
     color: "#D27357",
     ownerOpenId: "circles-example-rory",

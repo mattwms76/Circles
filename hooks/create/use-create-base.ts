@@ -1,4 +1,5 @@
 import { useCreateData } from "../use-create-data";
+import { DEFAULT_CIRCLE_CATEGORY } from "../../shared/circle-categories";
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,7 +29,7 @@ export function useCreateBase() {
   const [draftText, setDraftText] = useState("");
   const [textEdited, setTextEdited] = useState(false);
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("Lifestyle");
+  const [category, setCategory] = useState<string>(DEFAULT_CIRCLE_CATEGORY);
   const [privacy, setPrivacy] = useState<"public" | "private">("public");
   const [circleId, setCircleId] = useState<number | undefined>(() =>
     parsePositiveSafeId(params.circleId),
