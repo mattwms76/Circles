@@ -58,10 +58,11 @@ export default function RootLayout() {
       }),
   );
   const [trpcClient] = useState(() => createTRPCClient());
-  // Screens read copy with t() during render; remounting the route tree when the
-  // locale changes (only the development pseudo-locale toggle today) re-renders
-  // every screen in the new locale while keeping session and query caches.
-  const locale = useLocale();
+  // Screens read copy with t() during render. A language change re-renders this
+  // layout (and so the shell around the routes) while each route screen and
+  // VirtualList subscribes with useLocale() itself: nothing is remounted, so the
+  // navigation back stack, drafts and screen state survive the switch.
+  useLocale();
 
   const resetProtectedNavigation = useCallback(() => {
     try {
@@ -105,7 +106,7 @@ export default function RootLayout() {
                 {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
                 {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
                 {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-                <PlatformMaintenanceNotice key={locale}>
+                <PlatformMaintenanceNotice>
                   <Stack
                     screenOptions={{ headerShown: false }}
                     screenLayout={({ children }) => (

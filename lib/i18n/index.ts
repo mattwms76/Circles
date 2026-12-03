@@ -3,9 +3,11 @@
  * and fallback; keys are `namespace.key` and are type-checked against it, as are
  * the interpolation variables (`{name}`) each message needs.
  *
- * The active locale is resolved once from the device at startup. Changing it at
- * runtime (only the development pseudo-locale today) notifies subscribers; the
- * root layout remounts the tree so every `t()` call re-renders.
+ * The active locale is the saved choice (localStorage on web, read synchronously;
+ * SecureStore on iOS/Android, hydrated asynchronously after the first render) or
+ * else the best match for the device. Changing it notifies subscribers: route
+ * screens and list views call useLocale(), so `t()` callers re-render in place
+ * without remounting navigation.
  */
 import { en } from "./catalog/en";
 import { deviceLanguageTags } from "./device-locales";
@@ -16,7 +18,13 @@ import {
   isShippedLocale,
   matchLocale,
   type AppLocale,
+  type ShippedLocale,
 } from "./locales";
+import {
+  readStoredLocaleTag,
+  readStoredLocaleTagSync,
+  writeStoredLocaleTag,
+} from "./locale-storage";
 import type {
   Message,
   MessageArgs,
@@ -39,40 +47,18 @@ export function isPseudoLocaleAvailable(): boolean {
   );
 }
 
-export const LOCALE_STORAGE_KEY = "circles.preferred-locale.v1";
+export { LOCALE_STORAGE_KEY } from "./locale-storage";
 
-function readStoredLocale(): AppLocale | null {
-  try {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.localStorage?.getItem === "function"
-    ) {
-      const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-      if (saved && isShippedLocale(saved)) return saved;
-    }
-  } catch {
-    // Ignore storage read errors in restricted environments.
-  }
-  return null;
-}
-
-function writeStoredLocale(locale: AppLocale): void {
-  if (locale === PSEUDO_LOCALE) return;
-  try {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.localStorage?.setItem === "function"
-    ) {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-    }
-  } catch {
-    // Ignore storage quota errors.
-  }
+function savedShippedLocale(tag: string | null): ShippedLocale | null {
+  return tag && isShippedLocale(tag) ? tag : null;
 }
 
 function initialLocale(): AppLocale {
   if (process.env.EXPO_PUBLIC_I18N_PSEUDO === "1") return PSEUDO_LOCALE;
-  return readStoredLocale() ?? matchLocale(deviceLanguageTags());
+  return (
+    savedShippedLocale(readStoredLocaleTagSync()) ??
+    matchLocale(deviceLanguageTags())
+  );
 }
 
 let activeLocale: AppLocale = initialLocale();
@@ -89,14 +75,39 @@ export function getFormattingLocale(): string {
   return activeLocale === PSEUDO_LOCALE ? SOURCE_LOCALE : activeLocale;
 }
 
-export function setLocale(locale: AppLocale): void {
-  if (locale === PSEUDO_LOCALE && !isPseudoLocaleAvailable()) return;
+function applyLocale(locale: AppLocale): void {
   if (locale === activeLocale) return;
   activeLocale = locale;
   activeCatalog = catalogFor(locale);
-  writeStoredLocale(locale);
   listeners.forEach((listener) => listener());
 }
+
+/** Set once someone picks a language, so a late native hydration never overrides it. */
+let chosenThisSession = false;
+
+export function setLocale(locale: AppLocale): void {
+  if (locale === PSEUDO_LOCALE && !isPseudoLocaleAvailable()) return;
+  chosenThisSession = true;
+  if (locale === activeLocale) return;
+  // The pseudo-locale is a development aid and is never remembered.
+  if (locale !== PSEUDO_LOCALE) writeStoredLocaleTag(locale);
+  applyLocale(locale);
+}
+
+/**
+ * Applies a language saved in asynchronous (native) storage. Startup renders in
+ * the device locale meanwhile; subscribers (useLocale) re-render once it lands.
+ * Resolves to the active locale afterwards.
+ */
+export async function hydrateStoredLocale(): Promise<AppLocale> {
+  if (process.env.EXPO_PUBLIC_I18N_PSEUDO === "1") return activeLocale;
+  const saved = savedShippedLocale(await readStoredLocaleTag());
+  if (saved && !chosenThisSession) applyLocale(saved);
+  return activeLocale;
+}
+
+/** Startup hydration, started on first import so it overlaps the first render. */
+export const localeHydration: Promise<AppLocale> = hydrateStoredLocale();
 
 export function subscribeLocale(listener: () => void): () => void {
   listeners.add(listener);

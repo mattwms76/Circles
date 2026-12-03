@@ -37,6 +37,29 @@ if (
 const webOutput: "single" | "static" =
   webOutputSetting === "single" ? "single" : "static";
 
+// Universal Links (iOS) / App Links (Android) host. Unset keeps the current
+// vibie.social; an empty value builds without https link handling. The host must
+// serve /.well-known/apple-app-site-association and /.well-known/assetlinks.json
+// (docs/published-hosting.md), or verification fails and links open in the browser.
+const DEFAULT_APP_LINK_HOST = "vibie.social";
+const appLinkHostSetting = process.env.EXPO_PUBLIC_APP_LINK_HOST;
+const appLinkHost =
+  appLinkHostSetting === undefined
+    ? DEFAULT_APP_LINK_HOST
+    : appLinkHostSetting.trim().toLowerCase();
+if (
+  appLinkHost !== "" &&
+  !/^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(?:\.(?!-)[a-z0-9-]{1,63}(?<!-))+$/.test(
+    appLinkHost,
+  )
+) {
+  throw new Error(
+    "EXPO_PUBLIC_APP_LINK_HOST must be a bare host name such as vibie.social (no scheme, path, port or wildcard), or empty to disable app links.",
+  );
+}
+// Keep in sync with APP_LINK_PATH_PREFIXES in server/_core/app-links.mjs.
+const APP_LINK_PATH_PREFIXES = ["/circle/", "/live/", "/chat/"] as const;
+
 const env = {
   // App branding - update these values directly (do not use env vars)
   appName: "Circles",
@@ -74,7 +97,7 @@ const config: ExpoConfig = {
   ios: {
     supportsTablet: true,
     bundleIdentifier: env.iosBundleId,
-    associatedDomains: ["applinks:vibie.social"],
+    ...(appLinkHost ? { associatedDomains: [`applinks:${appLinkHost}`] } : {}),
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
     },
@@ -90,32 +113,28 @@ const config: ExpoConfig = {
     package: env.androidPackage,
     permissions: ["POST_NOTIFICATIONS"],
     intentFilters: [
+      // Custom scheme links. Never autoVerify: there is no host to verify.
       {
         action: "VIEW",
-        autoVerify: true,
-        data: [
-          {
-            scheme: env.scheme,
-            host: "*",
-          },
-          {
-            scheme: "https",
-            host: "vibie.social",
-            pathPrefix: "/circle/",
-          },
-          {
-            scheme: "https",
-            host: "vibie.social",
-            pathPrefix: "/live/",
-          },
-          {
-            scheme: "https",
-            host: "vibie.social",
-            pathPrefix: "/chat/",
-          },
-        ],
+        data: [{ scheme: env.scheme }],
         category: ["BROWSABLE", "DEFAULT"],
       },
+      // Verified https App Links for the link host only. Android combines every
+      // data element in one filter, so this filter holds only https + that host.
+      ...(appLinkHost
+        ? [
+            {
+              action: "VIEW",
+              autoVerify: true,
+              data: APP_LINK_PATH_PREFIXES.map((pathPrefix) => ({
+                scheme: "https",
+                host: appLinkHost,
+                pathPrefix,
+              })),
+              category: ["BROWSABLE", "DEFAULT"],
+            },
+          ]
+        : []),
     ],
   },
   web: {

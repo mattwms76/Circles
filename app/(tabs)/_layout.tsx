@@ -9,6 +9,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { appShellLayout } from "@/lib/app-shell-layout";
 import { d28024TabCaptionMode } from "@/lib/tab-presentation";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 type TabBarProps = Pick<BottomTabBarProps, "state" | "navigateToTab">;
 export function TabBar({ state, navigateToTab }: TabBarProps) {
@@ -126,6 +127,8 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
   );
 }
 export default function TabLayout() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}

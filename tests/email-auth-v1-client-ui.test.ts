@@ -16,6 +16,12 @@ import {
   type EmailAuthFailureCode,
 } from "../shared/email-auth-contract";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 type Effect = () => void | (() => void);
 type Props = Record<string, unknown> & { children?: ReactNode };
 const host = vi.hoisted(() => ({
