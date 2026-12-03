@@ -11,6 +11,12 @@ import {
   resolveFeedPagingControls,
 } from "../lib/feed-ui-helpers";
 
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
+
 type FeedFixture = {
   data: { pages: { items: { id: number }[] }[] } | undefined;
   isLoading: boolean;

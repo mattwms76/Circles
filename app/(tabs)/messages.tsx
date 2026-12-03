@@ -26,8 +26,11 @@ import {
 import { useMessagesScreenData } from "../../hooks/server/use-messages-screen-data";
 import { t } from "../../lib/i18n";
 import { tabLabel } from "../../lib/i18n/labels";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function MessagesScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const router = useRouter();
   const { authState, user, refresh, showLogin } = useCircles();
   const [filter, setFilter] = useState("All");

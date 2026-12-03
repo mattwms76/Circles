@@ -27,8 +27,11 @@ import {
   type PasswordUpdateResult,
 } from "@/shared/email-auth-contract";
 import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function PasswordResetScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const {
     showLogin,
     user,

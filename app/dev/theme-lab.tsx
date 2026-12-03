@@ -26,6 +26,7 @@ import {
 } from "@/lib/batch5-theme-lab";
 import { t } from "../../lib/i18n";
 import { PseudoLocaleToggle } from "../../components/dev/pseudo-locale-toggle";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 function ColorSwatch({
   name,
@@ -57,6 +58,8 @@ function ColorSwatch({
 }
 
 export default function ThemeLabScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const [pressCount, setPressCount] = useState(0);
   const [lastAction, setLastAction] = useState(() =>
     t("dev.noPreviewActionsYet"),

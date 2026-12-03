@@ -22,11 +22,24 @@ translation.
   `t("counts.member", { count })` → `1 member` / `3 members`. The form is chosen
   with `Intl.PluralRules` for the active locale; an explicit `zero` form, if
   given, is used for 0.
-- The active locale is resolved once at startup from the device's preferred
-  languages (`expo-localization`): an exact tag match first, then the bare
-  language, then English. A key missing from a translation falls back to
-  English. `useLocale()` (`lib/i18n/use-locale.ts`) returns the active locale
-  and re-renders when it changes.
+- The active locale is the member's saved choice, else the best match for the
+  device's preferred languages (`expo-localization`): an exact tag match first,
+  then the bare language, then English. A key missing from a translation falls
+  back to English. `useLocale()` (`lib/i18n/use-locale.ts`) returns the active
+  locale and re-renders when it changes.
+- The choice (profile "Language" button, `setLocale`) is saved under
+  `circles.preferred-locale.v1` (`lib/i18n/locale-storage*.ts`): `localStorage`
+  on web, read synchronously before the first render; SecureStore on iOS and
+  Android, read asynchronously at startup (`localeHydration`) — the first frame
+  uses the device locale and the saved one is applied as soon as it is read,
+  unless the member already picked a language in this session. Only shipped
+  locales are restored; the pseudo-locale is never saved.
+- Changing the locale re-renders in place; nothing is remounted, so the
+  navigation back stack and screen state survive. Every route screen in `app/`
+  call `useLocale()`, `VirtualList` passes the locale to FlatList as `extraData`, and the root
+  layout re-renders the shell. A new route screen must call `useLocale()` too
+  (`tests/i18n-locale-rerender.render.test.tsx` checks this), and a memoised
+  component or `useMemo` that calls `t()` must take the locale as an input.
 - Numbers use `formatNumber()` (`Intl.NumberFormat` for the active locale);
   compact relative times (`now`, `5m`, `2h`, `3d`) come from the `time`
   namespace in `lib/relative-time.ts`.
@@ -105,8 +118,8 @@ The `en-XA` pseudo-locale shows every catalog string accented and lengthened
 plain English and clipped or overflowing layouts become visible.
 
 - In a development build, open Theme Lab (`/dev/theme-lab`) and turn on
-  "Pseudo-locale (en-XA)". The route tree remounts in the new locale (navigation
-  returns to the first screen; session and caches are kept).
+  "Pseudo-locale (en-XA)". Screens re-render in the new locale in place
+  (navigation, session and caches are kept).
 - To start the app in the pseudo-locale, including in a production-mode build,
   set `EXPO_PUBLIC_I18N_PSEUDO=1`. This also catches a few module-level
   constants that are resolved once at startup (for example the signed-out
