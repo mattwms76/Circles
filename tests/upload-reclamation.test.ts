@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ getDb: vi.fn() }));
 vi.mock("../server/db", () => ({ getDb: mocks.getDb }));
 const { discardUnusedUpload } = await import("../server/social-service");
 const MEDIA =
-  "/manus-storage/social-encrypted/7/11111111-1111-4111-8111-111111111111.jpg.enc";
+  "/media/social-encrypted/7/11111111-1111-4111-8111-111111111111.jpg.enc";
 
 function discardFixture(rows: unknown[][]) {
   const queue = [...rows];
@@ -123,7 +123,7 @@ describe("B15 owner-gated deletion adapter", () => {
     expect(provider).not.toHaveBeenCalled();
   });
   it("does not substitute runtime credentials or invent a provider plugin", async () => {
-    vi.stubEnv("BUILT_IN_FORGE_API_KEY", "synthetic-runtime-not-an-operator");
+    vi.stubEnv("CIRCLES_STORAGE_SECRET", "synthetic-runtime-not-an-operator");
     vi.stubEnv("CIRCLES_STORAGE_OPERATOR_KEY", "");
     expect(storageOperatorDeletion(vi.fn()).available).toBe(false);
     expect(

@@ -1,3 +1,6 @@
+import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
+import { isPositiveSafeId } from "../shared/guards";
+import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryFilters, QueryKey } from "@tanstack/react-query";
 import type { AuthGateState } from "@/lib/feed-ui-helpers";
 
@@ -18,10 +21,6 @@ type ActorBoundaryQueryClient = {
     clear: () => void;
   };
 };
-
-function isPositiveSafeId(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
 
 /**
  * Auth loading and errors do not establish a new actor. Holding the last
@@ -89,6 +88,8 @@ const protectedCacheFilter: QueryFilters = {
 export async function resetActorScopedClientState(
   queryClient: ActorBoundaryQueryClient,
 ): Promise<void> {
+  clearOfflineQueryCache();
+  clearOfflineDraftOutbox();
   let cancellation: Promise<void> | undefined;
   try {
     cancellation = queryClient.cancelQueries(protectedCacheFilter);

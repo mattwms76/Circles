@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { StatusMessage } from "@/components/status-message";
 import { Button, s } from "@/components/circles-ui";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateAvailabilityNotices({
   authenticated,
@@ -31,7 +32,7 @@ export function CreateAvailabilityNotices({
         <View style={[s.card, { padding: 14, gap: 8 }]}>
           <StatusMessage message={creationIssue} tone="error" />
           <Button
-            title="Check availability"
+            title={t("common.checkAvailability")}
             secondary
             onPress={() => {
               void platformStatus.refetch();
@@ -53,7 +54,7 @@ export function CreateAvailabilityNotices({
             testID="create-publication-readiness"
           />
           <Button
-            title="Check publishing availability"
+            title={t("create.checkPublishingAvailability")}
             secondary
             disabled={isPublishing || publicationStatus.isFetching}
             onPress={() => {
@@ -74,7 +75,7 @@ export function CreateAvailabilityNotices({
             testID="create-stories-readiness"
           />
           <Button
-            title="Check Stories availability"
+            title={t("create.checkStoriesAvailability")}
             secondary
             disabled={isPublishing || storiesStatus.isFetching}
             onPress={() => void storiesStatus.refetch()}

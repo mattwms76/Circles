@@ -53,9 +53,7 @@ export type CredentialAdmissionController = {
    * captured or hydrated from protected storage in this process.
    */
   getCapturedCredentialForIncompleteLogoutRecovery: () =>
-    | string
-    | null
-    | undefined;
+    string | null | undefined;
   persistCredentialForIncompleteLogoutRecovery: (
     credential: string | null,
   ) => Promise<boolean>;

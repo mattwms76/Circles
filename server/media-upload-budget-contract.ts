@@ -1,13 +1,12 @@
 import { getDb, type CirclesDatabase } from "./db";
 import { withOperationDeadline } from "./_core/bounded-network";
 
-export const MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT =
-  "cba06_circles_media_v1" as const;
-export const MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT =
+const MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT = "cba06_circles_media_v1" as const;
+const MEDIA_UPLOAD_RECLAMATION_CONTRACT_VARIANT =
   "cba06_circles_media_reclamation_v2" as const;
-export const MEDIA_UPLOAD_BUDGET_UNAVAILABLE_VARIANT =
+const MEDIA_UPLOAD_BUDGET_UNAVAILABLE_VARIANT =
   "unavailable_or_drifted" as const;
-export const MEDIA_UPLOAD_BUDGET_READINESS_DEADLINE_MS = 5_000;
+const MEDIA_UPLOAD_BUDGET_READINESS_DEADLINE_MS = 5_000;
 
 type MediaUploadBudgetContractVariant =
   | typeof MEDIA_UPLOAD_BUDGET_CONTRACT_VARIANT
@@ -15,11 +14,11 @@ type MediaUploadBudgetContractVariant =
   | typeof MEDIA_UPLOAD_BUDGET_UNAVAILABLE_VARIANT;
 
 /** Catalog-only outcome; it intentionally contains no account, reservation, or storage-key data. */
-export type MediaUploadBudgetContractEvidence = {
+type MediaUploadBudgetContractEvidence = {
   contract_variant: MediaUploadBudgetContractVariant;
 };
 
-export type MediaUploadBudgetStatus = {
+type MediaUploadBudgetStatus = {
   ready: boolean;
 };
 
@@ -310,10 +309,7 @@ export const MEDIA_UPLOAD_BUDGET_AUDIT_SQL = `
   LIMIT 1
 `;
 
-/** Backward-compatible name for safe one-row capability checks. */
-export const MEDIA_UPLOAD_BUDGET_READINESS_SQL = MEDIA_UPLOAD_BUDGET_AUDIT_SQL;
-
-export function mediaUploadBudgetStatusFromEvidence(
+function mediaUploadBudgetStatusFromEvidence(
   evidence: MediaUploadBudgetContractEvidence | null,
 ): MediaUploadBudgetStatus {
   return {
@@ -361,7 +357,7 @@ export async function inspectMediaUploadBudgetContract(
   }
 }
 
-export type MediaUploadBudgetStatusDependencies = {
+type MediaUploadBudgetStatusDependencies = {
   database?: CirclesDatabase | null;
   getDatabase?: typeof getDb;
   deadlineMs?: number;

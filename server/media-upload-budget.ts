@@ -9,10 +9,10 @@ import { managedSocialMediaUrlForKey } from "../shared/media";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { inspectMediaUploadBudgetContract } from "./media-upload-budget-contract";
 
-export const MAX_SOCIAL_UPLOAD_RESERVED_OBJECTS = 64;
+const MAX_SOCIAL_UPLOAD_RESERVED_OBJECTS = 64;
 export const MAX_SOCIAL_UPLOAD_RESERVED_BYTES = 512 * 1024 * 1024;
 export const MEDIA_UPLOAD_RECONCILIATION_AFTER_MS = 24 * 60 * 60 * 1000;
-export const MAX_MEDIA_UPLOAD_RECONCILIATION_ROWS = 200;
+const MAX_MEDIA_UPLOAD_RECONCILIATION_ROWS = 200;
 
 type MediaUploadBudgetExecutor = CirclesDatabase | CirclesTransaction;
 

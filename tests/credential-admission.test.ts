@@ -313,6 +313,31 @@ describe("SEC-27 global credential admission", () => {
     expect(new Headers(dispatched.headers).get("Authorization")).toBeNull();
   });
 
+  it("reports an unavailable API instead of parsing an HTML preview response", async () => {
+    await credentialAdmission.configureStorage(memoryStorage());
+    const html = new Response("<!DOCTYPE html><html>Not an API</html>", {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+    const json = new Response('{"error":"unauthorized"}', {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(html).mockResolvedValueOnce(json),
+    );
+
+    await expect(
+      fetchWithCredentialAdmission("/api/trpc/test"),
+    ).rejects.toThrow(
+      "Unable to reach the API. Check your connection and try again.",
+    );
+    await expect(fetchWithCredentialAdmission("/api/trpc/test")).resolves.toBe(
+      json,
+    );
+  });
+
   it("clears the marker only after confirmed remote, credential/cache/navigation cleanup, and marker removal", async () => {
     const admission = createCredentialAdmissionController();
     await admission.configureStorage(memoryStorage());

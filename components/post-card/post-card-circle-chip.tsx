@@ -2,6 +2,7 @@ import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Pressable } from "react-native";
 import { C, Icon, T } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
+import { t } from "../../lib/i18n";
 
 export function PostCardCircleChip({
   actionBusy,
@@ -18,7 +19,9 @@ export function PostCardCircleChip({
             if (actionsAvailable) router.push(`/circle/${post.circleId}`);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${post.circleName} circle`}
+          accessibilityLabel={t("feed.openCircle", {
+            circleName: post.circleName,
+          })}
           {...controlAccessibilityProps({
             disabled: actionBusy,
             busy: actionBusy,

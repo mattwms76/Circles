@@ -23,6 +23,7 @@ import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
 import type { useCreateMedia } from "./use-create-media";
+import { t } from "../../lib/i18n";
 
 export function useCreateSubmit(
   ctx: Pick<
@@ -52,7 +53,7 @@ export function useCreateSubmit(
     > &
     Pick<
       ReturnType<typeof useCreateMedia>,
-      "clearSelectedMedia" | "uploadAsset"
+      "clearSelectedMedia" | "uploadAsset" | "uploadVideoPoster"
     >,
 ) {
   const {
@@ -74,6 +75,7 @@ export function useCreateSubmit(
     story,
     storyAttempt,
     uploadAsset,
+    uploadVideoPoster,
     utils,
   } = ctx;
   async function publishAfterAuth(
@@ -105,8 +107,7 @@ export function useCreateSubmit(
       Platform.OS !== "web" &&
       Constants.executionEnvironment === "storeClient"
     ) {
-      const message =
-        "Live broadcasting needs a Circles development or release build. Expo Go can preview the social screens.";
+      const message = t("create.liveBroadcastingNeedsACirclesDevelopment");
       if (publishScopeIsCurrent(scope)) {
         setPublishError({ scope, message });
         notify(message, "error");
@@ -205,12 +206,11 @@ export function useCreateSubmit(
         setPublishUncertain(false);
         clearSelectedMedia();
         void utils.stories.rail.invalidate({ viewerScope: scope.accountId });
-        notify(
-          "Your story is shared. It disappears after 24 hours.",
-          "success",
-        );
+        notify(t("create.yourStoryIsSharedItDisappears"), "success");
         router.replace(`/stories/${result.viewerId}?storyId=${result.storyId}`);
       } else if (snapshot.mode === "post") {
+        const mediaPoster = await uploadVideoPoster(snapshot, scope, media);
+        if (mediaPoster === null || !publishScopeIsCurrent(scope)) return;
         const attempt = postAttempt.prepare(
           {
             text: snapshot.text.trim(),
@@ -221,6 +221,7 @@ export function useCreateSubmit(
                 : "photo"
               : "text",
             circleId: snapshot.circleId,
+            ...(mediaPoster ? { mediaPoster } : {}),
           },
           () => Crypto.randomUUID(),
         );
@@ -240,7 +241,7 @@ export function useCreateSubmit(
         setPublishUncertain(false);
         clearSelectedMedia();
         void invalidatePostFeeds(utils);
-        notify("Your moment is out in the world.", "success");
+        notify(t("create.yourMomentIsOutInThe"), "success");
         router.back();
       } else if (snapshot.mode === "circle") {
         const result = await circle.mutateAsync({
@@ -255,7 +256,7 @@ export function useCreateSubmit(
         });
         if (!publishScopeIsCurrent(scope)) return;
         void invalidateCircleDirectories(utils);
-        notify("A new circle. A new beginning.", "success");
+        notify(t("create.aNewCircleANewBeginning"), "success");
         router.replace(`/circle/${result.id}`);
       } else {
         const result = await live.mutateAsync({
@@ -286,8 +287,8 @@ export function useCreateSubmit(
       setPublishUncertain(uncertain);
       const message = uncertain
         ? snapshot.mode === "story"
-          ? "Story publication hasn’t been confirmed. Your draft is locked; Retry checks the same story without another upload or publication."
-          : "Publication hasn't been confirmed. Your draft is locked so Retry checks the same publication without creating another post."
+          ? t("create.storyPublicationHasntBeenConfirmedYour")
+          : t("create.publicationHasntBeenConfirmedYourDraft")
         : postPublishErrorMessage(error);
       setPublishError({ scope, message });
       notify(message, "error");

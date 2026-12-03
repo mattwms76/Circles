@@ -64,7 +64,7 @@ describe.skipIf(!hasSafetyPostgres)(
     beforeEach(async () => {
       await q("truncate circles_app.users restart identity cascade");
       await q(
-        `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Person '||i from generate_series(1,4) i`,
+        `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Private sign-in name '||i from generate_series(1,4) i`,
       );
       await q(
         `insert into circles_app.profiles ("userId",name,handle,bio,avatar) select i,'Person '||i,'person'||i,'','' from generate_series(1,4) i`,
@@ -93,7 +93,7 @@ describe.skipIf(!hasSafetyPostgres)(
       const feed = await caller(A).feedPage({ filter: "for-you" });
       expect(feed.items.map((p) => p.author.id)).not.toContain(B);
       expect(feed.items.map((p) => p.author.id)).toContain(C);
-      const comments = await caller(A).comments({ postId: 301 });
+      const comments = (await caller(A).commentsPage({ postId: 301 })).items;
       expect(comments.map((c) => c.author.id)).toEqual([C]);
       // B is not told and still sees A; the mute is one-way.
       const bFeed = await caller(B).feedPage({ filter: "for-you" });
@@ -109,6 +109,35 @@ describe.skipIf(!hasSafetyPostgres)(
       const after = await caller(A).feedPage({ filter: "for-you" });
       expect(after.items.map((p) => p.author.id)).toContain(B);
     });
+
+    it.each([
+      {
+        profile: "public pseudonym",
+        name: "  Lunar Otter  ",
+        expected: "Lunar Otter",
+      },
+      { profile: "empty name", name: "", expected: "Circles member" },
+      { profile: "blank name", name: " \t ", expected: "Circles member" },
+      { profile: "missing profile", name: null, expected: "Circles member" },
+    ])(
+      "lists a muted user with $profile without exposing their private sign-in name",
+      async ({ name, expected }) => {
+        await caller(A).mute({ userId: B });
+        if (name === null) {
+          await q(`delete from circles_app.profiles where "userId"=$1`, [B]);
+        } else {
+          await q(`update circles_app.profiles set name=$1 where "userId"=$2`, [
+            name,
+            B,
+          ]);
+        }
+
+        await expect(caller(A).mutedUsers()).resolves.toEqual([
+          { userId: B, name: expected, mutedAt: expect.any(String) },
+        ]);
+        expect(await caller(B).mutedUsers()).toEqual([]);
+      },
+    );
 
     it("sends no comment activity, push or realtime ping to someone who muted the commenter", async () => {
       await q(

@@ -1,8 +1,5 @@
 export type Sec27CaptureTerminalReason =
-  | "native-inactive"
-  | "native-background"
-  | "web-hidden"
-  | "web-pagehide";
+  "native-inactive" | "native-background" | "web-hidden" | "web-pagehide";
 
 type Sec27CaptureLifecycleOptions = {
   stopLocalCapture: () => void;
@@ -10,7 +7,7 @@ type Sec27CaptureLifecycleOptions = {
   sendGenerationTerminal: (generation: number) => Promise<unknown>;
 };
 
-export type Sec27CaptureLifecycle = {
+type Sec27CaptureLifecycle = {
   /**
    * Stops local capture immediately. A terminal call is sent only after the
    * local teardown and only when this effect owns a generation.

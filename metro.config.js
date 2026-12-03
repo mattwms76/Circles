@@ -13,15 +13,6 @@ prepareNativeWindWebCache();
 
 const config = getDefaultConfig(__dirname);
 
-// archive/ holds retired code kept only for reference; Metro must never bundle or watch it.
-const archiveBlockPattern = new RegExp(
-  `^${join(__dirname, "archive").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[/\\\\].*`,
-);
-config.resolver.blockList = [].concat(
-  config.resolver.blockList ?? [],
-  archiveBlockPattern,
-);
-
 // A new Metro start must not reuse transforms from an older scope-helper API.
 // This is read at startup; a stale running file map still needs a --clear restart.
 const scopeHelperSource = readFileSync(

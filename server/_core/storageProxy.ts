@@ -1,7 +1,6 @@
-import { SocialMediaEncryptionUnavailableError } from "../media-errors";
-import { HOST_LEASE_MS, MAX_UPLOAD_BYTES } from "../../shared/limits";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import type { Express, Request, Response } from "express";
-import { and, asc, eq, inArray, or } from "drizzle-orm";
+import { streams } from "../../drizzle/live-schema";
 import {
   circles,
   conversationParticipants,
@@ -12,292 +11,54 @@ import {
   profiles,
   socialUploads,
 } from "../../drizzle/schema";
-import { streams } from "../../drizzle/live-schema";
-import { getDb, type CirclesDatabase, type CirclesTransaction } from "../db";
-import * as storageModule from "../storage";
+import { HOST_LEASE_MS, MAX_UPLOAD_BYTES } from "../../shared/limits";
+import {
+  contentInViewerSpaceSql,
+  isUserVisibleToViewer,
+  notTakenDownSql,
+  viewerAgeBand,
+} from "../age-space";
+import { getDb, type CirclesTransaction } from "../db";
+import { SocialMediaEncryptionUnavailableError } from "../media-errors";
+import { loadPosterPostReferences } from "../post-video-posters";
 import {
   decryptSocialMedia,
   SOCIAL_MEDIA_FRAME_OVERHEAD,
 } from "../social-service";
-import { isUserVisibleToViewer, notTakenDownSql } from "../age-space";
+import * as storageModule from "../storage";
+import { loadActiveStoryMediaReferences } from "../story-media-references";
+import { isAuthInfrastructureError } from "./auth-errors";
+import { requestCancellation } from "./bounded-network";
 import { clientLimiterIdentity } from "./client-identity";
 import { sdk } from "./sdk";
-import { isAuthInfrastructureError } from "./auth-errors";
-import { requestCancellation, RequestAbortedError } from "./bounded-network";
-import { loadActiveStoryMediaReferences } from "../story-media-references";
+import {
+  APPROVED_ROLES,
+  type Database,
+  ENCRYPTED_SOCIAL_KEY,
+  fetchBoundedEncryptedMedia,
+  MediaFetchTimeoutError,
+  type MediaQueryDatabase,
+  mediaWorkAdmission,
+  parseSingleRange,
+  SAFE_MEDIA_MIME_TYPES,
+} from "./storage-media-admission";
+export {
+  createMediaWorkAdmission,
+  fetchBoundedEncryptedMedia,
+  readBoundedEncryptedMediaBody,
+} from "./storage-media-admission";
+export type {
+  MediaWorkAdmission,
+  MediaWorkAdmissionOptions,
+} from "./storage-media-admission";
 
-const {
-  storageFetchSignedObject,
-  storageGetSignedUrl,
-  StorageOperationTimeoutError,
-} = storageModule;
+const { storageGetSignedUrl } = storageModule;
 
 function privateMediaStoreActive(): boolean {
   const probe = storageModule as {
     privateMediaStoreActive?: () => boolean;
   };
   return probe.privateMediaStoreActive?.() === true;
-}
-
-const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
-const ENCRYPTED_SOCIAL_KEY =
-  /^social-encrypted\/[1-9]\d*\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4)\.enc$/;
-const MEDIA_FETCH_TIMEOUT_MS = 15_000;
-const MAX_CONCURRENT_MEDIA_DOWNLOADS = 4;
-const MAX_CONCURRENT_MEDIA_DOWNLOADS_PER_CLIENT = 2;
-const MEDIA_BUDGET_WINDOW_MS = 60_000;
-const MEDIA_BUDGET_BYTES_PER_WINDOW = 40 * 1024 * 1024;
-const MAX_TRACKED_MEDIA_CLIENTS = 512;
-const SAFE_MEDIA_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "video/mp4",
-]);
-
-type Database = CirclesDatabase;
-type MediaQueryDatabase = CirclesDatabase | CirclesTransaction;
-type ByteRange = { start: number; end: number };
-type MediaWorkBudgetEntry = {
-  windowStartedAt: number;
-  usedBytes: number;
-  activeRequests: number;
-};
-
-export type MediaWorkAdmission =
-  | { kind: "allowed"; release: () => void }
-  | { kind: "rate_limited" | "concurrency_limited"; retryAfterSeconds: number };
-
-export type MediaWorkAdmissionOptions = {
-  maxConcurrentDownloads: number;
-  maxConcurrentDownloadsPerClient: number;
-  budgetWindowMs: number;
-  maxBytesPerClientWindow: number;
-  maxTrackedClients: number;
-};
-
-/**
- * An intentionally instance-local guard for expensive whole-frame decrypts. Entries expire after
- * one budget window and the map has a fixed upper bound, so arbitrary public client addresses
- * cannot turn request tracking into an unbounded memory sink.
- */
-export function createMediaWorkAdmission(options: MediaWorkAdmissionOptions) {
-  let activeDownloads = 0;
-  const clientBudgets = new Map<string, MediaWorkBudgetEntry>();
-
-  const retryAfterSeconds = (remainingMs: number) =>
-    Math.max(1, Math.ceil(remainingMs / 1000));
-
-  const pruneExpiredClients = (now: number) => {
-    for (const [clientKey, budget] of clientBudgets) {
-      if (
-        budget.activeRequests === 0 &&
-        now - budget.windowStartedAt >= options.budgetWindowMs
-      ) {
-        clientBudgets.delete(clientKey);
-      }
-    }
-  };
-
-  return {
-    tryAcquire(
-      clientKey: string,
-      bytes: number,
-      now = Date.now(),
-    ): MediaWorkAdmission {
-      if (!Number.isSafeInteger(bytes) || bytes < 1) {
-        throw new RangeError("Media work cost must be a positive safe integer");
-      }
-
-      pruneExpiredClients(now);
-      if (activeDownloads >= options.maxConcurrentDownloads) {
-        return { kind: "concurrency_limited", retryAfterSeconds: 1 };
-      }
-
-      let budget = clientBudgets.get(clientKey);
-      if (budget && now - budget.windowStartedAt >= options.budgetWindowMs) {
-        budget.windowStartedAt = now;
-        budget.usedBytes = 0;
-      }
-      if (
-        budget?.activeRequests &&
-        budget.activeRequests >= options.maxConcurrentDownloadsPerClient
-      ) {
-        return { kind: "concurrency_limited", retryAfterSeconds: 1 };
-      }
-      if (
-        budget &&
-        budget.usedBytes + bytes > options.maxBytesPerClientWindow
-      ) {
-        return {
-          kind: "rate_limited",
-          retryAfterSeconds: retryAfterSeconds(
-            budget.windowStartedAt + options.budgetWindowMs - now,
-          ),
-        };
-      }
-      if (!budget) {
-        if (
-          clientBudgets.size >= options.maxTrackedClients ||
-          bytes > options.maxBytesPerClientWindow
-        ) {
-          return {
-            kind: "rate_limited",
-            retryAfterSeconds: retryAfterSeconds(options.budgetWindowMs),
-          };
-        }
-        budget = { windowStartedAt: now, usedBytes: 0, activeRequests: 0 };
-        clientBudgets.set(clientKey, budget);
-      }
-
-      budget.usedBytes += bytes;
-      budget.activeRequests += 1;
-      activeDownloads += 1;
-      let released = false;
-      return {
-        kind: "allowed",
-        release: () => {
-          if (released) return;
-          released = true;
-          activeDownloads -= 1;
-          budget.activeRequests -= 1;
-          if (
-            budget.activeRequests === 0 &&
-            Date.now() - budget.windowStartedAt >= options.budgetWindowMs
-          ) {
-            clientBudgets.delete(clientKey);
-          }
-        },
-      };
-    },
-  };
-}
-
-const mediaWorkAdmission = createMediaWorkAdmission({
-  maxConcurrentDownloads: MAX_CONCURRENT_MEDIA_DOWNLOADS,
-  maxConcurrentDownloadsPerClient: MAX_CONCURRENT_MEDIA_DOWNLOADS_PER_CLIENT,
-  budgetWindowMs: MEDIA_BUDGET_WINDOW_MS,
-  maxBytesPerClientWindow: MEDIA_BUDGET_BYTES_PER_WINDOW,
-  maxTrackedClients: MAX_TRACKED_MEDIA_CLIENTS,
-});
-
-class MediaFetchTimeoutError extends Error {
-  constructor() {
-    super("Media backend request timed out");
-  }
-}
-
-function parseSingleRange(
-  value: string | undefined,
-  total: number,
-): ByteRange | null | false {
-  if (!value) return null;
-  const match = /^bytes=(\d*)-(\d*)$/.exec(value.trim());
-  if (!match || total <= 0) return false;
-  const [, startText, endText] = match;
-  if (!startText && !endText) return false;
-  if (!startText) {
-    const length = Number(endText);
-    if (!Number.isSafeInteger(length) || length <= 0) return false;
-    return { start: Math.max(0, total - length), end: total - 1 };
-  }
-  const start = Number(startText);
-  const requestedEnd = endText ? Number(endText) : total - 1;
-  if (
-    !Number.isSafeInteger(start) ||
-    !Number.isSafeInteger(requestedEnd) ||
-    start < 0 ||
-    start >= total ||
-    requestedEnd < start
-  ) {
-    return false;
-  }
-  return { start, end: Math.min(requestedEnd, total - 1) };
-}
-
-/**
- * Reads an encrypted frame into one pre-sized buffer. Storage may omit Content-Length, so the
- * reader itself also rejects an overlong or truncated frame before it reaches AES-GCM.
- */
-export async function readBoundedEncryptedMediaBody(
-  body: ReadableStream<Uint8Array> | null,
-  expectedBytes: number,
-): Promise<Buffer> {
-  if (!body || !Number.isSafeInteger(expectedBytes) || expectedBytes < 1) {
-    throw new Error("Invalid encrypted media body");
-  }
-
-  const reader = body.getReader();
-  const encrypted = Buffer.allocUnsafe(expectedBytes);
-  let offset = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value?.byteLength) continue;
-      if (value.byteLength > expectedBytes - offset) {
-        throw new Error("Encrypted media exceeded expected length");
-      }
-      encrypted.set(value, offset);
-      offset += value.byteLength;
-    }
-    if (offset !== expectedBytes) {
-      throw new Error("Encrypted media did not match expected length");
-    }
-    return encrypted;
-  } catch (error) {
-    await reader.cancel().catch(() => undefined);
-    throw error;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-export async function fetchBoundedEncryptedMedia(
-  signedUrl: string,
-  expectedBytes: number,
-  signal?: AbortSignal,
-): Promise<Buffer> {
-  const controller = new AbortController();
-  const abort = () => controller.abort();
-  if (signal?.aborted) throw new RequestAbortedError();
-  signal?.addEventListener("abort", abort, { once: true });
-  const timeout = setTimeout(() => controller.abort(), MEDIA_FETCH_TIMEOUT_MS);
-  try {
-    const storageResponse = await storageFetchSignedObject(signedUrl, {
-      signal: controller.signal,
-    });
-    if (!storageResponse.ok) {
-      await storageResponse.body?.cancel().catch(() => undefined);
-      throw new Error("Media backend error");
-    }
-    const contentLengthHeader = storageResponse.headers.get("content-length");
-    const contentLength =
-      contentLengthHeader === null ? null : Number(contentLengthHeader);
-    if (
-      contentLength !== null &&
-      (!Number.isSafeInteger(contentLength) || contentLength !== expectedBytes)
-    ) {
-      await storageResponse.body?.cancel().catch(() => undefined);
-      throw new Error("Invalid encrypted media length");
-    }
-    return await readBoundedEncryptedMediaBody(
-      storageResponse.body,
-      expectedBytes,
-    );
-  } catch (error) {
-    if (signal?.aborted) throw new RequestAbortedError();
-    if (
-      controller.signal.aborted ||
-      error instanceof StorageOperationTimeoutError
-    ) {
-      throw new MediaFetchTimeoutError();
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
-    signal?.removeEventListener("abort", abort);
-  }
 }
 
 function mediaWorkClientKey(req: Request, userId: number | null): string {
@@ -342,11 +103,18 @@ export type MediaAuthorization = {
 };
 
 type MediaReferenceState = {
-  upload: { userId: number; mimeType: string; bytes: number } | null;
+  upload: {
+    userId: number;
+    mimeType: string;
+    bytes: number;
+    createdAt: Date;
+    space: "teen" | "adult" | null;
+  } | null;
   publicReference: boolean;
   authenticatedStoryReference: boolean;
   directConversationIds: number[];
   circleMembershipIds: number[];
+  linkedCircleSpaces: ("teen" | "adult" | null)[];
 };
 
 function sortedUniqueIds(ids: number[]): number[] {
@@ -399,6 +167,8 @@ async function loadMediaReferenceState(
       userId: socialUploads.userId,
       mimeType: socialUploads.mimeType,
       bytes: socialUploads.bytes,
+      createdAt: socialUploads.createdAt,
+      space: socialUploads.space,
     })
     .from(socialUploads)
     .where(eq(socialUploads.storageKey, key))
@@ -411,10 +181,11 @@ async function loadMediaReferenceState(
       authenticatedStoryReference: false,
       directConversationIds: [],
       circleMembershipIds: [],
+      linkedCircleSpaces: [],
     };
   }
 
-  const mediaUrl = `/manus-storage/${key}`;
+  const mediaUrl = `/media/${key}`;
   const [
     profileReference,
     circleCoverReference,
@@ -463,6 +234,8 @@ async function loadMediaReferenceState(
       ),
     loadActiveStoryMediaReferences(db, mediaUrl),
   ]);
+  // A video poster is readable by exactly the viewers who can read its post (0058).
+  const posterPostRows = await loadPosterPostReferences(db, mediaUrl);
 
   const freshReadyStreams = rawStreams.filter(
     (stream) =>
@@ -471,8 +244,9 @@ async function loadMediaReferenceState(
       stream.lastHeartbeatAt !== null &&
       stream.lastHeartbeatAt.getTime() > Date.now() - HOST_LEASE_MS,
   );
+  const referencingPosts = [...postRows, ...posterPostRows];
   const postCircleIds = sortedUniqueIds(
-    postRows.flatMap((post) => (post.circleId ? [post.circleId] : [])),
+    referencingPosts.flatMap((post) => (post.circleId ? [post.circleId] : [])),
   );
   const streamCircleIds = sortedUniqueIds(
     freshReadyStreams.flatMap((stream) =>
@@ -485,7 +259,11 @@ async function loadMediaReferenceState(
   const [referencedCircles, relatedConversations] = await Promise.all([
     postCircleIds.length || streamCircleIds.length
       ? db
-          .select({ id: circles.id, privacy: circles.privacy })
+          .select({
+            id: circles.id,
+            privacy: circles.privacy,
+            space: circles.space,
+          })
           .from(circles)
           .where(
             inArray(
@@ -522,6 +300,24 @@ async function loadMediaReferenceState(
       ? [conversation.circleId]
       : [],
   );
+  const knownCircleIds = new Set(referencedCircles.map((circle) => circle.id));
+  const extraCircleIds = sortedUniqueIds([
+    ...messageCircleIds,
+    ...storyReferences.circleIds,
+  ]).filter((circleId) => !knownCircleIds.has(circleId));
+  const extraCircles = extraCircleIds.length
+    ? await db
+        .select({
+          id: circles.id,
+          privacy: circles.privacy,
+          space: circles.space,
+        })
+        .from(circles)
+        .where(inArray(circles.id, extraCircleIds))
+    : [];
+  const linkedCircleSpaces = [...referencedCircles, ...extraCircles].map(
+    (circle) => circle.space,
+  );
 
   return {
     upload,
@@ -531,7 +327,7 @@ async function loadMediaReferenceState(
     publicReference:
       profileReference.length > 0 ||
       circleCoverReference.length > 0 ||
-      postRows.some((post) => post.circleId === null) ||
+      referencingPosts.some((post) => post.circleId === null) ||
       postCircleIds.some(
         (circleId) => circlePrivacy.get(circleId) === "public",
       ) ||
@@ -548,6 +344,7 @@ async function loadMediaReferenceState(
       ...privateStreamCircleIds,
       ...storyReferences.circleIds,
     ]),
+    linkedCircleSpaces,
   };
 }
 
@@ -590,6 +387,30 @@ async function unrestrictedMediaAuthorization(
  * deliberately released before storage I/O; removal wins if it commits before that final recheck,
  * while bytes already enqueued after a successful recheck cannot be recalled by a later removal.
  */
+async function mediaStaysInViewerSpace(
+  db: Database | CirclesTransaction,
+  userId: number,
+  state: MediaReferenceState,
+): Promise<boolean> {
+  if (!state.upload) return false;
+  const stored = state.upload.space;
+  const visible = await db.execute(sql`
+    select ${contentInViewerSpaceSql(
+      userId,
+      sql`${state.upload.userId}::integer`,
+      sql`${state.upload.createdAt}::timestamptz`,
+      sql`${stored ?? null}::varchar`,
+    )} as ok
+  `);
+  if ((visible.rows[0] as { ok?: boolean } | undefined)?.ok !== true)
+    return false;
+  if (!state.linkedCircleSpaces.length) return true;
+  const band = await viewerAgeBand(db, userId);
+  return (
+    band !== null && state.linkedCircleSpaces.every((space) => space === band)
+  );
+}
+
 async function withAuthorizedSocialMedia<T>(
   db: Database,
   key: string,
@@ -600,6 +421,9 @@ async function withAuthorizedSocialMedia<T>(
   // circle covers and public posts.
   if (userId === null) return null;
   const initial = await loadMediaReferenceState(db, key);
+  if (initial.upload && !(await mediaStaysInViewerSpace(db, userId, initial))) {
+    return null;
+  }
   // Anyone but the uploader must be able to see the uploader under the Teen/Adult space,
   // blocking and suspension rules (the same predicate as every social read). The uploader of a
   // storage key never changes, so this holds for the locked rechecks below as well.
@@ -620,6 +444,12 @@ async function withAuthorizedSocialMedia<T>(
 
   return db.transaction(async (tx) => {
     const beforeLock = await loadMediaReferenceState(tx, key);
+    if (
+      beforeLock.upload &&
+      !(await mediaStaysInViewerSpace(tx, userId, beforeLock))
+    ) {
+      return null;
+    }
     const beforeLockUnrestricted = await unrestrictedMediaAuthorization(
       tx,
       beforeLock,
@@ -640,6 +470,12 @@ async function withAuthorizedSocialMedia<T>(
     // Re-read exact upload references only after every compatible parent SHARE lock is held. A
     // new unheld parent cannot authorize this request; a deleted or revoked old reference fails.
     const current = await loadMediaReferenceState(tx, key);
+    if (
+      current.upload &&
+      !(await mediaStaysInViewerSpace(tx, userId, current))
+    ) {
+      return null;
+    }
     const currentUnrestricted = await unrestrictedMediaAuthorization(
       tx,
       current,
@@ -854,7 +690,7 @@ async function sendDecryptedSocialMedia(req: Request, res: Response) {
 }
 
 export function registerStorageProxy(app: Express) {
-  // No generic `/manus-storage/*` presigning route: the platform gateway can at most return the
+  // No generic `/media/*` presigning route: the platform gateway can at most return the
   // ciphertext object there; this endpoint alone decrypts it after reference-aware authorization.
   app.get("/api/media/*", sendDecryptedSocialMedia);
 }

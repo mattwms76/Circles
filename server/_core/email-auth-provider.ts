@@ -24,7 +24,7 @@ import {
   ProviderSettingsResponse,
   ProviderTokenResponse,
   ProviderUserResponse,
-  SUPABASE_AUTH_URL,
+  SUPABASE_PROJECT_ORIGIN,
 } from "./email-auth-types";
 import {
   EmailAuthRouteError,
@@ -42,7 +42,7 @@ import {
 
 // Cache public /settings availability only in-process. The public key is never in
 // a cache value or response, and each fetch implementation has its own test seam.
-export const providerAvailabilityCache = new Map<
+const providerAvailabilityCache = new Map<
   FetchImplementation,
   Map<string, ProviderAvailabilityCache>
 >();
@@ -56,7 +56,8 @@ export function configuredEmailAuth(
   // The path-free canonical project origin is intentionally exact. No env default
   // exists for either URL or key, and a service-role/legacy JWT key is rejected.
   if (
-    authUrl !== SUPABASE_AUTH_URL ||
+    typeof authUrl !== "string" ||
+    !SUPABASE_PROJECT_ORIGIN.test(authUrl) ||
     typeof publishableKey !== "string" ||
     !/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(publishableKey)
   ) {
@@ -65,9 +66,7 @@ export function configuredEmailAuth(
   return { authUrl, publishableKey };
 }
 
-export function hasConfirmedEmailIdentity(
-  response: ProviderUserResponse,
-): boolean {
+function hasConfirmedEmailIdentity(response: ProviderUserResponse): boolean {
   if (
     typeof response.email_confirmed_at !== "string" ||
     !response.email_confirmed_at
@@ -93,7 +92,7 @@ export function requireProviderContinuation(signal?: AbortSignal): void {
   if (signal?.aborted) throw new ProviderTransportError();
 }
 
-export async function boundedJson(
+async function boundedJson(
   response: Response,
   signal: AbortSignal,
   tolerateInvalidJson = false,
@@ -141,7 +140,7 @@ export async function boundedJson(
   }
 }
 
-export async function providerRequest<T>(
+async function providerRequest<T>(
   fetchImpl: FetchImplementation,
   config: EmailAuthConfig,
   path: string,
@@ -410,7 +409,7 @@ export function providerRedirectPath(
     : path;
 }
 
-export async function providerFailure(
+async function providerFailure(
   response: Response,
   signal: AbortSignal,
   tolerateInvalidJson = false,
@@ -435,7 +434,7 @@ export async function providerFailure(
   };
 }
 
-export async function rejectProviderResponse(
+async function rejectProviderResponse(
   response: Response,
   signal: AbortSignal,
   context: "credentials" | "reset" | "update",

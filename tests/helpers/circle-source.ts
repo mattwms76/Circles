@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * app/circle/[id].tsx is a thin shell: state lives in hooks/circle-screen/* (composed by
@@ -27,6 +28,6 @@ export function circleScreenSource(): string {
     ...components.map((name) => `components/circle-screen/${name}`),
     "app/circle/[id].tsx",
   ]
-    .map((path) => readFileSync(path, "utf8"))
+    .map((path) => readLocalizedSource(path))
     .join("\n");
 }

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   appShellLayout,
@@ -9,9 +8,10 @@ import { resolveAppNavigationSection } from "../lib/app-navigation-state";
 import { TYPE, SPACE } from "../lib/ui-scales";
 import { postCardSource } from "./helpers/post-card-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const source = (path: string) =>
-  readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  readLocalizedSource(new URL(`../${path}`, import.meta.url), "utf8");
 const shell = sourceWithDataHooks("components/app-shell.tsx");
 const post = postCardSource();
 
@@ -41,10 +41,14 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(shell).toContain("showsVerticalScrollIndicator");
     expect(shell).toContain("minHeight: 0");
   });
-  it("uses compact branding, narrower gaps and an enlarged-text wrapping fallback", () => {
+  it("uses compact branding, narrower gaps and a single-row narrow header that truncates", () => {
     expect(shell).toContain("layout.availableWidth <= 360");
     expect(shell).toContain("<Wordmark compact={compactBrand} />");
-    expect(shell).toContain('flexWrap: "wrap"');
+    // Wide headers may still wrap; narrow ones are one nav-bar row with a truncating title.
+    expect(shell).toContain('flexWrap: wide ? "wrap" : "nowrap"');
+    expect(shell).toMatch(
+      /testID="app-shell-header-title"[\s\S]*?numberOfLines=\{1\}/,
+    );
     expect(shell).not.toContain("allowFontScaling={false}");
   });
   it("keeps author identities bounded and fully named, with top-aligned controls", () => {
@@ -96,7 +100,11 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
       expect(source(path), path).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
     expect(shell).toContain('<Logo size={17} color="#A8ADA1" />');
-    expect(shell).toContain('<T variant="meta" style={{ color: "#A3A79C" }}>');
+    // The © line uses the secondary text token (6.97:1) rather than the old 2.31:1 literal.
+    expect(shell).not.toContain("#A3A79C");
+    expect(shell).toContain(
+      '<T variant="meta" style={{ color: C.secondary }}>',
+    );
     expect(shell).toContain('backgroundColor: "#F1F2EB"');
     expect(shell).toContain('borderColor: "#DCDDDA"');
     expect(shell).toContain('backgroundColor: "#FAFCF7"');

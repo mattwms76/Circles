@@ -10,6 +10,7 @@ import {
 } from "../../lib/circle-ui";
 import type { useCircleBase } from "./use-circle-base";
 import type { useCircleData } from "./use-circle-data";
+import { t } from "../../lib/i18n";
 
 export function useCircleMembership(
   ctx: Pick<
@@ -55,11 +56,13 @@ export function useCircleMembership(
     setPendingMembershipScope,
   } = ctx;
   const utils = trpc.useUtils();
-  const { membership, chat, role, remove, approve, deletePost } =
+  const { membership, chat, role, remove, approve, decline, deletePost } =
     useCircleMutations();
   const refresh = () => {
     void circle.refetch();
     void members.refetch();
+    // Removing a member bans them, so the owner's Banned list changes too.
+    void utils.social.bansPage.invalidate({ circleId });
     void feed.refetch();
     void utils.circleHome.get.invalidate({ circleId });
     void invalidateCircleDirectories(utils);
@@ -110,7 +113,7 @@ export function useCircleMembership(
             );
             setMembershipError({
               scope: capturedScope.scope,
-              message: "We couldn’t update your membership.",
+              message: t("circle.weCouldntUpdateYourMembership"),
             });
           },
         },
@@ -166,10 +169,7 @@ export function useCircleMembership(
           setPendingChatScope((current) =>
             current === operation.operation.scope ? null : current,
           );
-          notify(
-            "We couldn’t open the circle chat. Check your connection and try again.",
-            "error",
-          );
+          notify(t("circle.weCouldntOpenTheCircleChat"), "error");
         },
       },
     );
@@ -177,6 +177,7 @@ export function useCircleMembership(
 
   return {
     approve,
+    decline,
     deletePost,
     isChatPending,
     isMembershipPending,

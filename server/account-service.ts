@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import {
   and,
   asc,
@@ -25,8 +24,11 @@ import {
   accountSuspensions,
   safetyReports,
   userAgeRecords,
+  userBlockCutoffs,
   userBlocks,
 } from "../drizzle/safety-schema";
+import { apiError } from "./api-error";
+import { pgErrorCode } from "./db-errors";
 import { logWarning } from "./log";
 import { consumeRateLimit, resetRateLimitsForTests } from "./rate-limit";
 import { enqueueMediaDeletion } from "./media-deletion";
@@ -52,25 +54,19 @@ import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { requireDb } from "./social-core";
 import { ageBandSql, eligibleAgeRecord } from "./age-space";
 import type { CirclesTransaction } from "./db";
+import {
+  authenticateSupabasePassword,
+  configuredEmailAuth,
+} from "./_core/email-auth-provider";
+import { emailIdentityStore } from "./_core/email-identity";
 
 /** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
-export const ACCOUNT_EXPORT_VERSION = 2;
+const ACCOUNT_EXPORT_VERSION = 2;
 /** Exporting scans every table the person appears in, so it is limited per person. */
 export const EXPORTS_PER_HOUR = 3;
 /** Continuation pages are cheap and bounded, but still limited per person. */
-export const EXPORT_PAGES_PER_HOUR = 600;
+const EXPORT_PAGES_PER_HOUR = 600;
 const EXPORT_WINDOW_MS = 60 * 60 * 1000;
-
-function refuse(
-  code:
-    | "PRECONDITION_FAILED"
-    | "TOO_MANY_REQUESTS"
-    | "NOT_FOUND"
-    | "BAD_REQUEST",
-  message: string,
-): never {
-  throw new TRPCError({ code, message });
-}
 
 /** Test hook: the in-memory fallback store is process-wide, so tests start from a clean slate. */
 export function resetAccountExportLimiter(): void {
@@ -85,7 +81,7 @@ async function assertExportPageAllowed(userId: number): Promise<void> {
     windowMs: EXPORT_WINDOW_MS,
   });
   if (!decision.allowed) {
-    refuse(
+    apiError(
       "TOO_MANY_REQUESTS",
       "Too many download requests. Try again in an hour.",
     );
@@ -100,7 +96,7 @@ async function assertExportAllowed(userId: number): Promise<void> {
     windowMs: EXPORT_WINDOW_MS,
   });
   if (!decision.allowed) {
-    refuse(
+    apiError(
       "TOO_MANY_REQUESTS",
       "You've downloaded your data a few times already. Try again in an hour.",
     );
@@ -111,9 +107,30 @@ async function assertExportAllowed(userId: number): Promise<void> {
  * Rows become plain JSON: dates as ISO text, bigint ids as text, and the internal ordering
  * column used by the inbox (`inboxCreatedXid`) left out.
  */
-// Returns `any` on purpose: this is a JSON round trip of rows whose shape the section registry
-// owns (and tests/account-export-coverage.test.ts checks), so callers index it freely.
-function jsonSafe(value: unknown): any {
+type AccountExportRow = {
+  id: number;
+  text: string;
+  [key: string]: unknown;
+};
+export type AccountExportPayload = {
+  account: Record<string, unknown> | null;
+  pagination: {
+    pageSize: number;
+    truncated: Record<string, number | string | null>;
+  };
+  ageRecord: { dateOfBirth?: string; [key: string]: unknown } | null;
+  posts: AccountExportRow[];
+  comments: AccountExportRow[];
+  messagesSent: AccountExportRow[];
+  blockedPeople: AccountExportRow[];
+  uploads: AccountExportRow[];
+  stories: AccountExportRow[];
+  [section: string]: unknown;
+};
+
+// JSON round trip of rows whose shape the section registry owns (and
+// tests/account-export-coverage.test.ts checks), typed without `any`.
+function jsonSafe<T>(value: T): T & AccountExportPayload {
   return JSON.parse(
     JSON.stringify(value, (key, item) =>
       key === "inboxCreatedXid"
@@ -130,16 +147,6 @@ function jsonSafe(value: unknown): any {
  * this database (or the schema has drifted). Only these two codes skip a section.
  */
 const MISSING_SCHEMA_CODES = new Set(["42P01", "42703"]);
-
-function pgErrorCode(error: unknown): string | undefined {
-  let current: unknown = error;
-  for (let depth = 0; depth < 4 && current; depth += 1) {
-    const code = (current as { code?: unknown }).code;
-    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
-    current = (current as { cause?: unknown }).cause;
-  }
-  return undefined;
-}
 
 /**
  * Loads one section inside a savepoint so a missing optional table skips only that section
@@ -168,7 +175,10 @@ async function loadSectionSafely(
   }
 }
 
-export type AccountExportRequest = { section?: string; afterId?: number };
+type AccountExportRequest = {
+  section?: string;
+  afterId?: number | string;
+};
 
 /**
  * Everything the app holds about one person, as plain JSON, for "Download my data".
@@ -188,14 +198,22 @@ export async function exportAccountData(
   const db = await requireDb();
   if (request.section !== undefined) {
     const target = findSection(request.section);
-    if (!target) refuse("NOT_FOUND", "Unknown export section");
+    if (!target) apiError("NOT_FOUND", "Unknown export section");
     // Section requests are continuation pages only, charged to the cheap page bucket. Without a
     // cursor they would restart every section from the top and bypass the full-export limit.
     if (request.afterId === undefined) {
-      refuse(
+      apiError(
         "BAD_REQUEST",
         "A section request needs the cursor to continue from",
       );
+    }
+    const expectedCursorType = target.cursorType ?? "number";
+    if (
+      (expectedCursorType === "string" &&
+        typeof request.afterId !== "string") ||
+      (expectedCursorType === "number" && typeof request.afterId !== "number")
+    ) {
+      apiError("BAD_REQUEST", "Invalid export continuation cursor");
     }
     await assertExportPageAllowed(userId);
     return db.transaction(async (tx) => {
@@ -215,7 +233,7 @@ export async function exportAccountData(
   await assertExportAllowed(userId);
   return db.transaction(async (tx) => {
     const exported: Record<string, unknown> = {};
-    const truncated: Record<string, number | null> = {};
+    const truncated: Record<string, number | string | null> = {};
     const unavailable: string[] = [];
     for (const entry of EXPORT_SECTIONS) {
       const result = await loadSectionSafely(tx, entry, userId, pageSize);
@@ -226,7 +244,7 @@ export async function exportAccountData(
         continue;
       }
       if (entry.key === "account" && result.rows.length === 0) {
-        refuse("NOT_FOUND", "Account not found");
+        apiError("NOT_FOUND", "Account not found");
       }
       exported[entry.key] = entry.single
         ? (result.rows[0] ?? null)
@@ -361,6 +379,28 @@ async function releaseOwnedCircles(
  * under-16 shell). Live rows hanging off streams they hosted go first, because those links
  * restrict deletion of the stream.
  */
+/**
+ * Erases block-cutoff rows where the person was the blocker. `userBlockCutoffs.blockedId` has
+ * ON DELETE CASCADE, while `blockerId` has no foreign key to `users(id)` and the table is an
+ * optional migration (0046), so a savepoint skips only a missing-table error in minimal fixtures.
+ */
+async function eraseBlockCutoffsForBlocker(
+  tx: CirclesTransaction,
+  userId: number,
+): Promise<void> {
+  try {
+    await tx.transaction((savepoint) =>
+      savepoint
+        .delete(userBlockCutoffs)
+        .where(eq(userBlockCutoffs.blockerId, userId)),
+    );
+  } catch (error) {
+    const code = pgErrorCode(error);
+    if (code && MISSING_SCHEMA_CODES.has(code)) return;
+    throw error;
+  }
+}
+
 async function scrubShellAccount(
   tx: CirclesTransaction,
   userId: number,
@@ -377,6 +417,7 @@ async function scrubShellAccount(
   await tx
     .delete(liveSignals)
     .where(or(eq(liveSignals.fromId, userId), eq(liveSignals.toId, userId)));
+  await eraseBlockCutoffsForBlocker(tx, userId);
   // Stories, story views and publish receipts keep a no-DELETE runtime contract; an owner
   // function erases them for a refused account (migration 0040). The loop below verifies it.
   await tx.execute(
@@ -414,12 +455,21 @@ async function scrubShellAccount(
   }
 }
 
-export type AccountDeletionResult = {
+type AccountDeletionResult = {
   deleted: true;
   circlesTransferred: number;
   circlesDeleted: number;
   /** Under-16 accounts keep an empty shell so the refusal cannot be dodged by signing up again. */
   retainedAgeRefusal: boolean;
+  /**
+   * Whether the upstream identity provider also erased the person's credential record.
+   *
+   * Local rows cascade away, but the provider keeps the email and password hash unless an admin
+   * delete is issued with a service-role credential. That is reported here rather than assumed:
+   * `false` means the local erasure completed and the provider record remains, so an operator
+   * must finish the request. Never silently claim a full GDPR erasure.
+   */
+  providerErased: boolean;
 };
 
 /**
@@ -436,11 +486,128 @@ export type AccountDeletionResult = {
  * A declared under-16 keeps a bare shell (no name, email, profile or content) so a second sign-up
  * with the same sign-in cannot enter a different birth date.
  */
+/**
+ * Second proof for a destructive action. A stolen live session must not be enough to erase an
+ * account just because the caller can type a constant.
+ *
+ * Accounts that hold a provider password prove ownership with that password. Accounts without one
+ * (OAuth-only) cannot re-prove a credential from a live session, so they must retype the exact
+ * account email — weaker than a password, but tied to this account rather than to a literal anyone
+ * can copy, and it does not block the person's right to erasure.
+ */
+async function requireDeletionReauthentication(
+  userId: number,
+  proof: { password?: string; confirmEmail?: string },
+): Promise<void> {
+  const config = configuredEmailAuth();
+  const db = await requireDb();
+  const [row] = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!row) apiError("NOT_FOUND", "Account not found");
+
+  if (config && row.email) {
+    // A provider email alone does not mean this account can present a password.
+    // OAuth registration stores the provider email without a Supabase password
+    // identity, and circles_identity.provider_links is written only by the email
+    // path, so its presence is exactly "this account has a password to check".
+    // Without this, OAuth-only accounts could never satisfy the password branch
+    // and never reached the confirm-email fallback below - blocking erasure.
+    let hasPasswordIdentity: boolean;
+    try {
+      hasPasswordIdentity =
+        (await emailIdentityStore.listSubjectsForUser(userId)).length > 0;
+    } catch {
+      // A failed lookup is not proof that this is an OAuth-only account.
+      apiError(
+        "PRECONDITION_FAILED",
+        "Unable to verify your sign-in method. Try deleting your account again later.",
+      );
+    }
+    if (hasPasswordIdentity) {
+      if (!proof.password) {
+        apiError("BAD_REQUEST", "Enter your password to delete this account.");
+      }
+      try {
+        await authenticateSupabasePassword(
+          (input, init) => fetch(input, init),
+          config,
+          row.email,
+          proof.password,
+        );
+        return;
+      } catch {
+        apiError("PRECONDITION_FAILED", "That password was not accepted.");
+      }
+    }
+  }
+
+  // No provider password to verify: require the account identifier itself.
+  const expected = (row.email ?? "").trim().toLowerCase();
+  const supplied = (proof.confirmEmail ?? "").trim().toLowerCase();
+  if (!expected || supplied !== expected) {
+    apiError(
+      "PRECONDITION_FAILED",
+      "Confirm your account email to delete this account.",
+    );
+  }
+}
+
+/** Deletes the provider-side credential record. Returns false when it cannot be attempted. */
+async function eraseProviderIdentity(openId: string): Promise<boolean> {
+  const subject = openId.startsWith("supabase:")
+    ? openId.slice("supabase:".length)
+    : "";
+  if (!subject) return false;
+  const config = configuredEmailAuth();
+  const serviceRoleKey =
+    process.env.CIRCLES_SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+  // The publishable key cannot administer users; only a service-role credential can. Without it
+  // the request is reported as outstanding instead of being counted as done.
+  if (!config || !serviceRoleKey) return false;
+  try {
+    const response = await fetch(
+      `${config.authUrl}/auth/v1/admin/users/${encodeURIComponent(subject)}`,
+      {
+        method: "DELETE",
+        headers: {
+          authorization: `Bearer ${serviceRoleKey}`,
+          apikey: serviceRoleKey,
+        },
+      },
+    );
+    if (!response.ok && response.status !== 404) {
+      console.error(
+        `[account] provider identity erasure failed with ${response.status}`,
+      );
+      return false;
+    }
+    return true;
+  } catch {
+    console.error("[account] provider identity erasure could not be reached");
+    return false;
+  }
+}
+
 export async function deleteAccount(
   userId: number,
+  proof: { password?: string; confirmEmail?: string } = {},
 ): Promise<AccountDeletionResult> {
+  // Verify the second factor before any state changes.
+  await requireDeletionReauthentication(userId, proof);
   const db = await requireDb();
-  return db.transaction(async (tx) => {
+  // Read the provider subject before the row is deleted: the erasure call must happen after the
+  // local transaction commits, and the row is gone by then.
+  const [existing] = await db
+    .select({ openId: users.openId })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const openId = existing?.openId ?? "";
+
+  const result = await db.transaction(async (tx) => {
     const locked = await tx
       .select({ id: users.id, openId: users.openId, role: users.role })
       .from(users)
@@ -448,7 +615,7 @@ export async function deleteAccount(
       .limit(1)
       .for("update");
     const account = locked[0];
-    if (!account) refuse("NOT_FOUND", "Account not found");
+    if (!account) apiError("NOT_FOUND", "Account not found");
 
     const hold = await tx
       .select({ one: sql<number>`1` })
@@ -466,7 +633,7 @@ export async function deleteAccount(
       )
       .limit(1);
     if (hold[0] || openReports[0]) {
-      refuse(
+      apiError(
         "PRECONDITION_FAILED",
         "Your account is under review by our safety team, so we can't delete it yet. Contact support and we'll finish your request as soon as the review ends.",
       );
@@ -516,7 +683,25 @@ export async function deleteAccount(
         .where(eq(users.id, userId));
     } else {
       // Stream history stays (its host is cleared by the foreign key) but nothing they host is
-      // left running, and their host lease goes with them.
+      // left running, and their host lease goes with them. Tables without a foreign key to
+      // users(id) (liveSignals, liveViewers, liveChat, userBlockCutoffs.blockerId) are erased
+      // explicitly before the user row cascades.
+      const hosted = tx
+        .select({ id: streams.id })
+        .from(streams)
+        .where(eq(streams.hostId, userId));
+      await tx
+        .delete(liveSignals)
+        .where(
+          or(
+            inArray(liveSignals.streamId, hosted),
+            eq(liveSignals.fromId, userId),
+            eq(liveSignals.toId, userId),
+          ),
+        );
+      await tx.delete(liveViewers).where(eq(liveViewers.userId, userId));
+      await tx.delete(liveChat).where(eq(liveChat.userId, userId));
+      await eraseBlockCutoffsForBlocker(tx, userId);
       await tx
         .update(streams)
         .set({ status: "ended", endedAt: new Date() })
@@ -544,6 +729,14 @@ export async function deleteAccount(
       circlesTransferred: handed.transferred,
       circlesDeleted: handed.deleted,
       retainedAgeRefusal,
+      // The provider call must happen outside the transaction, so the caller completes it and
+      // patches the flag; see deleteAccountAndEraseProvider below.
+      providerErased: false,
     };
   });
+
+  // Local erasure is committed. Now retire the provider credential so the person's email and
+  // password hash do not outlive the request; report the truth when it could not be done.
+  const providerErased = await eraseProviderIdentity(openId);
+  return { ...result, providerErased };
 }

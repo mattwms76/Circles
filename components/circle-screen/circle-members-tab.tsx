@@ -1,8 +1,14 @@
+import {
+  requestFeedRefresh,
+  requestNextFeedPage,
+  resolveFeedPagingControls,
+} from "../../lib/feed-ui-helpers";
 import { Pressable, View } from "react-native";
 import { UserAvatar } from "@/components/user-avatar";
 import { Button, C, Empty, Loading, s, T } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleMembersTab({
   group,
@@ -22,8 +28,8 @@ export function CircleMembersTab({
           <Empty
             headingLevel={2}
             icon="lock-closed-outline"
-            title="Members only."
-            text="Join the circle to meet its people."
+            title={t("circle.membersOnly")}
+            text={t("circle.joinTheCircleToMeetIts")}
           />
         ) : membersDisplayState.kind === "loading" ? (
           <Loading />
@@ -31,17 +37,18 @@ export function CircleMembersTab({
           <Empty
             headingLevel={2}
             icon="people-outline"
-            title="We couldn’t load the members."
-            text="Check your connection and try again."
-            action="Try again"
-            onAction={() => void members.refetch()}
+            title={t("circle.weCouldntLoadTheMembers")}
+            text={t("common.checkYourConnectionAndTryAgain")}
+            action={t("common.tryAgain")}
+            actionLoading={members.isFetching}
+            onAction={() => requestFeedRefresh(members)}
           />
         ) : membersDisplayState.kind === "empty" ? (
           <Empty
             headingLevel={2}
             icon="people-outline"
-            title="No members to show yet."
-            text="Approved members will appear here when they join the circle."
+            title={t("circle.noMembersToShowYet")}
+            text={t("circle.approvedMembersWillAppearHereWhen")}
           />
         ) : (
           <View style={{ gap: 16 }}>
@@ -50,8 +57,10 @@ export function CircleMembersTab({
                 key={member.user.id}
                 onPress={() => router.push(`/person/${member.user.id}`)}
                 accessibilityRole="button"
-                accessibilityLabel={`Open ${member.user.name}’s profile`}
-                accessibilityHint="Opens this member’s profile."
+                accessibilityLabel={t("circle.openSProfile", {
+                  name: member.user.name,
+                })}
+                accessibilityHint={t("circle.opensThisMembersProfile")}
                 style={[
                   s.row,
                   {
@@ -113,16 +122,24 @@ export function CircleMembersTab({
             <CircleRetainedPageRecovery
               displayState={membersDisplayState}
               itemName="members"
-              onRetryNextPage={() => void members.fetchNextPage()}
-              onRefresh={() => void members.refetch()}
+              onRetryNextPage={() => requestNextFeedPage(members)}
+              onRefresh={() => requestFeedRefresh(members)}
+              pending={
+                resolveFeedPagingControls({
+                  displayState: membersDisplayState,
+                  hasNextPage: members.hasNextPage,
+                  isFetching: members.isFetching,
+                  isFetchingNextPage: members.isFetchingNextPage,
+                }).retryPending
+              }
             />
             {!membersDisplayState.showRetainedError &&
               (members.hasNextPage ? (
                 <Button
-                  title="Show more members"
+                  title={t("circle.showMoreMembers")}
                   secondary
                   loading={members.isFetchingNextPage}
-                  onPress={() => void members.fetchNextPage()}
+                  onPress={() => requestNextFeedPage(members)}
                   style={{ alignSelf: "center", marginTop: 8 }}
                 />
               ) : (
@@ -134,7 +151,7 @@ export function CircleMembersTab({
                     paddingVertical: 14,
                   }}
                 >
-                  You’ve reached the end of these members.
+                  {t("circle.youveReachedTheEndOfThese3")}
                 </T>
               ))}
           </>

@@ -32,7 +32,7 @@ Activation requires separately authorized installation and server-only configura
 
 ```dotenv
 CIRCLES_EMAIL_AUTH_ENABLED=true
-SUPABASE_AUTH_URL=https://vvclcsqletcxzoaayqzq.supabase.co
+SUPABASE_AUTH_URL=https://<project-ref>.supabase.co
 SUPABASE_AUTH_PUBLISHABLE_KEY=<active public publishable key>
 ```
 

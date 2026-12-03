@@ -63,7 +63,7 @@ class SyntheticPendingStateExecutor implements OAuthPendingStateQueryExecutor {
       return { rows: [] };
     }
 
-    const [stateFingerprint, bindingFingerprint] = values as [string, string];
+    const [stateFingerprint, bindingFingerprint] = values as [string, string?];
     const row = this.rows.get(stateFingerprint);
     if (!row || row.expiresAt <= new Date()) return { rows: [] };
 
@@ -71,8 +71,7 @@ class SyntheticPendingStateExecutor implements OAuthPendingStateQueryExecutor {
     const isMatchingBinding = isWeb
       ? row.flowKind === "web" &&
         row.cookieBindingFingerprint === bindingFingerprint
-      : row.flowKind === "native" &&
-        row.flowTokenFingerprint === bindingFingerprint;
+      : text.includes("flow_kind = 'native'") && row.flowKind === "native";
     if (!isMatchingBinding) return { rows: [] };
 
     this.rows.delete(stateFingerprint);
@@ -82,6 +81,7 @@ class SyntheticPendingStateExecutor implements OAuthPendingStateQueryExecutor {
           redirectUri: row.redirectUri,
           nonce: row.nonce,
           frontendOrigin: row.frontendOrigin,
+          flowTokenFingerprint: row.flowTokenFingerprint,
           expiresAt: row.expiresAt,
         },
       ],
@@ -97,7 +97,7 @@ const frontendOrigin = "https://app.test";
 const expiry = () => new Date(Date.now() + 10 * 60 * 1000);
 
 describe("PostgresOAuthPendingStateStore", () => {
-  it("keeps the Manus wire state limited to redirect URI and nonce", () => {
+  it("keeps the the previous platform wire state limited to redirect URI and nonce", () => {
     const pendingWithMetadata = {
       redirectUri,
       nonce,
@@ -162,39 +162,94 @@ describe("PostgresOAuthPendingStateStore", () => {
     expect(consume.text).toContain("RETURNING");
   });
 
-  it("binds native handoff and OAuth state together before the one-time delete", async () => {
+  it("consumes the exact native callback state once across instances and returns its stored flow binding", async () => {
     const executor = new SyntheticPendingStateExecutor();
     const store = new PostgresOAuthPendingStateStore(executor);
+    const secondInstance = new PostgresOAuthPendingStateStore(executor);
     const flowToken = "native-flow-token-abcdefghijklmnopqrstuvwxyz";
 
     await store.createNative({
       state,
       flowToken,
-      redirectUri: "manus252278368451773://oauth/callback",
+      redirectUri,
       nonce,
       expiresAt: expiry(),
     });
 
     await expect(
-      store.consumeNative({ state: `${state}x`, flowToken }),
+      store.consumeNativeCallback({ state: `${state}x` }),
     ).resolves.toBeNull();
-    await expect(
-      store.consumeNative({ state, flowToken: "wrong-native-flow-token" }),
-    ).resolves.toBeNull();
-    await expect(store.consumeNative({ state, flowToken })).resolves.toEqual({
-      redirectUri: "manus252278368451773://oauth/callback",
-      nonce,
-      expiresAt: expect.any(Date),
-    });
-    await expect(store.consumeNative({ state, flowToken })).resolves.toBeNull();
+    const results = await Promise.all([
+      store.consumeNativeCallback({ state }),
+      secondInstance.consumeNativeCallback({ state }),
+    ]);
+    expect(results.filter(Boolean)).toEqual([
+      {
+        redirectUri,
+        nonce,
+        expiresAt: expect.any(Date),
+        flowTokenFingerprint: fingerprintOAuthPendingStateSecret(flowToken),
+      },
+    ]);
+    await expect(store.consumeNativeCallback({ state })).resolves.toBeNull();
 
     const nativeConsume = executor.calls.at(-1)!;
     expect(nativeConsume.text).toContain("flow_kind = 'native'");
+    expect(nativeConsume.text).toContain(
+      "DELETE FROM circles_auth.oauth_pending_states",
+    );
+    expect(nativeConsume.text).toContain(
+      "expires_at > pg_catalog.clock_timestamp()",
+    );
+    expect(nativeConsume.text).toContain(
+      'flow_token_fingerprint AS "flowTokenFingerprint"',
+    );
+    expect(nativeConsume.text).not.toContain("flow_token_fingerprint = $2");
     expect(nativeConsume.values).toEqual([
       fingerprintOAuthPendingStateSecret(state),
-      fingerprintOAuthPendingStateSecret(flowToken),
     ]);
+    expect(executor.calls[0]!.values).not.toContain(flowToken);
   });
+
+  it("never consumes a web state as a native callback", async () => {
+    const store = new PostgresOAuthPendingStateStore(
+      new SyntheticPendingStateExecutor(),
+    );
+    await store.createWeb({
+      state,
+      cookieBinding: "web-binding",
+      redirectUri,
+      nonce,
+      frontendOrigin,
+      expiresAt: expiry(),
+    });
+    await expect(store.consumeNativeCallback({ state })).resolves.toBeNull();
+    expect(
+      await store.consumeWeb({ state, cookieBinding: "web-binding" }),
+    ).not.toBeNull();
+  });
+
+  it.each([null, "raw-flow-token", "a".repeat(63), 42])(
+    "rejects malformed persisted native flow fingerprints: %s",
+    async (flowTokenFingerprint) => {
+      const store = new PostgresOAuthPendingStateStore({
+        async query() {
+          return {
+            rows: [
+              {
+                redirectUri,
+                nonce,
+                expiresAt: expiry(),
+                frontendOrigin: null,
+                flowTokenFingerprint,
+              },
+            ],
+          };
+        },
+      });
+      await expect(store.consumeNativeCallback({ state })).resolves.toBeNull();
+    },
+  );
 
   it("wraps unavailable restricted-database operations without exposing driver details", async () => {
     const unavailable: OAuthPendingStateQueryExecutor = {
@@ -208,7 +263,7 @@ describe("PostgresOAuthPendingStateStore", () => {
       store.createNative({
         state,
         flowToken: "native-flow-token-abcdefghijklmnopqrstuvwxyz",
-        redirectUri: "manus252278368451773://oauth/callback",
+        redirectUri,
         nonce,
         expiresAt: expiry(),
       }),

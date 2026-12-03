@@ -51,6 +51,32 @@ describe.skipIf(!hasSafetyPostgres)(
     const q = (text: string, values: unknown[] = []) =>
       fixture.pool.query(text, values);
 
+    async function seedCircleContent(
+      role: "owner" | "moderator",
+      space: "teen" | "adult" = "teen",
+    ) {
+      if (space === "teen") {
+        await q(
+          `update circles_app."userAgeRecords" set "dateOfBirth"=(current_date - interval '17 years')::date where "userId" in (${AUTHOR},${OTHER},${MODERATOR})`,
+        );
+      }
+      await q(
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy,space) values (80,$1,'Club','x','Art','public',$2)`,
+        [role === "owner" ? MODERATOR : OTHER, space],
+      );
+      await q(
+        `insert into circles_app.memberships ("circleId","userId",role) values (80,${OTHER},$1),(80,${MODERATOR},$2),(80,${AUTHOR},'member')`,
+        [role === "owner" ? "member" : "owner", role],
+      );
+      await q(`update circles_app.posts set "circleId"=80 where id=500`);
+      await q(
+        `insert into circles_app.conversations (id,kind,"circleId") values (700,'circle',80)`,
+      );
+      await q(
+        `insert into circles_app.messages (id,"conversationId","authorId",text) values (800,700,${AUTHOR},'mine'),(801,700,${OTHER},'theirs')`,
+      );
+    }
+
     beforeAll(async () => {
       fixture = await startSafetyPostgres();
       seam.db = fixture.db;
@@ -84,7 +110,7 @@ describe.skipIf(!hasSafetyPostgres)(
     it("lets an author delete their own comment, keeps the row as evidence, and hides it from everyone", async () => {
       await social(AUTHOR).deleteComment({ commentId: 600 });
       for (const viewer of [AUTHOR, OTHER]) {
-        const list = await social(viewer).comments({ postId: 500 });
+        const list = (await social(viewer).commentsPage({ postId: 500 })).items;
         expect(list.map((c) => c.id)).toEqual([601]);
       }
       expect(
@@ -111,13 +137,15 @@ describe.skipIf(!hasSafetyPostgres)(
         social(AUTHOR).deleteComment({ commentId: 601 }),
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
       expect(
-        (await social(OTHER).comments({ postId: 500 })).map((c) => c.id).sort(),
+        (await social(OTHER).commentsPage({ postId: 500 })).items
+          .map((c) => c.id)
+          .sort(),
       ).toEqual([600, 601]);
     });
 
     it("lets a circle moderator remove a comment on a circle post, but not a plain member", async () => {
       await q(
-        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy) values (80,${OTHER},'Club','x','Art','public')`,
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy,space) values (80,${OTHER},'Club','x','Art','public','adult')`,
       );
       await q(
         `insert into circles_app.memberships ("circleId","userId",role) values (80,${OTHER},'owner'),(80,${MODERATOR},'moderator'),(80,${AUTHOR},'member')`,
@@ -135,6 +163,180 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       expect(take.rows).toEqual([{ reason: "moderator_removed" }]);
     });
+
+    it.each(["owner", "moderator"] as const)(
+      "denies an aged-out Teen circle %s removal of others' comments and circle messages",
+      async (role) => {
+        await seedCircleContent(role);
+        // Simulate the eighteenth birthday without removing the stale membership or role.
+        await q(
+          `update circles_app."userAgeRecords" set "dateOfBirth"=(current_date - interval '18 years')::date where "userId"=${MODERATOR}`,
+        );
+
+        await expect(
+          social(MODERATOR).deleteComment({ commentId: 601 }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" });
+        await expect(
+          social(MODERATOR).deleteMessage({ messageId: 801 }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" });
+        expect(
+          (await q(`select id from circles_app."contentTakedowns"`)).rows,
+        ).toEqual([]);
+        expect(
+          (
+            await q(
+              `select role from circles_app.memberships where "circleId"=80 and "userId"=${MODERATOR}`,
+            )
+          ).rows,
+        ).toEqual([{ role }]);
+      },
+    );
+
+    it.each([
+      ["owner", "teen"],
+      ["moderator", "teen"],
+      ["owner", "adult"],
+      ["moderator", "adult"],
+    ] as const)(
+      "lets a current %s in %s space remove others' comments and circle messages",
+      async (role, space) => {
+        await seedCircleContent(role, space);
+        await social(MODERATOR).deleteComment({ commentId: 601 });
+        await social(MODERATOR).deleteMessage({ messageId: 801 });
+        expect(
+          (
+            await q(
+              `select "targetType", "targetId", reason, "takenDownBy" from circles_app."contentTakedowns" order by "targetType"`,
+            )
+          ).rows,
+        ).toEqual([
+          {
+            targetType: "comment",
+            targetId: 601,
+            reason: "moderator_removed",
+            takenDownBy: MODERATOR,
+          },
+          {
+            targetType: "message",
+            targetId: 801,
+            reason: "moderator_removed",
+            takenDownBy: MODERATOR,
+          },
+        ]);
+      },
+    );
+
+    it("lets aged-out authors delete their own comments and circle or direct messages after leaving", async () => {
+      await seedCircleContent("moderator");
+      await q(
+        `insert into circles_app.conversations (id,kind,"directKey") values (701,'direct','${AUTHOR}:${OTHER}')`,
+      );
+      await q(
+        `insert into circles_app."conversationParticipants" ("conversationId","userId") values (701,${AUTHOR}),(701,${OTHER})`,
+      );
+      await q(
+        `insert into circles_app.messages (id,"conversationId","authorId",text) values (802,701,${AUTHOR},'old direct message')`,
+      );
+      await q(
+        `update circles_app."userAgeRecords" set "dateOfBirth"=(current_date - interval '18 years')::date where "userId"=${AUTHOR}`,
+      );
+      await q(
+        `delete from circles_app.memberships where "circleId"=80 and "userId"=${AUTHOR}`,
+      );
+      await q(
+        `delete from circles_app."conversationParticipants" where "conversationId"=701 and "userId"=${AUTHOR}`,
+      );
+
+      await social(AUTHOR).deleteComment({ commentId: 600 });
+      await social(AUTHOR).deleteMessage({ messageId: 800 });
+      await social(AUTHOR).deleteMessage({ messageId: 802 });
+      expect(
+        (
+          await q(
+            `select "targetType", "targetId", reason, "takenDownBy" from circles_app."contentTakedowns" order by "targetType", "targetId"`,
+          )
+        ).rows,
+      ).toEqual([
+        {
+          targetType: "comment",
+          targetId: 600,
+          reason: "author_deleted",
+          takenDownBy: AUTHOR,
+        },
+        ...[800, 802].map((targetId) => ({
+          targetType: "message",
+          targetId,
+          reason: "author_deleted",
+          takenDownBy: AUTHOR,
+        })),
+      ]);
+    });
+
+    it.each(["owner", "moderator"] as const)(
+      "does not give a circle %s authority to remove others' direct messages",
+      async (role) => {
+        await seedCircleContent(role, "adult");
+        await q(
+          `insert into circles_app.conversations (id,kind,"directKey") values (701,'direct','${AUTHOR}:${OTHER}')`,
+        );
+        await q(
+          `insert into circles_app."conversationParticipants" ("conversationId","userId") values (701,${AUTHOR}),(701,${OTHER})`,
+        );
+        await q(
+          `insert into circles_app.messages (id,"conversationId","authorId",text) values (802,701,${AUTHOR},'private')`,
+        );
+        await expect(
+          social(MODERATOR).deleteMessage({ messageId: 802 }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" });
+        expect(
+          (await q(`select id from circles_app."contentTakedowns"`)).rows,
+        ).toEqual([]);
+      },
+    );
+
+    it.each(["comment", "message"] as const)(
+      "rechecks space after acquiring the circle lock before moderator %s removal",
+      async (targetType) => {
+        await seedCircleContent("moderator");
+        const locker = await fixture.pool.connect();
+        let removal: Promise<unknown> | undefined;
+        try {
+          await locker.query("BEGIN");
+          await locker.query(
+            `select id from circles_app.circles where id=80 for update`,
+          );
+          await locker.query(
+            `update circles_app."userAgeRecords" set "dateOfBirth"=(current_date - interval '18 years')::date where "userId"=${MODERATOR}`,
+          );
+          removal = (
+            targetType === "comment"
+              ? social(MODERATOR).deleteComment({ commentId: 601 })
+              : social(MODERATOR).deleteMessage({ messageId: 801 })
+          ).catch((error: unknown) => error);
+          let waiting = false;
+          for (let attempt = 0; attempt < 100; attempt++) {
+            const result = await q(
+              `select pid from pg_stat_activity where application_name='circles-safety-fixture' and wait_event_type='Lock' and query like '%"circles_app"."circles"%for update%'`,
+            );
+            if (result.rows.length > 0) {
+              waiting = true;
+              break;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+          expect(waiting).toBe(true);
+          await locker.query("COMMIT");
+          expect(await removal).toMatchObject({ code: "NOT_FOUND" });
+          expect(
+            (await q(`select id from circles_app."contentTakedowns"`)).rows,
+          ).toEqual([]);
+        } finally {
+          await locker.query("ROLLBACK");
+          locker.release();
+          await removal;
+        }
+      },
+    );
 
     it("lets an author delete their own message and refuses to delete the other person's", async () => {
       await q(
@@ -226,9 +428,13 @@ describe("report and delete controls (static wiring)", () => {
     expect(postCardSource()).toMatch(/targetType="comment"/);
     expect(postCardSource()).toMatch(/user\?\.id !== post\.author\.id/);
     expect(chatScreenSource()).toMatch(/targetType="message"/);
-    expect(chatScreenSource()).toMatch(/targetType="user"/);
+    // People are reported from the shared "⋯" safety menu in direct chats and on profiles.
+    expect(chatScreenSource()).toMatch(/<PersonSafetyMenu/);
     expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
-      /targetType="user"/,
+      /<PersonSafetyMenu/,
+    );
+    expect(sourceWithDataHooks("components/person-safety-menu.tsx")).toMatch(
+      /targetType: "user"/,
     );
     expect(sourceWithDataHooks("app/live/[id].tsx")).toMatch(
       /targetType="live_stream"/,

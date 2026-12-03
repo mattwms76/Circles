@@ -58,11 +58,7 @@ function onboardingFixture(
     profileMissing?: boolean;
     circles?: Circle[];
     membershipRoles?: (
-      | "owner"
-      | "moderator"
-      | "member"
-      | "pending"
-      | undefined
+      "owner" | "moderator" | "member" | "pending" | undefined
     )[];
     memberCounts?: number[];
   } = {},

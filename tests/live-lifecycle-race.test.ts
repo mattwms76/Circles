@@ -13,14 +13,12 @@ vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const lifecycleMocks = vi.hoisted(() => ({
   getDb: vi.fn(),
-  canAccessCircle: vi.fn(),
   getDisplayProfile: vi.fn(),
   getProfile: vi.fn(),
 }));
 
 vi.mock("../server/db", () => ({ getDb: lifecycleMocks.getDb }));
 vi.mock("../server/social-service", () => ({
-  canAccessCircle: lifecycleMocks.canAccessCircle,
   getDisplayProfile: lifecycleMocks.getDisplayProfile,
   getProfile: lifecycleMocks.getProfile,
 }));
@@ -69,7 +67,6 @@ function caller(userId: number) {
 
 function useFixture(fixture: LiveLifecycleRaceFixture): void {
   lifecycleMocks.getDb.mockResolvedValue(fixture.db);
-  lifecycleMocks.canAccessCircle.mockResolvedValue(true);
   lifecycleMocks.getDisplayProfile.mockResolvedValue({});
   lifecycleMocks.getProfile.mockResolvedValue({});
 }

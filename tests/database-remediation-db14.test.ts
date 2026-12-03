@@ -50,6 +50,13 @@ describe("DB-14 critical database contract", () => {
     expect(DATABASE_READINESS_SQL).toContain(
       "circles_app_deny_anon_authenticated",
     );
+    expect(DATABASE_READINESS_SQL).toContain("rate_limit_store_ready");
+    expect(DATABASE_READINESS_SQL).toContain(
+      "runtime_rate_limit_buckets_policy",
+    );
+    expect(DATABASE_READINESS_SQL).toContain(
+      "relation_catalog.relname <> 'rateLimitBuckets'::pg_catalog.name",
+    );
     expect(DATABASE_READINESS_SQL).toContain("LIMIT 1");
     expect(DATABASE_READINESS_SQL).not.toMatch(
       /\b(?:INSERT|UPDATE|DELETE|ALTER|CREATE|DROP)\s+(?!OR\s+REPLACE)/i,

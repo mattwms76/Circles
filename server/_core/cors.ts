@@ -35,9 +35,6 @@ export function trustedFrontendWebOrigins(): Set<string> {
   return origins;
 }
 
-/** @deprecated Kept as a compatibility export for existing Expo callers. */
-export const trustedExpoWebOrigins = trustedFrontendWebOrigins;
-
 export function isLoopbackApiHost(hostname: string): boolean {
   const normalized = hostname
     .trim()

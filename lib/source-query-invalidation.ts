@@ -1,3 +1,4 @@
+import { isPositiveSafeId, isRecord } from "../shared/guards";
 import type {
   InvalidateOptions,
   InvalidateQueryFilters,
@@ -15,13 +16,17 @@ type InvalidationProcedure = {
  * generated application-router type.
  */
 export type SourceQueryUtils = {
+  /**
+   * Only the paged readers are exposed by the router. The legacy unbounded
+   * list procedures were removed because a single call could exhaust the
+   * database pool (see social.feed in the audit), so they cannot be
+   * invalidated any more.
+   */
   social: {
-    feed: InvalidationProcedure;
     feedPage: InvalidationProcedure;
     circles: InvalidationProcedure;
     circlesPage: InvalidationProcedure;
     profile: InvalidationProcedure;
-    profiles: InvalidationProcedure;
     profilesPage: InvalidationProcedure;
     conversations: InvalidationProcedure;
     conversationsPage: InvalidationProcedure;
@@ -44,11 +49,11 @@ async function invalidateAll(
   );
 }
 
-/** Invalidates both the legacy and paged post-feed readers. */
+/** Invalidates the paged post-feed reader. */
 export async function invalidatePostFeeds(
   utils: SourceQueryUtils,
 ): Promise<void> {
-  await invalidateAll([utils.social.feed, utils.social.feedPage]);
+  await invalidateAll([utils.social.feedPage]);
 }
 
 /** Invalidates both the legacy and paged circle-directory readers. */
@@ -59,17 +64,15 @@ export async function invalidateCircleDirectories(
 }
 
 /**
- * Invalidates every ordinary profile view affected by profile/follow changes,
- * including the legacy and paged lists and both feed generations.
+ * Invalidates every ordinary profile view affected by profile/follow changes:
+ * the paged profile list and readers.
  */
 export async function invalidateProfileViews(
   utils: SourceQueryUtils,
 ): Promise<void> {
   await invalidateAll([
     utils.social.profile,
-    utils.social.profiles,
     utils.social.profilesPage,
-    utils.social.feed,
     utils.social.feedPage,
     utils.social.conversations,
     utils.social.conversationsPage,
@@ -109,11 +112,7 @@ const ACTIVITY_SOURCE_PROCEDURES = new Set([
 const PLATFORM_SOURCE_PROCEDURES = new Set(["status"]);
 
 export type SourceQueryRouter =
-  | "social"
-  | "circleHome"
-  | "moderation"
-  | "activity"
-  | "platform";
+  "social" | "circleHome" | "moderation" | "activity" | "platform";
 
 export type SourceQueryDescriptor = {
   router: SourceQueryRouter;
@@ -144,14 +143,6 @@ export type SourceRevalidationControllerOptions = {
   pathname: string;
   accountId: number | null;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isPositiveSafeId(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
 
 function sourceProcedureIsAllowed(router: string, procedure: string): boolean {
   if (router === "social") return SOCIAL_SOURCE_PROCEDURES.has(procedure);

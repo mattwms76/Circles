@@ -11,6 +11,8 @@ import {
 import type { A26LiveMediaPhaseChange } from "../lib/live-media-state";
 import type { LivePeerAuthorityViewer } from "../shared/live-peer-authority";
 import type { LiveHostLease } from "./live-ui";
+import type { LiveSfuCredentials } from "./live-sfu-room";
+import { t } from "../lib/i18n";
 
 export type LiveMediaProps = {
   streamId: number;
@@ -43,7 +45,7 @@ export const VIEWER_REJOIN_BASE_DELAY_MS = 700;
 export const HOST_SETUP_CLIENT_DEADLINE_MS = 85_000;
 
 export function messageFor(_error: unknown): string {
-  return "We couldn’t connect to the live stream. Check your connection and try again.";
+  return t("live.weCouldntConnectToTheLive");
 }
 
 /** Mutable ICE server list for an RTCPeerConnection configuration. */
@@ -131,6 +133,9 @@ export type LiveApi = {
         hostGeneration: number;
         signalCursor: number;
         ice: LiveTurnCredentials | null;
+        /** Server-selected media transport; absent from legacy servers (P2P). */
+        transport?: "sfu" | "p2p";
+        sfu?: LiveSfuCredentials | null;
       }>;
     };
     relay: {

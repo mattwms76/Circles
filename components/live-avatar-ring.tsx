@@ -9,11 +9,12 @@ import {
 } from "react-native";
 import { C } from "../lib/circles-theme";
 import { TYPE } from "../lib/ui-scales";
+import { t } from "../lib/i18n";
 
 const LIVE_CORAL = C.coral;
 const PULSE_CYCLE_MS = 1400;
 
-export type LiveAvatarRingProps = {
+type LiveAvatarRingProps = {
   /** The avatar frame size, including any pre-existing story border. */
   size: number;
   live: boolean;
@@ -133,7 +134,7 @@ export function LiveAvatarRing({
       />
       <View style={[styles.indicator, avatarSize < 40 && styles.dotIndicator]}>
         <View style={styles.dot} />
-        {avatarSize >= 40 && <Text style={styles.label}>LIVE</Text>}
+        {avatarSize >= 40 && <Text style={styles.label}>{t("live.live")}</Text>}
       </View>
     </View>
   );

@@ -1,14 +1,16 @@
+import { localizeKnownMessage } from "./i18n/labels";
+
 export type StatusTone = "info" | "success" | "error";
 
-export type StatusLiveRegion = "polite" | "assertive";
+type StatusLiveRegion = "polite" | "assertive";
 
-export type StatusAccessibilityProps = Readonly<{
+type StatusAccessibilityProps = Readonly<{
   accessibilityRole?: "alert";
   accessibilityLiveRegion?: StatusLiveRegion;
   "aria-live"?: StatusLiveRegion;
 }>;
 
-export type StatusNativeAnnouncer = Readonly<{
+type StatusNativeAnnouncer = Readonly<{
   announceForAccessibility?: (message: string) => void;
   announceForAccessibilityWithOptions?: (
     message: string,
@@ -16,7 +18,7 @@ export type StatusNativeAnnouncer = Readonly<{
   ) => void;
 }>;
 
-export type StatusAnnouncementInput = Readonly<{
+type StatusAnnouncementInput = Readonly<{
   platform: string;
   message: string | null | undefined;
   tone: StatusTone;
@@ -28,10 +30,12 @@ export function normalizeStatusMessage(
   message: string | null | undefined,
 ): string | null {
   const normalized = message?.trim();
-  return normalized ? normalized : null;
+  // Fixed client copy thrown as English Error text is localized here, where it
+  // reaches the screen; any other text is shown as given.
+  return normalized ? localizeKnownMessage(normalized) : null;
 }
 
-export function statusLiveRegionForTone(tone: StatusTone): StatusLiveRegion {
+function statusLiveRegionForTone(tone: StatusTone): StatusLiveRegion {
   return tone === "error" ? "assertive" : "polite";
 }
 

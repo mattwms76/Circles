@@ -10,6 +10,17 @@ const repoRoot = path.resolve(
 );
 const read = (relativePath) =>
   fs.readFileSync(path.join(repoRoot, relativePath), "utf8");
+// A server module plus the parts it was split into (server/<name>-*.ts).
+const readFamily = (name) =>
+  [
+    `${name}.ts`,
+    ...fs
+      .readdirSync(path.join(repoRoot, "server"))
+      .filter((file) => file.startsWith(`${name}-`) && file.endsWith(".ts"))
+      .sort(),
+  ]
+    .map((file) => read(`server/${file}`))
+    .join("\n");
 
 const migration = read(
   "operations/remediation/db17_relationship_integrity.sql",
@@ -25,11 +36,11 @@ const circleHomeService = [
   "social-posts",
   "social-profiles",
 ]
-  .map((name) => read(`server/${name}.ts`))
+  .map((name) => readFamily(name))
   .join("\n");
 const liveRouter = [
-  read("server/live-service.ts"),
-  read("server/live-handlers.ts"),
+  readFamily("live-service"),
+  readFamily("live-handlers"),
 ].join("\n");
 
 test("DB-17 adds an exact guarded same-Circle composite pin contract", () => {

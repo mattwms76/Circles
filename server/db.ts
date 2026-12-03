@@ -14,9 +14,7 @@ import { type InsertUser, users } from "../drizzle/schema";
 import {
   DatabaseUnavailableError,
   getDatabaseUnavailableReason,
-  isDatabaseUnavailableError,
   recordDatabaseUnavailableReason,
-  type DatabaseUnavailableReason,
 } from "./db-errors";
 import { ENV } from "./_core/env";
 import { getPostgresConnectionOptions } from "./_core/postgres-config.mjs";
@@ -26,6 +24,7 @@ import {
 } from "./runtime-role-pool";
 import { assertPlatformFeature } from "./platform-settings";
 import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
+import { runDatabaseShutdownHooks } from "./database-shutdown-hooks";
 
 export const databaseSchema = {
   ...coreSchema,
@@ -49,18 +48,6 @@ export type CirclesTransaction = Parameters<
 
 let pool: RuntimeRolePool | null = null;
 let database: CirclesDatabase | null = null;
-
-export {
-  DatabaseUnavailableError,
-  getDatabaseUnavailableReason,
-  isDatabaseUnavailableError,
-  type DatabaseUnavailableReason,
-};
-
-/** Historical name kept so existing imports and instanceof checks continue to work. */
-export const PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
-// eslint-disable-next-line @typescript-eslint/no-redeclare -- value + type alias of the same class
-export type PostgreSqlDatabaseUnavailableError = DatabaseUnavailableError;
 
 /**
  * Lazily creates the PostgreSQL-only application database. There is deliberately
@@ -87,7 +74,7 @@ export async function getDb(): Promise<CirclesDatabase | null> {
 
 /**
  * Normalizes the advisory-lock identity only. Stored email values retain their
- * established provider/Manus representation; collision SQL compares lower(email)
+ * established provider/the previous platform representation; collision SQL compares lower(email)
  * with this same value.
  */
 export function normalizedUserEmail(email: string): string {
@@ -195,7 +182,7 @@ export async function upsertUserInTransaction(
 }
 
 /**
- * Retain existing Manus OAuth user-upsert semantics using PostgreSQL's explicit
+ * Retain existing the previous platform OAuth user-upsert semantics using PostgreSQL's explicit
  * unique conflict target. The OAuth provider, session signing, and user IDs are
  * otherwise untouched.
  */
@@ -246,5 +233,6 @@ export async function closePostgresPool(): Promise<void> {
   const activePool = pool;
   pool = null;
   database = null;
+  await runDatabaseShutdownHooks();
   if (activePool) await activePool.end();
 }

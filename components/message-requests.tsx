@@ -5,6 +5,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
 import { useMessageRequestsData } from "../hooks/server/use-message-requests-data";
+import { t } from "../lib/i18n";
 
 /**
  * First-contact requests from people the viewer does not follow back. A request carries no
@@ -29,13 +30,13 @@ export function MessageRequests() {
         router.push(`/chat/${result.conversationId}`);
       }
     } catch {
-      notify("Couldn’t answer that request. Try again.");
+      notify(t("chat.couldntAnswerThatRequestTryAgain"));
     }
   }
 
   return (
     <View
-      accessibilityLabel="Message requests"
+      accessibilityLabel={t("chat.messageRequests")}
       style={{
         gap: SPACE[12],
         padding: SPACE[16],
@@ -45,21 +46,27 @@ export function MessageRequests() {
       }}
     >
       <T variant="eyebrow" style={{ color: C.muted }}>
-        MESSAGE REQUESTS
+        {t("chat.messageRequests2")}
       </T>
       {items.map((item) => (
         <View key={item.id} style={{ gap: SPACE[8] }}>
-          <T variant="bodyStrong">{item.from.name} wants to message you</T>
+          <T variant="bodyStrong">
+            {t("chat.wantsToMessageYou", { name: item.from.name })}
+          </T>
           <View style={{ flexDirection: "row", gap: SPACE[8] }}>
             <Button
-              title="Accept"
-              accessibilityLabel={`Accept message request from ${item.from.name}`}
+              title={t("chat.accept")}
+              accessibilityLabel={t("chat.acceptMessageRequestFrom", {
+                name: item.from.name,
+              })}
               disabled={respond.isPending}
               onPress={() => void answer(item.id, true)}
             />
             <Button
-              title="Decline"
-              accessibilityLabel={`Decline message request from ${item.from.name}`}
+              title={t("common.decline")}
+              accessibilityLabel={t("chat.declineMessageRequestFrom", {
+                name: item.from.name,
+              })}
               secondary
               disabled={respond.isPending}
               onPress={() => void answer(item.id, false)}

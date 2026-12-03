@@ -9,7 +9,6 @@ vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const mocks = vi.hoisted(() => ({
   assertPlatformFeature: vi.fn(),
-  canAccessCircle: vi.fn(),
   getDb: vi.fn(),
   getDisplayProfile: vi.fn(),
   getProfile: vi.fn(),
@@ -22,7 +21,6 @@ vi.mock("../server/platform-settings", () => ({
   assertPlatformFeature: mocks.assertPlatformFeature,
 }));
 vi.mock("../server/social-service", () => ({
-  canAccessCircle: mocks.canAccessCircle,
   getDisplayProfile: mocks.getDisplayProfile,
   getProfile: mocks.getProfile,
 }));
@@ -51,6 +49,24 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe("platform live admission", () => {
+  it("blocks Live discovery at the router boundary when the admin feature is off", async () => {
+    const db = {};
+    mocks.getDb.mockResolvedValue(db);
+    mocks.assertPlatformFeature.mockRejectedValue(
+      new TRPCError({ code: "FORBIDDEN", message: "Feature is disabled." }),
+    );
+
+    await expect(caller().list({})).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+
+    expect(mocks.assertPlatformFeature).toHaveBeenCalledWith(
+      db,
+      "liveStreamingEnabled",
+    );
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("blocks create before TURN configuration or any lifecycle write when the outer feature check fails", async () => {
     const db = { transaction: mocks.transaction };
     mocks.getDb.mockResolvedValue(db);

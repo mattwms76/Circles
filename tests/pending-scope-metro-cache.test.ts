@@ -134,17 +134,4 @@ describe("pending-scope helper Metro cache namespace", () => {
     expect(enhanced).toHaveBeenCalledWith(request, response, next);
     expect(middleware).not.toHaveBeenCalled();
   });
-
-  it("never lets Metro bundle or watch archived (retired) code", () => {
-    const { config } = evaluateConfig(helperSource);
-    const patterns = config.resolver.blockList ?? [];
-    const blocked = (file: string) => patterns.some((p) => p.test(file));
-    expect(blocked("/fixture/circles/archive/server/device-push.ts")).toBe(
-      true,
-    );
-    expect(blocked("/fixture/circles/server/push-notifications.ts")).toBe(
-      false,
-    );
-    expect(blocked("/fixture/circles/lib/archive-helper.ts")).toBe(false);
-  });
 });

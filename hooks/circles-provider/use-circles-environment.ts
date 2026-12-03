@@ -20,7 +20,8 @@ export function useCirclesEnvironment(
     if (!("Dimensions" in ReactNative)) return;
     const subscription = ReactNative.Dimensions.addEventListener(
       "change",
-      ({ window }) => setWindowWidth(Math.max(0, window.width)),
+      ({ window }: { window: { width: number } }) =>
+        setWindowWidth(Math.max(0, window.width)),
     );
     return () => subscription.remove();
   }, [setWindowWidth]);

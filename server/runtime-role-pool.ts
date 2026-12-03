@@ -39,7 +39,7 @@ export const RUNTIME_ROLE_INITIALIZATION_TIMEOUT_MS = 8_000;
 export const RUNTIME_ROLE_RELEASE_CLEANUP_SQL = "DISCARD ALL";
 export const RUNTIME_ROLE_RELEASE_CLEANUP_TIMEOUT_MS = 8_000;
 
-export type RuntimePrincipalReadinessEvidence = {
+type RuntimePrincipalReadinessEvidence = {
   session_principal: string;
   runtime_role: string;
   may_set_runtime_role: boolean;

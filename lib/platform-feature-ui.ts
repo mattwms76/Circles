@@ -1,5 +1,6 @@
 import type { PlatformStatus } from "@/shared/platform-settings";
 import type { CreateMode } from "@/lib/feed-ui-helpers";
+import { t } from "./i18n";
 
 /** Advisory UX only. Every restricted write is independently checked by the API. */
 export function platformCreationIssue(
@@ -9,20 +10,23 @@ export function platformCreationIssue(
 ): string | null {
   if (!status) {
     return (mode !== "post" && mode !== "story") || hasMedia
-      ? "Checking creation availability. Please try again shortly."
+      ? t("shell.checkingCreationAvailabilityPleaseTryAgain")
       : null;
+  }
+  if (mode === "live" && status.liveAvailability === "unavailable") {
+    return t("shell.liveIsUnavailableUntilSignedIos");
   }
   if (status.integration === "inactive") return null;
   if (!status.feature_readiness || !status.settings) {
     return (mode !== "post" && mode !== "story") || hasMedia
-      ? "Creation settings are temporarily unavailable. Please try again."
+      ? t("shell.creationSettingsAreTemporarilyUnavailablePlease")
       : null;
   }
   if (mode === "circle" && !status.settings.circleCreationEnabled) {
-    return "Creating new circles is temporarily paused.";
+    return t("shell.creatingNewCirclesIsTemporarilyPaused");
   }
   if (mode === "live" && !status.settings.liveStreamingEnabled) {
-    return "Starting new live conversations is temporarily paused.";
+    return t("shell.startingNewLiveConversationsIsTemporarily");
   }
   return null;
 }

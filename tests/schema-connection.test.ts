@@ -18,6 +18,8 @@ import {
 const projectRoot = resolve(import.meta.dirname, "..");
 const directSyntheticUrl =
   "postgresql://postgres:synthetic%2Donly%2Dpassword@db.vvclcsqletcxzoaayqzq.supabase.co:5432/postgres";
+const loginSyntheticUrl =
+  "postgresql://circles_app_login:synthetic%2Donly%2Dpassword@db.vvclcsqletcxzoaayqzq.supabase.co:5432/postgres";
 
 describe("private Supabase PostgreSQL configuration", () => {
   it("normalizes only the authorized direct target to the verified session pooler with TLS verification", () => {
@@ -82,6 +84,26 @@ describe("private Supabase PostgreSQL configuration", () => {
         projectRoot,
       ),
     ).toThrow("unexpected database user");
+  });
+
+  it("rejects the postgres superuser login in production", () => {
+    expect(() =>
+      getPostgresConnectionOptions(
+        {
+          NODE_ENV: "production",
+          SUPABASE_DATABASE_URL: directSyntheticUrl,
+        },
+        projectRoot,
+      ),
+    ).toThrow("circles_app_login");
+  });
+
+  it("accepts the dedicated circles_app_login principal for the session pooler", () => {
+    const options = getPostgresConnectionOptions(
+      { SUPABASE_DATABASE_URL: loginSyntheticUrl },
+      projectRoot,
+    );
+    expect(options.user).toBe("circles_app_login.vvclcsqletcxzoaayqzq");
   });
 });
 

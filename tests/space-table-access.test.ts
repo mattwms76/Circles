@@ -33,12 +33,14 @@ const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
     "The data-export registry reads only the signed-in person's own rows, filtered by their user id.",
   "server/activity-events.ts":
     "Writes notifications addressed to a specific recipient; recipients are chosen by callers that already apply the space helpers.",
-  "server/circle-prompt.ts":
-    "Reads/writes a circle's weekly prompt for a circle the caller has already been authorised for.",
+  "server/live-stream-ending.ts":
+    "Ends streams by id for callers (safety actions, circle deletion) that already authorised the stream set; it only updates status/leases and notifies the host and active viewers, returning no content.",
+  "server/livekit-webhook.ts":
+    "Signature-verified SFU departure events only end a stream or mark a viewer left, by stream id, user id and generation; no content is returned.",
   "server/media-upload-attachments.ts":
     "Checks whether a storage key is referenced anywhere; returns a boolean, never content.",
-  "server/story-media-references.ts":
-    "Lists media references for the storage proxy's own-authorisation check; no content is returned.",
+  "server/social-circles-home.ts":
+    "Every path first calls lockCircleAccessForProtectedRead/Mutation (social-core), which asserts the circle is in the viewer's age space; the pinned post is mapped by postOutputWithDb, which checks author visibility and circle space.",
 };
 
 function walk(dir: string): string[] {

@@ -16,7 +16,9 @@ const fixture = vi.hoisted(() => ({
       completedAt: string | null;
     } | null,
   },
+  ageState: "accepted" as "accepted" | "required" | null,
   enabledSeen: [] as boolean[],
+  ageEnabledSeen: [] as boolean[],
   replace: vi.fn(),
 }));
 
@@ -33,6 +35,16 @@ vi.mock("../hooks/server/use-onboarding-navigation-data", () => ({
   useOnboardingNavigationData: ({ enabled }: { enabled: boolean }) => {
     fixture.enabledSeen.push(enabled);
     return { status: fixture.status };
+  },
+}));
+vi.mock("../hooks/server/use-age-gate-data", () => ({
+  useAgeGateData: ({ signedIn }: { signedIn: boolean }) => {
+    fixture.ageEnabledSeen.push(signedIn);
+    return {
+      status: {
+        data: fixture.ageState ? { state: fixture.ageState } : undefined,
+      },
+    };
   },
 }));
 
@@ -54,7 +66,9 @@ beforeEach(() => {
     isFetchedAfterMount: true,
     data: { userId: 5, completedAt: null },
   };
+  fixture.ageState = "accepted";
   fixture.enabledSeen = [];
+  fixture.ageEnabledSeen = [];
   fixture.replace.mockReset();
 });
 
@@ -63,6 +77,14 @@ describe("OnboardingNavigation", () => {
     await mount();
     expect(fixture.replace).toHaveBeenCalledExactlyOnceWith("/onboarding");
     expect(fixture.enabledSeen).toEqual([true]);
+  });
+
+  it("waits for the mandatory age step before querying or redirecting to optional onboarding", async () => {
+    fixture.ageState = "required";
+    await mount();
+    expect(fixture.replace).not.toHaveBeenCalled();
+    expect(fixture.enabledSeen).toEqual([false]);
+    expect(fixture.ageEnabledSeen).toEqual([true]);
   });
 
   it("never hijacks a deep link: only the settled home route may redirect", async () => {

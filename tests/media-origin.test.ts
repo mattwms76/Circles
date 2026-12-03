@@ -16,8 +16,8 @@ vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const canonicalKey =
   "social-encrypted/17/123e4567-e89b-42d3-a456-426614174000.jpg.enc";
-const canonicalUrl = `/manus-storage/${canonicalKey}`;
-const hostileOriginUrl = `https://attacker.example/manus-storage/${canonicalKey}`;
+const canonicalUrl = `/media/${canonicalKey}`;
+const hostileOriginUrl = `https://attacker.example/media/${canonicalKey}`;
 
 function authenticatedMediaFixtureContext(): TrpcContext {
   const now = new Date("2026-10-22T00:00:00.000Z");
@@ -46,13 +46,11 @@ describe("MED-001 canonical managed-media references", () => {
 
     expect(managedSocialMediaKeyFromUrl(hostileOriginUrl)).toBeNull();
     expect(
-      managedSocialMediaKeyFromUrl(
-        `//attacker.example/manus-storage/${canonicalKey}`,
-      ),
+      managedSocialMediaKeyFromUrl(`//attacker.example/media/${canonicalKey}`),
     ).toBeNull();
     expect(
       managedSocialMediaKeyFromUrl(
-        "/manus-storage/social-encrypted/17/%2e%2e/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
+        "/media/social-encrypted/17/%2e%2e/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
       ),
     ).toBeNull();
     expect(

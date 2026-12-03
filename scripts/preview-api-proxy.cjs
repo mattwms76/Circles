@@ -17,14 +17,14 @@ const FORWARDING_HEADERS = new Set([
   "x-forwarded-for",
   "x-forwarded-host",
   "x-forwarded-proto",
-  "x-manus-preview-limiter",
-  "x-manus-preview-proxy",
+  "x-circles-preview-limiter",
+  "x-circles-preview-proxy",
 ]);
-const PREVIEW_LIMITER_HEADER = "x-manus-preview-limiter";
-const PREVIEW_PROXY_HEADER = "x-manus-preview-proxy";
+const PREVIEW_LIMITER_HEADER = "x-circles-preview-limiter";
+const PREVIEW_PROXY_HEADER = "x-circles-preview-proxy";
 const PREVIEW_LIMITER_TTL_SECONDS = 24 * 60 * 60;
-const PREVIEW_LIMITER_COOKIE_NAME = "__Host-manus_preview_limiter";
-const LOCAL_LIMITER_COOKIE_NAME = "manus_local_preview_limiter";
+const PREVIEW_LIMITER_COOKIE_NAME = "__Host-circles_preview_limiter";
+const LOCAL_LIMITER_COOKIE_NAME = "circles_local_preview_limiter";
 const LIMITER_TOKEN_PATTERN =
   /^v1\.([A-Za-z0-9_-]{16,64})\.(\d{10})\.([A-Za-z0-9_-]{43})$/;
 
@@ -61,7 +61,7 @@ function publicProtocolForOrigin(publicOrigin) {
 function limiterSecret(explicitSecret) {
   return (
     explicitSecret ||
-    process.env.MANUS_JWT_SECRET ||
+    process.env.CIRCLES_SESSION_SECRET ||
     process.env.JWT_SECRET ||
     ""
   );

@@ -31,13 +31,13 @@ describe("Stories media reference safety", () => {
     expect(
       await hasStoryMediaAttachment(
         db as unknown as CirclesDatabase,
-        "/manus-storage/key",
+        "/media/key",
       ),
     ).toBe(false);
     expect(
       await loadActiveStoryMediaReferences(
         db as unknown as CirclesDatabase,
-        "/manus-storage/key",
+        "/media/key",
       ),
     ).toEqual({ global: false, circleIds: [] });
     expect(db.select).not.toHaveBeenCalled();
@@ -48,15 +48,12 @@ describe("Stories media reference safety", () => {
       readiness.ready.mockResolvedValue(false);
       const db = fixture(present);
       await expect(
-        hasStoryMediaAttachment(
-          db as unknown as CirclesDatabase,
-          "/manus-storage/key",
-        ),
+        hasStoryMediaAttachment(db as unknown as CirclesDatabase, "/media/key"),
       ).rejects.toThrow("Stories reference contract");
       await expect(
         loadActiveStoryMediaReferences(
           db as unknown as CirclesDatabase,
-          "/manus-storage/key",
+          "/media/key",
         ),
       ).rejects.toThrow("Stories reference contract");
     },
@@ -67,7 +64,7 @@ describe("Stories media reference safety", () => {
     expect(
       await hasStoryMediaAttachment(
         db as unknown as CirclesDatabase,
-        "/manus-storage/key",
+        "/media/key",
       ),
     ).toBe(true);
     expect(db.execute).not.toHaveBeenCalled();
@@ -83,7 +80,7 @@ describe("Stories media reference safety", () => {
     expect(
       await loadActiveStoryMediaReferences(
         db as unknown as CirclesDatabase,
-        "/manus-storage/key",
+        "/media/key",
       ),
     ).toEqual({ global: true, circleIds: [3, 7] });
   });

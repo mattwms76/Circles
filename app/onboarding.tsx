@@ -40,6 +40,9 @@ import {
 import type { Circle } from "@/shared/social";
 import { useOnboardingScreenData } from "../hooks/server/use-onboarding-screen-data";
 import { useOnboardingWizardData } from "../hooks/server/use-onboarding-wizard-data";
+import { t } from "../lib/i18n";
+import { circleCategoryLabel } from "../lib/i18n/labels";
+import { useLocale } from "../lib/i18n/use-locale";
 
 export type WizardScreen = "interests" | "circles" | "first-post";
 type FinishDestination = "circles" | "intro";
@@ -67,18 +70,20 @@ function OptionalGuestScreen() {
   return (
     <AppShell sidebar={false}>
       <View style={{ gap: 18, paddingTop: 18 }}>
-        <T style={s.eyebrow}>OPTIONAL SETUP</T>
+        <T style={s.eyebrow}>{t("onboarding.optionalSetup")}</T>
         <Heading style={s.title}>
-          A few preferences, only if you want them.
+          {t("onboarding.aFewPreferencesOnlyIfYou")}
         </Heading>
         <T style={{ color: C.secondary, lineHeight: 22 }}>
-          Sign in to choose up to six interests and get optional public-circle
-          suggestions. Your interests are private to your account.
+          {t("onboarding.signInToChooseUpTo")}
         </T>
-        <Button title="Sign in to personalise" onPress={showLogin} />
+        <Button
+          title={t("onboarding.signInToPersonalise")}
+          onPress={showLogin}
+        />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Skip onboarding and explore circles"
+          accessibilityLabel={t("onboarding.skipOnboardingAndExploreCircles")}
           onPress={() => router.replace("/circles")}
           style={{
             minHeight: 48,
@@ -87,7 +92,7 @@ function OptionalGuestScreen() {
           }}
         >
           <T style={{ color: C.action, fontWeight: "700" }}>
-            Skip for now and explore
+            {t("onboarding.skipForNowAndExplore")}
           </T>
         </Pressable>
       </View>
@@ -101,9 +106,9 @@ function AuthErrorScreen() {
     <AppShell sidebar={false}>
       <Empty
         icon="cloud-offline-outline"
-        title="We couldn’t check your sign-in."
-        text="Reconnect, then try again. We haven’t loaded any private setup details."
-        action="Try again"
+        title={t("onboarding.weCouldntCheckYourSignIn")}
+        text={t("onboarding.reconnectThenTryAgainWeHavent")}
+        action={t("common.tryAgain")}
         onAction={refresh}
       />
     </AppShell>
@@ -236,9 +241,11 @@ export function RecommendationCard({
             {circle.name}
           </T>
           <T style={{ color: C.secondary, fontSize: 12 }}>
-            {circle.memberCount}{" "}
-            {circle.memberCount === 1 ? "member" : "members"} · {circle.privacy}{" "}
-            circle
+            {t("onboarding.circle", {
+              memberCount: circle.memberCount,
+              value: circle.memberCount === 1 ? "member" : "members",
+              privacy: circle.privacy,
+            })}
           </T>
         </View>
         <View
@@ -254,13 +261,15 @@ export function RecommendationCard({
           }}
         >
           <T
-            accessibilityLabel={`Category: ${circle.category}`}
+            accessibilityLabel={t("onboarding.category", {
+              category: circleCategoryLabel(circle.category),
+            })}
             ellipsizeMode="tail"
             numberOfLines={2}
             variant="badge"
             style={{ color: C.secondary, flexShrink: 1 }}
           >
-            {circle.category}
+            {circleCategoryLabel(circle.category)}
           </T>
         </View>
       </View>
@@ -277,23 +286,25 @@ export function RecommendationCard({
       {joined ? (
         <View style={[s.row, { gap: 6, minHeight: 48 }]}>
           <Icon name="checkmark-circle" size={18} color={C.secondary} />
-          <T style={{ color: C.secondary, fontWeight: "700" }}>Joined</T>
+          <T style={{ color: C.secondary, fontWeight: "700" }}>
+            {t("onboarding.joined")}
+          </T>
         </View>
       ) : pending ? (
         <View style={[s.row, { gap: 6, minHeight: 48 }]}>
           <Icon name="time-outline" size={18} color={C.secondary} />
           <T style={{ color: C.secondary, fontWeight: "700" }}>
-            Request pending
+            {t("onboarding.requestPending")}
           </T>
         </View>
       ) : circle.privacy !== "public" ? (
         <T style={{ color: C.secondary, fontSize: 12 }}>
-          This circle is no longer open for immediate joining.
+          {t("onboarding.thisCircleIsNoLongerOpen")}
         </T>
       ) : (
         <Button
-          title="Join circle"
-          accessibilityLabel={`Join ${circle.name}`}
+          title={t("common.joinCircle")}
+          accessibilityLabel={t("onboarding.join", { name: circle.name })}
           secondary
           loading={busy}
           disabled={disabled}
@@ -302,7 +313,7 @@ export function RecommendationCard({
       )}
       {canJoin && (
         <T style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}>
-          Joining is your choice. Nothing is joined automatically.
+          {t("onboarding.joiningIsYourChoiceNothingIs")}
         </T>
       )}
     </View>
@@ -313,17 +324,19 @@ function CompletedScreen() {
   const router = useRouter();
   return (
     <View style={{ gap: 16, paddingTop: 12 }}>
-      <T style={s.eyebrow}>SETUP COMPLETE</T>
-      <Heading style={s.title}>Your Circles setup is ready.</Heading>
+      <T style={s.eyebrow}>{t("onboarding.setupComplete")}</T>
+      <Heading style={s.title}>
+        {t("onboarding.yourCirclesSetupIsReady")}
+      </Heading>
       <T style={{ color: C.secondary, lineHeight: 22 }}>
-        You can update your private interests any time from your profile.
+        {t("onboarding.youCanUpdateYourPrivateInterests")}
       </T>
       <Button
-        title="Explore circles"
+        title={t("common.exploreCircles")}
         onPress={() => router.replace("/circles")}
       />
       <Button
-        title="Edit interests"
+        title={t("common.editInterests")}
         secondary
         onPress={() => router.replace("/onboarding?edit=1")}
       />
@@ -423,10 +436,7 @@ function OnboardingWizard({
       setScreen("circles");
     } catch {
       if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
-        showOutcome(
-          "Your interests couldn’t be saved. Please try again.",
-          "error",
-        );
+        showOutcome(t("onboarding.yourInterestsCouldntBeSavedPlease"), "error");
       }
     } finally {
       operationLock.current = false;
@@ -451,7 +461,7 @@ function OnboardingWizard({
       setScreen("first-post");
     } catch {
       if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
-        showOutcome("We couldn’t save this step. Please try again.", "error");
+        showOutcome(t("onboarding.weCouldntSaveThisStepPlease"), "error");
       }
     } finally {
       operationLock.current = false;
@@ -475,7 +485,7 @@ function OnboardingWizard({
       setScreen("circles");
     } catch {
       if (isCurrentOnboardingAccount(accountId, currentAccountRef.current))
-        showOutcome("We couldn’t save this step. Please try again.", "error");
+        showOutcome(t("onboarding.weCouldntSaveThisStepPlease"), "error");
     } finally {
       operationLock.current = false;
     }
@@ -507,20 +517,20 @@ function OnboardingWizard({
           next.delete(circle.id);
           return next;
         });
-        showOutcome(`You joined ${circle.name}.`, "success");
+        showOutcome(
+          t("onboarding.youJoined", { name: circle.name }),
+          "success",
+        );
       } else {
         setPendingIds((previous) => new Set(previous).add(circle.id));
-        showOutcome(
-          "That circle now needs approval, so your request is pending.",
-          "info",
-        );
+        showOutcome(t("onboarding.thatCircleNowNeedsApprovalSo"), "info");
       }
       void utils.social.circles.invalidate();
       void utils.social.circlesPage.invalidate();
       void utils.onboarding.recommendations.invalidate();
     } catch {
       if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
-        showOutcome("We couldn’t join that circle. Please try again.", "error");
+        showOutcome(t("onboarding.weCouldntJoinThatCirclePlease"), "error");
       }
     } finally {
       operationLock.current = false;
@@ -561,10 +571,7 @@ function OnboardingWizard({
       if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
         return;
       if (finished.userId !== accountId) {
-        showOutcome(
-          "We couldn’t confirm setup for this account. Please try again.",
-          "error",
-        );
+        showOutcome(t("onboarding.weCouldntConfirmSetupForThis"), "error");
         return;
       }
       utils.onboarding.status.setData(undefined, finished);
@@ -576,7 +583,7 @@ function OnboardingWizard({
       }
     } catch {
       if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
-        showOutcome("We couldn’t finish setup. Please try again.", "error");
+        showOutcome(t("onboarding.weCouldntFinishSetupPleaseTry"), "error");
       }
     } finally {
       operationLock.current = false;
@@ -590,14 +597,16 @@ function OnboardingWizard({
     return (
       <View style={{ gap: 18 }}>
         <View style={{ gap: 8 }}>
-          <T style={s.eyebrow}>OPTIONAL SETUP · 1 OF 3</T>
-          <Heading style={s.title}>What are you into?</Heading>
+          <T style={s.eyebrow}>{t("onboarding.optionalSetup1Of3")}</T>
+          <Heading style={s.title}>{t("onboarding.whatAreYouInto")}</Heading>
           <T style={{ color: C.secondary, lineHeight: 22 }}>
-            Pick up to six interests for optional suggestions. These choices are
-            private to your account and never appear on your profile.
+            {t("onboarding.pickUpToSixInterestsFor")}
           </T>
           <T style={{ color: C.secondary, fontSize: 12, fontWeight: "700" }}>
-            {selected.length} of {MAX_INTERESTS} selected
+            {t("onboarding.ofSelected", {
+              length: selected.length,
+              MAX_INTERESTS,
+            })}
           </T>
         </View>
         <InterestChooser
@@ -608,14 +617,15 @@ function OnboardingWizard({
           }
         />
         <Button
-          title="Next: see circles"
+          title={t("onboarding.nextSeeCircles")}
           loading={save.isPending}
           disabled={controlsBusy}
           onPress={() => void saveInterestsAndContinue()}
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Skip setup and explore circles"
+          accessibilityLabel={t("onboarding.skipSetupAndExploreCircles")}
+          {...controlAccessibilityProps({ disabled: controlsBusy })}
           disabled={controlsBusy}
           onPress={() => void finishAndNavigate("circles")}
           style={({ pressed }) => ({
@@ -626,7 +636,7 @@ function OnboardingWizard({
           })}
         >
           <T style={{ color: C.action, fontWeight: "700" }}>
-            Skip and explore circles
+            {t("onboarding.skipAndExploreCircles")}
           </T>
         </Pressable>
         <StatusMessage
@@ -645,11 +655,12 @@ function OnboardingWizard({
     return (
       <View style={{ gap: 18 }}>
         <View style={{ gap: 8 }}>
-          <T style={s.eyebrow}>OPTIONAL SETUP · 2 OF 3</T>
-          <Heading style={s.title}>A few public circles to explore.</Heading>
+          <T style={s.eyebrow}>{t("onboarding.optionalSetup2Of3")}</T>
+          <Heading style={s.title}>
+            {t("onboarding.aFewPublicCirclesToExplore")}
+          </Heading>
           <T style={{ color: C.secondary, lineHeight: 22 }}>
-            Suggestions are based on your private choices. Join only the
-            communities you actually want to be part of.
+            {t("onboarding.suggestionsAreBasedOnYourPrivate")}
           </T>
         </View>
         {waitingForRecommendationAccount ? (
@@ -657,32 +668,32 @@ function OnboardingWizard({
         ) : recommendations.isError ? (
           <Empty
             icon="cloud-offline-outline"
-            title="We couldn’t load suggestions."
-            text="Your interests are saved. Try again, or browse all public circles instead."
-            action="Try again"
+            title={t("onboarding.weCouldntLoadSuggestions")}
+            text={t("onboarding.yourInterestsAreSavedTryAgain")}
+            action={t("common.tryAgain")}
             onAction={() => void recommendations.refetch()}
           />
         ) : !recommendationsForAccount ? (
           <Empty
             icon="shield-checkmark-outline"
-            title="We couldn’t confirm these suggestions."
-            text="Please refresh before making a choice for this account."
-            action="Refresh suggestions"
+            title={t("onboarding.weCouldntConfirmTheseSuggestions")}
+            text={t("onboarding.pleaseRefreshBeforeMakingAChoice")}
+            action={t("onboarding.refreshSuggestions")}
             onAction={() => void recommendations.refetch()}
           />
         ) : cards.length === 0 ? (
           <View style={[s.card, { padding: 18, gap: 10 }]}>
             <Icon name="compass-outline" color={C.coral} size={26} />
             <T style={{ fontSize: 18, fontWeight: "800" }}>
-              No close matches yet.
+              {t("onboarding.noCloseMatchesYet")}
             </T>
             <T style={{ color: C.secondary, lineHeight: 21 }}>
-              There aren’t any suggestions to show right now. You can still
-              browse every public circle.
+              {t("onboarding.thereArentAnySuggestionsToShow")}
             </T>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Try suggestions again"
+              accessibilityLabel={t("onboarding.trySuggestionsAgain")}
+              {...controlAccessibilityProps({ disabled: controlsBusy })}
               disabled={controlsBusy}
               onPress={() => void recommendations.refetch()}
               style={{
@@ -692,7 +703,7 @@ function OnboardingWizard({
               }}
             >
               <T style={{ color: C.action, fontWeight: "700" }}>
-                Try suggestions again
+                {t("onboarding.trySuggestionsAgain")}
               </T>
             </Pressable>
           </View>
@@ -723,10 +734,10 @@ function OnboardingWizard({
           <Button
             title={
               joinedPublicCircles.length
-                ? "Next: optional introduction"
+                ? t("onboarding.nextOptionalIntroduction")
                 : cards.length === 0 && recommendationsForAccount
-                  ? "Browse all circles"
-                  : "Explore circles"
+                  ? t("onboarding.browseAllCircles")
+                  : t("common.exploreCircles")
             }
             loading={controlsBusy}
             onPress={() =>
@@ -737,7 +748,8 @@ function OnboardingWizard({
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Edit interests"
+            accessibilityLabel={t("common.editInterests")}
+            {...controlAccessibilityProps({ disabled: controlsBusy })}
             disabled={controlsBusy}
             onPress={() => setScreen("interests")}
             style={{
@@ -746,7 +758,9 @@ function OnboardingWizard({
               alignItems: "center",
             }}
           >
-            <T style={{ color: C.action, fontWeight: "700" }}>Edit interests</T>
+            <T style={{ color: C.action, fontWeight: "700" }}>
+              {t("common.editInterests")}
+            </T>
           </Pressable>
         </View>
         <StatusMessage
@@ -767,27 +781,26 @@ function OnboardingWizard({
   return (
     <View style={{ gap: 18 }}>
       <View style={{ gap: 8 }}>
-        <T style={s.eyebrow}>OPTIONAL SETUP · 3 OF 3</T>
-        <Heading style={s.title}>A gentle first hello, if you’d like.</Heading>
+        <T style={s.eyebrow}>{t("onboarding.optionalSetup3Of3")}</T>
+        <Heading style={s.title}>
+          {t("onboarding.aGentleFirstHelloIfYoud")}
+        </Heading>
         <T style={{ color: C.secondary, lineHeight: 22 }}>
-          A short introduction can help people know why you’re here. Keep it
-          kind, share only what feels comfortable, and make room for a reply.
+          {t("onboarding.aShortIntroductionCanHelpPeople")}
         </T>
         <T style={{ color: C.secondary, fontSize: 12, lineHeight: 18 }}>
-          Circles etiquette, not a circle-specific rule. Nothing will publish
-          until you review and choose to post.
+          {t("onboarding.circlesEtiquetteNotACircleSpecific")}
         </T>
       </View>
       <View style={[s.card, { padding: 16, gap: 7 }]}>
-        <T style={s.eyebrow}>EDITABLE DRAFT PREVIEW</T>
+        <T style={s.eyebrow}>{t("onboarding.editableDraftPreview")}</T>
         <T style={{ color: C.ink, fontSize: 15, lineHeight: 23 }}>
-          Hi everyone! I’m new here. One thing I’d love to share or learn with
-          this circle is…
+          {t("onboarding.hiEveryoneImNewHereOne")}
         </T>
       </View>
       <View style={{ gap: 9 }}>
         <T style={{ fontWeight: "800", fontSize: 16 }}>
-          Choose a joined public circle
+          {t("onboarding.chooseAJoinedPublicCircle")}
         </T>
         {joinedPublicCircles.map((circle) => {
           const selectedCircleOption = circle.id === introductionCircleId;
@@ -795,7 +808,9 @@ function OnboardingWizard({
             <Pressable
               key={circle.id}
               accessibilityRole="radio"
-              accessibilityLabel={`Introduce yourself in ${circle.name}`}
+              accessibilityLabel={t("onboarding.introduceYourselfIn", {
+                name: circle.name,
+              })}
               {...controlAccessibilityProps(
                 {
                   selected: selectedCircleOption,
@@ -839,8 +854,10 @@ function OnboardingWizard({
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: "700" }}>{circle.name}</T>
                 <T style={{ color: C.secondary, fontSize: 12 }}>
-                  {circle.memberCount}{" "}
-                  {circle.memberCount === 1 ? "member" : "members"} · public
+                  {t("onboarding.public", {
+                    memberCount: circle.memberCount,
+                    value: circle.memberCount === 1 ? "member" : "members",
+                  })}
                 </T>
               </View>
             </Pressable>
@@ -849,7 +866,7 @@ function OnboardingWizard({
       </View>
       <View style={{ gap: SPACE[8] }}>
         <Button
-          title="Open my editable introduction"
+          title={t("onboarding.openMyEditableIntroduction")}
           disabled={!introductionDestination || controlsBusy}
           loading={controlsBusy}
           onPress={() => {
@@ -859,19 +876,20 @@ function OnboardingWizard({
         />
         {!introductionDestination && (
           <T variant="body" style={{ color: C.secondary }}>
-            Choose a circle above to continue.
+            {t("onboarding.chooseACircleAboveToContinue")}
           </T>
         )}
       </View>
       <Button
-        title="Not now — explore circles"
+        title={t("onboarding.notNowExploreCircles")}
         secondary
         loading={controlsBusy}
         onPress={() => void finishAndNavigate("circles")}
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Back to circle suggestions"
+        accessibilityLabel={t("onboarding.backToCircleSuggestions")}
+        {...controlAccessibilityProps({ disabled: controlsBusy })}
         disabled={controlsBusy}
         onPress={() => void backToSuggestions()}
         style={{
@@ -881,7 +899,7 @@ function OnboardingWizard({
         }}
       >
         <T style={{ color: C.action, fontWeight: "700" }}>
-          Back to suggestions
+          {t("onboarding.backToSuggestions")}
         </T>
       </Pressable>
       <StatusMessage
@@ -894,6 +912,8 @@ function OnboardingWizard({
 }
 
 export default function OnboardingScreen() {
+  // Re-render this screen in place when the language changes.
+  useLocale();
   const { user, authLoading, authState } = useCircles();
   const params = useLocalSearchParams<{ edit?: string | string[] }>();
   const currentAccountId =
@@ -927,9 +947,9 @@ export default function OnboardingScreen() {
       <AppShell sidebar={false}>
         <Empty
           icon="cloud-offline-outline"
-          title="We couldn’t load your setup."
-          text="Your private interests weren’t shown. Check your connection and try again."
-          action="Try again"
+          title={t("onboarding.weCouldntLoadYourSetup")}
+          text={t("onboarding.yourPrivateInterestsWerentShownCheck")}
+          action={t("common.tryAgain")}
           onAction={() => void status.refetch()}
         />
       </AppShell>
@@ -940,9 +960,9 @@ export default function OnboardingScreen() {
       <AppShell sidebar={false}>
         <Empty
           icon="shield-checkmark-outline"
-          title="We couldn’t confirm this setup."
-          text="Refresh to load preferences for the account you’re signed into."
-          action="Refresh"
+          title={t("onboarding.weCouldntConfirmThisSetup")}
+          text={t("onboarding.refreshToLoadPreferencesForThe")}
+          action={t("onboarding.refresh")}
           onAction={() => void status.refetch()}
         />
       </AppShell>

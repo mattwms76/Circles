@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { circles, memberships } from "../drizzle/schema";
+import { circleBans } from "../drizzle/safety-schema";
 import { joinCircle, setCircleMembership } from "../server/social-service";
 
 // Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
@@ -42,6 +43,9 @@ function createSyntheticConcurrentJoinFixture(privacy: SyntheticCirclePrivacy) {
   const transaction = async <T>(callback: (tx: object) => Promise<T>) =>
     callback(db);
   db = {
+    // Raw SQL is used only for the optional-schema check (to_regclass). This fixture models a
+    // provisioned database, so the ban table is reported present.
+    execute: async () => ({ rows: [{ present: true }] }),
     select: () => ({
       from: (table: unknown) => ({
         where: () => ({
@@ -52,6 +56,8 @@ function createSyntheticConcurrentJoinFixture(privacy: SyntheticCirclePrivacy) {
             if (table === memberships) {
               return rows(membershipRole ? [{ role: membershipRole }] : []);
             }
+            // Joining checks the ban table before inserting; this fixture has no bans.
+            if (table === circleBans) return rows([]);
             throw new Error("Unexpected synthetic join query");
           },
         }),

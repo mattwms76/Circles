@@ -46,7 +46,11 @@ import {
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_PROJECT_DIR = "/home/ubuntu/circles";
-const PROJECT_REF = "vvclcsqletcxzoaayqzq";
+function projectRefLabel() {
+  const ref = process.env.CIRCLES_SUPABASE_PROJECT_REF;
+  if (typeof ref === "string" && /^[a-z0-9]{20}$/.test(ref)) return ref;
+  return "configured-via-CIRCLES_SUPABASE_PROJECT_REF";
+}
 const SCHEMA = "circles_app";
 const MARKER_TABLE = "_dataMigrations";
 const EXTERNAL_ROLES = Object.freeze(["anon", "authenticated", "service_role"]);
@@ -682,7 +686,7 @@ function evaluateAdminFunctionVariants(functions) {
   const current = evaluateCurrentAdminFunctionContract(functions);
   const matchedVariants = [
     ...(legacy.status === "pass" ? [`legacy:${legacy.matched_variant}`] : []),
-    ...(current.status === "pass" ? ["current_complete_20261028"] : []),
+    ...(current.status === "pass" ? ["current_complete_20261202"] : []),
   ];
   return {
     status: matchedVariants.length === 1 ? "pass" : "fail",
@@ -954,7 +958,7 @@ export function evaluateAdminAuthorizationContract(appEvidence, adminEvidence) {
     ...(legacyState
       ? [`legacy:${functionVariants.legacy.matched_variant}`]
       : []),
-    ...(currentState ? ["current_complete_20261028"] : []),
+    ...(currentState ? ["current_complete_20261202"] : []),
   ];
   const checks = {
     role_flags: exactRows(
@@ -1580,6 +1584,38 @@ export function evaluateExternalPrivileges(evidence) {
   };
 }
 
+/**
+ * Application tables whose runtime DML is deliberately narrower than full SELECT, INSERT,
+ * UPDATE, DELETE. Each entry matches the GRANT in the named migration exactly, in both
+ * directions: a missing or an extra UPDATE/DELETE fails the check.
+ */
+export const REVIEWED_RUNTIME_TABLE_DML = Object.freeze({
+  // 0012: moderation actions are an append-only record.
+  moderationActions: Object.freeze({ update: false, delete: false }),
+  // 0037: age records are written once and never edited or removed by the app.
+  userAgeRecords: Object.freeze({ update: false, delete: false }),
+  // 0039: reports are triaged in place but never deleted.
+  safetyReports: Object.freeze({ update: true, delete: false }),
+  // 0039: suspensions are lifted by deleting the row, never edited.
+  accountSuspensions: Object.freeze({ update: false, delete: true }),
+  // 0039: safety admin actions are an append-only record.
+  safetyAdminActions: Object.freeze({ update: false, delete: false }),
+  // 0049: circle member audit is an append-only record.
+  circleMemberAudit: Object.freeze({ update: false, delete: false }),
+  // 0050: a share is created or withdrawn, never edited.
+  postShares: Object.freeze({ update: false, delete: true }),
+});
+
+/**
+ * Private-schema routines the runtime role is deliberately allowed to execute. Every other
+ * routine must stay non-executable.
+ */
+export const REVIEWED_RUNTIME_EXECUTABLE_ROUTINES = Object.freeze([
+  // 0040: SECURITY DEFINER eraser for refused (under-age) sign-ups, called from
+  // server/account-service.ts. It deletes only the target user's rows.
+  "erase_refused_account_rows(target_user integer)",
+]);
+
 export function evaluateRuntimePrivileges(appNames, markerTable, runtimeRows) {
   if (
     !Array.isArray(appNames) ||
@@ -1619,12 +1655,15 @@ export function evaluateRuntimePrivileges(appNames, markerTable, runtimeRows) {
     };
   const missingAppPrivileges = appNames.filter((name) => {
     const row = rows.get(name);
+    const reviewed = REVIEWED_RUNTIME_TABLE_DML[name];
+    const expectUpdate = reviewed ? reviewed.update : true;
+    const expectDelete = reviewed ? reviewed.delete : true;
     return (
       !row ||
       !row.can_select ||
       !row.can_insert ||
-      (name === "moderationActions" ? row.can_update : !row.can_update) ||
-      (name === "moderationActions" ? row.can_delete : !row.can_delete) ||
+      row.can_update !== expectUpdate ||
+      row.can_delete !== expectDelete ||
       row.can_truncate ||
       row.can_references ||
       row.can_trigger ||
@@ -1681,9 +1720,15 @@ export function evaluateRuntimeRoutinePrivileges(routines, runtimeRows) {
   const executable = runtimeRows
     .filter((row) => row.can_execute)
     .map((row) => row.routine_name);
+  const unreviewed = executable.filter(
+    (name) => !REVIEWED_RUNTIME_EXECUTABLE_ROUTINES.includes(name),
+  );
   return {
-    status: executable.length === 0 ? "pass" : "fail",
-    executable_routines: executable,
+    status: unreviewed.length === 0 ? "pass" : "fail",
+    executable_routines: unreviewed,
+    reviewed_executable_routines: executable.filter((name) =>
+      REVIEWED_RUNTIME_EXECUTABLE_ROUTINES.includes(name),
+    ),
   };
 }
 
@@ -1753,6 +1798,7 @@ export function evaluateDefaultPrivileges(
     }
   }
   const hazards = [];
+  const providerManaged = [];
   const conditionalTypeUsage = [];
   for (const row of defaultPrivileges) {
     if (
@@ -1788,6 +1834,23 @@ export function evaluateDefaultPrivileges(
         schema_usage_for_current_nonowners: schemaUsageForCurrentNonowners,
         current_data_api_disclosure: "not_assessed_from_default_acl_metadata",
       });
+    } else if (
+      REVIEWED_PROVIDER_SUPERUSER_ROLES.includes(row.defining_owner) &&
+      row.acl_source === "global" &&
+      row.object_type === "functions" &&
+      row.grantee === "PUBLIC" &&
+      row.privilege_type === "EXECUTE" &&
+      !row.is_grantable
+    ) {
+      // PostgreSQL's built-in PUBLIC EXECUTE default, kept by Supabase for its own
+      // superuser. postgres is not a member of supabase_admin and cannot change it, and
+      // Circles migrations create private-schema routines as postgres, whose own
+      // function default is revoked. Recorded, not treated as a Circles hazard. A
+      // schema-additive grant, any other privilege or any other role still fails.
+      providerManaged.push({
+        ...grant,
+        classification: "provider_managed_superuser_function_default",
+      });
     } else {
       // Non-type default ACLs, including function EXECUTE, are genuine future
       // object risks and require explicit review/revocation before creation.
@@ -1797,6 +1860,7 @@ export function evaluateDefaultPrivileges(
   return {
     status: hazards.length === 0 ? "pass" : "fail",
     hazardous_default_grants: hazards,
+    provider_managed_default_grants: providerManaged,
     conditional_type_usage: conditionalTypeUsage,
     schema_usage_for_current_nonowners: schemaUsageForCurrentNonowners,
     creator_count: expectedContexts.size / DEFAULT_OBJECT_TYPES.length,
@@ -2153,7 +2217,7 @@ export function renderMarkdown(report) {
     "",
     "## Scope and guardrails",
     "",
-    `- **Target:** Supabase project \`${PROJECT_REF}\`, database \`postgres\`, private schemas \`${SCHEMA}\` and \`${ADMIN_SCHEMA}\`.`,
+    `- **Target:** Supabase project \`${projectRefLabel()}\`, database \`postgres\`, private schemas \`${SCHEMA}\` and \`${ADMIN_SCHEMA}\`.`,
     `- **Executed (UTC):** ${report.executed_at_utc}`,
     `- **Source tree:** ${report.source_tree}`,
     "- **Method:** bounded read-only PostgreSQL catalog queries and `SELECT 1 ... LIMIT 1` role probes; no application row values, credentials, token material, fingerprints, raw driver errors, DDL, DML, or data changes are included.",
@@ -3221,7 +3285,7 @@ export async function runAudit(options) {
   const context = {
     sourceTree: await getSourceTree(projectDir),
     executedAt: new Date().toISOString(),
-    target: `Supabase project ${PROJECT_REF}; database postgres; schemas ${SCHEMA}, ${ADMIN_SCHEMA}`,
+    target: `Supabase project ${projectRefLabel()}; database postgres; schemas ${SCHEMA}, ${ADMIN_SCHEMA}`,
   };
   let report = baseReport(context);
   let client;
@@ -3343,8 +3407,8 @@ export async function runAudit(options) {
         context,
         "private_table_inventory",
         inventory,
-        "Exactly 27 expected private tables were cataloged (26 application tables plus _dataMigrations).",
-        "Private table inventory differs from the 27 expected objects.",
+        `Exactly ${expectedNames.length} expected private tables were cataloged (${expectedAppNames.length} application tables plus _dataMigrations).`,
+        `Private table inventory differs from the ${expectedNames.length} expected objects.`,
       ),
     );
 

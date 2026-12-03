@@ -1,15 +1,18 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 import { postCardSource } from "./helpers/post-card-source";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 const home = sourceWithDataHooks("app/(tabs)/index.tsx");
 const liveLobby = sourceWithDataHooks("app/live/index.tsx");
 const liveScreen = sourceWithDataHooks("app/live/[id].tsx");
-const oauthCallback = readFileSync("app/oauth/callback.tsx", "utf8");
+const oauthCallback = readLocalizedSource("app/oauth/callback.tsx", "utf8");
 const postCard = postCardSource();
-const statusMessage = readFileSync("components/status-message.tsx", "utf8");
+const statusMessage = readLocalizedSource(
+  "components/status-message.tsx",
+  "utf8",
+);
 
 describe("Batch 4 route contrast, status, and media accessibility", () => {
   it("keeps changed normal status and action pairs at normal-text contrast", () => {
@@ -42,13 +45,16 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
   });
 
   it("keeps Live list freshness while exposing truthful card labels and retry state", () => {
-    expect(liveLobby).toContain(
-      "trpc.live.list.useQuery({}, { refetchInterval: 5000 })",
+    // Fast poll while realtime is down; a slow safety net while live hints are pushed.
+    expect(liveLobby).toMatch(
+      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_LOBBY_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveLobby).toContain(
       "const liveRetrying = lives.isFetching && !lives.isLoading;",
     );
-    expect(liveLobby).toContain("loading={liveRetrying}");
+    // The recovery panel is shared with the single-stream route, so the lobby
+    // passes its truthful retry state into it rather than rendering it inline.
+    expect(liveLobby).toContain("retrying={liveRetrying}");
     expect(liveLobby).toContain('accessibilityRole="button"');
     expect(liveLobby).toContain("accessibilityLabel={actionLabel}");
     expect(liveLobby).toContain("Continue camera setup");
@@ -71,8 +77,8 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(liveScreen).toContain(
       'contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}',
     );
-    expect(liveScreen).toContain(
-      "trpc.live.list.useQuery({}, { refetchInterval: 4000 })",
+    expect(liveScreen).toMatch(
+      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_SCREEN_LIST_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveScreen).toContain("retrying={livesRetrying}");
     expect(liveScreen).toContain("retrying={chatRetrying}");
@@ -108,7 +114,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     );
     expect(oauthCallback).toContain("color: C.action");
     expect(oauthCallback).toMatch(
-      /await exchangeNativeOAuthCode\(\s*code,\s*state,\s*flow\.flowToken/,
+      /await OAuth\.exchangeNativeOAuthHandoff\(\s*handoff,\s*flow\.flowToken/,
     );
     expect(oauthCallback).toContain("await completeNativeLoginWithResult()");
     expect(oauthCallback).toContain(
@@ -123,8 +129,8 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
   });
 
   it("uses only truthful generic post-media descriptions and keeps controls scoped and operable", () => {
-    expect(postCard).toContain(
-      'const mediaAccessibilityLabel = `${post.mediaType === "video" ? "Video" : "Photo"} shared by ${post.author.name}`;',
+    expect(postCard).toMatch(
+      /const mediaAccessibilityLabel =\s*post\.mediaType === "video"\s*\? `Video shared by \$\{post\.author\.name\}`\s*: `Photo shared by \$\{post\.author\.name\}`;/,
     );
     expect(postCard).toContain('accessibilityRole="image"');
     expect(postCard).toContain("accessibilityLabel={mediaAccessibilityLabel}");

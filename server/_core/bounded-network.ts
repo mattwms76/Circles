@@ -50,7 +50,7 @@ export async function withOperationDeadline<T>(
   }
 }
 
-export type RequestCancellation = {
+type RequestCancellation = {
   signal: AbortSignal;
   dispose: () => void;
 };
@@ -61,7 +61,7 @@ export type RequestCancellation = {
  */
 export function requestCancellation(
   req: Pick<Request, "aborted" | "once" | "off">,
-  res: Pick<Response, "writableEnded" | "once" | "off">,
+  res: Pick<Response, "destroyed" | "writableEnded" | "once" | "off">,
 ): RequestCancellation {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -69,7 +69,9 @@ export function requestCancellation(
     if (!res.writableEnded) abort();
   };
 
-  if (req.aborted) {
+  // The handler may start after the close event (for example, after auth/input parsing).
+  // Observe the current response state as well as future events so work never starts late.
+  if (req.aborted || (res.destroyed && !res.writableEnded)) {
     abort();
   } else {
     req.once("aborted", abort);

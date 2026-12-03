@@ -8,14 +8,13 @@ import {
 } from "../server/_core/oauth";
 import { CIRCLES_NATIVE_OAUTH_REDIRECT_URI } from "../shared/oauth-redirect-contract";
 
-const redirectUri =
-  "https://3000-project.us1.manus.computer/api/oauth/callback";
-const frontendOrigin = "https://8081-project.us1.manus.computer";
+const redirectUri = "https://3000-project.us1.example.test/api/oauth/callback";
+const frontendOrigin = "https://8081-project.us1.example.test";
 const nonce = "M4s1a7B9cD2eF5gH8jK0mN3pQ6rT9vW1yZ4_AbCdEfG";
 const state = encodeOAuthState({ redirectUri, nonce });
 
 describe("OAuth state security", () => {
-  it("uses the Manus base64 JSON wire format and validates its bound nonce", () => {
+  it("uses the the previous platform base64 JSON wire format and validates its bound nonce", () => {
     expect(decodeOAuthState(state)).toEqual({ redirectUri, nonce });
     expect(
       validateOAuthState(
@@ -78,19 +77,13 @@ describe("OAuth state security", () => {
       true,
     );
     expect(
-      isSafeNativeRedirectUri("manus999999999999999:///oauth/callback"),
+      isSafeNativeRedirectUri("otherapp999999999999999:///oauth/callback"),
     ).toBe(false);
-    expect(
-      isSafeNativeRedirectUri("manus252278368451773://oauth/callback"),
-    ).toBe(false);
+    expect(isSafeNativeRedirectUri("circles://oauth/callback")).toBe(false);
     expect(isSafeNativeRedirectUri("otherapp://oauth/callback")).toBe(false);
-    expect(isSafeNativeRedirectUri("manus252278368451773://oauth/other")).toBe(
-      false,
-    );
+    expect(isSafeNativeRedirectUri("circles://oauth/other")).toBe(false);
     expect(
-      isSafeNativeRedirectUri(
-        "manus252278368451773:///oauth%2Fcallback?next=attacker",
-      ),
+      isSafeNativeRedirectUri("circles:///oauth%2Fcallback?next=attacker"),
     ).toBe(false);
   });
 });

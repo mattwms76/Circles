@@ -14,11 +14,19 @@ import {
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
+const realtime = vi.hoisted(() => ({ publish: vi.fn() }));
+vi.mock("../server/realtime-bus", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/realtime-bus")>()),
+  publishRealtime: realtime.publish,
+}));
 
 const { confirmAge } = await import("../server/age-service");
 const { socialRouter } = await import("../server/social-router");
-const { MESSAGE_REQUESTS_PER_DAY, MESSAGE_REQUEST_SENT_MESSAGE } =
-  await import("../server/dm-safety-service");
+const {
+  MESSAGE_REQUESTS_PER_DAY,
+  MESSAGE_REQUEST_SENT_MESSAGE,
+  recordMessageRequest,
+} = await import("../server/dm-safety-service");
 
 function dobYearsAgo(years: number, now = new Date()): string {
   return new Date(
@@ -27,6 +35,17 @@ function dobYearsAgo(years: number, now = new Date()): string {
     .toISOString()
     .slice(0, 10);
 }
+
+const publicNameCases = [
+  {
+    profile: "public pseudonym",
+    name: "  Lunar Otter  ",
+    expected: "Lunar Otter",
+  },
+  { profile: "empty name", name: "", expected: "Circles member" },
+  { profile: "blank name", name: " \t ", expected: "Circles member" },
+  { profile: "missing profile", name: null, expected: "Circles member" },
+];
 
 describe.skipIf(!hasSafetyPostgres)(
   "Blocking and message requests against real PostgreSQL",
@@ -65,9 +84,10 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture?.stop();
     }, 30_000);
     beforeEach(async () => {
+      realtime.publish.mockClear();
       await q("truncate circles_app.users restart identity cascade");
       await q(
-        `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Person '||i from generate_series(1,${USERS}) i`,
+        `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Private sign-in name '||i from generate_series(1,${USERS}) i`,
       );
       await q(
         `insert into circles_app.profiles ("userId",name,handle,bio,avatar) select i,'Person '||i,'person'||i,'','' from generate_series(1,${USERS}) i`,
@@ -114,7 +134,8 @@ describe.skipIf(!hasSafetyPostgres)(
         expect(people.items.map((p) => p.id)).not.toContain(other);
         const feed = await caller(viewer).feedPage({ filter: "for-you" });
         expect(feed.items.map((p) => p.author.id)).not.toContain(other);
-        const comments = await caller(viewer).comments({ postId: 201 });
+        const comments = (await caller(viewer).commentsPage({ postId: 201 }))
+          .items;
         expect(comments.map((c) => c.author.id)).not.toContain(other);
         const inbox = await caller(viewer).conversationsPage({});
         expect(inbox.items.map((c) => c.id)).not.toContain(thread.id);
@@ -153,6 +174,32 @@ describe.skipIf(!hasSafetyPostgres)(
       ).resolves.not.toBeNull();
     });
 
+    it.each(publicNameCases)(
+      "lists a blocked user with $profile without exposing their private sign-in name",
+      async ({ name, expected }) => {
+        await caller(ADULT_A).block({ userId: ADULT_B });
+        if (name === null) {
+          await q(`delete from circles_app.profiles where "userId"=$1`, [
+            ADULT_B,
+          ]);
+        } else {
+          await q(`update circles_app.profiles set name=$1 where "userId"=$2`, [
+            name,
+            ADULT_B,
+          ]);
+        }
+
+        await expect(caller(ADULT_A).blockedUsers()).resolves.toEqual([
+          {
+            userId: ADULT_B,
+            name: expected,
+            blockedAt: expect.any(String),
+          },
+        ]);
+        expect(await caller(ADULT_B).blockedUsers()).toEqual([]);
+      },
+    );
+
     it("restores visibility on unblock but not the old follows", async () => {
       await mutualFollow(ADULT_A, ADULT_B);
       await caller(ADULT_A).block({ userId: ADULT_B });
@@ -177,6 +224,34 @@ describe.skipIf(!hasSafetyPostgres)(
       ).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
+    });
+
+    it("nudges the recipient's realtime stream once when a new request arrives", async () => {
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      // A content-free activity hint; the Message Requests screen refetches on it.
+      expect(realtime.publish).toHaveBeenCalledTimes(1);
+      expect(realtime.publish).toHaveBeenCalledWith(ADULT_B, {
+        type: "activity",
+      });
+
+      // Asking again changes nothing, so nobody is nudged again.
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(realtime.publish).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not nudge a recipient who has muted the sender", async () => {
+      await q(
+        `insert into circles_app."userMutes" ("muterId","mutedId") values ($1,$2)`,
+        [ADULT_B, ADULT_A],
+      );
+      await expect(
+        caller(ADULT_A).openDirect({ userId: ADULT_B }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(realtime.publish).not.toHaveBeenCalled();
     });
 
     it("needs the recipient to accept a request before first contact", async () => {
@@ -223,6 +298,34 @@ describe.skipIf(!hasSafetyPostgres)(
       ).resolves.toMatchObject({ text: "thanks" });
       expect(await caller(ADULT_B).messageRequests()).toEqual([]);
     });
+
+    it.each(publicNameCases)(
+      "lists an incoming request with $profile without exposing the sender's private sign-in name",
+      async ({ name, expected }) => {
+        await expect(
+          caller(ADULT_B).openDirect({ userId: ADULT_A }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" });
+        if (name === null) {
+          await q(`delete from circles_app.profiles where "userId"=$1`, [
+            ADULT_B,
+          ]);
+        } else {
+          await q(`update circles_app.profiles set name=$1 where "userId"=$2`, [
+            name,
+            ADULT_B,
+          ]);
+        }
+
+        await expect(caller(ADULT_A).messageRequests()).resolves.toEqual([
+          {
+            id: expect.any(Number),
+            from: { id: ADULT_B, name: expected },
+            createdAt: expect.any(String),
+          },
+        ]);
+        expect(await caller(ADULT_B).messageRequests()).toEqual([]);
+      },
+    );
 
     it("keeps a declined request closed without telling the sender", async () => {
       await caller(ADULT_A)
@@ -406,6 +509,44 @@ describe.skipIf(!hasSafetyPostgres)(
           userId: EXTRA_ADULTS_FROM + MESSAGE_REQUESTS_PER_DAY,
         }),
       ).rejects.toMatchObject({ code: "TOO_MANY_REQUESTS" });
+    }, 60_000);
+
+    it("serializes concurrent first-contact requests against the sender's final daily slot", async () => {
+      const alreadyUsed = Array.from(
+        { length: MESSAGE_REQUESTS_PER_DAY - 1 },
+        (_, index) => EXTRA_ADULTS_FROM + index,
+      );
+      await q(
+        `insert into circles_app."directMessageRequests" ("senderId","recipientId") select $1, recipient from unnest($2::integer[]) as candidates(recipient)`,
+        [ADULT_A, alreadyUsed],
+      );
+      const remainingRecipients = [
+        EXTRA_ADULTS_FROM + MESSAGE_REQUESTS_PER_DAY - 1,
+        EXTRA_ADULTS_FROM + MESSAGE_REQUESTS_PER_DAY,
+      ];
+
+      const attempts = await Promise.allSettled(
+        remainingRecipients.map((recipient) =>
+          recordMessageRequest(ADULT_A, recipient),
+        ),
+      );
+      expect(
+        attempts.filter((attempt) => attempt.status === "fulfilled"),
+      ).toHaveLength(1);
+      expect(
+        attempts.filter((attempt) => attempt.status === "rejected"),
+      ).toHaveLength(1);
+      const rejected = attempts.find(
+        (attempt): attempt is PromiseRejectedResult =>
+          attempt.status === "rejected",
+      );
+      expect(rejected?.reason).toMatchObject({ code: "TOO_MANY_REQUESTS" });
+
+      const rows = await q(
+        `select count(*)::int as total from circles_app."directMessageRequests" where "senderId" = $1`,
+        [ADULT_A],
+      );
+      expect(rows.rows[0].total).toBe(MESSAGE_REQUESTS_PER_DAY);
     }, 60_000);
   },
 );

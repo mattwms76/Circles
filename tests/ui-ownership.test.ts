@@ -5,6 +5,8 @@ import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
+import * as i18n from "../lib/i18n";
+import * as i18nLabels from "../lib/i18n/labels";
 
 /**
  * Deterministic component/effect host using the actual current TSX in memory.
@@ -329,10 +331,13 @@ function fixture() {
         return {
           ReportButton: "ReportButton",
           ContentActions: "ContentActions",
+          ContentActionsMenu: "ContentActionsMenu",
         };
+      if (spec.includes("person-safety-menu"))
+        return { PersonSafetyMenu: "PersonSafetyMenu" };
       if (spec.includes("safety-actions"))
         return {
-          SafetyActions: "SafetyActions",
+          usePersonSafety: () => ({}),
           BlockedAndMutedPeople: "BlockedAndMutedPeople",
         };
       if (spec.includes("app-shell")) return { AppShell: "AppShell" };
@@ -348,6 +353,12 @@ function fixture() {
       const path = spec.startsWith("@/")
         ? resolve(root, spec.slice(2))
         : resolve(dirname(file), spec);
+      // Copy comes from the real translation layer (English catalog).
+      if (path === resolve(root, "lib/i18n")) return i18n;
+      if (path === resolve(root, "lib/i18n/labels")) return i18nLabels;
+      // Screens subscribe to language changes; this host has no React dispatcher.
+      if (path === resolve(root, "lib/i18n/use-locale"))
+        return { useLocale: i18n.getLocale };
       if (existsSync(path + ".ts")) return load(path + ".ts");
       if (existsSync(path + ".tsx")) return load(path + ".tsx");
       throw new Error(`Unsupported component import: ${spec}`);

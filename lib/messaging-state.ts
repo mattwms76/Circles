@@ -1,17 +1,12 @@
+import { isRecord } from "../shared/guards";
 export const MAX_MESSAGE_TEXT_LENGTH = 10_000;
 export const MAX_VISIBLE_UNREAD_COUNT = 999;
 
 export type InboxMatchState = "content" | "empty" | "no-match";
 
-type ErrorRecord = Record<string, unknown>;
-
 type ConversationMetadata = {
   id: number;
 };
-
-function isRecord(value: unknown): value is ErrorRecord {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
 
 /**
  * A chat deep link must identify exactly one positive safe integer. Arrays are

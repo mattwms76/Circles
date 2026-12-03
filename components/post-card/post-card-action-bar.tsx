@@ -2,6 +2,7 @@ import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Pressable, Share, View } from "react-native";
 import { C, Icon, IconButton, s, T } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
+import { t } from "../../lib/i18n";
 
 export function PostCardActionBar({
   actionBusy,
@@ -19,6 +20,7 @@ export function PostCardActionBar({
   setCommentsOpen,
   toggleLike,
   toggleSave,
+  recordShare,
 }: Pick<
   PostCardModel,
   | "actionBusy"
@@ -36,6 +38,7 @@ export function PostCardActionBar({
   | "setCommentsOpen"
   | "toggleLike"
   | "toggleSave"
+  | "recordShare"
 >) {
   return (
     <View
@@ -58,7 +61,9 @@ export function PostCardActionBar({
           disabled={actionBusy || like.isPending}
           onPress={toggleLike}
           accessibilityRole="button"
-          accessibilityLabel={liked ? "Unlike moment" : "Like moment"}
+          accessibilityLabel={
+            liked ? t("feed.unlikeMoment") : t("feed.likeMoment")
+          }
           accessibilityValue={{ text: `${likeCount} likes` }}
           {...controlAccessibilityProps({
             disabled: actionBusy || like.isPending,
@@ -89,7 +94,9 @@ export function PostCardActionBar({
             if (actionsAvailable) setCommentsOpen(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Open ${post.comments} comments`}
+          accessibilityLabel={t("feed.openComments", {
+            comments: post.comments,
+          })}
           accessibilityValue={{ text: `${post.comments} comments` }}
           {...controlAccessibilityProps({
             disabled: actionBusy,
@@ -119,11 +126,13 @@ export function PostCardActionBar({
               await Share.share({
                 message: `${post.author.name} on Circles: ${post.text}${post.media ? `\n${post.media}` : ""}`,
               });
+              // Only count a share the person actually completed the sheet for.
+              recordShare();
             } catch {
-              notify("Sharing could not open.", "error");
+              notify(t("feed.sharingCouldNotOpen"), "error");
             }
           }}
-          label="Share moment"
+          label={t("feed.shareMoment")}
           disabled={actionBusy}
           loading={actionBusy}
         />
@@ -132,7 +141,7 @@ export function PostCardActionBar({
           color={saved ? C.coral : C.ink}
           size={20}
           onPress={toggleSave}
-          label={saved ? "Remove saved post" : "Save moment"}
+          label={saved ? t("feed.removeSavedPost") : t("feed.saveMoment")}
           disabled={actionBusy || save.isPending}
           loading={actionBusy || save.isPending}
         />
@@ -150,7 +159,9 @@ export function PostCardActionBar({
             if (actionsAvailable) setCommentsOpen(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel={`Open all ${post.comments} comments`}
+          accessibilityLabel={t("feed.openAllComments", {
+            comments: post.comments,
+          })}
           {...controlAccessibilityProps({
             disabled: actionBusy,
             busy: actionBusy,
@@ -166,7 +177,7 @@ export function PostCardActionBar({
           ]}
         >
           <T style={{ fontSize: 12, color: C.muted }}>
-            View all {post.comments} comments
+            {t("feed.viewAllComments", { comments: post.comments })}
           </T>
         </Pressable>
       )}

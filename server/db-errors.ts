@@ -4,10 +4,8 @@
  */
 
 /** Why the application database could not be used. Never carries connection material. */
-export type DatabaseUnavailableReason =
-  | "configuration_invalid"
-  | "connection_failed"
-  | "query_failed";
+type DatabaseUnavailableReason =
+  "configuration_invalid" | "connection_failed" | "query_failed";
 
 /**
  * The one typed "database unavailable" error. Database errors are intentionally generic so
@@ -23,12 +21,6 @@ export class DatabaseUnavailableError extends Error {
   }
 }
 
-export function isDatabaseUnavailableError(
-  error: unknown,
-): error is DatabaseUnavailableError {
-  return error instanceof DatabaseUnavailableError;
-}
-
 let lastUnavailableReason: DatabaseUnavailableReason | null = null;
 
 /** Called by the database module whenever it learns why the database cannot be used. */
@@ -41,4 +33,24 @@ export function recordDatabaseUnavailableReason(
 /** Reason the last `getDb()` attempt failed, or null when the database is configured. */
 export function getDatabaseUnavailableReason(): DatabaseUnavailableReason | null {
   return lastUnavailableReason;
+}
+
+/**
+ * Extracts a 5-character PostgreSQL SQLSTATE code from an error or its `.cause` chain.
+ * Drizzle ORM wraps driver errors inside `DrizzleQueryError.cause`, so top-level `.code`
+ * checks miss real database errors unless `.cause` is traversed.
+ */
+export function pgErrorCode(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    if (typeof current !== "object") return undefined;
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
+}
+
+export function isPostgresUniqueViolation(error: unknown): boolean {
+  return pgErrorCode(error) === "23505";
 }
