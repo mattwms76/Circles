@@ -1,3 +1,4 @@
+import type { RemovedContentHold } from "./removed-content-hold";
 import type { Post } from "./social";
 
 export const ACTIVITY_ID_MAX = 2_147_483_647;
@@ -49,6 +50,8 @@ export type ActivityTarget = {
         circleId: number;
         canAppeal: boolean;
         appealStatus: "pending" | "upheld" | "overturned" | null;
+        /** The 90-day hold on the removed post; null when not tracked. */
+        hold: RemovedContentHold | null;
       }
     | null;
 };

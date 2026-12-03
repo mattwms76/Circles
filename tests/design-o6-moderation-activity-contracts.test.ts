@@ -23,6 +23,10 @@ vi.mock("@/components/status-message", () => ({
   StatusMessage: "StatusMessage",
 }));
 vi.mock("@/shared/moderation", async () => import("../shared/moderation"));
+vi.mock(
+  "@/shared/removed-content-hold",
+  async () => import("../shared/removed-content-hold"),
+);
 vi.mock("@/lib/moderation-ui", async () => import("../lib/moderation-ui"));
 vi.mock(
   "@/lib/moderation-authority",

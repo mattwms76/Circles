@@ -4,7 +4,13 @@ export const activity = {
   yourAppealWasReviewedAndThe:
     "Your appeal was reviewed and the removal stands.",
   yourAppealWasReviewedAndThe2:
-    "Your appeal was reviewed and the removal was overturned on the record. The deleted post itself can’t be restored.",
+    "Your appeal was reviewed and the removal was overturned. Your post is visible again.",
+  removedPostHeldUntil: "Held until {date}. You can appeal until then.",
+  removedPostAppealWindowClosed:
+    "The appeal window closed on {date}. The post will be permanently deleted.",
+  removedPostHeldForAppeal: "Your post is held until your appeal is decided.",
+  removedPostPermanentlyDeleted:
+    "This post was permanently deleted at the end of its 90-day hold.",
   aModeratorRemovedYourPostFrom:
     "A moderator removed your post from this circle. You can appeal once; another moderator reviews it.",
   whyShouldThisRemovalBeReconsidered:

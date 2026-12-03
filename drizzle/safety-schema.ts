@@ -328,6 +328,15 @@ export const contentTakedowns = circlesApp.table(
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /**
+     * End of the 90-day hold (REMOVED_CONTENT_HOLD_DAYS, migration 0060). Until then the author
+     * can appeal and the removal can be reversed; afterwards the content is permanently deleted.
+     */
+    purgeAfter: timestamp("purgeAfter", { withTimezone: true })
+      .default(sql`(now() + interval '90 days')`)
+      .notNull(),
+    /** When the content was permanently deleted. The row stays as a tombstone. */
+    purgedAt: timestamp("purgedAt", { withTimezone: true }),
   },
   (table) => [
     foreignKey({
@@ -341,8 +350,15 @@ export const contentTakedowns = circlesApp.table(
     ),
     check(
       "content_takedowns_target_type_check",
-      sql`${table.targetType} IN ('post', 'comment', 'message', 'live_stream')`,
+      sql`${table.targetType} IN ('post', 'comment', 'message', 'live_stream', 'story')`,
     ),
+    check(
+      "content_takedowns_purged_after_created_check",
+      sql`${table.purgedAt} IS NULL OR ${table.purgedAt} >= ${table.createdAt}`,
+    ),
+    index("content_takedowns_purge_due_idx")
+      .on(table.purgeAfter)
+      .where(sql`${table.purgedAt} IS NULL`),
   ],
 );
 
@@ -377,7 +393,10 @@ export const safetyAdminActions = circlesApp.table(
   {
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
     adminId: integer("adminId"),
-    /** `dismiss`, `takedown`, `restore`, `suspend` or `unsuspend`. */
+    /**
+     * `dismiss`, `takedown`, `restore`, `suspend`, `unsuspend`, or `purge` (system: adminId null,
+     * content permanently deleted after its 90-day hold, migration 0060).
+     */
     action: varchar("action", { length: 16 }).notNull(),
     targetType: varchar("targetType", { length: 16 }).notNull(),
     targetId: integer("targetId").notNull(),
@@ -399,7 +418,7 @@ export const safetyAdminActions = circlesApp.table(
     ),
     check(
       "safety_admin_actions_action_check",
-      sql`${table.action} IN ('dismiss', 'takedown', 'restore', 'suspend', 'unsuspend')`,
+      sql`${table.action} IN ('dismiss', 'takedown', 'restore', 'suspend', 'unsuspend', 'purge')`,
     ),
   ],
 );

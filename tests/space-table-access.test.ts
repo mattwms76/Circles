@@ -39,6 +39,8 @@ const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
     "Signature-verified SFU departure events only end a stream or mark a viewer left, by stream id, user id and generation; no content is returned.",
   "server/media-upload-attachments.ts":
     "Checks whether a storage key is referenced anywhere; returns a boolean, never content.",
+  "server/removed-content-purge.ts":
+    "System retention job: deletes posts by id whose takedown hold has ended; it returns only counts, never content, and serves no viewer.",
   "server/social-circles-home.ts":
     "Every path first calls lockCircleAccessForProtectedRead/Mutation (social-core), which asserts the circle is in the viewer's age space; the pinned post is mapped by postOutputWithDb, which checks author visibility and circle space.",
 };

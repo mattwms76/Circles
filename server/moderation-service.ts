@@ -43,6 +43,16 @@ import {
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
 import { restoreCircleModerationRemoval } from "./content-removal";
+import {
+  APPEAL_WINDOW_CLOSED_MESSAGE,
+  loadTakedownHold,
+  publicHold,
+} from "./removed-content-hold";
+
+/** The post a case is about. "postId" is cleared when the post is purged; sourcePostId stays. */
+function casePostId(row: { postId: number | null; sourcePostId: number }) {
+  return row.postId ?? row.sourcePostId;
+}
 
 type ModerationListInput = {
   circleId: number;
@@ -286,6 +296,11 @@ export async function getModerationCaseDetail(
       .from(moderationAppeals)
       .where(eq(moderationAppeals.caseId, row.id))
       .limit(1);
+    // Moderators see how long a removed post is held before it is permanently deleted.
+    const hold =
+      row.status === "removed"
+        ? publicHold(await loadTakedownHold(tx, "post", casePostId(row)))
+        : null;
     const history: ModerationAction[] = actionRows.map((action) => ({
       id: action.id,
       decision: action.decision as ModerationDecision,
@@ -310,6 +325,7 @@ export async function getModerationCaseDetail(
       reasons: [...row.reasons],
       history,
       appeal: appealRows[0] ? mapAppeal(appealRows[0]) : null,
+      hold,
     };
   });
 }
@@ -489,10 +505,9 @@ async function appealForCase(
 }
 
 /**
- * The removed post's author may bring exactly one appeal. An overturn corrects the
- * moderation record and notifies the author; it cannot restore the post, whose row
- * and media were deleted by the removal itself (media objects may still be queued
- * for physical deletion — see server/media-deletion.ts).
+ * The removed post's author may bring exactly one appeal, while the post is held (before its
+ * "purgeAfter", REMOVED_CONTENT_HOLD_DAYS after removal). An overturn restores the post; a pending
+ * appeal keeps the post held past its deadline until it is decided.
  */
 export async function submitModerationAppeal(
   viewerId: number,
@@ -524,6 +539,14 @@ export async function submitModerationAppeal(
         "CONFLICT",
         "This case already has an appeal; it cannot be replaced",
       );
+    }
+    // Appeals are accepted only while the post is held and before its hold ends. The takedown
+    // row is locked so a purge of this post cannot run between this check and the insert.
+    const hold = await loadTakedownHold(tx, "post", casePostId(row), {
+      lock: true,
+    });
+    if (hold.ready && !hold.hold?.appealOpen) {
+      apiError("CONFLICT", APPEAL_WINDOW_CLOSED_MESSAGE);
     }
     const inserted = await tx
       .insert(moderationAppeals)

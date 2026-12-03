@@ -402,6 +402,8 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "source",
     "takenDownBy",
     "createdAt",
+    "purgeAfter",
+    "purgedAt",
   ]),
   accountSuspensions: Object.freeze([
     "userId",

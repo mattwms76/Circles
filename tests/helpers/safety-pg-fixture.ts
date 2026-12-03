@@ -76,6 +76,7 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "drizzle/0005_content_space.sql",
   "operations/migrations/0058_circles_post_video_posters.sql",
   "operations/migrations/0059_circles_story_moderation.sql",
+  "operations/migrations/0060_circles_removed_content_hold.sql",
 ];
 
 async function freePort(): Promise<number> {

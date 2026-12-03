@@ -1,3 +1,4 @@
+import type { RemovedContentHold } from "./removed-content-hold";
 import type { Post } from "./social";
 
 export const MODERATION_PAGE_DEFAULT = 20;
@@ -41,6 +42,8 @@ export type ModerationDetail = ModerationScope & {
   reasons: ModerationReason[];
   history: ModerationAction[];
   appeal: ModerationAppeal | null;
+  /** The 90-day hold on a removed post; null when not removed or not yet tracked. */
+  hold: RemovedContentHold | null;
 };
 export type ModerationResolution = ModerationScope & {
   caseId: number;
