@@ -154,6 +154,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -915,6 +916,55 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      ]
     },
     {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "level": 2,
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Banned"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "People removed from the circle can’t ask to join again until their ban is lifted."
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 13,
+         "lineHeight": 19
+        }
+       },
+       "children": [
+        "No one is banned from this circle."
+       ]
+      }
+     ]
+    },
+    {
      "type": "T",
      "props": {
       "style": {
@@ -1177,6 +1227,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -1930,6 +1981,55 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
      ]
     },
     {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 12
+      }
+     },
+     "children": [
+      {
+       "type": "Heading",
+       "props": {
+        "level": 2,
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Banned"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "People removed from the circle can’t ask to join again until their ban is lifted."
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 13,
+         "lineHeight": 19
+        }
+       },
+       "children": [
+        "No one is banned from this circle."
+       ]
+      }
+     ]
+    },
+    {
      "type": "T",
      "props": {
       "style": {
@@ -2193,6 +2293,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -2543,6 +2644,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -2893,6 +2995,7 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -3264,6 +3367,7 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -3698,6 +3802,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -3990,7 +4095,8 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
     },
     "itemName": "moments",
     "onRetryNextPage": "[fn]",
-    "onRefresh": "[fn]"
+    "onRefresh": "[fn]",
+    "pending": false
    },
    "children": null
   },
@@ -4106,6 +4212,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -4471,6 +4578,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },
@@ -4935,7 +5043,8 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
     },
     "itemName": "members",
     "onRetryNextPage": "[fn]",
-    "onRefresh": "[fn]"
+    "onRefresh": "[fn]",
+    "pending": false
    },
    "children": null
   },
@@ -5051,6 +5160,7 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
     {
      "type": "Image",
      "props": {
+      "accessible": false,
       "source": {
        "uri": "https://example.test/cover.jpg"
       },

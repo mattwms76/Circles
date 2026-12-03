@@ -20,7 +20,7 @@ export type D28012CirclePageDisplayState = A26PagedDisplayState & {
   isAuthorizationDenied: boolean;
 };
 
-export type D28012CirclePageDisplayStates = {
+type D28012CirclePageDisplayStates = {
   feed: D28012CirclePageDisplayState;
   members: D28012CirclePageDisplayState;
   manageMembers: D28012CirclePageDisplayState;

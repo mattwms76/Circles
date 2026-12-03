@@ -7,7 +7,7 @@ import {
   it,
   vi,
 } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   ADULT_AGE,
   ageBandForAge,
@@ -20,6 +20,8 @@ import {
   selfDeclaredAgeVerifier,
   setAgeVerifier,
 } from "../server/age-verification";
+import { repairCircleGovernance } from "../server/circle-governance";
+import { getActivityPostTarget } from "../server/social-posts";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -127,7 +129,11 @@ describe("age rules (pure)", () => {
 describe("age gate wiring (static)", () => {
   it("routes every social, live, activity, moderation and circle-home procedure through spaceProcedure", () => {
     for (const file of [
-      "server/social-router.ts",
+      // The social router is split across server/social-router*.ts; every part is checked,
+      // including any added later.
+      ...readdirSync("server")
+        .filter((name) => /^social-router.*\.ts$/.test(name))
+        .map((name) => `server/${name}`),
       "server/live-router.ts",
       "server/activity-router.ts",
       "server/moderation-router.ts",
@@ -324,8 +330,10 @@ describe.skipIf(!hasSafetyPostgres)(
     it("keeps the people directory, exact profiles and follows inside each space", async () => {
       const teenView = await caller(TEEN_A).profilesPage({});
       expect(teenView.items.map((p) => p.id)).toEqual([TEEN_B]);
-      const adultView = await caller(ADULT_A).profiles({});
-      expect(adultView.map((p) => p.id).sort()).toEqual([ADULT_A, ADULT_B]);
+      const adultView = (await caller(ADULT_A).profilesPage({})).items;
+      // The paged people directory excludes the viewer's own profile; the
+      // separation contract under test is that no teen appears in it.
+      expect(adultView.map((p) => p.id).sort()).toEqual([ADULT_B]);
       await expect(caller(ADULT_A).profile({ id: TEEN_A })).resolves.toBeNull();
       await expect(caller(TEEN_A).profile({ id: ADULT_A })).resolves.toBeNull();
       await expect(
@@ -370,7 +378,8 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       const teenFeed = await caller(TEEN_B).feedPage({ filter: "for-you" });
       expect(teenFeed.items.map((p) => p.id)).toEqual([100]);
-      const adultFeed = await caller(ADULT_B).feed({ filter: "for-you" });
+      const adultFeed = (await caller(ADULT_B).feedPage({ filter: "for-you" }))
+        .items;
       expect(adultFeed.map((p) => p.id)).toEqual([101]);
       await expect(
         caller(ADULT_A).likePost({ postId: 100 }),
@@ -383,7 +392,7 @@ describe.skipIf(!hasSafetyPostgres)(
         code: "NOT_FOUND",
       });
       await expect(
-        caller(ADULT_A).comments({ postId: 100 }),
+        caller(ADULT_A).commentsPage({ postId: 100 }),
       ).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
@@ -391,7 +400,8 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture.pool.query(
         `insert into circles_app.comments ("postId","authorId",text) values (100,${ADULT_A},'legacy'),(100,${TEEN_B},'ok')`,
       );
-      const comments = await caller(TEEN_A).comments({ postId: 100 });
+      const comments = (await caller(TEEN_A).commentsPage({ postId: 100 }))
+        .items;
       expect(comments.map((c) => c.author.id)).toEqual([TEEN_B]);
       expect(
         (await caller(TEEN_A).feedPage({ filter: "for-you" })).items[0]
@@ -538,6 +548,64 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       expect(teenDirectory).toContain(8);
       expect(teenDirectory).not.toContain(7);
+    });
+
+    it("hides a global post written before the author's 18th birthday from Adult Space", async () => {
+      await fixture.pool.query(
+        `insert into circles_app."userAgeRecords" ("userId","dateOfBirth",status,"verificationMethod","verificationStatus")
+         values (7, $1, 'accepted', 'self_declared', 'self_declared')`,
+        [dobYearsAgo(19)],
+      );
+      await fixture.pool.query(
+        `insert into circles_app.posts (id,"authorId",text,"createdAt")
+         values (910, 7, 'written at 17', now() - interval '2 years')`,
+      );
+      // main removed the unbounded feed reader; feedPage is the one feed read path.
+      const adultFeed = await caller(ADULT_A).feedPage({ filter: "for-you" });
+      expect(adultFeed.items.map((post) => post.text)).not.toContain(
+        "written at 17",
+      );
+      const ownFeed = await caller(7).feedPage({ filter: "for-you" });
+      expect(ownFeed.items.map((post) => post.text)).not.toContain(
+        "written at 17",
+      );
+      await expect(
+        caller(ADULT_A).likePost({ postId: 910 }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(ADULT_A).commentsPage({ postId: 910 }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        caller(7).comment({ postId: 910, text: "still mine" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await getActivityPostTarget(ADULT_A, 910, null)).toBeNull();
+    });
+
+    it("hands a teen circle to an eligible member when the owner ages out, and the last member cannot leave", async () => {
+      const circle = await caller(TEEN_A).createCircle({
+        name: "Teen room",
+        description: "fixture",
+        category: "Art",
+        privacy: "public",
+      });
+      await caller(TEEN_B).joinCircle({ circleId: circle.id });
+      await fixture.pool.query(
+        `update circles_app."userAgeRecords" set "dateOfBirth" = $1 where "userId" = $2`,
+        [dobYearsAgo(30), TEEN_A],
+      );
+      await expect(
+        caller(TEEN_B).leaveCircle({ circleId: circle.id }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await fixture.db.transaction(async (tx) => {
+        await repairCircleGovernance(tx as never, circle.id, {
+          freezeWrites: true,
+        });
+      });
+      const owner = await fixture.pool.query(
+        `select "ownerId" from circles_app.circles where id = $1`,
+        [circle.id],
+      );
+      expect(owner.rows[0]?.ownerId).toBe(TEEN_B);
     });
 
     it("lists live streams only from hosts in the viewer's space", async () => {

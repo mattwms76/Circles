@@ -132,9 +132,9 @@ describe("encrypted social upload frames", () => {
 
 describe("message content and read-receipt policy", () => {
   it("accepts a media-only message but not an empty/whitespace one", () => {
-    expect(
-      hasMessageContent("", "/manus-storage/social-encrypted/1/a.jpg.enc"),
-    ).toBe(true);
+    expect(hasMessageContent("", "/media/social-encrypted/1/a.jpg.enc")).toBe(
+      true,
+    );
     expect(hasMessageContent("  ", " ")).toBe(false);
     expect(hasMessageContent("hello", undefined)).toBe(true);
     expect(
@@ -142,7 +142,7 @@ describe("message content and read-receipt policy", () => {
         conversationId: 1,
         text: "  ",
         media:
-          "/manus-storage/social-encrypted/1/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
+          "/media/social-encrypted/1/123e4567-e89b-42d3-a456-426614174000.jpg.enc",
       }).success,
     ).toBe(true);
     expect(

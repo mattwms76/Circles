@@ -63,7 +63,7 @@ const NOW = "2026-11-13T09:00:00.123456Z";
 const EXPIRES = "2026-11-14T09:00:00.123456Z";
 const MEDIA_KEY =
   "social-encrypted/1/11111111-1111-4111-8111-111111111111.jpg.enc";
-const MEDIA = `/manus-storage/${MEDIA_KEY}`;
+const MEDIA = `/media/${MEDIA_KEY}`;
 function draft(overrides: Partial<StoryCreateInput> = {}): StoryCreateInput {
   return {
     viewerScope: 1,
@@ -108,6 +108,8 @@ type FixtureOptions = {
   uploadOwner?: number;
   mime?: string;
   ledgerState?: string;
+  /** Author visibility for the age-space stand-in; defaults to visible. */
+  authorVisible?: boolean;
   onCircleLock?: () => void;
   rail?: {
     authorId: number;
@@ -176,6 +178,9 @@ function fixture(options: FixtureOptions = {}) {
               profileName: null,
               handle: null,
               avatar: null,
+              // The age-space stand-in is permissive, so the author is always visible here.
+              // Real Teen/Adult separation is covered against PostgreSQL in tests/phase1-*.
+              visible: options.authorVisible ?? true,
             },
           ];
         return [{ id: condition ? compiled(condition).params[0] : 1 }];
@@ -521,6 +526,15 @@ describe("Stories optional readiness and read-only projections", () => {
     expect(f.limits.every((n) => Number.isInteger(n) && n > 0 && n <= 30)).toBe(
       true,
     );
+
+    // Privacy: an author the viewer may not see is not distinguishable from a missing one.
+    // The private provider name must never reach a payload the viewer is not entitled to.
+    const hidden = fixture({ authorVisible: false });
+    facade.getDb.mockResolvedValue(hidden.database);
+    await expect(
+      getStoriesAuthor(1, { viewerScope: 1, authorId: 1 }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
     const unavailable = fixture({ ready: false });
     facade.getDb.mockResolvedValue(unavailable.database);
     await expect(getStoriesRail(1)).resolves.toMatchObject({
@@ -601,6 +615,7 @@ describe("Stories publication and uploads", () => {
       text: "A story",
       media: null,
       mediaType: "text",
+      space: "adult",
     });
     expect(f.values[0]).not.toHaveProperty("createdAt");
     expect(f.values[0]).not.toHaveProperty("expiresAt");
@@ -790,8 +805,9 @@ describe("Stories exact physical model", () => {
       "createdAt",
       "expiresAt",
       "deletedAt",
+      "space",
     ]);
-    expect(getTableConfig(stories).checks).toHaveLength(6);
+    expect(getTableConfig(stories).checks).toHaveLength(7);
     expect(getTableConfig(stories).indexes).toHaveLength(4);
     expect(getTableConfig(storyViews).indexes).toHaveLength(1);
     expect(
@@ -806,6 +822,7 @@ describe("Stories exact physical model", () => {
       "text",
       "media",
       "mediaType",
+      "space",
     ]);
     expect(
       getTableConfig(storyViewsInsertProjection()).columns.map(

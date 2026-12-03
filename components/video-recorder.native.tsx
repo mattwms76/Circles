@@ -38,6 +38,8 @@ import {
   type RecordingLifecycleEvent,
   type RecordingLifecycleState,
 } from "@/lib/recording-lifecycle";
+import { t } from "../lib/i18n";
+import { localizeKnownMessage } from "../lib/i18n/labels";
 
 export type VideoRecorderProps = {
   maxBytes: number;
@@ -46,24 +48,17 @@ export type VideoRecorderProps = {
 };
 
 type RecorderFlight =
-  | "idle"
-  | "permission"
-  | "recording"
-  | "stopping"
-  | "preparing";
-
-const BACKGROUND_DISCARD_MESSAGE =
-  "Recording was discarded when Circles went to the background. You can start again.";
+  "idle" | "permission" | "recording" | "stopping" | "preparing";
 
 function friendlyRecorderError(error: unknown): string {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
   if (message.includes("storage") || message.includes("space")) {
-    return "Your device does not have enough free space to record this video.";
+    return t("recording.yourDeviceDoesNotHaveEnough");
   }
   if (message.includes("permission") || message.includes("denied")) {
-    return "Camera or microphone access changed. Check your device settings and try again.";
+    return t("recording.cameraOrMicrophoneAccessChangedCheck");
   }
-  return "We couldn’t finish that recording. Please try again.";
+  return t("recording.weCouldntFinishThatRecordingPlease");
 }
 
 /** File adoption and MP4 inspection deliberately expose only these safe messages. */
@@ -85,8 +80,8 @@ function safePreparedVideoError(error: unknown): string {
     "This video is missing the metadata needed to publish it.",
   ];
   return safePrefixes.some((prefix) => message.startsWith(prefix))
-    ? message
-    : "We couldn’t prepare that video. Record it again and try again.";
+    ? localizeKnownMessage(message)
+    : t("recording.weCouldntPrepareThatVideoRecord");
 }
 
 function secondsLabel(value: number): string {
@@ -107,7 +102,9 @@ function DurationChoice({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityLabel={`${duration} second maximum recording length`}
+      accessibilityLabel={t("recording.secondMaximumRecordingLength", {
+        duration,
+      })}
       {...controlAccessibilityProps({ selected, disabled }, "radio")}
       disabled={disabled}
       onPress={onPress}
@@ -124,7 +121,7 @@ function DurationChoice({
           selected && styles.durationChoiceTextSelected,
         ]}
       >
-        {duration}s
+        {t("recording.s", { duration })}
       </T>
     </Pressable>
   );
@@ -238,7 +235,7 @@ export function VideoRecorder({
       if (nextState === "active") return;
       const current = lifecycleRef.current;
       if (current.phase === "idle" || current.phase === "transferred") return;
-      discard(BACKGROUND_DISCARD_MESSAGE);
+      discard(t("recording.recordingWasDiscardedWhenCirclesWent"));
     });
     return () => subscription.remove();
   }, [discard]);
@@ -257,8 +254,7 @@ export function VideoRecorder({
     if (effectiveMaxBytes <= 0) {
       transition({
         type: "failure",
-        message:
-          "Video recording is unavailable because this post has no usable upload limit.",
+        message: t("recording.videoRecordingIsUnavailableBecauseThis"),
       });
       return;
     }
@@ -310,8 +306,7 @@ export function VideoRecorder({
         return;
       transition({
         type: "failure",
-        message:
-          "We couldn’t request camera and microphone access. Please try again.",
+        message: t("recording.weCouldntRequestCameraAndMicrophone"),
       });
     } finally {
       if (fenceRef.current.isCurrent(token)) flightRef.current = "idle";
@@ -330,7 +325,7 @@ export function VideoRecorder({
     }
     if (effectiveMaxBytes <= 0) {
       handleCameraFailure(
-        "Video recording is unavailable because this post has no usable upload limit.",
+        t("recording.videoRecordingIsUnavailableBecauseThis"),
       );
       return;
     }
@@ -468,8 +463,7 @@ export function VideoRecorder({
       if (!mountedRef.current || !foregroundRef.current) return;
       transition({
         type: "failure",
-        message:
-          "We couldn’t open device settings. You can change camera and microphone access there, then try again.",
+        message: t("recording.weCouldntOpenDeviceSettingsYou"),
       });
     });
   }, [transition]);
@@ -497,15 +491,17 @@ export function VideoRecorder({
     <View style={styles.root}>
       <View style={styles.header}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <T style={{ fontWeight: "800", fontSize: 18 }}>Record a video</T>
-          <T style={styles.subtle}>
-            A local draft only — nothing is posted yet.
+          <T style={{ fontWeight: "800", fontSize: 18 }}>
+            {t("recording.recordAVideo")}
           </T>
+          <T style={styles.subtle}>{t("recording.aLocalDraftOnlyNothingIs")}</T>
         </View>
         <IconButton
           icon="close"
-          label="Close video recorder"
-          onPress={() => discard("Video recording was discarded.", true)}
+          label={t("recording.closeVideoRecorder")}
+          onPress={() =>
+            discard(t("recording.videoRecordingWasDiscarded"), true)
+          }
         />
       </View>
 
@@ -518,14 +514,13 @@ export function VideoRecorder({
           </View>
           <T style={styles.infoTitle}>
             {lifecycle.phase === "permission-denied"
-              ? "Camera access is needed"
+              ? t("recording.cameraAccessIsNeeded")
               : lifecycle.phase === "error"
-                ? "Ready when you are"
-                : "Share a small moment"}
+                ? t("recording.readyWhenYouAre")
+                : t("recording.shareASmallMoment")}
           </T>
           <T style={styles.infoCopy}>
-            Record a 720p video with sound. The recording stays on this device
-            until you choose Use video, then Publish.
+            {t("recording.recordA720pVideoWithSound")}
           </T>
           {lifecycle.message && (
             <T accessibilityRole="alert" style={styles.errorText}>
@@ -534,7 +529,7 @@ export function VideoRecorder({
           )}
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel="Maximum video duration"
+            accessibilityLabel={t("recording.maximumVideoDuration")}
             style={styles.durationRow}
           >
             {RECORDING_DURATIONS.map((duration) => (
@@ -549,7 +544,7 @@ export function VideoRecorder({
           </View>
           {lifecycle.phase === "permission-denied" && (
             <Button
-              title="Open device settings"
+              title={t("recording.openDeviceSettings")}
               secondary
               icon="settings-outline"
               onPress={openSettings}
@@ -559,9 +554,9 @@ export function VideoRecorder({
             title={
               lifecycle.phase === "permission-denied"
                 ? lifecycle.permissionCanAskAgain
-                  ? "Try permissions again"
-                  : "Check permissions again"
-                : "Start camera"
+                  ? t("recording.tryPermissionsAgain")
+                  : t("recording.checkPermissionsAgain")
+                : t("recording.startCamera")
             }
             icon="videocam-outline"
             onPress={() => void requestPermissions()}
@@ -592,15 +587,15 @@ export function VideoRecorder({
               // Native messages can include device/provider details; show only
               // the recoverable product message.
               void message;
-              handleCameraFailure(
-                "We couldn’t start the camera. Please try again.",
-              );
+              handleCameraFailure(t("recording.weCouldntStartTheCameraPlease"));
             }}
           />
           <View style={styles.cameraTopBar} pointerEvents="box-none">
             <View style={styles.durationBadge}>
               <T style={styles.durationBadgeText}>
-                Up to {lifecycle.maxDurationSeconds}s
+                {t("recording.upToS", {
+                  maxDurationSeconds: lifecycle.maxDurationSeconds,
+                })}
               </T>
             </View>
             <IconButton
@@ -610,7 +605,7 @@ export function VideoRecorder({
                   : "camera-outline"
               }
               color="#fff"
-              label="Switch camera"
+              label={t("recording.switchCamera")}
               disabled={!canSwitchRecorderCamera(lifecycle)}
               onPress={switchCamera}
               style={styles.cameraIconButton}
@@ -620,13 +615,17 @@ export function VideoRecorder({
           {cameraLoading && (
             <View style={styles.cameraOverlay} accessibilityRole="progressbar">
               <ActivityIndicator color="#fff" />
-              <T style={styles.cameraOverlayText}>Starting camera…</T>
+              <T style={styles.cameraOverlayText}>
+                {t("recording.startingCamera")}
+              </T>
             </View>
           )}
           {lifecycle.phase === "finalizing" && (
             <View style={styles.cameraOverlay} accessibilityRole="progressbar">
               <ActivityIndicator color="#fff" />
-              <T style={styles.cameraOverlayText}>Finishing your video…</T>
+              <T style={styles.cameraOverlayText}>
+                {t("recording.finishingYourVideo")}
+              </T>
             </View>
           )}
 
@@ -634,7 +633,7 @@ export function VideoRecorder({
             <View style={styles.cameraControls}>
               <View
                 accessibilityRole="radiogroup"
-                accessibilityLabel="Maximum video duration"
+                accessibilityLabel={t("recording.maximumVideoDuration")}
                 style={styles.durationRow}
               >
                 {RECORDING_DURATIONS.map((duration) => (
@@ -648,7 +647,7 @@ export function VideoRecorder({
                 ))}
               </View>
               <Button
-                title="Start recording"
+                title={t("recording.startRecording")}
                 icon="radio-outline"
                 onPress={() => void startRecording()}
                 style={styles.recordButton}
@@ -661,14 +660,16 @@ export function VideoRecorder({
               <View accessibilityLiveRegion="polite" style={styles.timerBadge}>
                 <View style={styles.recordingDot} accessible={false} />
                 <T style={styles.timerText}>
-                  {secondsLabel(elapsedSeconds)} /{" "}
-                  {lifecycle.maxDurationSeconds}s
+                  {t("recording.s2", {
+                    elapsedSeconds: secondsLabel(elapsedSeconds),
+                    maxDurationSeconds: lifecycle.maxDurationSeconds,
+                  })}
                 </T>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Stop recording"
-                accessibilityHint="Finishes the local video and opens a preview."
+                accessibilityLabel={t("recording.stopRecording")}
+                accessibilityHint={t("recording.finishesTheLocalVideoAndOpens")}
                 onPress={stopRecording}
                 style={({ pressed }) => [
                   styles.stopButton,
@@ -676,7 +677,7 @@ export function VideoRecorder({
                 ]}
               >
                 <View style={styles.stopSquare} accessible={false} />
-                <T style={styles.stopButtonText}>Stop</T>
+                <T style={styles.stopButtonText}>{t("recording.stop")}</T>
               </Pressable>
             </View>
           )}
@@ -686,9 +687,9 @@ export function VideoRecorder({
       {lifecycle.phase === "preparing" && (
         <View style={styles.finalizing} accessibilityRole="progressbar">
           <ActivityIndicator color={C.coral} />
-          <T variant="bodyStrong">Preparing your preview…</T>
+          <T variant="bodyStrong">{t("recording.preparingYourPreview")}</T>
           <T style={styles.subtle}>
-            Checking the local MP4 before the preview opens.
+            {t("recording.checkingTheLocalMp4BeforeThe")}
           </T>
         </View>
       )}
@@ -706,7 +707,7 @@ export function VideoRecorder({
       {lifecycle.phase === "transferred" && (
         <View style={styles.finalizing} accessibilityRole="progressbar">
           <ActivityIndicator color={C.coral} />
-          <T style={styles.subtle}>Adding your video to the post…</T>
+          <T style={styles.subtle}>{t("recording.addingYourVideoToThePost")}</T>
         </View>
       )}
     </View>

@@ -5,6 +5,7 @@ import { Image } from "@/components/media-image";
 import { Button, C, Icon, s, T } from "@/components/circles-ui";
 import { RecordedVideoPreview } from "@/components/recorded-video-preview";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateMediaSection({
   asset,
@@ -41,16 +42,16 @@ export function CreateMediaSection({
       {(mode === "post" || mode === "story") && Platform.OS !== "web" && (
         <View style={{ gap: SPACE[10] }}>
           <Button
-            title="Record video"
+            title={t("create.recordVideo")}
             icon="videocam-outline"
             secondary
             disabled={isDraftLocked || !!creationIssue || !foreground}
             onPress={recordVideo}
           />
           <T variant="meta" style={{ color: C.secondary }}>
-            30s or 60s · 720p where supported · up to{" "}
-            {Math.min(20, maxUploadMb)} MiB. Capture may stop sooner at the size
-            limit.
+            {t("create.n30sOr60s720pWhereSupported", {
+              value: Math.min(20, maxUploadMb),
+            })}
           </T>
         </View>
       )}
@@ -63,28 +64,31 @@ export function CreateMediaSection({
           />
           {recordedDraft && (
             <T style={{ fontSize: 12, color: C.secondary }}>
-              {(recordedDraft.durationMs / 1000).toFixed(1)}s ·{" "}
-              {recordedDraft.width} × {recordedDraft.height} ·{" "}
-              {(recordedDraft.fileSize / (1024 * 1024)).toFixed(1)} MiB
+              {t("create.sMib", {
+                value: (recordedDraft.durationMs / 1000).toFixed(1),
+                width: recordedDraft.width,
+                height: recordedDraft.height,
+                value2: (recordedDraft.fileSize / (1024 * 1024)).toFixed(1),
+              })}
             </T>
           )}
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             <Button
-              title="Change video"
+              title={t("create.changeVideo")}
               secondary
               disabled={isDraftLocked}
               onPress={pickMedia}
             />
             {recordedDraft && Platform.OS !== "web" && (
               <Button
-                title="Retake video"
+                title={t("create.retakeVideo")}
                 secondary
                 disabled={isDraftLocked}
                 onPress={retakeRecordedVideo}
               />
             )}
             <Button
-              title="Remove video"
+              title={t("create.removeVideo")}
               secondary
               disabled={isDraftLocked}
               onPress={() => {
@@ -100,8 +104,11 @@ export function CreateMediaSection({
           accessibilityRole="button"
           accessibilityLabel={
             asset
-              ? "Change selected photo"
-              : `Add ${mode === "circle" ? "a cover photo" : "a photo or video"}`
+              ? t("create.changeSelectedPhoto")
+              : t("create.add", {
+                  value:
+                    mode === "circle" ? "a cover photo" : "a photo or video",
+                })
           }
           {...controlAccessibilityProps({ disabled: isDraftLocked })}
           disabled={isDraftLocked}
@@ -121,19 +128,23 @@ export function CreateMediaSection({
           {asset ? (
             <>
               <Image
+                accessible={false}
                 source={{ uri: asset.uri }}
                 style={{ width: "100%", height: 210 }}
                 contentFit="cover"
               />
               <T style={{ padding: 12, color: C.action, fontSize: 12 }}>
-                Change photo
+                {t("create.changePhoto")}
               </T>
             </>
           ) : (
             <>
               <Icon name="images-outline" color={C.action} size={27} />
               <T style={{ fontWeight: "600", color: C.action }}>
-                Add {mode === "circle" ? "a cover photo" : "a photo or video"}
+                {t("create.add2")}{" "}
+                {mode === "circle"
+                  ? t("create.aCoverPhoto")
+                  : t("create.aPhotoOrVideo")}
               </T>
               {(mode === "post" || mode === "story") &&
                 Platform.OS === "web" && (
@@ -141,11 +152,11 @@ export function CreateMediaSection({
                     variant="body"
                     style={{ color: C.secondary, textAlign: "center" }}
                   >
-                    Choose a photo or existing MP4.
+                    {t("create.chooseAPhotoOrExistingMp4")}
                   </T>
                 )}
               <T variant="meta" style={{ color: C.muted, textAlign: "center" }}>
-                JPEG, PNG, WebP or MP4 · up to {maxUploadMb} MiB
+                {t("create.jpegPngWebpOrMp4Up", { maxUploadMb })}
               </T>
             </>
           )}
@@ -153,7 +164,7 @@ export function CreateMediaSection({
       )}
       {mode !== "live" && asset && asset.type !== "video" && (
         <Button
-          title="Remove photo"
+          title={t("create.removePhoto")}
           secondary
           disabled={isDraftLocked}
           onPress={() => {

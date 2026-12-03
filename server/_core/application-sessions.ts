@@ -17,7 +17,7 @@ export type ActiveApplicationSession = NewApplicationSession & {
 };
 
 /** Raised when persistent session authority cannot be consulted. */
-export class ApplicationSessionStoreUnavailableError extends Error {
+class ApplicationSessionStoreUnavailableError extends Error {
   constructor() {
     super("Application session store is unavailable");
     this.name = "ApplicationSessionStoreUnavailableError";

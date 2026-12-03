@@ -34,6 +34,17 @@ describe("minimal platform advisory UI", () => {
     expect(platformCreationIssue(active, "post")).toBeNull();
     expect(platformUploadLimitMb(active)).toBe(5);
   });
+  it("explains that production Live stays unavailable until release acceptance passes", () => {
+    const status: PlatformStatus = {
+      integration: "inactive",
+      feature_readiness: false,
+      settings: null,
+      liveAvailability: "unavailable",
+    };
+    expect(platformCreationIssue(status, "live")).toMatch(
+      /signed iOS and Android builds.*TURN testing across networks and devices/,
+    );
+  });
   it("does not invent settings on a missing or failed active reader", () => {
     const failed: PlatformStatus = {
       integration: "active",

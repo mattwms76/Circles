@@ -31,9 +31,12 @@ Operator notes for the Phase 1 safety branch. Nothing here has been applied to a
 - Circles carry a fixed `space`. Circles created before this change have no space and are hidden
   from everyone until their owner completes the age step, which files the owner's circles in the
   owner's space.
-- When a teen turns 18 they leave Teen Space completely: their teen circles, DMs, followers and
-  older posts stop being visible to them and they stop being visible to teens. A teen circle they
-  own is left without an owner who can see it; an admin needs to transfer ownership (follow-up).
+- When a teen turns 18 they leave Teen Space completely: their teen circles, DMs and followers
+  stop being visible to them and they stop being visible to teens. Posts, stories and media keep
+  the space they were created in (`drizzle/0005_content_space.sql`). Adult Space does not show
+  anything created before the author's 18th birthday, including downloads. A teen circle whose
+  owner has aged out is handed to the longest-standing eligible member, or new posts, chat and
+  live in that circle stop until one joins. The last eligible member cannot leave.
 - Migration: `operations/migrations/0037_circles_age_spaces.sql` (after 0036).
 
 ## 2. Direct-message safety: blocking and message requests

@@ -10,6 +10,7 @@ import {
 import { storyPublicationIssue } from "../../lib/story-publish-attempt";
 import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
+import { t } from "../../lib/i18n";
 
 export function useCreateGuards(
   ctx: Pick<
@@ -83,9 +84,9 @@ export function useCreateGuards(
   const publicationIssue =
     mode === "post" && authenticated
       ? !publicationStatus.isFetchedAfterMount || publicationStatus.isFetching
-        ? "Checking retry-safe publishing…"
+        ? t("create.checkingRetrySafePublishing")
         : publicationStatus.isError || publicationStatus.data?.ready !== true
-          ? "Retry-safe publishing is not enabled yet. You can record and preview locally; Publish is unavailable until the reviewed database update is installed."
+          ? t("create.retrySafePublishingIsNotEnabled")
           : null
       : null;
   const visiblePlatformStatus = platformStatus.isError

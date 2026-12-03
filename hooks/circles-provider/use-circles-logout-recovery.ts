@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { type ClientLogoutRecovery } from "@/lib/client-session";
 import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesEnvironment } from "./use-circles-environment";
+import { t } from "../../lib/i18n";
 
 export function useCirclesLogoutRecovery(
   ctx: Pick<
@@ -22,20 +23,19 @@ export function useCirclesLogoutRecovery(
         ? {
             complete: false,
             blocksAuthenticatedContinuation: true,
-            message:
-              "Secure sign-out recovery is still required. Retry secure sign-out before continuing.",
-            remoteStatus:
-              "Remote session revocation must be retried before it can be confirmed.",
-            localCredentialStatus:
-              "Local credential cleanup must be rechecked during secure sign-out retry.",
-            privateImageCacheStatus:
-              "Private image cache cleanup must be rechecked during secure sign-out retry.",
-            protectedNavigationStatus:
-              "Protected navigation reset must be rechecked during secure sign-out retry.",
+            message: t("auth.secureSignOutRecoveryIsStill"),
+            remoteStatus: t("auth.remoteSessionRevocationMustBeRetried"),
+            localCredentialStatus: t(
+              "auth.localCredentialCleanupMustBeRechecked",
+            ),
+            privateImageCacheStatus: t("auth.privateImageCacheCleanupMustBe"),
+            protectedNavigationStatus: t(
+              "auth.protectedNavigationResetMustBeRechecked",
+            ),
             credentialAdmissionStatus:
               credentialAdmissionSnapshot.persistence === "failed"
-                ? "The incomplete sign-out recovery marker could not be checked or persisted."
-                : "An incomplete secure sign-out recovery marker was found on this device.",
+                ? t("auth.theIncompleteSignOutRecoveryMarker")
+                : t("auth.anIncompleteSecureSignOutRecovery"),
           }
         : null),
     [

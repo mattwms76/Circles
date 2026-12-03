@@ -290,6 +290,15 @@ const EXPECTED_FOREIGN_KEYS = [
     "no action",
   ],
   [
+    "circles_app.postVideoPosters",
+    "postVideoPosters_postId_fkey",
+    ["postId"],
+    "circles_app.posts",
+    ["id"],
+    "cascade",
+    "no action",
+  ],
+  [
     "circles_app.reactions",
     "reactions_postId_fkey",
     ["postId"],
@@ -391,6 +400,12 @@ const EXPECTED_FOREIGN_KEYS = [
 ] as const;
 
 const EXPECTED_UNIQUES = [
+  [
+    "circles_app.liveViewerMutes",
+    "live_viewer_mutes_stream_user_unique",
+    ["streamId", "userId"],
+    false,
+  ],
   [
     "circles_app.activityItems",
     "activity_items_recipient_kind_source_unique",
@@ -555,13 +570,15 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 34 canonical tables, 232 columns, eight enums, 41 FKs, 34 PKs and 21 checks", () => {
-    expect(configs).toHaveLength(34);
-    expect(byName.size).toBe(34);
+  it("retains exactly 37 canonical tables, 253 columns, eight enums, 42 FKs, 37 PKs and 24 checks", () => {
+    // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
+    // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
+    expect(configs).toHaveLength(37);
+    expect(byName.size).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(232);
-    expect(actualForeignKeys()).toHaveLength(41);
+    ).toBe(253); // +2 space columns (posts, socialUploads) from drizzle/0005_content_space.sql
+    expect(actualForeignKeys()).toHaveLength(42);
     expect(
       configs.reduce(
         (total, config) =>
@@ -570,10 +587,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(34);
+    ).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(21);
+    ).toBe(24); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {
@@ -589,9 +606,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           );
       }
     expect(enums.size).toBe(8);
+    // reaction_type gained love/celebrate/support in the 0048 migration: 21 + 3 labels.
     expect(
       [...enums.values()].reduce((total, labels) => total + labels.length, 0),
-    ).toBe(21);
+    ).toBe(24);
   });
 
   it("retains every exact FK column/target/action with installed names and no inline duplicates", () => {
@@ -599,17 +617,21 @@ describe("remediation11 source-only schema declaration alignment", () => {
       sortRows([...EXPECTED_FOREIGN_KEYS].map((row) => [...row])),
     );
     const names = actualForeignKeys().map((row) => `${row[0]}.${row[1]}`);
-    expect(new Set(names).size).toBe(41);
+    expect(new Set(names).size).toBe(42);
   });
 
   it("models the 13 standard indexes as named NULLS DISTINCT UNIQUE constraints without changing uniqueness", () => {
     expect(sortRows(actualUniques())).toEqual(
       sortRows([...EXPECTED_UNIQUES].map((row) => [...row])),
     );
-    expect(actualUniques()).toHaveLength(19);
+    // +1 unique constraint from liveViewerMutes (migration 0052).
+    expect(actualUniques()).toHaveLength(20);
+    // +liveViewerMutes user index, +scheduledStreams host index (migration 0052), and three
+    // hot-path indexes (migration 0057): liveSignals is polled per viewer and bulk-deleted by
+    // stream, and the message rate limiter counts by authorId inside the send transaction.
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(39);
+    ).toBe(45); // +postVideoPosters poster index (migration 0058).
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

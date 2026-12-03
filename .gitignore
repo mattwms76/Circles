@@ -3,8 +3,6 @@
 # dependencies
 node_modules/
 .pnpm-store/
-*.manus-starter-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]
-
 # Expo
 .expo/
 dist/
@@ -15,6 +13,8 @@ expo-env.d.ts
 # Native
 .kotlin/
 *.orig.*
+*.orig
+*.rej
 *.jks
 *.p8
 *.p12
@@ -84,3 +84,5 @@ Thumbs.db
 
 # Local agent scratch files, preview processes and test-run outputs
 /work/
+/.impeccable/
+/dist-web-*/

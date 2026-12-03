@@ -3,7 +3,6 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   TextInput,
@@ -24,8 +23,13 @@ import {
 import { d28LiveMediaBadgeLabel } from "@/lib/live-media-badge";
 import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
 import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
+import { useLiveChatModeration } from "@/hooks/server/use-live-chat-moderation";
+import { AdminEndStreamButton } from "@/components/live/admin-end-stream-button";
+import { LiveChatMessageRow } from "../../components/live/live-chat-message-row";
+import { LiveEndModal } from "../../components/live/live-end-modal";
 import { useCircles } from "@/hooks/circles-context";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
+import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import {
   createLiveOperationScope,
   isCurrentLiveOperationScope,
@@ -36,7 +40,6 @@ import { StatusMessage } from "@/components/status-message";
 import { UserAvatar } from "@/components/user-avatar";
 import {
   Heading,
-  Avatar,
   Button,
   C,
   Empty,
@@ -52,66 +55,57 @@ import {
   type LiveHostLease,
 } from "@/components/live-ui";
 import LiveMedia from "@/components/live-media";
+import { LiveRetryError } from "@/components/live-retry-error";
 import { ReportButton } from "@/components/report-controls";
 import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
-
-function RetryableLiveError({
-  title,
-  text,
-  retrying,
-  onRetry,
-}: {
-  title: string;
-  text: string;
-  retrying: boolean;
-  onRetry: () => void;
-}) {
-  return (
-    <View
-      accessibilityLiveRegion="polite"
-      style={{ alignItems: "center", paddingVertical: 32, gap: 12 }}
-    >
-      <View
-        style={{
-          width: 66,
-          height: 66,
-          borderRadius: 33,
-          backgroundColor: C.soft,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Icon name="radio-outline" size={28} color={C.action} />
-      </View>
-      <T style={{ fontSize: 19, fontWeight: "700", textAlign: "center" }}>
-        {title}
-      </T>
-      <T style={{ color: C.secondary, textAlign: "center", maxWidth: 330 }}>
-        {text}
-      </T>
-      <Button
-        title="Try again"
-        secondary
-        loading={retrying}
-        onPress={onRetry}
-      />
-    </View>
-  );
-}
+import { t } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function LiveScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const streamId = Number(id);
+  // Re-render this screen in place when the language changes.
+  useLocale();
+  const { id } = useLocalSearchParams<{ id: string | string[] }>();
+  const streamId = parsePositiveSafeId(id);
 
   // A new account or route owns fresh pending/error state as well as a fresh
   // effect lifecycle. This avoids showing an old account's pending mutation if
   // an account changes and later changes back.
   const { user } = useCircles();
-  const liveSessionKey = `${user?.id ?? "guest"}:${id}`;
+  const liveSessionKey = `${user?.id ?? "guest"}:${String(id)}`;
+
+  if (streamId === undefined) {
+    return <InvalidLiveRoute />;
+  }
 
   return (
-    <LiveSessionScreen key={liveSessionKey} streamId={streamId} routeId={id} />
+    <LiveSessionScreen
+      key={liveSessionKey}
+      streamId={streamId}
+      routeId={String(id)}
+    />
+  );
+}
+
+/**
+ * A link that does not carry a canonical stream id is rejected as a bad link,
+ * never coerced through Number() into an unrelated numeric stream, and never
+ * reported as an ended moment.
+ */
+function InvalidLiveRoute() {
+  const router = useRouter();
+  return (
+    <AppShell sidebar={false} scroll={false}>
+      <View style={{ flex: 1, justifyContent: "center", padding: 24 }}>
+        <Empty
+          icon="radio-outline"
+          title={t("live.thatLiveLinkDoesntLookRight")}
+          text={t("live.theLinkIsMissingAValid")}
+          action={t("live.findLiveStreams")}
+          onAction={() => router.replace("/live")}
+        />
+      </View>
+    </AppShell>
   );
 }
 
@@ -146,6 +140,7 @@ function LiveSessionScreen({
     hasContent: !!lives.data,
   });
   const host = !!user && live?.host.id === user.id;
+  const chatModeration = useLiveChatModeration(streamId ?? 0);
   const hostEndInput = currentLiveHostEndInput({
     host,
     streamId,
@@ -156,7 +151,9 @@ function LiveSessionScreen({
   const mediaBadgeLabel = d28LiveMediaBadgeLabel(mediaState.phase);
   const mediaError = mediaState.error;
   const participantReady = isA26LiveParticipantReady(mediaState);
-  const hostExitActionTitle = ready ? "End live session" : "Leave camera setup";
+  const hostExitActionTitle = ready
+    ? t("live.endLiveSession")
+    : t("live.leaveCameraSetup2");
   const awaitingHostLease = hostGeneration === null;
   // This descriptor remains useful for source-level account/stream diagnostics,
   // but is never the completion authority on its own.
@@ -270,7 +267,7 @@ function LiveSessionScreen({
         void refetchChat(operationScope);
       } catch {
         if (!isCurrentLiveScope(operationScope)) return;
-        notify("We couldn’t send your message. Try again.", "error");
+        notify(t("live.weCouldntSendYourMessageTry"), "error");
       } finally {
         if (isCurrentLiveScope(operationScope)) {
           setIsLiveChatSubmitting(false);
@@ -302,7 +299,7 @@ function LiveSessionScreen({
         void refetchChat(operationScope);
       } catch {
         if (!isCurrentLiveScope(operationScope)) return;
-        notify("We couldn’t send that reaction. Try again.", "error");
+        notify(t("live.weCouldntSendThatReactionTry"), "error");
       } finally {
         if (isCurrentLiveScope(operationScope)) {
           setIsLiveReactionSubmitting(false);
@@ -330,12 +327,12 @@ function LiveSessionScreen({
       {
         onSuccess: () => {
           if (!isCurrentLiveScope(operationScope)) return;
-          notify("Your live moment is complete.", "success");
+          notify(t("live.yourLiveMomentIsComplete"), "success");
           router.replace("/live");
         },
         onError: () => {
           if (!isCurrentLiveScope(operationScope)) return;
-          notify("We couldn’t end this live moment. Try again.", "error");
+          notify(t("live.weCouldntEndThisLiveMoment"), "error");
         },
         onSettled: () => {
           if (!isCurrentLiveScope(operationScope)) return;
@@ -431,33 +428,33 @@ function LiveSessionScreen({
                     ? router.back()
                     : router.replace("/live")
               }
-              label="Leave live stream"
+              label={t("live.leaveLiveStream")}
             />
-            <T style={s.eyebrow}>A MOMENT TOGETHER</T>
+            <T style={s.eyebrow}>{t("live.aMomentTogether")}</T>
             <Icon name="radio-outline" color={C.coral} />
           </View>
           {!user ? (
             <Empty
-              title="Come join the moment."
-              text="Sign in to watch live video and join the conversation."
-              action="Sign in"
+              title={t("live.comeJoinTheMoment")}
+              text={t("live.signInToWatchLiveVideo")}
+              action={t("common.signIn")}
               onAction={showLogin}
             />
           ) : livesDisplayState === "loading" ? (
             <Loading />
           ) : livesDisplayState === "error" ? (
-            <RetryableLiveError
-              title="We couldn’t load this live moment."
-              text="Check your connection and try again."
+            <LiveRetryError
+              title={t("live.weCouldntLoadThisLiveMoment")}
+              text={t("common.checkYourConnectionAndTryAgain")}
               retrying={livesRetrying}
               onRetry={retryLiveList}
             />
           ) : !live ? (
             <Empty
               icon="radio-outline"
-              title="This live moment has ended."
-              text="Some moments are best enjoyed as they happen. Find another connection."
-              action="Find live streams"
+              title={t("live.thisLiveMomentHasEnded")}
+              text={t("live.someMomentsAreBestEnjoyedAs")}
+              action={t("live.findLiveStreams")}
               onAction={() => router.replace("/live")}
             />
           ) : (
@@ -506,13 +503,17 @@ function LiveSessionScreen({
                         },
                       ]}
                     >
-                      {mediaBadgeLabel} · {live.viewers} watching
+                      {/* Primitive params keep React Compiler from treating t() as a mutation of live/media state. */}
+                      {t("live.watching", {
+                        mediaBadgeLabel: String(mediaBadgeLabel),
+                        viewers: Number(live.viewers),
+                      })}
                     </T>
                   </View>
                 </View>
               </View>
               <T style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
-                This room is direct. It holds the host and up to four viewers.
+                {t("live.thisRoomIsDirectItHolds")}
               </T>
               {mediaState.phase === "error" && (
                 <View
@@ -526,14 +527,13 @@ function LiveSessionScreen({
                 >
                   <StatusMessage
                     message={
-                      mediaError ||
-                      "Live video is unavailable. Check your connection and rejoin."
+                      mediaError || t("live.liveVideoIsUnavailableCheckYour")
                     }
                     tone="error"
                     style={TYPE.body}
                   />
                   <Button
-                    title="Rejoin live video"
+                    title={t("live.rejoinLiveVideo")}
                     secondary
                     onPress={rejoinLiveMedia}
                   />
@@ -554,7 +554,7 @@ function LiveSessionScreen({
                       ({ overflowWrap: "anywhere" } as TextStyle),
                   ]}
                 >
-                  With {live.host.name}
+                  {t("live.with", { name: String(live.host.name) })}
                 </T>
                 <View style={[s.between, { gap: SPACE[12] }]}>
                   <UserAvatar
@@ -572,10 +572,10 @@ function LiveSessionScreen({
                     loading={isLiveReactionSubmitting}
                     label={
                       !participantReady
-                        ? "Live reactions will be available after video connects"
+                        ? t("live.liveReactionsWillBeAvailableAfter")
                         : isLiveReactionSubmitting
-                          ? "Sending live reaction"
-                          : "Send live reaction"
+                          ? t("live.sendingLiveReaction")
+                          : t("live.sendLiveReaction")
                     }
                     style={{
                       width: 44,
@@ -592,9 +592,16 @@ function LiveSessionScreen({
                 <ReportButton
                   targetType="live_stream"
                   targetId={live.id}
-                  targetLabel={`${live.host.name}'s live stream`}
+                  targetLabel={t("live.sLiveStream", {
+                    name: String(live.host.name),
+                  })}
                 />
               )}
+              <AdminEndStreamButton
+                streamId={live.id}
+                hostId={live.host.id}
+                hostName={live.host.name}
+              />
               {host && (
                 <Button
                   title={hostExitActionTitle}
@@ -609,7 +616,7 @@ function LiveSessionScreen({
                     level={2}
                     style={{ fontWeight: "700", fontSize: 15 }}
                   >
-                    In the conversation
+                    {t("live.inTheConversation")}
                   </Heading>
                   <Icon
                     name="chatbubble-ellipses-outline"
@@ -635,50 +642,29 @@ function LiveSessionScreen({
                       }}
                     >
                       {mediaState.phase === "error"
-                        ? "Live chat will be available after video reconnects."
-                        : "Joining live video before chat is available."}
+                        ? t("live.liveChatWillBeAvailableAfter")
+                        : t("live.joiningLiveVideoBeforeChatIs")}
                     </T>
                   ) : chatDisplayState === "loading" ? (
                     <Loading />
                   ) : chatDisplayState === "error" ? (
-                    <RetryableLiveError
-                      title="We couldn’t load the conversation."
-                      text="Check your connection and try again."
+                    <LiveRetryError
+                      title={t("live.weCouldntLoadTheConversation")}
+                      text={t("common.checkYourConnectionAndTryAgain")}
                       retrying={chatRetrying}
                       onRetry={retryChat}
                     />
                   ) : chatDisplayState === "content" ? (
                     (chat.data ?? []).map((message) => (
-                      <View
+                      <LiveChatMessageRow
                         key={message.id}
-                        style={[s.row, { gap: 9, alignItems: "flex-start" }]}
-                      >
-                        <Avatar
-                          uri={message.avatar}
-                          name={message.userName}
-                          size={25}
-                        />
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <T
-                            style={{
-                              fontSize: 12,
-                              lineHeight: 17,
-                              fontWeight: "700",
-                            }}
-                          >
-                            {message.userName}
-                          </T>
-                          <T
-                            style={{
-                              fontSize: 14,
-                              lineHeight: 21,
-                              color: C.secondary,
-                            }}
-                          >
-                            {message.text}
-                          </T>
-                        </View>
-                      </View>
+                        message={message}
+                        host={host}
+                        viewerId={user?.id}
+                        busy={chatModeration.busy}
+                        onRemove={chatModeration.remove}
+                        onSetMuted={chatModeration.setMuted}
+                      />
                     ))
                   ) : (
                     <T
@@ -689,7 +675,7 @@ function LiveSessionScreen({
                         paddingVertical: 15,
                       }}
                     >
-                      Say hello. You’re part of this moment.
+                      {t("live.sayHelloYourePartOfThis")}
                     </T>
                   )}
                 </ScrollView>
@@ -710,11 +696,11 @@ function LiveSessionScreen({
                     editable={participantReady && !isLiveChatSubmitting}
                     placeholder={
                       participantReady
-                        ? "Join the conversation…"
-                        : "Waiting for live video…"
+                        ? t("live.joinTheConversation")
+                        : t("live.waitingForLiveVideo")
                     }
                     placeholderTextColor={C.secondary}
-                    accessibilityLabel="Live chat message"
+                    accessibilityLabel={t("live.liveChatMessage")}
                     multiline
                     style={{
                       flex: 1,
@@ -742,12 +728,12 @@ function LiveSessionScreen({
                     onPress={submitLiveChatMessage}
                     label={
                       !participantReady
-                        ? "Live chat will be available after video connects"
+                        ? t("live.liveChatWillBeAvailableAfter2")
                         : isLiveChatSubmitting
-                          ? "Sending live chat message"
+                          ? t("live.sendingLiveChatMessage")
                           : text.trim()
-                            ? "Send live chat message"
-                            : "Enter a live chat message to send"
+                            ? t("live.sendLiveChatMessage")
+                            : t("live.enterALiveChatMessageTo")
                     }
                   />
                 </View>
@@ -755,76 +741,18 @@ function LiveSessionScreen({
             </>
           )}
         </ScrollView>
-        <Modal
-          accessibilityLabel="Leave live conversation"
-          visible={endConfirm}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setEndConfirm(false)}
-        >
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "#19201B88",
-              justifyContent: "center",
-              alignItems: "center",
-              paddingHorizontal: 25,
-              paddingTop: modalTopInset,
-              paddingBottom: modalBottomInset,
-            }}
-          >
-            <ScrollView
-              style={{
-                width: "100%",
-                maxWidth: 360,
-                maxHeight: endModalMaxHeight,
-              }}
-              contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-              showsHorizontalScrollIndicator={false}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-            >
-              <View
-                style={{
-                  width: "100%",
-                  backgroundColor: C.paper,
-                  borderRadius: 22,
-                  padding: 25,
-                  gap: 17,
-                }}
-              >
-                <T style={{ fontWeight: "700", fontSize: 20 }}>
-                  {ready ? "Wrap up the moment?" : "Leave camera setup?"}
-                </T>
-                <T style={{ color: C.secondary }}>
-                  {awaitingHostLease
-                    ? "We’re securing your live session. Leave camera setup will be available as soon as your current session is ready."
-                    : ready
-                      ? "Ending this broadcast disconnects your viewers and turns off your camera and microphone."
-                      : "Leaving camera setup disconnects your viewers and turns off your camera and microphone."}
-                </T>
-                {awaitingHostLease ? (
-                  <StatusMessage
-                    message="Waiting for your secure live-session lease before camera setup can be cancelled."
-                    tone="info"
-                    style={{ fontSize: 13, lineHeight: 19 }}
-                  />
-                ) : null}
-                <Button
-                  title={hostExitActionTitle}
-                  onPress={endLiveSession}
-                  disabled={end.isPending || awaitingHostLease}
-                  loading={end.isPending}
-                />
-                <Button
-                  title="Keep connecting"
-                  secondary
-                  onPress={() => setEndConfirm(false)}
-                />
-              </View>
-            </ScrollView>
-          </View>
-        </Modal>
+        <LiveEndModal
+          awaitingHostLease={awaitingHostLease}
+          endConfirm={endConfirm}
+          endLiveSession={endLiveSession}
+          endModalMaxHeight={endModalMaxHeight}
+          endPending={end.isPending}
+          hostExitActionTitle={hostExitActionTitle}
+          modalBottomInset={modalBottomInset}
+          modalTopInset={modalTopInset}
+          ready={ready}
+          setEndConfirm={setEndConfirm}
+        />
       </KeyboardAvoidingView>
     </AppShell>
   );

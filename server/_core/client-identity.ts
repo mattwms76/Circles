@@ -25,11 +25,14 @@ import {
  */
 
 const UNKNOWN_CLIENT = "unknown";
-let warnedAboutUntrustedForwarding = false;
+// Distinct proxy peers already reported. Bounded so a misconfigured deployment cannot
+// flood the log; a handful of samples is enough to configure the trusted proxy policy.
+const MAX_REPORTED_PROXY_PEERS = 8;
+const reportedProxyPeers = new Set<string>();
 
 /** Test hook. */
 export function resetClientIdentityWarning(): void {
-  warnedAboutUntrustedForwarding = false;
+  reportedProxyPeers.clear();
 }
 
 function expandIpv6(address: string): number[] | null {
@@ -71,14 +74,24 @@ export function normalizeClientAddress(raw: string | undefined | null): string {
 }
 
 function warnIfForwardingIsUntrusted(req: Request): void {
-  if (warnedAboutUntrustedForwarding) return;
   if (process.env.NODE_ENV !== "production") return;
   if (!req.headers["x-forwarded-for"]) return;
   if (configuredTrustedProxyPolicy()) return;
-  warnedAboutUntrustedForwarding = true;
+  // The socket peer of a forwarded request is the proxy hop, not the end user. Reporting it is
+  // what an operator needs to set CIRCLES_TRUSTED_PROXY_CIDRS; the forwarded client address is
+  // never logged.
+  const proxyPeer = normalizeClientAddress(req.socket?.remoteAddress);
+  if (
+    reportedProxyPeers.has(proxyPeer) ||
+    reportedProxyPeers.size >= MAX_REPORTED_PROXY_PEERS
+  ) {
+    return;
+  }
+  reportedProxyPeers.add(proxyPeer);
   logWarning("client_identity.untrusted_forwarded_for", {
     effect: "all_clients_share_the_proxy_address",
     fix: "configure_the_trusted_proxy_policy",
+    proxyPeer,
   });
 }
 

@@ -3,6 +3,7 @@ import express from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearNativeOAuthPendingFlowIfCurrent,
+  exchangeNativeOAuthHandoff,
   getNativeOAuthPendingFlow,
   startOAuthLogin,
 } from "../constants/oauth";
@@ -23,17 +24,17 @@ const runtime = vi.hoisted(() => ({
 }));
 
 const serverMocks = vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "a26-auth-flow-test";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "a26-auth-flow-test";
+  process.env.CIRCLES_SESSION_SECRET =
     "a26-auth-flow-cookie-signing-secret-for-isolated-tests";
-  process.env.MANUS_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_PORTAL_URL = "https://oauth.synthetic.invalid";
   process.env.FRONTEND_ORIGIN = "https://web.synthetic.invalid";
 
   return {
     createWeb: vi.fn(),
     consumeWeb: vi.fn(),
     createNative: vi.fn(),
-    consumeNative: vi.fn(),
+    consumeNativeCallback: vi.fn(),
     exchangeCodeForToken: vi.fn(),
     getUserInfo: vi.fn(),
     createSessionToken: vi.fn(),
@@ -74,7 +75,7 @@ vi.mock("../server/_core/oauth-pending-state", () => ({
     createWeb: serverMocks.createWeb,
     consumeWeb: serverMocks.consumeWeb,
     createNative: serverMocks.createNative,
-    consumeNative: serverMocks.consumeNative,
+    consumeNativeCallback: serverMocks.consumeNativeCallback,
   },
 }));
 vi.mock("../server/_core/sdk", () => ({
@@ -137,6 +138,7 @@ describe("A26 auth OAuth flow fencing", () => {
               authorizationUrl: "https://oauth.synthetic.invalid/app-auth",
               expiresIn: 60,
               flowToken: nativeFlowToken,
+              app_session_id: "redeemed-native-session",
             }),
           } as Response;
         }
@@ -154,7 +156,7 @@ describe("A26 auth OAuth flow fencing", () => {
       openId: "synthetic-user",
       name: "Synthetic User",
       email: null,
-      loginMethod: "manus",
+      loginMethod: "email",
       lastSignedIn: new Date(),
     });
     serverMocks.createSessionToken.mockResolvedValue("synthetic-session");
@@ -175,11 +177,58 @@ describe("A26 auth OAuth flow fencing", () => {
       flowToken: nativeFlowToken,
     });
     expect(runtime.openURL).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(global.fetch).mock.calls[0]![0]).toBe(
+      "https://api.synthetic.invalid/api/oauth/mobile/start",
+    );
 
     await expect(startOAuthLogin()).resolves.toBeNull();
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(runtime.openURL).toHaveBeenCalledTimes(1);
     expect(await getNativeOAuthPendingFlow()).toEqual(first);
+  });
+
+  it("redeems handoffs only by POST body and the exact flow header, never through a URL or cookies", async () => {
+    const handoff = "v1.synthetic-encrypted-ticket";
+    await expect(
+      exchangeNativeOAuthHandoff(handoff, nativeFlowToken),
+    ).resolves.toMatchObject({ app_session_id: "redeemed-native-session" });
+    expect(global.fetch).toHaveBeenCalledExactlyOnceWith(
+      "https://api.synthetic.invalid/api/oauth/mobile/exchange",
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-Circles-OAuth-Flow": nativeFlowToken,
+        },
+        body: JSON.stringify({ handoff }),
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+      },
+    );
+  });
+
+  it.each(["", "provider-code", "v2.ticket", `v1.${"a".repeat(8_192)}`])(
+    "rejects malformed handoffs without sending a request: %s",
+    async (handoff) => {
+      await expect(
+        exchangeNativeOAuthHandoff(handoff, nativeFlowToken),
+      ).rejects.toThrow("Invalid OAuth handoff");
+      expect(global.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not accept redemption failures or non-session response payloads", async () => {
+    for (const response of [
+      { ok: false, json: async () => ({ error: "private ticket data" }) },
+      { ok: true, json: async () => ({ app_session_id: 42 }) },
+    ]) {
+      vi.mocked(global.fetch).mockResolvedValueOnce(response as Response);
+      await expect(
+        exchangeNativeOAuthHandoff("v1.synthetic-ticket", nativeFlowToken),
+      ).rejects.toThrow();
+    }
   });
 
   it("compare-deletes only the captured native flow and leaves F2 intact", async () => {
@@ -191,7 +240,7 @@ describe("A26 auth OAuth flow fencing", () => {
     } as const;
     const second = { ...first, generation: 11 };
     runtime.secureStore.set(
-      "manus_oauth_pending_flow",
+      "circles_oauth_pending_flow",
       serializeNativeOAuthPendingFlow(second),
     );
 
@@ -250,8 +299,8 @@ describe("A26 auth OAuth flow fencing", () => {
       expect(start.status).toBe(302);
       expect(issuedState).toBeTruthy();
       const cookies = responseCookies(start);
-      expect(cookies).toContain("manus_oauth_state=");
-      expect(cookies).toContain("manus_oauth_continuation=");
+      expect(cookies).toContain("circles_oauth_state=");
+      expect(cookies).toContain("circles_oauth_continuation=");
 
       const issued = decodeOAuthState(issuedState);
       if (!issued) throw new Error("Expected a valid issued OAuth state.");

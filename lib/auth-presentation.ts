@@ -1,8 +1,4 @@
-export type D28008AuthPresentation =
-  | "checking"
-  | "error"
-  | "guest"
-  | "authenticated";
+type D28008AuthPresentation = "checking" | "error" | "guest" | "authenticated";
 
 /**
  * Keeps unresolved auth distinct from a settled guest presentation. Consumers

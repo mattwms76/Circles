@@ -57,7 +57,7 @@ function parseMessage(bytes, request) {
   )
     throw new TurnProbeError("MalformedResponse");
   const attributes = new Map();
-  for (let offset = 20; offset < bytes.length; ) {
+  for (let offset = 20; offset < bytes.length;) {
     if (offset + 4 > bytes.length)
       throw new TurnProbeError("MalformedResponse");
     const type = bytes.readUInt16BE(offset);

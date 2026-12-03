@@ -1,3 +1,4 @@
+import { isRecord } from "../shared/guards";
 import { Platform } from "react-native";
 import * as Api from "@/lib/_core/api";
 import * as nativeAuth from "@/lib/_core/auth";
@@ -18,6 +19,7 @@ import {
   EMAIL_AUTH_FAILURE_MESSAGES,
   isEmailAuthFailureCode,
 } from "./email-auth-recovery";
+import { t } from "./i18n";
 export type { EmailAuthStatus } from "../shared/email-auth-contract";
 
 type EmailAuthSuccess = {
@@ -35,7 +37,7 @@ export type EmailAuthRequestOptions = {
   isCurrent?: () => boolean;
 };
 
-export type EmailAuthClientErrorCode =
+type EmailAuthClientErrorCode =
   | "email_auth_status_unavailable"
   | "email_auth_failed"
   | "email_auth_link_required"
@@ -84,28 +86,24 @@ export function emailAuthErrorMessage(code: EmailAuthClientErrorCode): string {
   }
   switch (code) {
     case "email_auth_status_unavailable":
-      return "Email sign-in is unavailable right now. Please try again.";
+      return t("auth.emailSignInIsUnavailableRight");
     case "email_auth_session_unavailable":
-      return "We couldn't complete sign-in. Please try again.";
+      return t("auth.weCouldntCompleteSignInPlease");
     case "email_auth_sign_up_failed":
-      return "We couldn't create that account. Please try again.";
+      return t("auth.weCouldntCreateThatAccountPlease");
     case "email_auth_invalid_address":
-      return "Enter a valid email address.";
+      return t("auth.enterAValidEmailAddress");
     case "email_auth_link_required":
-      return "This verified email must be connected to your existing Circles account. While signed in to that account, open Profile → Connect email sign-in.";
+      return t("auth.thisVerifiedEmailMustBeConnected");
     case "email_auth_failed":
-      return "Email or password is incorrect, or sign-in is unavailable. Please try again.";
+      return t("auth.emailOrPasswordIsIncorrectOr");
     default:
-      return "Email authentication is unavailable. Please try again.";
+      return t("auth.emailAuthenticationIsUnavailablePleaseTry");
   }
 }
 
-export function emailAuthClientKind(): EmailAuthClientKind {
+function emailAuthClientKind(): EmailAuthClientKind {
   return Platform.OS === "web" ? "web" : "native";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 function readStatus(value: unknown): EmailAuthStatus {
@@ -376,9 +374,7 @@ function readFailureCode(error: unknown): EmailAuthFailureCode | null {
 async function postRecoveryRequest<T>(
   endpoint: string,
   body:
-    | EmailDeliveryRequestBody
-    | PasswordResetCompleteBody
-    | PasswordChangeBody,
+    EmailDeliveryRequestBody | PasswordResetCompleteBody | PasswordChangeBody,
   readResult: (value: unknown) => T,
   options: EmailAuthRequestOptions,
 ): Promise<T> {

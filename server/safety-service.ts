@@ -1,7 +1,13 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, ne, sql } from "drizzle-orm";
+import { stories } from "../drizzle/stories-schema";
 import { circles, comments, messages, posts, users } from "../drizzle/schema";
-import { activeHostLeases, liveSignals, streams } from "../drizzle/live-schema";
+import { streams } from "../drizzle/live-schema";
+import {
+  endLiveStreamsInTransaction,
+  finalizeEndedStreamsPostCommit,
+  type EndedStreamNotice,
+} from "./live-stream-ending";
 import {
   accountSuspensions,
   contentTakedowns,
@@ -16,6 +22,7 @@ import {
   isCircleSpaceVisibleToViewer,
   isTakenDown,
   isUserVisibleToViewer,
+  viewerSharesAgeSpace,
 } from "./age-space";
 import { isBlockedEitherWay } from "./dm-safety-service";
 import { upsertSafetyReport } from "./safety-reports";
@@ -52,9 +59,10 @@ async function liveStreamSubject(
   }
   if (stream.hostId === userId)
     fail("BAD_REQUEST", "You cannot report yourself");
+  const sameSpace = await viewerSharesAgeSpace(db, userId, stream.hostId);
   const hostOk =
     (await isUserVisibleToViewer(db, userId, stream.hostId)) ||
-    (await isBlockedEitherWay(db, userId, stream.hostId));
+    ((await isBlockedEitherWay(db, userId, stream.hostId)) && sameSpace);
   const circleOk =
     stream.circleId === null ||
     (await isCircleSpaceVisibleToViewer(db, userId, stream.space ?? null));
@@ -70,21 +78,25 @@ export async function submitSafetyReport(
   reason: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  const subjectUserId =
-    targetType === "live_stream"
-      ? await liveStreamSubject(db, userId, targetId)
-      : await reportableTargetSubject(userId, targetType, targetId);
-  await upsertSafetyReport(db, {
-    reporterId: userId,
-    targetType,
-    targetId,
-    subjectUserId,
-    reason,
+  // One transaction, so the per-reporter lock taken by upsertSafetyReport holds until the
+  // filing commits. Outside a transaction the lock would release immediately.
+  await db.transaction(async (tx) => {
+    const subjectUserId =
+      targetType === "live_stream"
+        ? await liveStreamSubject(tx, userId, targetId)
+        : await reportableTargetSubject(userId, targetType, targetId);
+    await upsertSafetyReport(tx, {
+      reporterId: userId,
+      targetType,
+      targetId,
+      subjectUserId,
+      reason,
+    });
   });
   return { success: true };
 }
 
-export type SafetyQueueItem = {
+type SafetyQueueItem = {
   id: number;
   targetType: SafetyTargetType;
   targetId: number;
@@ -142,6 +154,18 @@ async function targetPreview(
       .where(eq(streams.id, targetId))
       .limit(1);
     return clip(rows[0]?.title);
+  }
+  if (targetType === "story") {
+    // A story is its own record. Without this branch the lookup below reads the users table with
+    // the story's id, so a takedown could be recorded against an unrelated account, or refused.
+    // Photo and video stories can have an empty caption, so fall back to the media type.
+    const rows = await db
+      .select({ text: stories.text, mediaType: stories.mediaType })
+      .from(stories)
+      .where(and(eq(stories.id, targetId), isNull(stories.deletedAt)))
+      .limit(1);
+    if (!rows[0]) return null;
+    return clip(rows[0].text.trim() || `[${rows[0].mediaType} story]`);
   }
   const rows = await db
     .select({ name: users.name })
@@ -242,20 +266,6 @@ async function recordAdminAction(
   });
 }
 
-/** Ends live streams immediately (used by takedown and suspension). */
-async function endStreams(tx: CirclesTransaction, streamIds: number[]) {
-  if (!streamIds.length) return;
-  await tx
-    .update(streams)
-    .set({ status: "ended", endedAt: new Date() })
-    .where(and(inArray(streams.id, streamIds), eq(streams.status, "live")));
-  await tx.delete(liveSignals).where(inArray(liveSignals.streamId, streamIds));
-  await tx
-    .update(activeHostLeases)
-    .set({ streamId: null, lastHeartbeatAt: null })
-    .where(inArray(activeHostLeases.streamId, streamIds));
-}
-
 async function takedownWithTx(
   tx: CirclesTransaction,
   adminId: number,
@@ -287,7 +297,10 @@ async function takedownWithTx(
       },
       setWhere: ne(contentTakedowns.source, "author_deleted"),
     });
-  if (targetType === "live_stream") await endStreams(tx, [targetId]);
+  const ended =
+    targetType === "live_stream"
+      ? await endLiveStreamsInTransaction(tx, [targetId])
+      : [];
   await recordAdminAction(tx, {
     adminId,
     action: "takedown",
@@ -296,6 +309,7 @@ async function takedownWithTx(
     reportId,
     note: reason,
   });
+  return ended;
 }
 
 async function suspendWithTx(
@@ -327,7 +341,7 @@ async function suspendWithTx(
     .select({ id: streams.id })
     .from(streams)
     .where(and(eq(streams.hostId, userId), eq(streams.status, "live")));
-  await endStreams(
+  const ended = await endLiveStreamsInTransaction(
     tx,
     live.map((row) => row.id),
   );
@@ -339,6 +353,7 @@ async function suspendWithTx(
     reportId,
     note: reason,
   });
+  return ended;
 }
 
 async function closeReportsOnTarget(
@@ -380,7 +395,7 @@ export async function resolveSafetyReport(
   },
 ): Promise<{ status: "actioned" | "dismissed" }> {
   const db = await requireDb();
-  return db.transaction(async (tx) => {
+  const { status, ended } = await db.transaction(async (tx) => {
     const rows = await tx
       .select()
       .from(safetyReports)
@@ -389,12 +404,16 @@ export async function resolveSafetyReport(
       .for("update");
     const report = rows[0];
     if (!report) fail("NOT_FOUND", "Report not found");
+    if (report.status !== "open") {
+      fail("CONFLICT", "Report has already been resolved");
+    }
     const note = input.note ?? report.reason;
+    let endedStreams: EndedStreamNotice[] = [];
     if (input.action === "takedown") {
       if (report.targetType === "user") {
         fail("BAD_REQUEST", "Use suspend for reports about a person");
       }
-      await takedownWithTx(
+      endedStreams = await takedownWithTx(
         tx,
         adminId,
         report.targetType,
@@ -406,7 +425,13 @@ export async function resolveSafetyReport(
       if (report.subjectUserId === null) {
         fail("NOT_FOUND", "This account no longer exists");
       }
-      await suspendWithTx(tx, adminId, report.subjectUserId, note, report.id);
+      endedStreams = await suspendWithTx(
+        tx,
+        adminId,
+        report.subjectUserId,
+        note,
+        report.id,
+      );
     } else {
       await recordAdminAction(tx, {
         adminId,
@@ -417,17 +442,22 @@ export async function resolveSafetyReport(
         note: input.note,
       });
     }
-    const status = input.action === "dismiss" ? "dismissed" : "actioned";
+    const nextStatus =
+      input.action === "dismiss"
+        ? ("dismissed" as const)
+        : ("actioned" as const);
     await closeReportsOnTarget(
       tx,
       adminId,
       report.targetType,
       report.targetId,
-      status,
+      nextStatus,
       input.note,
     );
-    return { status };
+    return { status: nextStatus, ended: endedStreams };
   });
+  await finalizeEndedStreamsPostCommit(ended);
+  return { status };
 }
 
 export async function takedownContent(
@@ -437,8 +467,15 @@ export async function takedownContent(
   reason: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
-    await takedownWithTx(tx, adminId, targetType, targetId, reason, null);
+  const ended = await db.transaction(async (tx) => {
+    const endedStreams = await takedownWithTx(
+      tx,
+      adminId,
+      targetType,
+      targetId,
+      reason,
+      null,
+    );
     await closeReportsOnTarget(
       tx,
       adminId,
@@ -447,7 +484,9 @@ export async function takedownContent(
       "actioned",
       reason,
     );
+    return endedStreams;
   });
+  await finalizeEndedStreamsPostCommit(ended);
   return { success: true };
 }
 
@@ -485,10 +524,12 @@ export async function suspendAccount(
   reason: string,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
-    await suspendWithTx(tx, adminId, userId, reason, null);
+  const ended = await db.transaction(async (tx) => {
+    const endedStreams = await suspendWithTx(tx, adminId, userId, reason, null);
     await closeReportsOnTarget(tx, adminId, "user", userId, "actioned", reason);
+    return endedStreams;
   });
+  await finalizeEndedStreamsPostCommit(ended);
   return { success: true };
 }
 

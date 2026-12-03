@@ -16,6 +16,7 @@ vi.mock("../server/push-notifications", () => ({
   notifyUserPush: async (userId: number, input: { body: string }) => {
     push.calls.push({ userId, body: input.body });
   },
+  pushNotificationBody: () => "You have a new message.",
 }));
 vi.mock("../server/realtime-bus", () => ({
   publishRealtime: () => undefined,
@@ -74,7 +75,7 @@ describe.skipIf(!hasPostgres16)(
       await sendMessage(1, 20, { text: "hello members" });
 
       expect(push.calls.map((call) => call.userId)).toEqual([2]);
-      expect(push.calls[0].body).toBe("hello members");
+      expect(push.calls[0].body).toBe("You have a new message.");
     });
   },
 );

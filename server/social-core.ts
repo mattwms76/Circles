@@ -3,6 +3,8 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
+import { repairCircleGovernance } from "./circle-governance";
+import { loadPostVideoPoster } from "./post-video-posters";
 import { SocialMediaEncryptionUnavailableError } from "./media-errors";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -23,6 +25,7 @@ import {
   comments,
   follows,
   memberships,
+  mediaDeletionJobs,
   posts,
   profiles,
   reactions,
@@ -32,10 +35,11 @@ import {
 import type { Post, Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { notMutedByViewerSql } from "./dm-safety-service";
 import {
   assertCircleInViewerSpace,
+  assertContentInViewerSpace,
   assertUserVisibleToViewer,
-  isCircleSpaceVisibleToViewer,
   isTakenDown,
   notTakenDownSql,
   viewerCanSeeUserSql,
@@ -78,15 +82,39 @@ export const SOCIAL_MEDIA_FRAME_OVERHEAD =
   MEDIA_ENCRYPTION_IV_BYTES +
   MEDIA_ENCRYPTION_TAG_BYTES;
 
-export function encryptSocialMedia(
-  plaintext: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
-): Buffer {
-  if (!secret) throw new SocialMediaEncryptionUnavailableError();
-  const key = createHash("sha256")
-    .update(secret)
-    .update("circles-media-v1")
-    .digest();
+const MEDIA_KEY_LABEL = "circles-media-v1";
+
+/** Legacy frames were sealed with SHA-256(session secret || "circles-media-v1"). Decrypt still accepts them. */
+export function legacyMediaEncryptionKey(secret: string): Buffer {
+  return createHash("sha256").update(secret).update(MEDIA_KEY_LABEL).digest();
+}
+
+/**
+ * Dedicated key for new media. A 32-byte standard base64 value is used as-is.
+ * A passphrase of at least 32 characters is hashed so operators are not forced
+ * to invent raw key bytes. The session secret is no longer the key for new writes,
+ * so rotating it no longer orphans stored uploads.
+ */
+export function dedicatedMediaEncryptionKey(
+  env: NodeJS.ProcessEnv = process.env,
+): Buffer | null {
+  const raw = env.CIRCLES_MEDIA_ENCRYPTION_KEY;
+  if (typeof raw !== "string" || raw.length === 0) return null;
+  if (raw !== raw.trim() || /[\u0000-\u001F\u007F]/.test(raw)) {
+    throw new SocialMediaEncryptionUnavailableError();
+  }
+  const decoded = Buffer.from(raw, "base64");
+  if (
+    decoded.length === 32 &&
+    decoded.toString("base64").replace(/=+$/, "") === raw.replace(/=+$/, "")
+  ) {
+    return decoded;
+  }
+  if (raw.length >= 32) return createHash("sha256").update(raw).digest();
+  throw new SocialMediaEncryptionUnavailableError();
+}
+
+function frameWithKey(plaintext: Buffer, key: Buffer): Buffer {
   const iv = randomBytes(MEDIA_ENCRYPTION_IV_BYTES);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
@@ -98,11 +126,7 @@ export function encryptSocialMedia(
   ]);
 }
 
-export function decryptSocialMedia(
-  framed: Buffer,
-  secret: string | undefined = process.env.MANUS_JWT_SECRET,
-): Buffer {
-  if (!secret) throw new SocialMediaEncryptionUnavailableError();
+function openFrame(framed: Buffer, key: Buffer): Buffer {
   if (
     framed.length < SOCIAL_MEDIA_FRAME_OVERHEAD ||
     !framed
@@ -111,10 +135,6 @@ export function decryptSocialMedia(
   ) {
     throw new Error("Invalid encrypted social media frame");
   }
-  const key = createHash("sha256")
-    .update(secret)
-    .update("circles-media-v1")
-    .digest();
   const ivStart = MEDIA_ENCRYPTION_MAGIC.length;
   const tagStart = ivStart + MEDIA_ENCRYPTION_IV_BYTES;
   const ciphertextStart = tagStart + MEDIA_ENCRYPTION_TAG_BYTES;
@@ -128,6 +148,38 @@ export function decryptSocialMedia(
     decipher.update(framed.subarray(ciphertextStart)),
     decipher.final(),
   ]);
+}
+
+export function encryptSocialMedia(
+  plaintext: Buffer,
+  secret: string | undefined = process.env.CIRCLES_SESSION_SECRET,
+): Buffer {
+  const dedicated = dedicatedMediaEncryptionKey();
+  const key = dedicated ?? (secret ? legacyMediaEncryptionKey(secret) : null);
+  if (!key) throw new SocialMediaEncryptionUnavailableError();
+  return frameWithKey(plaintext, key);
+}
+
+export function decryptSocialMedia(
+  framed: Buffer,
+  secret: string | undefined = process.env.CIRCLES_SESSION_SECRET,
+): Buffer {
+  const keys: Buffer[] = [];
+  const dedicated = dedicatedMediaEncryptionKey();
+  if (dedicated) keys.push(dedicated);
+  if (secret) keys.push(legacyMediaEncryptionKey(secret));
+  if (!keys.length) throw new SocialMediaEncryptionUnavailableError();
+  let last: unknown;
+  for (const key of keys) {
+    try {
+      return openFrame(framed, key);
+    } catch (error) {
+      last = error;
+    }
+  }
+  throw last instanceof Error
+    ? last
+    : new Error("Invalid encrypted social media frame");
 }
 
 export { requireDb };
@@ -224,7 +276,7 @@ export async function lockCircleForProtectedMutation(
   return rows[0];
 }
 
-export async function lockCircleForProtectedRead(
+async function lockCircleForProtectedRead(
   tx: SocialTransaction,
   circleId: number,
 ) {
@@ -246,6 +298,9 @@ export async function lockCircleAccessForProtectedMutation(
   const circle = await lockCircleForProtectedMutation(tx, circleId);
   await assertCircleInViewerSpace(tx, userId, circle);
   const role = await membershipRoleWithDb(tx, userId, circleId);
+  if (isApprovedCircleRole(role)) {
+    await repairCircleGovernance(tx, circleId, { freezeWrites: true });
+  }
   return { circle, role };
 }
 
@@ -352,23 +407,6 @@ export async function displayProfileWithDb(
   };
 }
 
-export async function canAccessCircle(
-  userId: number | null,
-  circleId: number,
-): Promise<boolean> {
-  const db = await requireDb();
-  const circle = await db
-    .select()
-    .from(circles)
-    .where(eq(circles.id, circleId))
-    .limit(1);
-  if (!circle[0]) return false;
-  if (!(await isCircleSpaceVisibleToViewer(db, userId, circle[0].space)))
-    return false;
-  const role = await membershipRoleWithDb(db, userId, circleId);
-  return canReadCircleContent(circle[0].privacy, role);
-}
-
 export type DateIdCursor = { createdAt: Date; id: number };
 
 export type CircleDateIdCursor = DateIdCursor & { createdAtExact?: string };
@@ -431,6 +469,7 @@ export async function assertPostAccessForProtectedMutation(
 ) {
   const post = await postRowOrThrow(tx, postId);
   await assertUserVisibleToViewer(tx, userId, post.authorId, "Post not found");
+  await assertContentInViewerSpace(tx, userId, post, "Post not found");
   if (!post.circleId) {
     return { post, circle: null, role: null as CircleRole | null };
   }
@@ -461,6 +500,7 @@ export async function postOutputWithDb(
     post.authorId,
     "Post not found",
   );
+  await assertContentInViewerSpace(db, viewerId, post, "Post not found");
   const circle = post.circleId
     ? await db
         .select()
@@ -485,6 +525,11 @@ export async function postOutputWithDb(
             eq(comments.postId, post.id),
             viewerCanSeeUserSql(viewerId, comments.authorId),
             notTakenDownSql("comment", comments.id),
+            // The list excludes muted authors, so the count must too or the post shows a
+            // number nobody can reconcile against the thread.
+            viewerId
+              ? notMutedByViewerSql(viewerId, comments.authorId)
+              : sql`true`,
           ),
         ),
       viewerId
@@ -512,6 +557,8 @@ export async function postOutputWithDb(
             .limit(1)
         : Promise.resolve([]),
     ]);
+  const mediaPoster =
+    post.mediaType === "video" ? await loadPostVideoPoster(db, post.id) : null;
 
   return {
     id: post.id,
@@ -521,6 +568,7 @@ export async function postOutputWithDb(
     text: post.text,
     media: post.media,
     mediaType: post.mediaType,
+    ...(mediaPoster ? { mediaPoster } : {}),
     likes: countValue(likesResult[0]?.total),
     comments: countValue(commentsResult[0]?.total),
     liked: likedRows.length > 0,
@@ -568,6 +616,14 @@ export async function assertMediaOwnership(
   const upload = owned[0];
   if (!upload)
     apiError("FORBIDDEN", "You can only attach your own uploaded media");
+  const deletion = await db
+    .select({ id: mediaDeletionJobs.id })
+    .from(mediaDeletionJobs)
+    .where(eq(mediaDeletionJobs.storageKey, key))
+    .limit(1);
+  if (deletion.length) {
+    apiError("CONFLICT", "This upload is pending or has completed deletion");
+  }
   if (upload.storageKey !== key || upload.url !== media) {
     apiError("FORBIDDEN", "Media must match the recorded managed upload URL");
   }

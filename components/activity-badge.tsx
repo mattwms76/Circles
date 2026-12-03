@@ -9,6 +9,7 @@ import {
 import { SPACE, TYPE } from "../lib/ui-scales";
 import { C, Icon, T } from "./circles-ui";
 import { useActivityBadgeData } from "../hooks/server/use-activity-badge-data";
+import { t } from "../lib/i18n";
 
 type ActivityBadgeProps = {
   viewerId: number;
@@ -33,8 +34,8 @@ export function ActivityBadge({ viewerId, onPress }: ActivityBadgeProps) {
   const label = activityBadgeLabel(unreadCount);
   const accessibilityLabel =
     unreadCount === undefined
-      ? "Open Updates"
-      : `Open Updates, ${unreadCount} unread`;
+      ? t("activity.openUpdates")
+      : t("activity.openUpdatesUnread", { unreadCount });
 
   return (
     <Pressable

@@ -9,10 +9,10 @@ import type { User } from "../drizzle/schema";
 import { resetRateLimitsForTests } from "../server/rate-limit";
 
 const memory = vi.hoisted(() => {
-  process.env.MANUS_PROJECT_ID = "remediation11-email-synthetic-app";
-  process.env.MANUS_JWT_SECRET =
+  process.env.CIRCLES_APP_ID = "remediation11-email-synthetic-app";
+  process.env.CIRCLES_SESSION_SECRET =
     "remediation11-email-synthetic-signing-key-never-production";
-  process.env.MANUS_OAUTH_API_URL = "https://oauth.synthetic.invalid";
+  process.env.CIRCLES_OAUTH_API_URL = "https://oauth.synthetic.invalid";
   type Session = {
     sessionId: string;
     openId: string;
@@ -109,11 +109,9 @@ const {
   EmailIdentityLinkRequiredError,
   EmailIdentityUnavailableError,
 } = await import("../server/_core/email-identity");
-const {
-  registerEmailAuthRoutes,
-  EMAIL_AUTH_JSON_BODY_LIMIT,
-  SUPABASE_AUTH_URL,
-} = await import("../server/_core/email-auth");
+const { registerEmailAuthRoutes, EMAIL_AUTH_JSON_BODY_LIMIT } =
+  await import("../server/_core/email-auth");
+const SUPABASE_AUTH_URL = "https://exampleprojectref000.supabase.co";
 const { registerOAuthRoutes } = await import("../server/_core/oauth");
 const { sdk } = await import("../server/_core/sdk");
 const subject = "4a8b4821-a2bf-4a84-8dd7-e9f2723e5eb1";
@@ -131,6 +129,7 @@ const actor = {
 const environment = {
   NODE_ENV: "test" as const,
   CIRCLES_EMAIL_AUTH_ENABLED: "true",
+  CIRCLES_SUPABASE_PROJECT_REF: "exampleprojectref000",
   SUPABASE_AUTH_URL,
   SUPABASE_AUTH_PUBLISHABLE_KEY:
     "sb_publishable_synthetic_email_identity_fixture_only",
@@ -143,7 +142,7 @@ function user(id: number, openId: string, email = identity.email): User {
     openId,
     email,
     name: "Original OAuth Name",
-    loginMethod: "manus",
+    loginMethod: "email",
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),

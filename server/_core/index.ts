@@ -1,3 +1,4 @@
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import express, {
   type ErrorRequestHandler,
@@ -8,24 +9,34 @@ import express, {
 import { createServer, type Server } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
+import { registerWellKnownRoutes } from "./well-known";
 import {
   MAX_EMAIL_AUTH_BODY_BYTES,
   registerEmailAuthRoutes,
 } from "./email-auth";
+import { configuredEmailAuth } from "./email-auth-provider";
 import { EMAIL_AUTH_REQUEST_REJECTION } from "./email-auth-response";
 import { registerStorageProxy } from "./storageProxy";
-import { registerRealtimeRoutes } from "./realtime";
+import { REALTIME_EVENTS_PATH, registerRealtimeRoutes } from "./realtime";
+import {
+  LIVEKIT_WEBHOOK_PATH,
+  registerLiveKitWebhookRoutes,
+} from "../livekit-webhook";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { startMaintenanceScheduler } from "../maintenance-scheduler";
+import {
+  createSupabaseStorageOperatorDelete,
+  registerStorageOperatorDelete,
+} from "../storage";
 import { createCorsMiddleware } from "./cors";
 import { clearLegacySessionCookie, isSecureRequest } from "./cookies";
 import { checkBackendReadiness, publicReadinessFromStatus } from "./readiness";
 import { closePostgresPool } from "../db";
 import { withOperationDeadline } from "./bounded-network";
-import { assertCanonicalOAuthProviderConfiguration } from "./env";
 import { clientLimiterIdentity } from "./client-identity";
 import { configuredTrustedProxyPolicy } from "./runtimeSecurity";
+import { securityControlsArmed } from "./strict-runtime";
 
 export const SHUTDOWN_DRAIN_TIMEOUT_MS = 10_000;
 export const API_MAX_URI_BYTES = 8 * 1024;
@@ -43,6 +54,9 @@ export const API_SOCKET_IDLE_TIMEOUT_MS = 65_000;
 export const API_KEEP_ALIVE_TIMEOUT_MS = 5_000;
 export const API_MAX_CONCURRENT_REQUESTS = 100;
 export const API_MAX_CONCURRENT_PER_CLIENT = 12;
+export const API_MAX_REALTIME_STREAMS = 100;
+export const API_MAX_REALTIME_STREAMS_PER_CLIENT = 12;
+export const API_REALTIME_REQUESTS_PER_MINUTE = 120;
 export const API_MAX_SOCIAL_UPLOADS = 4;
 export const API_MAX_SOCIAL_UPLOADS_PER_CLIENT = 1;
 export const API_REQUESTS_PER_MINUTE = 120;
@@ -51,10 +65,10 @@ export const API_ADMISSION_WINDOW_MS = 60_000;
 export const API_ADMISSION_CLIENTS = 2_048;
 export const TRPC_MAX_BATCH_SIZE = 10;
 
-const SOCIAL_UPLOAD_PATH = "/api/trpc/social.upload";
+const TRPC_PATH = "/api/trpc";
 const EMAIL_AUTH_PATH = "/api/auth/email";
 
-type AdmissionKind = "standard" | "socialUpload";
+type AdmissionKind = "standard" | "socialUpload" | "realtime";
 
 type AdmissionBucket = {
   active: number;
@@ -64,6 +78,7 @@ type AdmissionBucket = {
 
 type AdmissionClient = {
   lastSeenAt: number;
+  realtime: AdmissionBucket;
   socialUpload: AdmissionBucket;
   standard: AdmissionBucket;
 };
@@ -90,32 +105,42 @@ function resetAdmissionWindow(bucket: AdmissionBucket, now: number): void {
  */
 export class TransportAdmission {
   private active = 0;
+  private activeRealtime = 0;
   private activeSocialUploads = 0;
   private readonly clients = new Map<string, AdmissionClient>();
+  // Reconnect churn must not fill the ordinary API's bounded identity table either.
+  private readonly realtimeClients = new Map<string, AdmissionClient>();
 
-  private prune(now: number): void {
-    for (const [key, client] of this.clients) {
+  private prune(clients: Map<string, AdmissionClient>, now: number): void {
+    for (const [key, client] of clients) {
       if (
         client.standard.active === 0 &&
         client.socialUpload.active === 0 &&
+        client.realtime.active === 0 &&
         now - client.lastSeenAt >= API_ADMISSION_WINDOW_MS
       ) {
-        this.clients.delete(key);
+        clients.delete(key);
       }
     }
   }
 
-  private client(identity: string, now: number): AdmissionClient | null {
-    const current = this.clients.get(identity);
+  private client(
+    identity: string,
+    kind: AdmissionKind,
+    now: number,
+  ): AdmissionClient | null {
+    const clients = kind === "realtime" ? this.realtimeClients : this.clients;
+    const current = clients.get(identity);
     if (current) return current;
-    this.prune(now);
-    if (this.clients.size >= API_ADMISSION_CLIENTS) return null;
+    this.prune(clients, now);
+    if (clients.size >= API_ADMISSION_CLIENTS) return null;
     const created = {
       lastSeenAt: now,
+      realtime: freshAdmissionBucket(now),
       standard: freshAdmissionBucket(now),
       socialUpload: freshAdmissionBucket(now),
     };
-    this.clients.set(identity, created);
+    clients.set(identity, created);
     return created;
   }
 
@@ -124,19 +149,22 @@ export class TransportAdmission {
     kind: AdmissionKind,
     now = Date.now(),
   ): TransportAdmissionResult {
-    const client = this.client(identity, now);
+    const client = this.client(identity, kind, now);
     if (!client) return { kind: "rejected", retryAfterSeconds: 1 };
 
-    const bucket =
-      kind === "socialUpload" ? client.socialUpload : client.standard;
+    const bucket = client[kind];
     const perMinuteLimit =
       kind === "socialUpload"
         ? API_SOCIAL_UPLOADS_PER_MINUTE
-        : API_REQUESTS_PER_MINUTE;
+        : kind === "realtime"
+          ? API_REALTIME_REQUESTS_PER_MINUTE
+          : API_REQUESTS_PER_MINUTE;
     const perClientConcurrency =
       kind === "socialUpload"
         ? API_MAX_SOCIAL_UPLOADS_PER_CLIENT
-        : API_MAX_CONCURRENT_PER_CLIENT;
+        : kind === "realtime"
+          ? API_MAX_REALTIME_STREAMS_PER_CLIENT
+          : API_MAX_CONCURRENT_PER_CLIENT;
     resetAdmissionWindow(bucket, now);
     client.lastSeenAt = now;
 
@@ -147,7 +175,9 @@ export class TransportAdmission {
     if (
       bucket.requests >= perMinuteLimit ||
       bucket.active >= perClientConcurrency ||
-      this.active >= API_MAX_CONCURRENT_REQUESTS ||
+      (kind === "realtime"
+        ? this.activeRealtime >= API_MAX_REALTIME_STREAMS
+        : this.active >= API_MAX_CONCURRENT_REQUESTS) ||
       (kind === "socialUpload" &&
         this.activeSocialUploads >= API_MAX_SOCIAL_UPLOADS)
     ) {
@@ -156,7 +186,8 @@ export class TransportAdmission {
 
     bucket.requests += 1;
     bucket.active += 1;
-    this.active += 1;
+    if (kind === "realtime") this.activeRealtime += 1;
+    else this.active += 1;
     if (kind === "socialUpload") this.activeSocialUploads += 1;
     let released = false;
     return {
@@ -165,7 +196,11 @@ export class TransportAdmission {
         if (released) return;
         released = true;
         bucket.active = Math.max(0, bucket.active - 1);
-        this.active = Math.max(0, this.active - 1);
+        if (kind === "realtime") {
+          this.activeRealtime = Math.max(0, this.activeRealtime - 1);
+        } else {
+          this.active = Math.max(0, this.active - 1);
+        }
         if (kind === "socialUpload") {
           this.activeSocialUploads = Math.max(0, this.activeSocialUploads - 1);
         }
@@ -175,13 +210,33 @@ export class TransportAdmission {
 }
 
 function requestPath(req: Request): string {
-  const raw = req.originalUrl || req.url || "";
-  const query = raw.indexOf("?");
-  return query === -1 ? raw : raw.slice(0, query);
+  // Use Express's pathname parsing, including absolute-form targets and fragment removal,
+  // while restoring any mount prefix stripped from req.path by the current middleware.
+  return req.baseUrl + req.path;
+}
+
+function socialUploadPathKind(
+  path: string,
+): "none" | "single" | "batch" | "malformed" {
+  let segments: string[];
+  try {
+    // Split BEFORE decoding: the Express tRPC adapter selects the last raw slash segment,
+    // then tRPC decodes it exactly once before splitting comma-separated procedure names.
+    segments = path.split("/").map((segment) => decodeURIComponent(segment));
+  } catch {
+    return "malformed";
+  }
+  // Express mount paths are case-insensitive; procedure names themselves are not.
+  if (!/^\/api\/trpc(?:\/|$)/i.test(path)) return "none";
+  const procedures = segments[segments.length - 1]!.split(",");
+  if (!procedures.includes("social.upload")) return "none";
+  return procedures.length === 1 ? "single" : "batch";
 }
 
 export function apiBodyLimitForPath(path: string): number {
-  if (path === SOCIAL_UPLOAD_PATH) return API_SOCIAL_UPLOAD_BODY_BYTES;
+  if (socialUploadPathKind(path) === "single") {
+    return API_SOCIAL_UPLOAD_BODY_BYTES;
+  }
   if (path === EMAIL_AUTH_PATH || path.startsWith(`${EMAIL_AUTH_PATH}/`)) {
     return API_EMAIL_AUTH_BODY_BYTES;
   }
@@ -202,7 +257,10 @@ function requestHeaderBytes(req: Request): number {
   }, 0);
 }
 
-function hasBoundedCredentialHeaders(req: Request): boolean {
+// LiveKit signs webhooks with a bare JWT in Authorization (no Bearer scheme).
+const BARE_JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+function hasBoundedCredentialHeaders(req: Request, path: string): boolean {
   for (const name of ["authorization", "cookie"] as const) {
     const value = req.headers[name];
     if (value === undefined) continue;
@@ -214,6 +272,13 @@ function hasBoundedCredentialHeaders(req: Request): boolean {
     }
   }
   const authorization = req.headers.authorization;
+  if (
+    path === LIVEKIT_WEBHOOK_PATH &&
+    typeof authorization === "string" &&
+    BARE_JWT.test(authorization)
+  ) {
+    return true;
+  }
   return (
     authorization === undefined ||
     (typeof authorization === "string" &&
@@ -265,9 +330,16 @@ export function createTransportAdmissionMiddleware(
     }
     if (
       requestHeaderBytes(req) > API_MAX_HEADER_BYTES ||
-      !hasBoundedCredentialHeaders(req)
+      !hasBoundedCredentialHeaders(req, path)
     ) {
       setRejectedRequestResponse(req, res, 431);
+      return;
+    }
+    const uploadKind = socialUploadPathKind(path);
+    if (uploadKind === "malformed" || uploadKind === "batch") {
+      // A single-upload ?batch=1 request is still one upload and remains supported by
+      // httpBatchLink. Reject multi-procedure upload batches before allocating/parsing a body.
+      setRejectedRequestResponse(req, res, 400);
       return;
     }
     if (!declaredBodyWithinLimit(req, path)) {
@@ -275,9 +347,18 @@ export function createTransportAdmissionMiddleware(
       return;
     }
 
+    // Streams use an independent bounded pool and reconnect budget, never the
+    // ordinary API's concurrency or identity table. The route also caps streams
+    // per authenticated account (see realtime.ts). Match Express's route aliases.
+    const isRealtimePath =
+      path.toLowerCase().replace(/\/$/, "") === REALTIME_EVENTS_PATH;
     const result = admission.tryAcquire(
       admissionIdentity(req),
-      path === SOCIAL_UPLOAD_PATH ? "socialUpload" : "standard",
+      uploadKind === "single"
+        ? "socialUpload"
+        : isRealtimePath
+          ? "realtime"
+          : "standard",
     );
     if (result.kind === "rejected") {
       res.setHeader("Retry-After", String(result.retryAfterSeconds));
@@ -303,6 +384,8 @@ function apiResponseSecurityHeaders(
   next: () => void,
 ) {
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'none'");
   res.setHeader("Referrer-Policy", "no-referrer");
   // tRPC and authentication responses may be account-specific even at public paths. No-store is
   // compatible with polling while preventing a shared cache from reusing a prior account response.
@@ -345,18 +428,39 @@ const apiBodyParserFailure: ErrorRequestHandler = (error, req, res, next) => {
 };
 
 export function assertTrustedProductionRuntime(): void {
-  if (process.env.NODE_ENV !== "production") return;
+  if (!securityControlsArmed(process.env)) return;
   const required = [
-    "MANUS_PROJECT_ID",
-    "MANUS_JWT_SECRET",
-    "MANUS_OAUTH_API_URL",
-    "MANUS_OAUTH_PORTAL_URL",
+    "CIRCLES_APP_ID",
+    "CIRCLES_SESSION_SECRET",
     "SUPABASE_DATABASE_URL",
+    "SUPABASE_AUTH_URL",
+    "SUPABASE_AUTH_PUBLISHABLE_KEY",
   ];
-  if (required.some((name) => !process.env[name]) || process.env.DATABASE_URL) {
+  if (
+    required.some((name) => !process.env[name]) ||
+    process.env.DATABASE_URL ||
+    process.env.CIRCLES_EMAIL_AUTH_ENABLED !== "true" ||
+    !configuredEmailAuth()
+  ) {
     throw new Error("Trusted production runtime configuration is unavailable");
   }
-  assertCanonicalOAuthProviderConfiguration();
+  // The optional legacy OAuth exchange is not asserted here: post host-removal deployments
+  // sign in with email/password, and CIRCLES_OAUTH_API_URL is legitimately unset for them.
+  // The CI container liveness probe boots with an intentionally invalid DSN
+  // (synthetic-invalid-dsn) to assert that /api/ready fails closed (503). Every
+  // other armed or production process must supply a 32+ char media key.
+  const isSyntheticContainerProbe =
+    process.env.CIRCLES_APP_ID === "synthetic-container-validation" &&
+    process.env.SUPABASE_DATABASE_URL === "synthetic-invalid-dsn";
+  const mediaKey = process.env.CIRCLES_MEDIA_ENCRYPTION_KEY;
+  if (
+    !isSyntheticContainerProbe &&
+    (typeof mediaKey !== "string" || mediaKey.length < 32)
+  ) {
+    throw new Error(
+      "CIRCLES_MEDIA_ENCRYPTION_KEY is required when security controls are armed",
+    );
+  }
 }
 
 function closeHttpServer(server: Server): Promise<void> {
@@ -416,6 +520,17 @@ export function installGracefulShutdown(server: Server): () => void {
 export function createApiServer() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(
+    "/starter",
+    express.static(path.resolve(process.cwd(), "public/starter"), {
+      fallthrough: false,
+      index: false,
+      dotfiles: "deny",
+      redirect: false,
+    }),
+  );
+  // Universal Links / App Links verification files (404 until configured).
+  registerWellKnownRoutes(app);
 
   const trustedProxy = configuredTrustedProxyPolicy();
   if (trustedProxy) {
@@ -444,8 +559,8 @@ export function createApiServer() {
   const socialUploadJson = express.json({
     limit: API_SOCIAL_UPLOAD_BODY_BYTES,
   });
-  app.use(SOCIAL_UPLOAD_PATH, (req, res, next) => {
-    if (requestPath(req) !== SOCIAL_UPLOAD_PATH) {
+  app.use(TRPC_PATH, (req, res, next) => {
+    if (socialUploadPathKind(requestPath(req)) !== "single") {
       next();
       return;
     }
@@ -496,6 +611,7 @@ export function createApiServer() {
 
   registerStorageProxy(app);
   registerRealtimeRoutes(app);
+  registerLiveKitWebhookRoutes(app);
   registerOAuthRoutes(app);
   registerEmailAuthRoutes(app);
 
@@ -511,7 +627,7 @@ export function createApiServer() {
   });
 
   app.use(
-    "/api/trpc",
+    TRPC_PATH,
     createExpressMiddleware({
       router: appRouter,
       createContext,
@@ -535,6 +651,7 @@ export async function startServer() {
     });
   });
   installGracefulShutdown(server);
+  registerStorageOperatorDelete(createSupabaseStorageOperatorDelete());
   const maintenance = startMaintenanceScheduler();
   if (maintenance) {
     server.once("close", () => maintenance.stop());
@@ -560,8 +677,12 @@ export function isApiEntrypoint(
 }
 
 if (isApiEntrypoint(process.argv[1])) {
-  void startServer().catch(() => {
-    console.error("[api] server failed to start");
+  void startServer().catch((error: unknown) => {
+    // Log the reason (configuration or listen error) so the host shows why startup failed.
+    // Messages are configuration-level and never carry DSNs or secrets by construction.
+    const reason =
+      error instanceof Error ? error.message : "unknown startup error";
+    console.error("[api] server failed to start:", reason);
     process.exitCode = 1;
   });
 }

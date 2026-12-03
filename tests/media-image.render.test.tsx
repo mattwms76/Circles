@@ -46,7 +46,7 @@ vi.mock("@/hooks/circles-context-core", () => ({
 const { Image } = await import("../components/media-image");
 
 const ENCRYPTED =
-  "/manus-storage/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc";
+  "/media/social-encrypted/7/123e4567-e89b-42d3-a456-426614174000.jpg.enc";
 const REMOTE = "https://images.example/a.png";
 
 const image = (props: Record<string, unknown>) =>
@@ -83,7 +83,7 @@ describe("media Image", () => {
     expect(byType(tree, "View")[0].props.accessibilityLabel).toBe("photo");
     await act(async () => release("bearer-7"));
     expect(byType(tree, "ExpoImage")[0].props.source).toEqual({
-      uri: `https://api.test/api/media/${ENCRYPTED.slice("/manus-storage/".length)}`,
+      uri: `https://api.test/api/media/${ENCRYPTED.slice("/media/".length)}`,
       headers: { Authorization: "Bearer bearer-7" },
     });
     spy.mockRestore();

@@ -8,12 +8,9 @@ import {
 } from "./fnd001-query-display-state";
 
 export type CircleManageAction =
-  | "approve-member"
-  | "remove-member"
-  | "set-member-role"
-  | "delete-post";
+  "approve-member" | "remove-member" | "set-member-role" | "delete-post";
 
-export type CircleManageTargetKind = "member" | "post";
+type CircleManageTargetKind = "member" | "post";
 
 type CircleMemberDisplayItem = { role: string };
 

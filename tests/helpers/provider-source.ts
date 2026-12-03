@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
+import { readLocalizedSource } from "./localized-source";
 
 /**
  * hooks/circles-context.tsx is a thin shell: state lives in hooks/circles-provider/* (composed by
@@ -13,6 +14,6 @@ export function circlesProviderSource(): string {
     ...components.map((name) => `components/circles-provider/${name}`),
     "hooks/circles-context.tsx",
   ]
-    .map((path) => readFileSync(path, "utf8"))
+    .map((path) => readLocalizedSource(path))
     .join("\n");
 }

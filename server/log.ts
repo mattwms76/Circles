@@ -7,9 +7,24 @@
  * error messages. That keeps logs useful for operations without becoming a privacy leak.
  */
 
-export type LogFields = Record<string, string | number | boolean | null>;
+type LogFields = Record<string, string | number | boolean | null>;
 
-function emit(level: "warn" | "error", event: string, fields?: LogFields) {
+export type ServerErrorReporter = (event: string, fields?: LogFields) => void;
+
+let errorReporter: ServerErrorReporter | null = null;
+
+/** Registers an external error sink (for example Sentry or Datadog) for server error events. */
+export function setServerErrorReporter(
+  reporter: ServerErrorReporter | null,
+): void {
+  errorReporter = reporter;
+}
+
+function emit(
+  level: "info" | "warn" | "error",
+  event: string,
+  fields?: LogFields,
+) {
   try {
     const line = JSON.stringify({
       level,
@@ -17,8 +32,14 @@ function emit(level: "warn" | "error", event: string, fields?: LogFields) {
       at: new Date().toISOString(),
       ...fields,
     });
-    if (level === "error") console.error(line);
-    else console.warn(line);
+    if (level === "error") {
+      console.error(line);
+      errorReporter?.(event, fields);
+    } else if (level === "warn") {
+      console.warn(line);
+    } else {
+      process.stdout.write(`${line}\n`);
+    }
   } catch {
     // Logging must never become the reason a request fails.
   }
@@ -41,4 +62,35 @@ export function errorKind(error: unknown): string {
       : error.name;
   }
   return typeof error;
+}
+
+export function logInfo(event: string, fields?: LogFields): void {
+  emit("info", event, fields);
+}
+
+/**
+ * Creates a non-blocking HTTPS webhook reporter for structured server error events.
+ * Sends only the sanitized event name and primitive fields (never stack traces or tokens).
+ */
+export function createHttpServerErrorReporter(
+  webhookUrl: string,
+  fetchImpl: typeof fetch = fetch,
+): ServerErrorReporter {
+  const parsed = new URL(webhookUrl);
+  if (parsed.protocol !== "https:") {
+    throw new Error("Server error webhook must use https:");
+  }
+  return (event, fields) => {
+    void fetchImpl(parsed.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        level: "error",
+        event,
+        at: new Date().toISOString(),
+        ...fields,
+      }),
+      signal: AbortSignal.timeout(4_000),
+    }).catch(() => undefined);
+  };
 }

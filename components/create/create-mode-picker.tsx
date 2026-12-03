@@ -1,6 +1,7 @@
 import { ScrollView } from "react-native";
 import { ComposerPill } from "../composer-pill";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
+import { t } from "../../lib/i18n";
 
 export function CreateModePicker({
   isDraftLocked,
@@ -11,33 +12,33 @@ export function CreateModePicker({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      accessibilityLabel="Creation modes"
-      accessibilityHint="Swipe sideways to choose Moment, Story, Circle, or Go live"
+      accessibilityLabel={t("create.creationModes")}
+      accessibilityHint={t("create.swipeSidewaysToChooseMomentStory")}
       contentContainerStyle={{ gap: 8, paddingRight: 4 }}
     >
       <ComposerPill
-        title="Moment"
+        title={t("create.moment")}
         icon="image-outline"
         selected={mode === "post"}
         onPress={() => selectMode("post")}
         disabled={isDraftLocked}
       />
       <ComposerPill
-        title="Story"
+        title={t("create.story")}
         icon="time-outline"
         selected={mode === "story"}
         onPress={() => selectMode("story")}
         disabled={isDraftLocked}
       />
       <ComposerPill
-        title="Circle"
+        title={t("common.circle")}
         icon="ellipse-outline"
         selected={mode === "circle"}
         onPress={() => selectMode("circle")}
         disabled={isDraftLocked}
       />
       <ComposerPill
-        title="Go live"
+        title={t("common.goLive")}
         icon="radio-outline"
         selected={mode === "live"}
         onPress={() => selectMode("live")}

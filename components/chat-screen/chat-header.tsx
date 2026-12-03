@@ -1,11 +1,12 @@
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Pressable, ScrollView, View } from "react-native";
-import { SafetyActions } from "@/components/safety-actions";
-import { ReportButton } from "@/components/report-controls";
+import { PersonSafetyMenu } from "@/components/person-safety-menu";
 import { SPACE } from "../../lib/ui-scales";
+import { InPageBackControl } from "../../hooks/use-shell-back-control";
 import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
 import { webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
+import { t } from "../../lib/i18n";
 
 export function ChatHeader({
   authorizedConversation,
@@ -21,6 +22,10 @@ export function ChatHeader({
   | "router"
   | "setIdentityExpanded"
 >) {
+  const isDirect = authorizedConversation?.kind === "direct";
+  const directOtherUserId = isDirect
+    ? (authorizedConversation?.otherUserId ?? null)
+    : null;
   return (
     <>
       <View
@@ -35,16 +40,22 @@ export function ChatHeader({
           },
         ]}
       >
-        <IconButton
-          icon="arrow-back"
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace("/messages")
-          }
-          label="Back to inbox"
-        />
+        {/* On narrow layouts the shell header already shows the one back control. */}
+        <InPageBackControl>
+          <IconButton
+            icon="arrow-back"
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace("/messages")
+            }
+            label={t("chat.backToInbox")}
+          />
+        </InPageBackControl>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${identityExpanded ? "Hide" : "Show"} full conversation name: ${authorizedConversation?.name || "Your conversation"}`}
+          accessibilityLabel={t("chat.fullConversationName", {
+            value: identityExpanded ? "Hide" : "Show",
+            value2: authorizedConversation?.name || "Your conversation",
+          })}
           {...controlAccessibilityProps({ expanded: identityExpanded })}
           onPress={() => setIdentityExpanded((expanded) => !expanded)}
           style={{ flex: 1, minWidth: 0, minHeight: 44, gap: SPACE[4] }}
@@ -53,21 +64,25 @@ export function ChatHeader({
             variant="cardTitle"
             accessibilityRole="header"
             accessibilityLabel={
-              authorizedConversation?.name || "Your conversation"
+              authorizedConversation?.name || t("chat.yourConversation")
             }
             {...{ "aria-level": 1 }}
             numberOfLines={2}
             ellipsizeMode="tail"
             style={[{ maxWidth: "100%", minWidth: 0 }, webLongTextWrap]}
           >
-            {authorizedConversation?.name || "Your conversation"}
+            {authorizedConversation?.name || t("chat.yourConversation")}
           </T>
-          <T variant="meta" style={{ color: C.muted }}>
-            Private conversation
-          </T>
+          {isDirect && (
+            <T variant="meta" style={{ color: C.muted }}>
+              {t("chat.privateConversation")}
+            </T>
+          )}
           <View style={[s.row, { gap: SPACE[4] }]}>
             <T variant="meta" style={{ color: C.action }}>
-              {identityExpanded ? "Hide full name" : "Show full name"}
+              {identityExpanded
+                ? t("chat.hideFullName")
+                : t("chat.showFullName")}
             </T>
             <Icon
               name={identityExpanded ? "chevron-up" : "chevron-down"}
@@ -76,35 +91,20 @@ export function ChatHeader({
             />
           </View>
         </Pressable>
-        {!compactThread && (
-          <Icon name="chatbubbles-outline" color={C.green} size={23} />
+        {directOtherUserId != null ? (
+          <PersonSafetyMenu
+            targetUserId={directOtherUserId}
+            targetName={authorizedConversation?.name ?? ""}
+            onChanged={(change) => {
+              if (change === "blocked") router.replace("/messages");
+            }}
+          />
+        ) : (
+          !compactThread && (
+            <Icon name="chatbubbles-outline" color={C.green} size={23} />
+          )
         )}
       </View>
-      {authorizedConversation?.kind === "direct" &&
-        authorizedConversation.otherUserId != null && (
-          <View
-            style={{
-              paddingHorizontal: compactThread ? SPACE[14] : SPACE[20],
-              paddingVertical: SPACE[8],
-              borderBottomWidth: 1,
-              borderColor: C.border,
-            }}
-          >
-            <SafetyActions
-              targetUserId={authorizedConversation.otherUserId}
-              targetName={authorizedConversation.name}
-              onChanged={(change) => {
-                if (change === "blocked") router.replace("/messages");
-              }}
-            >
-              <ReportButton
-                targetType="user"
-                targetId={authorizedConversation.otherUserId}
-                targetLabel={authorizedConversation.name}
-              />
-            </SafetyActions>
-          </View>
-        )}
       {identityExpanded && (
         <ScrollView
           style={{ maxHeight: 160, flexGrow: 0, flexShrink: 1 }}
@@ -112,13 +112,13 @@ export function ChatHeader({
           keyboardShouldPersistTaps="handled"
         >
           <T variant="eyebrow" style={{ color: C.muted }}>
-            FULL CONVERSATION NAME
+            {t("chat.fullConversationName2")}
           </T>
           <T
             variant="bodyStrong"
             style={[{ maxWidth: "100%", minWidth: 0 }, webLongTextWrap]}
           >
-            {authorizedConversation?.name || "Your conversation"}
+            {authorizedConversation?.name || t("chat.yourConversation")}
           </T>
         </ScrollView>
       )}

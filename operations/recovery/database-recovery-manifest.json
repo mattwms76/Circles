@@ -35,7 +35,7 @@
     "catalog_inventory_sha256": {
       "tables": "c35557b06a15ee4f133425140b7416b5f1a5ad1f3f361e9a06f24abb998aca10",
       "functions": "cae00b98488bf5a9020b77296a98dd4808cf817374a3da1dab991ed2caa47cfc",
-      "policies": "cbd2d5f1544bcfd76f5c35603c8115b8bcb533991d2fe66829e33dc3cda2ac63"
+      "policies": "9bcbf9b515aaf6d81b2d0b01b239101eaaa0fe9b3716f8f7f604854b7ec3e216"
     }
   },
   "coverage": {
@@ -609,7 +609,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -618,7 +621,9 @@
           "name": "runtime_data_migrations_read_policy",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -627,7 +632,9 @@
           "name": "circles_admin_native_exec_activehostleases",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -636,7 +643,9 @@
           "name": "circles_admin_parity_read_activehostleases",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -645,7 +654,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -654,7 +666,9 @@
           "name": "runtime_active_host_leases_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -663,7 +677,9 @@
           "name": "circles_admin_native_exec_activitycirclepreferences",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -672,7 +688,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -681,7 +700,9 @@
           "name": "runtime_activity_circle_preferences_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -690,7 +711,9 @@
           "name": "circles_admin_native_exec_activityitems",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -699,7 +722,9 @@
           "name": "circles_admin_parity_read_activityitems",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -708,7 +733,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -717,7 +745,9 @@
           "name": "runtime_activity_items_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -726,7 +756,9 @@
           "name": "circles_admin_native_exec_activitypreferences",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -735,7 +767,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -744,7 +779,9 @@
           "name": "runtime_activity_preferences_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -753,7 +790,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -762,7 +802,9 @@
           "name": "runtime_application_sessions_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -771,7 +813,9 @@
           "name": "circles_admin_parity_read_bookmarks",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -780,7 +824,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -789,7 +836,9 @@
           "name": "runtime_bookmarks_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -798,7 +847,9 @@
           "name": "circles_admin_native_exec_circles",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -807,7 +858,9 @@
           "name": "circles_admin_parity_read_circles",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -816,7 +869,9 @@
           "name": "circles_admin_read_circles",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -825,7 +880,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -834,7 +892,9 @@
           "name": "runtime_circles_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -843,7 +903,9 @@
           "name": "circles_admin_parity_read_comments",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -852,7 +914,9 @@
           "name": "circles_admin_read_comments",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -861,7 +925,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -870,7 +937,9 @@
           "name": "runtime_comments_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -879,7 +948,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -888,7 +960,9 @@
           "name": "runtime_conversation_participants_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -897,7 +971,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -906,7 +983,9 @@
           "name": "runtime_conversations_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -915,7 +994,9 @@
           "name": "circles_admin_parity_read_follows",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -924,7 +1005,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -933,7 +1017,9 @@
           "name": "runtime_follows_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -942,7 +1028,9 @@
           "name": "circles_admin_parity_read_livechat",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -951,7 +1039,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -960,7 +1051,9 @@
           "name": "runtime_live_chat_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -969,7 +1062,9 @@
           "name": "circles_admin_native_exec_livesignals",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -978,7 +1073,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -987,7 +1085,9 @@
           "name": "runtime_live_signals_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -996,7 +1096,9 @@
           "name": "circles_admin_parity_read_liveviewers",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1005,7 +1107,9 @@
           "name": "circles_admin_read_liveviewers",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1014,7 +1118,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1023,7 +1130,9 @@
           "name": "runtime_live_viewers_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1032,7 +1141,9 @@
           "name": "circles_admin_native_exec_memberships",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1041,7 +1152,9 @@
           "name": "circles_admin_parity_read_memberships",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1050,7 +1163,9 @@
           "name": "circles_admin_read_memberships",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1059,7 +1174,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1068,7 +1186,9 @@
           "name": "runtime_memberships_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1077,7 +1197,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1086,7 +1209,9 @@
           "name": "runtime_messages_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1095,7 +1220,9 @@
           "name": "circles_admin_native_exec_moderationactions",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1104,7 +1231,9 @@
           "name": "circles_admin_parity_read_moderationactions",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1113,7 +1242,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1122,7 +1254,9 @@
           "name": "runtime_moderation_actions_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1131,7 +1265,9 @@
           "name": "circles_admin_native_exec_moderationcases",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1140,7 +1276,9 @@
           "name": "circles_admin_parity_read_moderationcases",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1149,7 +1287,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1158,7 +1299,9 @@
           "name": "runtime_moderation_cases_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1167,7 +1310,9 @@
           "name": "circles_admin_native_exec_posts",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1176,7 +1321,9 @@
           "name": "circles_admin_parity_read_posts",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1185,7 +1332,9 @@
           "name": "circles_admin_read_posts",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1194,7 +1343,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1203,7 +1355,9 @@
           "name": "runtime_posts_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1212,7 +1366,9 @@
           "name": "circles_admin_native_exec_profiles",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1221,7 +1377,9 @@
           "name": "circles_admin_parity_read_profiles",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1230,7 +1388,9 @@
           "name": "circles_admin_read_profiles",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1239,7 +1399,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1248,7 +1411,9 @@
           "name": "runtime_profiles_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1257,7 +1422,9 @@
           "name": "circles_admin_parity_read_reactions",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1266,7 +1433,9 @@
           "name": "circles_admin_read_reactions",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1275,7 +1444,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1284,7 +1456,9 @@
           "name": "runtime_reactions_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1293,7 +1467,9 @@
           "name": "circles_admin_parity_read_reports",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1302,7 +1478,9 @@
           "name": "circles_admin_read_reports",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1311,7 +1489,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1320,7 +1501,9 @@
           "name": "runtime_reports_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1329,7 +1512,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1338,7 +1524,9 @@
           "name": "runtime_social_seed_markers_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1347,7 +1535,9 @@
           "name": "circles_admin_parity_read_socialuploads",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1356,7 +1546,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1365,7 +1558,9 @@
           "name": "runtime_social_uploads_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1374,7 +1569,9 @@
           "name": "circles_admin_native_exec_streams",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1383,7 +1580,9 @@
           "name": "circles_admin_parity_read_streams",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1392,7 +1591,9 @@
           "name": "circles_admin_read_streams",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1401,7 +1602,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1410,7 +1614,9 @@
           "name": "runtime_streams_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1419,7 +1625,9 @@
           "name": "circles_admin_native_exec_users",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1428,7 +1636,9 @@
           "name": "circles_admin_native_users_lock_only",
           "command": "UPDATE",
           "permissive": "RESTRICTIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "false"
         },
@@ -1437,7 +1647,9 @@
           "name": "circles_admin_parity_read_users",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1446,7 +1658,9 @@
           "name": "circles_admin_read_users",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1455,7 +1669,10 @@
           "name": "circles_app_deny_anon_authenticated",
           "command": "ALL",
           "permissive": "RESTRICTIVE",
-          "roles": ["anon", "authenticated"],
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
           "qualification": "false",
           "with_check": "false"
         },
@@ -1464,7 +1681,9 @@
           "name": "runtime_users_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         }
@@ -1475,7 +1694,9 @@
           "name": "circles_admin_native_audit_append",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": null,
           "with_check": "true"
         },
@@ -1484,7 +1705,9 @@
           "name": "circles_admin_native_audit_read",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1493,7 +1716,9 @@
           "name": "circles_admin_parity_audit_append",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "(EXISTS ( SELECT 1\n   FROM circles_admin.operators o\n  WHERE ((o.id = audit.actor_operator_id) AND ((o.status)::text = 'active'::text) AND ((o.role)::text = (audit.actor_role)::text))))"
         },
@@ -1502,7 +1727,9 @@
           "name": "circles_admin_parity_audit_read",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1511,7 +1738,9 @@
           "name": "circles_admin_runtime_audit_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "(EXISTS ( SELECT 1\n   FROM circles_admin.operators o\n  WHERE ((o.id = audit.actor_operator_id) AND ((o.status)::text = 'active'::text) AND ((o.role)::text = (audit.actor_role)::text))))"
         },
@@ -1520,7 +1749,9 @@
           "name": "circles_admin_runtime_audit_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1529,7 +1760,9 @@
           "name": "circles_admin_runtime_entity_state_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "true"
         },
@@ -1538,7 +1771,9 @@
           "name": "circles_admin_runtime_entity_state_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1547,7 +1782,9 @@
           "name": "circles_admin_runtime_entity_state_update",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1556,7 +1793,9 @@
           "name": "circles_admin_native_operators_lock",
           "command": "UPDATE",
           "permissive": "RESTRICTIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "false"
         },
@@ -1565,7 +1804,9 @@
           "name": "circles_admin_native_operators_lock_permissive",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1574,7 +1815,9 @@
           "name": "circles_admin_native_operators_read",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1583,7 +1826,9 @@
           "name": "circles_admin_runtime_operators_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "((role)::text <> 'owner'::text)"
         },
@@ -1592,7 +1837,9 @@
           "name": "circles_admin_runtime_operators_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1601,7 +1848,9 @@
           "name": "circles_admin_runtime_operators_update",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1610,7 +1859,9 @@
           "name": "circles_admin_runtime_owner_insert_guard",
           "command": "INSERT",
           "permissive": "RESTRICTIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "((role)::text <> 'owner'::text)"
         },
@@ -1619,7 +1870,9 @@
           "name": "circles_admin_runtime_report_reviews_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "true"
         },
@@ -1628,7 +1881,9 @@
           "name": "circles_admin_runtime_report_reviews_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1637,7 +1892,9 @@
           "name": "circles_admin_native_sessions_lock",
           "command": "UPDATE",
           "permissive": "RESTRICTIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "false"
         },
@@ -1646,7 +1903,9 @@
           "name": "circles_admin_native_sessions_lock_permissive",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": "true"
         },
@@ -1655,7 +1914,9 @@
           "name": "circles_admin_native_sessions_read",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_native_executor"],
+          "roles": [
+            "circles_admin_native_executor"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1664,16 +1925,20 @@
           "name": "circles_admin_runtime_sessions_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
-          "with_check": "((auth_provider)::text = 'manus'::text)"
+          "with_check": "((auth_provider)::text = 'email'::text)"
         },
         {
           "table": "sessions",
           "name": "circles_admin_runtime_sessions_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1682,16 +1947,21 @@
           "name": "circles_admin_runtime_sessions_update",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
-          "with_check": "((auth_provider)::text = ANY ((ARRAY['manus'::character varying, 'supabase'::character varying])::text[]))"
+          "with_check": "((auth_provider)::text = ANY ((ARRAY['email'::character varying, 'supabase'::character varying])::text[]))"
         },
         {
           "table": "sessions",
           "name": "circles_admin_sessions_provider_allowed",
           "command": "SELECT",
           "permissive": "RESTRICTIVE",
-          "roles": ["circles_admin_native_executor", "circles_admin_runtime"],
+          "roles": [
+            "circles_admin_native_executor",
+            "circles_admin_runtime"
+          ],
           "qualification": "circles_admin.supabase_session_allowed((fingerprint)::text)",
           "with_check": null
         },
@@ -1700,7 +1970,9 @@
           "name": "circles_admin_runtime_settings_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": null,
           "with_check": "true"
         },
@@ -1709,7 +1981,9 @@
           "name": "circles_admin_runtime_settings_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1718,7 +1992,9 @@
           "name": "circles_admin_runtime_settings_update",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_admin_runtime"],
+          "roles": [
+            "circles_admin_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         }
@@ -1729,7 +2005,9 @@
           "name": "circles_auth_oauth_pending_states_runtime_backend_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         }
@@ -1740,7 +2018,9 @@
           "name": "circles_ops_health_runs_postgres_admin_policy",
           "command": "ALL",
           "permissive": "PERMISSIVE",
-          "roles": ["postgres"],
+          "roles": [
+            "postgres"
+          ],
           "qualification": "true",
           "with_check": "true"
         }
@@ -1751,7 +2031,9 @@
           "name": "post_publish_receipts_runtime_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": null,
           "with_check": "true"
         },
@@ -1760,7 +2042,9 @@
           "name": "post_publish_receipts_runtime_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1769,7 +2053,9 @@
           "name": "post_publish_receipts_runtime_update",
           "command": "UPDATE",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": "true"
         }
@@ -1780,7 +2066,9 @@
           "name": "circles_identity_provider_links_runtime_select",
           "command": "SELECT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": "true",
           "with_check": null
         },
@@ -1789,7 +2077,9 @@
           "name": "circles_identity_provider_links_runtime_insert",
           "command": "INSERT",
           "permissive": "PERMISSIVE",
-          "roles": ["circles_app_runtime"],
+          "roles": [
+            "circles_app_runtime"
+          ],
           "qualification": null,
           "with_check": "true"
         }

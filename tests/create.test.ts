@@ -12,6 +12,12 @@ import {
   createRootSafeAreaInsets,
   resolveCreateRecipient,
 } from "../lib/create-layout";
+
+// Screens call useLocale() to re-render on a language change; this harness calls
+// them as plain functions, so read the active locale without a React dispatcher.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
 vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
@@ -29,8 +35,7 @@ const fixture = vi.hoisted(() => ({
   publicationFetched: true,
   circles: {
     data: undefined as
-      | { id: number; name: string; joined?: boolean }[]
-      | undefined,
+      { id: number; name: string; joined?: boolean }[] | undefined,
     isPending: false,
     isFetching: false,
     isError: false,
@@ -86,6 +91,12 @@ vi.mock("@/components/recorded-video-preview", () => ({
 vi.mock("@/lib/recorded-video-files", () => ({
   deleteRecordedVideo: vi.fn(),
   recordedVideoBase64: vi.fn(),
+}));
+vi.mock("@/lib/video-compression", () => ({
+  compressedVideoBase64: vi.fn(async () => null),
+}));
+vi.mock("@/lib/video-poster", () => ({
+  createVideoPosterBase64: vi.fn(async () => null),
 }));
 vi.mock("expo-router", () => ({
   useFocusEffect: vi.fn(),

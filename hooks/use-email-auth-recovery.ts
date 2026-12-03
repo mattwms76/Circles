@@ -13,6 +13,7 @@ import {
   createEmailLinkMemoryStore,
   emailResendSecondsRemaining,
 } from "../lib/email-auth-recovery";
+import { t } from "../lib/i18n";
 
 export function useEmailResendCooldown(
   initialRequestedAt: number | null = null,
@@ -98,7 +99,7 @@ export function useEmailRecoveryRequest() {
             "code" in failure &&
             isEmailAuthFailureCode(failure.code)
             ? EMAIL_AUTH_FAILURE_MESSAGES[failure.code]
-            : "We couldn’t complete this request. Please try again.",
+            : t("auth.weCouldntCompleteThisRequestPlease"),
         );
         onFailure?.(failure);
       } finally {

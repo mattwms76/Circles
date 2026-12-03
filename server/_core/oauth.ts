@@ -1,392 +1,63 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { parse as parseCookieHeader } from "cookie";
-import { APPLICATION_SESSION_TTL_MS } from "../../shared/const.js";
-import {
-  CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
-  isCirclesNativeOAuthRedirectUri,
-} from "../../shared/oauth-redirect-contract.js";
+import { requestHeader } from "./email-auth-input";
 import type { Express, Request, Response } from "express";
+import { APPLICATION_SESSION_TTL_MS } from "../../shared/const.js";
+import { CIRCLES_NATIVE_OAUTH_REDIRECT_URI } from "../../shared/oauth-redirect-contract.js";
 import { getUserByOpenId, upsertUser } from "../db";
+import { isAuthInfrastructureError } from "./auth-errors";
 import {
   canIssueSessionCookie,
   clearAcceptedSessionCookies,
-  getSessionCookieOptions,
   setSessionCookie,
 } from "./cookies";
-import { ENV } from "./env";
-import {
-  configuredFrontendOrigins,
-  parseExactFrontendOrigin,
-} from "./frontend-origins";
 import { isLoopbackApiHost, trustedFrontendWebOrigins } from "./cors";
+import { ENV } from "./env";
+import { configuredFrontendOrigins } from "./frontend-origins";
 import {
+  createNativeOAuthHandoff,
+  readNativeOAuthHandoff,
+} from "./oauth-native-handoff";
+import {
+  fingerprintOAuthPendingStateSecret,
   oauthPendingStateStore,
   type ConsumedWebOAuthPendingState,
 } from "./oauth-pending-state";
+import {
+  OAUTH_CONTINUATION_COOKIE,
+  OAUTH_STATE_COOKIE,
+  OAUTH_STATE_TTL_MS,
+  OAuthStateCookie,
+  PendingOAuthState,
+  buildAuthorizationUrl,
+  canUseNativeOAuthTransport,
+  clearOAuthContinuationCookie,
+  clearOAuthStateCookie,
+  constantTimeEqual,
+  decodeOAuthState,
+  encodeOAuthState,
+  getQueryParam,
+  isAllowedOAuthContinuation,
+  isConfiguredNativeServerCallback,
+  isTrustedFrontendOrigin,
+  isTrustedWebCallbackRedirect,
+  issueState,
+  nativeServerCallbackUri,
+  randomValue,
+  readOAuthContinuation,
+  readPendingState,
+  requireOAuthConfig,
+  signOAuthContinuation,
+  signPendingState,
+  validateOAuthState,
+  oauthStateCookieOptions,
+} from "./oauth-state";
 import { sdk } from "./sdk";
-import { isAuthInfrastructureError } from "./auth-errors";
-
-const OAUTH_STATE_COOKIE = "manus_oauth_state";
-const OAUTH_CONTINUATION_COOKIE = "manus_oauth_continuation";
-const OAUTH_CALLBACK_PATH = "/api/oauth/callback";
-const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
-const ACCOUNT_EMAIL_CONTINUATION = "/account/email";
-
-export type OAuthStatePayload = {
-  redirectUri: string;
-  nonce: string;
-};
-
-export type PendingOAuthState = OAuthStatePayload & {
-  state: string;
-  frontendOrigin: string;
-  expiresAt: number;
-};
-
-type NativePendingOAuthState = OAuthStatePayload & {
-  state: string;
-  expiresAt: number;
-};
-
-type OAuthStateCookie = {
-  state: string;
-  cookieBinding: string;
-  expiresAt: number;
-};
-
-type OAuthContinuationCookie = {
-  state: string;
-  continuation: typeof ACCOUNT_EMAIL_CONTINUATION;
-  expiresAt: number;
-};
-
-function getQueryParam(req: Request, key: string): string | undefined {
-  const value = req.query[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-function constantTimeEqual(left: string, right: string): boolean {
-  const leftBuffer = Buffer.from(left, "utf8");
-  const rightBuffer = Buffer.from(right, "utf8");
-  return (
-    leftBuffer.length === rightBuffer.length &&
-    timingSafeEqual(leftBuffer, rightBuffer)
-  );
-}
-
-function randomValue(): string {
-  return randomBytes(32).toString("base64url");
-}
-
-/** Encodes the Manus OAuth wire state: base64 JSON containing redirectUri and nonce. */
-export function encodeOAuthState({
-  redirectUri,
-  nonce,
-}: OAuthStatePayload): string {
-  return Buffer.from(JSON.stringify({ redirectUri, nonce }), "utf8").toString(
-    "base64",
-  );
-}
-
-/** Parses only canonical base64 Manus OAuth state values. */
-export function decodeOAuthState(state: string): OAuthStatePayload | null {
-  if (
-    state.length === 0 ||
-    state.length > 8_192 ||
-    state.length % 4 !== 0 ||
-    !/^[A-Za-z0-9+/]+={0,2}$/.test(state)
-  ) {
-    return null;
-  }
-
-  try {
-    const decoded = Buffer.from(state, "base64");
-    if (decoded.toString("base64") !== state) return null;
-    const value: unknown = JSON.parse(decoded.toString("utf8"));
-    if (
-      !value ||
-      typeof value !== "object" ||
-      typeof (value as Record<string, unknown>).redirectUri !== "string" ||
-      typeof (value as Record<string, unknown>).nonce !== "string"
-    ) {
-      return null;
-    }
-
-    const { redirectUri, nonce } = value as OAuthStatePayload;
-    if (
-      redirectUri.length === 0 ||
-      redirectUri.length > 2_048 ||
-      !/^[A-Za-z0-9_-]{32,128}$/.test(nonce)
-    ) {
-      return null;
-    }
-    return { redirectUri, nonce };
-  } catch {
-    return null;
-  }
-}
-
-/** Validates an exact, unexpired state/nonce binding before a code is exchanged. */
-export function validateOAuthState(
-  state: string,
-  pending: PendingOAuthState | NativePendingOAuthState,
-  now = Date.now(),
-): boolean {
-  if (pending.expiresAt <= now || !constantTimeEqual(state, pending.state))
-    return false;
-  const received = decodeOAuthState(state);
-  return (
-    received !== null &&
-    constantTimeEqual(received.nonce, pending.nonce) &&
-    constantTimeEqual(received.redirectUri, pending.redirectUri)
-  );
-}
-
-function normalizeConfiguredCallbackOrigin(
-  value: string | undefined,
-): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    if (
-      (url.protocol !== "https:" && url.protocol !== "http:") ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash ||
-      (url.pathname !== "/" && url.pathname !== "")
-    ) {
-      return null;
-    }
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
-
-/** True only for the actual origin supplied by the app when it is configured for this project. */
-export function isTrustedFrontendOrigin(
-  frontendOrigin: string,
-  configuredOrigins: Iterable<string> = configuredFrontendOrigins(),
-): boolean {
-  const origin = parseExactFrontendOrigin(frontendOrigin);
-  return origin !== null && new Set(configuredOrigins).has(origin);
-}
-
-function configuredCallbackOrigins(): Set<string> {
-  const explicit = [
-    process.env.OAUTH_CALLBACK_ORIGIN,
-    process.env.API_ORIGIN,
-    process.env.API_BASE_URL,
-    process.env.EXPO_PUBLIC_API_BASE_URL,
-  ]
-    .map(normalizeConfiguredCallbackOrigin)
-    .filter((origin): origin is string => origin !== null);
-
-  for (const frontendUrl of [
-    process.env.EXPO_PACKAGER_PROXY_URL,
-    process.env.EXPO_WEB_PREVIEW_URL,
-  ]) {
-    const origin = normalizeConfiguredCallbackOrigin(frontendUrl);
-    if (!origin) continue;
-    const url = new URL(origin);
-    if (url.hostname.startsWith("8081-")) {
-      url.hostname = url.hostname.replace(/^8081-/, "3000-");
-      explicit.push(url.origin);
-    } else if (
-      ["localhost", "127.0.0.1"].includes(url.hostname) &&
-      url.port === "8081"
-    ) {
-      url.port = "3000";
-      explicit.push(url.origin);
-    }
-  }
-
-  return new Set(explicit);
-}
-
-function isTrustedWebCallbackRedirect(
-  redirectUri: string,
-  frontendOrigin: string,
-): boolean {
-  try {
-    const url = new URL(redirectUri);
-    if (
-      (url.protocol !== "https:" && url.protocol !== "http:") ||
-      url.username ||
-      url.password ||
-      url.pathname !== OAUTH_CALLBACK_PATH ||
-      url.search ||
-      url.hash
-    ) {
-      return false;
-    }
-    return (
-      url.origin === frontendOrigin ||
-      configuredCallbackOrigins().has(url.origin)
-    );
-  } catch {
-    return false;
-  }
-}
-
-/** Allows only the deployment-owned Circles AuthSession callback. */
-export function isSafeNativeRedirectUri(redirectUri: string): boolean {
-  return isCirclesNativeOAuthRedirectUri(redirectUri);
-}
-
-function issueState(
-  redirectUri: string,
-): OAuthStatePayload & { state: string } {
-  const nonce = randomValue();
-  return {
-    redirectUri,
-    nonce,
-    state: encodeOAuthState({ redirectUri, nonce }),
-  };
-}
-
-function requireOAuthConfig(): { portalUrl: string; appId: string } {
-  const portalUrl =
-    process.env.MANUS_OAUTH_PORTAL_URL ?? process.env.OAUTH_PORTAL_URL ?? "";
-  const appId = ENV.appId;
-  const portal = new URL(portalUrl);
-  if (portal.protocol !== "https:" || !appId) {
-    throw new Error("OAuth configuration is unavailable");
-  }
-  return { portalUrl: portalUrl.replace(/\/$/, ""), appId };
-}
-
-function buildAuthorizationUrl(redirectUri: string, state: string): string {
-  const { portalUrl, appId } = requireOAuthConfig();
-  const url = new URL(`${portalUrl}/app-auth`);
-  url.searchParams.set("appId", appId);
-  url.searchParams.set("redirectUri", redirectUri);
-  url.searchParams.set("state", state);
-  url.searchParams.set("responseType", "code");
-  return url.toString();
-}
-
-function isAllowedOAuthContinuation(
-  value: string | undefined,
-): value is typeof ACCOUNT_EMAIL_CONTINUATION {
-  return value === ACCOUNT_EMAIL_CONTINUATION;
-}
-
-function signPendingState(pending: OAuthStateCookie): string {
-  if (!ENV.cookieSecret)
-    throw new Error("OAuth session signing is unavailable");
-  const payload = Buffer.from(JSON.stringify(pending), "utf8").toString(
-    "base64url",
-  );
-  const signature = createHmac("sha256", ENV.cookieSecret)
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-function readPendingState(req: Request): OAuthStateCookie | null {
-  if (!ENV.cookieSecret || !req.headers.cookie) return null;
-  const raw = parseCookieHeader(req.headers.cookie)[OAUTH_STATE_COOKIE];
-  if (!raw) return null;
-  const [payload, signature, ...extra] = raw.split(".");
-  if (!payload || !signature || extra.length > 0) return null;
-  const expected = createHmac("sha256", ENV.cookieSecret)
-    .update(payload)
-    .digest("base64url");
-  if (!constantTimeEqual(signature, expected)) return null;
-  try {
-    const value: unknown = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
-    );
-    if (
-      !value ||
-      typeof value !== "object" ||
-      typeof (value as Record<string, unknown>).state !== "string" ||
-      typeof (value as Record<string, unknown>).cookieBinding !== "string" ||
-      typeof (value as Record<string, unknown>).expiresAt !== "number"
-    ) {
-      return null;
-    }
-    const pending = value as OAuthStateCookie;
-    if (
-      pending.expiresAt <= Date.now() ||
-      !/^[A-Za-z0-9_-]{32,128}$/.test(pending.cookieBinding) ||
-      decodeOAuthState(pending.state) === null
-    ) {
-      return null;
-    }
-    return pending;
-  } catch {
-    return null;
-  }
-}
-
-function oauthStateCookieOptions(req: Request) {
-  const sessionOptions = getSessionCookieOptions(req);
-  return {
-    httpOnly: true,
-    path: "/",
-    sameSite: "lax" as const,
-    secure: sessionOptions.secure,
-  };
-}
-
-function clearOAuthStateCookie(req: Request, res: Response) {
-  res.clearCookie(OAUTH_STATE_COOKIE, oauthStateCookieOptions(req));
-}
-
-function signOAuthContinuation(pending: OAuthContinuationCookie): string {
-  if (!ENV.cookieSecret)
-    throw new Error("OAuth session signing is unavailable");
-  const payload = Buffer.from(JSON.stringify(pending), "utf8").toString(
-    "base64url",
-  );
-  const signature = createHmac("sha256", ENV.cookieSecret)
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${signature}`;
-}
-
-function readOAuthContinuation(req: Request): OAuthContinuationCookie | null {
-  if (!ENV.cookieSecret || !req.headers.cookie) return null;
-  const raw = parseCookieHeader(req.headers.cookie)[OAUTH_CONTINUATION_COOKIE];
-  if (!raw) return null;
-  const [payload, signature, ...extra] = raw.split(".");
-  if (!payload || !signature || extra.length > 0) return null;
-  const expected = createHmac("sha256", ENV.cookieSecret)
-    .update(payload)
-    .digest("base64url");
-  if (!constantTimeEqual(signature, expected)) return null;
-  try {
-    const value: unknown = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
-    );
-    if (
-      !value ||
-      typeof value !== "object" ||
-      typeof (value as Record<string, unknown>).state !== "string" ||
-      typeof (value as Record<string, unknown>).continuation !== "string" ||
-      typeof (value as Record<string, unknown>).expiresAt !== "number"
-    ) {
-      return null;
-    }
-    const pending = value as OAuthContinuationCookie;
-    if (
-      pending.expiresAt <= Date.now() ||
-      !isAllowedOAuthContinuation(pending.continuation)
-    ) {
-      return null;
-    }
-    return pending;
-  } catch {
-    return null;
-  }
-}
-
-function clearOAuthContinuationCookie(req: Request, res: Response) {
-  res.clearCookie(OAUTH_CONTINUATION_COOKIE, oauthStateCookieOptions(req));
-}
+export {
+  decodeOAuthState,
+  encodeOAuthState,
+  isSafeNativeRedirectUri,
+  isTrustedFrontendOrigin,
+  validateOAuthState,
+} from "./oauth-state";
 
 async function issueNativeOAuthFlow(redirectUri: string): Promise<{
   flowToken: string;
@@ -400,24 +71,6 @@ async function issueNativeOAuthFlow(redirectUri: string): Promise<{
     expiresAt: new Date(Date.now() + OAUTH_STATE_TTL_MS),
   });
   return { flowToken, state: issued.state };
-}
-
-async function consumeNativeOAuthFlow(
-  flowToken: string | undefined,
-  state: string,
-): Promise<NativePendingOAuthState | null> {
-  if (!flowToken || !/^[A-Za-z0-9_-]{32,128}$/.test(flowToken)) return null;
-  // DELETE ... RETURNING consumes the valid code/state/flow tuple before exchange.
-  const pending = await oauthPendingStateStore.consumeNative({
-    state,
-    flowToken,
-  });
-  if (!pending) return null;
-  return {
-    ...pending,
-    state: encodeOAuthState(pending),
-    expiresAt: pending.expiresAt.getTime(),
-  };
 }
 
 async function syncUser(userInfo: {
@@ -546,15 +199,67 @@ function setApplicationSession(
   }
 }
 
-function requestHeader(req: Request, name: string): string | undefined {
-  const value = req.headers[name.toLowerCase()];
-  return typeof value === "string" ? value : undefined;
-}
-
 function presentedBearer(req: Request): string | null {
   const authorization = requestHeader(req, "authorization");
   const match = authorization ? /^Bearer\s+(\S+)$/.exec(authorization) : null;
   return match?.[1] ?? null;
+}
+
+async function completeNativeServerCallback(
+  req: Request,
+  res: Response,
+  code: string,
+  state: string,
+): Promise<void> {
+  try {
+    nativeServerCallbackUri(); // Fail closed before consuming/exchanging if unconfigured.
+    if (!ENV.cookieSecret) throw new Error("OAuth handoff is unavailable");
+  } catch {
+    res.status(503).json({ error: "OAuth is temporarily unavailable" });
+    return;
+  }
+  if (!canUseNativeOAuthTransport(req)) {
+    res.status(400).json({ error: "OAuth requires HTTPS" });
+    return;
+  }
+
+  let consumed;
+  try {
+    // One atomic DELETE ... RETURNING, shared by every API instance. The native
+    // flow token never goes to the provider or the browser callback.
+    consumed = await oauthPendingStateStore.consumeNativeCallback({ state });
+  } catch {
+    res.status(503).json({ error: "OAuth is temporarily unavailable" });
+    return;
+  }
+  if (
+    !consumed ||
+    !isConfiguredNativeServerCallback(consumed.redirectUri) ||
+    !validateOAuthState(state, {
+      ...consumed,
+      state: encodeOAuthState(consumed),
+      expiresAt: consumed.expiresAt.getTime(),
+    })
+  ) {
+    res.status(400).json({ error: "Invalid OAuth state" });
+    return;
+  }
+
+  try {
+    const { sessionToken, user } = await completeOAuthLogin(code, state);
+    const handoff = createNativeOAuthHandoff(
+      { sessionToken, userId: user.id, openId: user.openId },
+      consumed.flowTokenFingerprint,
+    );
+    // The custom scheme carries only ciphertext, never provider credentials,
+    // OAuth state, or a usable Circles session. Only the initiating flow can
+    // redeem it over HTTPS; interception/substitution cannot sign in a victim.
+    const redirect = new URL(CIRCLES_NATIVE_OAUTH_REDIRECT_URI);
+    redirect.searchParams.set("handoff", handoff);
+    res.redirect(302, redirect.toString());
+  } catch {
+    res.status(500).json({ error: "OAuth callback failed" });
+  }
 }
 
 /**
@@ -563,7 +268,7 @@ function presentedBearer(req: Request): string | null {
  * binding for logout only, including retries after revocation/expiry. REST and tRPC share this
  * exact gate so neither endpoint becomes the weaker logout route.
  */
-export function isAllowedLogoutOrigin(req: Request, origin: string): boolean {
+function isAllowedLogoutOrigin(req: Request, origin: string): boolean {
   if (trustedFrontendWebOrigins().has(origin)) return true;
   return (
     isLoopbackApiHost(req.hostname) && configuredFrontendOrigins().has(origin)
@@ -648,19 +353,19 @@ export function registerOAuthRoutes(app: Express) {
     }
   });
 
-  app.get("/api/oauth/mobile/start", async (_req: Request, res: Response) => {
+  app.get("/api/oauth/mobile/start", async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
     try {
-      // Never accept a callback receiver from the initiating request. The
-      // provider is sent only the immutable URI owned by this Circles build.
-      const { flowToken, state } = await issueNativeOAuthFlow(
-        CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
-      );
-      res.setHeader("Cache-Control", "no-store");
+      const redirectUri = nativeServerCallbackUri();
+      if (!ENV.cookieSecret) throw new Error("OAuth handoff is unavailable");
+      requireOAuthConfig();
+      if (!canUseNativeOAuthTransport(req)) {
+        res.status(400).json({ error: "OAuth requires HTTPS" });
+        return;
+      }
+      const { flowToken, state } = await issueNativeOAuthFlow(redirectUri);
       res.json({
-        authorizationUrl: buildAuthorizationUrl(
-          CIRCLES_NATIVE_OAUTH_REDIRECT_URI,
-          state,
-        ),
+        authorizationUrl: buildAuthorizationUrl(redirectUri, state),
         flowToken,
         expiresIn: Math.floor(OAUTH_STATE_TTL_MS / 1000),
       });
@@ -670,17 +375,25 @@ export function registerOAuthRoutes(app: Express) {
   });
 
   app.get("/api/oauth/callback", async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Referrer-Policy", "no-referrer");
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
     const cookie = readPendingState(req);
-    const continuationCookie = readOAuthContinuation(req);
-    clearOAuthStateCookie(req, res);
-    clearOAuthContinuationCookie(req, res);
-
-    if (!code || !state || !cookie || !constantTimeEqual(state, cookie.state)) {
+    if (!code || !state || decodeOAuthState(state) === null) {
+      clearOAuthStateCookie(req, res);
+      clearOAuthContinuationCookie(req, res);
       res.status(400).json({ error: "Invalid OAuth state" });
       return;
     }
+    if (!cookie || !constantTimeEqual(state, cookie.state)) {
+      await completeNativeServerCallback(req, res, code, state);
+      return;
+    }
+
+    const continuationCookie = readOAuthContinuation(req);
+    clearOAuthStateCookie(req, res);
+    clearOAuthContinuationCookie(req, res);
 
     let consumed: ConsumedWebOAuthPendingState | null;
     try {
@@ -738,46 +451,66 @@ export function registerOAuthRoutes(app: Express) {
     }
   });
 
-  app.get("/api/oauth/mobile", async (req: Request, res: Response) => {
-    const code = getQueryParam(req, "code");
-    const state = getQueryParam(req, "state");
-
-    if (!code || !state) {
-      res.status(400).json({ error: "Invalid OAuth state" });
-      return;
-    }
-
-    let pending: NativePendingOAuthState | null;
-    try {
-      pending = await consumeNativeOAuthFlow(
-        req.get("x-manus-oauth-flow"),
-        state,
-      );
-    } catch {
-      res.status(503).json({ error: "OAuth is temporarily unavailable" });
-      return;
-    }
-
-    if (
-      !pending ||
-      !isSafeNativeRedirectUri(pending.redirectUri) ||
-      !validateOAuthState(state, pending)
-    ) {
-      res.status(400).json({ error: "Invalid OAuth state" });
-      return;
-    }
-
-    try {
-      const { sessionToken, user } = await completeOAuthLogin(code, state);
-      res.setHeader("Cache-Control", "no-store");
-      res.json({
-        app_session_id: sessionToken,
-        user: buildUserResponse(user),
-      });
-    } catch {
-      res.status(500).json({ error: "OAuth mobile exchange failed" });
-    }
+  // Older clients must upgrade/restart sign-in; accepting code/state here would
+  // restore the custom-scheme interception/substitution attack.
+  app.all("/api/oauth/mobile", (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(410).json({ error: "OAuth flow is no longer supported" });
   });
+
+  app.post(
+    "/api/oauth/mobile/exchange",
+    async (req: Request, res: Response) => {
+      res.setHeader("Cache-Control", "no-store");
+      if (!canUseNativeOAuthTransport(req)) {
+        res.status(400).json({ error: "OAuth requires HTTPS" });
+        return;
+      }
+      const flowToken = requestHeader(req, "x-circles-oauth-flow");
+      if (
+        !flowToken ||
+        !/^[A-Za-z0-9_-]{32,128}$/.test(flowToken) ||
+        Object.keys(req.query).length !== 0 ||
+        !req.body ||
+        typeof req.body !== "object" ||
+        Array.isArray(req.body) ||
+        Object.keys(req.body).some((key) => key !== "handoff")
+      ) {
+        res.status(400).json({ error: "Invalid OAuth handoff" });
+        return;
+      }
+      if (!ENV.cookieSecret) {
+        res.status(503).json({ error: "OAuth is temporarily unavailable" });
+        return;
+      }
+      const session = readNativeOAuthHandoff(
+        req.body.handoff,
+        fingerprintOAuthPendingStateSecret(flowToken),
+      );
+      if (!session) {
+        res.status(400).json({ error: "Invalid OAuth handoff" });
+        return;
+      }
+
+      try {
+        const user = await getUserByOpenId(session.openId);
+        if (
+          !user ||
+          user.id !== session.userId ||
+          user.openId !== session.openId
+        ) {
+          res.status(400).json({ error: "Invalid OAuth handoff" });
+          return;
+        }
+        res.json({
+          app_session_id: session.sessionToken,
+          user: buildUserResponse(user),
+        });
+      } catch {
+        res.status(503).json({ error: "OAuth is temporarily unavailable" });
+      }
+    },
+  );
 
   app.post("/api/auth/logout", async (req: Request, res: Response) => {
     try {

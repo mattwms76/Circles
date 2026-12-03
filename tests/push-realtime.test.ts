@@ -9,6 +9,7 @@ import {
 } from "../server/push-notifications";
 import {
   publishRealtime,
+  receiveRealtimeBroadcast,
   subscribeRealtime,
   realtimeSubscriberCount,
 } from "../server/realtime-bus";
@@ -87,8 +88,10 @@ describe("realtime bus", () => {
     const seen: unknown[] = [];
     const unsubscribe = subscribeRealtime(7, (event) => seen.push(event));
     publishRealtime(8, { type: "activity" });
-    publishRealtime(7, { type: "message", conversationId: 3 });
-    expect(seen).toEqual([{ type: "message", conversationId: 3 }]);
+    publishRealtime(7, { type: "message", conversationId: 3, messageId: 9 });
+    expect(seen).toEqual([
+      { type: "message", conversationId: 3, messageId: 9 },
+    ]);
     expect(realtimeSubscriberCount(7)).toBe(1);
     unsubscribe();
     expect(realtimeSubscriberCount(7)).toBe(0);
@@ -99,6 +102,29 @@ describe("realtime bus", () => {
       throw new Error("broken");
     });
     expect(() => publishRealtime(9, { type: "activity" })).not.toThrow();
+    unsubscribe();
+  });
+
+  it("delivers valid remote broadcasts and ignores malformed or content-bearing payloads", () => {
+    const seen: unknown[] = [];
+    const unsubscribe = subscribeRealtime(10, (event) => seen.push(event));
+    receiveRealtimeBroadcast({
+      instanceId: "another-api-instance",
+      userId: 10,
+      event: { type: "message", conversationId: 41 },
+    });
+    receiveRealtimeBroadcast({
+      instanceId: "another-api-instance",
+      userId: 10,
+      event: { type: "message", conversationId: 41, body: "private content" },
+    });
+    receiveRealtimeBroadcast({
+      instanceId: "another-api-instance",
+      userId: "10",
+      event: { type: "activity" },
+    });
+
+    expect(seen).toEqual([{ type: "message", conversationId: 41 }]);
     unsubscribe();
   });
 });
@@ -114,13 +140,22 @@ describe("SSE stream parsing", () => {
 
   it("drops malformed frames without losing later events", () => {
     const { events } = parseSseEvents(
-      'data: not-json\n\ndata: {"type":"message","conversationId":5}\n\n',
+      'data: not-json\n\ndata: {"type":"message","conversationId":5,"messageId":2}\n\n',
     );
-    expect(events).toEqual([{ type: "message", conversationId: 5 }]);
+    expect(events).toEqual([
+      { type: "message", conversationId: 5, messageId: 2 },
+    ]);
   });
 });
 
 describe("push and realtime wiring", () => {
+  it("uses PostgreSQL LISTEN/NOTIFY for replica delivery and releases it on shutdown", () => {
+    const realtimeBus = read("server/realtime-bus.ts");
+    expect(realtimeBus).toContain("LISTEN ${CHANNEL}");
+    expect(realtimeBus).toContain("pg_catalog.pg_notify");
+    expect(realtimeBus).toContain("registerDatabaseShutdownHook");
+  });
+
   it("exposes the push router and the SSE endpoint", () => {
     expect(read("server/routers.ts")).toContain("push: pushRouter");
     expect(read("server/_core/realtime.ts")).toContain("/api/realtime/events");

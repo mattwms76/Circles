@@ -1,4 +1,4 @@
-import { countNoun } from "./count-copy";
+import { t } from "./i18n";
 
 export const A26_PROFILE_NAME_MAX_LENGTH = 120;
 export const A26_PROFILE_HANDLE_MIN_LENGTH = 2;
@@ -38,22 +38,29 @@ export function validateA26ProfileDraft(
   const errors: A26ProfileDraftErrors = {};
 
   if (!normalized.name) {
-    errors.name = "Enter your name.";
+    errors.name = t("profile.enterYourName");
   } else if (normalized.name.length > A26_PROFILE_NAME_MAX_LENGTH) {
-    errors.name = `Your name must be ${A26_PROFILE_NAME_MAX_LENGTH} characters or fewer.`;
+    errors.name = t("profile.yourNameMustBeCharactersOr", {
+      A26_PROFILE_NAME_MAX_LENGTH,
+    });
   }
 
   if (normalized.handle.length < A26_PROFILE_HANDLE_MIN_LENGTH) {
-    errors.handle = `Your handle must be at least ${A26_PROFILE_HANDLE_MIN_LENGTH} characters.`;
+    errors.handle = t("profile.yourHandleMustBeAtLeast", {
+      A26_PROFILE_HANDLE_MIN_LENGTH,
+    });
   } else if (normalized.handle.length > A26_PROFILE_HANDLE_MAX_LENGTH) {
-    errors.handle = `Your handle must be ${A26_PROFILE_HANDLE_MAX_LENGTH} characters or fewer.`;
+    errors.handle = t("profile.yourHandleMustBeCharactersOr", {
+      A26_PROFILE_HANDLE_MAX_LENGTH,
+    });
   } else if (!A26_PROFILE_HANDLE_PATTERN.test(normalized.handle)) {
-    errors.handle =
-      "Use letters, numbers, underscores, periods, or hyphens in your handle.";
+    errors.handle = t("profile.useLettersNumbersUnderscoresPeriodsOr");
   }
 
   if (normalized.bio.length > A26_PROFILE_BIO_MAX_LENGTH) {
-    errors.bio = `Your bio must be ${A26_PROFILE_BIO_MAX_LENGTH} characters or fewer.`;
+    errors.bio = t("profile.yourBioMustBeCharactersOr", {
+      A26_PROFILE_BIO_MAX_LENGTH,
+    });
   }
 
   return errors;
@@ -78,10 +85,10 @@ export function a26ProfileUpdateErrorMessage(error: unknown): string {
   if (error && typeof error === "object") {
     const { code, data } = error as A26ErrorShape;
     if (code === "BAD_REQUEST" || data?.code === "BAD_REQUEST") {
-      return "These profile details need another look. Review the fields and try again.";
+      return t("profile.theseProfileDetailsNeedAnotherLook");
     }
   }
-  return "We couldn’t update your profile. Check your connection and try again.";
+  return t("profile.weCouldntUpdateYourProfileCheck");
 }
 
 export type A26ProfilePage<Item> = {
@@ -141,29 +148,49 @@ export function a26ProfileMomentStat({
   isInitialLoading,
   hasInitialError,
 }: A26ProfileMomentStatInput): A26ProfileMomentStat {
-  const noun = tab === "Saved" ? "saved moments" : "moments";
+  const saved = tab === "Saved";
   if (isInitialLoading) {
     return {
       displayValue: "—",
-      label: `${noun} loading`,
-      accessibilityLabel: `${noun} are loading`,
+      label: saved
+        ? t("profile.savedMomentsLoading")
+        : t("profile.momentsLoading"),
+      accessibilityLabel: saved
+        ? t("profile.savedMomentsAreLoading")
+        : t("profile.momentsAreLoading"),
     };
   }
   if (hasInitialError) {
     return {
       displayValue: "—",
-      label: `${noun} unavailable`,
-      accessibilityLabel: `${noun} are unavailable`,
+      label: saved
+        ? t("profile.savedMomentsUnavailable")
+        : t("profile.momentsUnavailable"),
+      accessibilityLabel: saved
+        ? t("profile.savedMomentsAreUnavailable")
+        : t("profile.momentsAreUnavailable"),
     };
   }
 
-  const exactCount = normalizedA26ProfileCount(loadedCount);
-  const settledNoun = `${tab === "Saved" ? "saved " : ""}${countNoun(exactCount, "moment")}`;
-  const completion = hasNextPage ? " loaded" : "";
+  const count = normalizedA26ProfileCount(loadedCount);
+  const label = saved
+    ? hasNextPage
+      ? t("profile.savedMomentsLoadedNoun", { count })
+      : t("profile.savedMomentsNoun", { count })
+    : hasNextPage
+      ? t("profile.momentsLoadedNoun", { count })
+      : t("profile.momentsNoun", { count });
+  const accessibilityLabel = saved
+    ? hasNextPage
+      ? t("profile.savedMomentsLoadedCount", { count })
+      : t("profile.savedMomentsCount", { count })
+    : hasNextPage
+      ? t("profile.momentsLoadedCount", { count })
+      : t("profile.momentsCount", { count });
   return {
-    displayValue: formatA26ProfileStatCount(exactCount),
-    label: `${settledNoun}${completion}`,
-    accessibilityLabel: `${exactCount} ${settledNoun}${completion}`,
+    displayValue: formatA26ProfileStatCount(count),
+    label,
+    accessibilityLabel,
   };
 }
 

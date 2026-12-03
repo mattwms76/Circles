@@ -57,7 +57,13 @@ describe("maintenance scheduler configuration", () => {
   it("does nothing, and says so, until a storage operator can really delete", async () => {
     const run = vi.fn(async () => ({}));
     const outcome = await runMaintenanceJob(
-      { name: "mediaDeletion", intervalMs: 60_000, lockKey: "k", run },
+      {
+        name: "mediaDeletion",
+        requiresDeletion: true,
+        intervalMs: 60_000,
+        lockKey: "k",
+        run,
+      },
       { deletionAvailable: () => false },
     );
     expect(outcome).toEqual({
@@ -66,6 +72,39 @@ describe("maintenance scheduler configuration", () => {
     });
     expect(run).not.toHaveBeenCalled();
     expect(physicalDeletionAvailable()).toBe(false);
+  });
+
+  it("still runs reclamation without a storage operator, so charges stay visible", async () => {
+    // Regression: the deletion gate wrapped every job, so an unconfigured deployment
+    // never ran reclamation at all and abandoned uploads stayed charged with nothing
+    // looking at them.
+    const run = vi.fn(async () => ({ examined: 3, deletionUnavailable: 3 }));
+    seam.db = {
+      transaction: async (body: (tx: unknown) => unknown) =>
+        body({ execute: async () => ({ rows: [{ locked: true }] }) }),
+    };
+    const outcome = await runMaintenanceJob(
+      {
+        name: "uploadReclamation",
+        requiresDeletion: false,
+        intervalMs: 60_000,
+        lockKey: "k",
+        run,
+      },
+      { deletionAvailable: () => false },
+    );
+    expect(outcome).toEqual({
+      status: "ok",
+      counts: { examined: 3, deletionUnavailable: 3 },
+    });
+    expect(run).toHaveBeenCalled();
+    seam.db = null;
+  });
+
+  it("declares which jobs genuinely need the storage operator", () => {
+    const [deletion, reclamation] = defaultMaintenanceJobs({});
+    expect(deletion?.requiresDeletion).toBe(true);
+    expect(reclamation?.requiresDeletion).toBe(false);
   });
 
   it("returns null (starts nothing) when disabled", () => {
@@ -114,7 +153,7 @@ describe.skipIf(!hasSafetyPostgres)(
       await confirmAge(1, dobYearsAgo(30));
       await fixture.pool.query(
         `insert into circles_app."socialUploads" ("userId","storageKey",url,"mimeType",bytes) values (1,$1,$2,'image/jpeg',100)`,
-        [key, `/manus-storage/${key}`],
+        [key, `/media/${key}`],
       );
     }, 60_000);
 
@@ -128,7 +167,7 @@ describe.skipIf(!hasSafetyPostgres)(
             cookie: () => undefined,
           } as never,
         })
-        .delete({ confirm: "DELETE" });
+        .delete({ confirm: "DELETE", confirmEmail: "l@example.test" });
     const [drainJob] = defaultMaintenanceJobs({});
 
     it("queues the file on deletion and removes it once a storage operator is configured", async () => {

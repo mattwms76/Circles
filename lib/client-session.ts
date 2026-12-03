@@ -1,4 +1,7 @@
+import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
+import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryClient } from "@tanstack/react-query";
+import { t } from "./i18n";
 
 export type LocalCredentialCleanupOutcome = {
   platform: "native" | "web";
@@ -91,68 +94,68 @@ function localCredentialCleanupFailed(
 function localCredentialStatus(outcome: ClientLogoutOutcome): string {
   const attempt = outcome.purge.localCredentials;
   if (attempt.status === "failed") {
-    return "Local credential cleanup could not be completed.";
+    return t("auth.localCredentialCleanupCouldNotBe2");
   }
   if (attempt.status === "not_requested" || !attempt.result) {
-    return "Local credential cleanup was not reported.";
+    return t("auth.localCredentialCleanupWasNotReported");
   }
 
   const credentials = attempt.result;
   if (credentials.platform === "web") {
     if (credentials.cachedUserInfo === "failed") {
-      return "Browser profile data could not be cleared.";
+      return t("auth.browserProfileDataCouldNotBe");
     }
     return outcome.remoteRevocation === "confirmed"
-      ? "Browser profile data was cleared and the server confirmed cookie sign-out."
-      : "Browser profile data was cleared, but the HttpOnly session cookie can only be cleared by confirmed server sign-out.";
+      ? t("auth.browserProfileDataWasClearedAnd")
+      : t("auth.browserProfileDataWasClearedBut");
   }
 
   if (credentials.nativeBearer === "failed") {
-    return "This device could not remove its secure native credential.";
+    return t("auth.thisDeviceCouldNotRemoveIts");
   }
   if (credentials.cachedUserInfo === "failed") {
-    return "This device removed its secure credential, but could not clear cached profile data.";
+    return t("auth.thisDeviceRemovedItsSecureCredential");
   }
-  return "This device removed its secure credential and cached profile data.";
+  return t("auth.thisDeviceRemovedItsSecureCredential2");
 }
 
 function privateImageCacheStatus(outcome: ClientLogoutOutcome): string {
   switch (outcome.purge.privateImageCaches.status) {
     case "cleared":
-      return "Private image cache cleanup completed.";
+      return t("auth.privateImageCacheCleanupCompleted");
     case "failed":
-      return "Private image cache cleanup could not be completed.";
+      return t("auth.privateImageCacheCleanupCouldNot2");
     default:
-      return "Private image cache cleanup was not requested.";
+      return t("auth.privateImageCacheCleanupWasNot");
   }
 }
 
 function protectedNavigationStatus(outcome: ClientLogoutOutcome): string {
   switch (outcome.purge.protectedNavigation.status) {
     case "cleared":
-      return "Protected navigation was reset.";
+      return t("auth.protectedNavigationWasReset");
     case "failed":
-      return "Protected navigation could not be reset.";
+      return t("auth.protectedNavigationCouldNotBeReset");
     default:
-      return "Protected navigation reset was not requested.";
+      return t("auth.protectedNavigationResetWasNotRequested");
   }
 }
 
 function credentialAdmissionStatus(outcome: ClientLogoutOutcome): string {
   const barrier = outcome.credentialAdmission;
   if (barrier.persistence.status === "not_requested") {
-    return "Credential admission marker was not requested.";
+    return t("auth.credentialAdmissionMarkerWasNotRequested");
   }
   if (barrier.persistence.status === "failed") {
-    return "The incomplete sign-out recovery marker could not be persisted.";
+    return t("auth.theIncompleteSignOutRecoveryMarker2");
   }
   if (barrier.removal.status === "cleared") {
-    return "Credential admission reopened after confirmed secure sign-out.";
+    return t("auth.credentialAdmissionReopenedAfterConfirmedSecure");
   }
   if (barrier.removal.status === "failed") {
-    return "Secure sign-out completed its other steps, but the recovery marker could not be removed.";
+    return t("auth.secureSignOutCompletedItsOther");
   }
-  return "Credential admission remains closed until secure sign-out cleanup is confirmed.";
+  return t("auth.credentialAdmissionRemainsClosedUntilSecure2");
 }
 
 /**
@@ -184,33 +187,26 @@ export function describeClientLogoutOutcome(
     !navigationFailed &&
     !barrierFailed;
 
-  let message = "Secure sign-out completed.";
+  let message = t("auth.secureSignOutCompleted");
   if (!complete && remoteFailed && credentialResult?.platform === "web") {
-    message =
-      "Secure sign-out is incomplete. This browser’s HttpOnly session cookie cannot be cleared locally until the server confirms sign-out. Retry secure sign-out.";
+    message = t("auth.secureSignOutIsIncompleteThis");
   } else if (
     !complete &&
     remoteFailed &&
     credentialResult?.platform === "native" &&
     credentialResult.nativeBearer === "failed"
   ) {
-    message =
-      "Secure sign-out is incomplete. The server could not confirm revocation and this device could not remove its secure credential. Retry secure sign-out before continuing.";
+    message = t("auth.secureSignOutIsIncompleteThe");
   } else if (!complete && localFailed) {
-    message =
-      "Secure sign-out is incomplete because local credential cleanup failed. Retry secure sign-out before continuing.";
+    message = t("auth.secureSignOutIsIncompleteBecause");
   } else if (!complete && cacheFailed) {
-    message =
-      "Secure sign-out is incomplete because private image cache cleanup failed. Retry secure sign-out before continuing.";
+    message = t("auth.secureSignOutIsIncompleteBecause2");
   } else if (!complete && navigationFailed) {
-    message =
-      "Secure sign-out is incomplete because protected navigation could not reset. Retry secure sign-out before continuing.";
+    message = t("auth.secureSignOutIsIncompleteBecause3");
   } else if (!complete && barrierFailed) {
-    message =
-      "Secure sign-out is incomplete because its recovery marker could not be confirmed. Retry secure sign-out before continuing.";
+    message = t("auth.secureSignOutIsIncompleteBecause4");
   } else if (!complete && remoteFailed) {
-    message =
-      "Secure sign-out could not be confirmed. Retry secure sign-out before continuing.";
+    message = t("auth.secureSignOutCouldNotBe");
   }
 
   return {
@@ -219,8 +215,8 @@ export function describeClientLogoutOutcome(
     message,
     remoteStatus:
       outcome.remoteRevocation === "confirmed"
-        ? "Remote session revocation was confirmed."
-        : "Remote session revocation could not be confirmed.",
+        ? t("auth.remoteSessionRevocationWasConfirmed")
+        : t("auth.remoteSessionRevocationCouldNotBe"),
     localCredentialStatus: localCredentialStatus(outcome),
     privateImageCacheStatus: privateImageCacheStatus(outcome),
     protectedNavigationStatus: protectedNavigationStatus(outcome),
@@ -236,7 +232,7 @@ export class ClientSessionLogoutIncompleteError extends Error {
     super(
       cause instanceof Error
         ? cause.message
-        : "Secure sign-out could not be completed.",
+        : t("auth.secureSignOutCouldNotBe2"),
     );
     this.name = "ClientSessionLogoutIncompleteError";
     this.outcome = outcome;
@@ -263,6 +259,8 @@ export async function purgeClientSession(
   queryClient: QueryClient,
   options: ClientSessionPurgeOptions = {},
 ): Promise<ClientSessionPurgeOutcome> {
+  clearOfflineQueryCache();
+  clearOfflineDraftOutbox();
   let cancellation: Promise<void> | undefined;
   try {
     cancellation = queryClient.cancelQueries();

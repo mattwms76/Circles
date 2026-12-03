@@ -36,6 +36,8 @@ export const stories = circlesStories.table(
       .default(sql`pg_catalog.statement_timestamp() + interval '24 hours'`)
       .notNull(),
     deletedAt: timestamp("deletedAt", { withTimezone: true }),
+    /** Age space of the author when the story was published. See posts.space. */
+    space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
   },
   (table) => [
     primaryKey({ name: "stories_pkey", columns: [table.id] }),
@@ -87,7 +89,11 @@ export const stories = circlesStories.table(
     ),
     check(
       "stories_media_check",
-      sql`${table.media} IS NULL OR ${table.media} ~ '^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$'`,
+      sql`${table.media} IS NULL OR ${table.media} ~ '^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$'`,
+    ),
+    check(
+      "stories_space_check",
+      sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
     ),
   ],
 );
@@ -130,6 +136,7 @@ const storiesInsertTarget = circlesStories.table("stories", {
   mediaType: varchar("mediaType", { length: 8 })
     .$type<StoryMediaType>()
     .notNull(),
+  space: varchar("space", { length: 8 }).$type<"teen" | "adult">(),
 });
 const storyViewsInsertTarget = circlesStories.table("story_views", {
   storyId: integer("storyId").notNull(),

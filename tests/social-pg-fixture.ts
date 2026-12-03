@@ -189,9 +189,14 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0015_circles_publish_post_receipts.sql",
       "operations/migrations/0017_member_features.sql",
       "operations/migrations/0033_circles_stories.sql",
+      // 0047 rewrites the stories media constraint to the /media/ prefix. Without
+      // it the stories readiness contract never matches, so any code path that
+      // consults story references throws instead of running.
+      "operations/migrations/0047_circles_media_prefix.sql",
       "operations/migrations/0034_media_deletion_jobs.sql",
       "operations/migrations/0035_moderation_appeals.sql",
       "operations/migrations/0036_device_push_tokens.sql",
+      "operations/migrations/0051_circles_push_installation_ownership.sql",
       "operations/migrations/0037_circles_age_spaces.sql",
       "operations/migrations/0038_circles_dm_safety.sql",
       "operations/migrations/0039_circles_platform_safety.sql",
@@ -201,6 +206,9 @@ export async function startSocialPostgresFixture() {
       "operations/migrations/0043_circles_activity_moderation_kinds.sql",
       "operations/migrations/0044_circles_deleted_live_hosts.sql",
       "operations/migrations/0045_circles_takedown_source.sql",
+      "operations/migrations/0046_circles_block_cutoffs.sql",
+      "operations/migrations/0047_circles_media_prefix.sql",
+      "drizzle/0005_content_space.sql",
     ])
       await pool.query(approval + readFileSync(path, "utf8"));
     // These suites predate the age gate and insert bare users. Give every fixture

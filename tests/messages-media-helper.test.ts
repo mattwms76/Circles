@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
   createMessageCompositionRetryId,
@@ -10,6 +9,7 @@ import {
 } from "../lib/media-cache";
 import { chatScreenSource } from "./helpers/chat-source";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
+import { readLocalizedSource } from "./helpers/localized-source";
 
 vi.mock("expo-image", () => ({
   Image: {
@@ -18,12 +18,12 @@ vi.mock("expo-image", () => ({
   },
 }));
 
-const readReceiptCoordinatorModule = readFileSync(
+const readReceiptCoordinatorModule = readLocalizedSource(
   new URL("../lib/read-receipt-coordinator.ts", import.meta.url),
   "utf8",
 );
 const chatScreen = chatScreenSource();
-const personRoute = readFileSync(
+const personRoute = readLocalizedSource(
   new URL("../app/person/[id].tsx", import.meta.url),
   "utf8",
 );
@@ -94,7 +94,7 @@ describe("messages/profile/media UI retry controls", () => {
     expect(personRoute).toContain("/^[1-9]\\d*$/");
     expect(personRoute).toContain("invalidPersonRoute");
     expect(profileScreen).toContain("invalidateProfileViews(utils)");
-    const policy = readFileSync(
+    const policy = readLocalizedSource(
       new URL("../lib/source-query-invalidation.ts", import.meta.url),
       "utf8",
     );
@@ -102,12 +102,12 @@ describe("messages/profile/media UI retry controls", () => {
       policy.indexOf("export async function invalidateProfileViews"),
       policy.indexOf("export async function invalidateModerationViews"),
     );
+    // Only the paged readers exist: the legacy unbounded list procedures were
+    // removed because one call could exhaust the database pool.
     for (const reader of [
-      "feed",
       "feedPage",
       "conversations",
       "profile",
-      "profiles",
       "profilesPage",
     ]) {
       expect(profilePolicy).toContain(`utils.social.${reader},`);

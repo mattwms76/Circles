@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MANAGEMENT_API_TOKEN_ENV,
-  MANAGEMENT_API_URL,
+  managementApiUrl,
   evaluateGatewayExposure,
   evaluateManagementApiEvidence,
   fetchManagementApiPostgrestEvidence,
@@ -11,6 +11,8 @@ import {
   parseArgs,
   runGatewayExposureVerification,
 } from "../../scripts/verify-database-gateway-exposure.mjs";
+
+process.env.CIRCLES_SUPABASE_PROJECT_REF = "exampleprojectref000";
 
 function postgrestResponse(overrides = {}) {
   return {
@@ -29,7 +31,7 @@ function authoritativeEvidence(overrides = {}) {
     provenance: {
       provider: "supabase",
       source: "supabase_management_api_and_dashboard",
-      project_ref: "vvclcsqletcxzoaayqzq",
+      project_ref: "exampleprojectref000",
       observed_at: "2026-10-27T11:51:00.000Z",
       reviewed: true,
     },
@@ -132,7 +134,7 @@ test("DB-13 pins one documented Management API request and keeps its absent auto
   });
 
   assert.ok(evidence);
-  assert.equal(request.url, MANAGEMENT_API_URL);
+  assert.equal(request.url, managementApiUrl());
   assert.equal(request.options.method, "GET");
   assert.equal(request.options.redirect, "error");
   assert.equal(request.options.headers.accept, "application/json");

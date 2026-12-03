@@ -7,7 +7,7 @@ import { C } from "../lib/circles-theme";
 import { SPACE, TYPE } from "../lib/ui-scales";
 
 import type { LiveMediaProps } from "./live-media-shared";
-export type { LiveMediaProps } from "./live-media-shared";
+import { t } from "../lib/i18n";
 
 /** Graceful fallback for an unsupported platform; web and native use platform files. */
 export default function LiveMedia({
@@ -17,7 +17,7 @@ export default function LiveMedia({
   errorRecoveryInRoute = false,
   onMediaPhaseChange,
 }: LiveMediaProps) {
-  const message = "Live video is not supported on this platform.";
+  const message = t("live.liveVideoIsNotSupportedOn");
   const callbackRef = useRef({ onError, onMediaPhaseChange });
   const [client] = useState(createTRPCClient);
 
@@ -46,14 +46,17 @@ export default function LiveMedia({
         )
         .catch(() => undefined);
     }
-    // Callback identities intentionally do not restart this lifecycle.
-  }, [client, host, streamId]);
+    // Callback identities intentionally do not restart this lifecycle; the
+    // message is a stable string for the mounted locale.
+  }, [client, host, message, streamId]);
 
   return (
     <View style={styles.frame}>
       <View style={styles.statusBackplate}>
         <StatusMessage
-          message={errorRecoveryInRoute ? "Video unavailable" : message}
+          message={
+            errorRecoveryInRoute ? t("common.videoUnavailable") : message
+          }
           tone="error"
           announce={!errorRecoveryInRoute}
           style={styles.message}

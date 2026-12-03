@@ -14,6 +14,7 @@ import { CreateMediaSection } from "./create-media-section";
 import { CreateLiveNotice } from "./create-live-notice";
 import { CreatePublishActions } from "./create-publish-actions";
 import { CreateRecorderModal } from "./create-recorder-modal";
+import { t } from "../../lib/i18n";
 
 export function CreateScreenView({
   acceptRecording,
@@ -131,12 +132,12 @@ export function CreateScreenView({
       <ScreenMetadata
         title={
           mode === "circle"
-            ? "Create a circle"
+            ? t("create.createACircle")
             : mode === "live"
-              ? "Start a live conversation"
+              ? t("create.startALiveConversation")
               : mode === "story"
-                ? "Share a story"
-                : "Share a moment"
+                ? t("create.shareAStory")
+                : t("common.shareAMoment")
         }
       />
       <CreateHeader
@@ -163,15 +164,15 @@ export function CreateScreenView({
             paddingBottom: insets.bottom + 30,
           }}
         >
-          <T style={s.eyebrow}>MAKE A LITTLE CONNECTION</T>
+          <T style={s.eyebrow}>{t("create.makeALittleConnection")}</T>
           <Heading style={s.title}>
             {mode === "circle"
-              ? "Bring your people together."
+              ? t("create.bringYourPeopleTogether")
               : mode === "live"
-                ? "A moment, in real time."
+                ? t("create.aMomentInRealTime")
                 : mode === "story"
-                  ? "A little of your day."
-                  : "What’s your world today?"}
+                  ? t("create.aLittleOfYourDay")
+                  : t("create.whatsYourWorldToday")}
           </Heading>
           <CreateModePicker
             isDraftLocked={isDraftLocked}
@@ -195,18 +196,18 @@ export function CreateScreenView({
             <Empty
               headingLevel={2}
               icon="person-outline"
-              title="We couldn’t confirm your sign-in."
-              text="Check your connection and try again."
-              action="Try again"
+              title={t("common.weCouldntConfirmYourSignIn")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
               onAction={() => void refresh()}
             />
           ) : authPresentation === "guest" || !user ? (
             <Empty
               headingLevel={2}
               icon="person-outline"
-              title="Make yourself at home."
-              text="Sign in to share something, create your own community, or go live."
-              action="Sign in"
+              title={t("create.makeYourselfAtHome")}
+              text={t("create.signInToShareSomethingCreate")}
+              action={t("common.signIn")}
               onAction={showLogin}
             />
           ) : (

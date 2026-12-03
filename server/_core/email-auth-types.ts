@@ -9,8 +9,13 @@ import { type EmailIdentityStore } from "./email-identity";
 
 import { type EmailAuthAdmission } from "./email-auth-throttle";
 
-/** Exact deployment-owned Supabase Auth origin; no configurable host aliases exist. */
+/**
+ * Historical project origin kept for tests and operator docs. Runtime acceptance
+ * is any exact `https://<project-ref>.supabase.co` origin, not this one value.
+ */
 export const SUPABASE_AUTH_URL = "https://vvclcsqletcxzoaayqzq.supabase.co";
+
+export const SUPABASE_PROJECT_ORIGIN = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/;
 
 export const EMAIL_AUTH_TIMEOUT_MS = 8_000;
 

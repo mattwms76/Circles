@@ -62,19 +62,25 @@ BEGIN
     AS $body$
     DECLARE
       purged integer;
+      posters_in_use text[] := ARRAY[]::text[];
     BEGIN
       IF retention < interval '1 day' THEN
         RAISE EXCEPTION 'Story retention must be at least one day';
       END IF;
+      IF pg_catalog.to_regclass('circles_app."postVideoPosters"') IS NOT NULL THEN
+        EXECUTE 'SELECT COALESCE(pg_catalog.array_agg(DISTINCT poster), ARRAY[]::text[]) FROM circles_app."postVideoPosters"'
+          INTO posters_in_use;
+      END IF;
       -- Queue the stored media for physical deletion unless something still uses it: a post, a
-      -- message, a story that is not being purged, a profile avatar or cover, a circle image or a
-      -- stream thumbnail. The upload row is kept under the same rule.
+      -- video poster, a message, a story that is not being purged, a profile avatar or cover, a
+      -- circle image or a stream thumbnail. The upload row is kept under the same rule.
       INSERT INTO circles_app."mediaDeletionJobs" ("storageKey", "reason")
       SELECT DISTINCT su."storageKey", 'story_expired'
       FROM circles_stories.stories s
       JOIN circles_app."socialUploads" su ON su.url = s.media
       WHERE s."expiresAt" < pg_catalog.statement_timestamp() - retention
         AND s.media IS NOT NULL
+        AND NOT (s.media = ANY(posters_in_use))
         AND NOT EXISTS (SELECT 1 FROM circles_app.posts p WHERE p.media = s.media)
         AND NOT EXISTS (SELECT 1 FROM circles_app.messages m WHERE m.media = s.media)
         AND NOT EXISTS (SELECT 1 FROM circles_stories.stories o WHERE o.media = s.media
@@ -90,6 +96,7 @@ BEGIN
       ), freed AS (
         DELETE FROM circles_app."socialUploads" su
         WHERE su.url IN (SELECT media FROM gone WHERE media IS NOT NULL)
+          AND NOT (su.url = ANY(posters_in_use))
           AND NOT EXISTS (SELECT 1 FROM circles_app.posts p WHERE p.media = su.url)
           AND NOT EXISTS (SELECT 1 FROM circles_app.messages m WHERE m.media = su.url)
           AND NOT EXISTS (SELECT 1 FROM circles_stories.stories o WHERE o.media = su.url

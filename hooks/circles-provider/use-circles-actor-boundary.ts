@@ -1,4 +1,5 @@
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { attachOfflineQueryCache } from "../../lib/offline-query-cache";
 import { credentialAdmission } from "../../lib/credential-admission";
 import * as Auth from "@/lib/_core/auth";
 import { clearPrivateImageCaches } from "@/lib/media-cache";
@@ -7,6 +8,7 @@ import { resetActorScopedClientState } from "../../lib/actor-boundary";
 import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 import type { useCirclesNotices } from "./use-circles-notices";
+import { t } from "../../lib/i18n";
 
 export function useCirclesActorBoundary(
   ctx: Pick<
@@ -88,10 +90,7 @@ export function useCirclesActorBoundary(
       if (credentialAdmission.getSnapshot().admitted) {
         Auth.beginIncompleteLogoutCredentialAdmission();
       }
-      showNotice(
-        "Private image cleanup failed. Retry secure sign-out before continuing.",
-        "error",
-      );
+      showNotice(t("shell.privateImageCleanupFailedRetrySecure"), "error");
     });
     return () => {
       disposed = true;
@@ -108,6 +107,11 @@ export function useCirclesActorBoundary(
     setLogin,
     setNotice,
   ]);
+
+  useEffect(() => {
+    if (typeof admittedActor !== "number") return;
+    return attachOfflineQueryCache(queryClient, admittedActor);
+  }, [admittedActor, queryClient]);
 
   return {};
 }

@@ -8,6 +8,7 @@ import type { useCircleBase } from "./use-circle-base";
 import type { useCircleData } from "./use-circle-data";
 import type { useCircleMembership } from "./use-circle-membership";
 import { CircleManageOutcome } from "./shared";
+import { t } from "../../lib/i18n";
 
 type CircleData = ReturnType<typeof useCircleData>;
 type CircleMemberItem = CircleData["memberItems"][number];
@@ -37,7 +38,13 @@ export function useCircleManage(
     > &
     Pick<
       ReturnType<typeof useCircleMembership>,
-      "approve" | "deletePost" | "refresh" | "remove" | "role" | "utils"
+      | "approve"
+      | "decline"
+      | "deletePost"
+      | "refresh"
+      | "remove"
+      | "role"
+      | "utils"
     >,
 ) {
   const {
@@ -46,6 +53,7 @@ export function useCircleManage(
     circleActionScope,
     circleId,
     currentHome,
+    decline,
     deletePost,
     feed,
     homeEditorScope,
@@ -122,15 +130,17 @@ export function useCircleManage(
           completeManageAction(pendingAction, {
             tone: "success",
             message: removesModeratorRole
-              ? `${member.user.name} is now a member.`
-              : `${member.user.name} is now a moderator.`,
+              ? t("circle.isNowAMember", { name: member.user.name })
+              : t("circle.isNowAModerator", { name: member.user.name }),
           });
           if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
         },
         onError: () =>
           completeManageAction(pendingAction, {
             tone: "error",
-            message: `We couldn’t update ${member.user.name}’s role. Try again.`,
+            message: t("circle.weCouldntUpdateSRoleTry", {
+              name: member.user.name,
+            }),
           }),
       },
     );
@@ -144,15 +154,16 @@ export function useCircleManage(
     if (!pendingAction) return;
 
     const declinesRequest = member.role === "pending";
-    remove.mutate(
+    // A pending request is declined, never removed: removal bans, a decline lets them ask again.
+    (declinesRequest ? decline : remove).mutate(
       { circleId, userId: member.user.id },
       {
         onSuccess: () => {
           completeManageAction(pendingAction, {
             tone: "success",
             message: declinesRequest
-              ? `${member.user.name}’s request was declined.`
-              : `${member.user.name} was removed from the circle.`,
+              ? t("circle.sRequestWasDeclined", { name: member.user.name })
+              : t("circle.wasRemovedFromTheCircle", { name: member.user.name }),
           });
           if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
         },
@@ -160,8 +171,10 @@ export function useCircleManage(
           completeManageAction(pendingAction, {
             tone: "error",
             message: declinesRequest
-              ? `We couldn’t decline ${member.user.name}’s request. Try again.`
-              : `We couldn’t remove ${member.user.name}. Try again.`,
+              ? t("circle.weCouldntDeclineSRequestTry", {
+                  name: member.user.name,
+                })
+              : t("circle.weCouldntRemoveTryAgain", { name: member.user.name }),
           }),
       },
     );
@@ -180,14 +193,16 @@ export function useCircleManage(
         onSuccess: () => {
           completeManageAction(pendingAction, {
             tone: "success",
-            message: `${member.user.name} is now in your circle.`,
+            message: t("circle.isNowInYourCircle", { name: member.user.name }),
           });
           if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
         },
         onError: () =>
           completeManageAction(pendingAction, {
             tone: "error",
-            message: `We couldn’t approve ${member.user.name}’s request. Try again.`,
+            message: t("circle.weCouldntApproveSRequestTry", {
+              name: member.user.name,
+            }),
           }),
       },
     );
@@ -202,7 +217,7 @@ export function useCircleManage(
         onSuccess: () => {
           completeManageAction(pendingAction, {
             tone: "success",
-            message: "The post was removed from the circle.",
+            message: t("circle.thePostWasRemovedFromThe"),
           });
           if (!isCurrentCircleActionScope(pendingAction.operation)) return;
           void feed.refetch();
@@ -216,7 +231,7 @@ export function useCircleManage(
         onError: () =>
           completeManageAction(pendingAction, {
             tone: "error",
-            message: "We couldn’t remove that post. Try again.",
+            message: t("circle.weCouldntRemoveThatPostTry"),
           }),
       },
     );

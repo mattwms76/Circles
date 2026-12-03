@@ -7,7 +7,7 @@ description: Audit and recover Expo/React Native applications with Express/tRPC 
 
 ## Establish authorization and the current surface
 
-Identify whether the user requests an audit, downloadable tooling/patches, or actual application recovery/deployment. Deliver artifacts only for artifact requests; do not silently restart, migrate, push or deploy. Read the applicable WebDev/Expo guidance and current tool definitions before operating managed projects. Keep the mobile canonical repository Manus-managed and preserve app identifiers, ports and user navigation preferences.
+Identify whether the user requests an audit, downloadable tooling/patches, or actual application recovery/deployment. Deliver artifacts only for artifact requests; do not silently restart, migrate, push or deploy. Read the applicable WebDev/Expo guidance and current tool definitions before operating managed projects. Keep the mobile canonical repository the previous platform-managed and preserve app identifiers, ports and user navigation preferences.
 
 Record the active device, bound project directory, current source commit/tree, worktree changes and available prior evidence. Compare prior findings only against the same source; never count an unapplied candidate or its tests as current behavior. Preserve concurrent changes. Inspect connectors before using an external service and use its authorized interface.
 
@@ -25,7 +25,7 @@ Use [runtime-recovery.md](references/runtime-recovery.md) for trusted refresh, p
 
 Discover current public addresses from configuration/environment rather than copying an old session URL. For managed Expo, retain API 3000 and Metro 8081. Synchronize trusted runtime through the real `webdev.config` `GET env` operation and require applied sync; do not invent a standalone MCP CLI. Validate the new settings read-only before stopping anything.
 
-Restart only the identified API service when it needs refreshed settings. Preserve healthy Metro; never wildcard-kill unrelated processes, switch ports, or start an unmanaged detached daemon. In Manus, use the authorized job/service tools with the exact project `cwd` and `service=true`; remove CI from resident development processes. For local operators, use an explicitly configured existing manager/restart adapter.
+Restart only the identified API service when it needs refreshed settings. Preserve healthy Metro; never wildcard-kill unrelated processes, switch ports, or start an unmanaged detached daemon. In the previous platform, use the authorized job/service tools with the exact project `cwd` and `service=true`; remove CI from resident development processes. For local operators, use an explicitly configured existing manager/restart adapter.
 
 Read `scripts/recover-api.mjs --help` and [runtime-recovery.md](references/runtime-recovery.md) before using the bundled one-shot utility. Supply `--project-dir` for the actual current source repository when running the skill's copy; the skill directory is not the app. Use dry-run first for recovery. After Host-managed recovery, use `--verify-only` against the current explicitly supplied public origin without any additional restart or runtime-secret export. Public HTTPS proxy verification is distinct from fixed internal API 3000/Metro 8081 listener policy; do not demand public port 3000 or reuse historical Preview addresses.
 

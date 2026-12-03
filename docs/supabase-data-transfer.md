@@ -32,6 +32,14 @@ circles_app."_dataMigrations"
 
 The importer opens its target only through `server/_core/postgres-config.mjs`. That shared helper validates the authorized project, normalizes the session-pooler connection in memory, and verifies the supplied public Supabase CA. It reads `SUPABASE_DATABASE_URL` only in memory. The preserved `DATABASE_URL` is used only as the original MySQL/TiDB source and is never changed.
 
+### MySQL source transport
+
+Remote MySQL/TiDB sources require TLS 1.2 or newer with both certificate-chain validation (`rejectUnauthorized: true`) and hostname verification (`verifyIdentity: true`). There is no plaintext fallback when the server does not offer TLS or when verification fails. The source must use a DNS hostname matching its certificate; non-loopback IP literals are rejected because mysql2's TLS path does not reliably verify the intended IP identity. Node's default certificate trust store is used. If a private source CA is required, supply it through Node's trusted `NODE_EXTRA_CA_CERTS` mechanism at process startup, not through the database URL.
+
+Only the exact hosts `127.0.0.1`, `::1`, and `localhost` are eligible for the local plaintext exception. `localhost` is pinned to `127.0.0.1` before connecting, without a DNS lookup; IPv6 loopback is passed as the literal `::1`. Other `127.*` addresses, IPv4-mapped IPv6 addresses, private/LAN IPs, hostnames merely containing `localhost`, and DNS names that resolve to loopback do not receive this exception. Use the remote DNS/TLS path if verified TLS is required even for a locally hosted source.
+
+The importer constructs explicit mysql2 options from the URL's host, port, username, password, and database path only. **All `DATABASE_URL` query options are ignored**, including `ssl`, `sslmode`, `verifyIdentity`, `rejectUnauthorized`, `flags`, `uri`, `socketPath`, `stream`, and `debug`. They cannot disable TLS, redirect a loopback connection, or enable credential-bearing driver debug output. Source connection errors are reduced to a fixed safety code; the URL, credentials, and raw driver messages are never logged.
+
 ## Source snapshot and transfer safety
 
 All source reads use a single bounded, keyset-paginated transaction and UTC timestamp handling. No source `INSERT`, `UPDATE`, `DELETE`, `DDL`, export, or seed action exists in the utility.
@@ -74,7 +82,7 @@ The apply entry intentionally omits the acknowledgement; the parent must append 
 
 ## Local checks
 
-The transfer-only test file is `tests/supabase-data-transfer.test.ts`. It uses synthetic values and mocks only. It checks inventory completeness, durable-session/marker/upload/watermark/live coverage, TiDB and MySQL snapshot selection, bounded keyset SQL, UTC canonical digest equivalence, and the apply acknowledgement guard.
+The transfer-only test file is `tests/supabase-data-transfer.test.ts`. It uses synthetic values, mocks, and a loopback-only protocol fixture with the installed mysql2 driver; no real database or external service is contacted. It checks remote verified-TLS options, resistance to URI overrides, narrow pinned-loopback handling, IP-identity rejection, source-error redaction in every mode, and rejection of a plaintext-only peer before authentication. It also checks inventory completeness, durable-session/marker/upload/watermark/live coverage, TiDB and MySQL snapshot selection, bounded keyset SQL, UTC canonical digest equivalence, and the apply acknowledgement guard.
 
 ```sh
 env -i PATH="$PATH" HOME="$HOME" LANG=C CI=1 pnpm exec vitest run tests/supabase-data-transfer.test.ts

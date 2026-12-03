@@ -14,10 +14,10 @@ Sign-in and export use one limiter, `server/rate-limit.ts`:
   single atomic upsert per attempt. The database clock decides when a window ends.
 - `RATE_LIMIT_STORE=memory` uses process memory on purpose (local development, one instance).
 - `RATE_LIMIT_STORE=database` never falls back: a missing table or database is an error.
-- Unset (default): database. If the table is not installed yet, one `rate_limit.store_fallback`
-  warning is logged and memory is used; the database is tried again every five minutes, so applying
-  the migration needs no restart. If there is no database at all, development uses memory and
-  production fails closed with the typed `DatabaseUnavailableError` (HTTP 503).
+- Unset (default): database. In development, a missing table logs one `rate_limit.store_fallback`
+  warning and uses memory temporarily; it retries the database after five minutes, so applying the
+  migration needs no restart. Production never falls back to per-process counters: a missing table,
+  missing database or explicit memory mode fails closed with `DatabaseUnavailableError` (HTTP 503).
 - Keys never hold an email address or a network address in clear text (digests only).
 
 ## Limits that protect one process: per-process by design
@@ -27,6 +27,14 @@ Sign-in and export use one limiter, `server/rate-limit.ts`:
 database counter cannot do that job and would add a database round trip to every request, so they
 stay in memory. They are defence in depth: a proxy or WAF still has to enforce a distributed edge
 limit.
+
+## Realtime across API instances
+
+The SSE subscriber map is local to each API process, but event delivery is not limited to that map:
+`server/realtime-bus.ts` publishes content-free change notifications with PostgreSQL `pg_notify`
+and holds a restricted runtime-role connection on `LISTEN` while that process has SSE subscribers.
+The listener reconnects after connection failures and is released during database shutdown. A lost
+notification can delay freshness, not lose data; clients keep their authorized polling fallback.
 
 ## Who is the client
 

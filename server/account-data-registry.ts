@@ -7,11 +7,11 @@
  * `tests/account-export-coverage.test.ts` walks every table in the Drizzle schema and fails when a
  * table with a user column is in neither list, so a new table cannot be forgotten.
  *
- * Each section is read in pages (ordered by a numeric cursor column) so an account with years of
+ * Each section is read in pages (ordered by a stable cursor column) so an account with years of
  * history cannot make one request load unbounded rows into memory.
  */
 
-import { and, asc, eq, gt, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, or, type SQL } from "drizzle-orm";
 import {
   getTableConfig,
   type AnyPgTable,
@@ -39,7 +39,17 @@ import {
   activityItems,
   activityPreferences,
 } from "../drizzle/activity-schema";
-import { liveChat, liveViewers, streams } from "../drizzle/live-schema";
+import {
+  liveChat,
+  liveViewerMutes,
+  liveViewers,
+  scheduledStreams,
+  streams,
+} from "../drizzle/live-schema";
+import {
+  teenGraduationChoices,
+  teenGraduationReminders,
+} from "../drizzle/graduation-schema";
 import { moderationAppeals } from "../drizzle/moderation-schema";
 import { circlePrompts } from "../drizzle/member-features-schema";
 import { postPublishReceipts } from "../drizzle/post-publish-receipt-schema";
@@ -47,9 +57,13 @@ import {
   accountSuspensions,
   directMessageRequests,
   safetyReports,
+  safetyReportAttempts,
   userAgeRecords,
   userBlocks,
   userMutes,
+  circleBans,
+  postShares,
+  circleMemberAudit,
 } from "../drizzle/safety-schema";
 import { stories, storyViews } from "../drizzle/stories-schema";
 import type { CirclesTransaction } from "./db";
@@ -57,16 +71,18 @@ import type { CirclesTransaction } from "./db";
 /** Rows per section per request. Larger histories continue with `afterId`. */
 export const EXPORT_PAGE_SIZE = 2_000;
 
-export type SectionPage = { afterId: number | null; limit: number };
+export type SectionPage = { afterId: number | string | null; limit: number };
 export type SectionResult = {
   rows: unknown[];
-  nextAfterId: number | null;
+  nextAfterId: number | string | null;
   truncated: boolean;
 };
 
 export type ExportSection = {
   /** Key in the exported JSON. */
   key: string;
+  /** Cursor type required for continuation requests; numeric by default. */
+  cursorType?: "number" | "string";
   /** `schema.table` names this section accounts for (checked by the coverage test). */
   covers: readonly string[];
   /** The tables behind `covers`; they also drive the under-16 shell scrub. */
@@ -86,8 +102,9 @@ export function tableId(table: AnyPgTable): string {
 }
 
 type OwnRowsOptions = {
-  /** Integer column used to continue after a full page. Unique per person within this query. */
+  /** Stable column used to continue after a full page; unique within this query. */
   cursor?: PgColumn;
+  cursorType?: "number" | "string";
   columns?: Record<string, PgColumn | SQL>;
 };
 
@@ -105,7 +122,14 @@ function ownRows(
     const cursor = options.cursor;
     const condition = and(
       where(userId),
-      cursor && page.afterId !== null ? gt(cursor, page.afterId) : undefined,
+      cursor && page.afterId !== null
+        ? gt(
+            cursor,
+            (options.cursorType === "string"
+              ? String(page.afterId)
+              : Number(page.afterId)) as never,
+          )
+        : undefined,
     );
     const base = options.columns ? tx.select(options.columns) : tx.select();
     const query = (
@@ -124,9 +148,12 @@ function ownRows(
     const truncated = rows.length > page.limit;
     const visible = truncated ? rows.slice(0, page.limit) : rows;
     const last = visible[visible.length - 1];
+    const cursorValue =
+      cursor && last ? (last[cursor.name] ?? last["id"]) : null;
     const nextAfterId =
-      truncated && cursor && last
-        ? Number(last[cursor.name] ?? last["id"])
+      truncated &&
+      (typeof cursorValue === "string" || typeof cursorValue === "number")
+        ? cursorValue
         : null;
     return { rows: visible, nextAfterId, truncated };
   };
@@ -144,6 +171,7 @@ function section(
     covers: [tableId(table)],
     tables: [table],
     single,
+    cursorType: rest.cursorType ?? "number",
     load: ownRows(table, where, rest),
   };
 }
@@ -213,7 +241,7 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
           and(
             eq(conversationParticipants.userId, userId),
             page.afterId !== null
-              ? gt(conversationParticipants.id, page.afterId)
+              ? gt(conversationParticipants.id, Number(page.afterId))
               : undefined,
           ),
         )
@@ -253,6 +281,20 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   section("savedPosts", bookmarks, (id) => eq(bookmarks.userId, id), {
     cursor: bookmarks.id,
   }),
+  // A removal that sticks is a record about the person removed, so it is theirs to see.
+  section("circleRemovals", circleBans, (id) => eq(circleBans.userId, id), {
+    cursor: circleBans.id,
+  }),
+  section("sharedPosts", postShares, (id) => eq(postShares.userId, id), {
+    cursor: postShares.id,
+  }),
+  // Decisions taken about this person in a circle are theirs to see.
+  section(
+    "circleMemberDecisions",
+    circleMemberAudit,
+    (id) => eq(circleMemberAudit.subjectId, id),
+    { cursor: circleMemberAudit.id },
+  ),
   section("likes", reactions, (id) => eq(reactions.userId, id), {
     cursor: reactions.id,
   }),
@@ -334,6 +376,31 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
   section("liveChatMessages", liveChat, (id) => eq(liveChat.userId, id), {
     cursor: liveChat.id,
   }),
+  // Mutes name both the muted viewer and the host who muted them, so both see their side.
+  section(
+    "liveViewerMutes",
+    liveViewerMutes,
+    (id) => or(eq(liveViewerMutes.userId, id), eq(liveViewerMutes.mutedBy, id)),
+    { cursor: liveViewerMutes.id },
+  ),
+  section(
+    "scheduledStreams",
+    scheduledStreams,
+    (id) => eq(scheduledStreams.hostId, id),
+    { cursor: scheduledStreams.id },
+  ),
+  section(
+    "teenGraduationChoices",
+    teenGraduationChoices,
+    (id) => eq(teenGraduationChoices.userId, id),
+    { cursor: teenGraduationChoices.id },
+  ),
+  section(
+    "teenGraduationReminders",
+    teenGraduationReminders,
+    (id) => eq(teenGraduationReminders.userId, id),
+    { cursor: teenGraduationReminders.userId },
+  ),
   section(
     "appeals",
     moderationAppeals,
@@ -357,6 +424,20 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
       },
     },
   ),
+  section(
+    "reportFilingHistory",
+    safetyReportAttempts,
+    (id) => eq(safetyReportAttempts.reporterId, id),
+    {
+      cursor: safetyReportAttempts.id,
+      columns: {
+        id: safetyReportAttempts.id,
+        targetType: safetyReportAttempts.targetType,
+        targetId: safetyReportAttempts.targetId,
+        createdAt: safetyReportAttempts.createdAt,
+      },
+    },
+  ),
   section("legacyReportsFiled", reports, (id) => eq(reports.reporterId, id), {
     cursor: reports.id,
   }),
@@ -365,8 +446,9 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
     postPublishReceipts,
     (id) => eq(postPublishReceipts.actorId, id),
     {
-      // postId is unique per receipt; the receipts table has no dependable serial id column.
-      cursor: postPublishReceipts.postId,
+      // A deleted post leaves a null postId; use the immutable receipt identity for pagination.
+      cursor: postPublishReceipts.operationId,
+      cursorType: "string",
       columns: {
         operationId: postPublishReceipts.operationId,
         postId: postPublishReceipts.postId,
@@ -434,7 +516,7 @@ export function findSection(key: string): ExportSection | undefined {
 }
 
 /** Column names that point at a person when a table has no foreign key saying so. */
-export const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
+const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
   "userId",
   "authorId",
   "ownerId",
@@ -457,7 +539,7 @@ export const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
   "suspendedBy",
 ]);
 
-export type ShellScrubStep = {
+type ShellScrubStep = {
   table: AnyPgTable;
   column: PgColumn;
   /** `delete` removes the row; `null` keeps the row without the person. */

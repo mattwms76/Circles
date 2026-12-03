@@ -55,6 +55,9 @@ database.$client.query = async (...args) => {
   }
 };
 const app = express();
+// Match production's JSON parsing (server/_core/index.ts) so routes receive the same request
+// shape. Without it the native exchange sees no body and refuses every handoff.
+app.use(express.json({ limit: 1 * 1024 * 1024 }));
 registerOAuthRoutes(app);
 const server = app.listen(0, "127.0.0.1", () => {
   const port = server.address().port;

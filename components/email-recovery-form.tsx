@@ -17,6 +17,7 @@ import {
   useEmailRecoveryRequest,
   useEmailResendCooldown,
 } from "@/hooks/use-email-auth-recovery";
+import { t } from "../lib/i18n";
 
 export function EmailRecoveryFrame({
   title,
@@ -94,12 +95,14 @@ export function EmailDeliveryForm({
     );
   };
   const action =
-    kind === "reset" ? "Send a new reset link" : "Resend confirmation email";
+    kind === "reset"
+      ? t("auth.sendANewResetLink")
+      : t("auth.resendConfirmationEmail");
   return (
     <View style={{ gap: 14 }}>
       <Input
-        accessibilityLabel="Email address"
-        label="EMAIL ADDRESS"
+        accessibilityLabel={t("auth.emailAddress")}
+        label={t("common.emailAddress")}
         autoCapitalize="none"
         autoComplete="email"
         autoCorrect={false}
@@ -107,7 +110,7 @@ export function EmailDeliveryForm({
         keyboardType="email-address"
         textContentType="emailAddress"
         returnKeyType="done"
-        placeholder="you@example.com"
+        placeholder={t("auth.youExampleCom")}
         value={email}
         onChangeText={(value) => {
           setEmail(value);
@@ -129,7 +132,10 @@ export function EmailDeliveryForm({
       <Button
         title={
           cooldown.secondsRemaining
-            ? `${action} (${cooldown.secondsRemaining}s)`
+            ? t("auth.actionWithCooldown", {
+                action,
+                seconds: cooldown.secondsRemaining,
+              })
             : action
         }
         accessibilityLabel={action}
@@ -138,11 +144,10 @@ export function EmailDeliveryForm({
         onPress={submit}
       />
       {request.pending && (
-        <Button title="Cancel" secondary onPress={request.cancel} />
+        <Button title={t("common.cancel")} secondary onPress={request.cancel} />
       )}
       <T variant="caption" style={{ color: C.secondary }}>
-        For your privacy, this message doesn’t confirm whether an account
-        exists.
+        {t("auth.forYourPrivacyThisMessageDoesnt")}
       </T>
     </View>
   );

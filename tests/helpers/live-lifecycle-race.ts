@@ -179,11 +179,9 @@ export class LiveLifecycleRaceFixture {
     return {
       then: <TResult1 = FixtureStream[], TResult2 = never>(
         onfulfilled?:
-          | ((value: FixtureStream[]) => TResult1 | PromiseLike<TResult1>)
-          | null,
+          ((value: FixtureStream[]) => TResult1 | PromiseLike<TResult1>) | null,
         onrejected?:
-          | ((reason: unknown) => TResult2 | PromiseLike<TResult2>)
-          | null,
+          ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
       ) => read().then(onfulfilled, onrejected),
       limit: async (_limit: number) => read(),
     };
@@ -309,8 +307,7 @@ export class LiveLifecycleRaceFixture {
       then: <TResult1 = T, TResult2 = never>(
         onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null,
         onrejected?:
-          | ((reason: unknown) => TResult2 | PromiseLike<TResult2>)
-          | null,
+          ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
       ) => Promise.resolve(read()).then(onfulfilled, onrejected),
       limit: async (_limit: number) => read(),
     };

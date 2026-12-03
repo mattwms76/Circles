@@ -1,7 +1,19 @@
-import { useCallback, useEffect, useRef } from "react";
-import { Platform } from "react-native";
-import { registerForPushNotifications } from "../../lib/push-registration";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  registerForPushNotifications,
+  subscribeToPushResponses,
+} from "../../lib/push-registration";
+import {
+  activeChatConversationId,
+  shouldRefreshActiveChatThread,
+} from "../../lib/live-chat-refresh";
+import {
+  applyHealthyRealtimeEvent,
+  invalidateForRealtimeEvent,
+} from "../../lib/live-chat-realtime-apply";
+import { applyLiveRealtimeEvent } from "../../lib/live-realtime-apply";
 import { connectRealtime } from "../../lib/realtime-client";
+import type { RealtimeEvent } from "../../server/realtime-bus";
 import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 
@@ -11,33 +23,88 @@ export function useCirclesLive(
 ) {
   const { authState, utils, visibleUser } = ctx;
   const pushRegisteredFor = useRef<number | null>(null);
+  // Stream health: true while the realtime stream is live, on web (fetch
+  // streaming) and native (XHR streaming). Polling stays as the fallback and
+  // the thread's fast poll tightens to a slow cadence while connected.
+  const [realtimeStreamHealthy, setRealtimeStreamHealthy] = useState(false);
+  const streamHealthyRef = useRef(false);
+  useEffect(() => {
+    streamHealthyRef.current = realtimeStreamHealthy;
+  }, [realtimeStreamHealthy]);
+
+  const handleRealtimeEvent = useCallback(
+    (event: RealtimeEvent) => {
+      const active = activeChatConversationId();
+      const viewerId = visibleUser?.id;
+      if (!viewerId) return;
+      // Live-stream hints refetch live.chat / live.list; they never touch inbox or activity.
+      if (
+        applyLiveRealtimeEvent(
+          utils as unknown as Parameters<typeof applyLiveRealtimeEvent>[0],
+          event,
+        )
+      ) {
+        return;
+      }
+      if (streamHealthyRef.current) {
+        const threadConversation =
+          event.type === "message" &&
+          shouldRefreshActiveChatThread(event, active)
+            ? active
+            : null;
+        void applyHealthyRealtimeEvent(
+          utils as Parameters<typeof applyHealthyRealtimeEvent>[0],
+          event,
+          threadConversation,
+        ).catch(() => {
+          invalidateForRealtimeEvent(
+            utils as Parameters<typeof invalidateForRealtimeEvent>[0],
+            event,
+            active,
+          );
+        });
+        return;
+      }
+      invalidateForRealtimeEvent(
+        utils as Parameters<typeof invalidateForRealtimeEvent>[0],
+        event,
+        active,
+      );
+    },
+    [utils, visibleUser?.id],
+  );
+
   useEffect(() => {
     if (authState !== "authenticated" || !visibleUser?.id) return;
     const userId = visibleUser.id;
     if (pushRegisteredFor.current !== userId) {
       pushRegisteredFor.current = userId;
-      void registerForPushNotifications((input) =>
-        utils.client.push.register.mutate(input),
+      void registerForPushNotifications(
+        (input) => utils.client.push.register.mutate(input),
+        userId,
       );
     }
-    if (Platform.OS !== "web") return;
-    // Realtime stream (web): refetch the affected lists the moment the server
-    // reports a change. Polling stays on as the fallback everywhere.
-    const connection = connectRealtime((event) => {
-      if (event.type === "message") {
-        void utils.social.conversations.invalidate();
-      } else {
-        void utils.activity.list.invalidate();
-        void utils.activity.unreadCount.invalidate();
-      }
+    const connection = connectRealtime(
+      handleRealtimeEvent,
+      setRealtimeStreamHealthy,
+    );
+    const stopPushResponses = subscribeToPushResponses?.((route) => {
+      void import("expo-router")
+        .then(({ router }) => {
+          router.push(route as never);
+        })
+        .catch(() => undefined);
     });
-    return () => connection.close();
-  }, [authState, visibleUser?.id, utils]);
+    return () => {
+      stopPushResponses?.();
+      connection.close();
+      setRealtimeStreamHealthy(false);
+    };
+  }, [authState, visibleUser?.id, utils, handleRealtimeEvent]);
 
-  // Logout forgets the registration so the next account registers its own device token.
   const forgetPushRegistration = useCallback(() => {
     pushRegisteredFor.current = null;
   }, []);
 
-  return { forgetPushRegistration };
+  return { forgetPushRegistration, realtimeStreamHealthy };
 }

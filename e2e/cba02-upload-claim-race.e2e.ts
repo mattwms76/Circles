@@ -111,7 +111,7 @@ function attachmentFor(kind: AttachmentKind, media: string): AttachmentResult {
 async function createUpload(): Promise<string> {
   const suffix = randomUUID();
   const key = `social-encrypted/${FIXTURE_USER_ID}/${suffix}.jpg.enc`;
-  const url = `/manus-storage/${key}`;
+  const url = `/media/${key}`;
   await adminPool!.query(
     `INSERT INTO circles_app."socialUploads"("userId", "storageKey", url, "mimeType", bytes)
      VALUES ($1, $2, $3, 'image/jpeg', 96)`,
@@ -275,8 +275,9 @@ afterAll(async () => {
   target = null;
 });
 
-describe.sequential(
+describe(
   "CBA-02 upload claim/discard PostgreSQL interleavings",
+  { concurrent: false },
   () => {
     it.each<AttachmentKind>(["post", "message", "profile", "cover"])(
       "does not leave an orphaned %s reference when discard obtains the upload lock first",

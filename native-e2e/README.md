@@ -41,7 +41,7 @@ Only real current credentials and IDs belong in this file; shown values are shap
     "privatePostId": 202,
     "moderationPendingMemberId": 203,
     "directConversationId": 204,
-    "attachmentPath": "/manus-storage/social-encrypted/101/00000000-0000-4000-8000-000000000000.jpg.enc",
+    "attachmentPath": "/media/social-encrypted/101/00000000-0000-4000-8000-000000000000.jpg.enc",
     "streamId": 205,
     "viewerGeneration": 1
   },
@@ -98,7 +98,7 @@ This sends one REST logout only for `accounts.logout`, then attempts `auth.me` w
 
 ## Maestro read-only navigation
 
-`maestro-authenticated-read-only.yaml` is intentionally a post-login navigation flow. It requires an already-authenticated installed Android build, resolves the actual `app/circle/[id].tsx` and `app/chat/[id].tsx` routes via the configured `manus252278368451773` scheme, and taps no mutation control. Run it only after the operator completes real OAuth in the app; do not put OAuth credentials, bearer tokens, or callback code into Maestro variables.
+`maestro-authenticated-read-only.yaml` is intentionally a post-login navigation flow. It requires an already-authenticated installed Android build, resolves the actual `app/circle/[id].tsx` and `app/chat/[id].tsx` routes via the configured `circles` scheme, and taps no mutation control. Run it only after the operator completes real OAuth in the app; do not put OAuth credentials, bearer tokens, or callback code into Maestro variables.
 
 ```sh
 PRIVATE_CIRCLE_ID=201 DIRECT_CONVERSATION_ID=204 \
@@ -109,7 +109,7 @@ The checked UI text is drawn from the current source: `CIRCLE SPACE`, the `Membe
 
 ## Manual physical-device flow
 
-On a physical installed build, select **Sign in** and finish the real provider interaction. The callback must return through `manus252278368451773:///oauth/callback`, as built by `constants/oauth.ts`; do not inject a callback or SecureStore value. Close and reopen the app, then confirm the existing session resolves through `/api/auth/me` rather than a stale cached profile. `lib/_core/auth.ts` stores the bearer <redacted> display record in SecureStore, and `hooks/circles-context.tsx` validates that session remotely.
+On a physical installed build, select **Sign in** and finish the real provider interaction. The callback must return through `circles:///oauth/callback`, as built by `constants/oauth.ts`; do not inject a callback or SecureStore value. Close and reopen the app, then confirm the existing session resolves through `/api/auth/me` rather than a stale cached profile. `lib/_core/auth.ts` stores the bearer <redacted> display record in SecureStore, and `hooks/circles-context.tsx` validates that session remotely.
 
 Use the approved member account to open the existing private circle and direct conversation and view the nominated attachment. With a separate physical host and viewer account, start only the pre-existing disposable stream. On the host, accept camera and microphone permissions and wait for the source's `live.heartbeat({ ready: true })` path to show `LIVE`; on the viewer, confirm the real remote video. Reload the host’s live screen, then confirm the viewer goes through the generation-bound rejoin state and receives fresh video. End the disposable stream with **End live session** and confirm the host and viewer leave the live screen. Do not treat Expo Go’s expected WebRTC warning as a pass.
 

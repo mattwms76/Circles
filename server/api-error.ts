@@ -18,3 +18,13 @@ export function liveHostId(stream: { hostId: number | null }): number {
   if (stream.hostId === null) apiError("NOT_FOUND", "Live stream not found.");
   return stream.hostId;
 }
+
+/** Rejects a request whose client-cached viewerScope no longer matches the signed-in session. */
+export function assertViewerScope(
+  viewerId: number,
+  viewerScope: unknown,
+): void {
+  if (viewerScope !== viewerId) {
+    apiError("CONFLICT", "Account changed. Please try again.");
+  }
+}

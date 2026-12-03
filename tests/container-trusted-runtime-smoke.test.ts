@@ -16,10 +16,11 @@ describe("container trusted-runtime smoke contract", () => {
     expect(missing).toBeGreaterThan(-1);
     expect(missing).toBeLessThan(configured);
     for (const key of [
-      "MANUS_JWT_SECRET",
-      "MANUS_PROJECT_ID",
-      "MANUS_OAUTH_API_URL",
-      "MANUS_OAUTH_PORTAL_URL",
+      "CIRCLES_SESSION_SECRET",
+      "CIRCLES_APP_ID",
+      "CIRCLES_EMAIL_AUTH_ENABLED",
+      "SUPABASE_AUTH_URL",
+      "SUPABASE_AUTH_PUBLISHABLE_KEY",
       "SUPABASE_DATABASE_URL",
     ]) {
       expect(workflow).toContain(`--env ${key}`);

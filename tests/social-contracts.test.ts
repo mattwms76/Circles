@@ -78,11 +78,11 @@ beforeEach(() => {
   mocks.validate.mockResolvedValue(undefined);
   mocks.reserve.mockImplementation(async (_db, input) => ({
     ...input,
-    url: `/manus-storage/${input.storageKey}`,
+    url: `/media/${input.storageKey}`,
   }));
   mocks.storage.mockImplementation(async (key) => ({
     key,
-    url: `/manus-storage/${key}`,
+    url: `/media/${key}`,
   }));
   mocks.confirm.mockResolvedValue(undefined);
   mocks.record.mockImplementation(async (_user, input) => ({ url: input.url }));
@@ -181,7 +181,7 @@ describe("remediation11 cancellation and inbox contracts", () => {
     res.emit("close");
     wait.resolve({
       ...admitted!,
-      url: `/manus-storage/${admitted!.storageKey}`,
+      url: `/media/${admitted!.storageKey}`,
     });
     await rejection;
     expect(mocks.reserve).toHaveBeenCalledTimes(1);

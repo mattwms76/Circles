@@ -2,6 +2,7 @@ import { Button, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import { CaseRow } from "../moderation-workspace-parts";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
+import { t } from "../../lib/i18n";
 
 export function ModerationCaseList({
   authorityLocked,
@@ -29,7 +30,7 @@ export function ModerationCaseList({
       ))}
       {queueState.pages.at(-1)?.nextCursor ? (
         <Button
-          title="Show more reports"
+          title={t("moderation.showMoreReports")}
           secondary
           loading={queue.isFetchingNextPage}
           disabled={
@@ -42,7 +43,9 @@ export function ModerationCaseList({
           style={{ alignSelf: "center", marginTop: 4 }}
         />
       ) : (
-        <T style={styles.endCopy}>You’ve reached the end of these reports.</T>
+        <T style={styles.endCopy}>
+          {t("moderation.youveReachedTheEndOfThese")}
+        </T>
       )}
     </>
   );

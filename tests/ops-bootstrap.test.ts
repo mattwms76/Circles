@@ -26,11 +26,11 @@ const execute = promisify(execFile);
 const directories: string[] = [];
 const active = new Set<DevSupervisor>();
 const syntheticEnv = [
-  'MANUS_PROJECT_ID="local-synthetic-app"',
-  'MANUS_JWT_SECRET="local-synthetic-signing-marker-never-real"',
-  'MANUS_OAUTH_API_URL="https://oauth.synthetic.invalid"',
+  'CIRCLES_APP_ID="local-synthetic-app"',
+  'CIRCLES_SESSION_SECRET="local-synthetic-signing-marker-never-real"',
+  'CIRCLES_OAUTH_API_URL="https://oauth.synthetic.invalid"',
   'SUPABASE_DATABASE_URL="synthetic-database-do-not-connect"',
-  'BUILT_IN_FORGE_API_KEY="synthetic-forge-key"',
+  'CIRCLES_STORAGE_SECRET="synthetic-forge-key"',
   'DATABASE_URL="synthetic-legacy-file"',
   'DRIZZLE_DATABASE_URL="synthetic-admin-file"',
   'DOTENV_CONFIG_PATH="/synthetic/must-not-be-read"',
@@ -104,7 +104,7 @@ async function sourceFixture(dir: string, index: string) {
 const snapshot = `import { ENV } from './env';
 const snapshot = {
   appId: ENV.appId, signing: ENV.cookieSecret, provider: ENV.oAuthServerUrl,
-  database: process.env.SUPABASE_DATABASE_URL, forge: ENV.forgeApiKey,
+  database: process.env.SUPABASE_DATABASE_URL, forge: ENV.storageSecret,
   legacyAbsent: !('DATABASE_URL' in process.env) && !('DRIZZLE_DATABASE_URL' in process.env),
   eagerLegacyAbsent: ENV.databaseUrl === '', dotenvDisabled: process.env.DOTENV_CONFIG_PATH === '/dev/null',
 };`;
@@ -144,222 +144,228 @@ afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
 });
 
-describe.sequential("OPS-02 protected local development bootstrap", () => {
-  it("parses pinned dotenv syntax, prioritizes injected values including empty strings, and excludes both legacy URLs", async () => {
-    const dir = await directory();
-    await writeFile(
-      path.join(dir, ".env"),
-      `${syntheticEnv}\nexport QUOTED='a # b'\nCOMMENTED=value # comment\n`,
-      { mode: 0o600 },
-    );
-    const env: Record<string, string> = {
-      MANUS_PROJECT_ID: "injected-synthetic",
-      MANUS_JWT_SECRET: "",
-      DATABASE_URL: "synthetic-inherited",
-      DRIZZLE_DATABASE_URL: "synthetic-inherited-admin",
-    };
-    loadLocalApiEnvironment(dir, env);
-    expect(env.MANUS_PROJECT_ID).toBe("injected-synthetic");
-    expect(env.MANUS_JWT_SECRET).toBe("");
-    expect(env.SUPABASE_DATABASE_URL).toBe("synthetic-database-do-not-connect");
-    expect(env.QUOTED).toBe("a # b");
-    expect(env.COMMENTED).toBe("value");
-    expect(env.DATABASE_URL).toBeUndefined();
-    expect(env.DRIZZLE_DATABASE_URL).toBeUndefined();
-    expect(env.DOTENV_CONFIG_PATH).toBe("/dev/null");
-  });
-  it("permits absent local files without replacing injected configuration", async () => {
-    const dir = await directory();
-    const env = {
-      MANUS_PROJECT_ID: "injected",
-      DATABASE_URL: "excluded",
-      DRIZZLE_DATABASE_URL: "excluded",
-    };
-    loadLocalApiEnvironment(dir, env);
-    expect(env).toEqual({
-      MANUS_PROJECT_ID: "injected",
-      DOTENV_CONFIG_PATH: "/dev/null",
+describe(
+  "OPS-02 protected local development bootstrap",
+  { concurrent: false },
+  () => {
+    it("parses pinned dotenv syntax, prioritizes injected values including empty strings, and excludes both legacy URLs", async () => {
+      const dir = await directory();
+      await writeFile(
+        path.join(dir, ".env"),
+        `${syntheticEnv}\nexport QUOTED='a # b'\nCOMMENTED=value # comment\n`,
+        { mode: 0o600 },
+      );
+      const env: Record<string, string> = {
+        CIRCLES_APP_ID: "injected-synthetic",
+        CIRCLES_SESSION_SECRET: "",
+        DATABASE_URL: "synthetic-inherited",
+        DRIZZLE_DATABASE_URL: "synthetic-inherited-admin",
+      };
+      loadLocalApiEnvironment(dir, env);
+      expect(env.CIRCLES_APP_ID).toBe("injected-synthetic");
+      expect(env.CIRCLES_SESSION_SECRET).toBe("");
+      expect(env.SUPABASE_DATABASE_URL).toBe(
+        "synthetic-database-do-not-connect",
+      );
+      expect(env.QUOTED).toBe("a # b");
+      expect(env.COMMENTED).toBe("value");
+      expect(env.DATABASE_URL).toBeUndefined();
+      expect(env.DRIZZLE_DATABASE_URL).toBeUndefined();
+      expect(env.DOTENV_CONFIG_PATH).toBe("/dev/null");
     });
-  });
-  it("accepts exactly 64 KiB of protected dotenv input", async () => {
-    const dir = await directory();
-    const prefix = "MANUS_PROJECT_ID=cap-synthetic\n#";
-    await writeFile(
-      path.join(dir, ".env"),
-      prefix + "x".repeat(65_536 - Buffer.byteLength(prefix)),
-      { mode: 0o600 },
+    it("permits absent local files without replacing injected configuration", async () => {
+      const dir = await directory();
+      const env = {
+        CIRCLES_APP_ID: "injected",
+        DATABASE_URL: "excluded",
+        DRIZZLE_DATABASE_URL: "excluded",
+      };
+      loadLocalApiEnvironment(dir, env);
+      expect(env).toEqual({
+        CIRCLES_APP_ID: "injected",
+        DOTENV_CONFIG_PATH: "/dev/null",
+      });
+    });
+    it("accepts exactly 64 KiB of protected dotenv input", async () => {
+      const dir = await directory();
+      const prefix = "CIRCLES_APP_ID=cap-synthetic\n#";
+      await writeFile(
+        path.join(dir, ".env"),
+        prefix + "x".repeat(65_536 - Buffer.byteLength(prefix)),
+        { mode: 0o600 },
+      );
+      const env: Record<string, string> = {};
+      loadLocalApiEnvironment(dir, env);
+      expect(env.CIRCLES_APP_ID).toBe("cap-synthetic");
+    });
+    it.each(["shared", "symlink", "directory", "oversize", "fifo"])(
+      "fails closed without importing a synthetic entrypoint for %s local file",
+      async (kind) => {
+        const dir = await directory();
+        await sourceFixture(
+          dir,
+          `import { writeFileSync } from 'node:fs'; writeFileSync('unsafe-import-marker', 'must-not-execute');`,
+        );
+        const file = path.join(dir, ".env");
+        if (kind === "shared") await chmod(file, 0o644);
+        if (kind === "symlink") {
+          await rm(file);
+          await writeFile(path.join(dir, "secret-target"), syntheticEnv, {
+            mode: 0o600,
+          });
+          await symlink(path.join(dir, "secret-target"), file);
+        }
+        if (kind === "directory") {
+          await rm(file);
+          await mkdir(file);
+        }
+        if (kind === "oversize") await writeFile(file, "x".repeat(65_537));
+        if (kind === "fifo") {
+          await rm(file);
+          await execute(
+            "/usr/bin/env",
+            [
+              "-i",
+              ...Object.entries(cleanEnvironment(dir)).map(
+                ([key, value]) => `${key}=${value}`,
+              ),
+              "/usr/bin/mkfifo",
+              "-m",
+              "600",
+              file,
+            ],
+            { timeout: 2_000 },
+          );
+        }
+        let failed = false;
+        try {
+          await runNode(dir, [
+            path.join(root, "node_modules/tsx/dist/cli.mjs"),
+            "server/_core/local-dev.ts",
+          ]);
+        } catch (error) {
+          failed = true;
+          const result = error as {
+            code: number;
+            stdout: string;
+            stderr: string;
+          };
+          expect(result.code).toBe(1);
+          expect(result.stdout).toBe("");
+          expect(result.stderr).not.toContain(
+            "local-synthetic-signing-marker-never-real",
+          );
+          expect(result.stderr).not.toContain(
+            "synthetic-database-do-not-connect",
+          );
+        }
+        expect(failed).toBe(true);
+        await expect(
+          stat(path.join(dir, "unsafe-import-marker")),
+        ).rejects.toMatchObject({ code: "ENOENT" });
+      },
     );
-    const env: Record<string, string> = {};
-    loadLocalApiEnvironment(dir, env);
-    expect(env.MANUS_PROJECT_ID).toBe("cap-synthetic");
-  });
-  it.each(["shared", "symlink", "directory", "oversize", "fifo"])(
-    "fails closed without importing a synthetic entrypoint for %s local file",
-    async (kind) => {
+    it("executes the exact direct local entrypoint before the actual eager ENV module with synthetic settings", async () => {
       const dir = await directory();
       await sourceFixture(
         dir,
-        `import { writeFileSync } from 'node:fs'; writeFileSync('unsafe-import-marker', 'must-not-execute');`,
+        `${snapshot}\nconsole.log(JSON.stringify(snapshot));`,
       );
-      const file = path.join(dir, ".env");
-      if (kind === "shared") await chmod(file, 0o644);
-      if (kind === "symlink") {
-        await rm(file);
-        await writeFile(path.join(dir, "secret-target"), syntheticEnv, {
-          mode: 0o600,
-        });
-        await symlink(path.join(dir, "secret-target"), file);
-      }
-      if (kind === "directory") {
-        await rm(file);
-        await mkdir(file);
-      }
-      if (kind === "oversize") await writeFile(file, "x".repeat(65_537));
-      if (kind === "fifo") {
-        await rm(file);
-        await execute(
-          "/usr/bin/env",
-          [
-            "-i",
-            ...Object.entries(cleanEnvironment(dir)).map(
-              ([key, value]) => `${key}=${value}`,
-            ),
-            "/usr/bin/mkfifo",
-            "-m",
-            "600",
-            file,
-          ],
-          { timeout: 2_000 },
-        );
-      }
-      let failed = false;
-      try {
-        await runNode(dir, [
+      const packageJson = JSON.parse(
+        await readFile(path.join(root, "package.json"), "utf8"),
+      );
+      expect(packageJson.scripts["dev:server"]).toBe(
+        "cross-env PORT=3000 NODE_ENV=development tsx watch server/_core/local-dev.ts",
+      );
+      const result = await runNode(
+        dir,
+        [
           path.join(root, "node_modules/tsx/dist/cli.mjs"),
           "server/_core/local-dev.ts",
-        ]);
-      } catch (error) {
-        failed = true;
-        const result = error as {
-          code: number;
-          stdout: string;
-          stderr: string;
-        };
-        expect(result.code).toBe(1);
-        expect(result.stdout).toBe("");
-        expect(result.stderr).not.toContain(
-          "local-synthetic-signing-marker-never-real",
-        );
-        expect(result.stderr).not.toContain(
-          "synthetic-database-do-not-connect",
-        );
-      }
-      expect(failed).toBe(true);
-      await expect(
-        stat(path.join(dir, "unsafe-import-marker")),
-      ).rejects.toMatchObject({ code: "ENOENT" });
-    },
-  );
-  it("executes the exact direct local entrypoint before the actual eager ENV module with synthetic settings", async () => {
-    const dir = await directory();
-    await sourceFixture(
-      dir,
-      `${snapshot}\nconsole.log(JSON.stringify(snapshot));`,
-    );
-    const packageJson = JSON.parse(
-      await readFile(path.join(root, "package.json"), "utf8"),
-    );
-    expect(packageJson.scripts["dev:server"]).toBe(
-      "cross-env PORT=3000 NODE_ENV=development tsx watch server/_core/local-dev.ts",
-    );
-    const result = await runNode(
-      dir,
-      [
-        path.join(root, "node_modules/tsx/dist/cli.mjs"),
-        "server/_core/local-dev.ts",
-      ],
-      {
-        MANUS_PROJECT_ID: "injected-synthetic-app",
-        DATABASE_URL: "synthetic-inherited-legacy",
-        DRIZZLE_DATABASE_URL: "synthetic-inherited-admin",
-      },
-    );
-    expect(JSON.parse(result.stdout)).toEqual({
-      appId: "injected-synthetic-app",
-      signing: "local-synthetic-signing-marker-never-real",
-      provider: "https://oauth.synthetic.invalid",
-      database: "synthetic-database-do-not-connect",
-      forge: "synthetic-forge-key",
-      legacyAbsent: true,
-      eagerLegacyAbsent: true,
-      dotenvDisabled: true,
+        ],
+        {
+          CIRCLES_APP_ID: "injected-synthetic-app",
+          DATABASE_URL: "synthetic-inherited-legacy",
+          DRIZZLE_DATABASE_URL: "synthetic-inherited-admin",
+        },
+      );
+      expect(JSON.parse(result.stdout)).toEqual({
+        appId: "injected-synthetic-app",
+        signing: "local-synthetic-signing-marker-never-real",
+        provider: "https://oauth.synthetic.invalid",
+        database: "synthetic-database-do-not-connect",
+        forge: "synthetic-forge-key",
+        legacyAbsent: true,
+        eagerLegacyAbsent: true,
+        dotenvDisabled: true,
+      });
     });
-  });
-  it("starts and cleans a finite named loopback child using the actual supervisor API bootstrap command", async () => {
-    const dir = await directory();
-    await sourceFixture(
-      dir,
-      `${snapshot}
+    it("starts and cleans a finite named loopback child using the actual supervisor API bootstrap command", async () => {
+      const dir = await directory();
+      await sourceFixture(
+        dir,
+        `${snapshot}
 import { writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 writeFileSync('bootstrap-result.json', JSON.stringify(snapshot), { mode: 0o600 });
 const server = createServer((_request, response) => { response.writeHead(200); response.end('{}'); });
 server.listen(Number(process.env.PORT), '127.0.0.1');
 process.once('SIGTERM', () => server.close(() => process.exit(0)));`,
-    );
-    const port = await freePort();
-    const [api] = createDefaultServices(dir);
-    expect(api.args).toEqual(["watch", "server/_core/local-dev.ts"]);
-    const supervisor = new DevSupervisor({
-      projectDir: dir,
-      stateDir: path.join(dir, "private-supervisor"),
-      services: [
-        {
-          ...api,
-          name: "ops_bootstrap_synthetic",
-          port,
-          command: path.join(root, "node_modules/.bin/tsx"),
-          cleanEnvironment: true,
-          env: {
-            ...cleanEnvironment(dir),
-            PORT: String(port),
-            DATABASE_URL: "synthetic-service-legacy",
-            DRIZZLE_DATABASE_URL: "synthetic-service-admin",
+      );
+      const port = await freePort();
+      const [api] = createDefaultServices(dir);
+      expect(api.args).toEqual(["watch", "server/_core/local-dev.ts"]);
+      const supervisor = new DevSupervisor({
+        projectDir: dir,
+        stateDir: path.join(dir, "private-supervisor"),
+        services: [
+          {
+            ...api,
+            name: "ops_bootstrap_synthetic",
+            port,
+            command: path.join(root, "node_modules/.bin/tsx"),
+            cleanEnvironment: true,
+            env: {
+              ...cleanEnvironment(dir),
+              PORT: String(port),
+              DATABASE_URL: "synthetic-service-legacy",
+              DRIZZLE_DATABASE_URL: "synthetic-service-admin",
+            },
           },
-        },
-      ],
-      intervalMs: 50,
-      probeTimeoutMs: 100,
-      startupGraceMs: 10_000,
-      drainTimeoutMs: 2_000,
-    });
-    active.add(supervisor);
-    try {
-      await supervisor.start();
-      await waitFor(
-        async () =>
-          (await supervisor.status()).services[0].readiness === "ready",
-      );
-      const result = JSON.parse(
-        await readFile(path.join(dir, "bootstrap-result.json"), "utf8"),
-      );
-      expect(result).toMatchObject({
-        appId: "local-synthetic-app",
-        signing: "local-synthetic-signing-marker-never-real",
-        database: "synthetic-database-do-not-connect",
-        legacyAbsent: true,
-        eagerLegacyAbsent: true,
-        dotenvDisabled: true,
+        ],
+        intervalMs: 50,
+        probeTimeoutMs: 100,
+        startupGraceMs: 10_000,
+        drainTimeoutMs: 2_000,
       });
-      expect((await supervisor.status()).services[0].generation).toBe(1);
-      expect(await supervisor.stop("ops_test_cleanup")).toBe(true);
-      active.delete(supervisor);
-      expect((await supervisor.status()).services[0].child).toBeNull();
-    } finally {
-      if (active.has(supervisor)) {
-        expect(await supervisor.stop("ops_test_finally")).toBe(true);
+      active.add(supervisor);
+      try {
+        await supervisor.start();
+        await waitFor(
+          async () =>
+            (await supervisor.status()).services[0].readiness === "ready",
+        );
+        const result = JSON.parse(
+          await readFile(path.join(dir, "bootstrap-result.json"), "utf8"),
+        );
+        expect(result).toMatchObject({
+          appId: "local-synthetic-app",
+          signing: "local-synthetic-signing-marker-never-real",
+          database: "synthetic-database-do-not-connect",
+          legacyAbsent: true,
+          eagerLegacyAbsent: true,
+          dotenvDisabled: true,
+        });
+        expect((await supervisor.status()).services[0].generation).toBe(1);
+        expect(await supervisor.stop("ops_test_cleanup")).toBe(true);
         active.delete(supervisor);
+        expect((await supervisor.status()).services[0].child).toBeNull();
+      } finally {
+        if (active.has(supervisor)) {
+          expect(await supervisor.stop("ops_test_finally")).toBe(true);
+          active.delete(supervisor);
+        }
       }
-    }
-  });
-});
+    });
+  },
+);

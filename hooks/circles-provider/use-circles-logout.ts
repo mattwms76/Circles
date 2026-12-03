@@ -16,6 +16,7 @@ import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 import type { useCirclesNotices } from "./use-circles-notices";
 import type { useCirclesLive } from "./use-circles-live";
+import { t } from "../../lib/i18n";
 
 export function useCirclesLogout(
   ctx: Pick<
@@ -113,17 +114,18 @@ export function useCirclesLogout(
           : {
               complete: false,
               blocksAuthenticatedContinuation: true,
-              message:
-                "Secure sign-out stopped before cleanup could be confirmed. Retry secure sign-out before continuing.",
-              remoteStatus: "Remote session revocation could not be confirmed.",
-              localCredentialStatus:
-                "Local credential cleanup could not be confirmed.",
-              privateImageCacheStatus:
-                "Private image cache cleanup could not be confirmed.",
-              protectedNavigationStatus:
-                "Protected navigation reset could not be confirmed.",
-              credentialAdmissionStatus:
-                "Credential admission remains closed until secure sign-out recovery succeeds.",
+              message: t("auth.secureSignOutStoppedBeforeCleanup"),
+              remoteStatus: t("auth.remoteSessionRevocationCouldNotBe"),
+              localCredentialStatus: t("auth.localCredentialCleanupCouldNotBe"),
+              privateImageCacheStatus: t(
+                "auth.privateImageCacheCleanupCouldNot",
+              ),
+              protectedNavigationStatus: t(
+                "auth.protectedNavigationResetCouldNotBe",
+              ),
+              credentialAdmissionStatus: t(
+                "auth.credentialAdmissionRemainsClosedUntilSecure",
+              ),
             };
         setLogoutRecovery(recovery);
         showNotice(recovery.message, "error");

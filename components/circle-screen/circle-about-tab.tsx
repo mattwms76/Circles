@@ -3,6 +3,7 @@ import { CircleActivityPreference } from "@/components/activity-preferences";
 import { canUseCircleActivityPreferences } from "@/lib/activity-ui";
 import { Heading, Button, C, Icon, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
+import { t } from "../../lib/i18n";
 
 export function CircleAboutTab({
   canReadHome,
@@ -30,13 +31,13 @@ export function CircleAboutTab({
       {tab === "About" && (
         <View style={[s.card, { padding: 22, gap: 16 }]}>
           <T style={{ fontSize: 19, fontWeight: "700" }}>
-            A space for good company.
+            {t("circle.aSpaceForGoodCompany")}
           </T>
           <T style={{ color: C.muted, fontSize: 14, lineHeight: 22 }}>
             {group.description}
           </T>
           <Heading level={2} style={s.eyebrow}>
-            CIRCLE GUIDELINES
+            {t("circle.circleGuidelines")}
           </Heading>
           {canReadHome && currentHome?.rules.length ? (
             <View style={{ gap: 10 }}>
@@ -66,14 +67,14 @@ export function CircleAboutTab({
           ) : (
             <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
               {!canReadHome
-                ? "Circle guidelines are shared with approved members."
+                ? t("circle.circleGuidelinesAreSharedWithApproved")
                 : currentHome
-                  ? "This circle hasn’t configured any guidelines yet."
+                  ? t("circle.thisCircleHasntConfiguredAnyGuidelines")
                   : homeUi.isLoading
-                    ? "Checking this circle’s guidelines…"
+                    ? t("circle.checkingThisCirclesGuidelines")
                     : homeUi.isError
-                      ? "We couldn’t confirm this circle’s guidelines right now."
-                      : "Circle guidelines aren’t available right now."}
+                      ? t("circle.weCouldntConfirmThisCirclesGuidelines")
+                      : t("circle.circleGuidelinesArentAvailableRightNow")}
             </T>
           )}
           {user && canUseCircleActivityPreferences(group.role) && (
@@ -85,7 +86,7 @@ export function CircleAboutTab({
           )}
           {group.joined && group.role !== "owner" && (
             <Button
-              title="Leave this circle"
+              title={t("circle.leaveThisCircle")}
               secondary
               onPress={() => updateMembership(false)}
               loading={isMembershipPending}
@@ -94,8 +95,7 @@ export function CircleAboutTab({
           )}
           {group.role === "owner" && (
             <T style={{ fontSize: 12, lineHeight: 18, color: C.secondary }}>
-              You own this circle. Appoint moderators in Manage to help care for
-              your community.
+              {t("circle.youOwnThisCircleAppointModerators")}
             </T>
           )}
         </View>

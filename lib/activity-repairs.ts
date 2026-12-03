@@ -1,4 +1,5 @@
 import type { AuthGateState } from "./feed-ui-helpers";
+import { t } from "./i18n";
 
 export type ActivityRouteGate = "checking" | "auth-error" | "guest" | "ready";
 
@@ -66,5 +67,6 @@ export function activityPostCardActionsAvailable(
   return isTargetAuthorityAvailable;
 }
 
-export const ACTIVITY_PREFERENCES_LOAD_ERROR =
-  "Update preferences are unavailable. Try again.";
+export const ACTIVITY_PREFERENCES_LOAD_ERROR = t(
+  "activity.updatePreferencesAreUnavailableTryAgain",
+);
