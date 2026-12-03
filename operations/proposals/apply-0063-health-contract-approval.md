@@ -1,7 +1,13 @@
 # Approval packet: apply migration 0063 to live
 
-Status: NOT APPROVED. Nothing here has run against the live database. Applying it needs the owner's
-written go-ahead, naming `0063_circles_ops_health_contract_refresh.sql`.
+Status: APPLIED on 3 Dec 2026, with the owner's approval, as migration version 20261203133355.
+
+- Preflight 1 to 4 passed again just before applying.
+- The body md5 after applying was `52a69359c08e179fd19e85c3a63a87e7`, with owner, grant, config and
+  `SECURITY DEFINER` unchanged.
+- The verification runs (health runs 53 and 54) returned `healthy = true`, with every check true.
+
+The rest of this packet is the plan as it was reviewed before approval.
 
 ## Why
 

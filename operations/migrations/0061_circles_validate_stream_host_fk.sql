@@ -1,4 +1,5 @@
--- PREPARED ONLY. Not applied live. Needs explicit postgres owner approval.
+-- APPLIED live on 3 Dec 2026 as migration version 20261203122307, with postgres owner approval.
+-- Do not run it again. The guards below are kept as written when it was applied.
 -- live_stream_host_history_fkey is NOT VALID by design (migration 0044). The constraint already
 -- enforces every new or changed row. This validates the historical rows as well, but only when
 -- none of them point at a missing user. If any do, the file refuses and changes nothing.

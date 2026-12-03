@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051738. Do not run it again.
 -- Phase 1 safety review fix (20 Nov 2026): store the block cutoff separately from message requests.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply after 0045_circles_takedown_source.sql (numbered 0046 because 0044-0045 are the live-host and takedown-source migrations) through the reviewed
+-- Needs explicit postgres owner approval (see the guard below). Apply after 0045_circles_takedown_source.sql (numbered 0046 because 0044-0045 are the live-host and takedown-source migrations) through the reviewed
 -- private PostgreSQL migration process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does

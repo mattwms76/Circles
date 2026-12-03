@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051720. Do not run it again.
 -- Phase 1 safety, outcome 5: self-service account deletion and data export (UK GDPR).
--- PREPARED ONLY -- not applied live. Like 0028-0036, application requires explicit postgres owner
+-- Like 0028-0036, application requires explicit postgres owner
 -- approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the same session.
 -- Apply after 0039_circles_platform_safety.sql (and 0033_circles_stories.sql, 0034_media_deletion_jobs.sql).
 --

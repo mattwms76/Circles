@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Video post posters: one still image per video post, shown in feeds before the video loads.
--- PREPARED ONLY -- not applied live. Like 0028-0055, application requires explicit postgres
+-- Like 0028-0055, application requires explicit postgres
 -- owner approval (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
 --
 -- The client grabs a frame from a video before upload and uploads it as a normal managed image

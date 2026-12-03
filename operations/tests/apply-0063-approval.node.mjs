@@ -27,11 +27,17 @@ const pinned = (name) => {
   return match[1];
 };
 
-test("the packet is not approved and names the migration and rollback files", () => {
-  assert.match(packet, /Status: NOT APPROVED/);
+test("the packet records the approved apply and names the migration and rollback files", () => {
+  assert.match(
+    packet,
+    /Status: APPLIED on 3 Dec 2026, with the owner's approval, as migration version 20261203133355/,
+  );
   assert.match(packet, /0063_circles_ops_health_contract_refresh\.sql/);
   assert.match(packet, /0063-rollback-run_daily_migration_health\.sql/);
-  assert.match(migration, /^-- PREPARED ONLY/m);
+  assert.match(
+    migration,
+    /^-- APPLIED live on 3 Dec 2026 as migration version 20261203133355,/,
+  );
 });
 
 test("the packet quotes the same before and after body hashes the migration pins", () => {

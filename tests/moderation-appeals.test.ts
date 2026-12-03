@@ -62,7 +62,7 @@ describe("moderation v2 wiring", () => {
     expect(router).toContain("submitAppeal");
     expect(router).toContain("decideAppeal");
     const migration = read("operations/migrations/0035_moderation_appeals.sql");
-    expect(migration).toContain("PREPARED ONLY");
+    expect(migration).toContain("APPLIED live on 1 Dec 2026");
     expect(migration).toContain('"moderationAppeals"');
     const workspace = moderationWorkspaceSource();
     expect(workspace).toContain("AppealSection");

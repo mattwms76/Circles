@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. It is safe to re-run, but there is no need to.
 -- Record the age space a post, story or upload was created in.
--- STATUS: PREPARED ONLY, NOT applied. Apply this file as the database owner
+-- Apply this file as the database owner
 -- BEFORE deploying the server that reads and writes these columns. Safe to re-run.
 --
 -- Backfill (also below): a row's space is the author's age band on the UTC date

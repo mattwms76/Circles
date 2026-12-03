@@ -1,5 +1,6 @@
+-- APPLIED live on 3 Dec 2026 as migration version 20261203080642. Do not run it again.
 -- Performance indexes for two hot paths that were doing sequential scans.
--- PREPARED ONLY -- not applied live. Like 0028-0056, application requires explicit postgres
+-- Like 0028-0056, application requires explicit postgres
 -- owner approval (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
 --
 -- 1. liveSignals had no composite index, yet every viewer polls it with

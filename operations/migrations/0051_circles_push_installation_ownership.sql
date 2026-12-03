@@ -1,4 +1,5 @@
--- PREPARED ONLY, NOT applied. Apply before deploying ownership-aware push servers.
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051935. Do not run it again.
+-- Apply before deploying ownership-aware push servers.
 -- Old clients cannot securely enable pushes. Legacy rows remain disabled until the
 -- authenticated existing owner upgrades using a durable installation credential.
 -- Cross-account legacy rows cannot be claimed: re-login as original owner first.

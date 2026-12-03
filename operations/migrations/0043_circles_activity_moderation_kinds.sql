@@ -1,4 +1,5 @@
--- Activity kinds for moderation notices. PREPARED ONLY -- not applied live.
+-- APPLIED live on 3 Dec 2026 as migration version 20261203080606. Do not run it again.
+-- Activity kinds for moderation notices.
 -- The application writes `moderation_post_removed`, `moderation_appeal_received` and
 -- `moderation_appeal_decided` activity rows (shared/activity.ts ACTIVITY_KINDS), but the original
 -- 0010 CHECK only allowed `comment_on_your_post` and `membership_approved`. Until this is applied,

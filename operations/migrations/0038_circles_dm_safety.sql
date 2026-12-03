@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051716. Do not run it again.
 -- Phase 1 safety (14 Nov 2026), item 2: blocking and direct-message requests.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply after 0037_circles_age_spaces.sql through the reviewed
+-- Needs explicit postgres owner approval (see the guard below). Apply after 0037_circles_age_spaces.sql through the reviewed
 -- private PostgreSQL migration process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does

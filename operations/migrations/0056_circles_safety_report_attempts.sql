@@ -1,4 +1,5 @@
--- Safety report attempts (re-report budget). STATUS: PREPARED ONLY, NOT applied. Needs explicit
+-- APPLIED live on 3 Dec 2026 as migration version 20261203080633. Do not run it again.
+-- Safety report attempts (re-report budget). Needs explicit
 -- postgres owner approval, the same approval as 0039_circles_platform_safety.sql, which it
 -- depends on. Apply after 0055 through the reviewed private migration process.
 --

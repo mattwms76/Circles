@@ -124,8 +124,8 @@ const drizzleTables: DrizzleTable[] = [
 );
 
 describe("0063 daily health contract refresh", () => {
-  it("is prepared only, owner-gated and refuses an unreviewed body", () => {
-    expect(refresh.split("\n")[0]).toMatch(/^-- PREPARED ONLY\./);
+  it("is marked applied, owner-gated and refuses an unreviewed body", () => {
+    expect(refresh.split("\n")[0]).toMatch(/^-- APPLIED live on 3 Dec 2026/);
     expect(refresh).toContain(
       "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';",
     );

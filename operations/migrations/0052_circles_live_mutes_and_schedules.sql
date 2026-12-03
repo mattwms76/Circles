@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Live chat mutes and scheduled streams.
--- PREPARED ONLY -- not applied live. Like 0028-0051, application requires explicit postgres
+-- Like 0028-0051, application requires explicit postgres
 -- owner approval (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
 --
 -- Rollback: drop both tables. Mutes and schedules are operational state, not the moderation

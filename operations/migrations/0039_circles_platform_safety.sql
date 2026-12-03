@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051718. Do not run it again.
 -- Phase 1 safety (14 Nov 2026), item 3: platform reporting, takedowns and suspensions.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply after 0038_circles_dm_safety.sql through the reviewed
+-- Needs explicit postgres owner approval (see the guard below). Apply after 0038_circles_dm_safety.sql through the reviewed
 -- private PostgreSQL migration process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does

@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051714. Do not run it again.
 -- Phase 1 safety (14 Nov 2026), item 1: Teen Space / Adult Space age model.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below). Apply only through the reviewed private PostgreSQL migration
+-- Needs explicit postgres owner approval (see the guard below). Apply only through the reviewed private PostgreSQL migration
 -- process, after 0036. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --
 -- What it does

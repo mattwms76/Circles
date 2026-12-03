@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Buyer handoff: rewrite stored media paths and the admin session provider value.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below).
+-- Needs explicit postgres owner approval (see the guard below).
 -- Apply after 0046_circles_block_cutoffs.sql through the reviewed private PostgreSQL
 -- migration process, in the same window as the API that writes /media/ paths.
 -- Safe to re-run.

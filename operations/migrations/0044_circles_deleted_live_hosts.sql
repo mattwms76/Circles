@@ -1,4 +1,5 @@
--- Account deletion for people who once hosted a live stream. PREPARED ONLY -- not applied live.
+-- APPLIED live on 3 Dec 2026 as migration version 20261203080617. Do not run it again.
+-- Account deletion for people who once hosted a live stream.
 -- Like 0028-0043 this needs explicit postgres owner approval and a backup first:
 -- SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the same session.
 -- Apply after 0031_circles_live_history_policy.sql when that is applied (safe on its own too).

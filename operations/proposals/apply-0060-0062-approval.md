@@ -1,7 +1,14 @@
 # Approval packet: apply migrations 0060 to 0062 to live
 
-Status: NOT APPROVED. Nothing here has run against the live database. Each step needs the owner's
-written go-ahead, given in the same message as the step's name.
+Status: APPLIED on 3 Dec 2026, with the owner's approval, after the read-only preflight below.
+
+- 0061 was applied as migration version 20261203122307.
+- 0062 was applied as migration version 20261203122330.
+- 0060 was not applied. The preflight found a valid index already leading on each of its 6
+  columns, so it would only have built duplicates. It is now `RETIRED`, kept as a read-only check
+  that changes nothing.
+
+The rest of this packet is the plan as it was reviewed before approval.
 
 Rehearsed on disposable PostgreSQL 17 clusters only (see `docs/database-audit-2026-11-30.md`).
 
@@ -11,22 +18,22 @@ had already used 0052 to 0059. The index file was also cut from 16 indexes to 6:
 
 ## What each migration does
 
-| File | Effect | Lock behaviour | Rollback |
-|------|--------|----------------|----------|
-| `0060_circles_fk_covering_indexes.sql` | Adds up to 6 covering indexes on foreign keys that 0055 does not cover | `CREATE INDEX CONCURRENTLY`, one statement per autocommit run; no write block | `DROP INDEX CONCURRENTLY <name>` for each index the file created |
-| `0061_circles_validate_stream_host_fk.sql` | Validates `live_stream_host_history_fkey` | `VALIDATE CONSTRAINT`: reads and writes continue | Not reversible in place. Drop the constraint and re-add it `NOT VALID`; the row check is then gone, so only do this with cause |
-| `0062_circles_health_runs_force_rls.sql` | Forces row-level security on `circles_ops.health_runs` | Brief catalog lock | `ALTER TABLE circles_ops.health_runs NO FORCE ROW LEVEL SECURITY` |
+| File                                       | Effect                                                                 | Lock behaviour                                                                | Rollback                                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `0060_circles_fk_covering_indexes.sql`     | Adds up to 6 covering indexes on foreign keys that 0055 does not cover | `CREATE INDEX CONCURRENTLY`, one statement per autocommit run; no write block | `DROP INDEX CONCURRENTLY <name>` for each index the file created                                                               |
+| `0061_circles_validate_stream_host_fk.sql` | Validates `live_stream_host_history_fkey`                              | `VALIDATE CONSTRAINT`: reads and writes continue                              | Not reversible in place. Drop the constraint and re-add it `NOT VALID`; the row check is then gone, so only do this with cause |
+| `0062_circles_health_runs_force_rls.sql`   | Forces row-level security on `circles_ops.health_runs`                 | Brief catalog lock                                                            | `ALTER TABLE circles_ops.health_runs NO FORCE ROW LEVEL SECURITY`                                                              |
 
 The 6 indexes in 0060:
 
-| Index | Table and column |
-|-------|------------------|
-| `circles_pinnedPostId_idx` | `circles_app.circles ("pinnedPostId")` |
-| `comments_authorId_idx` | `circles_app.comments ("authorId")` |
+| Index                               | Table and column                                  |
+| ----------------------------------- | ------------------------------------------------- |
+| `circles_pinnedPostId_idx`          | `circles_app.circles ("pinnedPostId")`            |
+| `comments_authorId_idx`             | `circles_app.comments ("authorId")`               |
 | `moderationCases_subjectUserId_idx` | `circles_app."moderationCases" ("subjectUserId")` |
-| `reports_reporterId_idx` | `circles_app.reports ("reporterId")` |
-| `circlePrompts_updatedBy_idx` | `circles_publish."circlePrompts" ("updatedBy")` |
-| `promptPosts_circleId_idx` | `circles_publish."promptPosts" ("circleId")` |
+| `reports_reporterId_idx`            | `circles_app.reports ("reporterId")`              |
+| `circlePrompts_updatedBy_idx`       | `circles_publish."circlePrompts" ("updatedBy")`   |
+| `promptPosts_circleId_idx`          | `circles_publish."promptPosts" ("circleId")`      |
 
 ## Preflight (read-only, run first, record the output)
 

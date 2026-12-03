@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Audit remediation (28 Nov 2026): circle removal becomes a ban, and shares become real.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard below).
+-- Needs explicit postgres owner approval (see the guard below).
 -- Apply after 0049_circles_member_audit.sql through the reviewed private PostgreSQL migration
 -- process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --

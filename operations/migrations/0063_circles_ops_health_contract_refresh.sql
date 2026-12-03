@@ -1,4 +1,5 @@
--- PREPARED ONLY. Not applied live. Needs explicit postgres owner approval.
+-- APPLIED live on 3 Dec 2026 as migration version 20261203133355, with postgres owner approval.
+-- Do not run it again. The guards below are kept as written when it was applied.
 -- Refresh the daily health job's expected schema. Since 30 Nov the job has reported drift because
 -- it still expects the 27 tables and 20 sequences it was written for. Migrations 0034-0059 added
 -- 22 tables, 16 identity sequences and a `space` column on circles, posts and socialUploads.

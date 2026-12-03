@@ -1,5 +1,6 @@
+-- APPLIED live on 27 Oct 2026 as migration version 20261027124810. Do not run it again.
 -- DB-02: dedicated Circles application connection principal.
--- Prepared only. Apply once through the parent-approved operational PostgreSQL workflow
+-- Apply once through the parent-approved operational PostgreSQL workflow
 -- after a disposable PostgreSQL 17 rehearsal. This file neither activates the role nor
 -- contains credential material.
 --

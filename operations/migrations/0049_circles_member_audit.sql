@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Audit remediation (28 Nov 2026): an audit trail for circle member management.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard).
+-- Needs explicit postgres owner approval (see the guard).
 -- Apply after 0048_circles_reaction_kinds.sql through the reviewed private PostgreSQL migration
 -- process. Safe to re-run: every statement is IF NOT EXISTS / guarded.
 --

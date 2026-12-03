@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051721. Do not run it again.
 -- Code-smell remediation, Phase 1 finding 1: one push-token table.
--- PREPARED ONLY -- not applied live. Like 0028-0040, application requires explicit postgres owner
+-- Like 0028-0040, application requires explicit postgres owner
 -- approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the same session.
 -- Apply after 0036_device_push_tokens.sql.
 --

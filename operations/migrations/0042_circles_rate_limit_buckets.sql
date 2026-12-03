@@ -1,4 +1,5 @@
--- Shared rate-limit counters (sign-in, account data export). PREPARED ONLY -- not applied live.
+-- APPLIED live on 1 Dec 2026 as migration version 20261201050933. Do not run it again.
+-- Shared rate-limit counters (sign-in, account data export).
 -- Like 0028-0041 this needs explicit postgres owner approval. Production sign-in/export
 -- rate limits fail closed until this shared table is installed; development may use a
 -- temporary in-memory fallback. Do not apply this migration without owner approval.

@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Audit remediation (28 Nov 2026): more than one reaction kind.
--- STATUS: PREPARED ONLY, NOT applied. Needs explicit postgres owner approval (see the guard).
+-- Needs explicit postgres owner approval (see the guard).
 -- Apply after 0047_circles_media_prefix.sql through the reviewed private PostgreSQL migration
 -- process. Safe to re-run: ADD VALUE IF NOT EXISTS.
 --

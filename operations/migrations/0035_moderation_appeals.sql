@@ -1,6 +1,7 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051712. Do not run it again.
 -- Moderation appeals: one appeal per removed-post case, brought by the post's
 -- author and decided by a current circle owner/moderator who is not the author.
--- PREPARED ONLY -- not applied live. Like the 0028-0034 migrations, application
+-- Like the 0028-0034 migrations, application
 -- requires explicit postgres owner approval.
 -- Rollback: drop the table; decided appeals are part of the moderation record,
 -- so export before rollback.

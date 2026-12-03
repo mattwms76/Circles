@@ -166,6 +166,6 @@ describe("push and realtime wiring", () => {
     expect(social).toContain("publishRealtime(other.userId");
     expect(social).toContain("notifyUserPush(other.userId");
     const migration = read("operations/migrations/0036_device_push_tokens.sql");
-    expect(migration).toContain("PREPARED ONLY");
+    expect(migration).toContain("APPLIED live on 1 Dec 2026");
   });
 });

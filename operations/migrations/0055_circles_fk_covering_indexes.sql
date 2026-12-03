@@ -1,5 +1,6 @@
+-- APPLIED live on 2 Dec 2026 as migration version 20261202102020. Do not run it again.
 -- Covering indexes for the 18 circles_app foreign keys that had none.
--- PREPARED ONLY -- not applied live. Like 0028-0054, application requires explicit postgres
+-- Like 0028-0054, application requires explicit postgres
 -- owner approval (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
 --
 -- Supabase's performance advisor (unindexed_foreign_keys) flagged these. Without an index,

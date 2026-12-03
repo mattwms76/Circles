@@ -1,5 +1,6 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051713. Do not run it again.
 -- Device push tokens: one row per registered Expo push token, used to deliver
--- message/comment/moderation notifications. PREPARED ONLY -- not applied live.
+-- message/comment/moderation notifications.
 -- Like the 0028-0035 migrations, application requires explicit postgres owner
 -- approval. Rollback: drop the table; clients re-register tokens on next launch.
 BEGIN;

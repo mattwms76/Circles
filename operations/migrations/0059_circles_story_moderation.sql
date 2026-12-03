@@ -1,4 +1,6 @@
--- Stories as a moderation target. PREPARED ONLY -- not applied live.
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
+-- Stories as a moderation target.
 -- Like 0028-0057 this needs explicit postgres owner approval and a backup first:
 -- SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the same session.
 -- Apply after 0058_circles_post_video_posters.sql.

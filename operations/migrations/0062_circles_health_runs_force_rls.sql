@@ -1,4 +1,5 @@
--- PREPARED ONLY. Not applied live. Needs explicit postgres owner approval.
+-- APPLIED live on 3 Dec 2026 as migration version 20261203122330, with postgres owner approval.
+-- Do not run it again. The guards below are kept as written when it was applied.
 -- circles_ops.health_runs has row-level security enabled but not forced, so the table owner
 -- bypasses it. The only policy already targets postgres, and postgres owns the table, so forcing
 -- RLS keeps the daily health job working while closing the bypass for any future owner role.

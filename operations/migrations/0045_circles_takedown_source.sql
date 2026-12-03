@@ -1,4 +1,5 @@
--- Who removed a piece of content. PREPARED ONLY -- not applied live.
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051736. Do not run it again.
+-- Who removed a piece of content.
 -- Like 0028-0044 this needs explicit postgres owner approval and a backup first:
 -- SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the same session.
 -- Apply after 0039_circles_platform_safety.sql.

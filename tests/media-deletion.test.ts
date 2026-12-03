@@ -191,7 +191,7 @@ describe("media deletion enqueue and wiring", () => {
     const migration = read(
       "operations/migrations/0034_media_deletion_jobs.sql",
     );
-    expect(migration).toContain("PREPARED ONLY");
+    expect(migration).toContain("APPLIED live on 1 Dec 2026");
     expect(migration).toContain('"mediaDeletionJobs"');
   });
 });

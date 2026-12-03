@@ -1,5 +1,7 @@
+-- APPLIED live outside the tracked migration history: confirmed in the live catalog on
+-- 3 Dec 2026. Do not run it again.
 -- Teen to adult graduation: one decision per teen-owned circle.
--- PREPARED ONLY -- not applied live. Application requires explicit postgres owner approval
+-- Application requires explicit postgres owner approval
 -- (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
 --
 -- A teen decides, before their 18th birthday, whether each circle they own moves to Adult Space

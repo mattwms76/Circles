@@ -69,22 +69,47 @@ describe("migration static contracts", () => {
         .split("\n")
         .slice(0, 3)
         .join("\n");
-      expect(head, name).toMatch(/PREPARED ONLY|RETIRED/);
+      expect(head, name).toMatch(
+        /PREPARED ONLY|RETIRED|APPLIED live on \d{1,2} \w{3} \d{4} as migration version \d{14}\b|APPLIED live outside the tracked migration history: confirmed in the live catalog on\n-- \d{1,2} \w{3} \d{4}\./,
+      );
     }
   });
 
-  it("keeps CREATE INDEX CONCURRENTLY outside a transaction block", () => {
+  it("keeps retired 0060 as a read-only check that creates nothing", () => {
     const text = readFileSync(
       path.join(migrationsDir, "0060_circles_fk_covering_indexes.sql"),
       "utf8",
     );
-    expect(text).toMatch(/CREATE INDEX CONCURRENTLY/);
-    expect(sqlWithoutComments(text)).not.toMatch(/^\s*BEGIN\s*;/m);
+    expect(text.split("\n")[0]).toMatch(/^-- RETIRED\./);
+    const statements = sqlWithoutComments(text);
+    expect(statements).not.toMatch(
+      /\b(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|GRANT|REVOKE|TRUNCATE)\b/i,
+    );
+    expect(statements).toMatch(/RAISE EXCEPTION/);
+  });
+
+  it("records the live migration version for every file marked applied", () => {
+    const applied: Record<string, string> = {
+      "0061_circles_validate_stream_host_fk.sql": "20261203122307",
+      "0062_circles_health_runs_force_rls.sql": "20261203122330",
+      "0063_circles_ops_health_contract_refresh.sql": "20261203133355",
+    };
+    for (const [name, version] of Object.entries(applied)) {
+      const head = readFileSync(path.join(migrationsDir, name), "utf8")
+        .split("\n")
+        .slice(0, 3)
+        .join("\n");
+      expect(head, name).toMatch(
+        new RegExp(
+          `^-- APPLIED live on 3 Dec 2026 as migration version ${version},`,
+        ),
+      );
+      expect(head, name).not.toMatch(/PREPARED ONLY/);
+    }
   });
 
   it("requires owner approval before every prepared change", () => {
     for (const name of [
-      "0060_circles_fk_covering_indexes.sql",
       "0061_circles_validate_stream_host_fk.sql",
       "0062_circles_health_runs_force_rls.sql",
     ]) {

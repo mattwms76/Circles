@@ -1,5 +1,6 @@
+-- APPLIED live on 2 Dec 2026 as migration version 20261202094133. Do not run it again.
 -- Runtime sequence grants and anon/authenticated deny policies for the tables added since 0034.
--- PREPARED ONLY -- not applied live. Like 0028-0053, application requires explicit postgres
+-- Like 0028-0053, application requires explicit postgres
 -- owner approval (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
 --
 -- Two additive changes, so the newer tables match the convention the first 27 tables follow:

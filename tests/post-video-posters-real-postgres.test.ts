@@ -90,7 +90,9 @@ async function claimed(n: number, ext: string, owner = AUTHOR) {
 
 describe("0058 migration source", () => {
   it("is owner-gated, RLS-forced, deny-by-default for API roles and in the safety fixture", () => {
-    expect(MIGRATION_0056).toContain("PREPARED ONLY");
+    expect(MIGRATION_0056).toContain(
+      "APPLIED live outside the tracked migration history",
+    );
     expect(MIGRATION_0056).toMatch(
       /session_user <> 'postgres' OR current_user <> 'postgres'[\s\S]*DBPOLICY_OWNER_APPROVED_V1/,
     );

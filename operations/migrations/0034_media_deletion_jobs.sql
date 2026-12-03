@@ -1,6 +1,7 @@
+-- APPLIED live on 1 Dec 2026 as migration version 20261201051710. Do not run it again.
 -- Media deletion jobs: durable queue so deleting a post (or discarding an upload)
 -- also deletes its physical storage object once the separately authorized operator
--- delete capability is configured. PREPARED ONLY -- not applied live. Like the
+-- delete capability is configured. Like the
 -- 0028-0032 migrations, application requires explicit postgres owner approval.
 -- Rollback: drop the table; queued rows are reproducible from deleted-content
 -- records only while backups retain them, so drain or export before rollback.
