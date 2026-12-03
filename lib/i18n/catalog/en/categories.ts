@@ -8,4 +8,9 @@ export const categories = {
   fitness: "Fitness",
   music: "Music",
   food: "Food",
+  travel: "Travel",
+  books: "Books",
+  gaming: "Gaming",
+  technology: "Technology",
+  art: "Art",
 } as const;

@@ -2,6 +2,11 @@ import { TRPCError } from "@trpc/server";
 import sharp from "sharp";
 import { z } from "zod";
 import {
+  CIRCLE_CATEGORIES,
+  normalizeCircleCategory,
+  type CircleCategory,
+} from "../shared/circle-categories";
+import {
   INBOX_PAGE_DEFAULT_LIMIT,
   INBOX_PAGE_MAX_LIMIT,
   isInboxSnapshot,
@@ -370,6 +375,25 @@ export async function validateVideoPosterUpload(
   }
   return { bytes: poster.data, mimeType: "image/jpeg" };
 }
+
+/**
+ * A category for a circle being created or edited. Case, surrounding space and older values
+ * are accepted and stored as the category from the shared list; anything else is rejected.
+ */
+export const circleCategoryInput = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .transform((value, ctx): CircleCategory => {
+    const category = normalizeCircleCategory(value);
+    if (category) return category;
+    ctx.addIssue({
+      code: "custom",
+      message: `Choose one of: ${CIRCLE_CATEGORIES.join(", ")}`,
+    });
+    return z.NEVER;
+  });
 
 /**
  * Circles API. Public procedures expose only public content; every user-owned mutation uses

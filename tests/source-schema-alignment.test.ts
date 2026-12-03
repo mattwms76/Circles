@@ -570,7 +570,7 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 37 canonical tables, 255 columns, eight enums, 42 FKs, 37 PKs and 24 checks", () => {
+  it("retains exactly 37 canonical tables, 255 columns, eight enums, 42 FKs, 37 PKs and 25 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
     // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
     expect(configs).toHaveLength(37);
@@ -590,7 +590,8 @@ describe("remediation11 source-only schema declaration alignment", () => {
     ).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(24); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005
+    ).toBe(25); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005
+    // +1 check (circles_category_check), migration 0064.
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {

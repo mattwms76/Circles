@@ -6,8 +6,9 @@
  */
 import { en } from "./catalog/en";
 import { t, type PlainMessageKey } from "./index";
+import type { CircleCategory } from "../../shared/circle-categories";
 
-const CIRCLE_CATEGORY_KEYS: Record<string, PlainMessageKey> = {
+const CIRCLE_CATEGORY_KEYS: Record<"All" | CircleCategory, PlainMessageKey> = {
   All: "categories.all",
   Lifestyle: "categories.lifestyle",
   Outdoors: "categories.outdoors",
@@ -16,6 +17,11 @@ const CIRCLE_CATEGORY_KEYS: Record<string, PlainMessageKey> = {
   Fitness: "categories.fitness",
   Music: "categories.music",
   Food: "categories.food",
+  Travel: "categories.travel",
+  Books: "categories.books",
+  Gaming: "categories.gaming",
+  Technology: "categories.technology",
+  Art: "categories.art",
 };
 
 export function circleCategoryLabel(category: string): string {
@@ -23,7 +29,7 @@ export function circleCategoryLabel(category: string): string {
     CIRCLE_CATEGORY_KEYS,
     category,
   )
-    ? CIRCLE_CATEGORY_KEYS[category]
+    ? CIRCLE_CATEGORY_KEYS[category as keyof typeof CIRCLE_CATEGORY_KEYS]
     : undefined;
   return key ? t(key) : category;
 }

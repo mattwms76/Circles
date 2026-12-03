@@ -3017,6 +3017,181 @@ exports[`Create screen characterisation > renders the circle creator 1`] = `
            ]
           }
          ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Travel",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Travel"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Books",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Books"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Gaming",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Gaming"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Technology",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Technology"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Art",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Art"
+           ]
+          }
+         ]
         }
        ]
       },
@@ -6172,6 +6347,181 @@ exports[`Create screen characterisation > switches composer mode from the segmen
            },
            "children": [
             "Food"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Travel",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Travel"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Books",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Books"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Gaming",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Gaming"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Technology",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Technology"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "Pressable",
+         "props": {
+          "accessibilityRole": "button",
+          "accessibilityLabel": "Art",
+          "accessibilityState": {
+           "selected": false,
+           "disabled": false
+          },
+          "aria-disabled": false,
+          "aria-pressed": false,
+          "disabled": false,
+          "onPress": "[fn]",
+          "style": "[fn]"
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": [
+             {
+              "fontSize": 12,
+              "lineHeight": 18,
+              "fontWeight": "600",
+              "color": "#4D5948"
+             },
+             false
+            ]
+           },
+           "children": [
+            "Art"
            ]
           }
          ]
