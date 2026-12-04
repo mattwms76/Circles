@@ -555,8 +555,11 @@ async function requireDeletionReauthentication(
   }
 }
 
+/** Upper bound for the provider-side identity deletion request. */
+const PROVIDER_ERASURE_TIMEOUT_MS = 10_000;
+
 /** Deletes the provider-side credential record. Returns false when it cannot be attempted. */
-async function eraseProviderIdentity(openId: string): Promise<boolean> {
+export async function eraseProviderIdentity(openId: string): Promise<boolean> {
   const subject = openId.startsWith("supabase:")
     ? openId.slice("supabase:".length)
     : "";
@@ -576,6 +579,9 @@ async function eraseProviderIdentity(openId: string): Promise<boolean> {
           authorization: `Bearer ${serviceRoleKey}`,
           apikey: serviceRoleKey,
         },
+        // A stalled identity provider must not hold the deletion request open. A timeout is
+        // caught below and reported as outstanding, exactly like an unreachable provider.
+        signal: AbortSignal.timeout(PROVIDER_ERASURE_TIMEOUT_MS),
       },
     );
     if (!response.ok && response.status !== 404) {
