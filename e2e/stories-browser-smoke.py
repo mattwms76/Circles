@@ -1,7 +1,7 @@
 """Finite isolated Web UI smoke. Every API request is intercepted; no production writes/account.
 Uses the real local Metro bundle and a fresh headless browser context. This is Web, not native proof.
 """
-import json,time,sys
+import json,os,time,sys
 from urllib.parse import urlsplit,parse_qs,unquote
 from playwright.sync_api import sync_playwright
 BASE='http://127.0.0.1:8081'
@@ -17,6 +17,7 @@ def dispatch(proc,inp):
  if proc=='auth.me':return result(USER)
  if proc=='social.profile':return result(PROFILE)
  if proc=='stories.status' or proc=='social.publicationStatus':return result({'ready':True})
+ if proc=='onboarding.ageStatus':return result({'state':'accepted','band':'adult'})
  if proc=='platform.status':return result({'integration':'inactive'})
  if proc=='onboarding.status':return result({'userId':1,'interests':[],'step':'complete','completedAt':NOW})
  if proc=='stories.rail':return result({'viewerId':1,'ready':True,'serverTime':NOW,'groups':([{'author':{'id':1,'name':'Synthetic Viewer','handle':'synthetic','avatar':None},'count':1,'watchedCount':counts.get('stories.watch',0),'hasUnwatched':not counts.get('stories.watch',0),'latestAt':NOW,'latestExpiresAt':'2026-11-14T09:00:00.000Z'}] if state['create'] else []),'nextCursor':None})
@@ -31,7 +32,7 @@ def dispatch(proc,inp):
   return result({'viewerId':1,'storyId':999,'expiresAt':'2026-11-14T09:00:00.000Z'})
  return result({})
 with sync_playwright() as p:
- browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox'])
  ctx=browser.new_context(viewport={'width':390,'height':844})
  page=ctx.new_page()
  errors=[]
