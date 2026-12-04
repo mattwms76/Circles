@@ -32,14 +32,17 @@ describe("provider identity erasure request bounds", () => {
   });
 
   it("sends an abort signal so a stalled provider cannot hold the request open", async () => {
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(null, { status: 204 }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(eraseProviderIdentity("supabase:subject-1")).resolves.toBe(
       true,
     );
 
-    const init = fetchMock.mock.calls[0]?.[1] as RequestInit | undefined;
+    const init = fetchMock.mock.calls[0]?.[1];
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
