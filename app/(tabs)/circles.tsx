@@ -261,7 +261,10 @@ export default function CirclesScreen() {
               marginLeft: "auto",
             }}
           >
-            {countLabel(items.length, "circle")}
+            {countLabel(
+              items.length,
+              circles.hasNextPage ? "circlePartial" : "circle",
+            )}
           </T>
         </View>
       </View>
@@ -271,10 +274,7 @@ export default function CirclesScreen() {
         ) : circlesDisplayState.kind === "error" ? (
           <Empty
             title={t("circle.weCouldntLoadYourCircles")}
-            text={
-              circles.error?.message ||
-              t("common.checkYourConnectionAndTryAgain")
-            }
+            text={t("common.checkYourConnectionAndTryAgain")}
             action={t("common.tryAgain")}
             actionLoading={circles.isFetching}
             actionDisabled={circles.isFetching}

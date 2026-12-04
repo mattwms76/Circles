@@ -5,6 +5,7 @@
  */
 export const counts = {
   circle: { one: "{count} circle", other: "{count} circles" },
+  circlePartial: { one: "{count}+ circle", other: "{count}+ circles" },
   circleNoun: { one: "circle", other: "circles" },
   follower: { one: "{count} follower", other: "{count} followers" },
   followerNoun: { one: "follower", other: "followers" },
