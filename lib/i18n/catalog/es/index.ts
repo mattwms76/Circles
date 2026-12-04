@@ -94,6 +94,7 @@ export const es = {
   },
   counts: {
     circle: { one: "{count} círculo", other: "{count} círculos" },
+    circlePartial: { one: "{count}+ círculo", other: "{count}+ círculos" },
     circleNoun: { one: "círculo", other: "círculos" },
     follower: { one: "{count} seguidor", other: "{count} seguidores" },
     followerNoun: { one: "seguidor", other: "seguidores" },
@@ -101,6 +102,11 @@ export const es = {
     memberNoun: { one: "miembro", other: "miembros" },
     moment: { one: "{count} momento", other: "{count} momentos" },
     momentNoun: { one: "momento", other: "momentos" },
+  },
+  circle: {
+    youreOwner: " · Eres el propietario",
+    youreModerator: " · Eres moderador",
+    youreMember: " · Eres miembro",
   },
   time: {
     now: "ahora",
