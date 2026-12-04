@@ -80,9 +80,13 @@ export function CircleHeader({
             : t("circle.publicCircle")}{" "}
           · {countLabel(group.memberCount, "member")}
           {group.role && group.role !== "pending"
-            ? t("circle.youre", {
-                value: group.role === "owner" ? "the owner" : `a ${group.role}`,
-              })
+            ? t(
+                group.role === "owner"
+                  ? "circle.youreOwner"
+                  : group.role === "moderator"
+                    ? "circle.youreModerator"
+                    : "circle.youreMember",
+              )
             : ""}
         </T>
       </View>
