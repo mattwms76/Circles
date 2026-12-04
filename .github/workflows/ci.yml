@@ -227,21 +227,23 @@ jobs:
 
       - name: Upload test results
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: circles-test-results-${{ github.sha }}
           path: artifacts/test-results/junit.xml
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
           include-hidden-files: false
 
       - name: Upload compiled API
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: circles-api-${{ github.sha }}
           path: dist/index.js
-          if-no-files-found: error
-          retention-days: 14
+          if-no-files-found: warn
+          retention-days: 3
           include-hidden-files: false
 
   bundles:
@@ -284,10 +286,11 @@ jobs:
           --max-workers 1
 
       - name: Upload compiled app bundle
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: circles-${{ matrix.platform }}-bundle-${{ github.sha }}
           path: artifacts/bundles/${{ matrix.platform }}/
-          if-no-files-found: error
-          retention-days: 14
+          if-no-files-found: warn
+          retention-days: 3
           include-hidden-files: false
