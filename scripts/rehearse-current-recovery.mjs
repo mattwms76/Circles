@@ -29,6 +29,7 @@ import {
 } from "../shared/database-foundation-contract.mjs";
 import { MANDATORY_COLUMNS_READINESS_SQL } from "../shared/database-mandatory-contract.mjs";
 import { assertReleaseFixtureEnvironment } from "./lib/release-isolation.mjs";
+import { relationSql } from "./lib/application-content-catalog.mjs";
 
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const environment = (home) => ({
@@ -126,6 +127,8 @@ async function run(major) {
     let snapshot;
     let dump;
     let sourceCatalog;
+    const presentEmptyAuth = [];
+    const missingOriginalAdminAuth = [];
     await withCurrentFeaturePostgres(
       major,
       async ({ owner, runtime, migrations }) => {
@@ -214,8 +217,29 @@ async function run(major) {
           "-Fc",
           "--no-owner",
         ];
-        for (const transient of buildCurrentRecoveryManifest().recreate_empty)
-          args.push(`--exclude-table-data=${transient}`);
+        for (const transient of buildCurrentRecoveryManifest().recreate_empty) {
+          const existing = (
+            await owner.query(
+              "SELECT pg_catalog.to_regclass($1)::text AS relation LIMIT 1",
+              [relationSql(transient)],
+            )
+          ).rows[0].relation;
+          if (!existing) {
+            if (
+              ![
+                "circles_admin.sessions",
+                "circles_admin.supabase_sessions",
+              ].includes(transient)
+            )
+              throw Object.assign(new Error("Required auth relation missing"), {
+                code: "synthetic_required_auth_relation_missing",
+              });
+            missingOriginalAdminAuth.push(transient);
+            continue;
+          }
+          presentEmptyAuth.push(transient);
+          args.push(`--exclude-table-data=${relationSql(transient)}`);
+        }
         dump = tool(`/usr/lib/postgresql/${major}/bin/pg_dump`, args, root);
       },
     );
@@ -377,16 +401,26 @@ async function run(major) {
             throw error;
           }
           assert.deepEqual(catalog, { foundation: true, mandatory: true });
-          for (const relation of buildCurrentRecoveryManifest().recreate_empty)
+          for (const relation of presentEmptyAuth)
             assert.equal(
               Number(
                 (
                   await owner.query(
-                    `SELECT count(*) AS count FROM ${relation} LIMIT 1`,
+                    `SELECT count(*) AS count FROM ${relationSql(relation)} LIMIT 1`,
                   )
                 ).rows[0].count,
               ),
               0,
+            );
+          for (const relation of missingOriginalAdminAuth)
+            assert.equal(
+              (
+                await owner.query(
+                  "SELECT pg_catalog.to_regclass($1)::text AS relation LIMIT 1",
+                  [relationSql(relation)],
+                )
+              ).rows[0].relation,
+              null,
             );
         } catch (error) {
           restoreError = error;
@@ -403,6 +437,10 @@ async function run(major) {
     report.references = snapshot.references.length;
     report.current_contract_sha256 =
       buildCurrentRecoveryManifest().contract_sha256;
+    report.recreated_empty_auth_relations = presentEmptyAuth;
+    report.missing_original_admin_auth_relations = missingOriginalAdminAuth;
+    report.full_original_lineage = false;
+    report.full_recovery_complete = false;
     report.status = "passed_synthetic_rehearsal";
   } finally {
     await fs.rm(root, { recursive: true, force: true });
