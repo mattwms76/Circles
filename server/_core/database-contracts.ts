@@ -1,5 +1,7 @@
 import { getDb } from "../db";
 import { withOperationDeadline } from "./bounded-network";
+import { MANDATORY_COLUMNS_READINESS_SQL } from "../../shared/database-mandatory-contract.mjs";
+import { FOUNDATION_READINESS_SQL } from "../../shared/database-foundation-contract.mjs";
 
 /** Source-owned fingerprint of the exact 0004 message-authorization trigger body. */
 export const MESSAGE_AUTHORIZATION_FUNCTION_PROSRC_MD5 =
@@ -103,6 +105,8 @@ export const DATABASE_READINESS_SQL = `
     ) AS oauth_store_ready,
     (
       (SELECT pg_catalog.count(*) FROM runtime_role) = 1
+      AND ${MANDATORY_COLUMNS_READINESS_SQL}
+      AND ${FOUNDATION_READINESS_SQL}
       AND EXISTS (
         SELECT 1
         FROM pg_catalog.pg_attribute AS attribute_catalog

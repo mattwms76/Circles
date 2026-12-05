@@ -1,3 +1,4 @@
+import { invalidateGoogleAuthWork } from "./google-auth-fence";
 import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
 import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryClient } from "@tanstack/react-query";
@@ -274,6 +275,7 @@ export async function purgeClientSession(
     // Continue attempting independently owned local privacy cleanup.
   }
 
+  await invalidateGoogleAuthWork().catch(() => undefined);
   const localCredentials = runCleanup(options.clearLocalCredentials);
   const privateImageCaches = runCleanup(options.clearPrivateImageCaches);
 

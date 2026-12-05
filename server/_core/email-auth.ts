@@ -1,3 +1,4 @@
+import { beginSecurityChange, settleSecurityChange } from "./security-order";
 import { isAuthInfrastructureError } from "./auth-errors";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "../db";
@@ -112,12 +113,17 @@ export async function getEmailAuthStatus(
 ): Promise<EmailAuthStatus> {
   const environment = dependencies.environment ?? process.env;
   const enabled = isEmailAuthEnabled(environment);
+  const googleEnabled =
+    environment.CIRCLES_GOOGLE_AUTH_ENABLED === "true"
+      ? (await (await import("./google-auth")).getGoogleAuthStatus(environment))
+          .ready
+      : false;
   if (!enabled) {
     return {
       enabled: false,
       ready: false,
       emailEnabled: false,
-      googleEnabled: false,
+      googleEnabled,
       confirmationRequired: true,
     };
   }
@@ -128,7 +134,7 @@ export async function getEmailAuthStatus(
       enabled: true,
       ready: false,
       emailEnabled: false,
-      googleEnabled: false,
+      googleEnabled,
       confirmationRequired: true,
     };
   }
@@ -146,7 +152,7 @@ export async function getEmailAuthStatus(
     enabled: true,
     ready,
     emailEnabled: ready,
-    googleEnabled: false,
+    googleEnabled,
     confirmationRequired: true,
   };
 }
@@ -247,12 +253,14 @@ async function issueOwnSession(
   sdkServer: EmailAuthSdk,
   identity: LinkedEmailIdentity,
   authenticatedAt: number,
+  authOrder?: string,
 ): Promise<string> {
   return sdkServer.createSessionToken(identity.openId, {
     name: identity.name ?? "",
     userId: identity.userId,
     expiresInMs: APPLICATION_SESSION_TTL_MS,
     authenticatedAt,
+    authOrder,
   });
 }
 
@@ -330,6 +338,7 @@ export function registerEmailAuthRoutes(
       ) {
         throw emailError("RATE_LIMITED");
       }
+      const authOrder = await sdkServer.beginAuthentication?.();
       const authenticatedAt = now();
       const verified = await authenticateSupabasePassword(
         fetchImpl,
@@ -347,6 +356,7 @@ export function registerEmailAuthRoutes(
         sdkServer,
         linked,
         authenticatedAt,
+        authOrder,
       );
       requireProviderContinuation(lifetime.signal);
       res.setHeader("Cache-Control", "no-store");
@@ -437,6 +447,7 @@ export function registerEmailAuthRoutes(
       }
 
       requireProviderContinuation(lifetime.signal);
+      const authOrder = await sdkServer.beginAuthentication?.();
       const authenticatedAt = now();
       const verified = await authenticateSupabasePassword(
         fetchImpl,
@@ -458,6 +469,7 @@ export function registerEmailAuthRoutes(
         sdkServer,
         linked,
         authenticatedAt,
+        authOrder,
       );
       requireProviderContinuation(lifetime.signal);
       res.setHeader("Cache-Control", "no-store");
@@ -548,6 +560,12 @@ export function registerEmailAuthRoutes(
         body.accessToken,
         lifetime.signal,
       );
+      const resetAccount = await identityStore.findLinkedUserBySubject(
+        verified.subject,
+      );
+      const resetIntent = resetAccount
+        ? await beginSecurityChange(resetAccount.openId)
+        : null;
       await updateProviderPassword(
         fetchImpl,
         config,
@@ -556,8 +574,8 @@ export function registerEmailAuthRoutes(
         lifetime.signal,
         true,
       );
-      // Commit provider password FIRST, then revoke. In-flight old-password
-      // sign-ins retain their pre-check createdAt and fail watermark admission.
+      // The durable generation/intent was committed before provider mutation.
+      // An ambiguous provider outcome leaves old sessions denied until trusted reconciliation.
       await logoutProviderGlobally(
         fetchImpl,
         config,
@@ -566,11 +584,12 @@ export function registerEmailAuthRoutes(
       );
       try {
         await revokeUpdatedAccount(sdkServer, () =>
-          identityStore.findLinkedUserBySubject(verified.subject),
+          Promise.resolve(resetAccount),
         );
       } finally {
         if (body.client === "web") clearAcceptedSessionCookies(req, res);
       }
+      if (resetIntent) await settleSecurityChange(resetIntent);
       const result: PasswordUpdateResult = {
         success: true,
         signInRequired: true,
@@ -623,6 +642,7 @@ export function registerEmailAuthRoutes(
       );
       if (!subjects.includes(verified.subject))
         throw emailError("INVALID_CREDENTIALS");
+      const changeIntent = await beginSecurityChange(actor.openId);
       await updateProviderPassword(
         fetchImpl,
         config,
@@ -645,6 +665,7 @@ export function registerEmailAuthRoutes(
       } finally {
         if (body.client === "web") clearAcceptedSessionCookies(req, res);
       }
+      await settleSecurityChange(changeIntent);
       const result: PasswordUpdateResult = {
         success: true,
         signInRequired: true,

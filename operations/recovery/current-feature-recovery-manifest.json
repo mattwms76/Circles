@@ -1,0 +1,1386 @@
+{
+  "format": "circles-current-feature-recovery-manifest-v1",
+  "source_base": "b22afaf8b0908afa7be2590e61d212f2cab58e0e",
+  "state": "source_contract_only_not_backup_or_rollout_evidence",
+  "private_relations": [
+    {
+      "relation": "circles_auth.age_verification_requests",
+      "columns": [
+        "request_id",
+        "user_id",
+        "method",
+        "band",
+        "status",
+        "attempts",
+        "lease_id",
+        "lease_until",
+        "next_attempt_at"
+      ]
+    },
+    {
+      "relation": "circles_auth.google_deletion_proofs",
+      "columns": [
+        "proof_fingerprint",
+        "user_id",
+        "issuer",
+        "subject",
+        "expires_at"
+      ]
+    },
+    {
+      "relation": "circles_auth.google_flows",
+      "columns": [
+        "state_fingerprint",
+        "client_kind",
+        "purpose",
+        "binding_fingerprint",
+        "device_fingerprint",
+        "actor_id",
+        "session_fingerprint",
+        "auth_order",
+        "expires_at"
+      ]
+    },
+    {
+      "relation": "circles_auth.google_handoffs",
+      "columns": [
+        "ticket_fingerprint",
+        "device_fingerprint",
+        "purpose",
+        "user_id",
+        "auth_order",
+        "expires_at"
+      ]
+    },
+    {
+      "relation": "circles_auth.provider_erasure_jobs",
+      "columns": [
+        "id",
+        "receipt_fingerprint",
+        "provider",
+        "issuer",
+        "subject",
+        "status",
+        "attempts",
+        "next_attempt_at",
+        "lease_id",
+        "lease_until",
+        "last_error"
+      ]
+    },
+    {
+      "relation": "circles_auth.provider_erasure_receipts",
+      "columns": ["receipt_fingerprint", "created_at", "upstream_unavailable"]
+    },
+    {
+      "relation": "circles_auth.security_authorities",
+      "columns": [
+        "account_fingerprint",
+        "generation",
+        "intent_id",
+        "pending_until"
+      ]
+    },
+    {
+      "relation": "circles_identity.google_subjects",
+      "columns": ["issuer", "subject", "user_id", "created_at"]
+    },
+    {
+      "relation": "circles_publish.commentWriteReceipts",
+      "columns": [
+        "actorId",
+        "operationId",
+        "payloadHash",
+        "parentId",
+        "contentId",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_publish.messageWriteReceipts",
+      "columns": [
+        "actorId",
+        "operationId",
+        "payloadHash",
+        "parentId",
+        "contentId",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_app.circleInviteAcceptances",
+      "columns": ["inviteId", "userId", "membershipId", "acceptedAt"]
+    },
+    {
+      "relation": "circles_app.circleInvites",
+      "columns": [
+        "id",
+        "circleId",
+        "createdBy",
+        "tokenHash",
+        "createdAt",
+        "expiresAt",
+        "maxUses",
+        "uses",
+        "revokedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.liveCleanupJobs",
+      "columns": [
+        "id",
+        "targetKey",
+        "streamId",
+        "room",
+        "identity",
+        "state",
+        "attempts",
+        "nextAttemptAt",
+        "leaseUntil",
+        "claimToken",
+        "errorCategory",
+        "createdAt",
+        "completedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.moderationCases",
+      "columns": [
+        "id",
+        "circleId",
+        "postId",
+        "sourcePostId",
+        "subjectUserId",
+        "status",
+        "reportCount",
+        "reasons",
+        "createdAt",
+        "lastReportedAt",
+        "resolvedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.moderationActions",
+      "columns": ["id", "caseId", "reviewerId", "decision", "note", "createdAt"]
+    },
+    {
+      "relation": "circles_app.moderationAppeals",
+      "columns": [
+        "id",
+        "caseId",
+        "authorId",
+        "reason",
+        "status",
+        "createdAt",
+        "decidedById",
+        "decidedAt",
+        "decisionNote"
+      ]
+    },
+    {
+      "relation": "circles_app.activityItems",
+      "columns": [
+        "id",
+        "recipientId",
+        "actorId",
+        "kind",
+        "sourceId",
+        "circleId",
+        "postId",
+        "createdAt",
+        "readAt"
+      ]
+    },
+    {
+      "relation": "circles_app.activityPreferences",
+      "columns": [
+        "recipientId",
+        "commentsEnabled",
+        "membershipApprovalsEnabled",
+        "updatedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.activityCirclePreferences",
+      "columns": ["recipientId", "circleId", "muted", "updatedAt"]
+    },
+    {
+      "relation": "circles_app.users",
+      "columns": [
+        "id",
+        "openId",
+        "name",
+        "email",
+        "loginMethod",
+        "role",
+        "createdAt",
+        "updatedAt",
+        "lastSignedIn"
+      ]
+    },
+    {
+      "relation": "circles_app.profiles",
+      "columns": [
+        "id",
+        "userId",
+        "name",
+        "handle",
+        "bio",
+        "avatar",
+        "cover",
+        "createdAt",
+        "updatedAt",
+        "interests",
+        "onboardingStep",
+        "onboardingCompletedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.circles",
+      "columns": [
+        "id",
+        "ownerId",
+        "name",
+        "description",
+        "category",
+        "privacy",
+        "image",
+        "color",
+        "createdAt",
+        "updatedAt",
+        "welcomeMessage",
+        "rules",
+        "pinnedPostId",
+        "space"
+      ]
+    },
+    {
+      "relation": "circles_app.memberships",
+      "columns": ["id", "circleId", "userId", "role", "createdAt", "updatedAt"]
+    },
+    {
+      "relation": "circles_app.posts",
+      "columns": [
+        "id",
+        "authorId",
+        "circleId",
+        "text",
+        "media",
+        "mediaType",
+        "createdAt",
+        "updatedAt",
+        "space"
+      ]
+    },
+    {
+      "relation": "circles_app.reactions",
+      "columns": ["id", "postId", "userId", "type", "createdAt"]
+    },
+    {
+      "relation": "circles_app.bookmarks",
+      "columns": ["id", "postId", "userId", "createdAt"]
+    },
+    {
+      "relation": "circles_app.comments",
+      "columns": ["id", "postId", "authorId", "text", "createdAt", "updatedAt"]
+    },
+    {
+      "relation": "circles_app.conversations",
+      "columns": [
+        "id",
+        "kind",
+        "directKey",
+        "circleId",
+        "createdAt",
+        "updatedAt",
+        "inboxCreatedXid"
+      ]
+    },
+    {
+      "relation": "circles_app.conversationParticipants",
+      "columns": [
+        "id",
+        "conversationId",
+        "userId",
+        "lastReadMessageId",
+        "lastReadAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.messages",
+      "columns": [
+        "id",
+        "conversationId",
+        "authorId",
+        "text",
+        "media",
+        "createdAt",
+        "clientMessageId",
+        "inboxCreatedXid"
+      ]
+    },
+    {
+      "relation": "circles_app.follows",
+      "columns": ["id", "followerId", "followingId", "createdAt"]
+    },
+    {
+      "relation": "circles_app.reports",
+      "columns": [
+        "id",
+        "postId",
+        "reporterId",
+        "reason",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.socialUploads",
+      "columns": [
+        "id",
+        "userId",
+        "storageKey",
+        "url",
+        "mimeType",
+        "bytes",
+        "createdAt",
+        "claimedAt",
+        "space"
+      ]
+    },
+    {
+      "relation": "circles_app.mediaDeletionJobs",
+      "columns": [
+        "id",
+        "storageKey",
+        "reason",
+        "status",
+        "attempts",
+        "nextAttemptAt",
+        "createdAt",
+        "confirmedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.rateLimitBuckets",
+      "columns": ["bucketKey", "windowStartedAt", "attempts"]
+    },
+    {
+      "relation": "circles_app.devicePushTokens",
+      "columns": [
+        "id",
+        "userId",
+        "expoPushToken",
+        "platform",
+        "createdAt",
+        "updatedAt",
+        "installationSecretHash",
+        "pushEnabled"
+      ]
+    },
+    {
+      "relation": "circles_app.socialSeedMarkers",
+      "columns": ["key", "completedAt"]
+    },
+    {
+      "relation": "circles_app._dataMigrations",
+      "columns": ["key", "sourceTree", "completedAt", "summary"]
+    },
+    {
+      "relation": "circles_app.applicationSessions",
+      "columns": [
+        "sessionFingerprint",
+        "userOpenId",
+        "appId",
+        "expiresAt",
+        "revokedAt",
+        "createdAt",
+        "authOrder"
+      ]
+    },
+    {
+      "relation": "circles_app.streams",
+      "columns": [
+        "id",
+        "hostId",
+        "title",
+        "circleId",
+        "thumbnail",
+        "status",
+        "readyAt",
+        "lastHeartbeatAt",
+        "hostGeneration",
+        "createdAt",
+        "endedAt",
+        "cleanupQueuedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.activeHostLeases",
+      "columns": ["hostId", "streamId", "lastHeartbeatAt"]
+    },
+    {
+      "relation": "circles_app.liveViewers",
+      "columns": [
+        "streamId",
+        "userId",
+        "joinedAt",
+        "lastSeenAt",
+        "generation",
+        "leftAt"
+      ]
+    },
+    {
+      "relation": "circles_app.liveSignals",
+      "columns": [
+        "id",
+        "streamId",
+        "fromId",
+        "toId",
+        "kind",
+        "fromGeneration",
+        "toGeneration",
+        "payload",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_app.liveViewerMutes",
+      "columns": ["id", "streamId", "userId", "mutedBy", "createdAt"]
+    },
+    {
+      "relation": "circles_app.scheduledStreams",
+      "columns": [
+        "id",
+        "hostId",
+        "circleId",
+        "title",
+        "startsAt",
+        "reminderSentAt",
+        "startedStreamId",
+        "cancelledAt",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_app.teenGraduationChoices",
+      "columns": [
+        "id",
+        "userId",
+        "circleId",
+        "choice",
+        "decidedAt",
+        "movedCircleId",
+        "movedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.teenGraduationReminders",
+      "columns": ["userId", "sentAt"]
+    },
+    {
+      "relation": "circles_app.postVideoPosters",
+      "columns": ["postId", "poster", "createdAt"]
+    },
+    {
+      "relation": "circles_app.liveChat",
+      "columns": [
+        "id",
+        "streamId",
+        "userId",
+        "userName",
+        "avatar",
+        "text",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_app.userAgeRecords",
+      "columns": [
+        "userId",
+        "dateOfBirth",
+        "status",
+        "verificationMethod",
+        "verificationStatus",
+        "declaredAt",
+        "emailHash"
+      ]
+    },
+    {
+      "relation": "circles_app.userBlocks",
+      "columns": ["id", "blockerId", "blockedId", "createdAt"]
+    },
+    {
+      "relation": "circles_app.userMutes",
+      "columns": ["id", "muterId", "mutedId", "createdAt"]
+    },
+    {
+      "relation": "circles_app.userBlockCutoffs",
+      "columns": ["blockerId", "blockedId", "blockedAt"]
+    },
+    {
+      "relation": "circles_app.directMessageRequests",
+      "columns": [
+        "id",
+        "senderId",
+        "recipientId",
+        "status",
+        "createdAt",
+        "respondedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.safetyReportAttempts",
+      "columns": ["id", "reporterId", "targetType", "targetId", "createdAt"]
+    },
+    {
+      "relation": "circles_app.safetyReports",
+      "columns": [
+        "id",
+        "reporterId",
+        "targetType",
+        "targetId",
+        "subjectUserId",
+        "reason",
+        "status",
+        "createdAt",
+        "updatedAt",
+        "reviewedBy",
+        "reviewedAt",
+        "resolutionNote"
+      ]
+    },
+    {
+      "relation": "circles_app.contentTakedowns",
+      "columns": [
+        "id",
+        "targetType",
+        "targetId",
+        "reason",
+        "source",
+        "takenDownBy",
+        "createdAt",
+        "purgeAfter",
+        "purgedAt"
+      ]
+    },
+    {
+      "relation": "circles_app.accountSuspensions",
+      "columns": ["userId", "reason", "suspendedBy", "createdAt"]
+    },
+    {
+      "relation": "circles_app.safetyAdminActions",
+      "columns": [
+        "id",
+        "adminId",
+        "action",
+        "targetType",
+        "targetId",
+        "reportId",
+        "note",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_app.circleBans",
+      "columns": ["id", "circleId", "userId", "bannedBy", "createdAt"]
+    },
+    {
+      "relation": "circles_app.postShares",
+      "columns": ["id", "postId", "userId", "createdAt"]
+    },
+    {
+      "relation": "circles_app.circleMemberAudit",
+      "columns": [
+        "id",
+        "circleId",
+        "actorId",
+        "subjectId",
+        "action",
+        "detail",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_stories.stories",
+      "columns": [
+        "id",
+        "authorId",
+        "circleId",
+        "operationId",
+        "payloadHash",
+        "text",
+        "media",
+        "mediaType",
+        "createdAt",
+        "expiresAt",
+        "deletedAt",
+        "space"
+      ]
+    },
+    {
+      "relation": "circles_stories.story_views",
+      "columns": ["storyId", "viewerId", "watchedAt"]
+    },
+    {
+      "relation": "circles_publish.postPublishReceipts",
+      "columns": [
+        "actorId",
+        "operationId",
+        "payloadHash",
+        "postId",
+        "createdAt"
+      ]
+    },
+    {
+      "relation": "circles_publish.mediaObjects",
+      "columns": ["key", "bytes", "createdAt"]
+    },
+    {
+      "relation": "circles_publish.circlePrompts",
+      "columns": ["circleId", "body", "updatedBy", "updatedAt"]
+    },
+    {
+      "relation": "circles_publish.promptPosts",
+      "columns": ["postId", "circleId", "promptBody"]
+    }
+  ],
+  "additional_durable_relations": [
+    "circles_identity.provider_links",
+    "circles_publish.devicePushTokens",
+    "circles_media.socialUploadBudgets",
+    "circles_media.socialUploadReservations",
+    "circles_ops.health_runs",
+    "circles_admin.audit",
+    "circles_admin.auth_subjects",
+    "circles_admin.entity_state",
+    "circles_admin.operators",
+    "circles_admin.report_reviews",
+    "circles_admin.sessions",
+    "circles_admin.settings",
+    "circles_admin.supabase_sessions"
+  ],
+  "recreate_empty": [
+    "circles_auth.oauth_pending_states",
+    "circles_auth.google_flows",
+    "circles_auth.google_handoffs",
+    "circles_auth.google_deletion_proofs"
+  ],
+  "provider_owned_exclusions": [
+    "provider_auth_accounts",
+    "provider_storage_versions_not_exported",
+    "provider_live_rooms"
+  ],
+  "encrypted_media": {
+    "format": "circles-all-account-ciphertext-v1",
+    "reference_projection_only": true,
+    "original_object_keys": true,
+    "both_dedicated_and_legacy_material_required_when_used": true,
+    "plaintext_output": false,
+    "full_database_archive": "separate_owner_approved_encrypted_archive"
+  },
+  "runtime_dml": {
+    "liveCleanupJobs": ["SELECT", "INSERT", "DELETE"],
+    "circleInvites": ["SELECT", "INSERT"],
+    "circleInviteAcceptances": ["SELECT", "INSERT"],
+    "moderationCases": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "moderationActions": ["SELECT", "INSERT"],
+    "moderationAppeals": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "activityItems": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "activityPreferences": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "activityCirclePreferences": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "users": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "profiles": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "circles": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "memberships": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "posts": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "reactions": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "bookmarks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "comments": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "conversations": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "conversationParticipants": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "messages": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "follows": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "reports": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "socialUploads": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "mediaDeletionJobs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "rateLimitBuckets": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "devicePushTokens": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "socialSeedMarkers": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "_dataMigrations": ["SELECT"],
+    "applicationSessions": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "streams": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "activeHostLeases": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "liveViewers": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "liveSignals": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "liveViewerMutes": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "scheduledStreams": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "teenGraduationChoices": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "teenGraduationReminders": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "postVideoPosters": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "liveChat": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "userAgeRecords": ["SELECT", "INSERT"],
+    "userBlocks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "userMutes": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "userBlockCutoffs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "directMessageRequests": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "safetyReportAttempts": ["SELECT", "INSERT"],
+    "safetyReports": ["SELECT", "INSERT", "UPDATE"],
+    "contentTakedowns": ["SELECT", "INSERT", "DELETE"],
+    "accountSuspensions": ["SELECT", "INSERT", "DELETE"],
+    "safetyAdminActions": ["SELECT", "INSERT"],
+    "circleBans": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+    "postShares": ["SELECT", "INSERT", "DELETE"],
+    "circleMemberAudit": ["SELECT", "INSERT"]
+  },
+  "exact_policy_sets": {
+    "current_full": {
+      "count": 137,
+      "sha256": "77680ee2d07954b4de55715fce62d4a0bdd5798914a706ee19114be2cdc8e0a0"
+    }
+  },
+  "source_files": [
+    {
+      "path": "drizzle/0005_content_space.sql",
+      "sha256": "575f19dab2f9808c839830edf0b992e1ed3d5befb4567bcaf499b9a7213f3da4"
+    },
+    {
+      "path": "drizzle/activity-schema.ts",
+      "sha256": "77e3e6404c9db855e6b4523746e878c3eed5cd2da41b08b032fe77bf43eafa9d"
+    },
+    {
+      "path": "drizzle/auth-lifecycle-schema.ts",
+      "sha256": "505c66ec4467ee3d191d92f449ee9bcf1fac29d41832a17917bb3d39f3f0b40e"
+    },
+    {
+      "path": "drizzle/circle-invite-schema.ts",
+      "sha256": "1866d46240195c58cf7bc567e098267ac9da4d6dc2209e12408a98ec73395e5d"
+    },
+    {
+      "path": "drizzle/database-schema.ts",
+      "sha256": "78182f0810ea9da22fe7a10f64c1e82502e87ffb17c92c1f49659d6b55089e55"
+    },
+    {
+      "path": "drizzle/graduation-schema.ts",
+      "sha256": "b88b28b9a519860071a02090796eeb4c601b6dfdf10099f58b199b5462443240"
+    },
+    {
+      "path": "drizzle/live-cleanup-schema.ts",
+      "sha256": "509b0b3d0e7f03b2b737ac9f64b4c3b6f0f2c0ed4699021ce1d1c68ef843f99f"
+    },
+    {
+      "path": "drizzle/live-schema.ts",
+      "sha256": "c84551b095e97b1e12893e8cfcfbd198aaa08fa76176a9efac03ed41bb6cc48b"
+    },
+    {
+      "path": "drizzle/media-upload-budget-schema.ts",
+      "sha256": "277825a10b1e78c237c3c32b13b26e37b89dbaf43c0a22307881c5576dbde657"
+    },
+    {
+      "path": "drizzle/member-features-schema.ts",
+      "sha256": "6716d4b1c54c06a43d0fde82779a4ed9448d08fca497a69a4b705ec3135704a7"
+    },
+    {
+      "path": "drizzle/moderation-schema.ts",
+      "sha256": "f261b673bbea15e15e969d3c021f6300a65165bfe1677652ddca5ebec1b5a751"
+    },
+    {
+      "path": "drizzle/post-publish-receipt-schema.ts",
+      "sha256": "514318cce5c96c7368793724f391b76be928c6dbb844f96887fad08206c6061b"
+    },
+    {
+      "path": "drizzle/postgres/0000_circles_app.sql",
+      "sha256": "af5f63bdc42d22073f04315319e856e6d86b5a3fc386f04df1b6727faeae1a87"
+    },
+    {
+      "path": "drizzle/safety-schema.ts",
+      "sha256": "055fac410af575d600fb2716a297d03f59b0cc2233d0fb77263f501d9bd7aefc"
+    },
+    {
+      "path": "drizzle/schema.ts",
+      "sha256": "4646437632cbe71b25af77ff27d8e06c8ec35f7baa42256b0802c860d7a9636d"
+    },
+    {
+      "path": "drizzle/session-schema.ts",
+      "sha256": "79752696b12e68fbdfc266b89b5acf6be1599a6e917ddbac4e8d6d4b56d335c1"
+    },
+    {
+      "path": "drizzle/stories-schema.ts",
+      "sha256": "8b3f20483b1bbf70d08147441d32aef128db55eb9907cb7e80bd62cda8544b26"
+    },
+    {
+      "path": "drizzle/write-receipt-schema.ts",
+      "sha256": "406d6eff7a9c39772104b7c3d0e6e4ec17a1b867c1be75a2b639faeb1673174c"
+    },
+    {
+      "path": "operations/migrations/0001_circles_ops_daily_migration_health.sql",
+      "sha256": "0df6a1076b9adc01e180bb06fca3cb242711038e7b36e5bf36188819ea2ad888"
+    },
+    {
+      "path": "operations/migrations/0002_circles_auth_oauth_pending.sql",
+      "sha256": "b644cf8e2d2671168c436ecb59f9706fac8cb57ce2eed6fb3cf813acfe76b89c"
+    },
+    {
+      "path": "operations/migrations/0003_circles_ops_history_fallback.sql",
+      "sha256": "bb4901932d159c19bca2388cdbc2876f3b865152e2e3185520d9615f71d12306"
+    },
+    {
+      "path": "operations/migrations/0004_circles_app_integrity.sql",
+      "sha256": "4d4daeb0765f39571a48aeae9ad8c1b4a34c92151834bae94185df4280ff49c8"
+    },
+    {
+      "path": "operations/migrations/0005_circles_message_trigger_least_privilege.sql",
+      "sha256": "69697cb15d8791297dff85c29cba2c07e978f3908696cff73b8a0b9e558f6e0e"
+    },
+    {
+      "path": "operations/migrations/0006_circles_profile_onboarding.sql",
+      "sha256": "93906d59eb8950073498b5795352d155962c0e6bd3306f6cc0ce8df60bf459e7"
+    },
+    {
+      "path": "operations/migrations/0007_circles_ops_onboarding_health.sql",
+      "sha256": "8b6c291c9c1ba2e1b86149627902fc106de7148c69315dca65906de3e90fbf1e"
+    },
+    {
+      "path": "operations/migrations/0008_circles_home.sql",
+      "sha256": "974ac4402dfae69ccc0269eece2201c06bf10561c73b3bd69f67a0bddd2d452e"
+    },
+    {
+      "path": "operations/migrations/0009_circles_ops_circle_home_health.sql",
+      "sha256": "8a124079f999a41999d0a4bdcb81156fb9d372c55aa04c448960a03c117b410c"
+    },
+    {
+      "path": "operations/migrations/0010_circles_activity_inbox.sql",
+      "sha256": "c60dd1c1e3f2eae6f886fc4488295e9ea8e4784b0cc640be75a2a5d46ad3caf2"
+    },
+    {
+      "path": "operations/migrations/0011_circles_ops_activity_health.sql",
+      "sha256": "343ea4b65493bfd57ceed6df46fe1e5f45dffc2571f009d63072d20ff3028762"
+    },
+    {
+      "path": "operations/migrations/0012_circles_moderation.sql",
+      "sha256": "f290c0d88c12b41507b305ca03448e1cc5b5ac336ac83f0ea66bc6198ad85d8a"
+    },
+    {
+      "path": "operations/migrations/0013_circles_ops_moderation_health.sql",
+      "sha256": "65467425c0c84e902294db1e4331acc1a1a08cc5b9df085545c4ba9dbbbc483c"
+    },
+    {
+      "path": "operations/migrations/0014_circles_email_identity.sql",
+      "sha256": "3aa2fc177771c1851070f227606520f8c4ce4bb63641cd690b978a1b7d7e2e50"
+    },
+    {
+      "path": "operations/migrations/0015_circles_publish_post_receipts.sql",
+      "sha256": "20a240535e0a5f40a8504ce7368fc5ce9e05ce346be9dc89f3d2934994844bb3"
+    },
+    {
+      "path": "operations/migrations/0016_audit_remediation.sql",
+      "sha256": "b13869aae334ea42bc9e7f5f4d9eaaa03d053df0b9a74130d77742085d88a99a"
+    },
+    {
+      "path": "operations/migrations/0016_circles_validate_constraints.sql",
+      "sha256": "67f3f914627094aa100e1edb5b8db5137129330b0adbe70b3e25b9b7ddffb59f"
+    },
+    {
+      "path": "operations/migrations/0017_circles_dedicated_app_login.sql",
+      "sha256": "955d238554e6b07d3eb3604a441beb9b0c1b58d668e3add4f4ec0bf123fd431e"
+    },
+    {
+      "path": "operations/migrations/0017_member_features.sql",
+      "sha256": "aecade0c832f8b06222b981831a9825643ea60f19da87bc3431c93eb6138026f"
+    },
+    {
+      "path": "operations/migrations/0018_force_rls_and_receipt_key.sql",
+      "sha256": "3c47615244117b65b487fd119d12824d48e3bc055d8ae19ca0ce1a8bc02d74da"
+    },
+    {
+      "path": "operations/migrations/0020_circles_admin_invoker_search_paths.sql",
+      "sha256": "e21823956e549e9b23d99b26bbbb115f57d38f3d3f40d9ffe6b92659422b4d76"
+    },
+    {
+      "path": "operations/migrations/0021_circles_duplicate_policy_consolidation.sql",
+      "sha256": "4c57a419a447c2f082db856f359b056f0847397f920c2a4df9d93b9eac9f7068"
+    },
+    {
+      "path": "operations/migrations/0022_circles_publish_receipt_primary_key.sql",
+      "sha256": "5110f0987964fb5377b040809fc3320155330f0ae21a594227a9bafcd0551c1a"
+    },
+    {
+      "path": "operations/migrations/0023_circles_ops_policy_health.sql",
+      "sha256": "1b7796f906c954f0ec2f1aed3f232fc48eea98489c62da86f34500bb164234b3"
+    },
+    {
+      "path": "operations/migrations/0024_circles_live_chat_bounds.sql",
+      "sha256": "f8432056fc779202f27318ba4e60952367ace78573d3efa4b78693284b5a0b36"
+    },
+    {
+      "path": "operations/migrations/0025_circles_media_upload_budget.sql",
+      "sha256": "a7e9ebf38afe4e78a221edb639869217dfa011f177ed7a583ee2182090785307"
+    },
+    {
+      "path": "operations/migrations/0026_circles_inbox_snapshot.sql",
+      "sha256": "d86e19c6a3618042d55a26fac83712bdc293aa8e729fffcd2f4d6699c168030c"
+    },
+    {
+      "path": "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+      "sha256": "826d1f53035498ed72facd4b0871693fc5e41bf2e6a38e288828e56980f5b5a1"
+    },
+    {
+      "path": "operations/migrations/0028_circles_legacy_public_privacy.sql",
+      "sha256": "cfb8a364b6d207fce6158354d8f568fb3231cb487da70fa07039b1147f4c8861"
+    },
+    {
+      "path": "operations/migrations/0029_circles_upload_reclamation.sql",
+      "sha256": "c3e8d7808c6efc5764ff7b217eeeeb8a39844bccdf828f303f9f2f189191502c"
+    },
+    {
+      "path": "operations/migrations/0030_circles_security_retention.sql",
+      "sha256": "2367c1b65db314a4ee8241b6110222c2cced74615e289360f3691652b7153b04"
+    },
+    {
+      "path": "operations/migrations/0031_circles_live_history_policy.sql",
+      "sha256": "9c8275e3664ff0a979a7ea87b41047a67f4f3ec95fdae734d770ee1e3ac31d0a"
+    },
+    {
+      "path": "operations/migrations/0032_circles_app_login_activation.sql",
+      "sha256": "a98090427252f7a03337b03492061b59d2b8f2f959ee66946c1334a785c883ef"
+    },
+    {
+      "path": "operations/migrations/0033_circles_stories.sql",
+      "sha256": "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2"
+    },
+    {
+      "path": "operations/migrations/0034_media_deletion_jobs.sql",
+      "sha256": "4ae637852502f6b17317d4b63ccdf67093296541425cccf63b3f5885df9991da"
+    },
+    {
+      "path": "operations/migrations/0035_moderation_appeals.sql",
+      "sha256": "598f855e59e793cdcaf8e1d37f44cff43f47c91e3b6c42322bfe7c3c0e3b7dc6"
+    },
+    {
+      "path": "operations/migrations/0036_device_push_tokens.sql",
+      "sha256": "e2dd5d96399356559404b2923f31ff989299dca6968dc0cd6f0b53b46759d97f"
+    },
+    {
+      "path": "operations/migrations/0037_circles_age_spaces.sql",
+      "sha256": "b66bd0a73596667a7ea83658a5aabc4e51ea007c74403486d6917775ae0786cf"
+    },
+    {
+      "path": "operations/migrations/0038_circles_dm_safety.sql",
+      "sha256": "d59fc53e37b88566e34dd265d8463d9684b29c49e91da6aac3c82ea8b94d69db"
+    },
+    {
+      "path": "operations/migrations/0039_circles_platform_safety.sql",
+      "sha256": "028d6b26332d1af6f0cd57139cd3f72088bc6c1340ad96fdfce13358551eb92a"
+    },
+    {
+      "path": "operations/migrations/0040_circles_account_deletion.sql",
+      "sha256": "b11f016f44503bca84f1cdcbd10c33c6fe0a2a88d601a812a0480c295f750a1b"
+    },
+    {
+      "path": "operations/migrations/0041_circles_push_token_unification.sql",
+      "sha256": "8da305c07eabcf88db749062c2905907986293863f64c628059544a3fe62d800"
+    },
+    {
+      "path": "operations/migrations/0042_circles_rate_limit_buckets.sql",
+      "sha256": "185388e4fe79eab335161bd5c2898dffe3d7b2f340fce3a718df84e7c31f51a1"
+    },
+    {
+      "path": "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+      "sha256": "b7cfea79cf8b51be32a62e0f472d03e296085e4689587db27c2fd799069b2921"
+    },
+    {
+      "path": "operations/migrations/0044_circles_deleted_live_hosts.sql",
+      "sha256": "c96f7b377e70820e977ffcdec5fe7d187c22c327c7e94c72c828834409db1f05"
+    },
+    {
+      "path": "operations/migrations/0045_circles_takedown_source.sql",
+      "sha256": "7e4f1c21830bd796e58bebd6b5f2f0e020fbb38e1cd2223e72ad3676b3c01ecd"
+    },
+    {
+      "path": "operations/migrations/0046_circles_block_cutoffs.sql",
+      "sha256": "3c5175490ee9dc9e446fd7d69a12cd1c0484784cd59229fbcfb711d8cfd09632"
+    },
+    {
+      "path": "operations/migrations/0047_circles_media_prefix.sql",
+      "sha256": "813e9f6992ec95c9591f960cb664e4ba57979b28a0b9966bcab4540db7d460b4"
+    },
+    {
+      "path": "operations/migrations/0048_circles_reaction_kinds.sql",
+      "sha256": "8276ddd79671fa58e52070708e6b0d9c1deec86c5021ac7941d80b1991f8f8ca"
+    },
+    {
+      "path": "operations/migrations/0049_circles_member_audit.sql",
+      "sha256": "ffc6af06ae0f955cc63c71ab0b3be84374336ac565714f26bd22d0c8b9755ab8"
+    },
+    {
+      "path": "operations/migrations/0050_circles_bans_and_shares.sql",
+      "sha256": "4165e6666273fbdd83ef528cab0b51fb8753e16259c64856bed781a00954af18"
+    },
+    {
+      "path": "operations/migrations/0051_circles_push_installation_ownership.sql",
+      "sha256": "052dfdbf9751c6bca01a34ad50fa2d60ec0cd2822d66c3a0e900ca5ef164134c"
+    },
+    {
+      "path": "operations/migrations/0052_circles_live_mutes_and_schedules.sql",
+      "sha256": "465c838ff31150a92448e60a1c92041daabe0d0173cc5049789f431cf67a4a87"
+    },
+    {
+      "path": "operations/migrations/0053_circles_teen_graduation.sql",
+      "sha256": "cc289c8a8caab4b3d9b0879ffc6ba76b983ee85c8e479683786e6c3bfae3d5ef"
+    },
+    {
+      "path": "operations/migrations/0054_circles_runtime_sequence_grants_and_deny_policies.sql",
+      "sha256": "e632043822f5e87241307c24113c4fba6fe7c68be910017dfff4abc76dbd8373"
+    },
+    {
+      "path": "operations/migrations/0055_circles_fk_covering_indexes.sql",
+      "sha256": "fe534a0a55221a540f357b5c112f982252ef01be7e2908346903819ef4697817"
+    },
+    {
+      "path": "operations/migrations/0056_circles_safety_report_attempts.sql",
+      "sha256": "3b931fe6ef30340b3322d052c652c9d238b267bdb6814872f549837608849d5c"
+    },
+    {
+      "path": "operations/migrations/0057_circles_hot_path_indexes.sql",
+      "sha256": "475c27733d4e8687365b18d980899bc1bbca7db55c3ef000d463a47f08e83623"
+    },
+    {
+      "path": "operations/migrations/0058_circles_post_video_posters.sql",
+      "sha256": "5e7df33afb7f5c62d50acec528450c22ec83cb4ca0c46a7c26b32b6703754598"
+    },
+    {
+      "path": "operations/migrations/0059_circles_story_moderation.sql",
+      "sha256": "9ecc302c6d1b93046fb04668c750c06b600d9f189fd22cff6ae40b33c3fce898"
+    },
+    {
+      "path": "operations/migrations/0060_circles_removed_content_hold.sql",
+      "sha256": "2bf3b660f6f7e74a1c8b137f76b9e43896c2963f65989296a5f48bdc5914cfbf"
+    },
+    {
+      "path": "operations/migrations/0061_circles_privacy_retention.sql",
+      "sha256": "62bce2359bc56533ae4c9b3cdcd2ffaa51dd65ca39956fc5adf90f696c3082a5"
+    },
+    {
+      "path": "operations/migrations/0062_circles_auth_age_erasure.sql",
+      "sha256": "a0d641924abeac97a01b62db41f2e2085f59357bfe09fd5832db71b80b0a953c"
+    },
+    {
+      "path": "operations/migrations/0063_circles_live_cleanup.sql",
+      "sha256": "789a19306b8dbc529790389ddfc2e2187db6531951148763200bd803d08aadfe"
+    },
+    {
+      "path": "operations/migrations/0064_circles_write_receipts.sql",
+      "sha256": "5db4eb3fc1e533f3a9bdeebc1dec052a5b701ea6eed074548d17193912d91d52"
+    },
+    {
+      "path": "operations/migrations/0065_circles_categories_invites.sql",
+      "sha256": "ef354f359edc7346b8419e4440b6e73ab822243297054b49f288592b21322737"
+    },
+    {
+      "path": "operations/recovery/foundation-catalog.json",
+      "sha256": "c2f2e9ee01d16c952913a1bec6ba90cbfe338cc1556adf166ed64980c82af33b"
+    },
+    {
+      "path": "scripts/recovery-ciphertext.mjs",
+      "sha256": "f39f376ae2b174b8c3a64bc4c7ef6cc1c50a0ff29933c05dd80d492cd53db74f"
+    },
+    {
+      "path": "server/_core/database-contracts.ts",
+      "sha256": "3e50afd9820a4094e78172fd572ee38444c80a74c742bcf04c0e30a59eae6633"
+    },
+    {
+      "path": "server/social-core.ts",
+      "sha256": "9e125bafa7c643c81c858c9fc6262000d97f4124f3906c6bb55b9cb116b2c35e"
+    },
+    {
+      "path": "shared/database-foundation-contract.mjs",
+      "sha256": "5b661378a0ebbb663e6b5c3c7ebad4cd88bdbab7b23252326cce76728cfdd6dd"
+    },
+    {
+      "path": "shared/database-mandatory-contract.mjs",
+      "sha256": "51a649f475de7ababbcc2b3bf1c0327cf93719d11c193b0d1b3a13b41e7d14f9"
+    },
+    {
+      "path": "shared/database-recovery-contract.mjs",
+      "sha256": "935c78c9ba446dc38d4a1d8d16d1e8321a98ca7d4202f61c86b69482f0b6da62"
+    }
+  ],
+  "migration_inventory": [
+    {
+      "path": "drizzle/0005_content_space.sql",
+      "sha256": "575f19dab2f9808c839830edf0b992e1ed3d5befb4567bcaf499b9a7213f3da4"
+    },
+    {
+      "path": "drizzle/postgres/0000_circles_app.sql",
+      "sha256": "af5f63bdc42d22073f04315319e856e6d86b5a3fc386f04df1b6727faeae1a87"
+    },
+    {
+      "path": "operations/migrations/0001_circles_ops_daily_migration_health.sql",
+      "sha256": "0df6a1076b9adc01e180bb06fca3cb242711038e7b36e5bf36188819ea2ad888"
+    },
+    {
+      "path": "operations/migrations/0002_circles_auth_oauth_pending.sql",
+      "sha256": "b644cf8e2d2671168c436ecb59f9706fac8cb57ce2eed6fb3cf813acfe76b89c"
+    },
+    {
+      "path": "operations/migrations/0003_circles_ops_history_fallback.sql",
+      "sha256": "bb4901932d159c19bca2388cdbc2876f3b865152e2e3185520d9615f71d12306"
+    },
+    {
+      "path": "operations/migrations/0004_circles_app_integrity.sql",
+      "sha256": "4d4daeb0765f39571a48aeae9ad8c1b4a34c92151834bae94185df4280ff49c8"
+    },
+    {
+      "path": "operations/migrations/0005_circles_message_trigger_least_privilege.sql",
+      "sha256": "69697cb15d8791297dff85c29cba2c07e978f3908696cff73b8a0b9e558f6e0e"
+    },
+    {
+      "path": "operations/migrations/0006_circles_profile_onboarding.sql",
+      "sha256": "93906d59eb8950073498b5795352d155962c0e6bd3306f6cc0ce8df60bf459e7"
+    },
+    {
+      "path": "operations/migrations/0007_circles_ops_onboarding_health.sql",
+      "sha256": "8b6c291c9c1ba2e1b86149627902fc106de7148c69315dca65906de3e90fbf1e"
+    },
+    {
+      "path": "operations/migrations/0008_circles_home.sql",
+      "sha256": "974ac4402dfae69ccc0269eece2201c06bf10561c73b3bd69f67a0bddd2d452e"
+    },
+    {
+      "path": "operations/migrations/0009_circles_ops_circle_home_health.sql",
+      "sha256": "8a124079f999a41999d0a4bdcb81156fb9d372c55aa04c448960a03c117b410c"
+    },
+    {
+      "path": "operations/migrations/0010_circles_activity_inbox.sql",
+      "sha256": "c60dd1c1e3f2eae6f886fc4488295e9ea8e4784b0cc640be75a2a5d46ad3caf2"
+    },
+    {
+      "path": "operations/migrations/0011_circles_ops_activity_health.sql",
+      "sha256": "343ea4b65493bfd57ceed6df46fe1e5f45dffc2571f009d63072d20ff3028762"
+    },
+    {
+      "path": "operations/migrations/0012_circles_moderation.sql",
+      "sha256": "f290c0d88c12b41507b305ca03448e1cc5b5ac336ac83f0ea66bc6198ad85d8a"
+    },
+    {
+      "path": "operations/migrations/0013_circles_ops_moderation_health.sql",
+      "sha256": "65467425c0c84e902294db1e4331acc1a1a08cc5b9df085545c4ba9dbbbc483c"
+    },
+    {
+      "path": "operations/migrations/0014_circles_email_identity.sql",
+      "sha256": "3aa2fc177771c1851070f227606520f8c4ce4bb63641cd690b978a1b7d7e2e50"
+    },
+    {
+      "path": "operations/migrations/0015_circles_publish_post_receipts.sql",
+      "sha256": "20a240535e0a5f40a8504ce7368fc5ce9e05ce346be9dc89f3d2934994844bb3"
+    },
+    {
+      "path": "operations/migrations/0016_audit_remediation.sql",
+      "sha256": "b13869aae334ea42bc9e7f5f4d9eaaa03d053df0b9a74130d77742085d88a99a"
+    },
+    {
+      "path": "operations/migrations/0016_circles_validate_constraints.sql",
+      "sha256": "67f3f914627094aa100e1edb5b8db5137129330b0adbe70b3e25b9b7ddffb59f"
+    },
+    {
+      "path": "operations/migrations/0017_circles_dedicated_app_login.sql",
+      "sha256": "955d238554e6b07d3eb3604a441beb9b0c1b58d668e3add4f4ec0bf123fd431e"
+    },
+    {
+      "path": "operations/migrations/0017_member_features.sql",
+      "sha256": "aecade0c832f8b06222b981831a9825643ea60f19da87bc3431c93eb6138026f"
+    },
+    {
+      "path": "operations/migrations/0018_force_rls_and_receipt_key.sql",
+      "sha256": "3c47615244117b65b487fd119d12824d48e3bc055d8ae19ca0ce1a8bc02d74da"
+    },
+    {
+      "path": "operations/migrations/0020_circles_admin_invoker_search_paths.sql",
+      "sha256": "e21823956e549e9b23d99b26bbbb115f57d38f3d3f40d9ffe6b92659422b4d76"
+    },
+    {
+      "path": "operations/migrations/0021_circles_duplicate_policy_consolidation.sql",
+      "sha256": "4c57a419a447c2f082db856f359b056f0847397f920c2a4df9d93b9eac9f7068"
+    },
+    {
+      "path": "operations/migrations/0022_circles_publish_receipt_primary_key.sql",
+      "sha256": "5110f0987964fb5377b040809fc3320155330f0ae21a594227a9bafcd0551c1a"
+    },
+    {
+      "path": "operations/migrations/0023_circles_ops_policy_health.sql",
+      "sha256": "1b7796f906c954f0ec2f1aed3f232fc48eea98489c62da86f34500bb164234b3"
+    },
+    {
+      "path": "operations/migrations/0024_circles_live_chat_bounds.sql",
+      "sha256": "f8432056fc779202f27318ba4e60952367ace78573d3efa4b78693284b5a0b36"
+    },
+    {
+      "path": "operations/migrations/0025_circles_media_upload_budget.sql",
+      "sha256": "a7e9ebf38afe4e78a221edb639869217dfa011f177ed7a583ee2182090785307"
+    },
+    {
+      "path": "operations/migrations/0026_circles_inbox_snapshot.sql",
+      "sha256": "d86e19c6a3618042d55a26fac83712bdc293aa8e729fffcd2f4d6699c168030c"
+    },
+    {
+      "path": "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+      "sha256": "826d1f53035498ed72facd4b0871693fc5e41bf2e6a38e288828e56980f5b5a1"
+    },
+    {
+      "path": "operations/migrations/0028_circles_legacy_public_privacy.sql",
+      "sha256": "cfb8a364b6d207fce6158354d8f568fb3231cb487da70fa07039b1147f4c8861"
+    },
+    {
+      "path": "operations/migrations/0029_circles_upload_reclamation.sql",
+      "sha256": "c3e8d7808c6efc5764ff7b217eeeeb8a39844bccdf828f303f9f2f189191502c"
+    },
+    {
+      "path": "operations/migrations/0030_circles_security_retention.sql",
+      "sha256": "2367c1b65db314a4ee8241b6110222c2cced74615e289360f3691652b7153b04"
+    },
+    {
+      "path": "operations/migrations/0031_circles_live_history_policy.sql",
+      "sha256": "9c8275e3664ff0a979a7ea87b41047a67f4f3ec95fdae734d770ee1e3ac31d0a"
+    },
+    {
+      "path": "operations/migrations/0032_circles_app_login_activation.sql",
+      "sha256": "a98090427252f7a03337b03492061b59d2b8f2f959ee66946c1334a785c883ef"
+    },
+    {
+      "path": "operations/migrations/0033_circles_stories.sql",
+      "sha256": "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2"
+    },
+    {
+      "path": "operations/migrations/0034_media_deletion_jobs.sql",
+      "sha256": "4ae637852502f6b17317d4b63ccdf67093296541425cccf63b3f5885df9991da"
+    },
+    {
+      "path": "operations/migrations/0035_moderation_appeals.sql",
+      "sha256": "598f855e59e793cdcaf8e1d37f44cff43f47c91e3b6c42322bfe7c3c0e3b7dc6"
+    },
+    {
+      "path": "operations/migrations/0036_device_push_tokens.sql",
+      "sha256": "e2dd5d96399356559404b2923f31ff989299dca6968dc0cd6f0b53b46759d97f"
+    },
+    {
+      "path": "operations/migrations/0037_circles_age_spaces.sql",
+      "sha256": "b66bd0a73596667a7ea83658a5aabc4e51ea007c74403486d6917775ae0786cf"
+    },
+    {
+      "path": "operations/migrations/0038_circles_dm_safety.sql",
+      "sha256": "d59fc53e37b88566e34dd265d8463d9684b29c49e91da6aac3c82ea8b94d69db"
+    },
+    {
+      "path": "operations/migrations/0039_circles_platform_safety.sql",
+      "sha256": "028d6b26332d1af6f0cd57139cd3f72088bc6c1340ad96fdfce13358551eb92a"
+    },
+    {
+      "path": "operations/migrations/0040_circles_account_deletion.sql",
+      "sha256": "b11f016f44503bca84f1cdcbd10c33c6fe0a2a88d601a812a0480c295f750a1b"
+    },
+    {
+      "path": "operations/migrations/0041_circles_push_token_unification.sql",
+      "sha256": "8da305c07eabcf88db749062c2905907986293863f64c628059544a3fe62d800"
+    },
+    {
+      "path": "operations/migrations/0042_circles_rate_limit_buckets.sql",
+      "sha256": "185388e4fe79eab335161bd5c2898dffe3d7b2f340fce3a718df84e7c31f51a1"
+    },
+    {
+      "path": "operations/migrations/0043_circles_activity_moderation_kinds.sql",
+      "sha256": "b7cfea79cf8b51be32a62e0f472d03e296085e4689587db27c2fd799069b2921"
+    },
+    {
+      "path": "operations/migrations/0044_circles_deleted_live_hosts.sql",
+      "sha256": "c96f7b377e70820e977ffcdec5fe7d187c22c327c7e94c72c828834409db1f05"
+    },
+    {
+      "path": "operations/migrations/0045_circles_takedown_source.sql",
+      "sha256": "7e4f1c21830bd796e58bebd6b5f2f0e020fbb38e1cd2223e72ad3676b3c01ecd"
+    },
+    {
+      "path": "operations/migrations/0046_circles_block_cutoffs.sql",
+      "sha256": "3c5175490ee9dc9e446fd7d69a12cd1c0484784cd59229fbcfb711d8cfd09632"
+    },
+    {
+      "path": "operations/migrations/0047_circles_media_prefix.sql",
+      "sha256": "813e9f6992ec95c9591f960cb664e4ba57979b28a0b9966bcab4540db7d460b4"
+    },
+    {
+      "path": "operations/migrations/0048_circles_reaction_kinds.sql",
+      "sha256": "8276ddd79671fa58e52070708e6b0d9c1deec86c5021ac7941d80b1991f8f8ca"
+    },
+    {
+      "path": "operations/migrations/0049_circles_member_audit.sql",
+      "sha256": "ffc6af06ae0f955cc63c71ab0b3be84374336ac565714f26bd22d0c8b9755ab8"
+    },
+    {
+      "path": "operations/migrations/0050_circles_bans_and_shares.sql",
+      "sha256": "4165e6666273fbdd83ef528cab0b51fb8753e16259c64856bed781a00954af18"
+    },
+    {
+      "path": "operations/migrations/0051_circles_push_installation_ownership.sql",
+      "sha256": "052dfdbf9751c6bca01a34ad50fa2d60ec0cd2822d66c3a0e900ca5ef164134c"
+    },
+    {
+      "path": "operations/migrations/0052_circles_live_mutes_and_schedules.sql",
+      "sha256": "465c838ff31150a92448e60a1c92041daabe0d0173cc5049789f431cf67a4a87"
+    },
+    {
+      "path": "operations/migrations/0053_circles_teen_graduation.sql",
+      "sha256": "cc289c8a8caab4b3d9b0879ffc6ba76b983ee85c8e479683786e6c3bfae3d5ef"
+    },
+    {
+      "path": "operations/migrations/0054_circles_runtime_sequence_grants_and_deny_policies.sql",
+      "sha256": "e632043822f5e87241307c24113c4fba6fe7c68be910017dfff4abc76dbd8373"
+    },
+    {
+      "path": "operations/migrations/0055_circles_fk_covering_indexes.sql",
+      "sha256": "fe534a0a55221a540f357b5c112f982252ef01be7e2908346903819ef4697817"
+    },
+    {
+      "path": "operations/migrations/0056_circles_safety_report_attempts.sql",
+      "sha256": "3b931fe6ef30340b3322d052c652c9d238b267bdb6814872f549837608849d5c"
+    },
+    {
+      "path": "operations/migrations/0057_circles_hot_path_indexes.sql",
+      "sha256": "475c27733d4e8687365b18d980899bc1bbca7db55c3ef000d463a47f08e83623"
+    },
+    {
+      "path": "operations/migrations/0058_circles_post_video_posters.sql",
+      "sha256": "5e7df33afb7f5c62d50acec528450c22ec83cb4ca0c46a7c26b32b6703754598"
+    },
+    {
+      "path": "operations/migrations/0059_circles_story_moderation.sql",
+      "sha256": "9ecc302c6d1b93046fb04668c750c06b600d9f189fd22cff6ae40b33c3fce898"
+    },
+    {
+      "path": "operations/migrations/0060_circles_removed_content_hold.sql",
+      "sha256": "2bf3b660f6f7e74a1c8b137f76b9e43896c2963f65989296a5f48bdc5914cfbf"
+    },
+    {
+      "path": "operations/migrations/0061_circles_privacy_retention.sql",
+      "sha256": "62bce2359bc56533ae4c9b3cdcd2ffaa51dd65ca39956fc5adf90f696c3082a5"
+    },
+    {
+      "path": "operations/migrations/0062_circles_auth_age_erasure.sql",
+      "sha256": "a0d641924abeac97a01b62db41f2e2085f59357bfe09fd5832db71b80b0a953c"
+    },
+    {
+      "path": "operations/migrations/0063_circles_live_cleanup.sql",
+      "sha256": "789a19306b8dbc529790389ddfc2e2187db6531951148763200bd803d08aadfe"
+    },
+    {
+      "path": "operations/migrations/0064_circles_write_receipts.sql",
+      "sha256": "5db4eb3fc1e533f3a9bdeebc1dec052a5b701ea6eed074548d17193912d91d52"
+    },
+    {
+      "path": "operations/migrations/0065_circles_categories_invites.sql",
+      "sha256": "ef354f359edc7346b8419e4440b6e73ab822243297054b49f288592b21322737"
+    }
+  ],
+  "integration_rule": "Accept actual 0061-0066 deltas first; extend mandatory columns, DML, policies, sequences, auxiliary relations and fixtures together. Regeneration is source preparation, never rollout or restore assurance.",
+  "contract_sha256": "43744c3556877f68b5ffcf5897a005277a2dd817da989ea6225bcd7493ad0124"
+}

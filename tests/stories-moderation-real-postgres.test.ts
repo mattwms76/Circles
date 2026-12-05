@@ -15,7 +15,7 @@ import {
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
 
-const { hasStoryMediaAttachment } =
+const { hasStoryMediaAttachment, loadActiveStoryMediaReferences } =
   await import("../server/story-media-references");
 const { getStoriesAuthor, getStoriesRail, storyReportSubject } =
   await import("../server/stories-service");
@@ -98,8 +98,11 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await takedownContent(ADMIN, "story", storyId, "Harmful image");
       expect(await hasStoryMediaAttachment(fixture.db as never, MEDIA)).toBe(
-        false,
+        true,
       );
+      expect(
+        await loadActiveStoryMediaReferences(fixture.db as never, MEDIA),
+      ).toEqual({ global: false, circleIds: [] });
     });
 
     it("refuses to report a story that has been taken down", async () => {
@@ -117,7 +120,7 @@ describe.skipIf(!hasSafetyPostgres)(
       );
     });
 
-    it("treats an expired story's media as unattached, so it can be reclaimed", async () => {
+    it("retains an expired story's physical media until owner purge", async () => {
       // Expiry is fixed at exactly 24 hours after creation (stories_expiry_check), so an expired
       // story is one created 25 hours ago. The check is not weakened; the row is simply old.
       const media = `/media/social-encrypted/1/${crypto.randomUUID()}.jpg.enc`;
@@ -126,8 +129,11 @@ describe.skipIf(!hasSafetyPostgres)(
          values (${AUTHOR},null,'${crypto.randomUUID()}','${"b".repeat(64)}','old','${media}','photo',now() - interval '25 hours',now() - interval '1 hour')`,
       );
       expect(await hasStoryMediaAttachment(fixture.db as never, media)).toBe(
-        false,
+        true,
       );
+      expect(
+        await loadActiveStoryMediaReferences(fixture.db as never, media),
+      ).toEqual({ global: false, circleIds: [] });
     });
 
     it("hides a taken-down story from getStoriesAuthor and getStoriesRail, and allows taking down captionless stories", async () => {
@@ -163,8 +169,11 @@ describe.skipIf(!hasSafetyPostgres)(
         "Harmful image without caption",
       );
       expect(await hasStoryMediaAttachment(fixture.db as never, media)).toBe(
-        false,
+        true,
       );
+      expect(
+        await loadActiveStoryMediaReferences(fixture.db as never, media),
+      ).toEqual({ global: false, circleIds: [] });
     });
 
     it("never lets a restore bring back something the author deleted", async () => {
@@ -173,8 +182,11 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await restoreContent(ADMIN, "story", storyId, "Attempt to restore");
       expect(await hasStoryMediaAttachment(fixture.db as never, MEDIA)).toBe(
-        false,
+        true,
       );
+      expect(
+        await loadActiveStoryMediaReferences(fixture.db as never, MEDIA),
+      ).toEqual({ global: false, circleIds: [] });
     });
   },
 );

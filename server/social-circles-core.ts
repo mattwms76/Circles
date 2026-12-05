@@ -29,6 +29,8 @@ import {
   type CircleHomeTextInput,
 } from "../shared/circle-home";
 import type { Circle } from "../shared/social";
+import { normalizeCircleCategory } from "../shared/circle-categories";
+import { circleCategoryFilterSql } from "./circle-category-sql";
 import { assertCircleInViewerSpace, circleInViewerSpaceSql } from "./age-space";
 import { apiError } from "./api-error";
 import type {
@@ -147,7 +149,7 @@ export async function circleOutputWithDb(
     id: circle.id,
     name: circle.name,
     description: circle.description,
-    category: circle.category,
+    category: normalizeCircleCategory(circle.category) ?? circle.category,
     image: circle.image,
     color: circle.color,
     memberCount: countValue(memberCount[0]?.total),
@@ -172,7 +174,7 @@ export async function listCircles(
     );
   }
   if (filters.category?.trim())
-    clauses.push(ilike(circles.category, filters.category.trim()));
+    clauses.push(circleCategoryFilterSql(circles.category, filters.category));
   clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   const rows = await db
     .select()
@@ -216,7 +218,7 @@ export async function listCirclesPage(
     );
   }
   if (filters.category?.trim()) {
-    clauses.push(ilike(circles.category, filters.category.trim()));
+    clauses.push(circleCategoryFilterSql(circles.category, filters.category));
   }
   clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   if (filters.joinedOnly) {

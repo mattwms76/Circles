@@ -1,15 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { eq, sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import * as coreSchema from "../drizzle/schema";
-import * as liveSchema from "../drizzle/live-schema";
-import * as sessionSchema from "../drizzle/session-schema";
-import * as activitySchema from "../drizzle/activity-schema";
-import * as moderationSchema from "../drizzle/moderation-schema";
-import * as mediaUploadBudgetSchema from "../drizzle/media-upload-budget-schema";
-import * as postPublishReceiptSchema from "../drizzle/post-publish-receipt-schema";
-import * as storiesSchema from "../drizzle/stories-schema";
-import * as memberFeaturesSchema from "../drizzle/member-features-schema";
+import { databaseSchema } from "../drizzle/database-schema";
 import { type InsertUser, users } from "../drizzle/schema";
 import {
   DatabaseUnavailableError,
@@ -26,17 +18,7 @@ import { assertPlatformFeature } from "./platform-settings";
 import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
 import { runDatabaseShutdownHooks } from "./database-shutdown-hooks";
 
-export const databaseSchema = {
-  ...coreSchema,
-  ...liveSchema,
-  ...sessionSchema,
-  ...activitySchema,
-  ...moderationSchema,
-  ...mediaUploadBudgetSchema,
-  ...postPublishReceiptSchema,
-  ...storiesSchema,
-  ...memberFeaturesSchema,
-};
+export { databaseSchema } from "../drizzle/database-schema";
 
 export type CirclesDatabase = NodePgDatabase<typeof databaseSchema> & {
   /** Drizzle's client is always RuntimeRolePool, never a privileged raw Pool. */
@@ -209,8 +191,11 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 }
 
-export async function getUserByOpenId(openId: string) {
-  const db = await getDb();
+export async function getUserByOpenId(
+  openId: string,
+  getDatabase: typeof getDb = getDb,
+) {
+  const db = await getDatabase();
   if (!db)
     throw new DatabaseUnavailableError(
       getDatabaseUnavailableReason() ?? "configuration_invalid",

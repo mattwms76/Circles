@@ -68,6 +68,7 @@ export type AuthenticatedActor = {
 };
 
 export type EmailAuthSdk = {
+  beginAuthentication?(): Promise<string | undefined>;
   authenticateRequest(request: Request): Promise<AuthenticatedActor>;
   createSessionToken(
     openId: string,
@@ -76,6 +77,7 @@ export type EmailAuthSdk = {
       name?: string;
       userId?: number;
       authenticatedAt?: number;
+      authOrder?: string;
     },
   ): Promise<string>;
   revokeAllSessions(openId: string): Promise<void>;

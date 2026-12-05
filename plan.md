@@ -338,24 +338,51 @@ Required behavior: Cut over application identity to a \_\_Host- cookie with Secu
 
 Final preparation amendment: the durable media ledger is in separate private circles_media (not circles_app), with closed runtime-role/ACL/RLS/column/index/constraint readiness, safe optional public capability booleans and a separately enumerated encrypted-backup/recovery source scope. The original 27-table application contract and historical migrations stay unchanged. Source-level preparation is complete and locally tested; 0023/0024/0025, hosted CI, real backup/provider/native/account operation and publication remain distinct approval/evidence gates.
 
-
 ## Post-push blocker recovery — 29 October 2026
 
 Reuse the existing stored PostgreSQL setting and verified-target TLS helper for bounded read-only authentication checks; do not reset passwords, rotate signing/media keys, alter database roles, install prepared migrations, or create production fixtures. Restart only an identified API process when refreshed stored credentials actually pass preflight; preserve healthy Metro and existing supervisor ownership. Resolve only the watchdog test's machine-specific evidence path by placing its private JSON evidence under the test's existing temporary directory and retaining cleanup and crash-recovery assertions. Summarize the historical post-push report and current verified outcomes in a text-only presentation script; source tests, hosted CI, live readiness and physical-device verification remain separate evidence.
 
-
 ## Complete GitHub source synchronization — 29 October 2026
 
 Preserve and merge both canonical audit/recovery commits and GitHub helper-consolidation/watchdog commits without force-pushing. Include the completed presentation script, historical verification snapshot and recovery outcome as repository-safe Markdown; retain raw/private evidence and credentials outside Git. Keep live PostgreSQL authentication, prepared SQL/provider cutovers, device verification and publication separate from source synchronization.
-
 
 ## Exact-source hosted CI corrections after full synchronization — 29 October 2026
 
 The combined 761e95e push exposed two validation-contract failures, not authorization to change live credentials or prepared SQL. Make the fixed isolated CBA runners use the already-selected supported Node executable instead of a sandbox-only /home/ubuntu Node path/version; retain disposable PG17, credential stripping, fixed fixture modes, loopback/marker checks and cleanup. Align the container smoke assertion with the current redacted readiness response while still requiring 200 liveness, HTTP 503 and false readiness when the intentionally invalid synthetic DSN cannot connect. Never weaken the production readiness implementation or supply production credentials to CI.
 
 ## Stories v1 — 13 November 2026
+
 Implement the selected full-screen Stories viewer, 24-hour visibility expiry and per-account watched status; add Story alongside Moment, Circle and Go Live; replace Home's suggestion portraits with real active Stories authors opening the viewer. Retain the original light palette, native identifiers, navigation and media validation. Viewer has segmented progress, previous/next taps and swipes, press-to-pause, close, photo/video/text rendering and foreground/focus-aware playback. Watch only loaded, visible foreground content; account changes/errors hide old content.
 
 Shared DTOs and bounded limits live in shared/stories.ts: 2,000 caption code points, 30 publications per author in a rolling 24-hour window, bounded keyset rail, retry-safe operation UUID. New private circles_stories schema contains stories and recipient-private story_views, isolated from existing app schema counts and health schedules. Authoritative server publication time +24 hours governs every read/watch/media reference; retries and views never extend expiry. Expiry hides content, not physical row/file deletion; no purge schedule is authorized. Soft deletion is author-only. Global audience means signed-in accounts; circle stories require current approved membership even for a public circle. Strict scope affinity is not identity authority. No fake Stories, highlights, replies, analytics or notifications.
 
 server/stories-{router,service,readiness}.ts and drizzle/stories-schema.ts own data/API/optional exact schema readiness. app/stories/[authorId].tsx, components/stories-viewer.tsx and lib/stories-viewer.ts own playback. components/stories-rail.tsx and existing Home/create surfaces own entry/creation; the parent integrates router/DB, prepared 0033 SQL, media proxy/attachment safeguards, recovery inventory and isolated HTTP/PG17 CI. Stories remain truthfully unavailable until exact owner-approved migration and matching backup scope; no live DB change, fixture account/data, Expo QR re-enablement or publication is authorized.
+
+## Approved phases 1–9 implementation — 5 December 2026
+
+Implement every named phase in the current owner-approved scope; historical deferrals of Google sign-in, token invitations and the text offline outbox are superseded for source implementation. The authoritative scope and cross-unit decisions are `/home/ubuntu/circles-implementation/approved-scope.md` and `/home/ubuntu/circles-implementation/contract.md`. This appended section records approval and planning only, not implementation or executed acceptance.
+
+Work only in `/home/ubuntu/circles-implementation/repo` on `implement/phases-1-9` and assigned private detached worktrees, based on `b22afaf8b0908afa7be2590e61d212f2cab58e0e`. Leave `/home/ubuntu/Circles` main untouched. Preserve the warm light-only design, hidden scrollbars/navigation, Expo 58/React/React Native framework and native/app identifiers, private PostgreSQL/session/resource authority, fixed API3000/Metro8081, encryption derivation and existing operations ownership/schedules. Managed resource is unavailable: no reinitialization, Preview or checkpoint claims. Parent owns integration, shared router/schema assembly and environment/MCP/config operations; foundation worktrees return isolated binary patches before dependent UI worktrees are created.
+
+| Phase | Approved implementation and dependency                                                                                                                                                                                  |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | Privacy/live/evidence/held-media safety; durable security-change ordering, provider identity erasure receipt/retry/UI and selectable age verification/pending completion; prepared 0060 rollout contracts               |
+| 2     | Story/Post reason-picker reporting, moderator comment/circle-chat Remove, reviewer selected-case/pending-appeal discovery and destructive confirmations                                                                 |
+| 3     | Actor-fenced avatar editing, shared twelve-category taxonomy, owner settings/eligible handover/safe deletion, token invitation issuer/preview/accept/revoke/landing/deep links retaining private approval               |
+| 4     | Full expiring typing chain, kind-aware reactions, committed post/comment/message settlement, contiguous ID messaging/read acknowledgement and durable actor-scoped text-only native outbox with retry/discard/reconnect |
+| 5     | Circle scheduling/start linkage, immutable provider participant generations and independent expiry/cleanup retries; provider/network test and activation tooling without fabricated runtime proof                       |
+| 6     | Complete Spanish, complete/beta registry and critical coverage gates, safe automatic matching/manual picker/device reset, server locale propagation/storage and generic privacy-safe copy                               |
+| 7     | All-account ciphertext media retrieval/export and isolated integrity-preserving importer, current exact health/recovery/readiness contracts and existing hosting/static/API/supervision hardening                       |
+| 8     | Credential-free exact-toolchain install/type/lint/format/unit/build/bundles and actual synthetic PG16/17 SQL/HTTP/migration/recovery drills; evidence-gated release tooling/checklists                                  |
+| 9     | Opt-in Google sign-in and explicit immutable-subject linking with PKCE/state/nonce/cookie/device authority and Circles-issued durable sessions; configuration absent means unavailable                                  |
+
+Reserve append-only migrations 0061 privacy, 0062 auth/age/erasure (including necessary Google mapping), 0063 live cleanup, 0064 write receipts if needed, 0065 categories/invites and 0066 locale propagation if needed. Do not rewrite 0060/applied history or import the category branch's conflicting historical 0064. Operations/integrator derive exact readiness/recovery/health inventories and fixtures from accepted migrations; preserve append-only audit grants and restrictive deny policies. Validate schema before code activation, with bounded disposable synthetic local PostgreSQL only.
+
+Use Node22.23.4 at `/home/ubuntu/.nvm/versions/node/v22.23.4/bin/node`, genuine pnpm at `/home/ubuntu/circles-audit/tooling/package/bin/pnpm.cjs`, frozen read-only dependency links and per-worktree stripped/synthetic environment/caches. No inherited secrets/real DSNs, production fixtures/provider data, live DDL, purchases, deployment, signing/store submission, remote push or secret export. Do not weaken gates, broadly suppress lint, delete meaningful tests or label mocks/bundles native/provider/real HTTP/PG proof. Track source, executed synthetic tests, actual schema drills and unexecuted external activation separately; all acceptance below remains unchecked until supported.
+
+Acceptance checkpoints remain open:
+
+- [ ] Integrate all approved phase 1–9 source/contracts and actor/resource-safe UI from isolated patches without changing protected main, identifiers, framework, design or authorization.
+- [ ] Align actual append-only SQL with exact fixtures/health/readiness/recovery and execute credential-free type/lint/format/unit/build plus synthetic PG16/17 SQL/HTTP/recovery checks with confirmed cleanup.
+- [ ] Record exact-source test/bundle/artifact evidence and an independent integration review; never substitute mocks/JS exports for real provider/native outcomes or weaken gates.
+- [ ] Report each unavailable production/provider/device/signing/deployment/store/CI outcome separately as pending; no unauthorized external action or blanket completion assertion.

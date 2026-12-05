@@ -22,6 +22,8 @@ export type Circle = {
   role?: "owner" | "moderator" | "member" | "pending" | null;
   joined?: boolean;
 };
+export type ReactionKind = "like" | "love" | "celebrate" | "support";
+export type ReactionCounts = Record<ReactionKind, number>;
 export type Post = {
   id: number;
   author: Profile;
@@ -35,6 +37,9 @@ export type Post = {
   likes: number;
   comments: number;
   liked: boolean;
+  /** Optional only for legacy hydrated DTOs; current server projections always supply both. */
+  reactionKind?: ReactionKind | null;
+  reactionCounts?: ReactionCounts;
   saved: boolean;
   createdAt: string;
 };

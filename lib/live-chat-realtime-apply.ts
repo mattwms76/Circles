@@ -3,8 +3,121 @@ import type { Message } from "../shared/social";
 import {
   mergeMessageHistoryPages,
   MESSAGE_PAGE_DEFAULT_LIMIT,
+  maximumDeliveredMessageId,
 } from "../shared/message-pagination";
 import type { RealtimeEvent } from "../server/realtime-bus";
+import type { TypingHint } from "../shared/write-operations";
+export type ChatRealtimeScope = {
+  actorId: number;
+  isCurrent(): boolean;
+  onTyping?(hint: TypingHint): void;
+};
+
+export type MessageWindowCache = InfiniteData<Message[]> & {
+  /** A disjoint refetch must not advance a watermark across an unseen authorized interval. */
+  messageWindowGap?: { previousNewestMessageId: number };
+};
+
+/** UI read acknowledgement target. An initial fresh window is allowed; disjoint rollover is held
+ * until exclusive-ID older pages bridge to the previously delivered window (or exhaust history). */
+export function contiguousMessageReadTarget(
+  cache: MessageWindowCache | undefined,
+  conversationId: number,
+  bridgeThroughId = cache?.messageWindowGap?.previousNewestMessageId,
+): number | undefined {
+  if (!cache?.pages.length) return undefined;
+  if (bridgeThroughId !== undefined) {
+    let bridged = false;
+    for (let i = 1; i < cache.pages.length; i += 1) {
+      const previous = cache.pages[i - 1]!;
+      const page = cache.pages[i]!;
+      const expectedCursor = Math.min(...previous.map((row) => row.id));
+      if (
+        cache.pageParams[i] !== expectedCursor ||
+        page.some(
+          (row) =>
+            row.conversationId !== conversationId || row.id >= expectedCursor,
+        )
+      )
+        return undefined;
+      if (
+        page.length < MESSAGE_PAGE_DEFAULT_LIMIT ||
+        page.some((row) => row.id <= bridgeThroughId)
+      ) {
+        bridged = true;
+        break;
+      }
+    }
+    if (!bridged) return undefined;
+  }
+  return maximumDeliveredMessageId(cache.pages[0]!, conversationId);
+}
+
+/** React Query may replace auxiliary cache fields on fetchNextPage. Keep the gap fence in this
+ * actor/credential/conversation-owned state, not solely in query-data metadata. */
+export function createContiguousMessageReadCoordinator(
+  scope: {
+    actorId: number;
+    credentialGeneration: number;
+    conversationId: number;
+  },
+  currentScope: () => {
+    actorId: number;
+    credentialGeneration: number;
+    conversationId: number;
+  } | null,
+) {
+  let valid = true;
+  let previousIds = new Set<number>();
+  let previousMaximum: number | undefined;
+  let bridgeThroughId: number | undefined;
+  return {
+    observe(cache: MessageWindowCache | undefined): number | undefined {
+      const current = currentScope();
+      if (
+        !valid ||
+        current?.actorId !== scope.actorId ||
+        current.credentialGeneration !== scope.credentialGeneration ||
+        current.conversationId !== scope.conversationId
+      ) {
+        previousIds.clear();
+        previousMaximum = undefined;
+        bridgeThroughId = undefined;
+        return undefined;
+      }
+      const first = cache?.pages[0] ?? [];
+      if (first.some((row) => row.conversationId !== scope.conversationId))
+        return undefined;
+      const maximum = maximumDeliveredMessageId(first, scope.conversationId);
+      const ids = new Set(first.map((row) => row.id));
+      if (cache?.messageWindowGap && bridgeThroughId === undefined)
+        bridgeThroughId = cache.messageWindowGap.previousNewestMessageId;
+      if (first.length < MESSAGE_PAGE_DEFAULT_LIMIT)
+        bridgeThroughId = undefined;
+      else if (
+        previousMaximum !== undefined &&
+        !first.some((row) => previousIds.has(row.id)) &&
+        bridgeThroughId === undefined
+      )
+        bridgeThroughId = previousMaximum;
+      const target = contiguousMessageReadTarget(
+        cache,
+        scope.conversationId,
+        bridgeThroughId,
+      );
+      if (target !== undefined) bridgeThroughId = undefined;
+      previousIds = ids;
+      previousMaximum = maximum;
+      return target;
+    },
+    invalidate() {
+      valid = false;
+      previousIds.clear();
+      bridgeThroughId = undefined;
+      previousMaximum = undefined;
+    },
+  };
+}
 
 type LiveChatRealtimeUtils = {
   social: {
@@ -12,13 +125,15 @@ type LiveChatRealtimeUtils = {
       fetch(input: {
         conversationId: number;
         limit?: number;
+        viewerScope?: number;
       }): Promise<Message[]>;
       getInfiniteData(input: {
         conversationId: number;
         limit?: number;
+        viewerScope?: number;
       }): InfiniteData<Message[]> | undefined;
       setInfiniteData(
-        input: { conversationId: number; limit?: number },
+        input: { conversationId: number; limit?: number; viewerScope?: number },
         updater: (
           data: InfiniteData<Message[]> | undefined,
         ) => InfiniteData<Message[]> | undefined,
@@ -52,8 +167,12 @@ type LiveChatRealtimeUtils = {
   };
 };
 
-function messagesQueryInput(conversationId: number) {
-  return { conversationId, limit: MESSAGE_PAGE_DEFAULT_LIMIT };
+function messagesQueryInput(conversationId: number, scope?: ChatRealtimeScope) {
+  return {
+    conversationId,
+    limit: MESSAGE_PAGE_DEFAULT_LIMIT,
+    ...(scope ? { viewerScope: scope.actorId } : {}),
+  };
 }
 
 /**
@@ -62,31 +181,77 @@ function messagesQueryInput(conversationId: number) {
  * sends and streamed arrivals).
  */
 export function mergeLiveMessagesCache(
-  existing: InfiniteData<Message[]> | undefined,
+  existing: MessageWindowCache | undefined,
   livePage: readonly Message[],
-): InfiniteData<Message[]> {
+  expectedConversationId?: number,
+): MessageWindowCache {
   if (!existing?.pages.length) {
-    return { pages: [livePage.slice()], pageParams: [undefined] };
+    return {
+      pages: [
+        livePage.filter(
+          (row) =>
+            expectedConversationId === undefined ||
+            row.conversationId === expectedConversationId,
+        ),
+      ],
+      pageParams: [undefined],
+    };
   }
-  const mergedFirst = mergeMessageHistoryPages([livePage, existing.pages[0]!]);
-  const trimmedFirst =
-    mergedFirst.length > MESSAGE_PAGE_DEFAULT_LIMIT
-      ? mergedFirst.slice(mergedFirst.length - MESSAGE_PAGE_DEFAULT_LIMIT)
-      : mergedFirst;
-  return {
-    ...existing,
-    pages: [trimmedFirst, ...existing.pages.slice(1)],
-  };
+  const previousFirst = existing.pages[0]!;
+  const conversationId =
+    expectedConversationId ??
+    previousFirst[0]?.conversationId ??
+    livePage[0]?.conversationId;
+  const fresh = livePage.filter((row) => row.conversationId === conversationId);
+  const previous = previousFirst.filter(
+    (row) => row.conversationId === conversationId,
+  );
+  const freshIds = new Set(fresh.map((row) => row.id));
+  // A full page with no overlap may have an arbitrary unseen interval. Reset to the newly
+  // delivered contiguous window rather than joining two islands and acknowledging the gap.
+  // A short page is authoritative exhaustion (including empty/deleted conversations).
+  if (fresh.length < MESSAGE_PAGE_DEFAULT_LIMIT) {
+    return { pages: [fresh.slice()], pageParams: [undefined] };
+  }
+  if (!previous.some((row) => freshIds.has(row.id))) {
+    return {
+      pages: [fresh.slice()],
+      pageParams: [undefined],
+      ...(previous.length
+        ? {
+            messageWindowGap: {
+              previousNewestMessageId: Math.max(
+                ...previous.map((row) => row.id),
+              ),
+            },
+          }
+        : {}),
+    };
+  }
+  const oldestFreshId = Math.min(...fresh.map((row) => row.id));
+  // Fresh page replaces its ID range (removed/hidden rows must not survive). Spill below it is
+  // retained in the first page rather than sliced away, so the original older-page cursor stays valid.
+  const mergedFirst = mergeMessageHistoryPages([
+    fresh,
+    previous.filter((row) => row.id < oldestFreshId),
+  ]);
+  // Bound rollover memory without manufacturing a short terminal page/cursor or unseen gaps.
+  if (mergedFirst.length > 1_000)
+    return { pages: [fresh.slice()], pageParams: [undefined] };
+  return { ...existing, pages: [mergedFirst, ...existing.pages.slice(1)] };
 }
 
 async function refreshActiveThread(
   utils: LiveChatRealtimeUtils,
   conversationId: number,
+  scope?: ChatRealtimeScope,
 ): Promise<void> {
-  const input = messagesQueryInput(conversationId);
+  if (scope && !scope.isCurrent()) return;
+  const input = messagesQueryInput(conversationId, scope);
   const livePage = await utils.social.messages.fetch(input);
+  if (scope && !scope.isCurrent()) return;
   utils.social.messages.setInfiniteData(input, (existing) =>
-    mergeLiveMessagesCache(existing, livePage),
+    mergeLiveMessagesCache(existing, livePage, conversationId),
   );
 }
 
@@ -137,7 +302,9 @@ export function invalidateForRealtimeEvent(
   utils: LiveChatRealtimeUtils,
   event: RealtimeEvent,
   activeConversationId: number | null,
+  scope?: ChatRealtimeScope,
 ): void {
+  if (scope && !scope.isCurrent()) return;
   if (event.type === "message") {
     void utils.social.conversations.invalidate();
     void utils.social.conversationsPage.invalidate();
@@ -146,7 +313,14 @@ export function invalidateForRealtimeEvent(
     }
     return;
   }
-  if (isTypingHint(event)) return;
+  if (isTypingHint(event)) {
+    if (
+      event.type === "typing" &&
+      activeConversationId === event.conversationId
+    )
+      scope?.onTyping?.(event);
+    return;
+  }
   refreshActivitySnapshot(utils);
 }
 
@@ -158,16 +332,25 @@ export async function applyHealthyRealtimeEvent(
   utils: LiveChatRealtimeUtils,
   event: RealtimeEvent,
   activeConversationId: number | null,
+  scope?: ChatRealtimeScope,
 ): Promise<void> {
+  if (scope && !scope.isCurrent()) return;
   if (event.type === "message") {
     refreshInboxSnapshot(utils, activeConversationId, event.conversationId);
     if (activeConversationId === event.conversationId) {
       // The transcript is patched precisely so an open thread does not refetch its
       // whole history for one arrival.
-      await refreshActiveThread(utils, event.conversationId);
+      await refreshActiveThread(utils, event.conversationId, scope);
     }
     return;
   }
-  if (isTypingHint(event)) return;
+  if (isTypingHint(event)) {
+    if (
+      event.type === "typing" &&
+      activeConversationId === event.conversationId
+    )
+      scope?.onTyping?.(event);
+    return;
+  }
   refreshActivitySnapshot(utils);
 }

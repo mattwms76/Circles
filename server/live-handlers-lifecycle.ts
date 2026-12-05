@@ -54,7 +54,11 @@ import {
   toLiveStream,
   type LiveContext,
 } from "./live-service";
-import { closeLiveKitRoom, shouldReconcileLiveKitRoom } from "./livekit-rooms";
+import { shouldReconcileLiveKitRoom } from "./livekit-rooms";
+import {
+  finalizeEndedStreamsPostCommit,
+  type EndedStreamNotice,
+} from "./live-stream-ending";
 import { assertPlatformFeature } from "./platform-settings";
 import { markScheduledStreamStarted } from "./scheduled-streams";
 import { requireDb } from "./require-db";
@@ -173,6 +177,7 @@ export async function handleLiveCreate(
   const circleId = input.circleId ?? null;
 
   const now = new Date();
+  const endedNotices: EndedStreamNotice[] = [];
   const stream = await db.transaction(async (tx) => {
     // Serialize admission with the lifecycle transaction. The settings
     // reader runs before this path locks the host lease or any stream row.
@@ -187,7 +192,13 @@ export async function handleLiveCreate(
       input.thumbnail,
     );
     const lease = await lockActiveHostLease(tx, ctx.user.id);
-    const active = await reconcileActiveHostLease(tx, lease, ctx.user.id, now);
+    const active = await reconcileActiveHostLease(
+      tx,
+      lease,
+      ctx.user.id,
+      now,
+      endedNotices,
+    );
     if (active) return null;
 
     const [created] = await tx
@@ -219,6 +230,7 @@ export async function handleLiveCreate(
     return created;
   });
 
+  await finalizeEndedStreamsPostCommit(endedNotices);
   if (!stream) {
     apiError(
       "CONFLICT",
@@ -236,19 +248,14 @@ export async function handleLiveEnd(
 ) {
   const db = await requireDb();
   const stream = await getStreamOrThrow(input.streamId);
-  await endHostStreamAtomically(
+  const notices = await endHostStreamAtomically(
     db,
     ctx.user.id,
     input.streamId,
     stream.circleId,
     input.generation,
   );
-  // Post-commit and best-effort: the database end is authoritative, and every
-  // remaining viewer also learns it from its next heartbeat.
-  const transport = loadLiveTransportOrNull();
-  if (transport?.kind === "sfu") {
-    await closeLiveKitRoom(transport.livekit, stream.id);
-  }
+  await finalizeEndedStreamsPostCommit(notices);
   return { success: true } as const;
 }
 
@@ -276,7 +283,6 @@ export async function handleLiveHeartbeat(
     const transport = loadLiveTransportOrNull();
     if (
       transport?.kind === "sfu" &&
-      input.setup !== true &&
       shouldReconcileLiveKitRoom(stream.id, now.getTime())
     ) {
       // The SFU cannot see Circles' authorization. The live host's heartbeat
@@ -284,14 +290,14 @@ export async function handleLiveHeartbeat(
       // that disconnects revoked, blocked, expired or replaced sessions.
       await reconcileLiveKitAuthority(db, transport, ctx.user.id, stream);
     }
-    return { success: true } as const;
+    return { success: true, hostGeneration: input.generation } as const;
   }
 
-  if (input.ready !== undefined) {
+  if (input.ready !== undefined || input.setup !== undefined) {
     apiError("BAD_REQUEST", "Only the host can mark a live stream ready.");
   }
   const viewerGeneration = input.generation;
-  await db.transaction(async (tx) => {
+  const hostGeneration = await db.transaction(async (tx) => {
     await assertPlatformFeature(tx, "liveStreamingEnabled");
     await lockLiveCircleAccess(tx, ctx.user.id, stream.circleId);
     const lockedStream = await lockLiveStream(tx, stream.id);
@@ -323,6 +329,7 @@ export async function handleLiveHeartbeat(
     if (!renewed) {
       forbidden("This live media session has been replaced.");
     }
+    return lockedStream.hostGeneration;
   });
-  return { success: true } as const;
+  return { success: true, hostGeneration } as const;
 }

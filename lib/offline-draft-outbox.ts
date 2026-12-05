@@ -1,4 +1,8 @@
 import { isPositiveSafeId } from "../shared/guards";
+import { invalidateTextOutboxes } from "./text-outbox";
+import { WRITE_OPERATION_ID } from "../shared/write-operations";
+
+/** @deprecated New producers must use createTextOutbox and its async platform durable adapter. */
 
 export const OFFLINE_DRAFT_OUTBOX_STORAGE_KEY =
   "circles.offline-draft-outbox.v1";
@@ -34,7 +38,7 @@ type StoredOutbox = {
   items: OfflineDraftItem[];
 };
 
-let memoryOutbox: string | null = null;
+let legacyGeneration = 0;
 
 function readStorage(): string | null {
   try {
@@ -45,23 +49,24 @@ function readStorage(): string | null {
       return window.localStorage.getItem(OFFLINE_DRAFT_OUTBOX_STORAGE_KEY);
     }
   } catch {
-    // Fall back to in-memory mirror.
+    // Storage is explicitly unavailable; never label memory as a durable queue.
   }
-  return memoryOutbox;
+  return null;
 }
 
-function writeStorage(serialized: string): void {
-  memoryOutbox = serialized;
+function writeStorage(serialized: string): boolean {
   try {
     if (
       typeof window !== "undefined" &&
       typeof window.localStorage?.setItem === "function"
     ) {
       window.localStorage.setItem(OFFLINE_DRAFT_OUTBOX_STORAGE_KEY, serialized);
+      return true;
     }
   } catch {
-    // Ignore storage quota errors; in-memory mirror retains the outbox.
+    // An unsuccessful durable write cannot mark a draft queued.
   }
+  return false;
 }
 
 /**
@@ -69,7 +74,8 @@ function writeStorage(serialized: string): void {
  * replay a prior actor's unsent posts, comments, or messages.
  */
 export function clearOfflineDraftOutbox(): void {
-  memoryOutbox = null;
+  void invalidateTextOutboxes();
+  legacyGeneration += 1;
   try {
     if (
       typeof window !== "undefined" &&
@@ -78,7 +84,7 @@ export function clearOfflineDraftOutbox(): void {
       window.localStorage.removeItem(OFFLINE_DRAFT_OUTBOX_STORAGE_KEY);
     }
   } catch {
-    // Ignore storage errors after clearing the memory mirror.
+    // Access/replay is fenced even if browser deletion is unavailable.
   }
 }
 
@@ -93,14 +99,12 @@ export function listOfflineDrafts(actorId: number): OfflineDraftItem[] {
       parsed.actorId !== actorId ||
       !Array.isArray(parsed.items)
     ) {
-      if (parsed?.actorId !== undefined && parsed.actorId !== actorId) {
-        clearOfflineDraftOutbox();
-      }
+      // An old actor continuation must never erase a replacement actor's queue.
       return [];
     }
     return parsed.items.slice(0, OFFLINE_DRAFT_MAX_ITEMS);
   } catch {
-    clearOfflineDraftOutbox();
+    // Invalid legacy storage is unavailable, not authority to erase another active outbox.
     return [];
   }
 }
@@ -116,7 +120,12 @@ export function enqueueOfflineDraft(
   if (!isPositiveSafeId(actorId)) return null;
   const id = draft.id.trim();
   const text = draft.text.trim();
-  if (!id || !text || text.length > OFFLINE_DRAFT_MAX_TEXT_LENGTH) return null;
+  if (
+    !WRITE_OPERATION_ID.test(id) ||
+    !text ||
+    text.length > OFFLINE_DRAFT_MAX_TEXT_LENGTH
+  )
+    return null;
 
   let normalized: OfflineDraftItem;
   if (draft.kind === "post") {
@@ -143,15 +152,23 @@ export function enqueueOfflineDraft(
     };
   }
 
-  const existing = listOfflineDrafts(actorId).filter((item) => item.id !== id);
+  const previous = listOfflineDrafts(actorId);
+  const sameId = previous.find((item) => item.id === id);
+  if (sameId) {
+    const { queuedAt: _queuedAt, ...payload } = sameId;
+    const { queuedAt: _now, ...nextPayload } = normalized;
+    return JSON.stringify(payload) === JSON.stringify(nextPayload)
+      ? sameId
+      : null;
+  }
+  const existing = previous;
   if (existing.length >= OFFLINE_DRAFT_MAX_ITEMS) return null;
   const next: StoredOutbox = {
     version: 1,
     actorId,
     items: [...existing, normalized],
   };
-  writeStorage(JSON.stringify(next));
-  return normalized;
+  return writeStorage(JSON.stringify(next)) ? normalized : null;
 }
 
 export function removeOfflineDraft(actorId: number, draftId: string): boolean {
@@ -159,14 +176,13 @@ export function removeOfflineDraft(actorId: number, draftId: string): boolean {
   const existing = listOfflineDrafts(actorId);
   const filtered = existing.filter((item) => item.id !== draftId);
   if (filtered.length === existing.length) return false;
-  writeStorage(
+  return writeStorage(
     JSON.stringify({
       version: 1,
       actorId,
       items: filtered,
     } satisfies StoredOutbox),
   );
-  return true;
 }
 
 /**
@@ -178,19 +194,25 @@ export async function flushOfflineDraftOutbox(
   send: (item: OfflineDraftItem) => Promise<void>,
 ): Promise<{ sent: number; remaining: number }> {
   if (!isPositiveSafeId(actorId)) return { sent: 0, remaining: 0 };
+  const generation = legacyGeneration;
   const items = listOfflineDrafts(actorId);
   let sent = 0;
   for (const item of items) {
     // Re-check that the actor's outbox was not cleared mid-flush (e.g. by logout).
-    if (!listOfflineDrafts(actorId).some((current) => current.id === item.id)) {
+    if (
+      generation !== legacyGeneration ||
+      !listOfflineDrafts(actorId).some((current) => current.id === item.id)
+    ) {
       break;
     }
     try {
       await send(item);
-      removeOfflineDraft(actorId, item.id);
+      if (generation !== legacyGeneration) break;
+      if (!removeOfflineDraft(actorId, item.id)) break;
       sent += 1;
     } catch {
-      // Keep failed item in the outbox for the next online flush.
+      // Keep the exact ID; FIFO never passes an unresolved head item.
+      break;
     }
   }
   return { sent, remaining: listOfflineDrafts(actorId).length };

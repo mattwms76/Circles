@@ -514,7 +514,13 @@ export async function postOutputWithDb(
     await Promise.all([
       displayProfileWithDb(db, post.authorId, viewerId),
       db
-        .select({ total: sql<number>`count(*)` })
+        .select({
+          total: sql<number>`count(*)`,
+          like: sql<number>`count(*) filter (where ${reactions.type} = 'like')`,
+          love: sql<number>`count(*) filter (where ${reactions.type}::text = 'love')`,
+          celebrate: sql<number>`count(*) filter (where ${reactions.type}::text = 'celebrate')`,
+          support: sql<number>`count(*) filter (where ${reactions.type}::text = 'support')`,
+        })
         .from(reactions)
         .where(eq(reactions.postId, post.id)),
       db
@@ -534,7 +540,7 @@ export async function postOutputWithDb(
         ),
       viewerId
         ? db
-            .select({ id: reactions.id })
+            .select({ id: reactions.id, type: reactions.type })
             .from(reactions)
             .where(
               and(
@@ -572,6 +578,13 @@ export async function postOutputWithDb(
     likes: countValue(likesResult[0]?.total),
     comments: countValue(commentsResult[0]?.total),
     liked: likedRows.length > 0,
+    reactionKind: likedRows[0]?.type ?? null,
+    reactionCounts: {
+      like: countValue(likesResult[0]?.like),
+      love: countValue(likesResult[0]?.love),
+      celebrate: countValue(likesResult[0]?.celebrate),
+      support: countValue(likesResult[0]?.support),
+    },
     saved: savedRows.length > 0,
     createdAt: toIso(post.createdAt),
   };

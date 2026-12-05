@@ -1,4 +1,8 @@
 import type { Circle } from "./social";
+import {
+  normalizeCircleCategory,
+  type CircleCategory,
+} from "./circle-categories";
 
 /** Explicit, editable interests only. Do not infer these from private content. */
 export const INTERESTS = [
@@ -64,7 +68,12 @@ export const INTERESTS = [
     icon: "hardware-chip-outline",
   },
   { id: "art", label: "Art & making", category: "Art", icon: "brush-outline" },
-] as const;
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  category: CircleCategory;
+  icon: string;
+}[];
 export type InterestId = (typeof INTERESTS)[number]["id"];
 export const INTEREST_IDS = INTERESTS.map((interest) => interest.id) as [
   InterestId,
@@ -97,11 +106,10 @@ export function interestMatches(
   category: string,
   interests: readonly InterestId[],
 ): InterestId[] {
-  const normalized = category.trim().toLowerCase();
+  const normalized = normalizeCircleCategory(category);
   return INTERESTS.filter(
     (interest) =>
-      interests.includes(interest.id) &&
-      interest.category.toLowerCase() === normalized,
+      interests.includes(interest.id) && interest.category === normalized,
   ).map((interest) => interest.id);
 }
 export function recommendationReason(matched: readonly InterestId[]): string {

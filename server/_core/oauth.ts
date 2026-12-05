@@ -136,6 +136,7 @@ type OAuthSessionIssuer = {
       name: string;
       userId: number;
       authenticatedAt: number;
+      authOrder?: string;
     },
   ): Promise<string>;
 };
@@ -157,6 +158,7 @@ export async function issueOAuthSessionForActor(
   userInfo: { openId?: string | null; name?: string | null },
   actor: OAuthSessionActor,
   authenticatedAt: number,
+  authOrder?: string,
 ): Promise<string> {
   if (
     !userInfo.openId ||
@@ -171,11 +173,13 @@ export async function issueOAuthSessionForActor(
     userId: actor.id,
     expiresInMs: APPLICATION_SESSION_TTL_MS,
     authenticatedAt,
+    ...(authOrder ? { authOrder } : {}),
   });
 }
 
 async function completeOAuthLogin(code: string, state: string) {
   // Captured before any provider work; the SDK rejects future or stale values.
+  const authOrder = await sdk.beginAuthentication();
   const authenticatedAt = Date.now();
   const tokenResponse = await sdk.exchangeCodeForToken(code, state);
   const userInfo = await sdk.getUserInfo(tokenResponse.accessToken);
@@ -185,6 +189,7 @@ async function completeOAuthLogin(code: string, state: string) {
     userInfo,
     user,
     authenticatedAt,
+    authOrder,
   );
   return { sessionToken, user };
 }

@@ -166,7 +166,7 @@ export type LiveApi = {
         ready?: boolean;
         setup?: true;
         generation: number;
-      }): Promise<{ success: true }>;
+      }): Promise<{ success: true; hostGeneration?: number }>;
     };
     signals: {
       query(input: {

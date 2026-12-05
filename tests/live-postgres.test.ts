@@ -1,5 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+} from "node:fs";
 import { createServer } from "node:net";
 import { basename, join } from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -26,6 +32,7 @@ import { TokenVerifier } from "livekit-server-sdk";
 import { loadLiveKitConfiguration } from "../server/livekit-config";
 import * as liveKitRooms from "../server/livekit-rooms";
 import { applyLiveKitParticipantLeft } from "../server/livekit-webhook";
+import { drainLiveCleanup } from "../server/live-cleanup";
 import type { CirclesDatabase } from "../server/db";
 
 const mocks = vi.hoisted(() => ({
@@ -52,7 +59,10 @@ vi.mock("../server/live-transport", async (importOriginal) => {
   };
 });
 // RoomService calls are recorded; no SFU process is required.
-vi.mock("../server/livekit-rooms", () => ({
+vi.mock("../server/livekit-rooms", async (original) => ({
+  ...(await original<typeof import("../server/livekit-rooms")>()),
+  executeLiveKitCleanup: vi.fn(async () => undefined),
+  listLiveKitParticipants: vi.fn(async () => []),
   closeLiveKitRoom: vi.fn(async () => undefined),
   removeLiveKitParticipant: vi.fn(async () => undefined),
   reconcileLiveKitRoom: vi.fn(async () => []),
@@ -212,7 +222,7 @@ describe.skipIf(!enabled)(
           "-w",
           "start",
           "-o",
-          `-h 127.0.0.1 -p ${port} -k ${join(fixtureRoot, "tmp")} -c fsync=off -c shared_buffers=16MB -c max_connections=10`,
+          `-h 127.0.0.1 -p ${port} -c unix_socket_directories='' -c fsync=off -c shared_buffers=16MB -c max_connections=10`,
         ]);
         pool = new Pool({
           host: "127.0.0.1",
@@ -294,6 +304,25 @@ describe.skipIf(!enabled)(
           "createdAt" timestamptz NOT NULL DEFAULT now()
         );
       `);
+        // Actual guarded 0063 on this self-owned reduced fixture, not full-chain proof.
+        await pool.query(
+          "CREATE ROLE postgres SUPERUSER; CREATE ROLE circles_app_runtime; CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
+        );
+        const owner = await pool.connect();
+        try {
+          await owner.query(
+            "SET SESSION AUTHORIZATION postgres; SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';",
+          );
+          await owner.query(
+            readFileSync(
+              "operations/migrations/0063_circles_live_cleanup.sql",
+              "utf8",
+            ),
+          );
+        } finally {
+          await owner.query("RESET SESSION AUTHORIZATION");
+          owner.release();
+        }
       } catch (error) {
         await stopFixture();
         throw error;
@@ -309,8 +338,9 @@ describe.skipIf(!enabled)(
       vi.mocked(liveKitRooms.closeLiveKitRoom).mockClear();
       vi.mocked(liveKitRooms.removeLiveKitParticipant).mockClear();
       vi.mocked(liveKitRooms.reconcileLiveKitRoom).mockClear();
+      vi.mocked(liveKitRooms.executeLiveKitCleanup).mockClear();
       await database().query(`
-      TRUNCATE circles_app.streams, circles_app."activeHostLeases", circles_app."liveViewers", circles_app."liveSignals", circles_app.circles, circles_app.memberships, circles_app."userAgeRecords" RESTART IDENTITY;
+      TRUNCATE circles_app.streams, circles_app."activeHostLeases", circles_app."liveViewers", circles_app."liveSignals", circles_app.circles, circles_app.memberships, circles_app."userAgeRecords", circles_app."liveCleanupJobs" RESTART IDENTITY;
       INSERT INTO circles_app.circles (id, privacy, space, "ownerId") VALUES (1, 'private', 'adult', 10);
       INSERT INTO circles_app.memberships ("circleId", "userId", role) VALUES (1, 10, 'owner'), (1, 20, 'member');
       INSERT INTO circles_app.memberships ("circleId", "userId", role) SELECT 1, actor, 'member' FROM generate_series(1000, 1700) AS actor;
@@ -533,15 +563,15 @@ describe.skipIf(!enabled)(
           expect(joined.ice).toBeNull();
           expect(joined.sfu).toMatchObject({
             url: "ws://127.0.0.1:7880",
-            room: "circles-live-71",
-            hostIdentity: "circles-user-10",
+            room: "circles-live-71-g1",
+            hostIdentity: "circles-host-71-10-1",
           });
           const claims = await verifier.verify(joined.sfu!.token);
           expect(claims.sub).toBe(
-            `circles-user-${[20, 1000, 1001, 1002, 1003, 1004][index]}`,
+            `circles-viewer-71-${[20, 1000, 1001, 1002, 1003, 1004][index]}-${joined.generation}`,
           );
           expect(claims.video).toMatchObject({
-            room: "circles-live-71",
+            room: "circles-live-71-g1",
             canPublish: false,
             canSubscribe: true,
             canPublishData: false,
@@ -578,7 +608,7 @@ describe.skipIf(!enabled)(
         mocks.sfuViewerLimit = "200";
         const host = await caller(10).join({ streamId: 71 });
         const hostClaims = await verifier.verify(host.sfu!.token);
-        expect(hostClaims.sub).toBe("circles-user-10");
+        expect(hostClaims.sub).toBe(`circles-host-71-10-${host.generation}`);
         expect(hostClaims.video).toMatchObject({
           canPublish: true,
           canSubscribe: false,
@@ -587,15 +617,28 @@ describe.skipIf(!enabled)(
 
         const viewer = await caller(20).join({ streamId: 71 });
         await caller(20).leave({ streamId: 71, generation: viewer.generation });
-        expect(liveKitRooms.removeLiveKitParticipant).toHaveBeenCalledWith(
+        await drainLiveCleanup(
+          drizzle(database()) as unknown as CirclesDatabase,
+          { configuration: sfuConfig() },
+        );
+        expect(liveKitRooms.executeLiveKitCleanup).toHaveBeenCalledWith(
           expect.objectContaining({ apiKey: "devkey" }),
-          71,
-          20,
+          expect.objectContaining({
+            room: `circles-live-71-g${host.generation}`,
+            identity: `circles-viewer-71-20-${viewer.generation}`,
+          }),
         );
         await caller(10).end({ streamId: 71, generation: host.generation });
-        expect(liveKitRooms.closeLiveKitRoom).toHaveBeenCalledWith(
+        await drainLiveCleanup(
+          drizzle(database()) as unknown as CirclesDatabase,
+          { configuration: sfuConfig() },
+        );
+        expect(liveKitRooms.executeLiveKitCleanup).toHaveBeenCalledWith(
           expect.objectContaining({ apiKey: "devkey" }),
-          71,
+          expect.objectContaining({
+            room: `circles-live-71-g${host.generation}`,
+            identity: null,
+          }),
         );
       });
 
@@ -612,6 +655,7 @@ describe.skipIf(!enabled)(
               userId: 20,
               role: "viewer",
               generation: prior.generation,
+              hostGeneration: prior.hostGeneration,
             },
             sfuConfig(),
           ),
@@ -625,6 +669,7 @@ describe.skipIf(!enabled)(
               userId: 20,
               role: "viewer",
               generation: current.generation,
+              hostGeneration: current.hostGeneration,
             },
             sfuConfig(),
           ),
@@ -638,6 +683,7 @@ describe.skipIf(!enabled)(
               userId: 20,
               role: "viewer",
               generation: current.generation,
+              hostGeneration: current.hostGeneration,
             },
             sfuConfig(),
           ),
@@ -651,21 +697,39 @@ describe.skipIf(!enabled)(
         await expect(
           applyLiveKitParticipantLeft(
             db,
-            { streamId: 71, userId: 10, role: "host", generation: 0 },
+            {
+              streamId: 71,
+              userId: 10,
+              role: "host",
+              generation: 0,
+              hostGeneration: 1,
+            },
             sfuConfig(),
           ),
         ).resolves.toBe("stale");
         await expect(
           applyLiveKitParticipantLeft(
             db,
-            { streamId: 71, userId: 10, role: "viewer", generation: 1 },
+            {
+              streamId: 71,
+              userId: 10,
+              role: "viewer",
+              generation: 1,
+              hostGeneration: 1,
+            },
             sfuConfig(),
           ),
         ).resolves.toBe("stale");
         await expect(
           applyLiveKitParticipantLeft(
             db,
-            { streamId: 71, userId: 10, role: "host", generation: 1 },
+            {
+              streamId: 71,
+              userId: 10,
+              role: "host",
+              generation: 1,
+              hostGeneration: 1,
+            },
             sfuConfig(),
           ),
         ).resolves.toBe("host-ended");
@@ -673,9 +737,16 @@ describe.skipIf(!enabled)(
           "select status::text from circles_app.streams where id = 71",
         );
         expect(stream.rows).toEqual([{ status: "ended" }]);
-        expect(liveKitRooms.closeLiveKitRoom).toHaveBeenCalledWith(
+        await drainLiveCleanup(
+          drizzle(database()) as unknown as CirclesDatabase,
+          { configuration: sfuConfig() },
+        );
+        expect(liveKitRooms.executeLiveKitCleanup).toHaveBeenCalledWith(
           expect.anything(),
-          71,
+          expect.objectContaining({
+            room: "circles-live-71-g1",
+            identity: null,
+          }),
         );
       });
     });

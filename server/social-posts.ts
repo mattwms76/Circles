@@ -8,7 +8,6 @@ import {
   enqueueMediaDeletion,
   type MediaDeletionReason,
 } from "./media-deletion";
-import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import {
   managedSocialMediaKeyFromUrl,
@@ -28,6 +27,15 @@ import {
   postPublishReceipts,
 } from "../drizzle/post-publish-receipt-schema";
 import type { Post } from "../shared/social";
+import type { WriteResult } from "../shared/write-operations";
+import {
+  assertNewSocialWriteAccess,
+  bestEffort,
+  lockWriteOperation,
+  lookupPostReceipt,
+  postPublicationPayloadHash,
+  receiptFor,
+} from "./social-write-receipts";
 import { getPostPublicationStatus as getDatabasePostPublicationStatus } from "./_core/database-contracts";
 import { hasMediaUploadAttachment } from "./media-upload-attachments";
 import {
@@ -87,26 +95,7 @@ type PostPublishInput = {
   mediaPoster?: string;
 };
 
-export function postPublicationPayloadHash(
-  input: Pick<
-    PostPublishInput,
-    "text" | "media" | "mediaType" | "circleId" | "mediaPoster"
-  >,
-): string {
-  const mediaPoster = input.mediaPoster?.trim() || null;
-  return createHash("sha256")
-    .update(
-      JSON.stringify({
-        text: input.text.trim(),
-        media: input.media?.trim() || null,
-        mediaType: input.mediaType,
-        circleId: input.circleId ?? null,
-        // Only present when a poster was sent, so receipts written before posters keep their hash.
-        ...(mediaPoster ? { mediaPoster } : {}),
-      }),
-    )
-    .digest("hex");
-}
+export { postPublicationPayloadHash } from "./social-write-receipts";
 
 function assertPostPublishOperationId(value: string | undefined): void {
   if (value === undefined) return;
@@ -390,10 +379,10 @@ export async function discardUnusedUpload(
   return { success: true };
 }
 
-export async function createPost(
+export async function createPostOperation(
   userId: number,
   input: PostPublishInput,
-): Promise<Post> {
+): Promise<WriteResult<Post>> {
   const db = await requireDb();
   assertPostPublishOperationId(input.clientPublishId);
   const normalized = {
@@ -404,20 +393,44 @@ export async function createPost(
     clientPublishId: input.clientPublishId,
     mediaPoster: input.mediaPoster?.trim() || undefined,
   };
+  if (
+    normalized.text.length > 10_000 ||
+    (!normalized.text && !normalized.media)
+  )
+    apiError("BAD_REQUEST", "A post needs text or media within the text limit");
   const payloadHash = normalized.clientPublishId
     ? postPublicationPayloadHash(normalized)
     : null;
-  await ensureProfileWithDb(db, userId);
-  let postId: number;
+  let postId: number | null;
+  let committedContent: Post | undefined;
+  let originalReceipt: Awaited<ReturnType<typeof lookupPostReceipt>> = null;
   try {
     postId = await db.transaction(async (tx) => {
+      if (normalized.clientPublishId && payloadHash) {
+        await lockWriteOperation(
+          tx,
+          userId,
+          "post",
+          normalized.clientPublishId,
+        );
+        originalReceipt = await lookupPostReceipt(
+          tx,
+          userId,
+          normalized.clientPublishId,
+          payloadHash,
+        );
+        if (originalReceipt) return originalReceipt.entityId;
+      }
+      await assertNewSocialWriteAccess(tx, userId);
+      let circleName: string | null = null;
       // Preserve the established circle-parent lock before all membership and publication writes.
       if (normalized.circleId) {
-        const { role } = await lockCircleAccessForProtectedMutation(
+        const { circle, role } = await lockCircleAccessForProtectedMutation(
           tx,
           userId,
           normalized.circleId,
         );
+        circleName = circle.name;
         if (!isApprovedCircleRole(role)) {
           apiError(
             "FORBIDDEN",
@@ -425,6 +438,7 @@ export async function createPost(
           );
         }
       }
+      const author = await ensureProfileWithDb(tx, userId);
       const upload = await assertPostMediaTypeOwnership(
         tx,
         userId,
@@ -506,17 +520,19 @@ export async function createPost(
           mediaType: normalized.mediaType,
           space: await viewerAgeBand(tx, userId),
         })
-        .returning({ id: posts.id });
+        .returning({ id: posts.id, createdAt: posts.createdAt });
       const id = created[0]?.id;
       if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
       await claimPostMediaOwnership(tx, upload);
       // Before 0058 is applied the poster is skipped and its upload stays unclaimed, so the
       // normal reclamation path can expire it. The video post itself is unaffected.
+      let attachedPoster = false;
       if (
         posterUpload &&
         (await attachPostVideoPoster(tx, id, posterUpload.url))
       ) {
         await claimPostMediaOwnership(tx, posterUpload);
+        attachedPoster = true;
       }
       if (normalized.circleId) {
         // Record the response against the circle's current prompt inside the same
@@ -534,6 +550,23 @@ export async function createPost(
             ),
           );
       }
+      committedContent = {
+        id,
+        author,
+        circleId: normalized.circleId ?? null,
+        circleName,
+        text: normalized.text,
+        media: normalized.media ?? null,
+        mediaType: normalized.mediaType,
+        ...(attachedPoster ? { mediaPoster: normalized.mediaPoster } : {}),
+        likes: 0,
+        comments: 0,
+        liked: false,
+        saved: false,
+        reactionKind: null,
+        reactionCounts: { like: 0, love: 0, celebrate: 0, support: 0 },
+        createdAt: created[0]!.createdAt.toISOString(),
+      };
       return id;
     });
   } catch (error) {
@@ -548,8 +581,37 @@ export async function createPost(
     }
     throw error;
   }
-  if (!postId) apiError("INTERNAL_SERVER_ERROR", "Unable to create post");
-  return postOutputWithDb(db, postId, userId);
+  const receipt =
+    originalReceipt ??
+    receiptFor("post", normalized.clientPublishId ?? "legacy", postId);
+  // The new-write response was authorized and constructed inside the committing transaction.
+  if (committedContent) return { receipt, content: committedContent };
+  // Projection is a separate current-authority enhancement. Never turn a committed receipt into
+  // an unsent result, and never reconstruct private content from the retry payload after revocation.
+  const content =
+    postId === null
+      ? undefined
+      : await bestEffort(() =>
+          db.transaction(async (tx) => {
+            await assertNewSocialWriteAccess(tx, userId);
+            await assertPostAccessForProtectedMutation(tx, userId, postId);
+            return postOutputWithDb(tx, postId, userId);
+          }),
+        );
+  return { receipt, ...(content ? { content } : {}) };
+}
+
+/** Legacy DTO route; new producers use publishOperation and reconcileOperation. */
+export async function createPost(
+  userId: number,
+  input: PostPublishInput,
+): Promise<Post> {
+  const result = await createPostOperation(userId, input);
+  if (result.content) return result.content;
+  apiError(
+    "CONFLICT",
+    "The original publication is settled; reconcile its receipt before editing",
+  );
 }
 
 type ReactionKind = "like" | "love" | "celebrate" | "support";

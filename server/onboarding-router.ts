@@ -1,3 +1,7 @@
+import {
+  getAgeVerificationProgress,
+  retryAgeVerification,
+} from "./age-pending";
 import { z } from "zod";
 import {
   INTEREST_IDS,
@@ -50,6 +54,12 @@ const confirmAgeInput = z.object({
  * is complete; everything else requires spaceProcedure.
  */
 export const onboardingRouter = router({
+  ageVerification: protectedProcedure.query(({ ctx }) =>
+    getAgeVerificationProgress(ctx.user.id),
+  ),
+  retryAgeVerification: protectedProcedure.mutation(({ ctx }) =>
+    retryAgeVerification(ctx.user.id),
+  ),
   ageStatus: protectedProcedure.query(({ ctx }): Promise<AgeStatus> =>
     getAgeStatus(ctx.user.id),
   ),

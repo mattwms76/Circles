@@ -1,8 +1,11 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { repairCircleGovernance } from "./circle-governance";
 import {
+  endLiveStreamsInTransaction,
+  type EndedStreamNotice,
+} from "./live-stream-ending";
+import {
   activeHostLeases,
-  liveSignals,
   liveViewers,
   streams,
   type Stream,
@@ -151,7 +154,7 @@ export async function assertLiveHostVisible(
 }
 
 export function streamHasActiveHostLease(
-  stream: Stream,
+  stream: Pick<Stream, "status" | "lastHeartbeatAt">,
   now = Date.now(),
 ): boolean {
   return (
@@ -255,28 +258,29 @@ export async function reconcileActiveHostLease(
   lease: ActiveHostLease,
   hostId: number,
   now: Date,
+  notices?: EndedStreamNotice[],
 ): Promise<Stream | null> {
   const hostStreams = await tx
     .select()
     .from(streams)
     .where(and(eq(streams.hostId, hostId), eq(streams.status, "live")))
     .orderBy(desc(streams.createdAt), desc(streams.id))
+    .limit(101)
     .for("update");
+  if (hostStreams.length > 100)
+    throw new Error("Live host history exceeds reconciliation bound.");
   const nowMs = now.getTime();
   const active = hostStreams.find((stream) =>
     streamHasActiveHostLease(stream, nowMs),
   );
 
-  await Promise.all(
+  const ended = await endLiveStreamsInTransaction(
+    tx,
     hostStreams
       .filter((stream) => !streamHasActiveHostLease(stream, nowMs))
-      .map((stream) =>
-        tx
-          .update(streams)
-          .set({ status: "ended", endedAt: now })
-          .where(and(eq(streams.id, stream.id), eq(streams.status, "live"))),
-      ),
+      .map((stream) => stream.id),
   );
+  notices?.push(...ended);
 
   if (active) {
     if (
@@ -306,8 +310,8 @@ export async function endHostStreamAtomically(
   streamId: number,
   expectedCircleId: number | null,
   expectedGeneration: number,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<EndedStreamNotice[]> {
+  return db.transaction(async (tx) => {
     const circleAccess = await lockLiveCircleAccess(
       tx,
       hostId,
@@ -331,17 +335,15 @@ export async function endHostStreamAtomically(
       forbidden("This live media session has been replaced.");
     }
 
+    const notices: EndedStreamNotice[] = [];
     const active = await reconcileActiveHostLease(
       tx,
       lease,
       hostId,
       new Date(),
+      notices,
     );
-    await tx
-      .update(streams)
-      .set({ status: "ended", endedAt: new Date() })
-      .where(and(eq(streams.id, stream.id), eq(streams.status, "live")));
-    await tx.delete(liveSignals).where(eq(liveSignals.streamId, stream.id));
+    notices.push(...(await endLiveStreamsInTransaction(tx, [stream.id])));
 
     if (
       hostLeaseBelongsToStream(lease.streamId, stream.id) ||
@@ -352,6 +354,7 @@ export async function endHostStreamAtomically(
         .set({ streamId: null, lastHeartbeatAt: null })
         .where(eq(activeHostLeases.hostId, hostId));
     }
+    return notices;
   });
 }
 
@@ -390,6 +393,8 @@ export async function renewHostLeaseAtomically(
         "A host setup heartbeat cannot mark a stream ready.",
       );
     }
+    // A provisional timer can race the ready commit. It renews normally once
+    // ready, and the handler MUST still reconcile SFU authority for setup:true.
     if (stream.readyAt === null && ready !== true) {
       if (setup !== true) {
         apiError(

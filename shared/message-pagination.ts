@@ -5,19 +5,28 @@ export const MESSAGE_PAGE_DEFAULT_LIMIT = 100;
 /** The server rejects request sizes above this bound. */
 export const MESSAGE_PAGE_MAX_LIMIT = 200;
 
-type MessageOrderFields = Pick<Message, "id" | "createdAt">;
-
-/**
- * Orders a page chronologically and uses the immutable message ID as the tie-breaker. The
- * tie-breaker is required because database timestamps can legitimately be shared by many rows.
- */
-function compareMessagesChronologically(
-  left: MessageOrderFields,
-  right: MessageOrderFields,
+/** Database pagination and read watermarks are ordered by immutable ID, never wall-clock time. */
+function compareMessagesById(
+  left: Pick<Message, "id">,
+  right: Pick<Message, "id">,
 ): number {
-  const createdAtOrder =
-    Date.parse(left.createdAt) - Date.parse(right.createdAt);
-  return createdAtOrder || left.id - right.id;
+  return left.id - right.id;
+}
+
+/** Maximum actually delivered authorized ID; invalid/foreign rows never influence acknowledgements. */
+export function maximumDeliveredMessageId(
+  page: readonly Pick<Message, "id" | "conversationId">[],
+  conversationId: number,
+): number | undefined {
+  let maximum: number | undefined;
+  for (const row of page)
+    if (
+      row.conversationId === conversationId &&
+      Number.isSafeInteger(row.id) &&
+      row.id > 0
+    )
+      maximum = Math.max(maximum ?? 0, row.id);
+  return maximum;
 }
 
 /**
@@ -27,14 +36,22 @@ function compareMessagesChronologically(
  */
 export function mergeMessageHistoryPages(
   pages: readonly (readonly Message[])[],
+  expectedConversationId = pages.flatMap((page) => page.slice(0, 1))[0]
+    ?.conversationId,
 ): Message[] {
   const messagesById = new Map<number, Message>();
   for (const page of pages) {
     for (const message of page) {
-      if (!messagesById.has(message.id)) messagesById.set(message.id, message);
+      if (
+        message.conversationId === expectedConversationId &&
+        Number.isSafeInteger(message.id) &&
+        message.id > 0 &&
+        !messagesById.has(message.id)
+      )
+        messagesById.set(message.id, message);
     }
   }
-  return [...messagesById.values()].sort(compareMessagesChronologically);
+  return [...messagesById.values()].sort(compareMessagesById);
 }
 
 /**

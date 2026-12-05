@@ -295,6 +295,7 @@ export function createLiveMediaSession<TStream>({
   const peersRef = { current: new Map<number, PeerState>() };
   let localStream: TStream | null = null;
   let sfuConnection: LiveSfuConnection | null = null;
+  let usesSfu = false;
   let disposed = false;
 
   const core = createLiveMediaCore<PeerState, unknown>({
@@ -600,6 +601,13 @@ export function createLiveMediaSession<TStream>({
     // Retain the presentation generation so route error/joining phases match.
     s.viewerGenerationUnavailable = true;
     closePeer(restartedHostId);
+    if (usesSfu) {
+      const oldConnection = sfuConnection;
+      sfuConnection = null;
+      await oldConnection?.disconnect();
+      platform.sfu?.showRemoteTracks(null);
+      if (!s.active || s.generationOperation !== recoveryOperation) return;
+    }
     s.viewerMediaReady = false;
     platform.showRemoteStream(null);
     setStatus("Rejoining live stream…");
@@ -625,7 +633,11 @@ export function createLiveMediaSession<TStream>({
       s.hostGeneration = session.hostGeneration;
       s.cursor = session.signalCursor;
       emitMediaPhase("admitted");
-      await applyRelayCredentials(session.ice, false);
+      if (usesSfu) {
+        if (session.transport !== "sfu")
+          throw new Error("Live media transport changed.");
+        await connectSfu(session.sfu);
+      } else await applyRelayCredentials(session.ice, false);
       if (!s.active || s.generationOperation !== recoveryOperation) return;
       s.viewerGenerationUnavailable = false;
     } catch {
@@ -920,6 +932,35 @@ export function createLiveMediaSession<TStream>({
     onDisconnected(reason) {
       sfuConnection = null;
       if (!s.active) return;
+      // An old generation room is closed on host replacement. Consult current
+      // DB authority before treating that provider event as a whole-stream end.
+      const request = captureGenerationRequest();
+      if (
+        !host &&
+        request !== null &&
+        (reason === "ended" || reason === "lost")
+      ) {
+        void api.live.heartbeat
+          .mutate({ streamId, generation: request.generation })
+          .then((result) => {
+            if (!generationRequestIsCurrent(request) || s.hostId === null)
+              return;
+            const changed =
+              result.hostGeneration !== undefined &&
+              s.hostGeneration !== null &&
+              result.hostGeneration > s.hostGeneration;
+            if (changed || reason === "lost")
+              return restartViewer(
+                s.hostId,
+                changed ? result.hostGeneration! : null,
+              );
+            terminate({ message: SFU_DISCONNECT_MESSAGES[reason] });
+          })
+          .catch((error: unknown) => {
+            if (generationRequestIsCurrent(request)) report(error);
+          });
+        return;
+      }
       terminate({ message: SFU_DISCONNECT_MESSAGES[reason] });
     },
   };
@@ -972,7 +1013,7 @@ export function createLiveMediaSession<TStream>({
       });
       if (hostLease) callbackRef.current.onHostLease?.(hostLease);
       // The server selects the transport; SFU sessions carry no P2P relay.
-      const usesSfu = session.transport === "sfu";
+      usesSfu = session.transport === "sfu";
       if (!usesSfu) await applyRelayCredentials(session.ice, false);
       if (!s.active) {
         stopTransport();
@@ -1060,6 +1101,21 @@ export function createLiveMediaSession<TStream>({
               streamId,
               generation: heartbeatGeneration,
               ...(host && !s.hostMediaReady ? { setup: true } : {}),
+            })
+            .then((result) => {
+              if (
+                !generationRequestIsCurrent(request) ||
+                host ||
+                !usesSfu ||
+                s.hostId === null
+              )
+                return;
+              if (
+                result.hostGeneration !== undefined &&
+                s.hostGeneration !== null &&
+                result.hostGeneration > s.hostGeneration
+              )
+                return restartViewer(s.hostId, result.hostGeneration);
             })
             .catch((error: unknown) => {
               if (generationRequestIsCurrent(request)) report(error);

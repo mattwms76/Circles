@@ -9,6 +9,8 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+export { liveCleanupJobs } from "./live-cleanup-schema";
+
 const circlesApp = pgSchema("circles_app");
 const streamStatus = circlesApp.enum("stream_status", ["live", "ended"]);
 const liveSignalKind = circlesApp.enum("live_signal_kind", [
@@ -41,6 +43,8 @@ export const streams = circlesApp.table("streams", {
   hostGeneration: integer("hostGeneration").notNull().default(1),
   createdAt: createdAt(),
   endedAt: timestamp("endedAt", { withTimezone: true }),
+  /** Set with terminal cleanup intent; prevents historical rows re-queuing after outbox pruning. */
+  cleanupQueuedAt: timestamp("cleanupQueuedAt", { withTimezone: true }),
 });
 
 /** One durable lock row per host, retaining historical streams independently. */

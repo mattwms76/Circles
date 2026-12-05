@@ -8,8 +8,14 @@ import { and, eq, isNull } from "drizzle-orm";
 import { scheduledStreams, streams } from "../drizzle/live-schema";
 import { circles, memberships } from "../drizzle/schema";
 import type { Circle } from "../shared/social";
-import { assertCircleInViewerSpace } from "./age-space";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+  readViewerAccess,
+} from "./age-space";
+import { requireCircleCategory } from "./circle-category-sql";
 import { apiError } from "./api-error";
+import { assertCircleDeletionRetentionReleased } from "./circle-deletion-retention";
 import {
   endLiveStreamsInTransaction,
   finalizeEndedStreamsPostCommit,
@@ -109,7 +115,7 @@ export async function updateCircle(
       ? { description: input.description.trim() }
       : {}),
     ...(input.category !== undefined
-      ? { category: input.category.trim() }
+      ? { category: requireCircleCategory(input.category) }
       : {}),
     ...(input.privacy !== undefined ? { privacy: input.privacy } : {}),
   };
@@ -161,6 +167,21 @@ export async function transferCircleOwnership(
         "Only an approved member can take ownership",
       );
     }
+    // Retained approved membership is not current eligibility. Check before changing any role.
+    const targetAccess = await readViewerAccess(tx, targetUserId);
+    if (
+      targetAccess.suspended ||
+      targetAccess.status !== "accepted" ||
+      targetAccess.band !== circle.space
+    ) {
+      apiError("NOT_FOUND", "Circle member not found");
+    }
+    await assertUserVisibleToViewer(
+      tx,
+      actorId,
+      targetUserId,
+      "Circle member not found",
+    );
     await tx
       .update(memberships)
       .set({ role: "moderator", updatedAt: new Date() })
@@ -188,8 +209,8 @@ export async function transferCircleOwnership(
 }
 
 /**
- * Deletes a circle and everything hanging off it. Owner-only, and deliberately unambiguous: the
- * rows cascade, so this is offered only for a circle the owner actually wants gone.
+ * Owner-only physical deletion, refused while content/reports/appeals remain retained. This
+ * never waives a hold or invents a successor; the rejected transaction keeps parent and evidence.
  *
  * streams.circleId is ON DELETE SET NULL, and a circle-less stream is a global one. A stream still
  * live in this circle would therefore become visible to the whole age space the moment the circle
@@ -208,10 +229,18 @@ export async function deleteCircle(
     if (circle.ownerId !== actorId) {
       apiError("FORBIDDEN", "Only the circle owner may delete it");
     }
+    await assertCircleDeletionRetentionReleased(tx, circleId);
     const live = await tx
       .select({ id: streams.id })
       .from(streams)
-      .where(and(eq(streams.circleId, circleId), eq(streams.status, "live")));
+      .where(and(eq(streams.circleId, circleId), eq(streams.status, "live")))
+      .limit(1_001);
+    if (live.length > 1_000) {
+      apiError(
+        "PRECONDITION_FAILED",
+        "End the circle's live streams before deleting it.",
+      );
+    }
     const endedStreams = await endLiveStreamsInTransaction(
       tx,
       live.map((row) => row.id),

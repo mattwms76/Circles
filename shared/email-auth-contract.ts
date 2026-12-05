@@ -70,7 +70,7 @@ export type EmailAuthStatus = {
   enabled: boolean;
   ready: boolean;
   emailEnabled: boolean;
-  googleEnabled: false;
+  googleEnabled: boolean;
   confirmationRequired: true;
 };
 

@@ -32,7 +32,22 @@ export const SESSION_INDEXES = Object.freeze([
   "application_sessions_user_app_idx",
   "application_sessions_expiry_idx",
 ]);
+// Mirrored source contract keeps this operator utility portable as one file.
+// operations/tests/recovery-contract.node.mjs requires equality with the shared API contract.
+/** Accepted source through 0065; production rollout remains unobserved. */
 export const REQUIRED_IDENTITY_SEQUENCES = Object.freeze({
+  liveCleanupJobs: "liveCleanupJobs_id_seq",
+  circleInvites: "circleInvites_id_seq",
+  safetyReportAttempts: "safetyReportAttempts_id_seq",
+  circleBans: "circleBans_id_seq",
+  circleMemberAudit: "circleMemberAudit_id_seq",
+  contentTakedowns: "contentTakedowns_id_seq",
+  directMessageRequests: "directMessageRequests_id_seq",
+  postShares: "postShares_id_seq",
+  safetyAdminActions: "safetyAdminActions_id_seq",
+  safetyReports: "safetyReports_id_seq",
+  userBlocks: "userBlocks_id_seq",
+  userMutes: "userMutes_id_seq",
   moderationCases: "moderationCases_id_seq",
   moderationActions: "moderationActions_id_seq",
   moderationAppeals: "moderationAppeals_id_seq",
@@ -67,6 +82,39 @@ export const REQUIRED_IDENTITY_TABLES = Object.freeze(
 
 /** Exact private app table/column contract; catalog reads never select user rows. */
 export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
+  circleInviteAcceptances: Object.freeze([
+    "inviteId",
+    "userId",
+    "membershipId",
+    "acceptedAt",
+  ]),
+  circleInvites: Object.freeze([
+    "id",
+    "circleId",
+    "createdBy",
+    "tokenHash",
+    "createdAt",
+    "expiresAt",
+    "maxUses",
+    "uses",
+    "revokedAt",
+  ]),
+  liveCleanupJobs: Object.freeze([
+    "id",
+    "targetKey",
+    "streamId",
+    "room",
+    "identity",
+    "state",
+    "attempts",
+    "nextAttemptAt",
+    "leaseUntil",
+    "claimToken",
+    "errorCategory",
+    "createdAt",
+    "completedAt",
+  ]),
+
   moderationCases: Object.freeze([
     "id",
     "circleId",
@@ -275,6 +323,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "expiresAt",
     "revokedAt",
     "createdAt",
+    "authOrder",
   ]),
   streams: Object.freeze([
     "id",
@@ -288,6 +337,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "hostGeneration",
     "createdAt",
     "endedAt",
+    "cleanupQueuedAt",
   ]),
   activeHostLeases: Object.freeze(["hostId", "streamId", "lastHeartbeatAt"]),
   liveViewers: Object.freeze([
@@ -605,6 +655,1324 @@ export const REQUIRED_RUNTIME_POLICIES = Object.freeze({
   }),
 });
 
+export const REQUIRED_TABLE_DML = Object.freeze({
+  liveCleanupJobs: ["SELECT", "INSERT", "DELETE"],
+  circleInvites: ["SELECT", "INSERT"],
+  circleInviteAcceptances: ["SELECT", "INSERT"],
+  moderationCases: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  moderationActions: ["SELECT", "INSERT"],
+  moderationAppeals: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  activityItems: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  activityPreferences: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  activityCirclePreferences: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  users: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  profiles: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  circles: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  memberships: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  posts: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  reactions: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  bookmarks: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  comments: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  conversations: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  conversationParticipants: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  messages: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  follows: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  reports: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  socialUploads: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  mediaDeletionJobs: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  rateLimitBuckets: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  devicePushTokens: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  socialSeedMarkers: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  _dataMigrations: ["SELECT"],
+  applicationSessions: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  streams: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  activeHostLeases: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  liveViewers: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  liveSignals: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  liveViewerMutes: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  scheduledStreams: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  teenGraduationChoices: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  teenGraduationReminders: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  postVideoPosters: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  liveChat: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  userAgeRecords: ["SELECT", "INSERT"],
+  userBlocks: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  userMutes: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  userBlockCutoffs: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  directMessageRequests: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  safetyReportAttempts: ["SELECT", "INSERT"],
+  safetyReports: ["SELECT", "INSERT", "UPDATE"],
+  contentTakedowns: ["SELECT", "INSERT", "DELETE"],
+  accountSuspensions: ["SELECT", "INSERT", "DELETE"],
+  safetyAdminActions: ["SELECT", "INSERT"],
+  circleBans: ["SELECT", "INSERT", "UPDATE", "DELETE"],
+  postShares: ["SELECT", "INSERT", "DELETE"],
+  circleMemberAudit: ["SELECT", "INSERT"],
+});
+export const APPLICATION_POLICY_VARIANTS = Object.freeze({
+  current_full: [
+    {
+      table_name: "circleInviteAcceptances",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "circleInviteAcceptances",
+      policy_name: "circles_app_runtime_all",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "circleInvites",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "circleInvites",
+      policy_name: "circles_app_runtime_all",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "liveCleanupJobs",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "liveCleanupJobs",
+      policy_name: "runtime_live_cleanup_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "userAgeRecords",
+      policy_name: "age_verification_result_runtime_update",
+      policy_command: "w",
+      policy_permissive: false,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "((status)::text = 'accepted'::text)",
+      with_check_expression: "((status)::text = 'accepted'::text)",
+    },
+
+    {
+      table_name: "_dataMigrations",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "_dataMigrations",
+      policy_name: "runtime_data_migrations_read_policy",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "accountSuspensions",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "accountSuspensions",
+      policy_name: "runtime_account_suspensions_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activeHostLeases",
+      policy_name: "circles_admin_native_exec_activehostleases",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activeHostLeases",
+      policy_name: "circles_admin_parity_read_activehostleases",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "activeHostLeases",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "activeHostLeases",
+      policy_name: "runtime_active_host_leases_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activityCirclePreferences",
+      policy_name: "circles_admin_native_exec_activitycirclepreferences",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activityCirclePreferences",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "activityCirclePreferences",
+      policy_name: "runtime_activity_circle_preferences_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activityItems",
+      policy_name: "circles_admin_native_exec_activityitems",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activityItems",
+      policy_name: "circles_admin_parity_read_activityitems",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "activityItems",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "activityItems",
+      policy_name: "runtime_activity_items_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activityPreferences",
+      policy_name: "circles_admin_native_exec_activitypreferences",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "activityPreferences",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "activityPreferences",
+      policy_name: "runtime_activity_preferences_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "applicationSessions",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "applicationSessions",
+      policy_name: "runtime_application_sessions_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "bookmarks",
+      policy_name: "circles_admin_parity_read_bookmarks",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "bookmarks",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "bookmarks",
+      policy_name: "runtime_bookmarks_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "circleBans",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "circleBans",
+      policy_name: "runtime_circle_bans_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "circleMemberAudit",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "circleMemberAudit",
+      policy_name: "runtime_circle_member_audit_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "circles",
+      policy_name: "circles_admin_native_exec_circles",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "circles",
+      policy_name: "circles_admin_read_circles",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "circles",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "circles",
+      policy_name: "runtime_circles_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "comments",
+      policy_name: "circles_admin_read_comments",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "comments",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "comments",
+      policy_name: "runtime_comments_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "contentTakedowns",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "contentTakedowns",
+      policy_name: "runtime_content_takedowns_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "conversationParticipants",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "conversationParticipants",
+      policy_name: "runtime_conversation_participants_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "conversations",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "conversations",
+      policy_name: "runtime_conversations_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "devicePushTokens",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "devicePushTokens",
+      policy_name: "runtime_device_push_tokens_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "directMessageRequests",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "directMessageRequests",
+      policy_name: "runtime_direct_message_requests_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "follows",
+      policy_name: "circles_admin_parity_read_follows",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "follows",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "follows",
+      policy_name: "runtime_follows_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "liveChat",
+      policy_name: "circles_admin_parity_read_livechat",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "liveChat",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "liveChat",
+      policy_name: "runtime_live_chat_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "liveSignals",
+      policy_name: "circles_admin_native_exec_livesignals",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "liveSignals",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "liveSignals",
+      policy_name: "runtime_live_signals_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "liveViewerMutes",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "liveViewerMutes",
+      policy_name: "runtime_live_viewer_mutes_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "liveViewers",
+      policy_name: "circles_admin_read_liveviewers",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "liveViewers",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "liveViewers",
+      policy_name: "runtime_live_viewers_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "mediaDeletionJobs",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "mediaDeletionJobs",
+      policy_name: "runtime_media_deletion_jobs_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "memberships",
+      policy_name: "circles_admin_native_exec_memberships",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "memberships",
+      policy_name: "circles_admin_read_memberships",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "memberships",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "memberships",
+      policy_name: "runtime_memberships_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "messages",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "messages",
+      policy_name: "runtime_messages_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "moderationActions",
+      policy_name: "circles_admin_native_exec_moderationactions",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "moderationActions",
+      policy_name: "circles_admin_parity_read_moderationactions",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "moderationActions",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "moderationActions",
+      policy_name: "runtime_moderation_actions_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "moderationAppeals",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "moderationAppeals",
+      policy_name: "runtime_moderation_appeals_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "moderationCases",
+      policy_name: "circles_admin_native_exec_moderationcases",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "moderationCases",
+      policy_name: "circles_admin_parity_read_moderationcases",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "moderationCases",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "moderationCases",
+      policy_name: "runtime_moderation_cases_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "postShares",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "postShares",
+      policy_name: "runtime_post_shares_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "posts",
+      policy_name: "circles_admin_native_exec_posts",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "posts",
+      policy_name: "circles_admin_read_posts",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "posts",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "posts",
+      policy_name: "runtime_posts_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "profiles",
+      policy_name: "circles_admin_native_exec_profiles",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "profiles",
+      policy_name: "circles_admin_read_profiles",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "profiles",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "profiles",
+      policy_name: "runtime_profiles_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "rateLimitBuckets",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "rateLimitBuckets",
+      policy_name: "runtime_rate_limit_buckets_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "reactions",
+      policy_name: "circles_admin_read_reactions",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "reactions",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "reactions",
+      policy_name: "runtime_reactions_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "reports",
+      policy_name: "circles_admin_read_reports",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "reports",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "reports",
+      policy_name: "runtime_reports_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "safetyAdminActions",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "safetyAdminActions",
+      policy_name: "runtime_safety_admin_actions_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "safetyReports",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "safetyReports",
+      policy_name: "runtime_safety_reports_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "scheduledStreams",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "scheduledStreams",
+      policy_name: "runtime_scheduled_streams_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "socialSeedMarkers",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "socialSeedMarkers",
+      policy_name: "runtime_social_seed_markers_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "socialUploads",
+      policy_name: "circles_admin_parity_read_socialuploads",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "socialUploads",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "socialUploads",
+      policy_name: "runtime_social_uploads_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "streams",
+      policy_name: "circles_admin_native_exec_streams",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "streams",
+      policy_name: "circles_admin_read_streams",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "streams",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "streams",
+      policy_name: "runtime_streams_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "teenGraduationChoices",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "teenGraduationChoices",
+      policy_name: "runtime_teen_graduation_choices_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "teenGraduationReminders",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "teenGraduationReminders",
+      policy_name: "runtime_teen_graduation_reminders_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "userAgeRecords",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "userAgeRecords",
+      policy_name: "runtime_user_age_records_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "userBlockCutoffs",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "userBlockCutoffs",
+      policy_name: "runtime_user_block_cutoffs_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "userBlocks",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "userBlocks",
+      policy_name: "runtime_user_blocks_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "userMutes",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "userMutes",
+      policy_name: "runtime_user_mutes_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "users",
+      policy_name: "circles_admin_native_exec_users",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "users",
+      policy_name: "circles_admin_native_users_lock_only",
+      policy_command: "w",
+      policy_permissive: false,
+      policy_roles: ["circles_admin_native_executor"],
+      using_expression: "true",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "users",
+      policy_name: "circles_admin_read_users",
+      policy_command: "r",
+      policy_permissive: true,
+      policy_roles: ["circles_admin_runtime"],
+      using_expression: "true",
+      with_check_expression: null,
+    },
+    {
+      table_name: "users",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "users",
+      policy_name: "runtime_users_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "postVideoPosters",
+      policy_name: "runtime_post_video_posters_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "postVideoPosters",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+    {
+      table_name: "safetyReportAttempts",
+      policy_name: "runtime_safety_report_attempts_policy",
+      policy_command: "*",
+      policy_permissive: true,
+      policy_roles: ["circles_app_runtime"],
+      using_expression: "true",
+      with_check_expression: "true",
+    },
+    {
+      table_name: "safetyReportAttempts",
+      policy_name: "circles_app_deny_anon_authenticated",
+      policy_command: "*",
+      policy_permissive: false,
+      policy_roles: ["anon", "authenticated"],
+      using_expression: "false",
+      with_check_expression: "false",
+    },
+  ],
+});
+
+/** Exact accepted 0061–0065 catalog. Captured on synthetic PG16/17, not production rollout proof.
+ * Only schema metadata is selected; privileges, immutable columns, restrictive policies,
+ * indexes/FKs, sequence grants and private routine/trigger bodies are fingerprint-bound.
+ * Baseline operational history/schedules remain separately governed; this is not pg_cron proof. */
+export const FOUNDATION_CATALOG_SHA256 =
+  "b6344dfbd5f98090bc4b0149f4d4eb5608790ca460dc7ea0eaacb5c1e8fe33dc";
+export const FOUNDATION_RELATIONS = Object.freeze([
+  "circles_auth.security_authorities",
+  "circles_auth.google_flows",
+  "circles_auth.google_handoffs",
+  "circles_auth.google_deletion_proofs",
+  "circles_auth.provider_erasure_receipts",
+  "circles_auth.provider_erasure_jobs",
+  "circles_auth.age_verification_requests",
+  "circles_identity.google_subjects",
+  "circles_app.liveCleanupJobs",
+  "circles_publish.commentWriteReceipts",
+  "circles_publish.messageWriteReceipts",
+  "circles_app.circleInvites",
+  "circles_app.circleInviteAcceptances",
+]);
+export const FOUNDATION_CATALOG_SQL =
+  "WITH new_expected(schema_name,table_name) AS (VALUES ('circles_auth','security_authorities'),('circles_auth','google_flows'),('circles_auth','google_handoffs'),('circles_auth','google_deletion_proofs'),('circles_auth','provider_erasure_receipts'),('circles_auth','provider_erasure_jobs'),('circles_auth','age_verification_requests'),('circles_identity','google_subjects'),('circles_app','liveCleanupJobs'),('circles_publish','commentWriteReceipts'),('circles_publish','messageWriteReceipts'),('circles_app','circleInvites'),('circles_app','circleInviteAcceptances')), delta_expected(schema_name,table_name) AS (VALUES ('circles_app','applicationSessions'),('circles_app','streams'),('circles_app','circleBans'),('circles_app','userAgeRecords')), expected AS (SELECT * FROM new_expected UNION ALL SELECT * FROM delta_expected), relations AS (SELECT n.nspname AS schema_name,c.relname AS table_name,c.oid,c.relowner,c.relrowsecurity,c.relforcerowsecurity,c.relkind FROM expected e JOIN pg_namespace n ON n.nspname=e.schema_name JOIN pg_class c ON c.relnamespace=n.oid AND c.relname=e.table_name), new_relations AS (SELECT r.* FROM relations r JOIN new_expected e USING(schema_name,table_name)) SELECT jsonb_build_object(\n'relations', (SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name),'[]') FROM (SELECT r.schema_name,r.table_name,pg_get_userbyid(r.relowner) AS owner,r.relrowsecurity AS rls,r.relforcerowsecurity AS force_rls,r.relkind AS kind FROM new_relations r ORDER BY schema_name,table_name LIMIT 100) x),\n'columns',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name,ordinal),'[]') FROM (SELECT r.schema_name,r.table_name,a.attname AS name,a.attnum AS ordinal,format_type(a.atttypid,a.atttypmod) AS type,a.attnotnull AS not_null,a.attidentity AS identity,pg_get_expr(d.adbin,d.adrelid) AS default_value,has_column_privilege('circles_app_runtime',r.oid,a.attname,'UPDATE') AS runtime_update FROM relations r JOIN pg_attribute a ON a.attrelid=r.oid AND a.attnum>0 AND NOT a.attisdropped LEFT JOIN pg_attrdef d ON d.adrelid=r.oid AND d.adnum=a.attnum WHERE EXISTS(SELECT 1 FROM new_relations nr WHERE nr.oid=r.oid LIMIT 1) OR (r.table_name='applicationSessions' AND a.attname='authOrder') OR (r.table_name='streams' AND a.attname='cleanupQueuedAt') OR (r.table_name='circleBans' AND a.attname='bannedBy') OR r.table_name='userAgeRecords' ORDER BY r.schema_name,r.table_name,a.attnum LIMIT 1000) x),\n'column_grants',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name,name,role),'[]') FROM (SELECT r.schema_name,r.table_name,a.attname AS name,roles.role,has_column_privilege(roles.role,r.oid,a.attname,'SELECT') AS select,has_column_privilege(roles.role,r.oid,a.attname,'INSERT') AS insert,has_column_privilege(roles.role,r.oid,a.attname,'UPDATE') AS update,has_column_privilege(roles.role,r.oid,a.attname,'REFERENCES') AS references FROM relations r JOIN pg_attribute a ON a.attrelid=r.oid AND a.attnum>0 AND NOT a.attisdropped CROSS JOIN (VALUES ('circles_app_runtime'),('anon'),('authenticated'),('service_role'),('public')) roles(role) WHERE EXISTS(SELECT 1 FROM new_relations nr WHERE nr.oid=r.oid LIMIT 1) OR r.table_name='userAgeRecords' ORDER BY 1,2,3,4 LIMIT 3000) x),\n'constraints',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name,name),'[]') FROM (SELECT r.schema_name,r.table_name,c.conname AS name,c.contype AS type,c.convalidated AS validated,c.condeferrable AS deferrable,c.condeferred AS deferred,pg_get_constraintdef(c.oid) AS definition FROM relations r JOIN pg_constraint c ON c.conrelid=r.oid WHERE EXISTS(SELECT 1 FROM new_relations nr WHERE nr.oid=r.oid LIMIT 1) OR (r.table_name='circleBans' AND c.conname='circleBans_bannedBy_fkey') UNION ALL SELECT 'circles_app','circles',c.conname,c.contype,c.convalidated,c.condeferrable,c.condeferred,pg_get_constraintdef(c.oid) FROM pg_constraint c WHERE c.conrelid='circles_app.circles'::regclass AND c.conname='circles_category_check' ORDER BY 1,2,3 LIMIT 1000) x),\n'indexes',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name,name),'[]') FROM (SELECT r.schema_name,r.table_name,c.relname AS name,pg_get_indexdef(i.indexrelid) AS definition,i.indisvalid AS valid,i.indisready AS ready FROM new_relations r JOIN pg_index i ON i.indrelid=r.oid JOIN pg_class c ON c.oid=i.indexrelid UNION ALL SELECT n.nspname,t.relname,c.relname,pg_get_indexdef(i.indexrelid),i.indisvalid,i.indisready FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid JOIN pg_class t ON t.oid=i.indrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='circles_app' AND c.relname IN('live_cleanup_stream_scan_idx','messages_actor_client_operation_idx') ORDER BY 1,2,3 LIMIT 1000) x),\n'policies',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name,name),'[]') FROM (SELECT r.schema_name,r.table_name,p.polname AS name,p.polcmd AS command,p.polpermissive AS permissive,ARRAY(SELECT z.rolname::text FROM pg_roles z WHERE z.oid=ANY(p.polroles) UNION ALL SELECT 'public' WHERE 0=ANY(p.polroles) ORDER BY 1) AS roles,pg_get_expr(p.polqual,p.polrelid) AS using_expression,pg_get_expr(p.polwithcheck,p.polrelid) AS with_check_expression FROM relations r JOIN pg_policy p ON p.polrelid=r.oid WHERE EXISTS(SELECT 1 FROM new_relations nr WHERE nr.oid=r.oid LIMIT 1) OR (r.table_name='userAgeRecords' AND p.polname='age_verification_result_runtime_update') ORDER BY 1,2,3 LIMIT 1000) x),\n'grants',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,table_name,role),'[]') FROM (SELECT r.schema_name,r.table_name,roles.role,has_table_privilege(roles.role,r.oid,'SELECT') AS select,has_table_privilege(roles.role,r.oid,'INSERT') AS insert,has_table_privilege(roles.role,r.oid,'UPDATE') AS update,has_table_privilege(roles.role,r.oid,'DELETE') AS delete,has_table_privilege(roles.role,r.oid,'TRUNCATE') AS truncate,has_table_privilege(roles.role,r.oid,'REFERENCES') AS references,has_table_privilege(roles.role,r.oid,'TRIGGER') AS trigger,has_schema_privilege(roles.role,r.schema_name,'USAGE') AS schema_usage FROM new_relations r CROSS JOIN (VALUES ('circles_app_runtime'),('anon'),('authenticated'),('service_role'),('public')) roles(role) ORDER BY 1,2,3 LIMIT 1000) x),\n'sequences',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,name,role),'[]') FROM (SELECT n.nspname AS schema_name,c.relname AS name,pg_get_userbyid(c.relowner) AS owner,format_type(s.seqtypid,NULL) AS type,s.seqstart::text AS start,s.seqincrement::text AS increment,s.seqmin::text AS min,s.seqmax::text AS max,s.seqcache::text AS cache,s.seqcycle AS cycle,roles.role,has_sequence_privilege(roles.role,c.oid,'USAGE') AS usage,has_sequence_privilege(roles.role,c.oid,'SELECT') AS select,has_sequence_privilege(roles.role,c.oid,'UPDATE') AS update FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_sequence s ON s.seqrelid=c.oid CROSS JOIN (VALUES ('circles_app_runtime'),('anon'),('authenticated'),('service_role'),('public')) roles(role) WHERE (n.nspname='circles_auth' AND c.relname='security_order_seq') OR (n.nspname='circles_app' AND c.relname IN('circleInvites_id_seq','liveCleanupJobs_id_seq')) ORDER BY 1,2,13 LIMIT 100) x),\n'routines',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY schema_name,name,arguments,role),'[]') FROM (SELECT n.nspname AS schema_name,p.proname AS name,pg_get_function_identity_arguments(p.oid) AS arguments,pg_get_userbyid(p.proowner) AS owner,l.lanname AS language,p.prosecdef AS security_definer,p.prokind AS kind,pg_get_function_result(p.oid) AS result,p.pronargdefaults AS defaults,p.proconfig AS config,md5(p.prosrc) AS body_md5,roles.role,has_function_privilege(roles.role,p.oid,'EXECUTE') AS execute FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace JOIN pg_language l ON l.oid=p.prolang CROSS JOIN (VALUES ('circles_app_runtime'),('anon'),('authenticated'),('service_role'),('public')) roles(role) WHERE (n.nspname='circles_app' AND p.proname IN('circle_has_retained_evidence','lock_circle_retention_target','guard_circle_privacy_deletion')) OR (n.nspname='circles_stories' AND p.proname='purge_expired_stories') ORDER BY 1,2,3,12 LIMIT 100) x),\n 'triggers',(SELECT COALESCE(jsonb_agg(to_jsonb(x) ORDER BY table_name,name),'[]') FROM (SELECT c.relname AS table_name,t.tgname AS name,t.tgenabled AS enabled,pg_get_triggerdef(t.oid) AS definition FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='circles_app' AND t.tgname IN('content_takedowns_circle_retention_lock','safety_reports_circle_retention_lock','circles_privacy_delete_guard') ORDER BY 1,2 LIMIT 10) x)\n) AS catalog LIMIT 1";
+export const FOUNDATION_READINESS_SQL = `(SELECT encode(sha256(convert_to(catalog::text, 'UTF8')), 'hex') = '${FOUNDATION_CATALOG_SHA256}' FROM (${FOUNDATION_CATALOG_SQL}) foundation_catalog)`;
+
 const REQUIRED_RUNTIME_KEYS = Object.freeze([
   "CIRCLES_APP_ID",
   "CIRCLES_EMAIL_AUTH_ENABLED",
@@ -619,6 +1987,21 @@ const SAFE_RUNTIME_KEYS = new Set([
   ...REQUIRED_RUNTIME_KEYS,
   "CIRCLES_EMAIL_AUTH_ENABLED",
   "CIRCLES_EMAIL_REDIRECT_ORIGIN",
+  "CIRCLES_GOOGLE_AUTH_ENABLED",
+  "CIRCLES_GOOGLE_CLIENT_ID",
+  "CIRCLES_GOOGLE_CLIENT_SECRET",
+  "CIRCLES_GOOGLE_CALLBACK_URI",
+  "CIRCLES_GOOGLE_FRONTEND_ORIGIN",
+  "CIRCLES_AGE_VERIFIER",
+  "CIRCLES_AGE_VERIFIER_URL",
+  "CIRCLES_AGE_VERIFIER_METHOD",
+  "CIRCLES_AGE_VERIFIER_SECRET",
+  "CIRCLES_SUPABASE_SERVICE_ROLE_KEY",
+  "LIVEKIT_URL",
+  "LIVEKIT_API_KEY",
+  "LIVEKIT_API_SECRET",
+  "LIVE_SFU_VIEWER_LIMIT",
+  "LIVE_TRANSPORT",
   "API_BASE_URL",
   "API_ORIGIN",
   "CIRCLES_STORAGE_SECRET",
@@ -670,6 +2053,8 @@ const SOURCE_ROUTERS = Object.freeze([
   { file: "server/social-router-messages.ts", namespace: "social", indent: 2 },
   { file: "server/social-router-uploads.ts", namespace: "social", indent: 2 },
   { file: "server/onboarding-router.ts", namespace: "onboarding", indent: 2 },
+  { file: "server/account-router.ts", namespace: "account", indent: 2 },
+  { file: "server/social-router-invites.ts", namespace: "social", indent: 2 },
   { file: "server/circle-home-router.ts", namespace: "circleHome", indent: 2 },
   { file: "server/live-router.ts", namespace: "live", indent: 2 },
   { file: "server/_core/systemRouter.ts", namespace: "system", indent: 2 },
@@ -682,6 +2067,21 @@ const SOURCE_ROUTERS = Object.freeze([
  * never guessed or invoked.
  */
 const ENDPOINT_DEFINITIONS = Object.freeze({
+  "social.previewInvite": {
+    expected: "invite-preview",
+    input: { token: "invalid-synthetic-invite" },
+  },
+  "onboarding.ageVerification": {
+    expected: "age-verification",
+    requiresAuth: true,
+  },
+  "account.googleSecurity": { expected: "google-security", requiresAuth: true },
+  "social.invitesPage": {
+    expected: "invites-page",
+    requiresAuth: true,
+    identifiers: [{ source: "circleId", field: "circleId" }],
+  },
+
   "platform.status": { expected: "platform-status" },
   "moderation.list": {
     expected: "moderation-page",
@@ -1672,6 +3072,61 @@ function trpcPayload(text) {
 }
 
 function expectedShape(value, expected, input) {
+  if (expected === "invite-preview")
+    return (
+      plainObject(value) &&
+      Object.keys(value).length === 1 &&
+      ["unavailable", "authentication_required", "age_required"].includes(
+        value.status,
+      )
+    );
+  if (expected === "age-verification")
+    return (
+      plainObject(value) &&
+      ["none", "pending", "verified", "rejected"].includes(value.state) &&
+      (value.method === null ||
+        (typeof value.method === "string" && value.method.length <= 32)) &&
+      typeof value.retryAvailable === "boolean" &&
+      (value.retryAfterSeconds === null ||
+        (Number.isSafeInteger(value.retryAfterSeconds) &&
+          value.retryAfterSeconds >= 0))
+    );
+  if (expected === "google-security")
+    return (
+      plainObject(value) &&
+      plainObject(value.availability) &&
+      typeof value.availability.enabled === "boolean" &&
+      typeof value.availability.ready === "boolean" &&
+      value.availability.protocol === "google_oidc" &&
+      [null, "disabled", "configuration", "schema"].includes(
+        value.availability.reason,
+      ) &&
+      (value.linked === null || typeof value.linked === "boolean") &&
+      value.erasureCapability === "unavailable"
+    );
+  if (expected === "invites-page")
+    return (
+      plainObject(value) &&
+      Array.isArray(value.items) &&
+      value.items.length <= 25 &&
+      value.items.every(
+        (item) =>
+          plainObject(item) &&
+          positiveInteger(item.inviteId) &&
+          item.circleId === input?.circleId &&
+          Number.isSafeInteger(item.maxUses) &&
+          item.maxUses >= 1 &&
+          item.maxUses <= 100 &&
+          Number.isSafeInteger(item.uses) &&
+          item.uses >= 0 &&
+          item.uses <= item.maxUses &&
+          typeof item.createdAt === "string" &&
+          typeof item.expiresAt === "string",
+      ) &&
+      typeof value.hasMore === "boolean" &&
+      (value.nextCursor === null || positiveInteger(value.nextCursor))
+    );
+
   if (expected === "array") return Array.isArray(value);
   if (expected === "platform-status") {
     const exact = (object, fields) =>
@@ -2446,36 +3901,27 @@ function applicationColumnsAreComplete(rows) {
   );
 }
 
-function applicationTablesAreSecured(rows) {
+export function applicationTablesAreSecured(rows) {
   if (
     !Array.isArray(rows) ||
     rows.length !== REQUIRED_APPLICATION_TABLES.length
   )
     return false;
   const discovered = new Map(rows.map((row) => [row?.table_name, row]));
+  if (discovered.size !== rows.length) return false;
   return REQUIRED_APPLICATION_TABLES.every((table) => {
     const row = discovered.get(table);
-    if (row?.rls_enabled !== true || row?.can_select !== true) return false;
-    // Import completion markers are visible to runtime for state awareness but
-    // remain administrator/importer-owned and cannot be changed by the API role.
-    if (table === "_dataMigrations") {
-      return (
-        row?.can_insert === false &&
-        row?.can_update === false &&
-        row?.can_delete === false
-      );
-    }
-    if (table === "moderationActions") {
-      return (
-        row?.can_insert === true &&
-        row?.can_update === false &&
-        row?.can_delete === false
-      );
-    }
+    const expected = REQUIRED_TABLE_DML[table];
     return (
-      row?.can_insert === true &&
-      row?.can_update === true &&
-      row?.can_delete === true
+      row?.rls_enabled === true &&
+      ["SELECT", "INSERT", "UPDATE", "DELETE"].every(
+        (privilege) =>
+          row?.[`can_${privilege.toLowerCase()}`] ===
+          expected.includes(privilege),
+      ) &&
+      ["truncate", "references", "trigger"].every(
+        (privilege) => row?.[`can_${privilege}`] === false,
+      )
     );
   });
 }
@@ -2513,31 +3959,31 @@ function identitySequencesAreComplete(rows) {
   });
 }
 
-function runtimePoliciesAreExact(rows) {
-  if (
-    !Array.isArray(rows) ||
-    rows.length !== REQUIRED_APPLICATION_TABLES.length
-  ) {
-    return false;
-  }
-  const discovered = new Map(rows.map((row) => [row?.table_name, row]));
-  return REQUIRED_APPLICATION_TABLES.every((table) => {
-    const expected = REQUIRED_RUNTIME_POLICIES[table];
-    const row = discovered.get(table);
-    if (
-      !expected ||
-      row?.policy_name !== expected.name ||
-      row?.policy_command !== expected.command ||
-      row?.runtime_role_only !== true ||
-      row?.policy_permissive !== true ||
-      row?.using_expression !== "true"
-    ) {
-      return false;
-    }
-    return expected.command === "r"
-      ? row?.with_check_expression === null
-      : row?.with_check_expression === "true";
-  });
+/** Accept complete reviewed sets only, including protective denies and administrator policies. */
+export function runtimePoliciesAreExact(rows) {
+  if (!Array.isArray(rows)) return false;
+  const key = (row) => `${row?.table_name}\0${row?.policy_name}`;
+  const actual = new Map(rows.map((row) => [key(row), row]));
+  if (actual.size !== rows.length) return false;
+  return Object.values(APPLICATION_POLICY_VARIANTS).some(
+    (expected) =>
+      expected.length === rows.length &&
+      expected.every((policy) => {
+        const row = actual.get(key(policy));
+        return (
+          row &&
+          [
+            "policy_command",
+            "policy_permissive",
+            "using_expression",
+            "with_check_expression",
+          ].every((field) => row[field] === policy[field]) &&
+          Array.isArray(row.policy_roles) &&
+          JSON.stringify([...row.policy_roles].sort()) ===
+            JSON.stringify(policy.policy_roles)
+        );
+      }),
+  );
 }
 
 async function getSharedPostgresConnectionOptions(configuration, projectRoot) {
@@ -2606,7 +4052,7 @@ export async function checkDatabaseReady(
       },
     );
     const result = await connection.query(
-      privateCatalogQuery("SELECT current_database() AS database_name"),
+      privateCatalogQuery("SELECT current_database() AS database_name LIMIT 1"),
     );
     return (
       Array.isArray(result?.rows) &&
@@ -2653,7 +4099,7 @@ export async function checkApplicationSchema(
 
     const schema = await connection.query(
       privateCatalogQuery(
-        "SELECT has_schema_privilege($1, $2, 'USAGE') AS can_use_schema",
+        "SELECT has_schema_privilege($1, $2, 'USAGE') AS can_use_schema LIMIT 1",
         [APPLICATION_RUNTIME_ROLE, APPLICATION_SCHEMA],
       ),
     );
@@ -2661,7 +4107,7 @@ export async function checkApplicationSchema(
 
     const columns = await connection.query(
       privateCatalogQuery(
-        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = ANY($2::text[]) ORDER BY table_name, ordinal_position",
+        "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = ANY($2::text[]) ORDER BY table_name, ordinal_position LIMIT 2000",
         [APPLICATION_SCHEMA, REQUIRED_APPLICATION_TABLES],
       ),
     );
@@ -2669,7 +4115,7 @@ export async function checkApplicationSchema(
 
     const tables = await connection.query(
       privateCatalogQuery(
-        "SELECT c.relname AS table_name, c.relrowsecurity AS rls_enabled, has_table_privilege($2, c.oid, 'SELECT') AS can_select, has_table_privilege($2, c.oid, 'INSERT') AS can_insert, has_table_privilege($2, c.oid, 'UPDATE') AS can_update, has_table_privilege($2, c.oid, 'DELETE') AS can_delete FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relkind IN ('r', 'p') AND c.relname = ANY($3::text[]) ORDER BY c.relname",
+        "SELECT c.relname AS table_name, c.relrowsecurity AS rls_enabled, has_table_privilege($2, c.oid, 'SELECT') AS can_select, has_table_privilege($2, c.oid, 'INSERT') AS can_insert, has_table_privilege($2, c.oid, 'UPDATE') AS can_update, has_table_privilege($2, c.oid, 'DELETE') AS can_delete, has_table_privilege($2, c.oid, 'TRUNCATE') AS can_truncate, has_table_privilege($2, c.oid, 'REFERENCES') AS can_references, has_table_privilege($2, c.oid, 'TRIGGER') AS can_trigger FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relkind IN ('r', 'p') AND c.relname = ANY($3::text[]) ORDER BY c.relname LIMIT 100",
         [
           APPLICATION_SCHEMA,
           APPLICATION_RUNTIME_ROLE,
@@ -2681,7 +4127,7 @@ export async function checkApplicationSchema(
 
     const policies = await connection.query(
       privateCatalogQuery(
-        "SELECT c.relname AS table_name, p.polname AS policy_name, p.polcmd AS policy_command, p.polpermissive AS policy_permissive, p.polroles = ARRAY[(SELECT oid FROM pg_roles WHERE rolname = $2)]::oid[] AS runtime_role_only, pg_get_expr(p.polqual, p.polrelid) AS using_expression, CASE WHEN p.polwithcheck IS NULL THEN NULL ELSE pg_get_expr(p.polwithcheck, p.polrelid) END AS with_check_expression FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace JOIN pg_policy AS p ON p.polrelid = c.oid WHERE n.nspname = $1 AND c.relkind IN ('r', 'p') AND c.relname = ANY($3::text[]) ORDER BY c.relname, p.polname",
+        "SELECT c.relname AS table_name, p.polname AS policy_name, p.polcmd AS policy_command, p.polpermissive AS policy_permissive, ARRAY(SELECT r.rolname::text FROM pg_roles r WHERE r.oid = ANY(p.polroles) UNION ALL SELECT 'public' WHERE 0 = ANY(p.polroles) ORDER BY 1) AS policy_roles, pg_get_expr(p.polqual, p.polrelid) AS using_expression, CASE WHEN p.polwithcheck IS NULL THEN NULL ELSE pg_get_expr(p.polwithcheck, p.polrelid) END AS with_check_expression FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace JOIN pg_policy AS p ON p.polrelid = c.oid WHERE n.nspname = $1 AND c.relkind IN ('r', 'p') AND c.relname = ANY($3::text[]) ORDER BY c.relname, p.polname LIMIT 500",
         [
           APPLICATION_SCHEMA,
           APPLICATION_RUNTIME_ROLE,
@@ -2693,7 +4139,7 @@ export async function checkApplicationSchema(
 
     const indexes = await connection.query(
       privateCatalogQuery(
-        "SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = $2",
+        "SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = $2 LIMIT 100",
         [APPLICATION_SCHEMA, SESSION_TABLE],
       ),
     );
@@ -2704,7 +4150,7 @@ export async function checkApplicationSchema(
 
     const sequences = await connection.query(
       privateCatalogQuery(
-        "WITH expected(table_name, expected_sequence_name) AS (SELECT * FROM unnest($2::text[], $3::text[])), app_sequences AS (SELECT c.oid, c.relname AS sequence_name FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relkind = 'S'), sequence_owners AS (SELECT sequence_relation.relname AS sequence_name, table_relation.relname AS owner_table_name, attribute_catalog.attname AS owner_column_name, attribute_catalog.attidentity IN ('a', 'd') AS is_identity FROM pg_depend AS dependency_catalog JOIN pg_class AS sequence_relation ON sequence_relation.oid = dependency_catalog.objid JOIN pg_class AS table_relation ON table_relation.oid = dependency_catalog.refobjid JOIN pg_namespace AS table_namespace ON table_namespace.oid = table_relation.relnamespace JOIN pg_attribute AS attribute_catalog ON attribute_catalog.attrelid = table_relation.oid AND attribute_catalog.attnum = dependency_catalog.refobjsubid WHERE dependency_catalog.deptype = 'i' AND table_namespace.nspname = $1) SELECT expected.table_name, expected.expected_sequence_name, app_sequences.sequence_name, sequence_owners.owner_table_name, sequence_owners.owner_column_name, sequence_owners.is_identity, has_sequence_privilege($4, app_sequences.oid, 'USAGE') AS can_use_sequence, has_sequence_privilege($4, app_sequences.oid, 'SELECT') AS can_select_sequence, has_sequence_privilege($4, app_sequences.oid, 'UPDATE') AS can_update_sequence, (SELECT count(*)::integer FROM app_sequences) AS observed_sequence_count FROM expected LEFT JOIN app_sequences ON app_sequences.sequence_name = expected.expected_sequence_name LEFT JOIN sequence_owners ON sequence_owners.sequence_name = app_sequences.sequence_name ORDER BY expected.table_name",
+        "WITH expected(table_name, expected_sequence_name) AS (SELECT * FROM unnest($2::text[], $3::text[])), app_sequences AS (SELECT c.oid, c.relname AS sequence_name FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace WHERE n.nspname = $1 AND c.relkind = 'S'), sequence_owners AS (SELECT sequence_relation.relname AS sequence_name, table_relation.relname AS owner_table_name, attribute_catalog.attname AS owner_column_name, attribute_catalog.attidentity IN ('a', 'd') AS is_identity FROM pg_depend AS dependency_catalog JOIN pg_class AS sequence_relation ON sequence_relation.oid = dependency_catalog.objid JOIN pg_class AS table_relation ON table_relation.oid = dependency_catalog.refobjid JOIN pg_namespace AS table_namespace ON table_namespace.oid = table_relation.relnamespace JOIN pg_attribute AS attribute_catalog ON attribute_catalog.attrelid = table_relation.oid AND attribute_catalog.attnum = dependency_catalog.refobjsubid WHERE dependency_catalog.deptype = 'i' AND table_namespace.nspname = $1) SELECT expected.table_name, expected.expected_sequence_name, app_sequences.sequence_name, sequence_owners.owner_table_name, sequence_owners.owner_column_name, sequence_owners.is_identity, has_sequence_privilege($4, app_sequences.oid, 'USAGE') AS can_use_sequence, has_sequence_privilege($4, app_sequences.oid, 'SELECT') AS can_select_sequence, has_sequence_privilege($4, app_sequences.oid, 'UPDATE') AS can_update_sequence, (SELECT count(*)::integer FROM app_sequences) AS observed_sequence_count FROM expected LEFT JOIN app_sequences ON app_sequences.sequence_name = expected.expected_sequence_name LEFT JOIN sequence_owners ON sequence_owners.sequence_name = app_sequences.sequence_name ORDER BY expected.table_name LIMIT 100",
         [
           APPLICATION_SCHEMA,
           REQUIRED_IDENTITY_TABLES,
@@ -2715,7 +4161,14 @@ export async function checkApplicationSchema(
         ],
       ),
     );
-    return identitySequencesAreComplete(sequences?.rows);
+    if (!identitySequencesAreComplete(sequences?.rows)) return false;
+    const foundation = await connection.query(
+      privateCatalogQuery(
+        `SELECT ${FOUNDATION_READINESS_SQL} AS foundation_ready LIMIT 1`,
+        [],
+      ),
+    );
+    return foundation?.rows?.[0]?.foundation_ready === true;
   } catch {
     return false;
   } finally {

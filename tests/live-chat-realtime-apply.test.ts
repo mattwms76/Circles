@@ -28,28 +28,34 @@ function message(id: number): Message {
 }
 
 describe("mergeLiveMessagesCache", () => {
-  it("deduplicates optimistic and streamed copies by message id", () => {
+  it("deduplicates overlapping delivered live pages without dropping the rollover boundary", () => {
     const existing = {
-      pages: [[message(1), message(2)]],
+      pages: [Array.from({ length: 100 }, (_, i) => message(i + 101))],
       pageParams: [undefined],
     };
-    const merged = mergeLiveMessagesCache(existing, [message(2), message(3)]);
-    expect(merged.pages[0]!.map((row) => row.id)).toEqual([1, 2, 3]);
+    const merged = mergeLiveMessagesCache(
+      existing,
+      Array.from({ length: 100 }, (_, i) => message(i + 102)),
+    );
+    expect(merged.pages[0]!.map((row) => row.id)).toEqual(
+      Array.from({ length: 101 }, (_, i) => i + 101),
+    );
+    expect(new Set(merged.pages[0]!.map((row) => row.id)).size).toBe(101);
   });
 
-  it("caps the live page to the configured default limit", () => {
+  it("bounds rollover memory by resetting to a full authoritative page instead of slicing an unseen gap", () => {
     const existing = {
-      pages: [
-        Array.from({ length: MESSAGE_PAGE_DEFAULT_LIMIT }, (_, i) =>
-          message(i + 1),
-        ),
-      ],
+      pages: [Array.from({ length: 1000 }, (_, i) => message(i + 1))],
       pageParams: [undefined],
     };
-    const merged = mergeLiveMessagesCache(existing, [message(999)]);
+    const fresh = Array.from({ length: MESSAGE_PAGE_DEFAULT_LIMIT }, (_, i) =>
+      message(i + 902),
+    );
+    const merged = mergeLiveMessagesCache(existing, fresh);
     expect(merged.pages[0]!).toHaveLength(MESSAGE_PAGE_DEFAULT_LIMIT);
-    expect(merged.pages[0]!.at(-1)?.id).toBe(999);
-    expect(merged.pages).toHaveLength(1);
+    expect(merged.pages[0]!.at(-1)?.id).toBe(1001);
+    expect(merged.pages[0]![0]?.id).toBe(902);
+    expect(merged.pageParams).toEqual([undefined]);
   });
 });
 

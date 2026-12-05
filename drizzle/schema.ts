@@ -188,6 +188,10 @@ export const circles = circlesApp.table(
     index("circles_owner_idx").on(table.ownerId),
     index("circles_space_idx").on(table.space),
     check(
+      "circles_category_check",
+      sql`${table.category} IN ('Lifestyle', 'Outdoors', 'Design', 'Photography', 'Fitness', 'Music', 'Food', 'Travel', 'Books', 'Gaming', 'Technology', 'Art')`,
+    ),
+    check(
       "circles_space_check",
       sql`${table.space} IS NULL OR ${table.space} IN ('teen', 'adult')`,
     ),
@@ -463,6 +467,10 @@ export const messages = circlesApp.table(
     index("messages_author_created_idx").on(table.authorId, table.createdAt),
     uniqueIndex("messages_conversation_author_client_message_id_unique")
       .on(table.conversationId, table.authorId, table.clientMessageId)
+      .where(sql`${table.clientMessageId} IS NOT NULL`),
+    // Receipt-first legacy lookup must bind an operation across parent changes, without a full scan.
+    index("messages_actor_client_operation_idx")
+      .on(table.authorId, table.clientMessageId)
       .where(sql`${table.clientMessageId} IS NOT NULL`),
     check(
       "messages_content_check",

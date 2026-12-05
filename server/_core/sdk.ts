@@ -326,6 +326,7 @@ export class SDKServer {
       name?: string;
       userId?: number;
       authenticatedAt?: number;
+      authOrder?: string;
     } = {},
   ): Promise<string> {
     return this.signSession(
@@ -341,8 +342,14 @@ export class SDKServer {
 
   async signSession(
     payload: SessionPayload,
-    options: { expiresInMs?: number; authenticatedAt?: number } = {},
+    options: {
+      expiresInMs?: number;
+      authenticatedAt?: number;
+      authOrder?: string;
+    } = {},
   ): Promise<string> {
+    const authOrder =
+      options.authOrder ?? (await this.sessionStore.beginAuthentication?.());
     const issuedAt = Date.now();
     const authenticatedAt = options.authenticatedAt ?? issuedAt;
     if (
@@ -405,6 +412,7 @@ export class SDKServer {
       openId: payload.openId,
       appId: payload.appId,
       createdAt: new Date(authenticatedAt),
+      ...(authOrder ? { authOrder } : {}),
       expiresAt: new Date(expirationSeconds * 1000),
     });
     return token;
@@ -567,6 +575,11 @@ export class SDKServer {
       const session = await this.verifyLogoutCredential(candidate);
       if (session) await this.sessionStore.revoke(session, new Date());
     }
+  }
+
+  /** Capture before any provider proof starts; clocks are diagnostic only. */
+  async beginAuthentication(): Promise<string | undefined> {
+    return this.sessionStore.beginAuthentication?.();
   }
 
   /** Account-wide durable revocation always uses this server's current app id. */

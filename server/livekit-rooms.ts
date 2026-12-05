@@ -1,40 +1,30 @@
 import { RoomServiceClient } from "livekit-server-sdk";
 import {
+  liveProviderIdentity,
+  parseLiveProviderIdentity,
+  type LiveProviderParticipant,
+} from "../shared/live-provider-identity";
+import {
   LIVEKIT_GENERATION_ATTRIBUTE,
-  liveKitIdentity,
+  LIVEKIT_ROLE_ATTRIBUTE,
   liveKitRoomName,
-  parseLiveKitIdentity,
   type LiveKitConfiguration,
 } from "./livekit-config";
 
-/**
- * Server-side LiveKit room enforcement. Tokens alone cannot revoke an already
- * connected participant (LiveKit refreshes their token while connected), so
- * Circles removes participants whose database authority has gone: a stream
- * that ended, or a viewer who left, was blocked, lost circle membership or was
- * replaced by a newer generation. Every call is best-effort and bounded: an
- * SFU outage must never fail the database lifecycle that triggered it.
- */
 export type LiveKitRoomService = Pick<
   RoomServiceClient,
   "deleteRoom" | "getParticipant" | "listParticipants" | "removeParticipant"
 >;
-
 export type LiveKitRoomServiceFactory = (
   config: LiveKitConfiguration,
 ) => LiveKitRoomService;
-
-const LIVEKIT_ROOM_REQUEST_TIMEOUT_SECONDS = 5;
-/** Host heartbeats arrive every five seconds; reconcile each room at most this often. */
 export const LIVEKIT_RECONCILE_INTERVAL_MS = 15_000;
+export const MAX_LIVEKIT_PARTICIPANT_SNAPSHOT = 5_001;
 const MAX_TRACKED_RECONCILED_ROOMS = 1_024;
-
 let roomServiceFactory: LiveKitRoomServiceFactory = (config) =>
   new RoomServiceClient(config.apiUrl, config.apiKey, config.apiSecret, {
-    requestTimeout: LIVEKIT_ROOM_REQUEST_TIMEOUT_SECONDS,
+    requestTimeout: 5,
   });
-
-/** Test seam: replaces the RoomService client factory. Returns the previous one. */
 export function setLiveKitRoomServiceFactory(
   factory: LiveKitRoomServiceFactory,
 ): LiveKitRoomServiceFactory {
@@ -42,123 +32,128 @@ export function setLiveKitRoomServiceFactory(
   roomServiceFactory = factory;
   return previous;
 }
-
-function logFailure(operation: string, error: unknown): void {
-  // Never log tokens, secrets or provider bodies: the operation and error name suffice.
-  console.warn(
-    `[live] LiveKit ${operation} failed (${error instanceof Error ? error.name : "unknown"})`,
+function logFailure(operation: string): void {
+  console.warn(`[live] LiveKit ${operation} failed (provider_failure)`);
+}
+function isNotFound(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  return (
+    Reflect.get(error, "status") === 404 ||
+    Reflect.get(error, "code") === "not_found"
   );
 }
 
-function isNotFound(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const status = Reflect.get(error, "status");
-  const code = Reflect.get(error, "code");
-  return status === 404 || code === "not_found";
+/** Worker primitive: failures propagate for durable retry; missing targets are idempotent success. */
+export async function executeLiveKitCleanup(
+  config: LiveKitConfiguration,
+  target: { room: string; identity: string | null },
+): Promise<void> {
+  const service = roomServiceFactory(config);
+  try {
+    if (target.identity === null) await service.deleteRoom(target.room);
+    else await service.removeParticipant(target.room, target.identity);
+  } catch (error) {
+    if (!isNotFound(error))
+      throw new Error("Live provider cleanup unavailable.");
+  }
 }
-
-/** Disconnects every participant when the stream ends. */
 export async function closeLiveKitRoom(
   config: LiveKitConfiguration,
   streamId: number,
 ): Promise<void> {
   try {
-    await roomServiceFactory(config).deleteRoom(liveKitRoomName(streamId));
-  } catch (error) {
-    if (!isNotFound(error)) logFailure("deleteRoom", error);
+    await executeLiveKitCleanup(config, {
+      room: liveKitRoomName(streamId),
+      identity: null,
+    });
+  } catch {
+    logFailure("deleteRoom");
   }
 }
-
-/** Disconnects one participant whose media authority has ended. */
 export async function removeLiveKitParticipant(
   config: LiveKitConfiguration,
-  streamId: number,
-  userId: number,
+  participant: LiveProviderParticipant & { hostGeneration: number },
 ): Promise<void> {
   try {
-    await roomServiceFactory(config).removeParticipant(
-      liveKitRoomName(streamId),
-      liveKitIdentity(userId),
-    );
-  } catch (error) {
-    if (!isNotFound(error)) logFailure("removeParticipant", error);
+    await executeLiveKitCleanup(config, {
+      room: liveKitRoomName(participant.streamId, participant.hostGeneration),
+      identity: liveProviderIdentity(participant),
+    });
+  } catch {
+    logFailure("removeParticipant");
   }
 }
-
-/**
- * True when the identity is still (or again) connected to the room. A
- * `participant_left` webhook can describe an old connection after LiveKit has
- * already accepted a full reconnect for the same identity, so webhook-driven
- * lifecycle changes check presence first. Unknown (SFU unreachable) is
- * reported as connected: the heartbeat lease then remains the authority.
- */
 export async function isLiveKitParticipantConnected(
   config: LiveKitConfiguration,
-  streamId: number,
-  userId: number,
+  participant: LiveProviderParticipant & { hostGeneration: number },
 ): Promise<boolean> {
   try {
     await roomServiceFactory(config).getParticipant(
-      liveKitRoomName(streamId),
-      liveKitIdentity(userId),
+      liveKitRoomName(participant.streamId, participant.hostGeneration),
+      liveProviderIdentity(participant),
     );
     return true;
   } catch (error) {
     if (isNotFound(error)) return false;
-    logFailure("getParticipant", error);
+    logFailure("getParticipant");
     return true;
   }
 }
-
-type LiveKitAuthority = Readonly<{
+export type LiveKitParticipantSnapshot = Readonly<{
+  identity: string;
+  attributes?: Readonly<Record<string, string>>;
+}>;
+/** Call BEFORE database authority is read; never list after a stale authority snapshot. */
+export async function listLiveKitParticipants(
+  config: LiveKitConfiguration,
+  streamId: number,
+  hostGeneration: number,
+): Promise<LiveKitParticipantSnapshot[]> {
+  let participants: LiveKitParticipantSnapshot[];
+  try {
+    participants = await roomServiceFactory(config).listParticipants(
+      liveKitRoomName(streamId, hostGeneration),
+    );
+  } catch (error) {
+    if (isNotFound(error)) return [];
+    throw new Error("Live provider listing unavailable.");
+  }
+  if (participants.length > MAX_LIVEKIT_PARTICIPANT_SNAPSHOT)
+    throw new Error("Live provider participant bound exceeded.");
+  return participants;
+}
+export type LiveKitAuthority = Readonly<{
+  streamId: number;
   hostId: number;
   hostGeneration: number;
-  /** Current authorized viewer generations by user id. */
   viewers: ReadonlyMap<number, number>;
 }>;
-
-/**
- * Pure decision: which connected identities no longer have authority. An
- * identity Circles did not mint, a stale generation, or a viewer outside the
- * current authority snapshot is removed. The host is kept only on its
- * current generation.
- */
+/** Exact targets only. A later join uses another identity, including when this snapshot had no viewer. */
 export function liveKitIdentitiesToRemove(
-  participants: readonly Readonly<{
-    identity: string;
-    attributes?: Readonly<Record<string, string>>;
-  }>[],
+  participants: readonly LiveKitParticipantSnapshot[],
   authority: LiveKitAuthority,
 ): string[] {
-  const remove: string[] = [];
-  for (const participant of participants) {
-    const userId = parseLiveKitIdentity(participant.identity);
-    const generation = Number(
-      participant.attributes?.[LIVEKIT_GENERATION_ATTRIBUTE],
-    );
-    const expected =
-      userId === null
-        ? undefined
-        : userId === authority.hostId
+  return participants
+    .filter((participant) => {
+      const target = parseLiveProviderIdentity(participant.identity);
+      if (!target || target.streamId !== authority.streamId) return true;
+      const expected =
+        target.role === "host" && target.userId === authority.hostId
           ? authority.hostGeneration
-          : authority.viewers.get(userId);
-    if (
-      userId === null ||
-      expected === undefined ||
-      !Number.isSafeInteger(generation) ||
-      // A newer generation may already be connecting after this snapshot; only
-      // strictly older (replaced) or unknown sessions are removed.
-      generation < expected
-    ) {
-      remove.push(participant.identity);
-    }
-  }
-  return remove;
+          : target.role === "viewer" && target.userId !== authority.hostId
+            ? authority.viewers.get(target.userId)
+            : undefined;
+      return (
+        expected === undefined ||
+        target.generation !== expected ||
+        participant.attributes?.[LIVEKIT_GENERATION_ATTRIBUTE] !==
+          String(target.generation) ||
+        participant.attributes?.[LIVEKIT_ROLE_ATTRIBUTE] !== target.role
+      );
+    })
+    .map((participant) => participant.identity);
 }
-
 const lastReconciledAt = new Map<number, number>();
-
-/** Throttle shared by every host heartbeat in this process. */
 export function shouldReconcileLiveKitRoom(
   streamId: number,
   now = Date.now(),
@@ -174,35 +169,29 @@ export function shouldReconcileLiveKitRoom(
   lastReconciledAt.set(streamId, now);
   return true;
 }
-
 export function forgetLiveKitRoomReconciliation(streamId?: number): void {
   if (streamId === undefined) lastReconciledAt.clear();
   else lastReconciledAt.delete(streamId);
 }
-
-/** Removes every connected participant that the database no longer authorizes. */
+/** Low-level compatibility helper; shipped handlers use list-first durable reconciliation instead. */
 export async function reconcileLiveKitRoom(
   config: LiveKitConfiguration,
   streamId: number,
   authority: LiveKitAuthority,
 ): Promise<string[]> {
-  const room = liveKitRoomName(streamId);
-  let service: LiveKitRoomService;
-  let participants: Awaited<ReturnType<LiveKitRoomService["listParticipants"]>>;
   try {
-    service = roomServiceFactory(config);
-    participants = await service.listParticipants(room);
-  } catch (error) {
-    if (!isNotFound(error)) logFailure("listParticipants", error);
+    const remove = liveKitIdentitiesToRemove(
+      await listLiveKitParticipants(config, streamId, authority.hostGeneration),
+      authority,
+    ).slice(0, 50);
+    for (const identity of remove)
+      await executeLiveKitCleanup(config, {
+        room: liveKitRoomName(streamId, authority.hostGeneration),
+        identity,
+      }).catch(() => logFailure("removeParticipant"));
+    return remove;
+  } catch {
+    logFailure("listParticipants");
     return [];
   }
-  const remove = liveKitIdentitiesToRemove(participants, authority);
-  await Promise.all(
-    remove.map((identity) =>
-      service.removeParticipant(room, identity).catch((error: unknown) => {
-        if (!isNotFound(error)) logFailure("removeParticipant", error);
-      }),
-    ),
-  );
-  return remove;
 }

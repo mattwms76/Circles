@@ -3,13 +3,12 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, lt } from "drizzle-orm";
 
 import {
   comments,
   conversationParticipants,
   conversations,
-  memberships,
   messages,
 } from "../drizzle/schema";
 import {
@@ -17,6 +16,20 @@ import {
   MESSAGE_PAGE_MAX_LIMIT,
 } from "../shared/message-pagination";
 import type { Message } from "../shared/social";
+import {
+  TYPING_TTL_MS,
+  TYPING_THROTTLE_MS,
+  type WriteResult,
+} from "../shared/write-operations";
+import {
+  assertNewSocialWriteAccess,
+  bestEffort,
+  insertWriteReceipt,
+  lockWriteOperation,
+  lookupWriteReceipt,
+  receiptFor,
+  writePayloadHash,
+} from "./social-write-receipts";
 import {
   isTakenDown,
   isUserVisibleToViewer,
@@ -27,14 +40,12 @@ import {
 import { apiError } from "./api-error";
 import {
   assertMessageRateLimit,
-  filterNotifiableRecipients,
   isBlockedEitherWay,
 } from "./dm-safety-service";
 import { notifyUserPush, pushNotificationBody } from "./push-notifications";
 import { publishRealtime } from "./realtime-bus";
 import type { Database } from "./social-core";
 import {
-  APPROVED_ROLES,
   assertMediaOwnership,
   displayProfileWithDb,
   ensureProfileWithDb,
@@ -49,6 +60,11 @@ import {
   type MessagePageOptions,
 } from "./social-message-rules";
 import { assertPostAccess, claimMediaOwnership } from "./social-posts";
+
+import {
+  conversationReadParticipants,
+  notifiableConversationRecipients,
+} from "./social-message-recipients";
 
 import {
   assertConversationAccess,
@@ -83,28 +99,11 @@ export async function listMessages(
         ),
       )
       .limit(1);
-    const allParticipants = await tx
-      .select({
-        userId: conversationParticipants.userId,
-        lastReadMessageId: conversationParticipants.lastReadMessageId,
-      })
-      .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversationId));
-    const activeCircleMemberIds = new Set<number>();
-    if (conversation.kind === "circle" && conversation.circleId) {
-      const activeMembers = await tx
-        .select({ userId: memberships.userId })
-        .from(memberships)
-        .where(
-          and(
-            eq(memberships.circleId, conversation.circleId),
-            inArray(memberships.role, ["owner", "moderator", "member"]),
-          ),
-        );
-      activeMembers.forEach((member) =>
-        activeCircleMemberIds.add(member.userId),
-      );
-    }
+    const allParticipants = await conversationReadParticipants(
+      tx,
+      conversationId,
+      conversation.kind === "circle" ? conversation.circleId : null,
+    );
     const viewerLastReadMessageId = participantRows[0]?.lastReadMessageId ?? 0;
     const rows = await tx
       .select()
@@ -149,53 +148,63 @@ export async function listMessages(
           kind: conversation.kind,
           messageId: row.id,
           viewerLastReadMessageId,
-          participants: allParticipants.map((participant) => ({
-            ...participant,
-            approved:
-              conversation.kind === "direct" ||
-              activeCircleMemberIds.has(participant.userId),
-          })),
+          participants: allParticipants,
         }),
       })),
     );
   });
 }
 
-export async function sendMessage(
+export async function sendMessageOperation(
   userId: number,
   conversationId: number,
   input: { text: string; media?: string; clientMessageId?: string },
-): Promise<Message> {
+): Promise<WriteResult<Message>> {
   const text = input.text.trim();
   const media = input.media?.trim() || undefined;
   const clientMessageId = input.clientMessageId?.trim() || undefined;
+  if (text.length > 10_000) apiError("BAD_REQUEST", "Message text is too long");
   if (!hasMessageContent(text, media))
     apiError("BAD_REQUEST", "A message needs text or media");
   if (clientMessageId && !isValidClientMessageId(clientMessageId)) {
     apiError("BAD_REQUEST", "Invalid client message ID");
   }
   const db = await requireDb();
-  const { row, createdNew } = await db.transaction(async (tx) => {
-    await lockConversationForMessageMutation(tx, conversationId);
-    await assertConversationAccess(tx, userId, conversationId, {
-      ensureCircleParticipant: true,
-      lockCircleForProtectedMutation: true,
-    });
-    await assertDirectMessageConsent(tx, userId, conversationId);
+  const payloadHash = writePayloadHash(
+    "message",
+    userId,
+    conversationId,
+    text,
+    media,
+  );
+  const outcome = await db.transaction(async (tx) => {
+    if (clientMessageId) {
+      await lockWriteOperation(tx, userId, "message", clientMessageId);
+      const receipt = await lookupWriteReceipt(
+        tx,
+        userId,
+        "message",
+        clientMessageId,
+        payloadHash,
+      );
+      if (receipt)
+        return { receipt, row: null, createdNew: false, author: undefined };
+    }
     if (clientMessageId) {
       const existing = await tx
         .select()
         .from(messages)
         .where(
           and(
-            eq(messages.conversationId, conversationId),
             eq(messages.authorId, userId),
             eq(messages.clientMessageId, clientMessageId),
           ),
         )
-        .limit(1);
+        .limit(2);
       if (existing[0]) {
         if (
+          existing.length !== 1 ||
+          existing[0].conversationId !== conversationId ||
           existing[0].text !== text ||
           existing[0].media !== (media ?? null)
         ) {
@@ -204,9 +213,36 @@ export async function sendMessage(
             "A client message ID cannot be reused with different content",
           );
         }
-        return { row: existing[0], createdNew: false };
+        await insertWriteReceipt(
+          tx,
+          userId,
+          "message",
+          clientMessageId,
+          payloadHash,
+          conversationId,
+          existing[0].id,
+        );
+        return {
+          receipt: receiptFor(
+            "message",
+            clientMessageId,
+            existing[0].id,
+            await isTakenDown(tx, "message", existing[0].id),
+          ),
+          row: null,
+          createdNew: false,
+          author: undefined,
+        };
       }
     }
+    await assertNewSocialWriteAccess(tx, userId);
+    await lockConversationForMessageMutation(tx, conversationId);
+    await assertConversationAccess(tx, userId, conversationId, {
+      ensureCircleParticipant: true,
+      lockCircleForProtectedMutation: true,
+    });
+    await assertDirectMessageConsent(tx, userId, conversationId);
+    const author = await ensureProfileWithDb(tx, userId);
     // The attachment check and ownership claim live with message insertion. A failed insert
     // cannot consume an upload, and a nonce retry rejects changed payload before new media work.
     // A retried message (same client id) returned above; only new messages count.
@@ -230,72 +266,120 @@ export async function sendMessage(
       .update(conversations)
       .set({ updatedAt: new Date() })
       .where(eq(conversations.id, conversationId));
-    return { row: message, createdNew: true };
+    if (clientMessageId)
+      await insertWriteReceipt(
+        tx,
+        userId,
+        "message",
+        clientMessageId,
+        payloadHash,
+        conversationId,
+        message.id,
+      );
+    return {
+      receipt: receiptFor("message", clientMessageId ?? "legacy", message.id),
+      row: message,
+      createdNew: true,
+      author,
+    };
   });
-  if (createdNew) {
-    // Realtime first (instant for connected clients), push for the rest. Both are
-    // best-effort enhancements; the message is already durably stored.
-    // Recipients must be people who can still read the conversation. Circle-chat
-    // participant rows persist after a member is removed or leaves (membership
-    // removal deletes only the memberships row), so circle-conversation
-    // recipients are resolved from current approved memberships instead of
-    // participant rows; message text would otherwise leak to ex-members on
-    // their lock screen. Direct conversations still use their participant rows.
-    const conversationRows = await db
-      .select({ circleId: conversations.circleId })
-      .from(conversations)
-      .where(eq(conversations.id, conversationId))
-      .limit(1);
-    const circleId = conversationRows[0]?.circleId ?? null;
-    const others = circleId
-      ? await db
-          .select({ userId: conversationParticipants.userId })
-          .from(conversationParticipants)
-          .innerJoin(
-            memberships,
-            and(
-              eq(memberships.userId, conversationParticipants.userId),
-              eq(memberships.circleId, circleId),
-              inArray(memberships.role, APPROVED_ROLES),
-            ),
-          )
-          .where(eq(conversationParticipants.conversationId, conversationId))
-      : await db
-          .select({ userId: conversationParticipants.userId })
-          .from(conversationParticipants)
-          .where(eq(conversationParticipants.conversationId, conversationId));
-    // Nobody is notified who has muted the sender, blocked them, or is in the other age space.
-    const notifiable = new Set(
-      await filterNotifiableRecipients(
+  const { row, createdNew, author, receipt } = outcome;
+  await bestEffort(async () => {
+    if (createdNew && row) {
+      // Realtime first (instant for connected clients), push for the rest. Both are
+      // best-effort enhancements; the message is already durably stored.
+      // Recipients must be people who can still read the conversation. Circle-chat
+      // participant rows persist after a member is removed or leaves (membership
+      // removal deletes only the memberships row), so circle-conversation
+      // recipients are resolved from current approved memberships instead of
+      // participant rows; message text would otherwise leak to ex-members on
+      // their lock screen. Direct conversations still use their participant rows.
+      const recipients = await notifiableConversationRecipients(
         db,
         userId,
-        others.map((other) => other.userId).filter((id) => id !== userId),
-      ),
-    );
-    for (const other of others) {
-      if (other.userId === userId || !notifiable.has(other.userId)) continue;
-      publishRealtime(other.userId, {
-        type: "message",
         conversationId,
-        messageId: row.id,
-      });
-      void notifyUserPush(other.userId, {
-        title: "New message",
-        body: pushNotificationBody(text),
-        data: { kind: "message", conversationId: String(conversationId) },
-      });
+      );
+      for (const recipient of recipients) {
+        publishRealtime(recipient, {
+          type: "message",
+          conversationId,
+          messageId: row.id,
+        });
+        void bestEffort(() =>
+          notifyUserPush(recipient, {
+            title: "New message",
+            body: pushNotificationBody(text),
+            data: { kind: "message", conversationId: String(conversationId) },
+          }),
+        );
+      }
     }
-  }
+  });
   return {
-    id: row.id,
-    conversationId,
-    author: await ensureProfileWithDb(db, userId),
-    text: row.text,
-    media: row.media,
-    createdAt: toIso(row.createdAt),
-    // The existing response contract has no per-recipient receipt in this mutation result.
-    read: false,
+    receipt,
+    ...(row && author
+      ? {
+          content: {
+            id: row.id,
+            conversationId,
+            author,
+            text: row.text,
+            media: row.media,
+            createdAt: toIso(row.createdAt),
+            read: false,
+          },
+        }
+      : {}),
   };
+}
+
+/** Compatibility route; receipt-first producers use sendMessageOperation. */
+export async function sendMessage(
+  userId: number,
+  conversationId: number,
+  input: { text: string; media?: string; clientMessageId?: string },
+): Promise<Message> {
+  const result = await sendMessageOperation(userId, conversationId, input);
+  if (result.content) return result.content;
+  if (result.receipt.entityId !== null) {
+    // Current authority remains separate from receipt settlement. No retry payload projection.
+    const content = await bestEffort(async () => {
+      const db = await requireDb();
+      return db.transaction(async (tx) => {
+        await assertNewSocialWriteAccess(tx, userId);
+        await assertConversationAccess(tx, userId, conversationId, {
+          lockCircleForProtectedMutation: true,
+        });
+        const [row] = await tx
+          .select()
+          .from(messages)
+          .where(
+            and(
+              eq(messages.id, result.receipt.entityId!),
+              eq(messages.conversationId, conversationId),
+              viewerCanSeeUserSql(userId, messages.authorId),
+              notTakenDownSql("message", messages.id),
+            ),
+          )
+          .limit(1);
+        if (!row) return undefined;
+        return {
+          id: row.id,
+          conversationId,
+          author: await displayProfileWithDb(tx, row.authorId, userId),
+          text: row.text,
+          media: row.media,
+          createdAt: toIso(row.createdAt),
+          read: false,
+        };
+      });
+    });
+    if (content) return content;
+  }
+  apiError(
+    "CONFLICT",
+    "The original message is settled; reconcile its receipt before editing",
+  );
 }
 
 export async function markConversationRead(
@@ -317,6 +401,8 @@ export async function markConversationRead(
         and(
           eq(messages.conversationId, conversationId),
           eq(messages.id, throughMessageId),
+          viewerCanSeeUserSql(userId, messages.authorId),
+          notTakenDownSql("message", messages.id),
         ),
       )
       .limit(1);
@@ -474,55 +560,46 @@ async function assertReportableUser(
  * is published on the realtime bus, never stored, and carries no draft text. Access is checked
  * the same way a send is, so typing cannot be used to probe a conversation you cannot read.
  */
-const TYPING_TTL_MS = 6_000;
+const typingLastSent = new Map<string, number>();
+const MAX_TYPING_ACTORS = 2048;
 
 export async function broadcastTyping(
   userId: number,
   conversationId: number,
 ): Promise<{ typing: true }> {
   const db = await requireDb();
-  // Typing must not reveal that a conversation exists to anyone who cannot read it.
-  await assertConversationAccess(db, userId, conversationId, {
-    ensureCircleParticipant: true,
+  // Actor and parent authority is serialized using the same locks as an ordinary message.
+  const recipients = await db.transaction(async (tx) => {
+    await assertNewSocialWriteAccess(tx, userId);
+    await lockConversationForMessageMutation(tx, conversationId);
+    await assertConversationAccess(tx, userId, conversationId, {
+      ensureCircleParticipant: true,
+      lockCircleForProtectedMutation: true,
+    });
+    await assertDirectMessageConsent(tx, userId, conversationId);
+    const throttleKey = `${userId}:${conversationId}`;
+    const now = Date.now();
+    if (now - (typingLastSent.get(throttleKey) ?? 0) < TYPING_THROTTLE_MS)
+      return [];
+    for (const [key, at] of typingLastSent)
+      if (now - at >= TYPING_TTL_MS) typingLastSent.delete(key);
+    if (typingLastSent.size >= MAX_TYPING_ACTORS)
+      typingLastSent.delete(typingLastSent.keys().next().value!);
+    const recipients = await notifiableConversationRecipients(
+      tx,
+      userId,
+      conversationId,
+    );
+    typingLastSent.set(throttleKey, now);
+    return recipients;
   });
-  const others = await db
-    .select({ userId: conversationParticipants.userId })
-    .from(conversationParticipants)
-    .where(eq(conversationParticipants.conversationId, conversationId));
-  // A participant row outlives a member leaving or being removed from a circle, so for circle
-  // conversations only current members can be told someone is typing.
-  const [conversation] = await db
-    .select({ circleId: conversations.circleId })
-    .from(conversations)
-    .where(eq(conversations.id, conversationId))
-    .limit(1);
-  const currentMembers = conversation?.circleId
-    ? new Set(
-        (
-          await db
-            .select({ userId: memberships.userId })
-            .from(memberships)
-            .where(eq(memberships.circleId, conversation.circleId))
-        ).map((row) => row.userId),
-      )
-    : null;
-  // Only participants who could actually receive the message are told about it.
-  const recipients = others
-    .map((other) => other.userId)
-    .filter((id) => id !== userId)
-    .filter((id) => currentMembers === null || currentMembers.has(id));
-  const notifiable = new Set(
-    await filterNotifiableRecipients(db, userId, recipients),
-  );
   const expiresAt = Date.now() + TYPING_TTL_MS;
-  for (const recipient of recipients) {
-    if (!notifiable.has(recipient)) continue;
+  for (const recipient of recipients)
     publishRealtime(recipient, {
       type: "typing",
       conversationId,
       userId,
       expiresAt,
     });
-  }
   return { typing: true as const };
 }

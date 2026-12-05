@@ -113,9 +113,9 @@ function fakeLiveKit(options: { failConnect?: boolean } = {}) {
 const SFU = {
   url: "wss://circles-test.livekit.cloud",
   token: "synthetic.jwt.token",
-  room: "circles-live-7",
-  identity: "circles-user-1",
-  hostIdentity: "circles-user-2",
+  room: "circles-live-7-g1",
+  identity: "circles-viewer-7-1-10",
+  hostIdentity: "circles-host-7-2-1",
   expiresAt: new Date(Date.now() + 600_000).toISOString(),
 };
 
@@ -136,11 +136,18 @@ function setup(options: { host?: boolean; failConnect?: boolean } = {}) {
         mutate: vi.fn(async () => ({
           hostId: 2,
           generation: 10,
-          hostGeneration: 1,
+          hostGeneration: host ? 10 : 1,
           signalCursor: 0,
           transport: "sfu" as const,
           ice: null,
-          sfu: host ? { ...SFU, identity: "circles-user-2" } : SFU,
+          sfu: host
+            ? {
+                ...SFU,
+                identity: "circles-host-7-2-10",
+                hostIdentity: "circles-host-7-2-10",
+                room: "circles-live-7-g10",
+              }
+            : SFU,
         })),
       },
       relay: { query: vi.fn(async () => ({ ice: null })) },
@@ -293,7 +300,7 @@ describe("LiveKit SFU viewer session", () => {
     expect(ctx.statuses.at(-1)).toBe("Live");
     expect(ctx.phases.at(-1)).toBe("ready");
 
-    // The host reloads: video drops back to waiting without a rejoin.
+    // Unpublishing within the same host generation drops back to waiting.
     room.emit(RoomEvent.TrackUnsubscribed, video, {}, hostParticipant);
     expect(ctx.statuses.at(-1)).toBe("Waiting for host video…");
     expect(ctx.phases.at(-1)).toBe("admitted");
@@ -314,6 +321,73 @@ describe("LiveKit SFU viewer session", () => {
       ),
     );
     await ctx.session.stop();
+  });
+
+  it("rejoins one replacement host room after a DB-authorized heartbeat instead of falsely ending", async () => {
+    const ctx = setup();
+    await ctx.session.start();
+    ctx.api.live.heartbeat.mutate.mockImplementation(async () => ({
+      success: true as const,
+      hostGeneration: 2,
+    }));
+    ctx.api.live.join.mutate.mockImplementationOnce(async () => ({
+      hostId: 2,
+      generation: 11,
+      hostGeneration: 2,
+      signalCursor: 0,
+      transport: "sfu" as const,
+      ice: null,
+      sfu: {
+        ...SFU,
+        room: "circles-live-7-g2",
+        identity: "circles-viewer-7-1-11",
+        hostIdentity: "circles-host-7-2-2",
+      },
+    }));
+    ctx.room().emit(RoomEvent.Disconnected, DisconnectReason.ROOM_DELETED);
+    await vi.waitFor(() => expect(ctx.livekit.rooms).toHaveLength(2));
+    expect(ctx.api.live.join.mutate).toHaveBeenCalledTimes(2);
+    expect(ctx.api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 10,
+    });
+    const video = { kind: "video" };
+    ctx.livekit.rooms[1]!.emit(
+      RoomEvent.TrackSubscribed,
+      video,
+      {},
+      { identity: "circles-host-7-2-2" },
+    );
+    expect(ctx.shown.at(-1)?.video).toBe(video);
+    expect(ctx.errors).toEqual([]);
+    expect(ctx.createConnection).not.toHaveBeenCalled();
+    await ctx.session.stop();
+    expect(ctx.api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 11,
+    });
+  });
+
+  it("does not rejoin from a late old-room heartbeat after unmount/account boundary stop", async () => {
+    const ctx = setup();
+    await ctx.session.start();
+    let resolveHeartbeat!: (result: {
+      success: true;
+      hostGeneration: number;
+    }) => void;
+    ctx.api.live.heartbeat.mutate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveHeartbeat = resolve;
+        }),
+    );
+    ctx.room().emit(RoomEvent.Disconnected, DisconnectReason.ROOM_DELETED);
+    await ctx.session.stop();
+    resolveHeartbeat({ success: true, hostGeneration: 2 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(ctx.api.live.join.mutate).toHaveBeenCalledTimes(1);
+    expect(ctx.livekit.rooms).toHaveLength(1);
   });
 
   it("surfaces a failed SFU connection as an error instead of hanging", async () => {

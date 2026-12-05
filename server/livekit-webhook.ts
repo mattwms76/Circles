@@ -5,23 +5,24 @@ import { TRPCError } from "@trpc/server";
 import { liveViewers, streams } from "../drizzle/live-schema";
 import type { CirclesDatabase } from "./db";
 import { requireDb } from "./require-db";
+import { parseLiveProviderIdentity } from "../shared/live-provider-identity";
+import { enqueueLiveParticipantCleanupInTransaction } from "./live-cleanup";
+import { finalizeEndedStreamsPostCommit } from "./live-stream-ending";
 import {
   LIVEKIT_GENERATION_ATTRIBUTE,
   LIVEKIT_ROLE_ATTRIBUTE,
   loadLiveKitConfiguration,
-  parseLiveKitIdentity,
   parseLiveKitRoomName,
+  parseLiveKitRoomGeneration,
   type LiveKitConfiguration,
 } from "./livekit-config";
-import { endHostStreamAtomically } from "./live-service";
 import {
-  notifyLiveStreamEnded,
-  notifyLiveViewersChanged,
-} from "./live-realtime";
-import {
-  closeLiveKitRoom,
-  isLiveKitParticipantConnected,
-} from "./livekit-rooms";
+  endHostStreamAtomically,
+  lockLiveCircleAccess,
+  lockLiveStream,
+} from "./live-service";
+import { notifyLiveViewersChanged } from "./live-realtime";
+import { isLiveKitParticipantConnected } from "./livekit-rooms";
 
 /**
  * Optional LiveKit webhook: turns SFU disconnects into the same database
@@ -40,8 +41,9 @@ type LiveKitWebhookOutcome = "ignored" | "viewer-left" | "host-ended" | "stale";
 type ParticipantLeft = Readonly<{
   streamId: number;
   userId: number;
-  role: string | undefined;
+  role: "host" | "viewer";
   generation: number;
+  hostGeneration: number;
 }>;
 
 export function participantLeftFromEvent(
@@ -49,13 +51,22 @@ export function participantLeftFromEvent(
 ): ParticipantLeft | null {
   if (event.event !== "participant_left") return null;
   const streamId = parseLiveKitRoomName(event.room?.name ?? "");
-  const userId = parseLiveKitIdentity(event.participant?.identity ?? "");
+  const hostGeneration = parseLiveKitRoomGeneration(event.room?.name ?? "");
+  const participant = parseLiveProviderIdentity(
+    event.participant?.identity ?? "",
+  );
   const generation = Number(
     event.participant?.attributes?.[LIVEKIT_GENERATION_ATTRIBUTE],
   );
   if (
     streamId === null ||
-    userId === null ||
+    hostGeneration === null ||
+    participant === null ||
+    participant.streamId !== streamId ||
+    participant.role !==
+      event.participant?.attributes?.[LIVEKIT_ROLE_ATTRIBUTE] ||
+    participant.generation !== generation ||
+    (participant.role === "host" && generation !== hostGeneration) ||
     !Number.isSafeInteger(generation) ||
     generation <= 0
   ) {
@@ -63,9 +74,10 @@ export function participantLeftFromEvent(
   }
   return {
     streamId,
-    userId,
-    role: event.participant?.attributes?.[LIVEKIT_ROLE_ATTRIBUTE],
+    userId: participant.userId,
+    role: participant.role,
     generation,
+    hostGeneration,
   };
 }
 
@@ -85,9 +97,14 @@ export async function applyLiveKitParticipantLeft(
     .from(streams)
     .where(eq(streams.id, left.streamId))
     .limit(1);
-  if (!stream || stream.status !== "live") return "stale";
+  if (
+    !stream ||
+    stream.status !== "live" ||
+    stream.hostGeneration !== left.hostGeneration
+  )
+    return "stale";
   // A full reconnect can outlive the old connection's departure event.
-  if (await isLiveKitParticipantConnected(config, stream.id, left.userId)) {
+  if (await isLiveKitParticipantConnected(config, left)) {
     return "stale";
   }
 
@@ -98,34 +115,51 @@ export async function applyLiveKitParticipantLeft(
     try {
       // Same CAS as the host's own end(): a reload that already bumped the
       // generation makes this a FORBIDDEN no-op instead of ending the stream.
-      await endHostStreamAtomically(
+      const notices = await endHostStreamAtomically(
         db,
         stream.hostId,
         stream.id,
         stream.circleId,
         left.generation,
       );
+      await finalizeEndedStreamsPostCommit(notices);
     } catch (error) {
       if (error instanceof TRPCError) return "stale";
       throw error;
     }
-    notifyLiveStreamEnded(stream.id);
-    await closeLiveKitRoom(config, stream.id);
     return "host-ended";
   }
 
-  const [viewer] = await db
-    .update(liveViewers)
-    .set({ leftAt: new Date() })
-    .where(
-      and(
-        eq(liveViewers.streamId, stream.id),
-        eq(liveViewers.userId, left.userId),
-        eq(liveViewers.generation, left.generation),
-        isNull(liveViewers.leftAt),
-      ),
+  if (left.role !== "viewer") return "stale";
+  const viewer = await db.transaction(async (tx) => {
+    await lockLiveCircleAccess(tx, left.userId, stream.circleId);
+    const current = await lockLiveStream(tx, stream.id);
+    if (
+      current.circleId !== stream.circleId ||
+      current.status !== "live" ||
+      current.hostGeneration !== left.hostGeneration
     )
-    .returning({ generation: liveViewers.generation });
+      return undefined;
+    const [changed] = await tx
+      .update(liveViewers)
+      .set({ leftAt: new Date() })
+      .where(
+        and(
+          eq(liveViewers.streamId, stream.id),
+          eq(liveViewers.userId, left.userId),
+          eq(liveViewers.generation, left.generation),
+          isNull(liveViewers.leftAt),
+        ),
+      )
+      .returning({ generation: liveViewers.generation });
+    if (changed)
+      await enqueueLiveParticipantCleanupInTransaction(
+        tx,
+        left,
+        left.hostGeneration,
+      );
+    return changed;
+  });
   if (viewer) notifyLiveViewersChanged(stream.id);
   return viewer ? "viewer-left" : "stale";
 }

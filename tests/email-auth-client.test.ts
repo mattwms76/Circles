@@ -44,6 +44,14 @@ describe("email authentication client protocol", () => {
       ...readyStatus,
       googleEnabled: true,
     });
+    await expect(client.readEmailAuthStatus()).resolves.toEqual({
+      ...readyStatus,
+      googleEnabled: true,
+    });
+    mocks.apiCall.mockResolvedValueOnce({
+      ...readyStatus,
+      googleEnabled: "configured",
+    });
     await expect(client.readEmailAuthStatus()).rejects.toMatchObject({
       code: "email_auth_status_unavailable",
     });

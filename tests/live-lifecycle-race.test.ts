@@ -151,6 +151,7 @@ describe("LIV-RACE stream-row lifecycle serialization", () => {
     expect(fixture.viewerLeaveUpdateCount).toBe(0);
     expect(fixture.signalPurgeCount).toBe(0);
     expect(fixture.signals).toHaveLength(0);
+    expect(fixture.cleanupTargets.size).toBe(0);
 
     await expect(
       caller(20).leave({ streamId: 71, generation: 12 }),
@@ -163,6 +164,9 @@ describe("LIV-RACE stream-row lifecycle serialization", () => {
     });
     expect(fixture.viewerLeaveUpdateCount).toBe(1);
     expect(fixture.signalPurgeCount).toBe(1);
+    expect([...fixture.cleanupTargets]).toEqual([
+      "circles-live-71-g3/circles-viewer-71-20-12",
+    ]);
     expect(fixture.signals).toEqual([
       expect.objectContaining({
         kind: "leave",
@@ -212,7 +216,10 @@ describe("LIV-RACE stream-row lifecycle serialization", () => {
         streamId: 71,
         generation: replacement.generation,
       }),
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({
+      success: true,
+      hostGeneration: replacement.generation,
+    });
     expect(fixture.stream.lastHeartbeatAt).not.toBe(
       heartbeatBeforeRejectedCalls,
     );
@@ -231,12 +238,12 @@ describe("LIV-RACE stream-row lifecycle serialization", () => {
 
     await expect(
       caller(10).heartbeat({ streamId: 71, generation: 1, setup: true }),
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({ success: true, hostGeneration: 1 });
     expect(fixture.stream.readyAt).toBeNull();
 
     await expect(
       caller(10).heartbeat({ streamId: 71, generation: 1, ready: true }),
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({ success: true, hostGeneration: 1 });
     expect(fixture.stream.readyAt).toBeInstanceOf(Date);
   });
 

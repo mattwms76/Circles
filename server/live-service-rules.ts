@@ -215,6 +215,7 @@ export async function issueLiveJoinSession(
           hostId: grant.hostId,
           role: grant.userId === grant.hostId ? "host" : "viewer",
           generation: grant.generation,
+          hostGeneration: grant.hostGeneration,
         }),
       };
     }

@@ -1,11 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,6 +9,7 @@ import * as schema from "../../drizzle/schema";
 import * as activitySchema from "../../drizzle/activity-schema";
 import * as liveSchema from "../../drizzle/live-schema";
 import * as safetySchema from "../../drizzle/safety-schema";
+import { replayLocalFixtureMigration } from "./migration-chain";
 
 /**
  * Disposable loopback PostgreSQL for the Phase 1 safety tests. It never reads any environment
@@ -34,9 +29,12 @@ export const SAFETY_PG_BIN = CANDIDATE_BINS.find(
 export const hasSafetyPostgres = SAFETY_PG_BIN !== undefined;
 
 /** Migrations applied, in order, to build the schema the safety code runs against. */
-export const SAFETY_FIXTURE_MIGRATIONS = [
+export const SAFETY_BASELINE_MIGRATIONS = [
   "drizzle/postgres/0000_circles_app.sql",
+  "operations/migrations/0002_circles_auth_oauth_pending.sql",
+  "operations/migrations/0014_circles_email_identity.sql",
   "operations/migrations/0004_circles_app_integrity.sql",
+  "operations/migrations/0005_circles_message_trigger_least_privilege.sql",
   "operations/migrations/0006_circles_profile_onboarding.sql",
   "operations/migrations/0008_circles_home.sql",
   "operations/migrations/0010_circles_activity_inbox.sql",
@@ -58,14 +56,13 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0041_circles_push_token_unification.sql",
   "operations/migrations/0042_circles_rate_limit_buckets.sql",
   "operations/migrations/0043_circles_activity_moderation_kinds.sql",
-  "tests/fixtures/live-host-restrict-0031.sql",
+  "tests/fixtures/retention-0031-prerequisites.sql",
+  "operations/migrations/0031_circles_live_history_policy.sql",
   "operations/migrations/0044_circles_deleted_live_hosts.sql",
   "operations/migrations/0045_circles_takedown_source.sql",
   "operations/migrations/0046_circles_block_cutoffs.sql",
   "operations/migrations/0047_circles_media_prefix.sql",
-  // 0048 (reaction kinds) is skipped here: ALTER TYPE ... ADD VALUE cannot run inside the
-  // implicit transaction a multi-statement simple query creates. Reaction kinds are not part of
-  // these fixtures' contracts.
+  "operations/migrations/0048_circles_reaction_kinds.sql",
   "operations/migrations/0049_circles_member_audit.sql",
   "operations/migrations/0050_circles_bans_and_shares.sql",
   "operations/migrations/0054_circles_runtime_sequence_grants_and_deny_policies.sql",
@@ -77,6 +74,18 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0058_circles_post_video_posters.sql",
   "operations/migrations/0059_circles_story_moderation.sql",
   "operations/migrations/0060_circles_removed_content_hold.sql",
+];
+
+export const FOUNDATION_SUCCESSOR_MIGRATIONS = [
+  "operations/migrations/0061_circles_privacy_retention.sql",
+  "operations/migrations/0062_circles_auth_age_erasure.sql",
+  "operations/migrations/0063_circles_live_cleanup.sql",
+  "operations/migrations/0064_circles_write_receipts.sql",
+  "operations/migrations/0065_circles_categories_invites.sql",
+];
+export const SAFETY_FIXTURE_MIGRATIONS = [
+  ...SAFETY_BASELINE_MIGRATIONS,
+  ...FOUNDATION_SUCCESSOR_MIGRATIONS,
 ];
 
 async function freePort(): Promise<number> {
@@ -168,13 +177,16 @@ export async function startSafetyPostgres(
       application_name: "circles-safety-fixture",
     });
     await pool.query(
-      "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
+      "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE circles_admin_runtime; CREATE ROLE circles_admin_native_executor;",
     );
     // The disposable cluster stands in for the owner session that approves each migration.
-    const approval =
-      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n";
-    for (const path of migrations)
-      await pool.query(approval + readFileSync(path, "utf8"));
+    const owner = await pool.connect();
+    try {
+      for (const path of migrations)
+        await replayLocalFixtureMigration(owner, path);
+    } finally {
+      owner.release();
+    }
     const activePool = pool;
     // Application queries run as the restricted runtime role, exactly like production.
     const connect = async () => {

@@ -6,9 +6,12 @@ import {
   streams,
 } from "../drizzle/live-schema";
 import type { CirclesTransaction } from "./db";
-import { loadLiveTransportOrNull } from "./live-handlers-shared";
+import {
+  enqueueLiveCleanupInTransaction,
+  finalizeLiveCleanupPostCommit,
+} from "./live-cleanup";
+import { requireDb } from "./require-db";
 import { notifyLiveStreamEnded } from "./live-realtime";
-import { closeLiveKitRoom } from "./livekit-rooms";
 import { publishRealtime } from "./realtime-bus";
 
 /** Who must hear that a stream ended once the ending transaction has committed. */
@@ -29,12 +32,13 @@ export async function endLiveStreamsInTransaction(
   streamIds: readonly number[],
 ): Promise<EndedStreamNotice[]> {
   if (!streamIds.length) return [];
+  if (streamIds.length > 1000)
+    throw new Error("Live ending batch exceeds its bound.");
   const hosts = await tx
     .selectDistinct({ hostId: streams.hostId })
     .from(streams)
-    .where(
-      and(inArray(streams.id, [...streamIds]), eq(streams.status, "live")),
-    );
+    .where(and(inArray(streams.id, [...streamIds]), eq(streams.status, "live")))
+    .limit(1000);
   const hostIds = hosts.flatMap((row) =>
     row.hostId === null ? [] : [row.hostId],
   );
@@ -44,24 +48,49 @@ export async function endLiveStreamsInTransaction(
       .from(activeHostLeases)
       .where(inArray(activeHostLeases.hostId, hostIds))
       .orderBy(asc(activeHostLeases.hostId))
+      .limit(1000)
       .for("update");
   }
+  await tx
+    .select({ id: streams.id })
+    .from(streams)
+    .where(and(inArray(streams.id, [...streamIds]), eq(streams.status, "live")))
+    .orderBy(asc(streams.id))
+    .limit(1000)
+    .for("update");
   const ended = await tx
     .update(streams)
-    .set({ status: "ended", endedAt: new Date() })
+    .set({ status: "ended", endedAt: new Date(), cleanupQueuedAt: new Date() })
     .where(and(inArray(streams.id, [...streamIds]), eq(streams.status, "live")))
-    .returning({ id: streams.id, hostId: streams.hostId });
+    .returning({
+      id: streams.id,
+      hostId: streams.hostId,
+      hostGeneration: streams.hostGeneration,
+    });
   if (!ended.length) return [];
   const endedIds = ended.map((row) => row.id);
-  const viewerRows = await tx
-    .select({ streamId: liveViewers.streamId, userId: liveViewers.userId })
-    .from(liveViewers)
-    .where(
-      and(
-        inArray(liveViewers.streamId, endedIds),
-        sql`${liveViewers.leftAt} is null`,
-      ),
+  const viewerRows: { streamId: number; userId: number }[] = [];
+  for (const streamId of endedIds) {
+    await enqueueLiveCleanupInTransaction(tx, { streamId, identity: null });
+    await enqueueLiveCleanupInTransaction(tx, {
+      streamId,
+      hostGeneration: ended.find((stream) => stream.id === streamId)!
+        .hostGeneration,
+      identity: null,
+    });
+    viewerRows.push(
+      ...(await tx
+        .select({ streamId: liveViewers.streamId, userId: liveViewers.userId })
+        .from(liveViewers)
+        .where(
+          and(
+            eq(liveViewers.streamId, streamId),
+            sql`${liveViewers.leftAt} is null`,
+          ),
+        )
+        .limit(5000)),
     );
+  }
   await tx.delete(liveSignals).where(inArray(liveSignals.streamId, endedIds));
   await tx
     .update(activeHostLeases)
@@ -83,9 +112,9 @@ export async function endLiveStreamsInTransaction(
  */
 export async function finalizeEndedStreamsPostCommit(
   notices: readonly EndedStreamNotice[],
+  options: { drain?: boolean } = {},
 ): Promise<void> {
   if (!notices.length) return;
-  const transport = loadLiveTransportOrNull();
   for (const { streamId, recipientIds } of notices) {
     notifyLiveStreamEnded(streamId);
     // The stream may no longer resolve to its former audience (taken down, host suspended, or its
@@ -94,8 +123,11 @@ export async function finalizeEndedStreamsPostCommit(
       publishRealtime(userId, { type: "live", streamId, kind: "state" });
       publishRealtime(userId, { type: "live_list" });
     }
-    if (transport?.kind === "sfu") {
-      await closeLiveKitRoom(transport.livekit, streamId);
+    try {
+      if (options.drain !== false)
+        await finalizeLiveCleanupPostCommit(await requireDb(), streamId);
+    } catch {
+      /* Durable intent survives absent configuration, DB outage, or process interruption. */
     }
   }
 }

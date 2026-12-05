@@ -20,6 +20,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { apiError } from "./api-error";
+import { requireCircleCategory } from "./circle-category-sql";
 import { assertPlatformFeature } from "./platform-settings";
 import type {
   CircleDateIdCursor,
@@ -102,7 +103,7 @@ export async function createCircleInTransaction(
       ownerId: userId,
       name: input.name.trim(),
       description: input.description.trim(),
-      category: input.category.trim(),
+      category: requireCircleCategory(input.category),
       privacy: input.privacy,
       image: input.image?.trim() || "",
       color: input.color?.trim() || "#ED604A",
@@ -154,78 +155,92 @@ export async function setCircleMembership(
   options: { requireExistingWhenLeaving?: boolean } = {},
 ): Promise<CircleMembershipState> {
   const db = await requireDb();
-  return db.transaction(async (tx) => {
-    const circle = await lockCircleForProtectedMutation(tx, circleId);
-    await assertCircleInViewerSpace(tx, userId, circle);
-    const role = await membershipRoleWithDb(tx, userId, circleId);
-    if (desiredJoined) {
-      if (!role) {
-        // A removed member stays removed. Without this the deleted membership row was simply
-        // recreated on the next join tap, so removal from a public circle lasted one refresh.
-        // Optional schema (0047): until it is provisioned, joins keep their previous
-        // behaviour instead of failing on a missing table.
-        const bansReady = await tx.execute(
-          sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+  return db.transaction((tx) =>
+    setCircleMembershipInTransaction(
+      tx,
+      userId,
+      circleId,
+      desiredJoined,
+      options,
+    ),
+  );
+}
+
+/** Shared admission path, also used by invites. Always takes the ordinary circle lock/checks. */
+export async function setCircleMembershipInTransaction(
+  tx: SocialTransaction,
+  userId: number,
+  circleId: number,
+  desiredJoined: boolean,
+  options: { requireExistingWhenLeaving?: boolean } = {},
+): Promise<CircleMembershipState> {
+  const circle = await lockCircleForProtectedMutation(tx, circleId);
+  await assertCircleInViewerSpace(tx, userId, circle);
+  const role = await membershipRoleWithDb(tx, userId, circleId);
+  if (desiredJoined) {
+    if (!role) {
+      // A removed member stays removed. Without this the deleted membership row was simply
+      // recreated on the next join tap, so removal from a public circle lasted one refresh.
+      // Optional schema (0047): until it is provisioned, joins keep their previous
+      // behaviour instead of failing on a missing table.
+      const bansReady = await tx.execute(
+        sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+      );
+      const banned =
+        (bansReady.rows[0] as { present?: boolean } | undefined)?.present ===
+        true
+          ? await tx
+              .select({ one: sql`1` })
+              .from(circleBans)
+              .where(
+                and(
+                  eq(circleBans.circleId, circleId),
+                  eq(circleBans.userId, userId),
+                ),
+              )
+              .limit(1)
+          : [];
+      if (banned[0]) {
+        apiError(
+          "FORBIDDEN",
+          "You were removed from this circle and cannot rejoin",
         );
-        const banned =
-          (bansReady.rows[0] as { present?: boolean } | undefined)?.present ===
-          true
-            ? await tx
-                .select({ one: sql`1` })
-                .from(circleBans)
-                .where(
-                  and(
-                    eq(circleBans.circleId, circleId),
-                    eq(circleBans.userId, userId),
-                  ),
-                )
-                .limit(1)
-            : [];
-        if (banned[0]) {
-          apiError(
-            "FORBIDDEN",
-            "You were removed from this circle and cannot rejoin",
-          );
-        }
-        const requestedRole: CircleRole =
-          circle.privacy === "private" ? "pending" : "member";
-        await tx
-          .insert(memberships)
-          .values({ circleId, userId, role: requestedRole })
-          .onConflictDoNothing({
-            target: [memberships.circleId, memberships.userId],
-          });
       }
-    } else if (role) {
-      if (role === "owner") {
-        apiError("FORBIDDEN", "The circle owner cannot leave their circle");
-      }
-      await assertDepartureKeepsEligibleModerator(tx, circle, userId);
+      const requestedRole: CircleRole =
+        circle.privacy === "private" ? "pending" : "member";
       await tx
-        .delete(memberships)
-        .where(
-          and(
-            eq(memberships.circleId, circleId),
-            eq(memberships.userId, userId),
-          ),
-        );
-    } else if (options.requireExistingWhenLeaving) {
-      apiError("NOT_FOUND", "You are not a member of this circle");
+        .insert(memberships)
+        .values({ circleId, userId, role: requestedRole })
+        .onConflictDoNothing({
+          target: [memberships.circleId, memberships.userId],
+        });
     }
-    const persistedRole = desiredJoined
-      ? await membershipRoleWithDb(tx, userId, circleId)
-      : null;
-    if (desiredJoined && !persistedRole) {
-      apiError("INTERNAL_SERVER_ERROR", "Unable to confirm circle membership");
+  } else if (role) {
+    if (role === "owner") {
+      apiError("FORBIDDEN", "The circle owner cannot leave their circle");
     }
-    if (desiredJoined && isApprovedCircleRole(persistedRole)) {
-      await repairCircleGovernance(tx, circleId, { freezeWrites: false });
-    }
-    return {
-      role: persistedRole,
-      joined: isApprovedCircleRole(persistedRole),
-    };
-  });
+    await assertDepartureKeepsEligibleModerator(tx, circle, userId);
+    await tx
+      .delete(memberships)
+      .where(
+        and(eq(memberships.circleId, circleId), eq(memberships.userId, userId)),
+      );
+  } else if (options.requireExistingWhenLeaving) {
+    apiError("NOT_FOUND", "You are not a member of this circle");
+  }
+  const persistedRole = desiredJoined
+    ? await membershipRoleWithDb(tx, userId, circleId)
+    : null;
+  if (desiredJoined && !persistedRole) {
+    apiError("INTERNAL_SERVER_ERROR", "Unable to confirm circle membership");
+  }
+  if (desiredJoined && isApprovedCircleRole(persistedRole)) {
+    await repairCircleGovernance(tx, circleId, { freezeWrites: false });
+  }
+  return {
+    role: persistedRole,
+    joined: isApprovedCircleRole(persistedRole),
+  };
 }
 
 export async function leaveCircle(

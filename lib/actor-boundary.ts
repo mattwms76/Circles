@@ -1,3 +1,4 @@
+import { invalidateGoogleAuthWork } from "./google-auth-fence";
 import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
 import { isPositiveSafeId } from "../shared/guards";
 import { clearOfflineQueryCache } from "./offline-query-cache";
@@ -88,6 +89,7 @@ const protectedCacheFilter: QueryFilters = {
 export async function resetActorScopedClientState(
   queryClient: ActorBoundaryQueryClient,
 ): Promise<void> {
+  void invalidateGoogleAuthWork().catch(() => undefined);
   clearOfflineQueryCache();
   clearOfflineDraftOutbox();
   let cancellation: Promise<void> | undefined;

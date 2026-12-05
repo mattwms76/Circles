@@ -1,4 +1,10 @@
-import { index, pgSchema, timestamp, varchar } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  index,
+  pgSchema,
+  timestamp,
+  varchar,
+} from "drizzle-orm/pg-core";
 
 const circlesApp = pgSchema("circles_app");
 
@@ -13,14 +19,20 @@ export const applicationSessions = circlesApp.table(
     sessionFingerprint: varchar("sessionFingerprint", { length: 64 })
       .primaryKey()
       .notNull(),
+    authOrder: bigint("authOrder", { mode: "bigint" }).default(0n).notNull(),
     userOpenId: varchar("userOpenId", { length: 64 }).notNull(),
     appId: varchar("appId", { length: 128 }).notNull(),
     expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revokedAt", { withTimezone: true }),
-    createdAt: timestamp("createdAt", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("createdAt", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    index("application_sessions_user_app_idx").on(table.userOpenId, table.appId),
+    index("application_sessions_user_app_idx").on(
+      table.userOpenId,
+      table.appId,
+    ),
     index("application_sessions_expiry_idx").on(table.expiresAt),
   ],
 );

@@ -1,3 +1,4 @@
+import { normalizeCircleCategory } from "../shared/circle-categories";
 import { TRPCError } from "@trpc/server";
 import sharp from "sharp";
 import { z } from "zod";
@@ -80,6 +81,7 @@ export const sendMessageInput = z
   });
 export const messagesInput = z.object({
   conversationId: id,
+  viewerScope: id.optional(),
   /** Fetches messages strictly older than this immutable message ID. */
   cursor: id.optional(),
   limit: z
@@ -375,9 +377,30 @@ export async function validateVideoPosterUpload(
  * Circles API. Public procedures expose only public content; every user-owned mutation uses
  * the starter's real session-backed protectedProcedure rather than accepting a caller user id.
  */
+export const circleCategoryInput = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .transform((value, ctx) => {
+    const category = normalizeCircleCategory(value);
+    if (!category) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Choose a supported circle category",
+      });
+      return z.NEVER;
+    }
+    return category;
+  });
+export const optionalCircleCategoryInput = z.preprocess(
+  (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+  circleCategoryInput.optional(),
+);
+
 export const circlesPageInput = z.object({
   search: z.string().trim().max(120).optional(),
-  category: z.string().trim().max(80).optional(),
+  category: optionalCircleCategoryInput,
   // Optional preserves every legacy directory caller while making the complete joined
   // collection, rather than only the loaded client page, an explicit server filter.
   joinedOnly: z.boolean().optional(),

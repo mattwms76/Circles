@@ -106,11 +106,16 @@ function attestation(productionOrigin: string) {
         "encryptedArtifact",
         "checksumsVerified",
         "scopeReviewed",
+        "currentFeatureScopeVerified",
       ]),
       isolatedRestore: passedChecklist([
         "isolatedTarget",
         "dataIntegrityVerified",
         "noProductionWrites",
+        "originalObjectKeysVerified",
+        "databaseReferencesVerified",
+        "mediaDerivationMaterialVerified",
+        "oauthRecreatedEmpty",
       ]),
       claims: { signedBuild: true },
       nativeBuilds: {
@@ -216,5 +221,20 @@ describe("OPS-03 production origin and complete store gate", () => {
     expect(evaluateReleaseReadiness(input).status).toBe("prerequisites");
     input.evidence.nativeBuilds.ios.signing = "unsigned";
     expect(evaluateReleaseReadiness(input).status).toBe("blocked");
+  });
+  it.each([
+    "originalObjectKeysVerified",
+    "databaseReferencesVerified",
+    "mediaDerivationMaterialVerified",
+    "oauthRecreatedEmpty",
+  ])("blocks release without isolated-restore %s", (name) => {
+    const input = attestation("https://api.circles.example");
+    input.evidence.isolatedRestore.checks[name] = false;
+    expect(evaluateReleaseReadiness(input).status).toBe("prerequisites");
+  });
+  it("blocks historical-only backup scope evidence", () => {
+    const input = attestation("https://api.circles.example");
+    input.evidence.encryptedBackup.checks.currentFeatureScopeVerified = false;
+    expect(evaluateReleaseReadiness(input).status).toBe("prerequisites");
   });
 });

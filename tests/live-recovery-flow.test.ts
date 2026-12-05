@@ -213,6 +213,7 @@ function makeHarness(platform: "native" | "web", deferredRequests = false) {
   });
   const code = `(function() {
     const host = false, streamId = 41, ownedHostGeneration = null;
+    const usesSfu = false;
     const MAX_VIEWER_REJOIN_ATTEMPTS = 2, VIEWER_REJOIN_BASE_DELAY_MS = 700;
     const remoteVideo = { srcObject: {} };
     const viewerPeer = (id) => { peersRef.current.set(id, peer); return peer; };

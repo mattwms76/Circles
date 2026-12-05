@@ -148,7 +148,13 @@ export function drizzleMediaDeletionStore(
           .where(eq(socialUploads.storageKey, storageKey))
           .limit(1)
           .for("update");
-        return hasMediaUploadAttachment(tx, media);
+        if (await hasMediaUploadAttachment(tx, media)) return true;
+        // Retire claim authority under the same lock as the last-reference check. Otherwise
+        // another surface could claim this upload after this transaction but before operator I/O.
+        await tx
+          .delete(socialUploads)
+          .where(eq(socialUploads.storageKey, storageKey));
+        return false;
       });
     },
     async defer(id, nextAttemptAt) {

@@ -7,6 +7,16 @@ import { and, asc, eq, gt, or, sql, type SQL } from "drizzle-orm";
 
 import { comments } from "../drizzle/schema";
 import type { Comment } from "../shared/social";
+import type { WriteResult } from "../shared/write-operations";
+import {
+  assertNewSocialWriteAccess,
+  bestEffort,
+  insertWriteReceipt,
+  lockWriteOperation,
+  lookupWriteReceipt,
+  receiptFor,
+  writePayloadHash,
+} from "./social-write-receipts";
 import { recordCommentActivity } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
@@ -125,29 +135,48 @@ export async function listCommentsPage(
   });
 }
 
-export async function createComment(
+export async function createCommentOperation(
   userId: number,
   postId: number,
   text: string,
-): Promise<Comment> {
+  clientCommentId?: string,
+): Promise<WriteResult<Comment>> {
+  text = text.trim();
+  if (!text || text.length > 10_000)
+    apiError(
+      "BAD_REQUEST",
+      "A comment needs at most 10000 UTF-16 units of text",
+    );
   const db = await requireDb();
-  await ensureProfileWithDb(db, userId);
+  const payloadHash = writePayloadHash("comment", userId, postId, text);
   let notifyRecipientId: number | null = null;
-  const row = await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
+    if (clientCommentId) {
+      await lockWriteOperation(tx, userId, "comment", clientCommentId);
+      const receipt = await lookupWriteReceipt(
+        tx,
+        userId,
+        "comment",
+        clientCommentId,
+        payloadHash,
+      );
+      if (receipt) return { receipt };
+    }
+    await assertNewSocialWriteAccess(tx, userId);
     const access = await assertPostAccessForProtectedMutation(
       tx,
       userId,
       postId,
     );
-    const created = await tx
+    const author = await ensureProfileWithDb(tx, userId);
+    const [row] = await tx
       .insert(comments)
-      .values({ authorId: userId, postId, text: text.trim() })
+      .values({ authorId: userId, postId, text })
       .returning({
         id: comments.id,
         text: comments.text,
         createdAt: comments.createdAt,
       });
-    const row = created[0];
     if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
     const recorded = await recordCommentActivity(tx, {
       recipientId: access.post.authorId,
@@ -156,23 +185,90 @@ export async function createComment(
       postId,
       circleId: access.post.circleId,
     });
-    // Push and realtime follow the activity row: no row (muted, opted out, own post) means no ping.
+    if (clientCommentId)
+      await insertWriteReceipt(
+        tx,
+        userId,
+        "comment",
+        clientCommentId,
+        payloadHash,
+        postId,
+        row.id,
+      );
     if (recorded) notifyRecipientId = access.post.authorId;
-    return row;
+    return {
+      receipt: receiptFor("comment", clientCommentId ?? "legacy", row.id),
+      content: {
+        id: row.id,
+        author,
+        text: row.text,
+        createdAt: toIso(row.createdAt),
+      },
+    };
   });
-  if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
-  if (notifyRecipientId !== null) {
+  await bestEffort(async () => {
+    if (notifyRecipientId === null) return;
     publishRealtime(notifyRecipientId, { type: "activity" });
-    void notifyUserPush(notifyRecipientId, {
+    await notifyUserPush(notifyRecipientId, {
       title: "New comment",
       body: "Someone commented on your post.",
       data: { kind: "comment_on_your_post" },
     });
+  });
+  return result;
+}
+
+/** Legacy DTO compatibility; new producers settle commentOperation receipts even after revocation. */
+export async function createComment(
+  userId: number,
+  postId: number,
+  text: string,
+  clientCommentId?: string,
+): Promise<Comment> {
+  const result = await createCommentOperation(
+    userId,
+    postId,
+    text,
+    clientCommentId,
+  );
+  if (result.content) return result.content;
+  // This retry has settled. A current-authority projection is optional and cannot expose the old post.
+  if (result.receipt.entityId !== null) {
+    const content = await bestEffort(async () => {
+      const db = await requireDb();
+      return db.transaction(async (tx) => {
+        await assertNewSocialWriteAccess(tx, userId);
+        await assertPostAccessForProtectedRead(tx, userId, postId);
+        const [row] = await tx
+          .select({
+            id: comments.id,
+            text: comments.text,
+            createdAt: comments.createdAt,
+            authorId: comments.authorId,
+          })
+          .from(comments)
+          .where(
+            and(
+              eq(comments.id, result.receipt.entityId!),
+              eq(comments.postId, postId),
+              viewerCanSeeUserSql(userId, comments.authorId),
+              notTakenDownSql("comment", comments.id),
+            ),
+          )
+          .limit(1);
+        if (!row) return undefined;
+        return {
+          id: row.id,
+          author: await displayProfileWithDb(tx, row.authorId, userId),
+          text: row.text,
+          createdAt: toIso(row.createdAt),
+        };
+      });
+    });
+    if (content) return content;
   }
-  return {
-    id: row.id,
-    author: await ensureProfileWithDb(db, userId),
-    text: row.text,
-    createdAt: toIso(row.createdAt),
-  };
+  apiError(
+    "CONFLICT",
+    "The original comment is settled; reconcile its receipt before editing",
+  );
 }

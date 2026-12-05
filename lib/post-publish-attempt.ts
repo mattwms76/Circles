@@ -71,7 +71,6 @@ export function isDefinitivePostPublishError(error: unknown): boolean {
     "UNAUTHORIZED",
     "FORBIDDEN",
     "NOT_FOUND",
-    "CONFLICT",
     "PRECONDITION_FAILED",
     "PAYLOAD_TOO_LARGE",
   ].includes(String(data.code));
@@ -98,6 +97,8 @@ export function shouldKeepPostPublishAttemptUnsettled({
   return (
     isPost &&
     hasUnsettledAttempt &&
-    (!postRequestStarted || !isDefinitivePostPublishError(error))
+    (!postRequestStarted ||
+      hasUnsettledAttempt ||
+      !isDefinitivePostPublishError(error))
   );
 }

@@ -26,8 +26,8 @@ export function messageTextIsWithinLimit(text: string): boolean {
 }
 
 /**
- * A tRPC response containing its structured data code has definitively reached
- * the application. Only failures without that response remain delivery-ambiguous.
+ * Operational errors can follow a durable commit. A structured response alone is not settlement.
+ * Once an earlier request was ambiguous, reconcile its receipt before treating any later denial as final.
  */
 export function isDefinitiveMessageApplicationError(error: unknown): boolean {
   if (!isRecord(error)) return false;
@@ -35,7 +35,14 @@ export function isDefinitiveMessageApplicationError(error: unknown): boolean {
   const data = isRecord(error.data) ? error.data : null;
   const shape = isRecord(error.shape) ? error.shape : null;
   const shapeData = shape && isRecord(shape.data) ? shape.data : null;
-  return typeof data?.code === "string" || typeof shapeData?.code === "string";
+  const code = data?.code ?? shapeData?.code;
+  return [
+    "BAD_REQUEST",
+    "UNAUTHORIZED",
+    "FORBIDDEN",
+    "NOT_FOUND",
+    "PAYLOAD_TOO_LARGE",
+  ].includes(String(code));
 }
 
 /**

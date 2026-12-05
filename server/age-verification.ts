@@ -9,6 +9,8 @@ import { selfDeclaredAgeAccessEnabled } from "./age-space";
  */
 export type AgeVerificationRequest = {
   userId: number;
+  /** Durable server-created correlation ID; callers cannot supply verification results. */
+  requestId?: string;
   /** Server-validated `YYYY-MM-DD`. */
   dateOfBirth: string;
   /** Band the server derived from that date. */
@@ -82,10 +84,18 @@ export function createHttpAgeVerifier(
     );
   }
   const parsed = new URL(options.endpointUrl);
-  if (parsed.protocol !== "https:") {
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username ||
+    parsed.password ||
+    parsed.hash
+  ) {
     throw new Error("Age verifier endpoint must use https:");
   }
-  const timeoutMs = Math.max(1_000, options.timeoutMs ?? 8_000);
+  const timeoutMs = Math.max(
+    1_000,
+    Math.min(15_000, options.timeoutMs ?? 8_000),
+  );
   const fetchFn = options.fetchImpl ?? fetch;
 
   return {
@@ -104,17 +114,44 @@ export function createHttpAgeVerifier(
           method: "POST",
           headers,
           body: JSON.stringify({
+            requestId: request.requestId,
             userId: request.userId,
             dateOfBirth: request.dateOfBirth,
             band: request.band,
           }),
+          redirect: "error",
           signal: AbortSignal.timeout(timeoutMs),
         });
         if (!response.ok) return { status: "pending" };
-        const body = (await response.json()) as {
+        if (!response.body) return { status: "pending" };
+        const reader = response.body.getReader();
+        const chunks: Uint8Array[] = [];
+        let bytes = 0;
+        try {
+          for (;;) {
+            const part = await reader.read();
+            if (part.done) break;
+            bytes += part.value.byteLength;
+            if (bytes > 8192) return { status: "pending" };
+            chunks.push(part.value);
+          }
+        } finally {
+          await reader.cancel().catch(() => undefined);
+        }
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
           status?: unknown;
           message?: unknown;
+          requestId?: unknown;
+          userId?: unknown;
+          band?: unknown;
         };
+        if (
+          request.requestId &&
+          (body?.requestId !== request.requestId ||
+            body?.userId !== request.userId ||
+            body?.band !== request.band)
+        )
+          return { status: "pending" };
         if (body?.status === "verified") return { status: "verified" };
         if (body?.status === "pending") return { status: "pending" };
         if (
@@ -133,4 +170,33 @@ export function createHttpAgeVerifier(
       }
     },
   };
+}
+
+/** Server-only opt-in wiring; missing provider config selects a pending verifier, never self-declared success. */
+export function installConfiguredAgeVerifier(
+  environment: NodeJS.ProcessEnv = process.env,
+): void {
+  const mode = environment.CIRCLES_AGE_VERIFIER ?? "self_declared";
+  if (mode === "self_declared") {
+    setAgeVerifier(selfDeclaredAgeVerifier);
+    return;
+  }
+  if (mode !== "http") throw new Error("Age verifier selection unavailable");
+  const method = environment.CIRCLES_AGE_VERIFIER_METHOD ?? "provider_webhook";
+  try {
+    setAgeVerifier(
+      createHttpAgeVerifier({
+        endpointUrl: environment.CIRCLES_AGE_VERIFIER_URL ?? "",
+        bearerSecret: environment.CIRCLES_AGE_VERIFIER_SECRET,
+        method,
+      }),
+    );
+  } catch {
+    setAgeVerifier({
+      method: /^[a-z0-9_]{1,32}$/.test(method) ? method : "provider_webhook",
+      async verify() {
+        return { status: "pending" };
+      },
+    });
+  }
 }

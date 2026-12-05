@@ -23,11 +23,16 @@ const BACKUP_CHECKS = Object.freeze([
   "encryptedArtifact",
   "checksumsVerified",
   "scopeReviewed",
+  "currentFeatureScopeVerified",
 ]);
 const RESTORE_CHECKS = Object.freeze([
   "isolatedTarget",
   "dataIntegrityVerified",
   "noProductionWrites",
+  "originalObjectKeysVerified",
+  "databaseReferencesVerified",
+  "mediaDerivationMaterialVerified",
+  "oauthRecreatedEmpty",
 ]);
 const CORE_PROVIDER_CONTRACTS = Object.freeze([
   { name: "oauth", secrets: [] },

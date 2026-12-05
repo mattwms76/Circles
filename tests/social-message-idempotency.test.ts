@@ -10,10 +10,18 @@ import {
 } from "../drizzle/schema";
 
 import { sendMessage } from "../server/social-service";
+import { messageWriteReceipts } from "../drizzle/write-receipt-schema";
 
 // Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
 // the real implementation and PostgreSQL in tests/phase1-age-spaces.test.ts.
-vi.mock("../server/age-space", () => import("./helpers/age-space-test-double"));
+vi.mock("../server/age-space", async () => ({
+  ...(await import("./helpers/age-space-test-double")),
+  readViewerAccess: async () => ({
+    status: "accepted",
+    band: "adult",
+    suspended: false,
+  }),
+}));
 vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 vi.mock(
   "../server/dm-safety-service",
@@ -59,6 +67,7 @@ function createMessageTransactionFixture(
     };
   };
   const db = {
+    execute: async () => ({ rows: [] }), // Synthetic advisory-lock seam, not PostgreSQL proof.
     select: (fields?: Record<string, unknown>) => ({
       from: (table: unknown) => ({
         where: () => {
@@ -73,6 +82,7 @@ function createMessageTransactionFixture(
             ]);
           }
           if (table === conversationParticipants) return query([{ id: 1 }]);
+          if (table === messageWriteReceipts) return query([]);
           if (table === messages) return query(existing ? [existing] : []);
           if (table === socialUploads) {
             return query([
@@ -106,6 +116,10 @@ function createMessageTransactionFixture(
     }),
     insert: (table: unknown) => ({
       values: () => {
+        if (table === messageWriteReceipts) {
+          writes.push("insert-receipt");
+          return Promise.resolve();
+        }
         if (table !== messages)
           throw new Error("Unexpected synthetic message insert");
         writes.push("insert-message");
@@ -180,6 +194,7 @@ describe("durable client message nonce transaction", () => {
       "insert-message",
       "claim-upload",
       "update-conversation",
+      "insert-receipt",
     ]);
   });
 });

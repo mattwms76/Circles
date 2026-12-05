@@ -437,7 +437,7 @@ export const circleBans = circlesApp.table(
     id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
     circleId: integer("circleId").notNull(),
     userId: integer("userId").notNull(),
-    bannedBy: integer("bannedBy").notNull(),
+    bannedBy: integer("bannedBy"),
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -457,7 +457,7 @@ export const circleBans = circlesApp.table(
       name: "circleBans_bannedBy_fkey",
       columns: [table.bannedBy],
       foreignColumns: [users.id],
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     unique("circle_bans_pair_unique").on(table.circleId, table.userId),
     index("circle_bans_user_idx").on(table.userId),
   ],

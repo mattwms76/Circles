@@ -13,6 +13,8 @@ import { createServer } from "node:net";
 import { Pool, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../drizzle/schema";
+import { SAFETY_FIXTURE_MIGRATIONS } from "./helpers/safety-pg-fixture";
+import { replayLocalFixtureMigration } from "./helpers/migration-chain";
 import * as activitySchema from "../drizzle/activity-schema";
 
 // The cleanup test evaluates this file in a sandbox with no `process`, hence globalThis.
@@ -171,46 +173,16 @@ export async function startSocialPostgresFixture() {
     if (!version.startsWith(`${EXPECTED_MAJOR}.`))
       throw new Error(`Fixture is not PostgreSQL ${EXPECTED_MAJOR}`);
     await pool.query(
-      "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
+      "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role; CREATE ROLE circles_admin_runtime; CREATE ROLE circles_admin_native_executor;",
     );
     // The disposable cluster stands in for the owner session that approves each migration.
-    const approval =
-      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n";
-    for (const path of [
-      "drizzle/postgres/0000_circles_app.sql",
-      "operations/migrations/0004_circles_app_integrity.sql",
-      "operations/migrations/0006_circles_profile_onboarding.sql",
-      "operations/migrations/0008_circles_home.sql",
-      "operations/migrations/0010_circles_activity_inbox.sql",
-      "operations/migrations/0026_circles_inbox_snapshot.sql",
-      // The age/suspension access check runs before every social query, so the
-      // age, safety and moderation tables it reads must exist too.
-      "operations/migrations/0012_circles_moderation.sql",
-      "operations/migrations/0015_circles_publish_post_receipts.sql",
-      "operations/migrations/0017_member_features.sql",
-      "operations/migrations/0033_circles_stories.sql",
-      // 0047 rewrites the stories media constraint to the /media/ prefix. Without
-      // it the stories readiness contract never matches, so any code path that
-      // consults story references throws instead of running.
-      "operations/migrations/0047_circles_media_prefix.sql",
-      "operations/migrations/0034_media_deletion_jobs.sql",
-      "operations/migrations/0035_moderation_appeals.sql",
-      "operations/migrations/0036_device_push_tokens.sql",
-      "operations/migrations/0051_circles_push_installation_ownership.sql",
-      "operations/migrations/0037_circles_age_spaces.sql",
-      "operations/migrations/0038_circles_dm_safety.sql",
-      "operations/migrations/0039_circles_platform_safety.sql",
-      "operations/migrations/0040_circles_account_deletion.sql",
-      "operations/migrations/0041_circles_push_token_unification.sql",
-      "operations/migrations/0042_circles_rate_limit_buckets.sql",
-      "operations/migrations/0043_circles_activity_moderation_kinds.sql",
-      "operations/migrations/0044_circles_deleted_live_hosts.sql",
-      "operations/migrations/0045_circles_takedown_source.sql",
-      "operations/migrations/0046_circles_block_cutoffs.sql",
-      "operations/migrations/0047_circles_media_prefix.sql",
-      "drizzle/0005_content_space.sql",
-    ])
-      await pool.query(approval + readFileSync(path, "utf8"));
+    const migrationOwner = await pool.connect();
+    try {
+      for (const path of SAFETY_FIXTURE_MIGRATIONS)
+        await replayLocalFixtureMigration(migrationOwner, path);
+    } finally {
+      migrationOwner.release();
+    }
     // These suites predate the age gate and insert bare users. Give every fixture
     // user an accepted adult age record and every circle the adult space so the gate lets the social code run.
     await pool.query(`

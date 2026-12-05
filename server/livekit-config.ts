@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { AccessToken, TrackSource } from "livekit-server-sdk";
+import { liveProviderIdentity } from "../shared/live-provider-identity";
 
 /**
  * Server-only LiveKit SFU configuration and access-token minting.
@@ -193,23 +194,33 @@ function assertPositiveId(value: number, label: string): void {
   }
 }
 
-/** One LiveKit room per stream row; never derived from user-supplied titles. */
-export function liveKitRoomName(streamId: number): string {
+/** A host generation owns a room; replacement viewers cannot subscribe to old publication. */
+export function liveKitRoomName(
+  streamId: number,
+  hostGeneration?: number,
+): string {
   assertPositiveId(streamId, "stream id");
-  return `${LIVEKIT_ROOM_PREFIX}${streamId}`;
+  if (hostGeneration !== undefined)
+    assertPositiveId(hostGeneration, "host generation");
+  return `${LIVEKIT_ROOM_PREFIX}${streamId}${hostGeneration === undefined ? "" : `-g${hostGeneration}`}`;
 }
 
-/** A stable per-user identity: a rejoin replaces the older connection (DUPLICATE_IDENTITY). */
+/** Legacy identity parser/formatter for upgrade tooling only; never minted by shipped joins. */
 export function liveKitIdentity(userId: number): string {
   assertPositiveId(userId, "user id");
   return `${LIVEKIT_IDENTITY_PREFIX}${userId}`;
 }
 
 export function parseLiveKitRoomName(room: string): number | null {
-  const match = /^circles-live-([1-9]\d{0,9})$/.exec(room);
+  const match = /^circles-live-([1-9]\d{0,9})(?:-g[1-9]\d{0,9})?$/.exec(room);
   if (!match) return null;
   const id = Number(match[1]);
   return Number.isSafeInteger(id) ? id : null;
+}
+
+export function parseLiveKitRoomGeneration(room: string): number | null {
+  const match = /^circles-live-[1-9]\d{0,9}-g([1-9]\d{0,9})$/.exec(room);
+  return match ? Number(match[1]) : null;
 }
 
 export function parseLiveKitIdentity(identity: string): number | null {
@@ -231,13 +242,29 @@ export async function createLiveSfuCredentials(input: {
   hostId: number;
   role: LiveSfuRole;
   generation: number;
+  hostGeneration?: number;
   now?: number;
 }): Promise<LiveSfuCredentials> {
   assertPositiveId(input.generation, "media generation");
-  const room = liveKitRoomName(input.streamId);
-  const identity = liveKitIdentity(input.userId);
-  const hostIdentity = liveKitIdentity(input.hostId);
-  if ((input.role === "host") !== (input.userId === input.hostId)) {
+  const hostGeneration =
+    input.hostGeneration ?? (input.role === "host" ? input.generation : 1);
+  const room = liveKitRoomName(input.streamId, hostGeneration);
+  const identity = liveProviderIdentity({
+    streamId: input.streamId,
+    userId: input.userId,
+    role: input.role,
+    generation: input.generation,
+  });
+  const hostIdentity = liveProviderIdentity({
+    streamId: input.streamId,
+    userId: input.hostId,
+    role: "host",
+    generation: hostGeneration,
+  });
+  if (
+    (input.role === "host") !== (input.userId === input.hostId) ||
+    (input.role === "host" && input.generation !== hostGeneration)
+  ) {
     throw new LiveKitConfigurationError(
       "only the stream host may receive a publishing token.",
     );

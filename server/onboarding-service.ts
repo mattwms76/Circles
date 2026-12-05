@@ -1,3 +1,8 @@
+import {
+  circleCategoryStoredValues,
+  normalizeCircleCategory,
+} from "../shared/circle-categories";
+import { normalizedStoredCategorySql } from "./circle-category-sql";
 import { countValue, toIso as asIso } from "./social-core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { apiError } from "./api-error";
@@ -235,8 +240,12 @@ export function rankCircleRecommendations(
 }
 
 function matchingCategoryNames(interests: readonly InterestId[]): string[] {
-  return INTERESTS.filter((interest) => interests.includes(interest.id)).map(
-    (interest) => interest.category.trim().toLowerCase(),
+  return INTERESTS.filter((interest) =>
+    interests.includes(interest.id),
+  ).flatMap((interest) =>
+    circleCategoryStoredValues(interest.category).map((value) =>
+      value.toLowerCase(),
+    ),
   );
 }
 
@@ -252,12 +261,12 @@ async function publicRecommendationCircles(
 ): Promise<Circle[]> {
   const categories = matchingCategoryNames(interests);
   const categoryRank = categories.length
-    ? sql<number>`CASE WHEN lower(btrim(${circles.category})) IN (${sql.join(
+    ? sql<number>`CASE WHEN ${normalizedStoredCategorySql(circles.category)} IN (${sql.join(
         categories.map((category) => sql`${category}`),
         sql`, `,
       )}) THEN 0 ELSE 1 END`
     : sql<number>`1`;
-  const normalizedCategory = sql<string>`lower(btrim(${circles.category}))`;
+  const normalizedCategory = normalizedStoredCategorySql(circles.category);
   const normalizedName = sql<string>`lower(btrim(${circles.name}))`;
   const rows = await db
     .select()
@@ -305,7 +314,7 @@ async function publicRecommendationCircles(
         id: circle.id,
         name: circle.name,
         description: circle.description,
-        category: circle.category,
+        category: normalizeCircleCategory(circle.category) ?? circle.category,
         image: circle.image,
         color: circle.color,
         memberCount: countValue(memberCountRows[0]?.total),

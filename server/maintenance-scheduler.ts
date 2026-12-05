@@ -28,6 +28,10 @@
  */
 
 import { sql } from "drizzle-orm";
+import { reconcileProviderErasures } from "./provider-erasure";
+import { reconcilePendingAgeVerifications } from "./age-pending";
+import { reconcileSecurityChanges } from "./_core/security-order";
+import { cleanupGoogleFlows } from "./_core/google-auth";
 import { repairAllCircleGovernance } from "./circle-governance";
 import { securityControlsArmed } from "./_core/strict-runtime";
 import { drainConfiguredMediaDeletions } from "./media-deletion";
@@ -42,8 +46,13 @@ import {
 import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
+import { liveMaintenanceJobs } from "./live-maintenance";
 
 export type MaintenanceJobName =
+  | "authLifecycle"
+  | "liveExpiry"
+  | "liveReconciliation"
+  | "liveCleanup"
   | "mediaDeletion"
   | "uploadReclamation"
   | "circleGovernance"
@@ -51,7 +60,7 @@ export type MaintenanceJobName =
   | "graduationReminders"
   | "removedContentPurge";
 
-type MaintenanceJob = {
+export type MaintenanceJob = {
   name: MaintenanceJobName;
   intervalMs: number;
   /**
@@ -101,6 +110,20 @@ export function defaultMaintenanceJobs(
   env: Record<string, string | undefined> = process.env,
 ): MaintenanceJob[] {
   return [
+    {
+      name: "authLifecycle",
+      requiresDeletion: false,
+      intervalMs: 60_000,
+      initialDelayMs: 15_000,
+      lockKey: "circles.maintenance.auth-lifecycle.v1",
+      async run() {
+        const securityChanges = await reconcileSecurityChanges(16);
+        const providerErasures = await reconcileProviderErasures({ limit: 8 });
+        const ageVerifications = await reconcilePendingAgeVerifications(8);
+        await cleanupGoogleFlows(32);
+        return { securityChanges, providerErasures, ageVerifications };
+      },
+    },
     {
       name: "mediaDeletion",
       requiresDeletion: true,
@@ -191,6 +214,7 @@ export function defaultMaintenanceJobs(
         });
       },
     },
+    ...liveMaintenanceJobs(),
   ];
 }
 

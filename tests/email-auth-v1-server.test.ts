@@ -28,6 +28,17 @@ const pushStorage = vi.hoisted(() => ({
   tokens: [] as { userId: number; expoPushToken: string; enabled?: boolean }[],
   order: [] as string[],
 }));
+// Existing provider/push fixtures are mocked unit checks, not PostgreSQL persistence proof.
+// The separate auth-lifecycle-pg suite exercises the genuine durable intent and settlement.
+vi.mock("../server/_core/security-order", () => ({
+  beginSecurityChange: vi.fn(async (openId: string) => {
+    pushStorage.order.push("begin-security");
+    return { accountFingerprint: openId, intentId: "synthetic-intent" };
+  }),
+  settleSecurityChange: vi.fn(async () => {
+    pushStorage.order.push("settle-security");
+  }),
+}));
 vi.mock("../server/db", async (importOriginal) => {
   const original = await importOriginal<typeof import("../server/db")>();
   const { PgDialect } = await import("drizzle-orm/pg-core");
@@ -621,11 +632,13 @@ describe("email auth v1 password reset completion", () => {
     });
     expect(f.order).toEqual([
       "GET /auth/v1/user",
+      "find-linked",
+      "begin-security",
       "PUT /auth/v1/user",
       "POST /auth/v1/logout",
-      "find-linked",
       "revoke-all",
       "remove-push",
+      "settle-security",
     ]);
     expect(f.identityStore.findLinkedUserBySubject).toHaveBeenCalledWith(
       subject,
@@ -777,10 +790,12 @@ describe("email auth v1 signed-in password change", () => {
     expect(f.order).toEqual([
       "POST /auth/v1/token",
       "GET /auth/v1/user",
+      "begin-security",
       "PUT /auth/v1/user",
       "POST /auth/v1/logout",
       "revoke-all",
       "remove-push",
+      "settle-security",
     ]);
     expect(f.identityStore.listSubjectsForUser).toHaveBeenCalledWith(19);
     expect(f.sdkServer.revokeAllSessions).toHaveBeenCalledWith(linked.openId);

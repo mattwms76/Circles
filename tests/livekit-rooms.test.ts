@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadLiveKitConfiguration } from "../server/livekit-config";
+import { liveProviderIdentity } from "../shared/live-provider-identity";
 import {
   closeLiveKitRoom,
+  executeLiveKitCleanup,
   forgetLiveKitRoomReconciliation,
   isLiveKitParticipantConnected,
   LIVEKIT_RECONCILE_INTERVAL_MS,
@@ -19,40 +21,44 @@ const config = loadLiveKitConfiguration({
   LIVEKIT_API_KEY: "devkey",
   LIVEKIT_API_SECRET: "secret",
 })!;
-
+const target = {
+  streamId: 12,
+  userId: 2,
+  generation: 5,
+  role: "viewer" as const,
+  hostGeneration: 3,
+};
 function participant(
-  identity: string,
-  generation?: number,
-): { identity: string; attributes: Record<string, string> } {
+  userId: number,
+  generation: number,
+  role: "host" | "viewer" = "viewer",
+) {
   return {
-    identity,
-    attributes:
-      generation === undefined
-        ? {}
-        : { "circles.generation": String(generation) },
+    identity: liveProviderIdentity({ streamId: 12, userId, generation, role }),
+    attributes: {
+      "circles.generation": String(generation),
+      "circles.role": role,
+    },
   };
 }
-
-function notFound() {
-  return Object.assign(new Error("room not found"), {
+const notFound = () =>
+  Object.assign(new Error("room not found"), {
     status: 404,
     code: "not_found",
   });
-}
-
 let previous: LiveKitRoomServiceFactory | null = null;
 function useService(service: Partial<LiveKitRoomService>) {
   const fake = {
     deleteRoom: vi.fn(async () => undefined),
-    getParticipant: vi.fn(async () => participant("circles-user-1", 1)),
+    getParticipant: vi.fn(async () => participant(2, 5)),
     listParticipants: vi.fn(async () => []),
     removeParticipant: vi.fn(async () => undefined),
     ...service,
   } as unknown as LiveKitRoomService & Record<string, ReturnType<typeof vi.fn>>;
+  if (previous) setLiveKitRoomServiceFactory(previous);
   previous = setLiveKitRoomServiceFactory(() => fake);
   return fake;
 }
-
 afterEach(() => {
   if (previous) setLiveKitRoomServiceFactory(previous);
   previous = null;
@@ -60,8 +66,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("LiveKit room authority", () => {
+describe("LiveKit generation room authority", () => {
   const authority = {
+    streamId: 12,
     hostId: 1,
     hostGeneration: 3,
     viewers: new Map([
@@ -69,64 +76,63 @@ describe("LiveKit room authority", () => {
       [4, 1],
     ]),
   };
-
-  it("removes unknown, unauthorized and replaced identities only", () => {
+  it("removes exact unknown, unauthorized, replaced, malformed and legacy identities", () => {
     expect(
       liveKitIdentitiesToRemove(
         [
-          participant("circles-user-1", 3), // current host
-          participant("circles-user-1", 2), // replaced host tab
-          participant("circles-user-2", 5), // current viewer
-          participant("circles-user-2", 6), // newer join racing the snapshot
-          participant("circles-user-4", 0), // replaced viewer
-          participant("circles-user-9", 1), // left, blocked or removed
-          participant("circles-user-2"), // no generation attribute
-          participant("egress-recorder", 1), // identity Circles did not mint
+          participant(1, 3, "host"),
+          participant(1, 2, "host"),
+          participant(2, 5),
+          participant(2, 6),
+          participant(4, 1),
+          participant(9, 1),
+          { identity: participant(2, 5).identity, attributes: {} },
+          {
+            identity: "circles-user-2",
+            attributes: { "circles.generation": "5" },
+          },
+          { identity: "egress-recorder" },
         ],
         authority,
       ),
     ).toEqual([
-      "circles-user-1",
-      "circles-user-4",
-      "circles-user-9",
+      "circles-host-12-1-2",
+      "circles-viewer-12-2-6",
+      "circles-viewer-12-9-1",
+      "circles-viewer-12-2-5",
       "circles-user-2",
       "egress-recorder",
     ]);
   });
-
-  it("reconciles a room through RoomService and tolerates failures", async () => {
+  it("reconciles attempted targets through RoomService and tolerates failures", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const service = useService({
       listParticipants: vi.fn(async () => [
-        participant("circles-user-1", 3),
-        participant("circles-user-9", 1),
-        participant("circles-user-4", 0),
+        participant(1, 3, "host"),
+        participant(9, 1),
+        participant(4, 2),
       ]) as never,
-      removeParticipant: vi.fn(async (_room: string, identity: string) => {
-        if (identity === "circles-user-4") throw new Error("boom");
+      removeParticipant: vi.fn(async (_room: string, id: string) => {
+        if (id === "circles-viewer-12-4-2") throw new Error("boom");
       }) as never,
     });
-    await expect(reconcileLiveKitRoom(config, 12, authority)).resolves.toEqual([
-      "circles-user-9",
-      "circles-user-4",
+    expect(await reconcileLiveKitRoom(config, 12, authority)).toEqual([
+      "circles-viewer-12-9-1",
+      "circles-viewer-12-4-2",
     ]);
-    expect(service.listParticipants).toHaveBeenCalledWith("circles-live-12");
+    expect(service.listParticipants).toHaveBeenCalledWith("circles-live-12-g3");
     expect(service.removeParticipant).toHaveBeenCalledWith(
-      "circles-live-12",
-      "circles-user-9",
+      "circles-live-12-g3",
+      "circles-viewer-12-9-1",
     );
-
     useService({
       listParticipants: vi.fn(async () => {
         throw notFound();
       }) as never,
     });
-    await expect(reconcileLiveKitRoom(config, 12, authority)).resolves.toEqual(
-      [],
-    );
+    expect(await reconcileLiveKitRoom(config, 12, authority)).toEqual([]);
   });
-
-  it("never lets an SFU outage fail the database lifecycle", async () => {
+  it("strict worker reports failure, wrappers never misclassify committed DB lifecycle, and logs omit secrets", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const failing = vi.fn(async () => {
       throw new Error(`unreachable ${config.apiSecret}`);
@@ -135,54 +141,65 @@ describe("LiveKit room authority", () => {
       deleteRoom: failing as never,
       removeParticipant: failing as never,
     });
+    await expect(
+      executeLiveKitCleanup(config, {
+        room: "circles-live-12-g3",
+        identity: null,
+      }),
+    ).rejects.toThrow("unavailable");
     await expect(closeLiveKitRoom(config, 3)).resolves.toBeUndefined();
     await expect(
-      removeLiveKitParticipant(config, 3, 2),
+      removeLiveKitParticipant(config, target),
     ).resolves.toBeUndefined();
-    expect(service.deleteRoom).toHaveBeenCalledWith("circles-live-3");
     expect(service.removeParticipant).toHaveBeenCalledWith(
-      "circles-live-3",
-      "circles-user-2",
+      "circles-live-12-g3",
+      "circles-viewer-12-2-5",
     );
-    for (const call of warn.mock.calls) {
+    for (const call of warn.mock.calls)
       expect(call.join(" ")).not.toContain(config.apiSecret);
-    }
+    useService({
+      deleteRoom: vi.fn(async () => {
+        throw notFound();
+      }) as never,
+    });
+    await expect(
+      executeLiveKitCleanup(config, {
+        room: "circles-live-12-g3",
+        identity: null,
+      }),
+    ).resolves.toBeUndefined();
   });
-
-  it("reports presence, treating an unreachable SFU as still connected", async () => {
+  it("checks exact session presence and treats provider outage as connected", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    useService({});
-    await expect(isLiveKitParticipantConnected(config, 3, 1)).resolves.toBe(
-      true,
+    const service = useService({});
+    expect(await isLiveKitParticipantConnected(config, target)).toBe(true);
+    expect(service.getParticipant).toHaveBeenCalledWith(
+      "circles-live-12-g3",
+      "circles-viewer-12-2-5",
     );
     useService({
       getParticipant: vi.fn(async () => {
         throw notFound();
       }) as never,
     });
-    await expect(isLiveKitParticipantConnected(config, 3, 1)).resolves.toBe(
-      false,
-    );
+    expect(await isLiveKitParticipantConnected(config, target)).toBe(false);
     useService({
       getParticipant: vi.fn(async () => {
         throw new Error("timeout");
       }) as never,
     });
-    await expect(isLiveKitParticipantConnected(config, 3, 1)).resolves.toBe(
-      true,
-    );
+    expect(await isLiveKitParticipantConnected(config, target)).toBe(true);
   });
-
-  it("throttles heartbeat-driven reconciliation per room", () => {
-    expect(shouldReconcileLiveKitRoom(1, 1_000)).toBe(true);
-    expect(shouldReconcileLiveKitRoom(1, 2_000)).toBe(false);
-    expect(shouldReconcileLiveKitRoom(2, 2_000)).toBe(true);
+  it("throttles heartbeat reconciliation per room", () => {
+    expect(shouldReconcileLiveKitRoom(1, 1000)).toBe(true);
+    expect(shouldReconcileLiveKitRoom(1, 2000)).toBe(false);
+    expect(shouldReconcileLiveKitRoom(2, 2000)).toBe(true);
     expect(
-      shouldReconcileLiveKitRoom(1, 1_000 + LIVEKIT_RECONCILE_INTERVAL_MS),
+      shouldReconcileLiveKitRoom(1, 1000 + LIVEKIT_RECONCILE_INTERVAL_MS),
     ).toBe(true);
     forgetLiveKitRoomReconciliation(1);
     expect(
-      shouldReconcileLiveKitRoom(1, 1_001 + LIVEKIT_RECONCILE_INTERVAL_MS),
+      shouldReconcileLiveKitRoom(1, 1001 + LIVEKIT_RECONCILE_INTERVAL_MS),
     ).toBe(true);
   });
 });

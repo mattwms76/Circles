@@ -50,20 +50,26 @@ export async function hasStoryMediaAttachment(
   db: Database,
   media: string,
 ): Promise<boolean> {
-  if (!(await optionalStoriesReady(db))) return false;
-  // Only a live reference keeps media alive. A deleted, expired or taken-down story no longer
-  // holds its media, so the media can be reclaimed rather than kept indefinitely.
+  // Serving readiness/visibility is not retention authority. Even a hidden, expired or
+  // author-deleted Story references its object until the owner purge removes the row.
+  const contract = await db.execute<{ absent: boolean; readable: boolean }>(sql`
+    select
+      not exists (select 1 from pg_catalog.pg_namespace where nspname = 'circles_stories') as absent,
+      exists (
+        select 1 from pg_catalog.pg_attribute a
+        where a.attrelid = pg_catalog.to_regclass('circles_stories.stories')
+          and a.attname = 'media' and not a.attisdropped
+          and pg_catalog.format_type(a.atttypid, a.atttypmod) = 'character varying(2048)'
+          and pg_catalog.has_column_privilege(current_user, a.attrelid, a.attnum, 'SELECT')
+      ) as readable limit 1
+  `);
+  if (contract.rows[0]?.absent === true) return false;
+  if (contract.rows[0]?.readable !== true)
+    throw new Error("Stories physical reference contract is unavailable");
   const rows = await db
     .select({ id: stories.id })
     .from(stories)
-    .where(
-      and(
-        eq(stories.media, media),
-        isNull(stories.deletedAt),
-        gt(stories.expiresAt, sql`pg_catalog.clock_timestamp()`),
-        notTakenDownSql("story", stories.id),
-      ),
-    )
+    .where(eq(stories.media, media))
     .limit(1);
   return rows.length > 0;
 }

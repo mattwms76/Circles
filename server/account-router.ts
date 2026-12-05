@@ -1,7 +1,13 @@
+import { getGoogleAccountStatus } from "./google-account-status";
 import { z } from "zod";
-import { protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { clearAcceptedSessionCookies } from "./_core/cookies";
 import { deleteAccount, exportAccountData } from "./account-service";
+import {
+  getProviderErasureProgress,
+  reconcileProviderErasures,
+} from "./provider-erasure";
+import { AUTH_CAPABILITY_PATTERN } from "../shared/auth-lifecycle";
 
 /**
  * Self-service data rights (UK GDPR): download everything we hold, and delete the account.
@@ -9,6 +15,22 @@ import { deleteAccount, exportAccountData } from "./account-service";
  * step, or who was refused as under 16, must still be able to export and erase their data.
  */
 export const accountRouter = router({
+  googleSecurity: protectedProcedure.query(({ ctx }) =>
+    getGoogleAccountStatus(ctx.user.id),
+  ),
+  erasureStatus: publicProcedure
+    .input(
+      z.object({ receipt: z.string().regex(AUTH_CAPABILITY_PATTERN) }).strict(),
+    )
+    .mutation(({ input }) => getProviderErasureProgress(input.receipt)),
+  retryErasure: publicProcedure
+    .input(
+      z.object({ receipt: z.string().regex(AUTH_CAPABILITY_PATTERN) }).strict(),
+    )
+    .mutation(async ({ input }) => {
+      await reconcileProviderErasures({ receipt: input.receipt, limit: 8 });
+      return getProviderErasureProgress(input.receipt);
+    }),
   /** A mutation, not a query, so it is never cached or re-fetched in the background. */
   exportData: protectedProcedure
     .input(
@@ -32,6 +54,11 @@ export const accountRouter = router({
           /** Password when the account has one; otherwise the exact account email. */
           password: z.string().min(1).max(200).optional(),
           confirmEmail: z.string().min(3).max(320).optional(),
+          signInEmail: z.string().email().max(320).optional(),
+          googleDeletionProof: z
+            .string()
+            .regex(AUTH_CAPABILITY_PATTERN)
+            .optional(),
         })
         .strict(),
     )
@@ -39,6 +66,8 @@ export const accountRouter = router({
       const result = await deleteAccount(ctx.user.id, {
         password: input.password,
         confirmEmail: input.confirmEmail,
+        signInEmail: input.signInEmail,
+        googleDeletionProof: input.googleDeletionProof,
       });
       // The session rows are gone; also drop the browser cookie so the app signs out cleanly.
       clearAcceptedSessionCookies(ctx.req, ctx.res);

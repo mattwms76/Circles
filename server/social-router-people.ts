@@ -19,6 +19,7 @@ import {
 
 import {
   circlesPageInput,
+  optionalCircleCategoryInput,
   feedPageCursor,
   id,
   optionalMediaUrl,
@@ -74,7 +75,7 @@ export const socialPeopleProcedures = {
     .input(
       z.object({
         search: z.string().trim().max(120).optional(),
-        category: z.string().trim().max(80).optional(),
+        category: optionalCircleCategoryInput,
       }),
     )
     .query(async ({ ctx, input }): Promise<Circle[]> =>

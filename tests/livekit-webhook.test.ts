@@ -24,9 +24,9 @@ function leftEvent(overrides: Record<string, unknown> = {}) {
     event: "participant_left",
     id: "EV_synthetic",
     createdAt: "1764590400",
-    room: { name: "circles-live-12" },
+    room: { name: "circles-live-12-g3" },
     participant: {
-      identity: "circles-user-4",
+      identity: "circles-viewer-12-4-2",
       attributes: { "circles.role": "viewer", "circles.generation": "2" },
     },
     ...overrides,
@@ -107,6 +107,7 @@ describe("LiveKit webhook", () => {
       userId: 4,
       role: "viewer",
       generation: 2,
+      hostGeneration: 3,
     });
     expect(
       participantLeftFromEvent(

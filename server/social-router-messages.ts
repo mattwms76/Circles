@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Conversation, Message } from "../shared/social";
 import { spaceProcedure } from "./age-gate";
+import { protectedProcedure } from "./_core/trpc";
 import { apiError } from "./api-error";
 import {
   broadcastTyping,
@@ -60,14 +61,16 @@ export const socialMessageProcedures = {
 
   messages: spaceProcedure
     .input(messagesInput)
-    .query(({ ctx, input }): Promise<Message[]> =>
-      listMessages(ctx.user.id, input.conversationId, {
+    .query(({ ctx, input }): Promise<Message[]> => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Conversation unavailable");
+      return listMessages(ctx.user.id, input.conversationId, {
         cursor: input.cursor,
         limit: input.limit,
-      }),
-    ),
+      });
+    }),
 
-  sendMessage: spaceProcedure
+  sendMessage: protectedProcedure
     .input(sendMessageInput)
     .mutation(({ ctx, input }): Promise<Message> =>
       sendMessage(ctx.user.id, input.conversationId, {

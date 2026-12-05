@@ -79,11 +79,16 @@ function readyStoreInput() {
         "encryptedArtifact",
         "checksumsVerified",
         "scopeReviewed",
+        "currentFeatureScopeVerified",
       ]),
       isolatedRestore: passedChecklist([
         "isolatedTarget",
         "dataIntegrityVerified",
         "noProductionWrites",
+        "originalObjectKeysVerified",
+        "databaseReferencesVerified",
+        "mediaDerivationMaterialVerified",
+        "oauthRecreatedEmpty",
       ]),
       liveRelay: passedChecklist([
         "turnCredentials",

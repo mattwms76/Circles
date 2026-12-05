@@ -3,8 +3,10 @@
  * Circles media continuity inventory and owner-held recovery package utility.
  *
  * This is intentionally separate from the database-backup workflow. It never
- * loads dotenv files, reads a private age identity, calls provider storage APIs,
- * restores data, mutates PostgreSQL, or uploads an artifact. The optional
+ * loads dotenv files, calls provider storage APIs, restores production data,
+ * mutates an existing PostgreSQL target, or uploads an artifact. New ciphertext
+ * modes delegate to recovery-ciphertext.mjs; only its isolated importer reads
+ * an explicitly staged private age identity and creates its own disposable DB. The optional
  * signing-material input is deliberately file-based and opt-in: the running
  * process never reads CIRCLES_SESSION_SECRET.
  */
@@ -1156,6 +1158,7 @@ export function parseCliArguments(argv = process.argv.slice(2)) {
 function helpText() {
   return (
     `Circles read-only media continuity utility\n\n` +
+    `Ciphertext-only all-account export and isolated import: node scripts/recovery-ciphertext.mjs --help\n` +
     `Inventory (uses only the pre-injected approved PostgreSQL configuration):\n` +
     `  node scripts/recovery-continuity.mjs --inventory --inventory-output /private/media-inventory.json\n\n` +
     `Verify a private inventory without a database connection:\n` +
@@ -1167,6 +1170,16 @@ function helpText() {
 }
 
 export async function runCli(argv = process.argv.slice(2), dependencies = {}) {
+  if (
+    [
+      "--export-ciphertext",
+      "--export-current-ciphertext",
+      "--import-isolated",
+    ].includes(argv[0])
+  ) {
+    const { runCiphertextCli } = await import("./recovery-ciphertext.mjs");
+    return runCiphertextCli([...argv]);
+  }
   let options;
   try {
     options = parseCliArguments(argv);

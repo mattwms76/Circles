@@ -104,7 +104,7 @@ describe("composer post publication attempts", () => {
         postRequestStarted: true,
         error: preflightUnavailable,
       }),
-    ).toBe(false);
+    ).toBe(true); // A fresh denial cannot settle a prior ambiguous original receipt.
     expect(
       shouldKeepPostPublishAttemptUnsettled({
         isPost: true,

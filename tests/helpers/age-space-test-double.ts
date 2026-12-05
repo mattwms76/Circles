@@ -25,3 +25,10 @@ export const isCircleSpaceVisibleToViewer = async () => true;
 export const assertCircleInViewerSpace = async () => undefined;
 export const notTakenDownSql = (): SQL => sql`true`;
 export const isTakenDown = async () => false;
+
+/** Mirrors the combined read API for legacy permissive unit fixtures only, never shipped code. */
+export const readViewerAccess = async () => ({
+  status: "accepted" as const,
+  band: "adult" as const,
+  suspended: false,
+});

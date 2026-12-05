@@ -70,7 +70,7 @@ export async function viewerCount(
  */
 export async function currentLivePeerAuthorityInTransaction(
   tx: LiveTransaction,
-  stream: Stream,
+  stream: Pick<Stream, "id" | "hostId" | "circleId">,
   circleAccess: LockedLiveCircleAccess | null,
   now: number,
   limit: number = P2P_VIEWER_LIMIT,
@@ -113,6 +113,7 @@ export async function currentLivePeerAuthorityInTransaction(
               ),
             ),
           )
+          .limit(viewers.length)
       : [];
 
   return currentLivePeerAuthority({

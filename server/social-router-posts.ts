@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Comment, Post } from "../shared/social";
 import { spaceProcedure } from "./age-gate";
+import { protectedProcedure } from "./_core/trpc";
 import {
   createComment,
   createPost,
@@ -18,11 +19,12 @@ import {
   createPostInput,
   id,
   shortText,
+  clientPublishId,
 } from "./social-router-inputs";
 
 /** Posts, likes, shares, saves, comments and reports. */
 export const socialPostProcedures = {
-  createPost: spaceProcedure
+  createPost: protectedProcedure
     .input(createPostInput)
     .mutation(({ ctx, input }): Promise<Post> =>
       createPost(ctx.user.id, input),
@@ -81,10 +83,21 @@ export const socialPostProcedures = {
       };
     }),
 
-  comment: spaceProcedure
-    .input(z.object({ postId: id, text: shortText }))
+  comment: protectedProcedure
+    .input(
+      z.object({
+        postId: id,
+        text: shortText,
+        clientCommentId: clientPublishId.optional(),
+      }),
+    )
     .mutation(({ ctx, input }): Promise<Comment> =>
-      createComment(ctx.user.id, input.postId, input.text),
+      createComment(
+        ctx.user.id,
+        input.postId,
+        input.text,
+        input.clientCommentId,
+      ),
     ),
 
   deletePost: spaceProcedure

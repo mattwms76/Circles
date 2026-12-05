@@ -8,9 +8,9 @@ import {
   APPLICATION_RUNTIME_ROLE,
   PROJECT_ROOT,
   REQUIRED_APPLICATION_COLUMNS,
-  REQUIRED_APPLICATION_TABLES,
   REQUIRED_IDENTITY_SEQUENCES,
-  REQUIRED_RUNTIME_POLICIES,
+  APPLICATION_POLICY_VARIANTS,
+  REQUIRED_TABLE_DML,
   callReadOnlyQuery,
   checkApplicationSchema,
   checkDatabaseReady,
@@ -150,6 +150,9 @@ function mockTrpcFetch(calls: MockCall[]) {
       "auth.security",
       "onboarding.status",
       "onboarding.ageStatus",
+      "onboarding.ageVerification",
+      "account.googleSecurity",
+      "social.invitesPage",
       "circleHome.prompt",
       "onboarding.introductionTarget",
       "onboarding.recommendations",
@@ -192,6 +195,26 @@ function mockTrpcFetch(calls: MockCall[]) {
       );
     }
     const activityValues: Record<string, unknown> = {
+      "social.previewInvite": {
+        status: authenticated ? "unavailable" : "authentication_required",
+      },
+      "social.invitesPage": { items: [], nextCursor: null, hasMore: false },
+      "onboarding.ageVerification": {
+        state: "none",
+        method: null,
+        retryAvailable: false,
+        retryAfterSeconds: null,
+      },
+      "account.googleSecurity": {
+        availability: {
+          enabled: false,
+          ready: false,
+          protocol: "google_oidc",
+          reason: "disabled",
+        },
+        linked: false,
+        erasureCapability: "unavailable",
+      },
       "social.graduationStatus": { phase: "none" },
       "auth.security": {
         emailSignInLinked: true,
@@ -247,6 +270,7 @@ function mockTrpcFetch(calls: MockCall[]) {
       });
     }
     const value =
+      Object.prototype.hasOwnProperty.call(activityValues, route) ||
       route.startsWith("activity.") ||
       route.startsWith("moderation.") ||
       route === "platform.status" ||
@@ -339,11 +363,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(39);
+    expect(report.inventory.declaredQueries).toBe(43);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 39,
+      completedPositiveQueries: 43,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -794,7 +818,7 @@ describe("guarded API recovery", () => {
     expect(ready).toBe(true);
     expect(readinessQueries).toEqual([
       expect.objectContaining({
-        text: "SELECT current_database() AS database_name",
+        text: "SELECT current_database() AS database_name LIMIT 1",
         values: [],
       }),
     ]);
@@ -807,14 +831,19 @@ describe("guarded API recovery", () => {
       ([table, names]) =>
         names.map((column) => ({ table_name: table, column_name: column })),
     );
-    const tableRows = REQUIRED_APPLICATION_TABLES.map((table) => ({
-      table_name: table,
-      rls_enabled: true,
-      can_select: true,
-      can_insert: table !== "_dataMigrations",
-      can_update: !["_dataMigrations", "moderationActions"].includes(table),
-      can_delete: !["_dataMigrations", "moderationActions"].includes(table),
-    }));
+    const tableRows = Object.entries(REQUIRED_TABLE_DML).map(
+      ([table, privileges]) => ({
+        table_name: table,
+        rls_enabled: true,
+        can_select: privileges.includes("SELECT"),
+        can_insert: privileges.includes("INSERT"),
+        can_update: privileges.includes("UPDATE"),
+        can_delete: privileges.includes("DELETE"),
+        can_truncate: false,
+        can_references: false,
+        can_trigger: false,
+      }),
+    );
     const schemaQueries: Query[] = [];
     let schemaClosed = false;
     const schema = await checkApplicationSchema(configuration(), {
@@ -822,19 +851,13 @@ describe("guarded API recovery", () => {
       pgModule: makePgModule(
         (query) => {
           schemaQueries.push(query);
+          if (query.text.endsWith("AS foundation_ready LIMIT 1"))
+            return { rows: [{ foundation_ready: true }] };
           if (query.text.includes("p.polname AS policy_name")) {
             return {
-              rows: Object.entries(REQUIRED_RUNTIME_POLICIES).map(
-                ([table, policy]) => ({
-                  table_name: table,
-                  policy_name: policy.name,
-                  policy_command: policy.command,
-                  policy_permissive: true,
-                  runtime_role_only: true,
-                  using_expression: "true",
-                  with_check_expression: policy.command === "r" ? null : "true",
-                }),
-              ),
+              rows: APPLICATION_POLICY_VARIANTS.current_full.map((policy) => ({
+                ...policy,
+              })),
             };
           }
           if (query.text.includes("WITH expected(table_name")) {
@@ -897,16 +920,22 @@ describe("guarded API recovery", () => {
       ),
     });
     expect(schema).toBe(true);
-    expect(schemaQueries).toHaveLength(7);
+    expect(schemaQueries).toHaveLength(8);
     expect(
       schemaQueries.every((query) => /^(SELECT|WITH) /.test(query.text)),
     ).toBe(true);
     expect(schemaQueries.every((query) => query.query_timeout === 8_000)).toBe(
       true,
     );
-    expect(schemaQueries.some((query) => query.text.includes("SELECT 1"))).toBe(
-      false,
-    );
+    // New exact predicates use catalog-only EXISTS/SELECT 1; none selects private application rows.
+    expect(
+      schemaQueries.every(
+        (query) =>
+          !/FROM circles_app\.(?:users|profiles|posts|messages)\b/.test(
+            query.text,
+          ),
+      ),
+    ).toBe(true);
     expect(schemaClosed).toBe(true);
   });
 
@@ -1050,7 +1079,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(39);
+    expect(report.inventory.declaredQueries).toBe(43);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1083,7 +1112,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(39);
+    expect(report.inventory.declaredQueries).toBe(43);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });

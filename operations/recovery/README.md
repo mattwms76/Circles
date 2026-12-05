@@ -1,5 +1,11 @@
 # Circles media continuity
 
+## Current repository implementation
+
+The new [ciphertext-only all-account path and isolated importer](ciphertext-recovery.md) retrieve original frames from an owner-exported local object directory, preserve exact database-reference identities and authenticate both dedicated and legacy derivation families. The importer creates and destroys its own PG16/17 media-reference projection; it is not a full application-database or production restore. No provider export or activation is claimed. The [current feature scope](current-feature-contract.md) replaces the historical 27-table manifest as the source-scope gate without rewriting historical evidence.
+
+The sections below retain the earlier per-viewer media-proxy workflow and historical rehearsals. Their statements about a missing importer/global retrieval describe that older workflow, not the new local ciphertext path. Preserve the existing media key and any legacy session-coupled key; never rotate them as a recovery shortcut.
+
 `recovery-continuity.mjs` is a **manual, bounded, read-only** continuity helper for Circles-owned encrypted social uploads. It is intentionally separate from the established database backup workflow: it does not modify `backup.py`, does not add a workflow or schedule, and does not place anything in the database backup artifact directory. In particular, it never creates or uploads the three assets reserved for the existing backup Release workflow.
 
 ## What the application actually stores
@@ -147,7 +153,10 @@ The evidence must have exactly this public-safe shape (use a real current timest
   "format": "circles-database-recovery-evidence-v1",
   "manifest_version": 1,
   "observed_at": "2026-10-27T12:00:00.000Z",
-  "provenance": {"method": "authorized_read_only_external_review", "run_reference": "owner-review-id"},
+  "provenance": {
+    "method": "authorized_read_only_external_review",
+    "run_reference": "owner-review-id"
+  },
   "backup_assets": {
     "current_successful_run_inspected": true,
     "encrypted_asset_set_inspected": true,

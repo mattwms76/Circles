@@ -41,6 +41,6 @@ USER circles
 EXPOSE 3000
 
 # /api/ready checks restricted-role database and private OAuth-store readiness.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || '3000') + '/api/ready').then((response) => { if (!response.ok) process.exit(1); }).catch(() => process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "if(process.env.PORT !== '3000') process.exit(1); fetch('http://127.0.0.1:3000/api/ready', {redirect:'error', signal:AbortSignal.timeout(3500)}).then(async(response) => { const body = await response.json(); if (!response.ok || body.ok !== true) process.exit(1); }).catch(() => process.exit(1))"
 
 CMD ["node", "dist/index.js"]

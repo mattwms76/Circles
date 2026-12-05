@@ -112,7 +112,7 @@ function readStatus(value: unknown): EmailAuthStatus {
     typeof value.enabled !== "boolean" ||
     typeof value.ready !== "boolean" ||
     typeof value.emailEnabled !== "boolean" ||
-    value.googleEnabled !== false ||
+    typeof value.googleEnabled !== "boolean" ||
     value.confirmationRequired !== true
   ) {
     throw new EmailAuthClientError("email_auth_status_unavailable");
@@ -122,7 +122,7 @@ function readStatus(value: unknown): EmailAuthStatus {
     enabled: value.enabled,
     ready: value.ready,
     emailEnabled: value.emailEnabled,
-    googleEnabled: false,
+    googleEnabled: value.googleEnabled,
     confirmationRequired: true,
   };
 }

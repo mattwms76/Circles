@@ -30,6 +30,13 @@ import {
 import { apiError } from "./api-error";
 import { pgErrorCode } from "./db-errors";
 import { logWarning } from "./log";
+import { assertCircleDeletionRetentionReleased } from "./circle-deletion-retention";
+import {
+  prepareAccountLiveDeletionInTransaction,
+  finalizeAccountLiveDeletionPostCommit,
+  type AccountLiveDeletion,
+} from "./account-live-deletion";
+import { endLiveStreamsInTransaction } from "./live-stream-ending";
 import { consumeRateLimit, resetRateLimitsForTests } from "./rate-limit";
 import { enqueueMediaDeletion } from "./media-deletion";
 import {
@@ -59,6 +66,20 @@ import {
   configuredEmailAuth,
 } from "./_core/email-auth-provider";
 import { emailIdentityStore } from "./_core/email-identity";
+import {
+  assertDeletionProofSubject,
+  captureLinkedProviderSubjects,
+  enqueueProviderErasure,
+  fingerprintAuthCapability,
+  providerErasureReceipt,
+  reconcileProviderErasures,
+  type ImmutableProviderSubject,
+} from "./provider-erasure";
+import {
+  AUTH_CAPABILITY_PATTERN,
+  type ProviderErasureReceipt,
+} from "../shared/auth-lifecycle";
+import { authRows } from "./_core/security-order";
 
 /** Version 2: complete registry-driven export (adds hosted streams, appeals, inbox, devices, receipts) with pagination. */
 const ACCOUNT_EXPORT_VERSION = 2;
@@ -271,13 +292,20 @@ export async function exportAccountData(
 async function releaseOwnedCircles(
   tx: CirclesTransaction,
   userId: number,
+  liveDeletion: AccountLiveDeletion,
 ): Promise<{ transferred: number; deleted: number }> {
   const owned = await tx
     .select({ id: circles.id, space: circles.space })
     .from(circles)
     .where(eq(circles.ownerId, userId))
     .orderBy(asc(circles.id))
+    .limit(1_001)
     .for("update");
+  if (owned.length > 1_000)
+    apiError(
+      "PRECONDITION_FAILED",
+      "Too many owned circles to safely delete this account at once. Contact support.",
+    );
   let transferred = 0;
   let deleted = 0;
   for (const { id, space } of owned) {
@@ -337,6 +365,24 @@ async function releaseOwnedCircles(
             )
             .limit(1);
     if (!successor[0]) {
+      // No fabricated successor or hold waiver: reject the entire account transaction.
+      await assertCircleDeletionRetentionReleased(tx, id);
+      const live = await tx
+        .select({ id: streams.id })
+        .from(streams)
+        .where(and(eq(streams.circleId, id), eq(streams.status, "live")))
+        .limit(1_001);
+      if (live.length > 1_000)
+        apiError(
+          "PRECONDITION_FAILED",
+          "End this circle's live streams before deleting the account.",
+        );
+      liveDeletion.ended.push(
+        ...(await endLiveStreamsInTransaction(
+          tx,
+          live.map((row) => row.id),
+        )),
+      );
       await tx.delete(circles).where(eq(circles.id, id));
       deleted += 1;
       continue;
@@ -470,6 +516,7 @@ type AccountDeletionResult = {
    * must finish the request. Never silently claim a full GDPR erasure.
    */
   providerErased: boolean;
+  erasureReceipt: ProviderErasureReceipt;
 };
 
 /**
@@ -497,8 +544,13 @@ type AccountDeletionResult = {
  */
 async function requireDeletionReauthentication(
   userId: number,
-  proof: { password?: string; confirmEmail?: string },
-): Promise<void> {
+  proof: {
+    password?: string;
+    confirmEmail?: string;
+    signInEmail?: string;
+    googleDeletionProof?: string;
+  },
+): Promise<ImmutableProviderSubject | null> {
   const config = configuredEmailAuth();
   const db = await requireDb();
   const [row] = await db
@@ -508,7 +560,27 @@ async function requireDeletionReauthentication(
     .limit(1);
   if (!row) apiError("NOT_FOUND", "Account not found");
 
-  if (config && row.email) {
+  if (
+    proof.googleDeletionProof &&
+    AUTH_CAPABILITY_PATTERN.test(proof.googleDeletionProof)
+  )
+    return null;
+  const google = await authRows<{ one: number }>(
+    db,
+    sql`SELECT 1 AS one FROM circles_identity.google_subjects WHERE user_id=${userId} LIMIT 1`,
+  );
+  if (google.length)
+    apiError(
+      "PRECONDITION_FAILED",
+      "Reauthenticate with Google to delete this account.",
+    );
+  const subjects = await emailIdentityStore.listSubjectsForUser(userId);
+  if (subjects.length && !config)
+    apiError(
+      "PRECONDITION_FAILED",
+      "Sign-in verification is temporarily unavailable.",
+    );
+  if (config && (proof.signInEmail || row.email)) {
     // A provider email alone does not mean this account can present a password.
     // OAuth registration stores the provider email without a Supabase password
     // identity, and circles_identity.provider_links is written only by the email
@@ -531,13 +603,22 @@ async function requireDeletionReauthentication(
         apiError("BAD_REQUEST", "Enter your password to delete this account.");
       }
       try {
-        await authenticateSupabasePassword(
+        const verified = await authenticateSupabasePassword(
           (input, init) => fetch(input, init),
           config,
-          row.email,
+          proof.signInEmail ?? row.email!,
           proof.password,
         );
-        return;
+        if (!subjects.includes(verified.subject))
+          apiError(
+            "PRECONDITION_FAILED",
+            "That sign-in proof does not belong to this account.",
+          );
+        return {
+          provider: "supabase",
+          issuer: config.authUrl,
+          subject: verified.subject,
+        };
       } catch {
         apiError("PRECONDITION_FAILED", "That password was not accepted.");
       }
@@ -553,60 +634,22 @@ async function requireDeletionReauthentication(
       "Confirm your account email to delete this account.",
     );
   }
-}
-
-/** Deletes the provider-side credential record. Returns false when it cannot be attempted. */
-async function eraseProviderIdentity(openId: string): Promise<boolean> {
-  const subject = openId.startsWith("supabase:")
-    ? openId.slice("supabase:".length)
-    : "";
-  if (!subject) return false;
-  const config = configuredEmailAuth();
-  const serviceRoleKey =
-    process.env.CIRCLES_SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
-  // The publishable key cannot administer users; only a service-role credential can. Without it
-  // the request is reported as outstanding instead of being counted as done.
-  if (!config || !serviceRoleKey) return false;
-  try {
-    const response = await fetch(
-      `${config.authUrl}/auth/v1/admin/users/${encodeURIComponent(subject)}`,
-      {
-        method: "DELETE",
-        headers: {
-          authorization: `Bearer ${serviceRoleKey}`,
-          apikey: serviceRoleKey,
-        },
-      },
-    );
-    if (!response.ok && response.status !== 404) {
-      console.error(
-        `[account] provider identity erasure failed with ${response.status}`,
-      );
-      return false;
-    }
-    return true;
-  } catch {
-    console.error("[account] provider identity erasure could not be reached");
-    return false;
-  }
+  return null;
 }
 
 export async function deleteAccount(
   userId: number,
-  proof: { password?: string; confirmEmail?: string } = {},
+  proof: {
+    password?: string;
+    confirmEmail?: string;
+    signInEmail?: string;
+    googleDeletionProof?: string;
+  } = {},
 ): Promise<AccountDeletionResult> {
   // Verify the second factor before any state changes.
-  await requireDeletionReauthentication(userId, proof);
+  const verifiedProof = await requireDeletionReauthentication(userId, proof);
   const db = await requireDb();
-  // Read the provider subject before the row is deleted: the erasure call must happen after the
-  // local transaction commits, and the row is gone by then.
-  const [existing] = await db
-    .select({ openId: users.openId })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const openId = existing?.openId ?? "";
-
+  let liveDeletion: AccountLiveDeletion = { ended: [], viewers: [] };
   const result = await db.transaction(async (tx) => {
     const locked = await tx
       .select({ id: users.id, openId: users.openId, role: users.role })
@@ -639,6 +682,31 @@ export async function deleteAccount(
       );
     }
 
+    const subjects = await captureLinkedProviderSubjects(
+      tx,
+      userId,
+      account.openId,
+    );
+    if (verifiedProof) assertDeletionProofSubject(subjects, verifiedProof);
+    if (proof.googleDeletionProof) {
+      const [googleProof] = await authRows<{ issuer: string; subject: string }>(
+        tx,
+        sql`DELETE FROM circles_auth.google_deletion_proofs
+        WHERE proof_fingerprint=${fingerprintAuthCapability(proof.googleDeletionProof)} AND user_id=${userId} AND expires_at>clock_timestamp() RETURNING issuer,subject`,
+      );
+      if (!googleProof)
+        apiError("PRECONDITION_FAILED", "Google deletion proof unavailable.");
+      assertDeletionProofSubject(subjects, {
+        provider: "google",
+        ...googleProof,
+      });
+    }
+    const receipt = await enqueueProviderErasure(tx, subjects, {
+      unsupportedIdentity:
+        !account.openId.startsWith("supabase:") &&
+        !account.openId.startsWith("google:"),
+    });
+
     const ageRecord = await tx
       .select({ status: userAgeRecords.status })
       .from(userAgeRecords)
@@ -646,7 +714,8 @@ export async function deleteAccount(
       .limit(1);
     const retainedAgeRefusal = ageRecord[0]?.status === "refused_under_minimum";
 
-    const handed = await releaseOwnedCircles(tx, userId);
+    liveDeletion = await prepareAccountLiveDeletionInTransaction(tx, userId);
+    const handed = await releaseOwnedCircles(tx, userId, liveDeletion);
 
     // Stored files: every upload the person made, plus any managed avatar or cover.
     const keys = new Set<string>();
@@ -702,10 +771,6 @@ export async function deleteAccount(
       await tx.delete(liveViewers).where(eq(liveViewers.userId, userId));
       await tx.delete(liveChat).where(eq(liveChat.userId, userId));
       await eraseBlockCutoffsForBlocker(tx, userId);
-      await tx
-        .update(streams)
-        .set({ status: "ended", endedAt: new Date() })
-        .where(and(eq(streams.hostId, userId), ne(streams.status, "ended")));
       await tx.delete(users).where(eq(users.id, userId));
     }
 
@@ -732,11 +797,35 @@ export async function deleteAccount(
       // The provider call must happen outside the transaction, so the caller completes it and
       // patches the flag; see deleteAccountAndEraseProvider below.
       providerErased: false,
+      receipt,
     };
   });
 
+  await finalizeAccountLiveDeletionPostCommit(liveDeletion);
   // Local erasure is committed. Now retire the provider credential so the person's email and
   // password hash do not outlive the request; report the truth when it could not be done.
-  const providerErased = await eraseProviderIdentity(openId);
-  return { ...result, providerErased };
+  // Failure after local commit must never be mislabeled as failed local deletion.
+  try {
+    await reconcileProviderErasures({ receipt: result.receipt });
+  } catch {
+    /* durable job remains pending */
+  }
+  let erasureReceipt: ProviderErasureReceipt;
+  try {
+    erasureReceipt = await providerErasureReceipt(result.receipt);
+  } catch {
+    erasureReceipt = {
+      receipt: result.receipt,
+      localDeleted: true,
+      upstream: "pending",
+      retryAvailable: false,
+      retryAfterSeconds: null,
+    };
+  }
+  const { receipt: _receipt, ...localResult } = result;
+  return {
+    ...localResult,
+    providerErased: erasureReceipt.upstream === "complete",
+    erasureReceipt,
+  };
 }

@@ -130,19 +130,19 @@ describe("LiveKit access tokens", () => {
     });
     expect(credentials).toMatchObject({
       url: PRODUCTION.LIVEKIT_URL,
-      room: "circles-live-9",
-      identity: "circles-user-3",
-      hostIdentity: "circles-user-3",
+      room: "circles-live-9-g4",
+      identity: "circles-host-9-3-4",
+      hostIdentity: "circles-host-9-3-4",
     });
     expect(JSON.stringify(credentials)).not.toContain(SECRET);
     const claims = await verifier.verify(credentials.token);
-    expect(claims.sub).toBe("circles-user-3");
+    expect(claims.sub).toBe("circles-host-9-3-4");
     expect(claims.attributes).toEqual({
       [LIVEKIT_ROLE_ATTRIBUTE]: "host",
       [LIVEKIT_GENERATION_ATTRIBUTE]: "4",
     });
     expect(claims.video).toMatchObject({
-      room: "circles-live-9",
+      room: "circles-live-9-g4",
       roomJoin: true,
       canPublish: true,
       canSubscribe: false,
@@ -170,11 +170,11 @@ describe("LiveKit access tokens", () => {
       role: "viewer",
       generation: 2,
     });
-    expect(credentials.hostIdentity).toBe("circles-user-3");
+    expect(credentials.hostIdentity).toBe("circles-host-9-3-1");
     const claims = await verifier.verify(credentials.token);
-    expect(claims.sub).toBe("circles-user-5");
+    expect(claims.sub).toBe("circles-viewer-9-5-2");
     expect(claims.video).toMatchObject({
-      room: "circles-live-9",
+      room: "circles-live-9-g1",
       roomJoin: true,
       canPublish: false,
       canSubscribe: true,

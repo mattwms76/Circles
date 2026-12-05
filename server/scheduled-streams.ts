@@ -1,18 +1,23 @@
 import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
 import { scheduledStreams } from "../drizzle/live-schema";
-import { circles, memberships } from "../drizzle/schema";
-import { assertCircleInViewerSpace } from "./age-space";
+import {
+  lockLiveCircleAccess,
+  assertCurrentLiveHostRole,
+} from "./live-service-locks";
+import {
+  LIVE_SCHEDULE_MIN_AHEAD_MS,
+  LIVE_SCHEDULE_MAX_AHEAD_MS,
+} from "../shared/live-scheduling";
 import { notifyUserPush } from "./push-notifications";
 import { requireDb } from "./require-db";
-import { isLiveCircleParticipantRole } from "../shared/live-peer-authority";
 import { apiError } from "./api-error";
 
 /** The host is reminded this long before the start time. */
 export const SCHEDULE_REMINDER_LEAD_MS = 15 * 60 * 1000;
 /** A stream must be scheduled at least this far ahead, so a reminder can actually fire. */
-export const SCHEDULE_MIN_AHEAD_MS = 5 * 60 * 1000;
+export const SCHEDULE_MIN_AHEAD_MS = LIVE_SCHEDULE_MIN_AHEAD_MS;
 /** Schedules further out than this are refused, so a forgotten one cannot linger for years. */
-export const SCHEDULE_MAX_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
+export const SCHEDULE_MAX_AHEAD_MS = LIVE_SCHEDULE_MAX_AHEAD_MS;
 /** A reminder for a start time more than a day past is never sent late. */
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -55,29 +60,12 @@ export async function scheduleStream(
 
   const db = await requireDb();
   return db.transaction(async (tx) => {
-    if (input.circleId != null) {
-      const [circle] = await tx
-        .select({ id: circles.id, space: circles.space })
-        .from(circles)
-        .where(eq(circles.id, input.circleId))
-        .limit(1);
-      if (!circle) apiError("NOT_FOUND", "Circle not found.");
-      // The host must be in the circle's age space, the same rule every circle read uses.
-      await assertCircleInViewerSpace(tx, hostId, circle);
-      const [membership] = await tx
-        .select({ role: memberships.role })
-        .from(memberships)
-        .where(
-          and(
-            eq(memberships.circleId, input.circleId),
-            eq(memberships.userId, hostId),
-          ),
-        )
-        .limit(1);
-      if (!isLiveCircleParticipantRole(membership?.role)) {
-        apiError("FORBIDDEN", "Only circle members can host there.");
-      }
-    }
+    const access = await lockLiveCircleAccess(
+      tx,
+      hostId,
+      input.circleId ?? null,
+    );
+    assertCurrentLiveHostRole(access);
     const [row] = await tx
       .insert(scheduledStreams)
       .values({
@@ -193,8 +181,8 @@ export async function sendDueScheduleReminders(now: Date = new Date()) {
 
 /**
  * Links the host's soonest unstarted schedule (in the same circle or global scope) to the newly
- * started live stream so it leaves the upcoming list and never sends a late reminder. Runs in a
- * savepoint so fixtures without migration 0052 are unaffected.
+ * started live stream so it leaves the upcoming list and never sends a late reminder.
+ * Missing schema/permissions must fail closed, not quietly drop the claimed linkage.
  */
 export async function markScheduledStreamStarted(
   tx: Parameters<
@@ -205,43 +193,36 @@ export async function markScheduledStreamStarted(
   streamId: number,
   now: Date = new Date(),
 ): Promise<void> {
-  try {
-    await tx.transaction(async (savepoint) => {
-      const [upcoming] = await savepoint
-        .select({ id: scheduledStreams.id })
-        .from(scheduledStreams)
-        .where(
-          and(
-            eq(scheduledStreams.hostId, hostId),
-            circleId === null
-              ? isNull(scheduledStreams.circleId)
-              : eq(scheduledStreams.circleId, circleId),
-            isNull(scheduledStreams.cancelledAt),
-            isNull(scheduledStreams.startedStreamId),
-            gt(
-              scheduledStreams.startsAt,
-              new Date(now.getTime() - STALE_AFTER_MS),
-            ),
-            lte(
-              scheduledStreams.startsAt,
-              new Date(now.getTime() + STALE_AFTER_MS),
-            ),
-          ),
-        )
-        .orderBy(asc(scheduledStreams.startsAt))
-        .limit(1);
-      if (!upcoming) return;
-      await savepoint
-        .update(scheduledStreams)
-        .set({ startedStreamId: streamId })
-        .where(
-          and(
-            eq(scheduledStreams.id, upcoming.id),
-            isNull(scheduledStreams.startedStreamId),
-          ),
-        );
-    });
-  } catch {
-    // Optional table (0052) in minimal test fixtures.
-  }
+  const [upcoming] = await tx
+    .select({ id: scheduledStreams.id })
+    .from(scheduledStreams)
+    .where(
+      and(
+        eq(scheduledStreams.hostId, hostId),
+        circleId === null
+          ? isNull(scheduledStreams.circleId)
+          : eq(scheduledStreams.circleId, circleId),
+        isNull(scheduledStreams.cancelledAt),
+        isNull(scheduledStreams.startedStreamId),
+        gt(scheduledStreams.startsAt, new Date(now.getTime() - STALE_AFTER_MS)),
+        lte(
+          scheduledStreams.startsAt,
+          new Date(now.getTime() + STALE_AFTER_MS),
+        ),
+      ),
+    )
+    .orderBy(asc(scheduledStreams.startsAt))
+    .limit(1)
+    .for("update");
+  if (!upcoming) return;
+  await tx
+    .update(scheduledStreams)
+    .set({ startedStreamId: streamId })
+    .where(
+      and(
+        eq(scheduledStreams.id, upcoming.id),
+        isNull(scheduledStreams.startedStreamId),
+        isNull(scheduledStreams.cancelledAt),
+      ),
+    );
 }

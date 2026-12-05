@@ -9,6 +9,8 @@ import express, {
 import { createServer, type Server } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
+import { registerGoogleAuthRoutes } from "./google-auth";
+import { installConfiguredAgeVerifier } from "../age-verification";
 import { registerWellKnownRoutes } from "./well-known";
 import {
   MAX_EMAIL_AUTH_BODY_BYTES,
@@ -566,7 +568,7 @@ export function createApiServer() {
     }
     socialUploadJson(req, res, next);
   });
-  app.use("/api/auth/email", (req, res, next) => {
+  app.use(["/api/auth/email", "/api/auth/google"], (req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     if (req.method === "POST" && !req.is("application/json")) {
       res.status(415).json(EMAIL_AUTH_REQUEST_REJECTION);
@@ -575,7 +577,7 @@ export function createApiServer() {
     next();
   });
   app.use(
-    "/api/auth/email",
+    ["/api/auth/email", "/api/auth/google"],
     express.json({ limit: API_EMAIL_AUTH_BODY_BYTES }),
   );
   const emailBodyFailure: ErrorRequestHandler = (error, _req, res, next) => {
@@ -602,7 +604,7 @@ export function createApiServer() {
     }
     next(error);
   };
-  app.use("/api/auth/email", emailBodyFailure);
+  app.use(["/api/auth/email", "/api/auth/google"], emailBodyFailure);
   app.use(express.json({ limit: API_STANDARD_BODY_BYTES }));
   app.use(
     express.urlencoded({ limit: API_URLENCODED_BODY_BYTES, extended: false }),
@@ -614,6 +616,8 @@ export function createApiServer() {
   registerLiveKitWebhookRoutes(app);
   registerOAuthRoutes(app);
   registerEmailAuthRoutes(app);
+  registerGoogleAuthRoutes(app);
+  installConfiguredAgeVerifier();
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, timestamp: Date.now() });

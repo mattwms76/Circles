@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { TYPING_TTL_MS } from "../shared/write-operations";
 import type { Notification, PoolClient } from "pg";
 import { registerDatabaseShutdownHook } from "./database-shutdown-hooks";
 
@@ -136,6 +137,16 @@ export function isRealtimeEvent(value: unknown): value is RealtimeEvent {
       isPositiveId(event.streamId) &&
       typeof event.kind === "string" &&
       (LIVE_REALTIME_KINDS as readonly string[]).includes(event.kind)
+    );
+  }
+  if (event.type === "typing") {
+    return (
+      hasExactKeys(event, ["type", "conversationId", "userId", "expiresAt"]) &&
+      isPositiveId(event.conversationId) &&
+      isPositiveId(event.userId) &&
+      Number.isSafeInteger(event.expiresAt) &&
+      Number(event.expiresAt) > Date.now() &&
+      Number(event.expiresAt) <= Date.now() + TYPING_TTL_MS
     );
   }
   return (

@@ -1,5 +1,6 @@
 import {
   activeHostLeases,
+  liveCleanupJobs,
   liveSignals,
   liveViewers,
   streams,
@@ -73,6 +74,7 @@ export class LiveLifecycleRaceFixture {
   viewer: FixtureViewer | null;
   hostLease: FixtureHostLease;
   readonly signals: FixtureSignal[] = [];
+  readonly cleanupTargets = new Set<string>();
   streamLockCount = 0;
   viewerUpsertCount = 0;
   viewerLeaveUpdateCount = 0;
@@ -132,6 +134,7 @@ export class LiveLifecycleRaceFixture {
   private transactionApi(transaction: TransactionState) {
     return {
       select: (_fields?: unknown) => this.select(transaction),
+      selectDistinct: (_fields?: unknown) => this.select(transaction),
       insert: (table: unknown) => this.insert(table),
       update: (table: unknown) => this.update(table),
       delete: (table: unknown) => this.delete(table),
@@ -165,7 +168,12 @@ export class LiveLifecycleRaceFixture {
         return {
           ...query,
           for: (_mode: "update") => lockedRows(),
-          orderBy: () => ({ for: (_mode: "update") => lockedRows() }),
+          orderBy: () => ({
+            for: (_mode: "update") => lockedRows(),
+            limit: (_limit: number) => ({
+              for: (_mode: "update") => lockedRows(),
+            }),
+          }),
         };
       },
     };
@@ -190,6 +198,11 @@ export class LiveLifecycleRaceFixture {
   private hostLeaseSelect() {
     return {
       where: () => ({
+        orderBy: () => ({
+          limit: (_limit: number) => ({
+            for: async (_mode: "update") => [clone(this.hostLease)],
+          }),
+        }),
         for: (_mode: "update") => ({
           limit: async (_limit: number) => [clone(this.hostLease)],
         }),
@@ -230,6 +243,14 @@ export class LiveLifecycleRaceFixture {
   private insert(table: unknown) {
     return {
       values: (values: unknown) => {
+        if (table === liveCleanupJobs)
+          return {
+            onConflictDoUpdate: async () => {
+              this.cleanupTargets.add(
+                (values as { targetKey: string }).targetKey,
+              );
+            },
+          };
         if (table === activeHostLeases) {
           return {
             onConflictDoUpdate: async () => undefined,
@@ -267,7 +288,7 @@ export class LiveLifecycleRaceFixture {
           }
           if (table === streams) {
             Object.assign(this.stream, values);
-            return [{ hostGeneration: this.stream.hostGeneration }];
+            return [clone(this.stream)];
           }
           if (
             table === liveViewers &&

@@ -1,3 +1,7 @@
+import {
+  createAgeVerificationRequest,
+  retryAgeVerification,
+} from "./age-pending";
 import { and, eq, isNull } from "drizzle-orm";
 import { circles, users } from "../drizzle/schema";
 import { userAgeRecords } from "../drizzle/safety-schema";
@@ -97,14 +101,16 @@ export async function confirmAge(
 
   const verifier = options.verifier ?? getAgeVerifier();
   const normalizedDateOfBirth = dateOfBirth.trim();
-  const outcome = await verifier.verify({
-    userId,
-    dateOfBirth: normalizedDateOfBirth,
-    band: assessment.band,
-  });
-  if (outcome.status === "rejected") {
-    apiError("FORBIDDEN", outcome.message);
-  }
+  // Provider request/age record commits before external I/O so process loss is recoverable.
+  const outcome =
+    verifier.method === "self_declared"
+      ? await verifier.verify({
+          userId,
+          dateOfBirth: normalizedDateOfBirth,
+          band: assessment.band,
+        })
+      : { status: "pending" as const };
+  if (outcome.status === "rejected") apiError("FORBIDDEN", outcome.message);
 
   const refusedMeanwhile = await db.transaction(async (tx) => {
     const email = await lockUserAndEmail(tx, userId);
@@ -129,6 +135,13 @@ export async function confirmAge(
         "Your date of birth is already confirmed. Contact support if it is wrong.",
       );
     }
+    if (outcome.status === "pending")
+      await createAgeVerificationRequest(
+        tx,
+        userId,
+        verifier.method,
+        assessment.band,
+      );
     // Circles this person created before age spaces existed join their creator's space now.
     await tx
       .update(circles)
@@ -137,5 +150,7 @@ export async function confirmAge(
     return false;
   });
   if (refusedMeanwhile) apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
+  if (outcome.status === "pending" && verifier.method !== "self_declared")
+    await retryAgeVerification(userId, verifier);
   return getAgeStatus(userId);
 }

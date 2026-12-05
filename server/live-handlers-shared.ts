@@ -1,15 +1,8 @@
-import {
-  assertLockedLiveStreamCircle,
-  currentLivePeerAuthorityInTransaction,
-  getStreamOrThrow,
-  loadLiveTransport,
-  lockLiveCircleAccess,
-  lockLiveStream,
-  streamIsReadyAndActive,
-} from "./live-service";
+import { loadLiveTransport } from "./live-service-rules";
 import { type LiveMediaTransport } from "./live-transport";
-import { reconcileLiveKitRoom } from "./livekit-rooms";
 import { requireDb } from "./require-db";
+import type { Stream } from "../drizzle/live-schema";
+import { reconcileOneLiveStream } from "./live-maintenance";
 
 export const LIVE_LIST_CONCURRENCY = 4;
 
@@ -26,44 +19,12 @@ export async function reconcileLiveKitAuthority(
   db: Awaited<ReturnType<typeof requireDb>>,
   transport: Extract<LiveMediaTransport, { kind: "sfu" }>,
   hostId: number,
-  accessibleStream: Awaited<ReturnType<typeof getStreamOrThrow>>,
+  accessibleStream: Stream,
 ): Promise<void> {
-  let authority: Parameters<typeof reconcileLiveKitRoom>[2] | null = null;
+  if (accessibleStream.hostId !== hostId) return;
   try {
-    authority = await db.transaction(async (tx) => {
-      const circleAccess = await lockLiveCircleAccess(
-        tx,
-        hostId,
-        accessibleStream.circleId,
-      );
-      const stream = await lockLiveStream(tx, accessibleStream.id);
-      assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
-      if (stream.hostId !== hostId || !streamIsReadyAndActive(stream)) {
-        return null;
-      }
-      const viewers = await currentLivePeerAuthorityInTransaction(
-        tx,
-        stream,
-        circleAccess,
-        Date.now(),
-        transport.viewerLimit,
-      );
-      return {
-        hostId,
-        hostGeneration: stream.hostGeneration,
-        viewers: new Map(
-          viewers.map((viewer) => [viewer.userId, viewer.generation]),
-        ),
-      };
-    });
+    await reconcileOneLiveStream(db, accessibleStream, transport.livekit);
   } catch {
-    return;
-  }
-  if (authority) {
-    await reconcileLiveKitRoom(
-      transport.livekit,
-      accessibleStream.id,
-      authority,
-    );
+    /* Independent maintenance retries; a committed heartbeat stays successful. */
   }
 }

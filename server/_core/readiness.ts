@@ -37,7 +37,8 @@ type PublicReadinessStatus = {
  * The 27 durable application tables are the floor, not an exact count. Every approved additive
  * migration adds RLS tables (live mutes, schedules, graduation, posters...), and an exact match
  * silently turned production readiness off after each one. Fewer tables still fails closed, and
- * the exact catalog checks live in critical_contract_ready.
+ * critical_contract_ready now requires every mandatory current table/column by name,
+ * so unrelated/additive tables cannot compensate for a missing feature relation.
  */
 export const MIN_APP_TABLE_COUNT = 27;
 

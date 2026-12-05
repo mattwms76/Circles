@@ -15,7 +15,11 @@ import {
 
 import { assertUserVisibleToViewer } from "./age-space";
 import { apiError, liveHostId } from "./api-error";
-import { loadLiveTransportOrNull } from "./live-handlers-shared";
+import {
+  enqueueLiveCleanupInTransaction,
+  enqueueLiveParticipantCleanupInTransaction,
+  finalizeLiveCleanupPostCommit,
+} from "./live-cleanup";
 import {
   assertActiveParticipantInTransaction,
   assertCurrentLiveHostRole,
@@ -49,7 +53,6 @@ import {
   type LiveSignalKind,
 } from "./live-service";
 import { isLiveAudienceAtCapacity } from "./live-transport";
-import { removeLiveKitParticipant } from "./livekit-rooms";
 import { assertPlatformFeature } from "./platform-settings";
 import { requireDb } from "./require-db";
 
@@ -92,6 +95,17 @@ export async function handleLiveJoin(
       );
       const priorGeneration = stream.hostGeneration;
       const generation = priorGeneration + 1;
+      if (transport.kind === "sfu") {
+        await enqueueLiveCleanupInTransaction(tx, {
+          streamId: stream.id,
+          hostGeneration: priorGeneration,
+          identity: null,
+        });
+        await enqueueLiveCleanupInTransaction(tx, {
+          streamId: stream.id,
+          identity: null,
+        });
+      }
       await tx
         .update(streams)
         .set({ hostGeneration: generation })
@@ -122,9 +136,10 @@ export async function handleLiveJoin(
               new Date(now.getTime() - VIEWER_LEASE_MS),
             ),
           ),
-        );
-      // SFU viewers stay subscribed to the room and pick up the new host
-      // track; only P2P viewers need a server-issued restart signal.
+        )
+        .limit(5000);
+      // P2P uses restart signals; SFU viewers discover the new room generation
+      // from their current-generation heartbeat and rejoin once.
       const restartSignals =
         transport.kind === "p2p"
           ? createHostGenerationRestartSignals({
@@ -208,6 +223,17 @@ export async function handleLiveJoin(
         set: { joinedAt: now, lastSeenAt: now, generation, leftAt: null },
       });
     if (existingViewer) {
+      if (transport.kind === "sfu")
+        await enqueueLiveParticipantCleanupInTransaction(
+          tx,
+          {
+            streamId: stream.id,
+            userId: ctx.user.id,
+            role: "viewer",
+            generation: existingViewer.generation,
+          },
+          stream.hostGeneration,
+        );
       await purgeParticipantGenerationSignalsInTransaction(tx, {
         streamId: stream.id,
         participantId: ctx.user.id,
@@ -405,6 +431,16 @@ export async function handleLiveLeave(
       forbidden("This live media session has been replaced.");
     }
 
+    await enqueueLiveParticipantCleanupInTransaction(
+      tx,
+      {
+        streamId: stream.id,
+        userId: ctx.user.id,
+        role: "viewer",
+        generation: input.generation,
+      },
+      stream.hostGeneration,
+    );
     // Signals and the leave notification are coupled to the successful CAS,
     // never merely to a stale pre-update viewer read. Hosts reconcile current
     // peer authority before polling, so only the newest leave wakeup is
@@ -431,16 +467,7 @@ export async function handleLiveLeave(
       });
     }
   });
-  const transport = loadLiveTransportOrNull();
-  if (transport?.kind === "sfu") {
-    // The successful generation CAS above proves this exact session left; a
-    // newer generation cannot exist yet without a later join for this user.
-    await removeLiveKitParticipant(
-      transport.livekit,
-      input.streamId,
-      ctx.user.id,
-    );
-  }
+  await finalizeLiveCleanupPostCommit(db, input.streamId);
   return { success: true } as const;
 }
 
