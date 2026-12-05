@@ -792,6 +792,7 @@
     "circles_media.socialUploadBudgets",
     "circles_media.socialUploadReservations",
     "circles_ops.health_runs",
+    "circles_retention.holds",
     "circles_admin.audit",
     "circles_admin.auth_subjects",
     "circles_admin.entity_state",
@@ -802,10 +803,13 @@
     "circles_admin.supabase_sessions"
   ],
   "recreate_empty": [
+    "circles_app.applicationSessions",
     "circles_auth.oauth_pending_states",
     "circles_auth.google_flows",
     "circles_auth.google_handoffs",
-    "circles_auth.google_deletion_proofs"
+    "circles_auth.google_deletion_proofs",
+    "circles_admin.sessions",
+    "circles_admin.supabase_sessions"
   ],
   "provider_owned_exclusions": [
     "provider_auth_accounts",
@@ -819,6 +823,16 @@
     "both_dedicated_and_legacy_material_required_when_used": true,
     "plaintext_output": false,
     "full_database_archive": "separate_owner_approved_encrypted_archive"
+  },
+  "application_content_recovery": {
+    "profile": "selected-current-feature-source-v1",
+    "tool_owned_synthetic_source_and_target": true,
+    "all_present_declared_durable_rows_and_sequences": true,
+    "original_ciphertext_keys": true,
+    "source_schema_first_restore": true,
+    "admitted_db14_and_0067_health_replay": true,
+    "full_original_operational_lineage": false,
+    "full_original_lineage_material_required": true
   },
   "runtime_dml": {
     "liveCleanupJobs": [
@@ -1461,12 +1475,36 @@
       "sha256": "932e3fdefdf59a5009b6231d0cb3c2d0d05543b2ae8b680c735ca0e0a7ef375f"
     },
     {
+      "path": "operations/migrations/0067_circles_ops_current_health.sql",
+      "sha256": "670e0001033be661254d2682f39f776dfc306f7925ad6bb61d0243967cf1ed9b"
+    },
+    {
       "path": "operations/recovery/foundation-catalog.json",
       "sha256": "36a11c0276db6605402399c9baee4fd85745422b5767c45de9d86c8948f3f011"
     },
     {
+      "path": "scripts/application-content-recovery.mjs",
+      "sha256": "3b88d162b55e5246bced6388cdae101ae162ef09e4f81655f43d32e383bb61aa"
+    },
+    {
+      "path": "scripts/build-current-daily-health.mjs",
+      "sha256": "8ef264dae266167fe7a85b3c85dc42611f8fdab3d6dd60c78b050487fe1dfb7d"
+    },
+    {
+      "path": "scripts/lib/application-content-catalog.mjs",
+      "sha256": "1371ffef576eb95f82251618395b2c0b72ccb92c1c1b249d3f3740e8b36b7d1a"
+    },
+    {
+      "path": "scripts/lib/application-content-synthetic.mjs",
+      "sha256": "c247b565dd5983d73146218cb48724a1636e8ed21b5205a28468857c508bdd9a"
+    },
+    {
       "path": "scripts/recovery-ciphertext.mjs",
       "sha256": "f39f376ae2b174b8c3a64bc4c7ef6cc1c50a0ff29933c05dd80d492cd53db74f"
+    },
+    {
+      "path": "scripts/rehearse-application-content-recovery.mjs",
+      "sha256": "dace31926f62baf934d67eec762ac6d588d3baf4baf05e8542580939264e7f32"
     },
     {
       "path": "server/_core/database-contracts.ts",
@@ -1487,6 +1525,10 @@
     {
       "path": "shared/database-recovery-contract.mjs",
       "sha256": "da17222cd117dd95bc425d577e78cd389138c071adfe1e9b91bb28d2be4c84b2"
+    },
+    {
+      "path": "tests/fixtures/daily-health-2026-12-03.sql",
+      "sha256": "32887038b50f793461d3ffc31e0dd32eeb3a7de4ff45c6955f53237b85780307"
     }
   ],
   "migration_inventory": [
@@ -1765,8 +1807,12 @@
     {
       "path": "operations/migrations/0066_circles_push_locale.sql",
       "sha256": "932e3fdefdf59a5009b6231d0cb3c2d0d05543b2ae8b680c735ca0e0a7ef375f"
+    },
+    {
+      "path": "operations/migrations/0067_circles_ops_current_health.sql",
+      "sha256": "670e0001033be661254d2682f39f776dfc306f7925ad6bb61d0243967cf1ed9b"
     }
   ],
-  "integration_rule": "Accept actual 0061-0066 deltas first; extend mandatory columns, DML, policies, sequences, auxiliary relations and fixtures together. Regeneration is source preparation, never rollout or restore assurance.",
-  "contract_sha256": "4333667353538f8f9e65726fefd902332e8993380df7c9548743a406c379b5a5"
+  "integration_rule": "Accept actual 0061-0067 deltas and genuine admitted DB-14 health/receipt replay; extend mandatory columns, DML, policies, sequences, auxiliary relations and fixtures together. Regeneration and selected-source recovery are not complete original-lineage rollout or restore assurance.",
+  "contract_sha256": "93692cefc40dce26e9418ee99dbc43af6a99cda0f13d06c7bb6c5af128dc6127"
 }

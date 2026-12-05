@@ -42,6 +42,12 @@ export function buildCurrentRecoveryManifest(sourceRoot = ROOT) {
     "server/social-core.ts",
     "server/_core/database-contracts.ts",
     "scripts/recovery-ciphertext.mjs",
+    "scripts/application-content-recovery.mjs",
+    "scripts/lib/application-content-catalog.mjs",
+    "scripts/lib/application-content-synthetic.mjs",
+    "scripts/rehearse-application-content-recovery.mjs",
+    "scripts/build-current-daily-health.mjs",
+    "tests/fixtures/daily-health-2026-12-03.sql",
   ].sort();
   const source_files = files.map((filename) => ({
     path: filename,
@@ -61,6 +67,7 @@ export function buildCurrentRecoveryManifest(sourceRoot = ROOT) {
       "circles_media.socialUploadBudgets",
       "circles_media.socialUploadReservations",
       "circles_ops.health_runs",
+      "circles_retention.holds",
       ...[
         "audit",
         "auth_subjects",
@@ -73,10 +80,13 @@ export function buildCurrentRecoveryManifest(sourceRoot = ROOT) {
       ].map((t) => `circles_admin.${t}`),
     ],
     recreate_empty: [
+      "circles_app.applicationSessions",
       "circles_auth.oauth_pending_states",
       "circles_auth.google_flows",
       "circles_auth.google_handoffs",
       "circles_auth.google_deletion_proofs",
+      "circles_admin.sessions",
+      "circles_admin.supabase_sessions",
     ],
     provider_owned_exclusions: [
       "provider_auth_accounts",
@@ -91,6 +101,16 @@ export function buildCurrentRecoveryManifest(sourceRoot = ROOT) {
       plaintext_output: false,
       full_database_archive: "separate_owner_approved_encrypted_archive",
     },
+    application_content_recovery: {
+      profile: "selected-current-feature-source-v1",
+      tool_owned_synthetic_source_and_target: true,
+      all_present_declared_durable_rows_and_sequences: true,
+      original_ciphertext_keys: true,
+      source_schema_first_restore: true,
+      admitted_db14_and_0067_health_replay: true,
+      full_original_operational_lineage: false,
+      full_original_lineage_material_required: true,
+    },
     runtime_dml: REQUIRED_TABLE_DML,
     exact_policy_sets: Object.fromEntries(
       Object.entries(APPLICATION_POLICY_VARIANTS).map(([name, rows]) => [
@@ -99,11 +119,14 @@ export function buildCurrentRecoveryManifest(sourceRoot = ROOT) {
       ]),
     ),
     source_files,
-    migration_inventory: source_files.filter((file) =>
-      file.path.endsWith(".sql"),
+    migration_inventory: source_files.filter(
+      (file) =>
+        file.path.endsWith(".sql") &&
+        (file.path.startsWith("operations/migrations/") ||
+          file.path.startsWith("drizzle/")),
     ),
     integration_rule:
-      "Accept actual 0061-0066 deltas first; extend mandatory columns, DML, policies, sequences, auxiliary relations and fixtures together. Regeneration is source preparation, never rollout or restore assurance.",
+      "Accept actual 0061-0067 deltas and genuine admitted DB-14 health/receipt replay; extend mandatory columns, DML, policies, sequences, auxiliary relations and fixtures together. Regeneration and selected-source recovery are not complete original-lineage rollout or restore assurance.",
   };
   return { ...value, contract_sha256: sha(JSON.stringify(value)) };
 }

@@ -211,6 +211,37 @@ test("actual selected baseline/age/audit/report/reaction SQL retains append-only
 test("source recovery scope checks checksums; owner assertions cannot masquerade as observed recovery", () => {
   const manifest = buildCurrentRecoveryManifest();
   assert.equal(validateCurrentRecoveryManifest(manifest).valid, true);
+  assert.equal(
+    manifest.application_content_recovery.full_original_operational_lineage,
+    false,
+  );
+  assert.equal(
+    manifest.application_content_recovery.admitted_db14_and_0067_health_replay,
+    true,
+  );
+  assert.ok(
+    manifest.additional_durable_relations.includes("circles_retention.holds"),
+  );
+  assert.ok(
+    manifest.recreate_empty.includes("circles_app.applicationSessions"),
+  );
+  assert.ok(
+    manifest.source_files.some(
+      (file) => file.path === "scripts/application-content-recovery.mjs",
+    ),
+  );
+  assert.ok(
+    manifest.migration_inventory.some(
+      (file) =>
+        file.path ===
+        "operations/migrations/0067_circles_ops_current_health.sql",
+    ),
+  );
+  assert.ok(
+    !manifest.migration_inventory.some((file) =>
+      file.path.startsWith("tests/"),
+    ),
+  );
   const drift = structuredClone(manifest);
   drift.private_relations.pop();
   assert.equal(validateCurrentRecoveryManifest(drift).valid, false);

@@ -124,8 +124,21 @@ if (["all", "auth-provider"].includes(suite))
       `--outputFile=${path.join(output, "auth-provider.junit.xml")}`,
     ],
   ]);
-if (["all", "recovery"].includes(suite))
-  for (const major of [16, 17])
+if (["all", "recovery"].includes(suite)) {
+  steps.push([
+    "current-health-application-recovery-pg16-pg17",
+    [
+      vitest,
+      "run",
+      "--config",
+      "vitest.application-content-recovery.config.mjs",
+      "--maxWorkers=1",
+      "--reporter=default",
+      "--reporter=junit",
+      `--outputFile=${path.join(output, "application-content-recovery.junit.xml")}`,
+    ],
+  ]);
+  for (const major of [16, 17]) {
     steps.push([
       `current-recovery-pg${major}`,
       [
@@ -136,6 +149,18 @@ if (["all", "recovery"].includes(suite))
         String(major),
       ],
     ]);
+    steps.push([
+      `application-content-recovery-pg${major}`,
+      [
+        "--import",
+        "tsx",
+        "scripts/rehearse-application-content-recovery.mjs",
+        "--pg-major",
+        String(major),
+      ],
+    ]);
+  }
+}
 try {
   for (const [name, command] of steps) {
     process.stdout.write(
