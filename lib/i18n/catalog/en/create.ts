@@ -73,7 +73,6 @@ export const create = {
   eGSundayCoffeeClub: "e.g. Sunday Coffee Club",
   whatAreWeTalkingAbout: "What are we talking about?",
   aboutYourCircle: "ABOUT YOUR CIRCLE",
-  description: "DESCRIPTION",
   yourStory: "YOUR STORY",
   yourMoment: "YOUR MOMENT",
   whatBringsYourPeopleTogether: "What brings your people together?",
@@ -85,10 +84,6 @@ export const create = {
   checkingRetrySafePublishing: "Checking retry-safe publishing…",
   retrySafePublishingIsNotEnabled:
     "Retry-safe publishing is not enabled yet. You can record and preview locally; Publish is unavailable until the reviewed database update is installed.",
-  circleCoversNeedAJpegPng:
-    "Circle covers need a JPEG, PNG, or WebP photo. The video was removed.",
-  chooseASupportedCoverPhotoFor:
-    "Choose a supported cover photo for your circle.",
   photoLibraryCouldNotOpenCheck:
     "Photo library could not open. Check your device permissions.",
   liveBroadcastingNeedsACirclesDevelopment:
@@ -115,4 +110,13 @@ export const create = {
     "This draft could not be published. Check its media and caption, then try again.",
   couldNotShareYourDraftIs:
     "Could not share. Your draft is still here. Please try again.",
+  d2DiscardTitle: "Discard this draft?",
+  d2DiscardBody:
+    "Your text, settings and selected media will be removed. This cannot be undone.",
+  d2KeepEditing: "Keep editing",
+  d2Discard: "Discard",
+  d2ModeTitle: "Remove this media and change mode?",
+  d2ModeBody:
+    "This mode cannot use your selected media. Keep editing to retain your mode and preview, or discard the media to continue.",
+  d2DiscardMedia: "Discard media and change mode",
 } as const;

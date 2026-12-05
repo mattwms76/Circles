@@ -41,7 +41,12 @@ import {
 import type { Circle } from "@/shared/social";
 import { useOnboardingScreenData } from "../hooks/server/use-onboarding-screen-data";
 import { useOnboardingWizardData } from "../hooks/server/use-onboarding-wizard-data";
-import { t } from "../lib/i18n";
+import { t, localizeFixedMessage } from "../lib/i18n";
+import {
+  interestLabel,
+  interestRecommendationLabel,
+} from "../lib/design-d5-interest-label";
+import { countNoun } from "../lib/count-copy";
 import { circleCategoryLabel } from "../lib/circle-category-label";
 import { useLocale } from "../lib/i18n/use-locale";
 
@@ -125,6 +130,7 @@ export function InterestChooser({
   disabled: boolean;
   onToggle: (interest: InterestId) => void;
 }) {
+  useLocale();
   const [availableWidth, setAvailableWidth] = useState(0);
   const columns = availableWidth >= 640 ? 2 : 1;
   return (
@@ -142,7 +148,7 @@ export function InterestChooser({
           <Pressable
             key={interest.id}
             accessibilityRole="checkbox"
-            accessibilityLabel={interest.label}
+            accessibilityLabel={interestLabel(interest.id)}
             {...controlAccessibilityProps(
               { checked, disabled: disabled || limitReached },
               "checkbox",
@@ -186,7 +192,7 @@ export function InterestChooser({
               size={20}
             />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <T variant="bodyStrong">{interest.label}</T>
+              <T variant="bodyStrong">{interestLabel(interest.id)}</T>
             </View>
           </Pressable>
         );
@@ -244,8 +250,12 @@ export function RecommendationCard({
           <T style={{ color: C.secondary, fontSize: 12 }}>
             {t("onboarding.circle", {
               memberCount: circle.memberCount,
-              value: circle.memberCount === 1 ? "member" : "members",
-              privacy: circle.privacy,
+              value: countNoun(circle.memberCount, "member"),
+              privacy: t(
+                circle.privacy === "public"
+                  ? "onboarding.publicPrivacy"
+                  : "onboarding.privatePrivacy",
+              ),
             })}
           </T>
         </View>
@@ -717,7 +727,7 @@ function OnboardingWizard({
           </T>
         </Pressable>
         <StatusMessage
-          message={outcome?.message}
+          message={localizeFixedMessage(outcome?.message, ["onboarding"])}
           tone={outcome?.tone}
           testID="onboarding-status"
         />
@@ -790,7 +800,7 @@ function OnboardingWizard({
               <RecommendationCard
                 key={item.circle.id}
                 circle={item.circle}
-                reason={item.reason}
+                reason={interestRecommendationLabel(item.matchedInterests)}
                 joined={
                   item.circle.joined === true || joinedIds.has(item.circle.id)
                 }
@@ -841,7 +851,7 @@ function OnboardingWizard({
           </Pressable>
         </View>
         <StatusMessage
-          message={outcome?.message}
+          message={localizeFixedMessage(outcome?.message, ["onboarding"])}
           tone={outcome?.tone}
           testID="onboarding-status"
         />
@@ -933,7 +943,7 @@ function OnboardingWizard({
                 <T style={{ color: C.secondary, fontSize: 12 }}>
                   {t("onboarding.public", {
                     memberCount: circle.memberCount,
-                    value: circle.memberCount === 1 ? "member" : "members",
+                    value: countNoun(circle.memberCount, "member"),
                   })}
                 </T>
               </View>
@@ -980,7 +990,7 @@ function OnboardingWizard({
         </T>
       </Pressable>
       <StatusMessage
-        message={outcome?.message}
+        message={localizeFixedMessage(outcome?.message, ["onboarding"])}
         tone={outcome?.tone}
         testID="onboarding-status"
       />

@@ -1,10 +1,11 @@
+import { appealDraftState } from "../../lib/design-d6-appeal-outcome";
+import { MODERATION_NOTE_MAX } from "../../shared/moderation";
 import { useCallback } from "react";
 import { Alert, Platform } from "react-native";
 import { type ModerationDecision } from "@/shared/moderation";
 import {
   isConfirmedModerationAuthorityLoss,
   serializeModerationNote,
-  validateModerationNote,
 } from "@/lib/moderation-ui";
 import {
   invalidateModerationViews,
@@ -117,9 +118,9 @@ export function useModerationResolution(
         return;
       }
 
-      const validationError = validateModerationNote(note);
-      if (validationError) {
-        setResolutionStatus({ message: validationError, tone: "error" });
+      const draft = appealDraftState(note, MODERATION_NOTE_MAX);
+      if (draft.overLimit) {
+        // The form already announces the precise repair; do not duplicate that status here.
         return;
       }
 

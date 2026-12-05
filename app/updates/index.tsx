@@ -1,3 +1,4 @@
+import { d6Copy } from "../../lib/design-d6-copy";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -453,7 +454,13 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
               style={{ alignSelf: "center", marginTop: 4 }}
             />
           ) : (
-            <T style={styles.endCopy}>{t("activity.youreAllCaughtUp")}</T>
+            <View>
+              <T style={styles.endCopy}>{d6Copy("endUpdates")}</T>
+              {unreadState.isAuthorityAvailable &&
+              unreadState.value?.count === 0 ? (
+                <T style={styles.endCopy}>{t("activity.youreAllCaughtUp")}</T>
+              ) : null}
+            </View>
           )}
         </View>
       )}

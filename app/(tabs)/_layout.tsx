@@ -1,8 +1,13 @@
+import { controlFocusStyle } from "../../lib/ui-accessibility";
+import {
+  destinationAccessibilityProps,
+  destinationPressHandler,
+} from "../../lib/app-navigation-state";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import React from "react";
 import { Tabs, useRouter } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, Icon, T, type IconName } from "@/components/circles-ui";
 import { useCircles } from "@/hooks/circles-context";
@@ -68,36 +73,58 @@ export function TabBar({ state, navigateToTab }: TabBarProps) {
                 accessibilityLabel={t("shell.shareAMomentOrCreateA")}
                 accessibilityRole="button"
                 onPress={() => requireAuth(() => router.push("/create"))}
-                style={{
-                  width: 44,
-                  height: 44,
-                  backgroundColor: C.action,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 15,
-                  marginHorizontal: 5,
-                  marginTop: -5,
-                }}
+                style={({
+                  pressed,
+                  focused,
+                }: {
+                  pressed: boolean;
+                  focused?: boolean;
+                }) => [
+                  {
+                    width: 44,
+                    height: 44,
+                    backgroundColor: pressed ? C.actionPressed : C.action,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: 15,
+                    marginHorizontal: 5,
+                    marginTop: -5,
+                  },
+                  controlFocusStyle(focused === true, Platform.OS),
+                ]}
               >
                 <Icon name="add" color={C.actionText} size={27} />
               </Pressable>
             )}
             <Pressable
-              accessibilityRole="tab"
+              accessibilityRole={Platform.OS === "web" ? "link" : "tab"}
               accessibilityLabel={item[3]}
-              {...controlAccessibilityProps({ selected }, "tab")}
-              onPress={() => navigateToTab(route.key)}
-              style={{
-                // Three shares (others keep their 44-point minimum) give the one visible
-                // caption about 110 points at 320 wide: enough for "Discover" at 2× text.
-                flex: captionMode === "selected" && selected ? 3 : 1,
-                minWidth: 44,
-                minHeight: 44,
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 4,
-                paddingHorizontal: 2,
-              }}
+              {...(Platform.OS === "web"
+                ? {
+                    ...destinationAccessibilityProps(
+                      "web",
+                      route.name === "index" ? "/" : `/${route.name}`,
+                    ),
+                    "aria-current": selected ? ("page" as const) : undefined,
+                  }
+                : controlAccessibilityProps({ selected }, "tab"))}
+              onPress={destinationPressHandler(Platform.OS, () =>
+                navigateToTab(route.key),
+              )}
+              style={({ focused }: { pressed: boolean; focused?: boolean }) => [
+                {
+                  // Three shares (others keep their 44-point minimum) give the one visible
+                  // caption about 110 points at 320 wide: enough for "Discover" at 2× text.
+                  flex: captionMode === "selected" && selected ? 3 : 1,
+                  minWidth: 44,
+                  minHeight: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 4,
+                  paddingHorizontal: 2,
+                },
+                controlFocusStyle(focused === true, Platform.OS),
+              ]}
             >
               <Icon
                 name={selected ? item[1] : item[0]}

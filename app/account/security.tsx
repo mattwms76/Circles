@@ -29,7 +29,7 @@ import {
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
 } from "@/shared/email-auth-contract";
 import { useAccountSecurityContentData } from "../../hooks/server/use-account-security-content-data";
-import { t } from "../../lib/i18n";
+import { t, localizeFixedMessage } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function AccountSecurityScreen() {
@@ -349,7 +349,13 @@ function PasswordChangeForm({
         returnKeyType="done"
       />
       {(validation || request.error) && (
-        <StatusMessage message={validation ?? request.error} tone="error" />
+        <StatusMessage
+          message={localizeFixedMessage(validation ?? request.error, [
+            "auth",
+            "account",
+          ])}
+          tone="error"
+        />
       )}
       <Button
         title={t("account.changePassword")}

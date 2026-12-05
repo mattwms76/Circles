@@ -90,6 +90,9 @@ vi.mock("@/components/circles-ui", () => ({
 vi.mock("@/components/email-auth-form", () => ({
   EmailAuthForm: "EmailAuthForm",
 }));
+vi.mock("../components/status-message", () => ({
+  StatusMessage: "StatusMessage",
+}));
 vi.mock("@/components/status-message", () => ({
   StatusMessage: "StatusMessage",
 }));
@@ -171,6 +174,9 @@ function renderProvider(queryClient: QueryClient) {
         mocks.events.push("navigation");
       },
     }),
+    // Recovery UI has its own mounted-hook fixtures; do not mix its state slots
+    // with this existing plain-function provider lifecycle harness.
+    ["SecureSignOutRecoveryModal"],
   );
   if (!isValidElement<{ value: CirclesState }>(tree))
     throw new Error("Expected context provider");

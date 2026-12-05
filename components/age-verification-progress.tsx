@@ -1,4 +1,5 @@
-import { featureText as pf } from "../lib/profile-feature-copy";
+import { t, localizeFixedMessage } from "../lib/i18n";
+import { useLocale } from "../lib/i18n/use-locale";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { trpc } from "../lib/trpc";
@@ -8,6 +9,7 @@ import { Button, T } from "./circles-ui";
 import { StatusMessage } from "./status-message";
 
 export function AgeVerificationProgress() {
+  useLocale();
   const { user } = useCircles();
   const actorId = user?.id ?? null;
   const boundary = useScopedUiOperation(actorId, "age-verification");
@@ -55,11 +57,7 @@ export function AgeVerificationProgress() {
         void utils.onboarding.ageStatus.invalidate();
     } catch {
       if (boundary.isCurrent(operation))
-        setMessage(
-          pf(
-            "Age verification could not be retried. Your account remains pending; try checking progress later.",
-          ),
-        );
+        setMessage(t("ageGate.verificationRetryError"));
     } finally {
       flight.current = false;
       if (boundary.isCurrent(operation)) setPending(false);
@@ -67,17 +65,11 @@ export function AgeVerificationProgress() {
   }
   return (
     <View style={{ gap: 12 }}>
-      <T>
-        {pf(
-          "Your immutable date of birth is not resubmitted or changed. A configured provider must confirm verification before access is allowed.",
-        )}
-      </T>
+      <T>{t("ageGate.verificationHelp")}</T>
       {progress.isError && (
         <StatusMessage
           tone="error"
-          message={pf(
-            "Verification progress could not be checked. No cached result grants access.",
-          )}
+          message={t("ageGate.verificationProgressError")}
         />
       )}
       {state && (
@@ -85,27 +77,23 @@ export function AgeVerificationProgress() {
           tone="info"
           message={
             state.state === "pending"
-              ? pf(
-                  "Verification is pending. Provider configuration or availability may still be required.",
-                )
+              ? t("ageGate.verificationPending")
               : state.state === "verified"
-                ? pf("Verification confirmed. Refreshing account access…")
+                ? t("ageGate.verificationConfirmed")
                 : state.state === "rejected"
-                  ? pf(
-                      "Verification was not accepted. Account policy still applies.",
-                    )
-                  : pf("No verification request is available yet.")
+                  ? t("ageGate.verificationRejected")
+                  : t("ageGate.verificationUnavailable")
           }
         />
       )}
       <Button
-        title={pf("Check age verification progress")}
+        title={t("ageGate.checkVerification")}
         secondary
         disabled={pending || progress.isFetching}
         onPress={() => void progress.refetch()}
       />
       <Button
-        title={pf("Retry pending verification")}
+        title={t("ageGate.retryVerification")}
         secondary
         disabled={pending || !state?.retryAvailable}
         loading={pending}
@@ -114,10 +102,15 @@ export function AgeVerificationProgress() {
       {state?.retryAfterSeconds !== null &&
         state?.retryAfterSeconds !== undefined && (
           <T variant="meta">
-            {pf("Retry guidance:")} {state.retryAfterSeconds} {pf("seconds.")}
+            {t("ageGate.verificationRetryAfter", {
+              seconds: state.retryAfterSeconds,
+            })}
           </T>
         )}
-      <StatusMessage tone="error" message={message} />
+      <StatusMessage
+        tone="error"
+        message={localizeFixedMessage(message, ["ageGate"])}
+      />
     </View>
   );
 }

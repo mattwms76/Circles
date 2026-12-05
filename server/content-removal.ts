@@ -4,6 +4,8 @@ import { comments, conversations, messages, posts } from "../drizzle/schema";
 import { contentTakedowns } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { isTakenDown } from "./age-space";
+import type { ModerationContentOutcome } from "../shared/moderation";
+import type { Post } from "../shared/social";
 import {
   assertTakedownNotPurged,
   insertTakedownIfAbsent,
@@ -18,6 +20,22 @@ type Db = CirclesDatabase | CirclesTransaction;
 
 type RemovalReason =
   "author_deleted" | "moderator_removed" | "circle_moderation";
+
+/**
+ * The caller has already authorized the retained case. Only an existing ordinary-content
+ * read can establish availability. A confirmed null hides all reasons; operational failure
+ * yields unknown, never a fabricated permanent deletion or restoration promise.
+ */
+export async function readAppealContentOutcome(
+  read: () => Promise<Post | null>,
+): Promise<{ post: Post | null; contentOutcome: ModerationContentOutcome }> {
+  try {
+    const post = await read();
+    return { post, contentOutcome: post ? "restored" : "unavailable" };
+  } catch {
+    return { post: null, contentOutcome: "unknown" };
+  }
+}
 
 /**
  * Soft delete. The row stays in the database as evidence (for reports, appeals and lawful

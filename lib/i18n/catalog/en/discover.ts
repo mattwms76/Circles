@@ -64,4 +64,5 @@ export const discover = {
     other: "Open Live now, {count} live sessions",
   },
   liveNow: "Live now · {liveCount}",
+  d4SeeAllPeople: "See all people",
 } as const;

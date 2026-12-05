@@ -7,6 +7,8 @@ export const MODERATION_NOTE_MAX = 500;
 export const MODERATION_REASONS_MAX = 20;
 export const MODERATION_HISTORY_MAX = 20;
 export type ModerationDecision = "keep" | "remove";
+/** Current ordinary-content availability, not a promise inferred from appeal status. */
+export type ModerationContentOutcome = "restored" | "unavailable" | "unknown";
 export type ModerationStatus = "open" | "kept" | "removed";
 export type ModerationFilter = "open" | "resolved" | "pending_appeals";
 export type ModerationScope = { circleId: number; viewerScope: number };
@@ -46,6 +48,8 @@ export type ModerationDetail = ModerationScope & {
   appeal: ModerationAppeal | null;
   /** The 90-day hold on a removed post; null when not removed or not yet tracked. */
   hold: RemovedContentHold | null;
+  /** Optional for legacy DTOs. Only supplied for an overturned appeal. */
+  contentOutcome?: ModerationContentOutcome;
 };
 export type ModerationResolution = ModerationScope & {
   caseId: number;

@@ -2,7 +2,7 @@ name: Circles current-feature regression evidence
 
 on:
   push:
-    branches: [main, implement/phases-1-9]
+    branches: [main, implement/phases-1-9, design/d0-d7]
   pull_request:
   workflow_dispatch:
 

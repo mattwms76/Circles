@@ -39,6 +39,8 @@ export function useChatActions(
     | "setText"
     | "setUncertainDeliveryOperation"
     | "text"
+    | "transcriptAnchor"
+    | "scroll"
     | "uploadedMediaUrl"
     | "user"
   > &
@@ -74,6 +76,8 @@ export function useChatActions(
     setText,
     setUncertainDeliveryOperation,
     text,
+    transcriptAnchor,
+    scroll,
     upload,
     uploadedMediaUrl,
     user,
@@ -81,6 +85,10 @@ export function useChatActions(
     writeActor,
   } = ctx;
   const [writer] = useState(createReceiptWriteController);
+  // Presentation of the existing single flight, not a second delivery/queue state.
+  const [sendingStage, setSendingStage] = useState<
+    "preparing" | "uploading" | "sending" | null
+  >(null);
   const outbox = useTextOutbox();
   const submitted = useRef<{
     operation: MessageCompositionOperation;
@@ -88,8 +96,10 @@ export function useChatActions(
   } | null>(null);
   const [receiptPending, setReceiptPending] = useState(false);
   function loadEarlierMessages() {
-    if (!chatAuthorityLocked && !isFetchingEarlierMessages)
+    if (!chatAuthorityLocked && !isFetchingEarlierMessages) {
+      transcriptAnchor.current.holdPosition();
       void messages.fetchNextPage();
+    }
   }
   async function selectMedia() {
     if (chatAuthorityLocked || deliveryUncertain || sendFlight.current.isActive)
@@ -167,6 +177,11 @@ export function useChatActions(
             operation,
           ));
     setSendingMedia(true);
+    setSendingStage(
+      !writer.current() && asset && !uploadedMediaUrl.current
+        ? "preparing"
+        : "sending",
+    );
     let sendWasAttempted = false;
     try {
       let media = uploadedMediaUrl.current ?? undefined;
@@ -174,6 +189,7 @@ export function useChatActions(
       if (!writer.current() && asset && !media) {
         const base64 = await assetBase64(asset);
         if (!current()) return;
+        setSendingStage("uploading");
         media = (
           await upload.mutateAsync({ base64, mimeType: supportedMime(asset) })
         ).url;
@@ -181,6 +197,7 @@ export function useChatActions(
         uploadedMediaUrl.current = media;
       }
       sendWasAttempted = true;
+      setSendingStage("sending");
       submitted.current = { operation, actor };
       const receipt = await writer.execute(
         {
@@ -198,6 +215,7 @@ export function useChatActions(
       setUncertainDeliveryOperation(null);
       setText("");
       setAsset(null);
+      transcriptAnchor.current.followLatest(scroll.current);
       if (receipt.status === "removed")
         notify(offlineText("messageRemoved"), "info");
       // Receipt settlement grants no read authority after a denial.
@@ -226,7 +244,10 @@ export function useChatActions(
       } else notify(t("chat.weCouldntPrepareThisAttachmentTry"), "error");
     } finally {
       sendFlight.current.finish(operation);
-      if (current()) setSendingMedia(false);
+      if (current()) {
+        setSendingMedia(false);
+        setSendingStage(null);
+      }
     }
   }
   async function reconcileMessage() {
@@ -319,6 +340,7 @@ export function useChatActions(
     selectMedia,
     sendMessage,
     queueMessage,
+    sendingStage,
     reconcileMessage,
     receiptPending,
   };

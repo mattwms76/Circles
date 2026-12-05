@@ -229,3 +229,29 @@ export function hasMessage(key: string): boolean {
     undefined
   );
 }
+
+/** Only call for fixed product feedback, never user-authored content or provider errors.
+ * Exact catalog matches let retained errors/notices change language in place.
+ */
+export function localizeFixedMessage(
+  message: string | null | undefined,
+  namespaces: readonly string[],
+): string | null {
+  if (!message) return null;
+  for (const namespace of namespaces) {
+    const source = (en as TranslatedCatalog)[
+      namespace as keyof TranslatedCatalog
+    ];
+    for (const [name, text] of Object.entries(source ?? {})) {
+      if (typeof text !== "string" || /\{\w+\}/.test(text)) continue;
+      const key = `${namespace}.${name}`;
+      const spanish = lookup(catalogFor("es"), namespace, name);
+      if (
+        message === text ||
+        (typeof spanish === "string" && message === spanish)
+      )
+        return t(key as import("./types").PlainMessageKey);
+    }
+  }
+  return message;
+}

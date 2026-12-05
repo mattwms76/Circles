@@ -85,6 +85,7 @@ vi.mock("expo-linking", () => ({ getInitialURL: vi.fn() }));
 vi.mock("@/components/circles-ui", () => ({
   ago: () => "just now",
   Button: "Button",
+  Input: "Input",
   C: {
     action: "#A53728",
     bg: "#F9F8F5",
@@ -109,6 +110,7 @@ vi.mock("@/components/circles-ui", () => ({
 vi.mock("../components/circles-ui", () => ({
   ago: () => "just now",
   Button: "Button",
+  Input: "Input",
   C: {
     action: "#A53728",
     bg: "#F9F8F5",
@@ -321,7 +323,9 @@ function moderationStatusElement(
     viewerId: 7,
     onBack: vi.fn(),
   });
-  const statusElements = elementsOfType(workspace, StatusMessage);
+  const statusElements = elementsOfType(workspace, StatusMessage).filter(
+    (element) => element.props?.testID === "moderation-resolution-status",
+  );
   expect(statusElements).toHaveLength(1);
   return statusElements[0]!;
 }

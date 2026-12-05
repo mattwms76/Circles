@@ -297,9 +297,20 @@ function ownActions(node: ReactNode): ReactNode {
     throw new Error("Expected actual scoped own-profile actions");
   hookRuntime.reset();
   hookRuntime.beginRender();
-  return (action.type as (props: Record<string, unknown>) => ReactNode)(
-    action.props,
-  );
+  const render = action.type as (props: Record<string, unknown>) => ReactNode;
+  const collapsed = render(action.props);
+  expect(
+    elements(collapsed).some(
+      (element) => element.props.testID === "profile-account-settings",
+    ),
+  ).toBe(false);
+  const settings = buttonByTitle(collapsed, "Settings");
+  expect(settings.props.expanded).toBe(false);
+  (settings.props.onPress as () => void)();
+  hookRuntime.beginRender();
+  const expanded = render(action.props);
+  expect(buttonByTitle(expanded, "Settings").props.expanded).toBe(true);
+  return expanded;
 }
 
 function byTestId(node: ReactNode, testID: string): Element {

@@ -1,3 +1,44 @@
+/** RN Web renders href-bearing Pressables as anchors. Preserve browser modifier/new-tab defaults. */
+export function destinationAccessibilityProps(platform: string, href: string) {
+  return platform === "web"
+    ? { accessibilityRole: "link" as const, href }
+    : { accessibilityRole: "button" as const };
+}
+export function destinationPressHandler(
+  platform: string,
+  navigate: () => void,
+) {
+  return (event?: {
+    preventDefault?: () => void;
+    defaultPrevented?: boolean;
+    nativeEvent?: unknown;
+    button?: number;
+    ctrlKey?: boolean;
+    metaKey?: boolean;
+    altKey?: boolean;
+    shiftKey?: boolean;
+  }) => {
+    if (platform === "web" && event) {
+      const e =
+        event.nativeEvent && typeof event.nativeEvent === "object"
+          ? event.nativeEvent
+          : event;
+      const button = "button" in e ? e.button : undefined;
+      const modified = ["ctrlKey", "metaKey", "altKey", "shiftKey"].some(
+        (key) => Reflect.get(e, key) === true,
+      );
+      if (
+        event.defaultPrevented ||
+        (typeof button === "number" && button !== 0) ||
+        modified
+      )
+        return;
+      event.preventDefault?.();
+    }
+    navigate();
+  };
+}
+
 export type AppNavigationSection =
   "home" | "discover" | "circles" | "updates" | "messages" | "profile" | "live";
 
@@ -46,11 +87,7 @@ export function resolveAppNavigationSection(
   if (matchesRoute(path, "/messages") || matchesRoute(path, "/chat")) {
     return "messages";
   }
-  if (
-    matchesRoute(path, "/profile") ||
-    matchesRoute(path, "/account/email") ||
-    matchesRoute(path, "/account/security")
-  ) {
+  if (matchesRoute(path, "/profile") || matchesRoute(path, "/account")) {
     return "profile";
   }
   if (matchesRoute(path, "/live")) return "live";
@@ -75,6 +112,7 @@ const SHELL_ESCAPE_ROUTES = [
   "/person",
   "/create",
   "/moderation",
+  "/account",
 ] as const;
 
 /** True when a narrow-layout screen needs an explicit way back to the tabbed shell. */
@@ -91,6 +129,7 @@ export function needsShellBackControl(
  */
 export function shellBackFallback(pathname: string | null | undefined): string {
   const path = normalizedPathname(pathname);
+  if (matchesRoute(path, "/account")) return "/profile";
   if (matchesRoute(path, "/chat")) return "/messages";
   if (matchesRoute(path, "/updates") && path !== "/updates") return "/updates";
   if (matchesRoute(path, "/live") && path !== "/live") return "/live";

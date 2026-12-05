@@ -7,8 +7,11 @@ import { t } from "../../lib/i18n";
 export function CreateHeader({
   draftEditingLocked,
   isDraftLocked,
-  router,
-}: Pick<CreateComposer, "draftEditingLocked" | "isDraftLocked" | "router">) {
+  requestClose,
+}: Pick<
+  CreateComposer,
+  "draftEditingLocked" | "isDraftLocked" | "requestClose"
+>) {
   return (
     <View style={{ borderBottomWidth: 1, borderColor: C.border }}>
       <View
@@ -27,11 +30,7 @@ export function CreateHeader({
           icon="close"
           onPress={() => {
             if (draftEditingLocked()) return;
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/");
-            }
+            requestClose();
           }}
           label={t("create.closeComposer")}
           disabled={isDraftLocked}

@@ -33,4 +33,6 @@ export const common = {
   refreshPermissions: "Refresh permissions",
   close: "Close",
   delete: "Delete",
+  d1Details: "Details",
+  d1HideDetails: "Hide details",
 } as const;

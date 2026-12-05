@@ -74,7 +74,6 @@ export const create = {
   eGSundayCoffeeClub: "p. ej., Club del café del domingo",
   whatAreWeTalkingAbout: "¿De qué hablamos?",
   aboutYourCircle: "ACERCA DE TU CÍRCULO",
-  description: "DESCRIPCIÓN",
   yourStory: "TU HISTORIA",
   yourMoment: "TU MOMENTO",
   whatBringsYourPeopleTogether: "¿Qué une a tu gente?",
@@ -88,10 +87,6 @@ export const create = {
     "Comprobando publicación segura ante reintentos…",
   retrySafePublishingIsNotEnabled:
     "La publicación segura ante reintentos aún no está activada. Puedes grabar y previsualizar localmente; Publicar no estará disponible hasta instalar la actualización revisada de la base de datos.",
-  circleCoversNeedAJpegPng:
-    "Las portadas de círculos requieren una foto JPEG, PNG o WebP. Se quitó el video.",
-  chooseASupportedCoverPhotoFor:
-    "Elige una foto de portada compatible para tu círculo.",
   photoLibraryCouldNotOpenCheck:
     "No se pudo abrir la biblioteca de fotos. Comprueba los permisos del dispositivo.",
   liveBroadcastingNeedsACirclesDevelopment:
@@ -118,4 +113,13 @@ export const create = {
     "No se pudo publicar este borrador. Comprueba su archivo multimedia y texto e inténtalo de nuevo.",
   couldNotShareYourDraftIs:
     "No se pudo compartir. Tu borrador sigue aquí. Inténtalo de nuevo.",
+  d2DiscardTitle: "¿Descartar este borrador?",
+  d2DiscardBody:
+    "Se eliminarán el texto, los ajustes y los archivos seleccionados. Esta acción no se puede deshacer.",
+  d2KeepEditing: "Seguir editando",
+  d2Discard: "Descartar",
+  d2ModeTitle: "¿Eliminar este archivo y cambiar de modo?",
+  d2ModeBody:
+    "Este modo no admite el archivo seleccionado. Sigue editando para conservar el modo y la vista previa, o descarta el archivo para continuar.",
+  d2DiscardMedia: "Descartar archivo y cambiar de modo",
 } as const;

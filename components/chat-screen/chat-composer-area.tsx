@@ -1,14 +1,21 @@
 import { offlineText } from "../../lib/text-outbox-copy";
-import { controlAccessibilityProps } from "../../lib/control-accessibility";
+import { useState } from "react";
+import { controlFocusStyle } from "../../lib/ui-accessibility";
 import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
-import { Pressable, TextInput, View } from "react-native";
+import { Platform, TextInput, View } from "react-native";
 import { TYPE, SPACE } from "../../lib/ui-scales";
-import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
+import { Button, C, IconButton, s, T } from "@/components/circles-ui";
 import { MAX_MESSAGE_TEXT_LENGTH } from "@/lib/messaging-state";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { QueueTextButton } from "../text-outbox-controls";
+import { d3Copy } from "../../lib/design-d3-copy";
 import { t } from "../../lib/i18n";
+
+export const CHAT_EDITOR_MAX_LINES = 5;
+export const CHAT_EDITOR_MIN_HEIGHT = 44;
+export const CHAT_EDITOR_MAX_HEIGHT =
+  TYPE.body.lineHeight * CHAT_EDITOR_MAX_LINES + SPACE[10] * 2 + 2;
 
 export function ChatComposerArea({
   asset,
@@ -24,6 +31,7 @@ export function ChatComposerArea({
   typingCount,
   chatWriteAuthority,
   sendingMedia,
+  sendingStage,
   changeChatText,
   text,
 }: Pick<
@@ -41,9 +49,17 @@ export function ChatComposerArea({
   | "typingCount"
   | "chatWriteAuthority"
   | "sendingMedia"
+  | "sendingStage"
   | "changeChatText"
   | "text"
 >) {
+  const [contentHeight, setContentHeight] = useState(CHAT_EDITOR_MIN_HEIGHT);
+  const [focused, setFocused] = useState(false);
+  const editorHeight = Math.max(
+    CHAT_EDITOR_MIN_HEIGHT,
+    Math.min(CHAT_EDITOR_MAX_HEIGHT, contentHeight),
+  );
+  const busy = send.isPending || sendingMedia;
   return (
     <>
       {!chatAuthorityLocked && typingCount > 0 && (
@@ -101,7 +117,15 @@ export function ChatComposerArea({
           />
         </View>
       )}
-      {!chatAuthorityLocked && deliveryUncertain && (
+      {!chatAuthorityLocked && busy && (
+        <View style={{ paddingHorizontal: 22, paddingBottom: 8 }}>
+          <StatusMessage
+            message={d3Copy(sendingStage ?? "sending")}
+            tone="info"
+          />
+        </View>
+      )}
+      {!chatAuthorityLocked && deliveryUncertain && !busy && (
         <View style={{ paddingHorizontal: 22, paddingBottom: 8 }}>
           <StatusMessage
             message={t("chat.deliveryIsUnconfirmedRetrySendsThis")}
@@ -115,6 +139,7 @@ export function ChatComposerArea({
           style={[
             s.row,
             {
+              alignItems: "flex-end",
               gap: SPACE[8],
               padding: SPACE[14],
               paddingBottom: Math.max(SPACE[14], insets.bottom + SPACE[8]),
@@ -140,48 +165,45 @@ export function ChatComposerArea({
             placeholder={t("chat.saySomethingKind")}
             accessibilityLabel={t("chat.messageText")}
             placeholderTextColor={C.muted}
-            onSubmitEditing={sendMessage}
-            returnKeyType="send"
+            multiline
+            submitBehavior="newline"
+            returnKeyType="default"
+            scrollEnabled={contentHeight > CHAT_EDITOR_MAX_HEIGHT}
+            onContentSizeChange={(event) =>
+              setContentHeight(event.nativeEvent.contentSize.height)
+            }
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             style={{
               ...TYPE.body,
+              ...controlFocusStyle(focused, Platform.OS),
               flex: 1,
               minWidth: 0,
-              borderWidth: 1,
-              borderColor: C.controlBorder,
+              borderWidth: focused ? 2 : 1,
+              borderColor: focused ? C.action : C.controlBorder,
               borderRadius: 24,
-              paddingHorizontal: SPACE[16],
-              paddingVertical: SPACE[10],
+              paddingHorizontal: focused ? SPACE[16] - 1 : SPACE[16],
+              paddingVertical: focused ? SPACE[10] - 1 : SPACE[10],
               backgroundColor: C.paper,
-              minHeight: 44,
+              height: editorHeight,
+              maxHeight: CHAT_EDITOR_MAX_HEIGHT,
+              minHeight: CHAT_EDITOR_MIN_HEIGHT,
+              textAlignVertical: "top",
               color: C.ink,
             }}
           />
-          <Pressable
+          <Button
+            title={deliveryUncertain ? d3Copy("retry") : d3Copy("send")}
             disabled={sendDisabled}
+            loading={busy}
             onPress={sendMessage}
-            accessibilityRole="button"
             accessibilityLabel={
               deliveryUncertain
                 ? t("chat.retryMessageDelivery")
                 : t("chat.sendMessage")
             }
-            {...controlAccessibilityProps({
-              disabled: sendDisabled,
-              busy: send.isPending || sendingMedia,
-            })}
-            style={{
-              width: 44,
-              height: 44,
-              flexShrink: 0,
-              borderRadius: 15,
-              backgroundColor: C.action,
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: sendDisabled ? 0.5 : 1,
-            }}
-          >
-            <Icon name="arrow-up" color={C.actionText} size={22} />
-          </Pressable>
+            style={{ minWidth: 64, flexShrink: 0, borderRadius: 15 }}
+          />
         </View>
       )}
     </>

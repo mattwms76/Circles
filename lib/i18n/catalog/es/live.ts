@@ -138,4 +138,22 @@ export const live = {
   checkingCreationAvailabilityPleaseTryAgain:
     "Comprobando disponibilidad de creación. Inténtalo en unos momentos.",
   liveVideoIsUnavailable: "El video en vivo no está disponible.",
+  d2Preview: "Inicio previsto",
+  d2InvalidTime:
+    "Elige una hora entre 5 minutos y 30 días a partir de ahora. Se ha conservado el título.",
+  d2LoadingSchedules: "Cargando tus directos programados…",
+  d2StaleSchedules:
+    "No pudimos actualizar tus directos programados. Se muestran los planes cargados antes, pero las acciones están pausadas. Actualiza los directos programados para comprobar su estado actual.",
+  d2CheckingSchedules:
+    "Actualizando los directos programados. Se muestran los planes anteriores; las acciones están pausadas hasta terminar la comprobación.",
+  d2LoadSchedulesError:
+    "No pudimos cargar tus directos programados. Actualízalos para volver a intentarlo.",
+  d2DeniedSchedules:
+    "Los directos programados no están disponibles para esta cuenta. Actualízalos para comprobar el acceso de nuevo.",
+  d2CancelError:
+    "La cancelación no está confirmada. Actualiza este directo antes de volver a intentarlo; puede que ya esté cancelado o iniciado.",
+  d2CancelRetry: "Comprobar y reintentar la cancelación",
+  d2CancelChecking: "Comprobando este directo programado…",
+  d2CancelUnavailable:
+    "Este plan ya no aparece entre los próximos directos. La cancelación no está confirmada; puede que se haya iniciado o cancelado.",
 } as const;

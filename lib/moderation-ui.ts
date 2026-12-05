@@ -178,7 +178,7 @@ export function boundModerationNote(value: string): string {
 }
 
 export function validateModerationNote(value: string): string | undefined {
-  if (moderationTextLength(value) > MODERATION_NOTE_MAX) {
+  if (moderationTextLength(moderationNote(value)) > MODERATION_NOTE_MAX) {
     return t("moderation.keepTheResolutionNoteUnderCharacters", {
       MODERATION_NOTE_MAX,
     });

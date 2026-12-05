@@ -4,8 +4,6 @@ export const activity = {
     "Los moderadores del círculo tienen tu apelación.",
   yourAppealWasReviewedAndThe:
     "Se revisó tu apelación y se mantiene la retirada.",
-  yourAppealWasReviewedAndThe2:
-    "Se revisó tu apelación y se revocó la retirada. Tu publicación vuelve a ser visible.",
   removedPostHeldUntil:
     "Conservada hasta el {date}. Puedes apelar hasta entonces.",
   removedPostAppealWindowClosed:
@@ -20,8 +18,6 @@ export const activity = {
     "¿Por qué debería reconsiderarse esta retirada?",
   sendingAppeal: "Enviando apelación…",
   appealThisRemoval: "Apelar esta retirada",
-  weCouldntSendYourAppealPlease:
-    "No pudimos enviar tu apelación. Inténtalo de nuevo.",
   weCouldntOpenThisUpdate: "No pudimos abrir esta novedad.",
   thisUpdateIsNoLongerAvailable: "Esta novedad ya no está disponible.",
   itMayHaveBeenRemovedOr:
@@ -129,4 +125,7 @@ export const activity = {
   yourMembershipRequestWasApproved: "Se aprobó tu solicitud de membresía.",
   approvedBy: "Aprobada por {actorName}",
   openToVisitTheCircle: "Abre para visitar el círculo.",
+  d6AuthorAppealError:
+    "No pudimos enviar tu apelación. Tu borrador sigue aquí. Comprueba tu conexión y elige Apelar esta eliminación para reintentarlo.",
+  d6EndUpdates: "Fin de tus novedades",
 } as const;

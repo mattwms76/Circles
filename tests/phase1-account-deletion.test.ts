@@ -67,7 +67,13 @@ describe("account deletion and export wiring (static)", () => {
     expect((controls.match(/confirmAction\(/g) ?? []).length).toBe(1);
     expect(controls).toContain("password: proof");
     expect(sourceWithDataHooks("components/profile-screen.tsx")).toMatch(
-      /own && <AccountDataControls/,
+      /own && profileEditorScope/,
+    );
+    expect(sourceWithDataHooks("components/profile-screen.tsx")).toContain(
+      "{settingsOpen && (",
+    );
+    expect(sourceWithDataHooks("components/profile-screen.tsx")).toContain(
+      "<AccountDataControls />",
     );
     const gate = sourceWithDataHooks("components/age-gate.tsx");
     expect(gate).toMatch(/accountData \? <AccountDataControls/);

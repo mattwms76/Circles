@@ -1,3 +1,4 @@
+import { useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { assetBase64, supportedMime } from "@/lib/media";
 import { validateA26PickedComposerMedia } from "../../lib/circle-ui";
@@ -86,10 +87,12 @@ export function useCreateMedia(
     upload,
     visiblePlatformStatus,
   } = ctx;
+  const [pendingMode, setPendingMode] = useState<CreateMode | null>(null);
   function changeCircleId(value: number | undefined) {
     if (!canEditDraft()) return;
     if (value !== circleId) {
-      clearSelectedMedia();
+      // Audience authority invalidates uploaded reuse, never local draft ownership.
+      setReusableUpload(null);
       closeRecorder();
       setComposerRevision((current) => current + 1);
     }
@@ -152,6 +155,14 @@ export function useCreateMedia(
     });
     closeRecorder(scope);
   }
+  function applyMode(nextMode: CreateMode) {
+    if (nextMode !== mode) {
+      setReusableUpload(null);
+      closeRecorder();
+      setComposerRevision((current) => current + 1);
+    }
+    setMode(nextMode);
+  }
   function selectMode(nextMode: CreateMode) {
     if (!canEditDraft()) return;
     const issue = platformCreationIssue(
@@ -163,23 +174,30 @@ export function useCreateMedia(
       notify(issue, "error");
       return;
     }
-    if (nextMode === "circle" && asset) {
+    if (nextMode !== mode && asset) {
+      let compatible = true;
       try {
-        if (!isCircleCoverMime(supportedMime(asset))) {
-          clearSelectedMedia();
-          notify(t("create.circleCoversNeedAJpegPng"), "error");
-        }
+        if (nextMode === "circle" || nextMode === "live")
+          compatible = isCircleCoverMime(supportedMime(asset));
       } catch {
-        clearSelectedMedia();
-        notify(t("create.chooseASupportedCoverPhotoFor"), "error");
+        compatible = false;
+      }
+      if (!compatible) {
+        setPendingMode(nextMode);
+        return;
       }
     }
-    if (nextMode !== mode) {
-      if (recordedDraftRef.current) clearSelectedMedia();
-      closeRecorder();
-      setComposerRevision((current) => current + 1);
-    }
-    setMode(nextMode);
+    applyMode(nextMode);
+  }
+  function keepMode() {
+    setPendingMode(null);
+  }
+  function discardMediaAndChangeMode() {
+    if (!canEditDraft() || pendingMode === null) return;
+    const nextMode = pendingMode;
+    clearSelectedMedia();
+    setPendingMode(null);
+    applyMode(nextMode);
   }
   async function pickMedia() {
     if (!canEditDraft()) return;
@@ -364,6 +382,9 @@ export function useCreateMedia(
     acceptRecording,
     changeCircleId,
     clearSelectedMedia,
+    pendingMode,
+    keepMode,
+    discardMediaAndChangeMode,
     pickMedia,
     recordVideo,
     retakeRecordedVideo,

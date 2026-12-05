@@ -23,8 +23,6 @@ export const moderation = {
   theAuthorAppealedThisRemoval: "El autor apeló esta retirada.",
   thisAppealWasReviewedAndThe:
     "Se revisó esta apelación y se mantiene la retirada.",
-  thisAppealWasReviewedAndThe2:
-    "Se revisó esta apelación y se revocó la retirada en el registro. La publicación eliminada no puede restaurarse.",
   reviewerNote: "Nota de revisión: {decisionNote}",
   youCantDecideAnAppealAbout:
     "No puedes decidir una apelación sobre tu propia publicación. Otro propietario o moderador actual puede revisarla.",
@@ -35,8 +33,6 @@ export const moderation = {
   overturning: "Revocando…",
   overturn: "Revocar",
   overturnRemoval: "Revocar retirada",
-  weCouldntRecordThatAppealDecision:
-    "No pudimos registrar esa decisión de apelación. Inténtalo de nuevo.",
   noFinalDecisionHasBeenRecorded:
     "Aún no se ha registrado ninguna decisión final.",
   by: "{decision} por",
@@ -122,4 +118,18 @@ export const moderation = {
   remove: "Retirar",
   keepTheResolutionNoteUnderCharacters:
     "Limita la nota de resolución a menos de {MODERATION_NOTE_MAX} caracteres.",
+  d6AppealRestored:
+    "La eliminación se revocó. El contenido vuelve a estar disponible para ti. El caso permanece registrado.",
+  d6AppealUnavailable:
+    "La eliminación se revocó en el registro, pero el contenido sigue sin estar disponible para ti. El caso permanece registrado.",
+  d6AppealPurged:
+    "La eliminación se revocó en el registro. El contenido se eliminó de forma permanente y no puede restaurarse desde este caso. El caso permanece registrado.",
+  d6AppealUnknown: "La eliminación se revocó. El caso permanece registrado.",
+  d6AppealLimit:
+    "{count}/{max} puntos de código Unicode tras quitar los espacios de los extremos. Máximo: {max}.",
+  d6AppealShorten:
+    "Acorta el texto en {excess} puntos de código para respetar el límite de {max}. Tu borrador no se ha recortado.",
+  d6ModeratorAppealError:
+    "No pudimos registrar tu decisión sobre la apelación. Tu nota sigue aquí. Comprueba tu conexión y vuelve a intentar la decisión.",
+  d6CaseIdentity: "Caso n.º {id}",
 } as const;

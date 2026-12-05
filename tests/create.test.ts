@@ -53,6 +53,7 @@ vi.mock("react", async (importOriginal) => {
       snapshot(),
     useCallback: <T>(callback: T) => callback,
     useEffect: () => undefined,
+    useLayoutEffect: () => undefined,
     useMemo: <T>(factory: () => T) => factory(),
     useRef: <T>(initialValue: T) => ({ current: initialValue }),
     useState: <T>(initialValue: T | (() => T)) => [
@@ -101,7 +102,13 @@ vi.mock("@/lib/video-poster", () => ({
   createVideoPosterBase64: vi.fn(async () => null),
 }));
 vi.mock("expo-router", () => ({
+  usePreventRemove: () => () => undefined,
   useFocusEffect: vi.fn(),
+  useNavigation: () => ({
+    addListener: () => () => undefined,
+    setOptions: () => undefined,
+    dispatch: vi.fn(),
+  }),
   useLocalSearchParams: () => fixture.params,
   useRouter: () => ({
     back: vi.fn(),

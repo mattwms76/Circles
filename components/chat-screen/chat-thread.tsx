@@ -1,13 +1,14 @@
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
   ScrollView,
   View,
   type HostInstance,
+  type LayoutChangeEvent,
 } from "react-native";
 import { UserAvatar } from "@/components/user-avatar";
 import { useContentManagerAuthority } from "../../hooks/server/use-content-manager-authority";
@@ -17,7 +18,15 @@ import { TYPE, SPACE } from "../../lib/ui-scales";
 import { ago, C, Empty, Icon, s, T } from "@/components/circles-ui";
 import { ChatVideo, webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
-import type { TranscriptScrollView } from "../../lib/transcript-anchor";
+import type {
+  TranscriptPosition,
+  TranscriptScrollView,
+} from "../../lib/transcript-anchor";
+import {
+  findD3WebVisibleRow,
+  measureD3WebRow,
+} from "../../lib/design-d3-scroll-state";
+import { d3Copy } from "../../lib/design-d3-copy";
 import { t } from "../../lib/i18n";
 
 export function ChatThread({
@@ -51,109 +60,242 @@ export function ChatThread({
     viewerId: user.id,
     enabled: !!authorizedConversation,
   });
-  return (
-    <ScrollView
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
-      ref={scroll}
-      style={{ flex: 1 }}
-      scrollEventThrottle={64}
-      onScroll={(event) => {
-        transcriptAnchor.current.onScroll(event.nativeEvent.contentOffset.y);
-      }}
-      onContentSizeChange={(_, contentHeight) => {
-        // A prepended history page keeps the reader anchored to the message
-        // they were on; any other growth keeps the viewport on the newest
-        // message. Fetch-in-flight flags cannot distinguish the two cases
-        // (React Query clears isFetchingNextPage in the same commit), so the
-        // page-count seen by the last layout pass decides; see
-        // lib/transcript-anchor.
-        transcriptAnchor.current.onContentSizeChange(
-          contentHeight,
-          messages.data?.pages.length,
-          scroll.current as TranscriptScrollView | null,
+  const [position, setPosition] = useState<TranscriptPosition>({
+    away: false,
+    newMessages: false,
+  });
+  const messageNodes = useRef(new Map<number, HostInstance>());
+  function measureReadingAnchor() {
+    const anchor = transcriptAnchor.current;
+    const measurement = anchor.captureMeasurement();
+    const view = scroll.current;
+    if (!measurement || !view) return;
+    const row = messageNodes.current.get(measurement.id);
+    if (!row) return;
+    const webMeasurement =
+      Platform.OS === "web"
+        ? measureD3WebRow(view.getScrollableNode(), {
+            id: measurement.id,
+            node: row,
+          })
+        : null;
+    if (webMeasurement) {
+      anchor.onMeasuredAnchor(
+        measurement,
+        webMeasurement.y,
+        webMeasurement.height,
+        view,
+      );
+      return;
+    }
+    const contentNode = view.getInnerViewNode();
+    if (contentNode === undefined) return;
+    row.measureLayout(contentNode, (_x, y, _width, height) => {
+      if (scroll.current === view)
+        anchor.onMeasuredAnchor(measurement, y, height, view);
+    });
+  }
+  useLayoutEffect(
+    () =>
+      transcriptAnchor.current.subscribe((next) => {
+        setPosition((previous) =>
+          previous.away === next.away &&
+          previous.newMessages === next.newMessages
+            ? previous
+            : next,
         );
-      }}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-      contentContainerStyle={{ padding: 22, gap: 20, flexGrow: 1 }}
-    >
-      <View style={{ alignItems: "center", marginBottom: 15 }}>
-        <T style={s.eyebrow}>{t("chat.goodConversationsStartWithKindness")}</T>
-      </View>
-      {messages.hasNextPage && !hasOlderPageError && (
-        <Pressable
-          disabled={isFetchingEarlierMessages}
-          onPress={loadEarlierMessages}
-          accessibilityRole="button"
-          accessibilityLabel={t("chat.loadEarlierMessages")}
-          {...controlAccessibilityProps({
-            disabled: isFetchingEarlierMessages,
-            busy: isFetchingEarlierMessages,
-          })}
-          style={{
-            alignSelf: "center",
-            minHeight: 44,
-            paddingHorizontal: 12,
-            justifyContent: "center",
-            opacity: isFetchingEarlierMessages ? 0.5 : 1,
-          }}
-        >
-          <T style={{ color: C.action, fontSize: 12, fontWeight: "700" }}>
-            {isFetchingEarlierMessages
-              ? t("chat.loadingEarlierMessages")
-              : t("chat.loadEarlierMessages")}
+      }),
+    [transcriptAnchor],
+  );
+  useLayoutEffect(() => {
+    const newest = loadedMessages.at(-1);
+    transcriptAnchor.current.onMessagesChange(
+      newest?.id,
+      newest?.author.id === user.id,
+      loadedMessages.map((row) => row.id),
+      scroll.current,
+    );
+  }, [loadedMessages, user.id, transcriptAnchor, scroll]);
+  return (
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <ScrollView
+        showsHorizontalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
+        ref={scroll}
+        style={[
+          { flex: 1 },
+          Platform.OS === "web"
+            ? ({ overflowAnchor: "none" } as Record<string, unknown>)
+            : {},
+        ]}
+        scrollEventThrottle={16}
+        onLayout={(event) => {
+          transcriptAnchor.current.onViewportLayout(
+            event.nativeEvent.layout.height,
+            scroll.current,
+          );
+          measureReadingAnchor();
+        }}
+        onScroll={(event) => {
+          transcriptAnchor.current.onScroll(
+            event.nativeEvent.contentOffset.y,
+            event.nativeEvent.layoutMeasurement?.height,
+            Platform.OS === "web"
+              ? findD3WebVisibleRow(
+                  scroll.current?.getScrollableNode(),
+                  loadedMessages.map((message) => ({
+                    id: message.id,
+                    node: messageNodes.current.get(message.id),
+                  })),
+                )
+              : null,
+          );
+        }}
+        onContentSizeChange={(_, contentHeight) => {
+          // The SAME policy handles arrivals, history and media/reflow growth.
+          transcriptAnchor.current.onContentSizeChange(
+            contentHeight,
+            messages.data?.pages.length,
+            scroll.current as TranscriptScrollView | null,
+          );
+          measureReadingAnchor();
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        contentContainerStyle={{ padding: 22, gap: 20, flexGrow: 1 }}
+      >
+        <View style={{ alignItems: "center", marginBottom: 15 }}>
+          <T style={s.eyebrow}>
+            {t("chat.goodConversationsStartWithKindness")}
           </T>
-        </Pressable>
-      )}
-      {hasOlderPageError && (
-        <Pressable
-          disabled={isFetchingEarlierMessages}
-          onPress={loadEarlierMessages}
-          accessibilityRole="button"
-          accessibilityLabel={t("chat.retryLoadingEarlierMessages")}
-          {...controlAccessibilityProps({
-            disabled: isFetchingEarlierMessages,
-            busy: isFetchingEarlierMessages,
-          })}
-          style={{
-            alignSelf: "center",
-            minHeight: 44,
-            paddingHorizontal: 12,
-            justifyContent: "center",
-            opacity: isFetchingEarlierMessages ? 0.5 : 1,
-          }}
-        >
-          <T
+        </View>
+        {messages.hasNextPage && !hasOlderPageError && (
+          <Pressable
+            disabled={isFetchingEarlierMessages}
+            onPress={loadEarlierMessages}
+            accessibilityRole="button"
+            accessibilityLabel={t("chat.loadEarlierMessages")}
+            {...controlAccessibilityProps({
+              disabled: isFetchingEarlierMessages,
+              busy: isFetchingEarlierMessages,
+            })}
             style={{
-              color: C.secondary,
-              fontSize: 12,
-              fontWeight: "700",
+              alignSelf: "center",
+              minHeight: 44,
+              paddingHorizontal: 12,
+              justifyContent: "center",
+              opacity: isFetchingEarlierMessages ? 0.5 : 1,
             }}
           >
-            {t("chat.couldNotLoadEarlierMessagesTry")}
+            <T style={{ color: C.action, fontSize: 12, fontWeight: "700" }}>
+              {isFetchingEarlierMessages
+                ? t("chat.loadingEarlierMessages")
+                : t("chat.loadEarlierMessages")}
+            </T>
+          </Pressable>
+        )}
+        {hasOlderPageError && (
+          <Pressable
+            disabled={isFetchingEarlierMessages}
+            onPress={loadEarlierMessages}
+            accessibilityRole="button"
+            accessibilityLabel={t("chat.retryLoadingEarlierMessages")}
+            {...controlAccessibilityProps({
+              disabled: isFetchingEarlierMessages,
+              busy: isFetchingEarlierMessages,
+            })}
+            style={{
+              alignSelf: "center",
+              minHeight: 44,
+              paddingHorizontal: 12,
+              justifyContent: "center",
+              opacity: isFetchingEarlierMessages ? 0.5 : 1,
+            }}
+          >
+            <T
+              style={{
+                color: C.secondary,
+                fontSize: 12,
+                fontWeight: "700",
+              }}
+            >
+              {t("chat.couldNotLoadEarlierMessagesTry")}
+            </T>
+          </Pressable>
+        )}
+        {!loadedMessages.length && (
+          <Empty
+            headingLevel={2}
+            icon="chatbubble-outline"
+            title={t("chat.aHelloGoesALongWay")}
+            text={t("chat.youreConnectedStartTheConversation")}
+          />
+        )}
+        {loadedMessages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            message={message}
+            own={message.author.id === user.id}
+            canManage={canManage}
+            chatMediaWidth={chatMediaWidth}
+            onRemoved={() => void messages.refetch()}
+            messageRef={(node) => {
+              if (node) messageNodes.current.set(message.id, node);
+              else messageNodes.current.delete(message.id);
+            }}
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+              // RN Web may deliver a queued layout payload from before a sibling
+              // media resize. Never overwrite the current DOM anchor with it.
+              const currentWebLayout =
+                Platform.OS === "web"
+                  ? measureD3WebRow(scroll.current?.getScrollableNode(), {
+                      id: message.id,
+                      node: messageNodes.current.get(message.id),
+                    })
+                  : null;
+              transcriptAnchor.current.onMessageLayout(
+                message.id,
+                currentWebLayout?.y ?? y,
+                currentWebLayout?.height ?? height,
+                scroll.current,
+              );
+              measureReadingAnchor();
+            }}
+          />
+        ))}
+      </ScrollView>
+      {position.away && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            position.newMessages ? d3Copy("newMessages") : d3Copy("jumpLatest")
+          }
+          onPress={() =>
+            transcriptAnchor.current.followLatest(scroll.current, true)
+          }
+          style={{
+            position: "absolute",
+            bottom: 12,
+            right: 16,
+            left: 16,
+            alignSelf: "center",
+            minHeight: 44,
+            borderRadius: 14,
+            padding: 12,
+            backgroundColor: C.sage,
+            borderColor: C.controlBorder,
+            borderWidth: 1,
+          }}
+        >
+          <T variant="bodyStrong" style={{ color: C.ink, textAlign: "center" }}>
+            {position.newMessages
+              ? d3Copy("newMessages")
+              : d3Copy("jumpLatest")}
           </T>
         </Pressable>
       )}
-      {!loadedMessages.length && (
-        <Empty
-          headingLevel={2}
-          icon="chatbubble-outline"
-          title={t("chat.aHelloGoesALongWay")}
-          text={t("chat.youreConnectedStartTheConversation")}
-        />
-      )}
-      {loadedMessages.map((message) => (
-        <ChatMessage
-          key={message.id}
-          message={message}
-          own={message.author.id === user.id}
-          canManage={canManage}
-          chatMediaWidth={chatMediaWidth}
-          onRemoved={() => void messages.refetch()}
-        />
-      ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -170,12 +312,16 @@ function ChatMessage({
   canManage,
   chatMediaWidth,
   onRemoved,
+  onLayout,
+  messageRef,
 }: {
   message: ChatMessageModel;
   own: boolean;
   canManage: boolean;
   chatMediaWidth: ChatScreenModel["chatMediaWidth"];
   onRemoved: () => void;
+  onLayout: (event: LayoutChangeEvent) => void;
+  messageRef: (node: HostInstance | null) => void;
 }) {
   const trigger = useRef<HostInstance | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -194,6 +340,8 @@ function ChatMessage({
   return (
     <View
       {...hoverProps}
+      ref={messageRef}
+      onLayout={onLayout}
       style={{
         flexDirection: own ? "row-reverse" : "row",
         alignItems: "flex-end",

@@ -23,6 +23,7 @@ import {
 import { useCircleCardInstanceData } from "../hooks/server/use-circle-card-instance-data";
 import { t } from "../lib/i18n";
 import { circleCategoryLabel } from "../lib/i18n/labels";
+import { d4CircleAction } from "../lib/design-d4-content-preview";
 
 type JoinError = { scope: string; message: string };
 
@@ -288,13 +289,8 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             </T>
           </View>
           <Button
-            title={
-              circle.role === "pending"
-                ? t("common.requested")
-                : circle.joined
-                  ? t("circle.yourCircle")
-                  : t("common.joinCircle")
-            }
+            title={d4CircleAction(circle)}
+            accessibilityLabel={d4CircleAction(circle)}
             secondary={!!circle.joined || circle.role === "pending"}
             loading={isJoinPending}
             disabled={circle.role === "pending" || isJoinPending}

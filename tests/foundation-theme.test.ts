@@ -17,7 +17,7 @@ const ORIGINAL_PALETTE = {
   secondary: "#4D5948",
   muted: "#4D5948",
   border: "#E8E9E2",
-  controlBorder: "#E8E9E2",
+  controlBorder: "#7D8878",
   coral: "#ED604A",
   action: "#A53728",
   actionPressed: "#7D2B21",
@@ -32,7 +32,7 @@ const ORIGINAL_PALETTE = {
 const surfaces = ["bg", "paper", "soft", "sage"] as const;
 describe("original Circles colour scheme", () => {
   const palette = CIRCLES_PALETTES.light;
-  it("restores the exact original palette and keeps the app light-only", () => {
+  it("preserves the original palette with a distinct functional boundary and keeps the app light-only", () => {
     expect(palette).toEqual(ORIGINAL_PALETTE);
     expect(CIRCLES_PALETTES.dark).toEqual(ORIGINAL_PALETTE);
     expect(getAppliedColorScheme()).toBe("light");
@@ -55,7 +55,7 @@ describe("original Circles colour scheme", () => {
     expect(contrastRatio(palette.onInk, palette.ink)).toBeGreaterThanOrEqual(
       4.5,
     ));
-  it("uses the original button fills for resting, pressed, disabled and loading states", () => {
+  it("distinguishes four button states while preserving action and text contrast", () => {
     const primary = (state: {
       disabled?: boolean;
       loading?: boolean;
@@ -69,30 +69,31 @@ describe("original Circles colour scheme", () => {
       });
     expect(primary({}).backgroundColor).toBe("#A53728");
     expect(primary({ pressed: true }).backgroundColor).toBe("#7D2B21");
-    expect(primary({ disabled: true }).backgroundColor).toBe("#7D2B21");
-    expect(primary({ loading: true }).backgroundColor).toBe("#7D2B21");
+    expect(primary({ disabled: true }).backgroundColor).toBe("#F9F8F5");
+    expect(primary({ loading: true }).backgroundColor).toBe("#FFF0EB");
     expect(primary({}).foregroundColor).toBe("#FFFFFF");
     expect(primary({}).borderWidth).toBe(0);
-    for (const inactive of [
+    const secondaryStates = [
       { disabled: true },
       { loading: true },
       { pressed: true },
-    ]) {
+      {},
+    ].map((state) =>
+      buttonVisualTokens({
+        secondary: true,
+        disabled: false,
+        loading: false,
+        pressed: false,
+        ...state,
+      }),
+    );
+    expect(
+      new Set(secondaryStates.map((state) => JSON.stringify(state))).size,
+    ).toBe(4);
+    for (const state of secondaryStates)
       expect(
-        buttonVisualTokens({
-          secondary: true,
-          disabled: false,
-          loading: false,
-          pressed: false,
-          ...inactive,
-        }),
-      ).toEqual({
-        backgroundColor: "#E9EEE5",
-        foregroundColor: "#4D5948",
-        borderColor: "#E8E9E2",
-        borderWidth: 1,
-      });
-    }
+        contrastRatio(state.foregroundColor, state.backgroundColor),
+      ).toBeGreaterThanOrEqual(4.5);
     expect(
       buttonVisualTokens({
         secondary: true,

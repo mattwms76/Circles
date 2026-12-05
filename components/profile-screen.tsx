@@ -46,7 +46,6 @@ import {
   Button,
   C,
   Empty,
-  IconButton,
   Loading,
   photo,
   Pill,
@@ -309,6 +308,8 @@ function OwnProfileActions({
   refetchProfile: () => void;
 }) {
   const router = useRouter();
+  const { logout } = useCircles();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const { utils, updateMutation } = useOwnProfileActionsData();
   const profileBoundary = useScopedUiOperation(
     accountId,
@@ -473,60 +474,95 @@ function OwnProfileActions({
             }}
           />
           <Button
-            title={t("common.editInterests")}
+            title={t("profile.settings")}
+            accessibilityLabel={
+              settingsOpen ? t("profile.hideSettings") : t("profile.settings")
+            }
+            expanded={settingsOpen}
+            icon="settings-outline"
             secondary
-            onPress={() => router.push("/onboarding?edit=1")}
+            onPress={() => setSettingsOpen((open) => !open)}
             style={{
               borderRadius: 9,
               width: compactOwnProfileActions ? "100%" : 200,
             }}
           />
         </View>
-        <View testID="profile-account-settings" style={{ gap: SPACE[8] }}>
-          <Heading level={2} variant="eyebrow" style={{ color: C.secondary }}>
-            {t("profile.accountSettings")}
-          </Heading>
+        {settingsOpen && (
           <View
-            style={{
-              flexDirection: compactOwnProfileActions ? "column" : "row",
-              flexWrap: "wrap",
-              gap: SPACE[8],
-            }}
+            testID="profile-account-settings"
+            style={{ gap: SPACE[16], minWidth: 0 }}
           >
-            <Button
-              title={t("profile.accountSecurity")}
-              secondary
-              onPress={() =>
-                requireAuth(() => router.push("/account/security"))
-              }
+            <T style={{ color: C.secondary }}>{t("profile.settingsHelp")}</T>
+            <Heading level={2} variant="eyebrow" style={{ color: C.secondary }}>
+              {t("profile.accountSettings")}
+            </Heading>
+            <View
               style={{
-                borderRadius: 9,
-                width: compactOwnProfileActions ? "100%" : 200,
+                flexDirection: compactOwnProfileActions ? "column" : "row",
+                flexWrap: "wrap",
+                gap: SPACE[8],
+              }}
+            >
+              <Button
+                title={t("profile.accountSecurity")}
+                secondary
+                onPress={() =>
+                  requireAuth(() => router.push("/account/security"))
+                }
+                style={{
+                  borderRadius: 9,
+                  width: compactOwnProfileActions ? "100%" : 200,
+                }}
+              />
+              <Button
+                title={t("profile.connectEmailSignIn")}
+                secondary
+                onPress={() => requireAuth(() => router.push("/account/email"))}
+                style={{
+                  borderRadius: 9,
+                  width: compactOwnProfileActions ? "100%" : 200,
+                }}
+              />
+              <Button
+                title={t("profile.notificationPreferences")}
+                secondary
+                onPress={() =>
+                  requireAuth(() => router.push("/updates/preferences"))
+                }
+                style={{
+                  borderRadius: 9,
+                  width: compactOwnProfileActions ? "100%" : 200,
+                }}
+              />
+              <Button
+                title={t("common.editInterests")}
+                secondary
+                onPress={() => router.push("/onboarding?edit=1")}
+                style={{
+                  borderRadius: 9,
+                  width: compactOwnProfileActions ? "100%" : 200,
+                }}
+              />
+            </View>
+            <LanguagePicker inline />
+            <BlockedAndMutedPeople />
+            <AccountDataControls />
+            <Button
+              title={t("profile.signOut")}
+              icon="log-out-outline"
+              secondary
+              onPress={async () => {
+                try {
+                  await logout();
+                  notify(t("profile.youreSignedOutSeeYouSoon"), "success");
+                } catch {
+                  // Provider keeps outcome-specific blocking secure-sign-out recovery.
+                }
               }}
             />
-            <Button
-              title={t("profile.connectEmailSignIn")}
-              secondary
-              onPress={() => requireAuth(() => router.push("/account/email"))}
-              style={{
-                borderRadius: 9,
-                width: compactOwnProfileActions ? "100%" : 200,
-              }}
-            />
-            <Button
-              title={t("profile.notificationPreferences")}
-              secondary
-              onPress={() =>
-                requireAuth(() => router.push("/updates/preferences"))
-              }
-              style={{
-                borderRadius: 9,
-                width: compactOwnProfileActions ? "100%" : 200,
-              }}
-            />
-            <LanguagePicker />
           </View>
-        </View>
+        )}
       </View>
       {editorOpen && editSession && (
         <ProfileEditModal
@@ -576,7 +612,7 @@ export default function ProfileScreen({
   useLocale();
   const router = useRouter();
   // On narrow layouts the shell header owns the single back control.
-  const { user, authState, refresh, requireAuth, notify, showLogin, logout } =
+  const { user, authState, refresh, requireAuth, notify, showLogin } =
     useCircles();
   const insets = useSafeAreaInsets();
   const { width, fontScale } = useWindowDimensions();
@@ -697,21 +733,6 @@ export default function ProfileScreen({
                 onChanged={(change) => {
                   if (change === "blocked") onBack?.();
                 }}
-              />
-            )}
-            {own && (
-              <IconButton
-                icon="log-out-outline"
-                onPress={async () => {
-                  try {
-                    await logout();
-                    notify(t("profile.youreSignedOutSeeYouSoon"), "success");
-                  } catch {
-                    // CirclesProvider keeps the outcome-specific recovery UI
-                    // visible, including the only explicit retry action.
-                  }
-                }}
-                label={t("profile.signOut")}
               />
             )}
           </View>
@@ -840,9 +861,18 @@ export default function ProfileScreen({
               refetchProfile={() => void profile.refetch()}
             />
           )}
-          {own && <BlockedAndMutedPeople />}
-          {own && <AccountDataControls />}
-          <View style={[s.row, { gap: 9, marginBottom: 22, paddingTop: 8 }]}>
+          <View
+            testID="profile-content-tabs"
+            style={[
+              s.row,
+              {
+                gap: 9,
+                flexWrap: "wrap",
+                marginBottom: 22,
+                paddingTop: 8,
+              },
+            ]}
+          >
             <Pill
               title={t("common.moments")}
               selected={tab === "Moments"}

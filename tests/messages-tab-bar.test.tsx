@@ -29,6 +29,7 @@ const runtime = vi.hoisted(() => ({
 }));
 
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
   Pressable: "Pressable",
   View: "View",
   useWindowDimensions: () => runtime.dimensions,

@@ -41,6 +41,7 @@ export function ChatScreenView({
   typingCount,
   chatWriteAuthority,
   sendingMedia,
+  sendingStage,
   setIdentityExpanded,
   changeChatText,
   showLogin,
@@ -79,6 +80,7 @@ export function ChatScreenView({
   | "typingCount"
   | "chatWriteAuthority"
   | "sendingMedia"
+  | "sendingStage"
   | "setIdentityExpanded"
   | "changeChatText"
   | "showLogin"
@@ -215,6 +217,7 @@ export function ChatScreenView({
               typingCount={typingCount}
               chatWriteAuthority={chatWriteAuthority}
               sendingMedia={sendingMedia}
+              sendingStage={sendingStage}
               changeChatText={changeChatText}
               text={text}
             />

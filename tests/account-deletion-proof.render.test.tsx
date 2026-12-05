@@ -10,7 +10,10 @@ describe("account deletion requires a second factor", () => {
     const controls = read("components/account-data-controls.tsx");
     // The old flow asked for the literal string and nothing else.
     expect(controls).toContain("password: proof");
-    expect(controls).toContain("confirmEmail: proof");
+    expect(controls).toContain('method === "password" ? { password: proof }');
+    expect(controls).toContain(
+      'method === "email" ? { confirmEmail: emailProof }',
+    );
     expect(controls).not.toContain(
       'deleteAccount.mutateAsync({ confirm: "DELETE" });',
     );
@@ -41,7 +44,10 @@ describe("account deletion requires a second factor", () => {
       "signOutDeletedAccount",
     );
     expect(read("app/account/erasure.tsx")).toContain(
-      "Upstream credential erasure is pending",
+      'receipt.upstream === "pending"',
+    );
+    expect(read("lib/design-d1-copy.ts")).toContain(
+      "Deletion at connected services is still pending",
     );
     expect(service).toContain("enqueueProviderErasure");
     expect(service).toContain("providerErased: erasureReceipt.upstream");

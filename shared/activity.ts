@@ -1,3 +1,4 @@
+import type { ModerationContentOutcome } from "./moderation";
 import type { RemovedContentHold } from "./removed-content-hold";
 import type { Post } from "./social";
 
@@ -58,6 +59,8 @@ export type ActivityTarget = {
         appealStatus: "pending" | "upheld" | "overturned" | null;
         /** The 90-day hold on the removed post; null when not tracked. */
         hold: RemovedContentHold | null;
+        /** Current authorized ordinary read; missing historical metadata is unknown. */
+        contentOutcome?: ModerationContentOutcome;
       }
     | null;
 };

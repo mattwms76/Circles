@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { d1Copy } from "../lib/design-d1-copy";
 
 // Actual React server rendering; React Native, storage and transport are explicit doubles.
 // This is not browser/device/provider acceptance. The actual Metro export is checked separately.
@@ -91,8 +92,8 @@ describe("current account routes during server rendering", () => {
   it("uses the fixed non-admitting erasure snapshot even when a synthetic client snapshot is admitted", () => {
     vi.stubGlobal("window", undefined);
     const html = renderToStaticMarkup(createElement(ErasureScreen));
-    expect(html).toContain("Finishing secure sign-out");
-    expect(html).not.toContain("Your deletion receipt");
+    expect(html).toContain(d1Copy("erasureWait"));
+    expect(html).not.toContain(d1Copy("receiptHeading"));
     expect(fixture.readSnapshot).not.toHaveBeenCalled();
     expect(fixture.readReceipt).not.toHaveBeenCalled();
     expect(fixture.query).not.toHaveBeenCalled();

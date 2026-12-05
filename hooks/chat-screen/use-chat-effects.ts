@@ -40,8 +40,6 @@ export function useChatEffects(
     hasOlderPageError,
     hasSendableMessage,
     messagesError,
-    newestDeliveredMessageId,
-    scroll,
     send,
     sendingMedia,
   } = ctx;
@@ -76,9 +74,6 @@ export function useChatEffects(
     activeCompositionOperation,
     compositionGeneration,
   ]);
-  useEffect(() => {
-    scroll.current?.scrollToEnd({ animated: true });
-  }, [newestDeliveredMessageId, scroll]);
 
   return { conversationUnavailable, sendDisabled };
 }

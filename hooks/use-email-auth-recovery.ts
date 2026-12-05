@@ -13,7 +13,8 @@ import {
   createEmailLinkMemoryStore,
   emailResendSecondsRemaining,
 } from "../lib/email-auth-recovery";
-import { t } from "../lib/i18n";
+import { t, localizeFixedMessage } from "../lib/i18n";
+import { useLocale } from "../lib/i18n/use-locale";
 
 export function useEmailResendCooldown(
   initialRequestedAt: number | null = null,
@@ -54,6 +55,7 @@ export function useEmailLinkFragment(retainAccessToken = true) {
 
 /** Callbacks are admitted only for this mounted screen's exact request. */
 export function useEmailRecoveryRequest() {
+  useLocale();
   const activeRef = useRef(false);
   const flightRef = useRef<AbortController | null>(null);
   const [pending, setPending] = useState(false);
@@ -111,5 +113,11 @@ export function useEmailRecoveryRequest() {
     },
     [],
   );
-  return { pending, error, setError, execute, cancel };
+  return {
+    pending,
+    error: localizeFixedMessage(error, ["auth", "account"]),
+    setError,
+    execute,
+    cancel,
+  };
 }

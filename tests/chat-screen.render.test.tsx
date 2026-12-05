@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, useEffect as reactUseEffect } from "react";
+import { act } from "react-test-renderer";
 import {
   allText,
   byProp,
@@ -294,13 +295,47 @@ describe("Chat screen characterisation", () => {
   it("renders the thread with both senders", async () => {
     const tree = await open();
     expect(allText(tree)).toContain("Hi Ari");
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(allText(tree)).toContain("Hi Bo");
+    expect(byType(tree, "UserAvatar")[0].props.userId).toBe(72);
+    expect(
+      byType(tree, "ContentActionsMenu").map((node) => [
+        node.props.targetId,
+        node.props.own,
+      ]),
+    ).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+    expect(composer(tree).props).toMatchObject({
+      multiline: true,
+      submitBehavior: "newline",
+      returnKeyType: "default",
+      maxLength: 10000,
+    });
+    expect(composer(tree).props.onSubmitEditing).toBeUndefined();
+    expect(
+      byType(
+        tree,
+        "Button",
+        (node) => node.props.accessibilityLabel === "Send message",
+      )[0].props.title,
+    ).toBe("Send");
+    expect(
+      byType(tree, "ScrollView")[0].props.showsVerticalScrollIndicator,
+    ).toBe(false);
   });
 
   it("renders an empty thread", async () => {
     fixture.messagePages = [[]];
     const tree = await open();
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(byType(tree, "Empty")[0].props.title).toBe(
+      "A hello goes a long way.",
+    );
+    expect(byType(tree, "ContentActionsMenu")).toHaveLength(0);
+    expect(composer(tree).props.value).toBe("");
+    expect(
+      byProp(tree, "accessibilityLabel", "Send message")[0].props.disabled,
+    ).toBe(true);
   });
 
   it("renders the guard states for checking, error and guest", async () => {
@@ -317,14 +352,24 @@ describe("Chat screen characterisation", () => {
     const tree = await open();
     await press(byProp(tree, "accessibilityLabel", "Load earlier messages")[0]);
     expect(fixture.fetchNextPage).toHaveBeenCalledTimes(1);
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(byProp(tree, "accessibilityLabel", "Jump to latest")).toHaveLength(
+      1,
+    );
+    expect(allText(tree)).toContain("Hi Ari");
   });
 
   it("offers retry when loading older messages fails", async () => {
     fixture.hasNextPage = true;
     fixture.isFetchNextPageError = true;
     const tree = await open();
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(
+      byProp(tree, "accessibilityLabel", "Load earlier messages"),
+    ).toHaveLength(0);
+    await press(
+      byProp(tree, "accessibilityLabel", "Retry loading earlier messages")[0],
+    );
+    expect(fixture.fetchNextPage).toHaveBeenCalledTimes(1);
+    expect(allText(tree)).toContain("Hi Ari");
   });
 
   it("acknowledges the newest delivered message as read", async () => {
@@ -358,7 +403,16 @@ describe("Chat screen characterisation", () => {
     await flush();
     expect(composer(tree).props.value).toBe("Hello again");
     expect(fixture.notify.mock.calls).toMatchSnapshot();
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(composer(tree).props.editable).toBe(false);
+    expect(
+      byProp(tree, "accessibilityLabel", "Retry message delivery")[0].props
+        .title,
+    ).toBe("Retry");
+    expect(
+      byType(tree, "StatusMessage").some((node) =>
+        String(node.props.message).includes("Delivery is unconfirmed"),
+      ),
+    ).toBe(true);
     await press(
       byProp(tree, "accessibilityLabel", "Retry message delivery")[0],
     );
@@ -455,6 +509,53 @@ describe("Chat screen characterisation", () => {
       ),
     )[0];
     await press(toggle);
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(
+      byType(tree, "Pressable", (node) =>
+        /^Hide full conversation name/.test(
+          String(node.props.accessibilityLabel),
+        ),
+      ).length,
+    ).toBe(1);
+    expect(allText(tree)).toContain("Bo Lane");
+    expect(allText(tree)).toContain("FULL CONVERSATION NAME");
+  });
+  it("preserves older reading on arrivals, exposes the jump, and hides private content on denial", async () => {
+    const tree = await open();
+    const transcript = byType(tree, "ScrollView")[0];
+    await act(async () => {
+      transcript.props.onLayout({ nativeEvent: { layout: { height: 400 } } });
+      transcript.props.onContentSizeChange(400, 1600);
+      transcript.props.onScroll({
+        nativeEvent: {
+          contentOffset: { y: 200 },
+          layoutMeasurement: { height: 400 },
+        },
+      });
+    });
+    fixture.messagePages = [
+      [...fixture.messagePages[0], message(3, 72, "New arrival")],
+    ];
+    await rerender(tree, createElement(ChatScreen));
+    expect(
+      byProp(tree, "accessibilityLabel", "New messages · Jump to latest"),
+    ).toHaveLength(1);
+    await press(
+      byProp(tree, "accessibilityLabel", "New messages · Jump to latest")[0],
+    );
+    expect(byProp(tree, "accessibilityLabel", "Jump to latest")).toHaveLength(
+      0,
+    );
+    fixture.messagesError = {
+      data: { code: "FORBIDDEN" },
+      message: "private denial",
+    };
+    await rerender(tree, createElement(ChatScreen));
+    expect(byType(tree, "TextInput")).toHaveLength(0);
+    expect(byType(tree, "ScrollView")).toHaveLength(1); // recovery scroll, never transcript
+    expect(allText(tree)).not.toContain("New arrival");
+    expect(allText(tree)).not.toContain("Hi Ari");
+    expect(
+      byProp(tree, "accessibilityLabel", "New messages · Jump to latest"),
+    ).toHaveLength(0);
   });
 });

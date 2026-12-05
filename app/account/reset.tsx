@@ -18,15 +18,13 @@ import {
 } from "@/lib/email-auth-client";
 import {
   newPasswordInputError,
-  PASSWORD_RESET_SUCCESS_MESSAGE,
   resetLinkState,
-  SESSIONS_NOT_REVOKED_WARNING,
 } from "@/lib/email-auth-recovery";
 import {
   EMAIL_AUTH_MAX_PASSWORD_LENGTH,
   type PasswordUpdateResult,
 } from "@/shared/email-auth-contract";
-import { t } from "../../lib/i18n";
+import { t, localizeFixedMessage } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function PasswordResetScreen() {
@@ -105,12 +103,12 @@ export default function PasswordResetScreen() {
         ) : state === "success" ? (
           <>
             <StatusMessage
-              message={PASSWORD_RESET_SUCCESS_MESSAGE}
+              message={t("auth.passwordUpdatedSignInWithYour")}
               tone="success"
             />
             {result?.sessionsRevoked === false && (
               <StatusMessage
-                message={SESSIONS_NOT_REVOKED_WARNING}
+                message={t("auth.weCouldntEndAllExistingSessions")}
                 tone="info"
               />
             )}
@@ -175,7 +173,10 @@ export default function PasswordResetScreen() {
             />
             {(validation || request.error) && (
               <StatusMessage
-                message={validation ?? request.error}
+                message={localizeFixedMessage(validation ?? request.error, [
+                  "auth",
+                  "account",
+                ])}
                 tone="error"
               />
             )}

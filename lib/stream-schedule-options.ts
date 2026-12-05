@@ -5,6 +5,10 @@
  */
 
 import { getFormattingLocale, t } from "./i18n";
+import {
+  LIVE_SCHEDULE_MIN_AHEAD_MS,
+  LIVE_SCHEDULE_MAX_AHEAD_MS,
+} from "../shared/live-scheduling";
 
 export type ScheduleOption = { key: string; label: string; startsAt: Date };
 
@@ -23,7 +27,8 @@ function eveningAfter(now: Date): Date {
 
 export function scheduleOptions(now: Date = new Date()): ScheduleOption[] {
   const evening = eveningAfter(now);
-  const tomorrowSameTime = new Date(now.getTime() + 24 * HOUR);
+  const tomorrowSameTime = new Date(now);
+  tomorrowSameTime.setDate(tomorrowSameTime.getDate() + 1);
   tomorrowSameTime.setSeconds(0, 0);
   return [
     {
@@ -57,6 +62,34 @@ export function scheduleOptions(now: Date = new Date()): ScheduleOption[] {
   ];
 }
 
+/** Resolve and validate against the submission clock, never a mounted timestamp. */
+export function resolveScheduleChoice(
+  key: string,
+  now: Date = new Date(),
+): ScheduleOption | null {
+  const option = scheduleOptions(now).find((item) => item.key === key);
+  if (!option) return null;
+  const ahead = option.startsAt.getTime() - now.getTime();
+  return Number.isFinite(ahead) &&
+    ahead >= LIVE_SCHEDULE_MIN_AHEAD_MS &&
+    ahead <= LIVE_SCHEDULE_MAX_AHEAD_MS
+    ? option
+    : null;
+}
+
+/** Exact local calendar date, clock time and timezone, independent of relative preset copy. */
+export function formatAbsoluteScheduledStart(startsAt: Date): string {
+  return startsAt.toLocaleString(getFormattingLocale(), {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+}
+
 /** "Today at 8:00 pm", "Tomorrow at 9:15 am", or "Fri 5 Dec at 7:30 pm". */
 export function formatScheduledStart(
   startsAt: Date,
@@ -72,9 +105,12 @@ export function formatScheduledStart(
   day.setHours(0, 0, 0, 0);
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
-  const days = Math.round((day.getTime() - today.getTime()) / (24 * HOUR));
-  if (days === 0) return t("live.startsTodayAt", { time });
-  if (days === 1) return t("live.startsTomorrowAt", { time });
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (day.getTime() === today.getTime())
+    return t("live.startsTodayAt", { time });
+  if (day.getTime() === tomorrow.getTime())
+    return t("live.startsTomorrowAt", { time });
   const date = startsAt.toLocaleDateString(getFormattingLocale(), {
     weekday: "short",
     day: "numeric",

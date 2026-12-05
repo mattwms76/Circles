@@ -9,6 +9,11 @@ import { Pressable, Share, View } from "react-native";
 import { Button, C, Icon, IconButton, s, T } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { t } from "../../lib/i18n";
+import { d4Copy } from "../../lib/design-d4-copy";
+import {
+  d4CaptionOverflows,
+  D4_CAPTION_PREVIEW_LINES,
+} from "../../lib/design-d4-content-preview";
 
 export function PostCardActionBar({
   actionBusy,
@@ -217,12 +222,7 @@ export function PostCardActionBar({
           />
         </View>
       )}
-      <T style={{ fontSize: 14, lineHeight: 21 }}>
-        <T style={{ fontSize: 14, lineHeight: 21, fontWeight: "700" }}>
-          {post.author.name.split(" ")[0]}{" "}
-        </T>
-        {post.text}
-      </T>
+      <PostCaption key={`${post.id}:${post.text}`} post={post} />
       {post.comments > 0 && (
         <Pressable
           disabled={actionBusy}
@@ -253,5 +253,86 @@ export function PostCardActionBar({
         </Pressable>
       )}
     </View>
+  );
+}
+
+function PostCaption({ post }: Pick<PostCardModel, "post">) {
+  const [expanded, setExpanded] = useState(false);
+  const [fullHeight, setFullHeight] = useState(0);
+  const [previewHeight, setPreviewHeight] = useState(0);
+  const needsDisclosure = d4CaptionOverflows(fullHeight, previewHeight);
+  const caption = (
+    <>
+      <T style={{ fontSize: 14, lineHeight: 21, fontWeight: "700" }}>
+        {post.author.name.split(" ")[0]}{" "}
+      </T>
+      {post.text}
+    </>
+  );
+  return (
+    <>
+      <T
+        testID="d4-caption"
+        numberOfLines={
+          expanded && needsDisclosure ? undefined : D4_CAPTION_PREVIEW_LINES
+        }
+        ellipsizeMode="tail"
+        style={{ fontSize: 14, lineHeight: 21 }}
+      >
+        {caption}
+      </T>
+      {/* RN Web does not implement onTextLayout. Compare both actual layouts at
+          the same width/font size on all platforms, including enlarged text.
+          These off-flow probes are never exposed to accessibility or input. */}
+      <View
+        testID="d4-caption-measurement"
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        aria-hidden
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          left: 15,
+          right: 15,
+          top: 0,
+          opacity: 0,
+          height: 0,
+          overflow: "hidden",
+        }}
+      >
+        <T
+          testID="d4-caption-full-measure"
+          accessible={false}
+          onLayout={(event) => setFullHeight(event.nativeEvent.layout.height)}
+          style={{ fontSize: 14, lineHeight: 21, flexShrink: 0 }}
+        >
+          {caption}
+        </T>
+        <T
+          testID="d4-caption-preview-measure"
+          accessible={false}
+          numberOfLines={D4_CAPTION_PREVIEW_LINES}
+          onLayout={(event) =>
+            setPreviewHeight(event.nativeEvent.layout.height)
+          }
+          style={{ fontSize: 14, lineHeight: 21, flexShrink: 0 }}
+        >
+          {caption}
+        </T>
+      </View>
+      {needsDisclosure && (
+        <Button
+          title={d4Copy(expanded ? "showLess" : "readMore")}
+          accessibilityLabel={d4Copy(expanded ? "captionLess" : "captionMore", {
+            name: post.author.name,
+          })}
+          expanded={expanded}
+          secondary
+          onPress={() => setExpanded((value) => !value)}
+          style={{ alignSelf: "flex-start" }}
+        />
+      )}
+    </>
   );
 }

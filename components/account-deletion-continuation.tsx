@@ -16,7 +16,8 @@ import { deliverAccountData } from "../lib/account-data-delivery";
 import type { ProviderErasureReceipt } from "../shared/auth-lifecycle";
 import { Button, T } from "./circles-ui";
 import { StatusMessage } from "./status-message";
-import { featureText as pf } from "../lib/profile-feature-copy";
+import { d1Copy } from "../lib/design-d1-copy";
+import { useLocale } from "../lib/i18n/use-locale";
 
 type Owner = { actorId: number; credentialGeneration: number };
 type DeleteResult = { erasureReceipt: ProviderErasureReceipt };
@@ -39,6 +40,7 @@ export function AccountDeletionContinuationProvider({
 }: {
   children: ReactNode;
 }) {
+  useLocale();
   const { user, authState, signOutDeletedAccount } = useCircles();
   const router = useRouter();
   const actor = useRef<number | null | undefined>(user?.id ?? null);
@@ -54,7 +56,7 @@ export function AccountDeletionContinuationProvider({
     owner: Owner;
     value: ProviderErasureReceipt;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"partial" | "receipt" | null>(null);
   const [pending, setPending] = useState(false);
   useLayoutEffect(() => {
     const mount = {};
@@ -142,11 +144,7 @@ export function AccountDeletionContinuationProvider({
       } catch (cause) {
         if (!locallyDeleted) throw cause;
         if (lifetime.current === mount && sequence.current === operation)
-          setError(
-            pf(
-              "Local account deletion completed, but receipt delivery or sign-out could not be confirmed. Save the private receipt below and finish secure sign-out; upstream erasure may remain pending.",
-            ),
-          );
+          setError("partial");
       } finally {
         flight.current = false;
         if (lifetime.current === mount) setPending(false);
@@ -207,11 +205,7 @@ export function AccountDeletionContinuationProvider({
       }
     } catch {
       if (lifetime.current === mount && sequence.current === operation)
-        setError(
-          pf(
-            "Local account deletion completed, but receipt delivery or sign-out could not be confirmed. Save the private receipt below and finish secure sign-out; upstream erasure may remain pending.",
-          ),
-        );
+        setError("partial");
     } finally {
       flight.current = false;
       if (lifetime.current === mount) setPending(false);
@@ -222,15 +216,10 @@ export function AccountDeletionContinuationProvider({
       {children}
       {safeFallback && (
         <View style={{ padding: 24, gap: 8 }}>
-          <StatusMessage
-            tone="info"
-            message={pf(
-              "Local account deletion completed. Keep this private receipt to check upstream erasure; it is not a sign-in credential.",
-            )}
-          />
+          <StatusMessage tone="info" message={d1Copy("receiptSavedOutcome")} />
           <T selectable>{retained.value.receipt}</T>
           <Button
-            title={pf("Save private erasure receipt")}
+            title={d1Copy("saveAccountReceipt")}
             secondary
             disabled={pending}
             onPress={() => {
@@ -248,22 +237,26 @@ export function AccountDeletionContinuationProvider({
                 JSON.stringify(retained.value),
                 "circles-erasure-receipt.json",
               ).catch(() => {
-                if (lifetime.current)
-                  setError(
-                    pf(
-                      "The receipt could not be delivered. Keep it private and try again.",
-                    ),
-                  );
+                if (lifetime.current) setError("receipt");
               });
             }}
           />
           <Button
-            title={pf("Finish secure sign-out")}
+            title={d1Copy("finishSignOut")}
             secondary
             disabled={pending}
             onPress={() => void finishRetainedSignOut()}
           />
-          <StatusMessage message={error} tone="error" />
+          <StatusMessage
+            message={
+              error === null
+                ? null
+                : error === "receipt"
+                  ? d1Copy("receiptSaveError")
+                  : d1Copy("deletePartial")
+            }
+            tone="error"
+          />
         </View>
       )}
     </Context.Provider>

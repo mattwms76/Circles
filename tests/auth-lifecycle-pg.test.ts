@@ -14,7 +14,25 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomBytes, randomUUID } from "node:crypto";
 import { startAuthPostgres } from "./helpers/auth-pg-fixture";
-const seam = vi.hoisted(() => ({ db: null as unknown }));
+const seam = vi.hoisted(() => {
+  const previousApp = process.env.CIRCLES_APP_ID;
+  const previousSigning = process.env.JWT_SECRET;
+  // Real session verification needs a nonempty app and signing context. These
+  // locally defined synthetic values never leave this isolated fixture worker.
+  process.env.CIRCLES_APP_ID = "circles-local-auth-validation";
+  process.env.JWT_SECRET =
+    "synthetic-local-validation-signing-material-not-a-real-secret";
+  return {
+    db: null as unknown,
+    restore: () => {
+      if (previousApp === undefined) delete process.env.CIRCLES_APP_ID;
+      else process.env.CIRCLES_APP_ID = previousApp;
+      if (previousSigning === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previousSigning;
+    },
+  };
+});
+afterAll(() => seam.restore());
 vi.mock("../server/db", async (original) => {
   const actual = await original<typeof import("../server/db")>();
   return {

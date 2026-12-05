@@ -178,6 +178,7 @@ vi.mock("@/components/circles-ui", () => ({
     paper: "#FFFFFF",
     secondary: "#4D5948",
   },
+  Button: "Button",
   Empty: "Empty",
   Icon: "Icon",
   IconButton: "IconButton",

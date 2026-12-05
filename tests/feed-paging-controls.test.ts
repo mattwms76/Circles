@@ -256,7 +256,7 @@ describe("Home feed paging controls", () => {
     expect(runtime.feed.fetchNextPage).not.toHaveBeenCalled();
   });
 
-  it("marks Refresh and Reconnect pending while their refetch is in flight", () => {
+  it("marks Refresh and Retry loading moments pending while their refetch is in flight", () => {
     runtime.feed = feedFixture({ isRefetchError: true, isFetching: true });
     const refresh = buttons(HomeScreen()).find(
       (element) => element.props.title === "Refresh moments",
@@ -272,9 +272,11 @@ describe("Home feed paging controls", () => {
       hasNextPage: false,
     });
     const reconnect = buttons(HomeScreen()).find(
-      (element) => element.props.action === "Reconnect",
+      (element) => element.props.title === "Retry loading moments",
     );
-    expect(reconnect?.props.actionLoading).toBe(true);
+    expect(reconnect?.props.loading).toBe(true);
+    (reconnect?.props.onPress as () => void)();
+    expect(runtime.feed.refetch).toHaveBeenCalledWith({ cancelRefetch: false });
   });
 
   it("requests the next page without cancelling an in-flight one", () => {

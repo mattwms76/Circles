@@ -14,6 +14,19 @@ import type { TextInputInstance } from "react-native";
 import { describe, expect, it, vi } from "vitest";
 import { contrastRatio, UI_ACCESSIBLE_COLORS } from "../lib/ui-accessibility";
 
+// Plain-function prop inspection has no React dispatcher. Stateful focus behavior
+// is tested separately with mounted real hooks and actual RN Web browser controls.
+vi.mock("react", async (original) => {
+  const actual = await original<typeof import("react")>();
+  return {
+    ...actual,
+    useState: <T>(initial: T | (() => T)) => [
+      typeof initial === "function" ? (initial as () => T)() : initial,
+      vi.fn(),
+    ],
+  };
+});
+
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   Appearance: { getColorScheme: () => "light" },

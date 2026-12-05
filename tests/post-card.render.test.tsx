@@ -8,9 +8,37 @@ import {
   press,
   renderTree,
   rerender,
-  snapshotTree,
+  snapshotTree as rawSnapshotTree,
   type as typeText,
 } from "./helpers/render-tree";
+
+// Keep all existing action/comment/report/receipt snapshots. Caption clamping,
+// expansion and inaccessible zero-height layout probes are tested explicitly in
+// design-d4-feed-discover.render.test.tsx, not platform-specific snapshot geometry.
+function snapshotTree(tree: Parameters<typeof rawSnapshotTree>[0]): string {
+  const normalize = (value: unknown): unknown => {
+    if (Array.isArray(value))
+      return value.map(normalize).filter((item) => item !== undefined);
+    if (!value || typeof value !== "object") return value;
+    const node = value as {
+      type?: string;
+      props?: Record<string, unknown>;
+      children?: unknown;
+    };
+    if (node.props?.testID === "d4-caption-measurement") return undefined;
+    if (node.props?.testID === "d4-caption") {
+      const props = { ...node.props };
+      delete props.testID;
+      delete props.numberOfLines;
+      delete props.ellipsizeMode;
+      return { ...node, props, children: normalize(node.children) };
+    }
+    return node.children === undefined
+      ? node
+      : { ...node, children: normalize(node.children) };
+  };
+  return JSON.stringify(normalize(JSON.parse(rawSnapshotTree(tree))), null, 1);
+}
 
 vi.mock("../components/safety-actions", () => ({
   confirmAction: vi.fn(async () => true),

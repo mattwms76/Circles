@@ -40,27 +40,27 @@ export function CreateTextFields({
           {...controlAccessibilityProps({ disabled: isDraftLocked })}
         />
       )}
-      <Input
-        value={text}
-        onChangeText={setText}
-        multiline
-        label={
-          mode === "circle"
-            ? t("create.aboutYourCircle")
-            : mode === "live"
-              ? t("create.description")
+      {mode !== "live" && (
+        <Input
+          value={text}
+          onChangeText={setText}
+          multiline
+          label={
+            mode === "circle"
+              ? t("create.aboutYourCircle")
               : mode === "story"
                 ? t("create.yourStory")
                 : t("create.yourMoment")
-        }
-        placeholder={
-          mode === "circle"
-            ? t("create.whatBringsYourPeopleTogether")
-            : t("create.aThoughtAStorySomethingWorth")
-        }
-        editable={!isDraftLocked}
-        {...controlAccessibilityProps({ disabled: isDraftLocked })}
-      />
+          }
+          placeholder={
+            mode === "circle"
+              ? t("create.whatBringsYourPeopleTogether")
+              : t("create.aThoughtAStorySomethingWorth")
+          }
+          editable={!isDraftLocked}
+          {...controlAccessibilityProps({ disabled: isDraftLocked })}
+        />
+      )}
       {mode === "story" && (
         <View testID="create-story-details" style={{ gap: SPACE[6] }}>
           <T

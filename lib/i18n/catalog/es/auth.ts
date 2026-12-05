@@ -208,7 +208,7 @@ export const auth = {
     "No pudimos crear esa cuenta. Inténtalo de nuevo.",
   enterAValidEmailAddress: "Introduce una dirección de correo válida.",
   thisVerifiedEmailMustBeConnected:
-    "Debes conectar este correo verificado a tu cuenta existente de Circles. Con la sesión iniciada en esa cuenta, abre Perfil → Conectar inicio de sesión por correo.",
+    "Debes conectar este correo verificado a tu cuenta existente de Circles. Con la sesión iniciada en esa cuenta, abre Perfil → Configuración → Conectar inicio de sesión por correo.",
   emailOrPasswordIsIncorrectOr:
     "El correo o la contraseña son incorrectos, o el inicio de sesión no está disponible. Inténtalo de nuevo.",
   emailAuthenticationIsUnavailablePleaseTry:
@@ -258,4 +258,13 @@ export const auth = {
   yourPasswordsDontMatch: "Tus contraseñas no coinciden.",
   signOutOfAllDevicesWas:
     "No se confirmó el cierre de sesión en todos los dispositivos.",
+  googleCloseRetry:
+    "No se pudo cerrar el inicio de sesión de forma segura. Selecciona Cerrar inicio de sesión de nuevo antes de cambiar de método.",
+  googleStartRetry:
+    "El inicio de sesión seguro no comenzó. Selecciona Continuar con una cuenta de Circles para reintentarlo.",
+  d1FinishSignOut: "Finalizar el cierre seguro de sesión",
+  d1SignOutError:
+    "El cierre de sesión no ha terminado. No pudimos confirmar que tu sesión y tus datos privados se eliminaran de forma segura. El acceso a la cuenta sigue pausado. Comprueba tu conexión y elige Reintentar el cierre seguro de sesión.",
+  d1SignOutDetails:
+    "El cierre seguro comprueba tu sesión, los datos de acceso guardados, las imágenes privadas, el texto en cola y las pantallas de la cuenta. Falta confirmar una o más comprobaciones. Reintentar repite estas comprobaciones sin reabrir antes el acceso a la cuenta.",
 } as const;

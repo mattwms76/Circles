@@ -1,22 +1,24 @@
+import { StatusMessage } from "./status-message";
 import { AgeVerificationProgress } from "./age-verification-progress";
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { usePathname } from "expo-router";
 
 import { useCircles } from "@/hooks/circles-context";
-import {
-  ACCOUNT_SUSPENDED_MESSAGE,
-  AGE_BAND_LABELS,
-  assessDateOfBirth,
-  UNDER_MINIMUM_AGE_MESSAGE,
-} from "../shared/age";
+import { assessDateOfBirth } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
 import { TYPE } from "../lib/ui-scales";
 import { AccountDataControls } from "./account-data-controls";
 import { SignedOutWelcome } from "./signed-out-welcome";
 import { useAgeStepScreenData } from "../hooks/server/use-age-step-screen-data";
 import { useAgeGateData } from "../hooks/server/use-age-gate-data";
-import { t } from "../lib/i18n";
+import { t, localizeFixedMessage } from "../lib/i18n";
+import { useLocale } from "../lib/i18n/use-locale";
+import {
+  birthdatePreview,
+  updateBirthdateEntry,
+  type BirthdateSelection,
+} from "../lib/design-d5-birthdate-entry";
 
 /**
  * Mandatory age step. Signed-in people without a confirmed date of birth (new sign-ups and
@@ -39,6 +41,7 @@ function isSignedOutRoute(pathname: string): boolean {
 }
 
 export function AgeGate({ children }: { children: React.ReactNode }) {
+  useLocale();
   const { user, authState, showLogin } = useCircles();
   const pathname = usePathname();
   const signedIn = authState === "authenticated" && !!user;
@@ -54,7 +57,12 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
   if (status.data?.state === "pending_verification")
     return <AgePendingScreen />;
   if (status.data?.state === "required")
-    return <AgeStepScreen onDone={() => void status.refetch()} />;
+    return (
+      <AgeStepScreen
+        key={`age:${user.id}`}
+        onDone={() => void status.refetch()}
+      />
+    );
   if (status.error || !status.data) {
     return (
       <AgeShell title={t("ageGate.weCouldntCheckYourAccount")}>
@@ -112,7 +120,7 @@ function AgeRefusedScreen() {
   return (
     <AgeShell title={t("ageGate.circlesIsntAvailableYet")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
-        {UNDER_MINIMUM_AGE_MESSAGE}
+        {t("ageGate.underMinimum")}
       </T>
     </AgeShell>
   );
@@ -122,7 +130,7 @@ function SuspendedScreen() {
   return (
     <AgeShell title={t("ageGate.accountSuspended")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
-        {ACCOUNT_SUSPENDED_MESSAGE}
+        {t("ageGate.suspendedReason")}
       </T>
     </AgeShell>
   );
@@ -139,16 +147,33 @@ function AgePendingScreen() {
   );
 }
 
+function ageValidationCopy(reason: string): string {
+  return reason === "Date of birth cannot be in the future."
+    ? t("ageGate.d1AgeFuture")
+    : reason === "Check the year of your date of birth."
+      ? t("ageGate.d1AgeYear")
+      : t("ageGate.d1AgeFormat");
+}
+
 function AgeStepScreen({ onDone }: { onDone: () => void }) {
   const [value, setValue] = useState("");
+  const [selection, setSelection] = useState<BirthdateSelection>({
+    start: 0,
+    end: 0,
+  });
   const [message, setMessage] = useState<string | null>(null);
   const { confirm } = useAgeStepScreenData({ onDone, setMessage });
-  const preview = value.length === 10 ? assessDateOfBirth(value) : null;
+  const completeEntry = value.replace(/\D/g, "").length >= 8;
+  const preview = completeEntry ? assessDateOfBirth(value) : null;
+  const interpretedDate = birthdatePreview(value);
+  const validation =
+    preview?.kind === "invalid" ? ageValidationCopy(preview.reason) : null;
 
   function submit() {
+    if (confirm.isPending) return;
     const assessment = assessDateOfBirth(value);
     if (assessment.kind === "invalid") {
-      setMessage(assessment.reason);
+      setMessage(ageValidationCopy(assessment.reason));
       return;
     }
     setMessage(null);
@@ -163,24 +188,57 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
       <Input
         label={t("ageGate.dateOfBirthYyyyMmDd")}
         value={value}
-        onChangeText={setValue}
+        onChangeText={(next) => {
+          const entry = updateBirthdateEntry(value, next, selection);
+          setValue(entry.value);
+          setSelection(entry.selection);
+          setMessage(null);
+        }}
+        selection={selection}
+        onSelectionChange={({ nativeEvent }) =>
+          setSelection(nativeEvent.selection)
+        }
+        accessibilityLabel={t("ageGate.dateOfBirthYyyyMmDd")}
+        accessibilityHint={t("ageGate.birthdateEntryHelp")}
+        editable={!confirm.isPending}
+        keyboardType="number-pad"
         placeholder="2008-05-21"
         autoCapitalize="none"
         autoCorrect={false}
         inputMode="numeric"
-        maxLength={10}
       />
+      <T style={{ color: C.secondary }}>{t("ageGate.birthdateEntryHelp")}</T>
+      {interpretedDate && (
+        <T
+          testID="birthdate-interpreted-date"
+          style={{ color: C.secondary, lineHeight: 21 }}
+        >
+          {t("ageGate.interpretedDate", { date: interpretedDate })}
+        </T>
+      )}
       {preview?.kind === "band" ? (
         <T style={{ color: C.secondary }}>
-          {t("ageGate.youllJoin", { value: AGE_BAND_LABELS[preview.band] })}
+          {t("ageGate.youllJoin", {
+            value: t(
+              preview.band === "teen"
+                ? "ageGate.teenBand"
+                : "ageGate.adultBand",
+            ),
+          })}
         </T>
       ) : null}
-      {message ? <T style={{ color: C.warning }}>{message}</T> : null}
+      {preview?.kind === "under_minimum" && (
+        <T style={{ color: C.secondary }}>{t("ageGate.underMinimum")}</T>
+      )}
+      <StatusMessage
+        message={validation ?? localizeFixedMessage(message, ["ageGate"])}
+        tone="error"
+      />
       <Button
         title={t("ageGate.continue")}
         onPress={submit}
         loading={confirm.isPending}
-        disabled={confirm.isPending || value.trim().length !== 10}
+        disabled={confirm.isPending || !completeEntry}
       />
     </AgeShell>
   );

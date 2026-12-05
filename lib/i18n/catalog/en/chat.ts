@@ -1,11 +1,7 @@
 export const chat = {
   checkSubmittedMessage: "Check submitted message receipt",
   messageDeliveryConfirmed: "Message delivery confirmed.",
-  keepTheConversationGoing: "KEEP THE CONVERSATION GOING",
-  aLittleHello: "A little hello.",
   findSomeoneToMessage: "Find someone to message",
-  theBestConnectionsHappenOneConversation:
-    "The best connections happen one conversation at a time.",
   findAConversation: "Find a conversation",
   searchConversations: "Search conversations",
   noMessagesYet: "No messages yet.",
@@ -97,4 +93,15 @@ export const chat = {
     "We couldn’t confirm this message. Retry sends the same message, not a duplicate.",
   weCouldntPrepareThisAttachmentTry:
     "We couldn’t prepare this attachment. Try again when you’re ready.",
+  d3Send: "Send",
+  d3Retry: "Retry",
+  d3Sending: "Sending…",
+  d3Preparing: "Preparing attachment…",
+  d3Uploading: "Uploading…",
+  d3JumpLatest: "Jump to latest",
+  d3NewMessages: "New messages · Jump to latest",
+  d3RequestDecisions:
+    "Accept opens a private chat. Decline is silent: the sender is not notified.",
+  d3ViewProfile: "View profile",
+  d3ViewSenderProfile: "View profile of {name}",
 } as const;

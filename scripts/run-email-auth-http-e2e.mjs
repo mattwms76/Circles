@@ -3,7 +3,9 @@
  * Opt-in, disposable PG17 HTTP drill for the email/password REST routes.
  *
  * This fixture applies the repository's PostgreSQL baseline and reviewed private
- * migrations through 0014 to a new loopback-only cluster. It uses a mocked
+ * email/inbox migrations plus selected current auth-only prerequisites to a new
+ * loopback-only cluster. This is not full operational/admin/cron lineage replay.
+ * It uses a mocked
  * in-process provider boundary only; it never reads application/provider
  * credentials, accepts a DSN, or opens a network connection outside 127.0.0.1.
  *
@@ -46,9 +48,9 @@ const SYNTHETIC_WEB_ORIGIN = "https://web.synthetic.invalid";
 const PROVIDER_ACCESS_TOKEN =
   "provider-fixture-access-token-not-a-real-credential";
 
-// This is the reviewed local-fixture ordering from the Circle Home PG17 E2E
-// harness, extended with the current email-identity migration. It applies the
-// actual migration sources, not a hand-written table substitute.
+// Retain the historical email/inbox fixture and apply actual selected auth-only
+// predecessors, as the current SDK requires database-ordered session authority.
+// This does not establish the full operational/admin/cron migration lineage.
 const FIXTURE_MIGRATIONS = [
   "drizzle/postgres/0000_circles_app.sql",
   "operations/migrations/0001_circles_ops_daily_migration_health.sql",
@@ -67,6 +69,8 @@ const FIXTURE_MIGRATIONS = [
   "operations/migrations/0014_circles_email_identity.sql",
   "operations/migrations/0026_circles_inbox_snapshot.sql",
   "operations/migrations/0027_circles_ops_inbox_snapshot_health.sql",
+  "operations/migrations/0037_circles_age_spaces.sql",
+  "operations/migrations/0062_circles_auth_age_erasure.sql",
 ];
 
 const subjects = {
@@ -375,6 +379,10 @@ function createMockProvider() {
 }
 
 async function applyFixtureSchema(admin) {
+  // Explicit owner approval applies only to the newly created local fixture.
+  await admin.query(
+    "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'",
+  );
   await admin.query(`
     CREATE ROLE anon NOLOGIN NOSUPERUSER NOBYPASSRLS;
     CREATE ROLE authenticated NOLOGIN NOSUPERUSER NOBYPASSRLS;
@@ -516,7 +524,7 @@ async function runDrill() {
     provider_boundary: "in-process-mock",
     credential_free: true,
     schema_fixture:
-      "actual drizzle/postgres/0000 baseline plus reviewed operations migrations 0001-0014",
+      "actual baseline/email/inbox fixture plus selected auth-only 0037/0062 prerequisites; not full operational/admin/cron lineage",
     migration_count: FIXTURE_MIGRATIONS.length,
     actual_case_count: 0,
     cleanup: {

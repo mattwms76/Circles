@@ -65,6 +65,7 @@ vi.mock("react", async (importOriginal) => {
       snapshot(),
     useCallback: <T>(callback: T) => callback,
     useEffect: () => undefined,
+    useLayoutEffect: () => undefined,
     useMemo: <T>(factory: () => T) => factory(),
     useRef: <T>(initialValue: T) => ({ current: initialValue }),
     useState: <T>(initialValue: T | (() => T)) => [
@@ -101,6 +102,7 @@ vi.mock("expo-crypto", () => ({ randomUUID: vi.fn(() => "uuid") }));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
   useFocusEffect: vi.fn(),
+  usePreventRemove: vi.fn(),
   useLocalSearchParams: () => fixture.params,
   useRouter: () => ({
     back: vi.fn(),

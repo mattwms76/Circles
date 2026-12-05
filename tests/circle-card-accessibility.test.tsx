@@ -182,7 +182,7 @@ describe("CBA-14 CircleCard accessible navigation", () => {
     expect(text).toContain("18 members · private");
   });
 
-  it("keeps Join as an independent mutation control rather than a second Open target", () => {
+  it("keeps Request to join as an independent private-circle mutation rather than a second Open target", () => {
     const card = renderCard(circle());
     const controls = matchingElements(
       card,
@@ -191,7 +191,8 @@ describe("CBA-14 CircleCard accessible navigation", () => {
 
     expect(controls).toHaveLength(1);
     expect(controls[0]?.props).toMatchObject({
-      title: "Join circle",
+      title: "Request to join",
+      accessibilityLabel: "Request to join",
       disabled: false,
     });
 

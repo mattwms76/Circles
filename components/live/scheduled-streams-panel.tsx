@@ -1,6 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { useRouter } from "expo-router";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { AppState, Pressable, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 
 import {
   Button,
@@ -16,10 +22,18 @@ import { useScheduledStreams } from "@/hooks/server/use-scheduled-streams";
 import { useLiveCredentialGeneration } from "@/hooks/use-live-credential-generation";
 import { credentialAdmission } from "@/lib/credential-admission";
 import { liveScheduleCopy as copy } from "@/lib/live-schedule-copy";
+import { StatusMessage } from "@/components/status-message";
+import {
+  designD2Copy as d2,
+  designD2ScheduleDenied,
+  localizeDesignD2Message,
+} from "@/lib/design-d2-copy";
 import { SPACE } from "@/lib/ui-scales";
 import {
   formatScheduledStart,
+  formatAbsoluteScheduledStart,
   scheduleOptions,
+  resolveScheduleChoice,
 } from "@/lib/stream-schedule-options";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/use-locale";
@@ -65,6 +79,7 @@ function OwnedSchedules({
   creationEnabled: boolean;
 }) {
   const router = useRouter();
+  const locale = useLocale();
   const [circleId, setCircleId] = useState<number | null>(
     fixedCircleId ?? null,
   );
@@ -80,10 +95,34 @@ function OwnedSchedules({
   const [ambiguous, setAmbiguous] = useState<"write" | "start" | null>(null);
   const [pending, setPending] = useState(false);
   const [now, setNow] = useState(() => new Date());
+  const [cancelErrors, setCancelErrors] = useState<Record<number, string>>({});
+  const [pendingCancelId, setPendingCancelId] = useState<number | null>(null);
+  const [removedIds, setRemovedIds] = useState<number[]>([]);
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") setNow(new Date());
+    });
+    const foreground = () => setNow(new Date());
+    if (typeof window !== "undefined")
+      window.addEventListener("focus", foreground);
+    return () => {
+      clearInterval(timer);
+      appState.remove();
+      if (typeof window !== "undefined")
+        window.removeEventListener("focus", foreground);
+    };
   }, []);
+  const [clockLocale, setClockLocale] = useState(locale);
+  if (clockLocale !== locale) {
+    setClockLocale(locale);
+    setNow(new Date());
+  }
+  useFocusEffect(
+    useCallback(() => {
+      setNow(new Date());
+    }, []),
+  );
   const busy = useRef(false);
   const lifecycle = useRef<object | null>(null);
   useLayoutEffect(() => {
@@ -122,23 +161,50 @@ function OwnedSchedules({
   const scopeAvailable = !pickingCircle && (circleId === null || canHostCircle);
   const canCreate =
     creationEnabled &&
+    credentialAdmission.isGenerationAdmitted(credentialGeneration) &&
     scopeAvailable &&
     scheduleFresh &&
+    !designD2ScheduleDenied(upcoming.error) &&
     !pending &&
     !ambiguous;
-  const items = scheduleFresh
-    ? (upcoming.data ?? []).filter(
-        (item) =>
-          item.hostId === actorId &&
-          (fixedCircleId === undefined || item.circleId === circleId) &&
-          !item.cancelledAt &&
-          !item.startedStreamId,
-      )
-    : [];
+  const denied =
+    !credentialAdmission.isGenerationAdmitted(credentialGeneration) ||
+    designD2ScheduleDenied(upcoming.error) ||
+    (circleId !== null &&
+      (designD2ScheduleDenied(circle.error) ||
+        (circleFresh && !circle.data?.joined)));
+  const [cached, setCached] = useState<{
+    source: typeof upcoming.data;
+    rows: NonNullable<typeof upcoming.data>;
+  } | null>(null);
+  // Remember only a successful read in this actor/credential-keyed mounted panel.
+  // A transport error may retain those rows, but denial immediately erases them.
+  if (denied && cached) setCached(null);
+  else if (
+    !denied &&
+    scheduleFresh &&
+    upcoming.data &&
+    cached?.source !== upcoming.data
+  )
+    setCached({ source: upcoming.data, rows: upcoming.data });
+  const rows = denied
+    ? []
+    : scheduleFresh
+      ? (upcoming.data ?? [])
+      : (cached?.rows ?? []);
+  const items = rows.filter(
+    (item) =>
+      item.hostId === actorId &&
+      (fixedCircleId === undefined || item.circleId === circleId) &&
+      !item.cancelledAt &&
+      !item.startedStreamId &&
+      !removedIds.includes(item.id),
+  );
   const confirmed = confirmation
     ? items.find((item) => item.id === confirmation.id)
     : undefined;
   const options = scheduleOptions(now); // Submit recomputes presets too; a long-open panel cannot send stale times.
+  const selectedOption = resolveScheduleChoice(choice, now);
   const audience =
     circleId === null
       ? copy("global")
@@ -165,20 +231,72 @@ function OwnedSchedules({
     }
     if (circleId !== null && current(owned)) await circle.refetch();
   };
-  const run = async (kind: "schedule" | "cancel" | "start") => {
+  const refreshAfterWrite = async (owned: object | null) => {
+    // A failed refresh is a list problem, not failure of a confirmed write.
+    try {
+      await upcoming.refetch();
+    } catch {
+      /* query owns list recovery */
+    }
+    if (!current(owned)) return;
+  };
+  const run = async (
+    kind: "schedule" | "cancel" | "start",
+    retryTarget?: number,
+  ) => {
     const owned = capture();
-    if (!current(owned) || busy.current || !scheduleFresh) return;
-    const selected = confirmed;
+    if (
+      !current(owned) ||
+      busy.current ||
+      denied ||
+      (!scheduleFresh && retryTarget === undefined)
+    )
+      return;
+    let selected =
+      retryTarget === undefined
+        ? confirmed
+        : items.find((item) => item.id === retryTarget);
     if (kind === "schedule" && (!canCreate || !title.trim())) return;
     if (kind !== "schedule" && !selected) return;
     if (kind === "start" && !canCreate) return;
+    // Resolve against the actual submit instant, not the preview's clock tick.
+    const option =
+      kind === "schedule" ? resolveScheduleChoice(choice, new Date()) : null;
+    if (kind === "schedule" && !option) {
+      setFeedback(d2("invalidTime"));
+      return;
+    }
     busy.current = true;
     setPending(true);
-    setFeedback(null);
+    if (kind === "cancel" && selected) setPendingCancelId(selected.id);
+    if (kind !== "cancel") setFeedback(null);
     try {
-      if (kind === "schedule") {
-        const option = scheduleOptions().find((item) => item.key === choice);
-        if (!option) return;
+      if (retryTarget !== undefined) {
+        setCancelErrors((errors) => ({
+          ...errors,
+          [retryTarget]: d2("cancelChecking"),
+        }));
+        const result = await upcoming.refetch();
+        if (!current(owned)) return;
+        if (result.isError) throw new Error("Schedule check failed");
+        selected = result.data?.find(
+          (item) =>
+            item.id === retryTarget &&
+            item.hostId === actorId &&
+            !item.cancelledAt &&
+            !item.startedStreamId,
+        );
+        if (!selected) {
+          setCancelErrors((errors) => ({
+            ...errors,
+            [retryTarget]: d2("cancelUnavailable"),
+          }));
+          setFeedback(d2("cancelUnavailable"));
+          setConfirmation(null);
+          return; // An absent upcoming row is NOT proof of cancellation.
+        }
+      }
+      if (kind === "schedule" && option) {
         const result = await data.schedule.mutateAsync({
           title: title.trim(),
           startsAt: option.startsAt.toISOString(),
@@ -191,11 +309,20 @@ function OwnedSchedules({
         setTitle("");
         setFeedback(copy("saved"));
       } else if (kind === "cancel" && selected) {
-        await data.cancel.mutateAsync({
+        const result = await data.cancel.mutateAsync({
           id: selected.id,
           viewerScope: actorId,
         });
         if (!current(owned)) return;
+        if (result.success !== true)
+          throw new Error("Cancellation not confirmed");
+        const selectedId = selected.id;
+        setRemovedIds((ids) => [...ids, selectedId]);
+        setCancelErrors((errors) => {
+          const next = { ...errors };
+          delete next[selectedId];
+          return next;
+        });
         setFeedback(copy("cancelled"));
       } else if (selected) {
         const stream = await data.start.mutateAsync({
@@ -209,15 +336,25 @@ function OwnedSchedules({
       }
       if (!current(owned)) return;
       setConfirmation(null);
-      await upcoming.refetch();
+      await refreshAfterWrite(owned);
     } catch {
       if (!current(owned)) return;
-      setAmbiguous(kind === "start" ? "start" : "write");
-      setFeedback(copy(kind === "start" ? "startError" : "writeError"));
+      if (kind === "cancel" && selected) {
+        setCancelErrors((errors) => ({
+          ...errors,
+          [retryTarget ?? confirmation!.id]: d2("cancelError"),
+        }));
+      } else {
+        setAmbiguous(kind === "start" ? "start" : "write");
+        setFeedback(copy(kind === "start" ? "startError" : "writeError"));
+      }
       setConfirmation(null);
     } finally {
       busy.current = false;
-      if (current(owned)) setPending(false);
+      if (current(owned)) {
+        setPending(false);
+        setPendingCancelId(null);
+      }
     }
   };
 
@@ -411,11 +548,16 @@ function OwnedSchedules({
           </Pressable>
         ))}
       </View>
-      {feedback ? (
-        <T variant="meta" accessibilityLiveRegion="polite">
-          {feedback}
-        </T>
-      ) : null}
+      <T variant="meta" testID="schedule-absolute-preview">
+        {d2("preview")}:{" "}
+        {selectedOption
+          ? formatAbsoluteScheduledStart(selectedOption.startsAt)
+          : d2("invalidTime")}
+      </T>
+      <StatusMessage
+        message={localizeDesignD2Message(feedback)}
+        tone={ambiguous ? "error" : "info"}
+      />
       {ambiguous === "start" ? (
         <Button
           title={copy("checkLobby")}
@@ -435,11 +577,19 @@ function OwnedSchedules({
       <Heading level={3} variant="label">
         {t("live.comingUp")}
       </Heading>
-      {upcoming.isLoading ? (
-        <Loading />
+      {denied ? (
+        <StatusMessage message={d2("deniedSchedules")} tone="error" />
       ) : upcoming.isError ? (
-        <T accessibilityRole="alert">{copy("loadError")}</T>
-      ) : scheduleFresh && !items.length ? (
+        <StatusMessage
+          message={d2(cached ? "staleSchedules" : "loadSchedulesError")}
+          tone="error"
+        />
+      ) : !scheduleFresh ? (
+        <StatusMessage
+          message={d2(cached ? "checkingSchedules" : "loadingSchedules")}
+          tone="info"
+        />
+      ) : !items.length ? (
         <T variant="meta">{copy("noUpcoming")}</T>
       ) : null}
       <Button
@@ -499,13 +649,31 @@ function OwnedSchedules({
               <Button
                 title={t("common.cancel")}
                 secondary
-                disabled={pending || !!ambiguous}
+                disabled={pending || !!ambiguous || !scheduleFresh || denied}
                 accessibilityLabel={t("live.cancelScheduledStream", {
                   title: item.title,
                 })}
                 onPress={() => setConfirmation({ kind: "cancel", id: item.id })}
               />
             </View>
+            {cancelErrors[item.id] ? (
+              <View style={{ gap: SPACE[8] }}>
+                <StatusMessage
+                  message={localizeDesignD2Message(cancelErrors[item.id])}
+                  tone={pendingCancelId === item.id ? "info" : "error"}
+                />
+                <Button
+                  title={d2("cancelRetry")}
+                  secondary
+                  accessibilityLabel={`${d2("cancelRetry")}: ${item.title}`}
+                  loading={pendingCancelId === item.id}
+                  disabled={pending || denied}
+                  onPress={() => {
+                    void run("cancel", item.id);
+                  }}
+                />
+              </View>
+            ) : null}
             {confirmed?.id === item.id && confirmation ? (
               <View style={{ gap: SPACE[8] }} accessibilityLiveRegion="polite">
                 <T>
@@ -519,7 +687,11 @@ function OwnedSchedules({
                   title={copy(
                     confirmation.kind === "start" ? "start" : "confirmCancel",
                   )}
-                  loading={pending}
+                  loading={
+                    pending &&
+                    (confirmation.kind !== "cancel" ||
+                      pendingCancelId === item.id)
+                  }
                   disabled={
                     pending || (confirmation.kind === "start" && !canCreate)
                   }

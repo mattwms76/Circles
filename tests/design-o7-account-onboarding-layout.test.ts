@@ -10,6 +10,10 @@ import { SPACE } from "../lib/ui-scales";
 import { sourceWithDataHooks } from "./helpers/with-data-hooks";
 import { readLocalizedSource } from "./helpers/localized-source";
 
+// This existing geometry fixture invokes components as plain functions.
+vi.mock("../lib/i18n/use-locale", async () => ({
+  useLocale: (await import("../lib/i18n")).getLocale,
+}));
 const state = vi.hoisted(() => ({ width: 0 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();

@@ -1,3 +1,4 @@
+import { controlFocusStyle } from "../lib/ui-accessibility";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import React, {
   useEffect,
@@ -31,6 +32,8 @@ import { startConnectivityProbe } from "../lib/connectivity";
 import { useConnectivity } from "../hooks/use-connectivity";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
+  destinationAccessibilityProps,
+  destinationPressHandler,
   needsShellBackControl,
   resolveAppNavigationSection,
   shellBackFallback,
@@ -316,9 +319,11 @@ export function AppShell({
             </T>
           ) : (
             <Pressable
-              accessibilityRole="button"
+              {...destinationAccessibilityProps(Platform.OS, "/")}
               accessibilityLabel={t("shell.circlesHome")}
-              onPress={() => router.push("/")}
+              onPress={destinationPressHandler(Platform.OS, () =>
+                router.push("/"),
+              )}
               style={{
                 minHeight: 44,
                 flexShrink: 1,
@@ -331,14 +336,19 @@ export function AppShell({
           )}
           {wide && (
             <Pressable
-              accessibilityRole="button"
+              {...destinationAccessibilityProps(
+                Platform.OS,
+                "/discover?focus=search",
+              )}
               accessibilityLabel={t("shell.searchCircles")}
-              onPress={() => router.push("/discover?focus=search")}
+              onPress={destinationPressHandler(Platform.OS, () =>
+                router.push("/discover?focus=search"),
+              )}
               style={{
                 width: 370,
                 maxWidth: "100%",
                 borderWidth: 1,
-                borderColor: C.border,
+                borderColor: C.controlBorder,
                 backgroundColor: "#F1F2EB",
                 borderRadius: 30,
                 paddingHorizontal: 17,
@@ -382,6 +392,7 @@ export function AppShell({
             {!wide && headerActions.includes("search") && (
               <IconButton
                 icon="search-outline"
+                href="/discover?focus=search"
                 onPress={() => router.push("/discover?focus=search")}
                 label={t("shell.searchCircles")}
               />
@@ -389,6 +400,7 @@ export function AppShell({
             {(wide || headerActions.includes("messages")) && (
               <IconButton
                 icon="chatbubble-ellipses-outline"
+                href="/messages"
                 onPress={() => router.push("/messages")}
                 label={t("shell.openMessages")}
               />
@@ -410,8 +422,14 @@ export function AppShell({
                   }}
                 />
                 <Pressable
-                  onPress={() => (user ? router.push("/profile") : showLogin())}
+                  onPress={destinationPressHandler(
+                    user ? Platform.OS : "native",
+                    () => (user ? router.push("/profile") : showLogin()),
+                  )}
                   accessibilityRole="button"
+                  {...(user
+                    ? destinationAccessibilityProps(Platform.OS, "/profile")
+                    : {})}
                   accessibilityLabel={t("shell.openYourProfile")}
                   style={{
                     minWidth: 44,
@@ -476,21 +494,33 @@ export function AppShell({
                 return (
                   <Pressable
                     key={item.path}
-                    onPress={() => router.push(item.path as Href)}
-                    accessibilityRole="button"
+                    onPress={destinationPressHandler(Platform.OS, () =>
+                      router.push(item.path as Href),
+                    )}
+                    {...destinationAccessibilityProps(Platform.OS, item.path)}
                     accessibilityLabel={t("shell.open", { label: item.label })}
-                    {...controlAccessibilityProps({ selected })}
+                    {...(Platform.OS === "web"
+                      ? {}
+                      : controlAccessibilityProps({ selected }))}
                     {...{ "aria-current": selected ? "page" : undefined }}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 15,
-                      paddingVertical: 14,
-                      paddingHorizontal: 15,
-                      minHeight: 44,
-                      borderRadius: 12,
-                      backgroundColor: selected ? C.soft : "transparent",
-                    }}
+                    style={({
+                      focused,
+                    }: {
+                      pressed: boolean;
+                      focused?: boolean;
+                    }) => [
+                      {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 15,
+                        paddingVertical: 14,
+                        paddingHorizontal: 15,
+                        minHeight: 44,
+                        borderRadius: 12,
+                        backgroundColor: selected ? C.soft : "transparent",
+                      },
+                      controlFocusStyle(focused === true, Platform.OS),
+                    ]}
                   >
                     <Icon
                       name={selected ? item.active : item.icon}
@@ -521,27 +551,39 @@ export function AppShell({
                 );
               })}
               <Pressable
-                onPress={() => router.push("/live")}
-                accessibilityRole="button"
+                onPress={destinationPressHandler(Platform.OS, () =>
+                  router.push("/live"),
+                )}
+                {...destinationAccessibilityProps(Platform.OS, "/live")}
                 accessibilityLabel={t("shell.openLiveNow")}
-                {...controlAccessibilityProps({
-                  selected: selectedSection === "live",
-                })}
+                {...(Platform.OS === "web"
+                  ? {}
+                  : controlAccessibilityProps({
+                      selected: selectedSection === "live",
+                    }))}
                 {...{
                   "aria-current":
                     selectedSection === "live" ? "page" : undefined,
                 }}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 15,
-                  paddingVertical: 14,
-                  paddingHorizontal: 15,
-                  minHeight: 44,
-                  borderRadius: 12,
-                  backgroundColor:
-                    selectedSection === "live" ? C.soft : "transparent",
-                }}
+                style={({
+                  focused,
+                }: {
+                  pressed: boolean;
+                  focused?: boolean;
+                }) => [
+                  {
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 15,
+                    paddingVertical: 14,
+                    paddingHorizontal: 15,
+                    minHeight: 44,
+                    borderRadius: 12,
+                    backgroundColor:
+                      selectedSection === "live" ? C.soft : "transparent",
+                  },
+                  controlFocusStyle(focused === true, Platform.OS),
+                ]}
               >
                 <Icon
                   name="radio-outline"
@@ -795,8 +837,11 @@ function SidebarCircleRow({
     <View testID="sidebar-circle-row" style={{ gap: SPACE[8] }}>
       <View style={{ gap: SPACE[8] }}>
         <Pressable
-          onPress={onOpen}
-          accessibilityRole="button"
+          onPress={destinationPressHandler(Platform.OS, onOpen)}
+          {...destinationAccessibilityProps(
+            Platform.OS,
+            `/circle/${circle.id}`,
+          )}
           accessibilityLabel={t("common.open", { name: circle.name })}
           style={[
             s.row,
@@ -838,6 +883,7 @@ function SidebarCircleRow({
           loading={isJoining}
           disabled={requested}
           onPress={circle.joined ? onOpen : requestJoin}
+          href={circle.joined ? `/circle/${circle.id}` : undefined}
           style={{
             minWidth: 48,
             alignSelf: "flex-end",
@@ -922,8 +968,11 @@ export function CommunitySidebar() {
             ))
         )}
         <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push("/circles")}
+          {...destinationAccessibilityProps(Platform.OS, "/circles")}
+          accessibilityLabel={t("shell.exploreAllCircles")}
+          onPress={destinationPressHandler(Platform.OS, () =>
+            router.push("/circles"),
+          )}
           style={{ minHeight: 44, justifyContent: "center" }}
         >
           <T style={{ color: C.action, fontWeight: "600", fontSize: 12 }}>

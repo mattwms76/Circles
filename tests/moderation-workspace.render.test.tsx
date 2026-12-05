@@ -69,6 +69,7 @@ vi.mock("@/components/status-message", () => ({
 vi.mock("@/components/circles-ui", () => ({
   ago: () => "1h ago",
   Button: "Button",
+  Input: "Input",
   C: new Proxy({}, { get: () => "#000000" }),
   Empty: "Empty",
   Heading: "Heading",
@@ -284,7 +285,453 @@ describe("moderation workspace queue", () => {
     expect(allText(renderer)).toContain("Kept — final");
     await press(byProp(renderer, "accessibilityLabel", "Back to circle")[0]);
     expect(fixture.onBack).toHaveBeenCalledTimes(1);
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "CIRCLE CARE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "Review reported moments for this circle. Reporter identities are never shown here."
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "accessibilityRole": "tablist",
+            "style": {
+             "flexDirection": "row",
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show open reports",
+              "accessibilityState": {
+               "selected": true,
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "aria-selected": true,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 {
+                  "color": "#000000"
+                 }
+                ]
+               },
+               "children": [
+                "Open"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show resolved reports",
+              "accessibilityState": {
+               "selected": false,
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "aria-selected": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 false
+                ]
+               },
+               "children": [
+                "Resolved"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show pending appeals reports",
+              "accessibilityState": {
+               "selected": false,
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "aria-selected": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 false
+                ]
+               },
+               "children": [
+                "Pending appeals"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 10
+            }
+           },
+           "children": [
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "button",
+              "accessibilityLabel": "Open report case 5",
+              "accessibilityHint": "Opens the current report details and review history.",
+              "accessibilityState": {
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "width": 40,
+                 "height": 40,
+                 "borderRadius": 20,
+                 "alignItems": "center",
+                 "justifyContent": "center",
+                 "backgroundColor": "#000000",
+                 "flexShrink": 0
+                },
+                "accessible": false
+               },
+               "children": [
+                {
+                 "type": "Icon",
+                 "props": {
+                  "name": "flag-outline",
+                  "size": 21,
+                  "color": "#000000"
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "flex": 1,
+                 "minWidth": 0,
+                 "gap": 3
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "bodyStrong"
+                 },
+                 "children": [
+                  "Case #5"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 15,
+                   "lineHeight": 21,
+                   "fontWeight": "700"
+                  }
+                 },
+                 "children": [
+                  "2 reports"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "color": "#000000",
+                   "fontSize": 12,
+                   "lineHeight": 18
+                  }
+                 },
+                 "children": [
+                  "Last reported 1h ago · Open"
+                 ]
+                }
+               ]
+              },
+              {
+               "type": "Icon",
+               "props": {
+                "name": "chevron-forward",
+                "size": 19,
+                "color": "#000000"
+               },
+               "children": null
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "button",
+              "accessibilityLabel": "Open report case 6",
+              "accessibilityHint": "Opens the current report details and review history.",
+              "accessibilityState": {
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "width": 40,
+                 "height": 40,
+                 "borderRadius": 20,
+                 "alignItems": "center",
+                 "justifyContent": "center",
+                 "backgroundColor": "#000000",
+                 "flexShrink": 0
+                },
+                "accessible": false
+               },
+               "children": [
+                {
+                 "type": "Icon",
+                 "props": {
+                  "name": "checkmark-circle-outline",
+                  "size": 21,
+                  "color": "#000000"
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "flex": 1,
+                 "minWidth": 0,
+                 "gap": 3
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "bodyStrong"
+                 },
+                 "children": [
+                  "Case #6"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 15,
+                   "lineHeight": 21,
+                   "fontWeight": "700"
+                  }
+                 },
+                 "children": [
+                  "1 report"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "color": "#000000",
+                   "fontSize": 12,
+                   "lineHeight": 18
+                  }
+                 },
+                 "children": [
+                  "Last reported 1h ago · Kept — final"
+                 ]
+                }
+               ]
+              },
+              {
+               "type": "Icon",
+               "props": {
+                "name": "chevron-forward",
+                "size": 19,
+                "color": "#000000"
+               },
+               "children": null
+              }
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "paddingVertical": 14,
+               "color": "#000000",
+               "textAlign": "center",
+               "fontSize": 12
+              }
+             },
+             "children": [
+              "You’ve reached the end of these reports."
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }"
+    `);
   });
 
   it("queries the selected filter", async () => {
@@ -308,7 +755,241 @@ describe("moderation workspace queue", () => {
     fixture.queuePages = [page([])];
     let renderer = await mount();
     expect(byType(renderer, "Empty")).toHaveLength(1);
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "CIRCLE CARE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "Review reported moments for this circle. Reporter identities are never shown here."
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "accessibilityRole": "tablist",
+            "style": {
+             "flexDirection": "row",
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show open reports",
+              "accessibilityState": {
+               "selected": true,
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "aria-selected": true,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 {
+                  "color": "#000000"
+                 }
+                ]
+               },
+               "children": [
+                "Open"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show resolved reports",
+              "accessibilityState": {
+               "selected": false,
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "aria-selected": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 false
+                ]
+               },
+               "children": [
+                "Resolved"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show pending appeals reports",
+              "accessibilityState": {
+               "selected": false,
+               "disabled": false
+              },
+              "aria-disabled": false,
+              "aria-selected": false,
+              "disabled": false,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 false
+                ]
+               },
+               "children": [
+                "Pending appeals"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "Empty",
+           "props": {
+            "headingLevel": 2,
+            "icon": "flag-outline",
+            "title": "No open reports.",
+            "text": "When this circle has a report to review, it will appear here."
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      }"
+    `);
 
     fixture.queuePages = undefined;
     fixture.queueFetched = false;
@@ -347,7 +1028,298 @@ describe("moderation workspace queue", () => {
     expect(
       byProp(renderer, "accessibilityLabel", "Open report case 5"),
     ).toHaveLength(0);
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "accessibilityRole": "alert",
+          "style": {
+           "gap": 8,
+           "padding": 14,
+           "borderWidth": 1,
+           "borderColor": "#E2B7AD",
+           "borderRadius": 12,
+           "backgroundColor": "#FFF8F5"
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 14,
+             "lineHeight": 21,
+             "fontWeight": "700",
+             "color": "#8A3428"
+            }
+           },
+           "children": [
+            "Your moderation access needs confirmation."
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "color": "#000000",
+             "fontSize": 13,
+             "lineHeight": 20
+            }
+           },
+           "children": [
+            "Your reviewer note was cleared. Refresh your current permissions before taking another action."
+           ]
+          },
+          {
+           "type": "Button",
+           "props": {
+            "title": "Refresh permissions",
+            "secondary": true,
+            "onPress": "[fn]",
+            "style": {
+             "alignSelf": "flex-start"
+            }
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "CIRCLE CARE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "Review reported moments for this circle. Reporter identities are never shown here."
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "accessibilityRole": "tablist",
+            "style": {
+             "flexDirection": "row",
+             "gap": 8
+            }
+           },
+           "children": [
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show open reports",
+              "accessibilityState": {
+               "selected": true,
+               "disabled": true
+              },
+              "aria-disabled": true,
+              "aria-selected": true,
+              "disabled": true,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 {
+                  "color": "#000000"
+                 }
+                ]
+               },
+               "children": [
+                "Open"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show resolved reports",
+              "accessibilityState": {
+               "selected": false,
+               "disabled": true
+              },
+              "aria-disabled": true,
+              "aria-selected": false,
+              "disabled": true,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 false
+                ]
+               },
+               "children": [
+                "Resolved"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "accessibilityRole": "tab",
+              "accessibilityLabel": "Show pending appeals reports",
+              "accessibilityState": {
+               "selected": false,
+               "disabled": true
+              },
+              "aria-disabled": true,
+              "aria-selected": false,
+              "disabled": true,
+              "onPress": "[fn]",
+              "style": "[fn]"
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": [
+                 {
+                  "color": "#000000",
+                  "fontSize": 13,
+                  "fontWeight": "700"
+                 },
+                 false
+                ]
+               },
+               "children": [
+                "Pending appeals"
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "Empty",
+           "props": {
+            "headingLevel": 2,
+            "icon": "shield-outline",
+            "title": "Your moderation access changed.",
+            "text": "Refresh your current permissions before viewing or acting on these reports.",
+            "action": "Refresh permissions",
+            "onAction": "[fn]"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      }"
+    `);
     const refresh = byType(
       renderer,
       "Button",
@@ -372,7 +1344,506 @@ describe("moderation workspace case detail", () => {
     expect(
       byProp(renderer, "accessibilityLabel", "Resolution note"),
     ).toHaveLength(1);
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "variant": "eyebrow"
+           },
+           "children": [
+            "CIRCLE CARE"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to Reports queue",
+            "accessibilityState": {
+             "disabled": false
+            },
+            "aria-disabled": false,
+            "disabled": false,
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "chevron-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reports queue"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "REPORT CASE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Review reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "bodyStrong"
+             },
+             "children": [
+              "Case #5"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "2 reports · last reported 1h ago"
+             ]
+            },
+            {
+             "type": "StatusMessage",
+             "props": {
+              "testID": "moderation-resolution-status",
+              "style": {
+               "fontSize": 13,
+               "lineHeight": 19
+              }
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Current moment"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "accessibilityLabel": "Reported moment by Bo Lane",
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 20,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reported moment by Bo Lane"
+             ]
+            },
+            {
+             "type": "PostCard",
+             "props": {
+              "post": {
+               "id": 40,
+               "author": {
+                "id": 21,
+                "name": "Bo Lane"
+               },
+               "text": "A moment"
+              },
+              "embedded": true
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Why people reported this"
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "gap": 8
+              }
+             },
+             "children": [
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "minHeight": 44,
+                 "paddingVertical": 8,
+                 "paddingHorizontal": 10,
+                 "borderRadius": 10,
+                 "backgroundColor": "#000000",
+                 "flexDirection": "column",
+                 "alignItems": "flex-start",
+                 "gap": 4
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 14,
+                   "lineHeight": 21,
+                   "fontWeight": "400",
+                   "minWidth": 0,
+                   "width": "100%"
+                  }
+                 },
+                 "children": [
+                  "spam"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 12,
+                   "lineHeight": 18,
+                   "fontWeight": "700",
+                   "color": "#000000"
+                  }
+                 },
+                 "children": [
+                  "2 reports"
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Decision"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "lineHeight": 20
+              }
+             },
+             "children": [
+              "Add an optional private reviewer note. It is limited to 500 characters."
+             ]
+            },
+            {
+             "type": "Input",
+             "props": {
+              "label": "Resolution note",
+              "accessibilityLabel": "Resolution note",
+              "accessibilityHint": "Optional note for the circle’s reviewer history.",
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "multiline": true,
+              "placeholder": "Optional note for the review history",
+              "placeholderTextColor": "#000000",
+              "style": [
+               {
+                "minHeight": 112,
+                "borderWidth": 1,
+                "borderColor": "#000000",
+                "borderRadius": 12,
+                "backgroundColor": "#000000",
+                "color": "#000000",
+                "fontSize": 15,
+                "lineHeight": 22,
+                "padding": 13,
+                "textAlignVertical": "top"
+               },
+               false
+              ]
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 12,
+               "lineHeight": 18,
+               "textAlign": "right"
+              }
+             },
+             "children": [
+              "0/500 Unicode code points after trimming outer whitespace. Maximum 500."
+             ]
+            },
+            {
+             "type": "StatusMessage",
+             "props": {
+              "tone": "error",
+              "message": null
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "onLayout": "[fn]",
+              "style": [
+               {
+                "alignItems": "stretch",
+                "gap": 10
+               },
+               {
+                "flexDirection": "column"
+               }
+              ]
+             },
+             "children": [
+              {
+               "type": "Button",
+               "props": {
+                "title": "Keep moment",
+                "accessibilityLabel": "Keep moment",
+                "secondary": true,
+                "loading": false,
+                "disabled": false,
+                "icon": "checkmark-outline",
+                "onPress": "[fn]",
+                "style": {
+                 "width": "100%"
+                }
+               },
+               "children": null
+              },
+              {
+               "type": "Button",
+               "props": {
+                "title": "Remove moment",
+                "accessibilityLabel": "Remove moment",
+                "loading": false,
+                "disabled": false,
+                "icon": "trash-outline",
+                "onPress": "[fn]",
+                "style": {
+                 "width": "100%"
+                }
+               },
+               "children": null
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Review history"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "lineHeight": 20
+              }
+             },
+             "children": [
+              "No final decision has been recorded yet."
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }"
+    `);
     await press(
       byProp(renderer, "accessibilityLabel", "Back to Reports queue")[0],
     );
@@ -411,7 +1882,456 @@ describe("moderation workspace case detail", () => {
     expect(byProp(renderer, "accessibilityLabel", "Keep moment")).toHaveLength(
       0,
     );
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "variant": "eyebrow"
+           },
+           "children": [
+            "CIRCLE CARE"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to Reports queue",
+            "accessibilityState": {
+             "disabled": false
+            },
+            "aria-disabled": false,
+            "disabled": false,
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "chevron-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reports queue"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "REPORT CASE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Review reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "bodyStrong"
+             },
+             "children": [
+              "Case #5"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "2 reports · last reported 1h ago"
+             ]
+            },
+            {
+             "type": "StatusMessage",
+             "props": {
+              "testID": "moderation-resolution-status",
+              "style": {
+               "fontSize": 13,
+               "lineHeight": 19
+              }
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Current moment"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "accessibilityLabel": "Reported moment by Bo Lane",
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 20,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reported moment by Bo Lane"
+             ]
+            },
+            {
+             "type": "PostCard",
+             "props": {
+              "post": {
+               "id": 40,
+               "author": {
+                "id": 21,
+                "name": "Bo Lane"
+               },
+               "text": "A moment"
+              },
+              "embedded": true
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Why people reported this"
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "gap": 8
+              }
+             },
+             "children": [
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "minHeight": 44,
+                 "paddingVertical": 8,
+                 "paddingHorizontal": 10,
+                 "borderRadius": 10,
+                 "backgroundColor": "#000000",
+                 "flexDirection": "column",
+                 "alignItems": "flex-start",
+                 "gap": 4
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 14,
+                   "lineHeight": 21,
+                   "fontWeight": "400",
+                   "minWidth": 0,
+                   "width": "100%"
+                  }
+                 },
+                 "children": [
+                  "spam"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 12,
+                   "lineHeight": 18,
+                   "fontWeight": "700",
+                   "color": "#000000"
+                  }
+                 },
+                 "children": [
+                  "2 reports"
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Decision"
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "padding": 12,
+               "borderRadius": 12,
+               "backgroundColor": "#000000",
+               "flexDirection": "row",
+               "alignItems": "flex-start",
+               "gap": 10
+              }
+             },
+             "children": [
+              {
+               "type": "Icon",
+               "props": {
+                "name": "person-outline",
+                "size": 20,
+                "color": "#B44335"
+               },
+               "children": null
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "flex": 1,
+                 "minWidth": 0,
+                 "gap": 3
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 14,
+                   "lineHeight": 21,
+                   "fontWeight": "700",
+                   "color": "#8A3428"
+                  }
+                 },
+                 "children": [
+                  "You can’t review your own moment."
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "color": "#000000",
+                   "fontSize": 13,
+                   "lineHeight": 20
+                  }
+                 },
+                 "children": [
+                  "Another current owner or moderator can review this report. It will remain open until then."
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Review history"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "lineHeight": 20
+              }
+             },
+             "children": [
+              "No final decision has been recorded yet."
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }"
+    `);
   });
 
   it("shows a final case as resolved with no controls", async () => {
@@ -425,7 +2345,456 @@ describe("moderation workspace case detail", () => {
     expect(byProp(renderer, "accessibilityLabel", "Keep moment")).toHaveLength(
       0,
     );
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "variant": "eyebrow"
+           },
+           "children": [
+            "CIRCLE CARE"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to Reports queue",
+            "accessibilityState": {
+             "disabled": false
+            },
+            "aria-disabled": false,
+            "disabled": false,
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "chevron-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reports queue"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "REPORT CASE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Review reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "bodyStrong"
+             },
+             "children": [
+              "Case #5"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "2 reports · last reported 1h ago"
+             ]
+            },
+            {
+             "type": "StatusMessage",
+             "props": {
+              "testID": "moderation-resolution-status",
+              "style": {
+               "fontSize": 13,
+               "lineHeight": 19
+              }
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Current moment"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "accessibilityLabel": "Reported moment by Bo Lane",
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 20,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reported moment by Bo Lane"
+             ]
+            },
+            {
+             "type": "PostCard",
+             "props": {
+              "post": {
+               "id": 40,
+               "author": {
+                "id": 21,
+                "name": "Bo Lane"
+               },
+               "text": "A moment"
+              },
+              "embedded": true
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Why people reported this"
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "gap": 8
+              }
+             },
+             "children": [
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "minHeight": 44,
+                 "paddingVertical": 8,
+                 "paddingHorizontal": 10,
+                 "borderRadius": 10,
+                 "backgroundColor": "#000000",
+                 "flexDirection": "column",
+                 "alignItems": "flex-start",
+                 "gap": 4
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 14,
+                   "lineHeight": 21,
+                   "fontWeight": "400",
+                   "minWidth": 0,
+                   "width": "100%"
+                  }
+                 },
+                 "children": [
+                  "spam"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 12,
+                   "lineHeight": 18,
+                   "fontWeight": "700",
+                   "color": "#000000"
+                  }
+                 },
+                 "children": [
+                  "2 reports"
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Decision"
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "padding": 12,
+               "borderRadius": 12,
+               "backgroundColor": "#000000",
+               "flexDirection": "row",
+               "alignItems": "flex-start",
+               "gap": 10
+              }
+             },
+             "children": [
+              {
+               "type": "Icon",
+               "props": {
+                "name": "lock-closed-outline",
+                "size": 19,
+                "color": "#000000"
+               },
+               "children": null
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "flex": 1,
+                 "minWidth": 0,
+                 "gap": 3
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "color": "#000000",
+                   "fontSize": 14,
+                   "lineHeight": 20,
+                   "fontWeight": "700"
+                  }
+                 },
+                 "children": [
+                  "Kept — final"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "color": "#000000",
+                   "fontSize": 13,
+                   "lineHeight": 20
+                  }
+                 },
+                 "children": [
+                  "Final cases are read-only and later reports do not reopen them automatically."
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Review history"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "lineHeight": 20
+              }
+             },
+             "children": [
+              "No final decision has been recorded yet."
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }"
+    `);
   });
 });
 
@@ -467,7 +2836,593 @@ describe("moderation workspace decisions", () => {
     expect(
       byProp(renderer, "accessibilityLabel", "Confirm removal"),
     ).toHaveLength(1);
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "variant": "eyebrow"
+           },
+           "children": [
+            "CIRCLE CARE"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to Reports queue",
+            "accessibilityState": {
+             "disabled": false
+            },
+            "aria-disabled": false,
+            "disabled": false,
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "chevron-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reports queue"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": {
+             "gap": 6
+            }
+           },
+           "children": [
+            {
+             "type": "T",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "REPORT CASE"
+             ]
+            },
+            {
+             "type": "Heading",
+             "props": {
+              "style": {}
+             },
+             "children": [
+              "Review reports"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "variant": "bodyStrong"
+             },
+             "children": [
+              "Case #5"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 21
+              }
+             },
+             "children": [
+              "2 reports · last reported 1h ago"
+             ]
+            },
+            {
+             "type": "StatusMessage",
+             "props": {
+              "testID": "moderation-resolution-status",
+              "style": {
+               "fontSize": 13,
+               "lineHeight": 19
+              }
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Current moment"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "accessibilityLabel": "Reported moment by Bo Lane",
+              "style": {
+               "color": "#000000",
+               "fontSize": 14,
+               "lineHeight": 20,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reported moment by Bo Lane"
+             ]
+            },
+            {
+             "type": "PostCard",
+             "props": {
+              "post": {
+               "id": 40,
+               "author": {
+                "id": 21,
+                "name": "Bo Lane"
+               },
+               "text": "A moment"
+              },
+              "embedded": true
+             },
+             "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Why people reported this"
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "gap": 8
+              }
+             },
+             "children": [
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "minHeight": 44,
+                 "paddingVertical": 8,
+                 "paddingHorizontal": 10,
+                 "borderRadius": 10,
+                 "backgroundColor": "#000000",
+                 "flexDirection": "column",
+                 "alignItems": "flex-start",
+                 "gap": 4
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 14,
+                   "lineHeight": 21,
+                   "fontWeight": "400",
+                   "minWidth": 0,
+                   "width": "100%"
+                  }
+                 },
+                 "children": [
+                  "spam"
+                 ]
+                },
+                {
+                 "type": "T",
+                 "props": {
+                  "style": {
+                   "fontSize": 12,
+                   "lineHeight": 18,
+                   "fontWeight": "700",
+                   "color": "#000000"
+                  }
+                 },
+                 "children": [
+                  "2 reports"
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Decision"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "lineHeight": 20
+              }
+             },
+             "children": [
+              "Add an optional private reviewer note. It is limited to 500 characters."
+             ]
+            },
+            {
+             "type": "Input",
+             "props": {
+              "label": "Resolution note",
+              "accessibilityLabel": "Resolution note",
+              "accessibilityHint": "Optional note for the circle’s reviewer history.",
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": false,
+              "multiline": true,
+              "placeholder": "Optional note for the review history",
+              "placeholderTextColor": "#000000",
+              "style": [
+               {
+                "minHeight": 112,
+                "borderWidth": 1,
+                "borderColor": "#000000",
+                "borderRadius": 12,
+                "backgroundColor": "#000000",
+                "color": "#000000",
+                "fontSize": 15,
+                "lineHeight": 22,
+                "padding": 13,
+                "textAlignVertical": "top"
+               },
+               {
+                "opacity": 0.56
+               }
+              ]
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 12,
+               "lineHeight": 18,
+               "textAlign": "right"
+              }
+             },
+             "children": [
+              "0/500 Unicode code points after trimming outer whitespace. Maximum 500."
+             ]
+            },
+            {
+             "type": "StatusMessage",
+             "props": {
+              "tone": "error",
+              "message": null
+             },
+             "children": null
+            },
+            {
+             "type": "View",
+             "props": {
+              "onLayout": "[fn]",
+              "style": [
+               {
+                "alignItems": "stretch",
+                "gap": 10
+               },
+               {
+                "flexDirection": "column"
+               }
+              ]
+             },
+             "children": [
+              {
+               "type": "Button",
+               "props": {
+                "title": "Keep moment",
+                "accessibilityLabel": "Keep moment",
+                "secondary": true,
+                "loading": false,
+                "disabled": true,
+                "icon": "checkmark-outline",
+                "onPress": "[fn]",
+                "style": {
+                 "width": "100%"
+                }
+               },
+               "children": null
+              },
+              {
+               "type": "Button",
+               "props": {
+                "title": "Remove moment",
+                "accessibilityLabel": "Remove moment",
+                "loading": false,
+                "disabled": true,
+                "icon": "trash-outline",
+                "onPress": "[fn]",
+                "style": {
+                 "width": "100%"
+                }
+               },
+               "children": null
+              }
+             ]
+            },
+            {
+             "type": "View",
+             "props": {
+              "accessibilityRole": "alert",
+              "accessibilityLabel": "Confirm removal",
+              "style": {
+               "gap": 10,
+               "padding": 14,
+               "borderWidth": 1,
+               "borderColor": "#E2B7AD",
+               "borderRadius": 12,
+               "backgroundColor": "#FFF8F5"
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "fontSize": 15,
+                 "lineHeight": 21,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Remove this moment?"
+               ]
+              },
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#000000",
+                 "fontSize": 13,
+                 "lineHeight": 20
+                }
+               },
+               "children": [
+                "This records a final Remove decision and removes the current moment from the circle. It does not confirm provider-object erasure."
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "onLayout": "[fn]",
+                "style": [
+                 {
+                  "alignItems": "stretch",
+                  "gap": 10
+                 },
+                 {
+                  "flexDirection": "column"
+                 }
+                ]
+               },
+               "children": [
+                {
+                 "type": "Button",
+                 "props": {
+                  "title": "Cancel",
+                  "secondary": true,
+                  "onPress": "[fn]",
+                  "style": {
+                   "width": "100%"
+                  }
+                 },
+                 "children": null
+                },
+                {
+                 "type": "Button",
+                 "props": {
+                  "title": "Confirm Remove",
+                  "disabled": false,
+                  "icon": "trash-outline",
+                  "onPress": "[fn]",
+                  "style": {
+                   "width": "100%"
+                  }
+                 },
+                 "children": null
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "padding": 16,
+              "gap": 12
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "Heading",
+             "props": {
+              "level": 2,
+              "style": {
+               "fontSize": 17,
+               "lineHeight": 23,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Review history"
+             ]
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "lineHeight": 20
+              }
+             },
+             "children": [
+              "No final decision has been recorded yet."
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }"
+    `);
 
     await press(
       byType(renderer, "Button", (node) => node.props.title === "Cancel")[0],
@@ -515,7 +3470,7 @@ describe("moderation workspace decisions", () => {
     );
   });
 
-  it("bounds the note to the character limit as the reviewer types", async () => {
+  it("preserves an overlimit note and blocks submission until precisely shortened", async () => {
     const renderer = await mount();
     await openCase(renderer);
     await typeText(
@@ -524,12 +3479,23 @@ describe("moderation workspace decisions", () => {
     );
     expect(
       byProp(renderer, "accessibilityLabel", "Resolution note")[0].props.value,
-    ).toBe("x".repeat(500));
+    ).toBe("x".repeat(2000));
+    expect(allText(renderer)).toContain("2000/500");
+    expect(
+      byProp(renderer, "accessibilityLabel", "Keep moment")[0].props.disabled,
+    ).toBe(true);
+    await press(byProp(renderer, "accessibilityLabel", "Keep moment")[0]);
+    await flush();
+    expect(fixture.resolve).not.toHaveBeenCalled();
+    await typeText(
+      byProp(renderer, "accessibilityLabel", "Resolution note")[0],
+      "  " + "😀".repeat(500) + "\n",
+    );
     expect(allText(renderer)).toContain("500/500");
     await press(byProp(renderer, "accessibilityLabel", "Keep moment")[0]);
     await flush();
     expect(fixture.resolve).toHaveBeenCalledWith(
-      expect.objectContaining({ note: "x".repeat(500) }),
+      expect.objectContaining({ note: "😀".repeat(500) }),
     );
   });
 
@@ -589,7 +3555,187 @@ describe("moderation workspace decisions", () => {
     expect(byType(renderer, "Empty").map((node) => node.props.title)).toContain(
       "Your moderation access changed.",
     );
-    expect(snapshotTree(renderer)).toMatchSnapshot();
+    expect(snapshotTree(renderer)).toMatchInlineSnapshot(`
+      "{
+       "type": "View",
+       "props": {
+        "style": {
+         "gap": 18
+        }
+       },
+       "children": [
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "flexDirection": "row",
+           "alignItems": "center",
+           "justifyContent": "space-between",
+           "gap": 12
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to circle",
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "arrow-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Back to circle"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "variant": "eyebrow"
+           },
+           "children": [
+            "CIRCLE CARE"
+           ]
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "accessibilityRole": "alert",
+          "style": {
+           "gap": 8,
+           "padding": 14,
+           "borderWidth": 1,
+           "borderColor": "#E2B7AD",
+           "borderRadius": 12,
+           "backgroundColor": "#FFF8F5"
+          }
+         },
+         "children": [
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "fontSize": 14,
+             "lineHeight": 21,
+             "fontWeight": "700",
+             "color": "#8A3428"
+            }
+           },
+           "children": [
+            "Your moderation access needs confirmation."
+           ]
+          },
+          {
+           "type": "T",
+           "props": {
+            "style": {
+             "color": "#000000",
+             "fontSize": 13,
+             "lineHeight": 20
+            }
+           },
+           "children": [
+            "Your reviewer note was cleared. Refresh your current permissions before taking another action."
+           ]
+          },
+          {
+           "type": "Button",
+           "props": {
+            "title": "Refresh permissions",
+            "secondary": true,
+            "onPress": "[fn]",
+            "style": {
+             "alignSelf": "flex-start"
+            }
+           },
+           "children": null
+          }
+         ]
+        },
+        {
+         "type": "View",
+         "props": {
+          "style": {
+           "gap": 16
+          }
+         },
+         "children": [
+          {
+           "type": "Pressable",
+           "props": {
+            "accessibilityRole": "button",
+            "accessibilityLabel": "Back to Reports queue",
+            "accessibilityState": {
+             "disabled": false
+            },
+            "aria-disabled": false,
+            "disabled": false,
+            "onPress": "[fn]",
+            "style": "[fn]"
+           },
+           "children": [
+            {
+             "type": "Icon",
+             "props": {
+              "name": "chevron-back",
+              "size": 18,
+              "color": "#000000"
+             },
+             "children": null
+            },
+            {
+             "type": "T",
+             "props": {
+              "style": {
+               "color": "#000000",
+               "fontSize": 13,
+               "fontWeight": "700"
+              }
+             },
+             "children": [
+              "Reports queue"
+             ]
+            }
+           ]
+          },
+          {
+           "type": "Empty",
+           "props": {
+            "icon": "shield-outline",
+            "title": "Your moderation access changed.",
+            "text": "Refresh your current permissions before viewing or reviewing this report.",
+            "action": "Refresh permissions",
+            "onAction": "[fn]"
+           },
+           "children": null
+          }
+         ]
+        }
+       ]
+      }"
+    `);
   });
 
   it("ignores decisions while one is already being recorded", async () => {

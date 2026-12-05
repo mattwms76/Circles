@@ -32,10 +32,21 @@ export function useScheduledStreams({
     )
       throw new Error("Live scheduling account changed.");
   };
-  const upcoming = trpc.live.upcomingScheduledStreams.useQuery(
-    { viewerScope: actorId },
-    { enabled, retry: false, staleTime: 0, refetchOnMount: "always" },
-  );
+  const upcoming = useQuery({
+    queryKey: ["live-schedule-upcoming", actorId, credentialGeneration],
+    enabled,
+    queryFn: async () => {
+      guard();
+      const result = await utils.client.live.upcomingScheduledStreams.query({
+        viewerScope: actorId,
+      });
+      guard();
+      return result;
+    },
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
   const circles = useInfiniteQuery({
     queryKey: ["live-schedule-circles", actorId, credentialGeneration, search],
     enabled,

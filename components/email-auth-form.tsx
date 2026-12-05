@@ -41,11 +41,7 @@ import {
   emailAuthInputError,
 } from "../lib/email-auth-feedback";
 
-import {
-  CONFIRMATION_REQUEST_MESSAGE,
-  PASSWORD_RESET_REQUEST_MESSAGE,
-  emailDeliveryInputError,
-} from "../lib/email-auth-recovery";
+import { emailDeliveryInputError } from "../lib/email-auth-recovery";
 import { useEmailResendCooldown } from "../hooks/use-email-auth-recovery";
 import { keepHyphenatedWordsTogether } from "../lib/text-wrapping";
 import { EmailFormMode } from "./email-auth-form-mode";
@@ -54,7 +50,8 @@ import {
   dialogTitle,
   submitTitle,
 } from "./email-auth-form-copy";
-import { t } from "../lib/i18n";
+import { t, localizeFixedMessage } from "../lib/i18n";
+import { useLocale } from "../lib/i18n/use-locale";
 
 export type EmailAuthFormPresentation = "embedded" | "standalone";
 
@@ -169,6 +166,7 @@ function EmailAuthDialog({
   separator,
   externalDisabled = false,
 }: EmailAuthFormProps) {
+  useLocale();
   const insets = useSafeAreaInsets();
   const [dialogInstanceId] = useState(() => ++nextDialogInstanceId);
   const [statusGuard] = useState(() =>
@@ -399,7 +397,7 @@ function EmailAuthDialog({
         await requestPasswordReset(emailToSubmit, requestOptions);
         if (!isCurrent(submissionGuard, scope)) return;
         setResetRequested(true);
-        setDeliveryMessage(PASSWORD_RESET_REQUEST_MESSAGE);
+        setDeliveryMessage(t("auth.ifAnAccountExistsForThat"));
         return;
       }
       if (formMode === "signUp") {
@@ -450,7 +448,7 @@ function EmailAuthDialog({
         error instanceof EmailAuthClientError &&
         error.code === "email_auth_invalid_address"
       ) {
-        setFormError(error.message);
+        setFormError(t("auth.enterAValidEmailAddress"));
         return;
       }
       setFormError(emailAuthFormFailure(error, formMode === "signUp"));
@@ -495,7 +493,7 @@ function EmailAuthDialog({
         isCurrent: () => isCurrent(submissionGuard, scope),
       });
       if (!isCurrent(submissionGuard, scope)) return;
-      setDeliveryMessage(CONFIRMATION_REQUEST_MESSAGE);
+      setDeliveryMessage(t("auth.ifConfirmationIsNeededForThat"));
     } catch (error) {
       if (!isCurrent(submissionGuard, scope)) return;
       setFormError(emailAuthFormFailure(error, false));
@@ -663,9 +661,20 @@ function EmailAuthDialog({
             </T>
             {resendControl}
             {deliveryMessage && (
-              <StatusMessage message={deliveryMessage} tone="success" />
+              <StatusMessage
+                message={localizeFixedMessage(deliveryMessage, [
+                  "auth",
+                  "account",
+                ])}
+                tone="success"
+              />
             )}
-            {formError && <StatusMessage message={formError} tone="error" />}
+            {formError && (
+              <StatusMessage
+                message={localizeFixedMessage(formError, ["auth", "account"])}
+                tone="error"
+              />
+            )}
             <Button
               title={
                 mode === "connect"
@@ -743,19 +752,25 @@ function EmailAuthDialog({
               </T>
             )}
             {deliveryMessage && (
-              <StatusMessage message={deliveryMessage} tone="success" />
+              <StatusMessage
+                message={localizeFixedMessage(deliveryMessage, [
+                  "auth",
+                  "account",
+                ])}
+                tone="success"
+              />
             )}
             {confirmationNeeded && resendControl}
             {formError && (
               <StatusMessage
-                message={formError}
+                message={localizeFixedMessage(formError, ["auth", "account"])}
                 tone="error"
                 style={{ fontSize: 13 }}
               />
             )}
             {resetNotice && (
               <StatusMessage
-                message={resetNotice}
+                message={localizeFixedMessage(resetNotice, ["auth", "account"])}
                 tone="success"
                 style={{ fontSize: 13 }}
               />

@@ -66,6 +66,21 @@ vi.mock("../hooks/server/use-account-data-controls-data", () => ({
 }));
 vi.mock("../lib/trpc", () => ({
   trpc: {
+    auth: {
+      security: {
+        useQuery: () => ({
+          data: {
+            emailSignInLinked: true,
+            emailAuthAvailable: true,
+            accountEmail: "synthetic@example.test",
+          },
+          isFetchedAfterMount: true,
+          isFetching: false,
+          isError: false,
+          refetch: vi.fn(),
+        }),
+      },
+    },
     account: {
       googleSecurity: {
         useQuery: () => ({
@@ -105,10 +120,16 @@ vi.mock("../components/circles-ui", () => ({
 vi.mock("../components/status-message", () => ({
   StatusMessage: "StatusMessage",
 }));
-vi.mock("../lib/i18n", () => ({
-  t: (key: string) => key,
-  getLocale: () => "en",
-}));
+vi.mock("../lib/i18n", async (original) => {
+  const actual = await original<typeof import("../lib/i18n")>();
+  return {
+    ...actual,
+    t: (key: string) =>
+      /\.d[16]/.test(key)
+        ? actual.t(key as import("../lib/i18n").PlainMessageKey)
+        : key,
+  };
+});
 const { AccountDataControls } =
   await import("../components/account-data-controls");
 const { AccountDeletionContinuationProvider } =
@@ -170,10 +191,7 @@ async function mountAccount() {
 async function reviewDelete(view: ReactTestRenderer) {
   await press(byProp(view, "title", "account.deleteMyAccount")[0]);
   await flush();
-  await type(
-    byProp(view, "label", "account.confirmToDelete")[0],
-    "proof-password",
-  );
+  await type(byProp(view, "label", "Current password")[0], "proof-password");
 }
 describe("mounted account data controls (mocked HTTP/share seams, not real auth/device proof)", () => {
   it("affinity-binds initial export and delivers only after current actor checks", async () => {
@@ -325,7 +343,6 @@ describe("mounted account data controls (mocked HTTP/share seams, not real auth/
       confirm: "DELETE",
       viewerScope: 7,
       password: "proof-password",
-      confirmEmail: "proof-password",
     });
     expect(order).toEqual(["receipt", "logout"]);
     expect(fixture.replace).toHaveBeenCalledWith("/account/erasure");
@@ -349,7 +366,7 @@ describe("mounted account data controls (mocked HTTP/share seams, not real auth/
     await reviewDelete(view);
     await press(byProp(view, "title", "common.cancel")[0]);
     expect(fixture.remove).not.toHaveBeenCalled();
-    expect(byProp(view, "label", "account.confirmToDelete")).toHaveLength(0);
+    expect(byProp(view, "label", "Current password")).toHaveLength(0);
   });
 });
 describe("Google configured/unavailable control and owned cancellation", () => {

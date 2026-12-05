@@ -82,7 +82,8 @@ describe("Batch 2 messages and navigation accessibility", () => {
     expect(chat).toContain("chatAuthorityLocked ||");
     expect(chat).toContain("!hasSendableMessage");
     expect(chat).toContain("disabled={sendDisabled}");
-    expect(chat).toContain("busy: send.isPending || sendingMedia");
+    expect(chat).toContain("const busy = send.isPending || sendingMedia");
+    expect(chat).toContain("loading={busy}");
     expect(chat).toContain('label="Remove selected attachment"');
   });
 

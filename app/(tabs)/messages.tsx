@@ -61,10 +61,9 @@ export default function MessagesScreen() {
     filter,
     search,
   });
-  const populatedInbox = authState === "authenticated" && items.length > 0;
   return (
     <AppShell>
-      <View style={{ gap: populatedInbox ? SPACE[12] : SPACE[20] }}>
+      <View style={{ gap: SPACE[12] }}>
         <View
           style={[
             s.between,
@@ -72,16 +71,7 @@ export default function MessagesScreen() {
           ]}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
-            {populatedInbox ? (
-              <Heading variant="title">{t("common.messages")}</Heading>
-            ) : (
-              <>
-                <T variant="eyebrow">{t("chat.keepTheConversationGoing")}</T>
-                <Heading style={[s.title, { marginTop: SPACE[8] }]}>
-                  {t("chat.aLittleHello")}
-                </Heading>
-              </>
-            )}
+            <Heading variant="title">{t("common.messages")}</Heading>
           </View>
           <IconButton
             icon="create-outline"
@@ -91,11 +81,6 @@ export default function MessagesScreen() {
           />
         </View>
         <MessageRequests />
-        {!populatedInbox && (
-          <T variant="body" style={{ color: C.muted }}>
-            {t("chat.theBestConnectionsHappenOneConversation")}
-          </T>
-        )}
         <View
           style={[
             s.row,
@@ -137,7 +122,7 @@ export default function MessagesScreen() {
           ))}
         </View>
       </View>
-      <View style={{ marginTop: populatedInbox ? SPACE[12] : SPACE[24] }}>
+      <View style={{ marginTop: SPACE[12] }}>
         {authState === "checking" ? (
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 32 }}>
             <Loading />
@@ -191,7 +176,7 @@ export default function MessagesScreen() {
               }}
             />
           </View>
-        ) : cursor && items.length === 0 ? (
+        ) : cursor && items.length === 0 && matchState !== "no-match" ? (
           <Empty
             headingLevel={2}
             icon="chatbubble-ellipses-outline"
@@ -210,6 +195,7 @@ export default function MessagesScreen() {
             onAction={() => {
               setSearch("");
               setFilter("All");
+              setPaging({ scope: "", cursors: [] });
             }}
           />
         ) : matchState === "empty" ? (

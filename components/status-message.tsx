@@ -6,6 +6,7 @@ import {
   type TextStyle,
 } from "react-native";
 import { C, T } from "@/components/circles-ui";
+import { localizeD1StatusMessage } from "../lib/design-d1-copy";
 import {
   createStatusAnnouncementDedupe,
   normalizeStatusMessage,
@@ -36,7 +37,9 @@ export function StatusMessage({
 }: StatusMessageProps) {
   const [announcer] = useState(createStatusAnnouncementDedupe);
 
-  const normalizedMessage = normalizeStatusMessage(message);
+  const normalizedMessage = normalizeStatusMessage(
+    localizeD1StatusMessage(message),
+  );
   const platform = Platform.OS;
 
   useEffect(() => {

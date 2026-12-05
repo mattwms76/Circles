@@ -38,9 +38,14 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
   });
 
   it("lets the composer input shrink while retaining fixed 44-point controls and its padded edge", () => {
-    const composer = chat.slice(chat.lastIndexOf("<TextInput"));
+    const composer = readLocalizedSource(
+      "components/chat-screen/chat-composer-area.tsx",
+      "utf8",
+    );
     expect(composer).toMatch(/flex: 1,\s*minWidth: 0/);
-    expect(composer).toContain("borderColor: C.controlBorder");
+    expect(composer).toContain(
+      "borderColor: focused ? C.action : C.controlBorder",
+    );
     expect(composer).toMatch(/width: 44,\s*height: 44,\s*flexShrink: 0/);
     expect(chat).toContain("padding: SPACE[14]");
     expect(chat).toContain("gap: SPACE[8]");
@@ -78,17 +83,15 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
     );
   });
 
-  it("keeps welcoming copy for unpopulated/guest inboxes and compact task chrome for authenticated content", () => {
-    expect(inbox).toContain(
-      'authState === "authenticated" && items.length > 0',
-    );
+  it("keeps task chrome stable in populated, guest and filtered inbox states", () => {
     expect(inbox).toContain('<Heading variant="title">Messages</Heading>');
-    expect(inbox).toContain("{!populatedInbox && (");
-    expect(inbox).toContain("A little hello.");
-    expect(inbox).toContain("populatedInbox ? SPACE[12] : SPACE[20]");
-    expect(inbox).toContain(
-      "marginTop: populatedInbox ? SPACE[12] : SPACE[24]",
-    );
+    expect(inbox).not.toContain("populatedInbox");
+    expect(inbox).toContain('authState === "guest"');
+    expect(inbox).toContain('matchState === "no-match"');
+    expect(inbox).toContain('action="Clear search and filters"');
+    expect(inbox).toContain('setSearch("")');
+    expect(inbox).toContain('setFilter("All")');
+    expect(inbox).toContain('setPaging({ scope: "", cursors: [] })');
     expect(inbox).toContain("paddingVertical: SPACE[14]");
   });
 
@@ -107,10 +110,8 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
     for (const source of [chat, inbox])
       expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(inbox).toContain("borderColor: C.controlBorder");
-    expect(chat).toContain("backgroundColor: C.action,");
-    expect(chat).toContain("opacity: sendDisabled ? 0.5 : 1");
-    expect(chat).toContain(
-      '<Icon name="arrow-up" color={C.actionText} size={22} />',
-    );
+    expect(chat).toContain("<Button");
+    expect(chat).toContain("loading={busy}");
+    expect(chat).toContain("accessibilityLabel={");
   });
 });

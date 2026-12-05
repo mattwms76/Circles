@@ -2,7 +2,7 @@ name: Circles CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, design/d0-d7]
   pull_request:
   workflow_dispatch:
 

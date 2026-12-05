@@ -42,7 +42,10 @@ import {
 } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
 import { notifyUserPush } from "./push-notifications";
-import { restoreCircleModerationRemoval } from "./content-removal";
+import {
+  restoreCircleModerationRemoval,
+  readAppealContentOutcome,
+} from "./content-removal";
 import {
   APPEAL_WINDOW_CLOSED_MESSAGE,
   loadTakedownHold,
@@ -300,10 +303,6 @@ export async function getModerationCaseDetail(
       .where(eq(moderationActions.caseId, row.id))
       .orderBy(desc(moderationActions.id))
       .limit(MODERATION_HISTORY_MAX);
-    const post =
-      row.postId === null
-        ? null
-        : await getModerationPostTarget(tx, viewerId, row.postId, row.circleId);
     const appealRows = await tx
       .select()
       .from(moderationAppeals)
@@ -330,11 +329,19 @@ export async function getModerationCaseDetail(
             },
       createdAt: toIso(action.createdAt),
     }));
+    const readPost = async () =>
+      row.postId === null
+        ? null
+        : getModerationPostTarget(tx, viewerId, row.postId, row.circleId);
+    const availability =
+      appealRows[0]?.status === "overturned"
+        ? await readAppealContentOutcome(readPost)
+        : { post: await readPost() };
     return {
       circleId: normalized.circleId,
       viewerScope: viewerId,
       item: mapCase(row, viewerId),
-      post,
+      ...availability,
       reasons: [...row.reasons],
       history,
       appeal: appealRows[0] ? mapAppeal(appealRows[0]) : null,

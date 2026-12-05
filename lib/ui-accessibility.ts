@@ -20,29 +20,49 @@ export function buttonVisualTokens(
   },
   palette: CirclesPalette = CIRCLES_PALETTES.light,
 ): ButtonVisualTokens {
-  const inactive = input.disabled || input.loading;
-  if (input.secondary) {
+  // Loading takes precedence over disabled: both block activation, but only one is busy.
+  if (input.loading) {
     return {
-      backgroundColor: inactive
-        ? palette.sage
-        : input.pressed
-          ? palette.sage
-          : palette.paper,
+      backgroundColor: palette.soft,
+      foregroundColor: palette.action,
+      borderColor: palette.action,
+      borderWidth: 2,
+    };
+  }
+  if (input.disabled) {
+    return {
+      backgroundColor: palette.bg,
       foregroundColor: palette.secondary,
       borderColor: palette.border,
       borderWidth: 1,
     };
   }
+  if (input.secondary) {
+    return {
+      backgroundColor: input.pressed ? palette.sage : palette.paper,
+      foregroundColor: palette.secondary,
+      borderColor: palette.controlBorder,
+      borderWidth: 1,
+    };
+  }
   return {
-    backgroundColor: inactive
-      ? palette.actionDisabled
-      : input.pressed
-        ? palette.actionPressed
-        : palette.action,
+    backgroundColor: input.pressed ? palette.actionPressed : palette.action,
     foregroundColor: palette.actionText,
     borderWidth: 0,
   };
 }
+/** Visible web focus without changing decorative dividers or taking focus. */
+export function controlFocusStyle(focused: boolean, platform: string) {
+  return platform === "web"
+    ? {
+        outlineColor: UI_ACCESSIBLE_COLORS.action,
+        outlineStyle: "solid" as const,
+        outlineWidth: focused ? 2 : 0,
+        outlineOffset: 2,
+      }
+    : {};
+}
+
 function channelToLinear(channel: number): number {
   const value = channel / 255;
   return value <= 0.04045

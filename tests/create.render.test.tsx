@@ -115,9 +115,15 @@ vi.mock("@/lib/recorded-video-files", () => ({
   recordedVideoBase64: vi.fn(),
 }));
 vi.mock("expo-router", () => ({
+  usePreventRemove: () => () => undefined,
   useFocusEffect: (callback: () => void | (() => void)) => {
     reactUseEffect(callback, [callback]);
   },
+  useNavigation: () => ({
+    addListener: () => () => undefined,
+    setOptions: () => undefined,
+    dispatch: vi.fn(),
+  }),
   useLocalSearchParams: () => fixture.params,
   useRouter: () => ({
     back: fixture.router.back,
@@ -326,7 +332,9 @@ describe("Create screen characterisation", () => {
   it("renders the live setup", async () => {
     fixture.params.mode = "live";
     const tree = await open();
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(byType(tree, "Input")).toHaveLength(1);
+    expect(byType(tree, "Input")[0].props.label).toBe("LIVE SESSION TITLE");
+    expect(allText(tree)).not.toContain("DESCRIPTION");
   });
 
   it("renders the story composer", async () => {

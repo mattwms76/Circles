@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
+import { d6Copy } from "../../lib/design-d6-copy";
+import {
+  appealDraftState,
+  overturnedAppealCopy,
+} from "../../lib/design-d6-appeal-outcome";
+import type { ModerationContentOutcome } from "../../shared/moderation";
 import { useSafetyActionScope } from "../../hooks/use-safety-action-scope";
 import { MODERATION_APPEAL_REASON_MAX } from "../../shared/moderation";
 import { TYPE, SPACE } from "../../lib/ui-scales";
@@ -22,6 +28,7 @@ import {
 
 import {
   Heading,
+  Input,
   Button,
   C,
   Empty,
@@ -81,6 +88,7 @@ function ModerationTargetCard({
     canAppeal: boolean;
     appealStatus: "pending" | "upheld" | "overturned" | null;
     hold: RemovedContentHold | null;
+    contentOutcome?: ModerationContentOutcome;
   };
   onChanged: () => void;
   enabled: boolean;
@@ -89,6 +97,7 @@ function ModerationTargetCard({
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const draft = appealDraftState(reason, MODERATION_APPEAL_REASON_MAX);
   const { submitAppeal } = useModerationTargetCardData();
   const scope = useSafetyActionScope(
     viewerId,
@@ -97,7 +106,8 @@ function ModerationTargetCard({
   );
   const send = () => {
     const operation = scope.capture();
-    if (!operation || !reason.trim() || submitting) return;
+    if (!operation || !draft.normalized || draft.overLimit || submitting)
+      return;
     setSubmitting(true);
     setFailed(false);
     submitAppeal.mutate(
@@ -105,7 +115,7 @@ function ModerationTargetCard({
         circleId: target.circleId,
         viewerScope: viewerId,
         caseId: target.caseId,
-        reason,
+        reason: draft.normalized,
       },
       {
         onSuccess: () => {
@@ -139,13 +149,19 @@ function ModerationTargetCard({
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T variant="cardTitle">{t("activity.moderationUpdate")}</T>
+          <T variant="bodyStrong">
+            {d6Copy("caseIdentity", { id: target.caseId })}
+          </T>
           <T variant="body" style={{ color: C.secondary }}>
             {target.appealStatus === "pending"
               ? t("activity.yourAppealIsWithTheCircles")
               : target.appealStatus === "upheld"
                 ? t("activity.yourAppealWasReviewedAndThe")
                 : target.appealStatus === "overturned"
-                  ? t("activity.yourAppealWasReviewedAndThe2")
+                  ? overturnedAppealCopy(
+                      target.contentOutcome,
+                      !!target.hold?.purgedAt,
+                    )
                   : t("activity.aModeratorRemovedYourPostFrom")}
           </T>
           {holdLine ? (
@@ -158,31 +174,45 @@ function ModerationTargetCard({
       {target.canAppeal &&
       (target.hold === null || isRemovedContentAppealOpen(target.hold)) ? (
         <>
-          <TextInput
+          <Input
+            label={t("activity.whyShouldThisRemovalBeReconsidered")}
             accessibilityLabel={t(
               "activity.whyShouldThisRemovalBeReconsidered",
             )}
             value={reason}
-            onChangeText={(value) =>
-              setReason(
-                Array.from(value)
-                  .slice(0, MODERATION_APPEAL_REASON_MAX)
-                  .join(""),
-              )
-            }
+            onChangeText={setReason}
             editable={enabled && !submitting}
             multiline
             placeholder={t("activity.whyShouldThisRemovalBeReconsidered")}
             placeholderTextColor={C.secondary}
             style={{
               borderWidth: 1,
-              borderColor: C.border,
+              borderColor: C.controlBorder,
               borderRadius: 12,
               padding: SPACE[12],
               color: C.ink,
               minHeight: 72,
               textAlignVertical: "top",
             }}
+          />
+          <T variant="meta" style={{ color: C.secondary }}>
+            {d6Copy("appealLimit", {
+              count: draft.count,
+              max: MODERATION_APPEAL_REASON_MAX,
+            })}
+          </T>
+          <StatusMessage
+            tone="error"
+            message={
+              draft.overLimit
+                ? d6Copy("appealShorten", {
+                    excess: draft.excess,
+                    max: MODERATION_APPEAL_REASON_MAX,
+                  })
+                : failed
+                  ? d6Copy("authorAppealError")
+                  : null
+            }
           />
           <Button
             title={
@@ -191,14 +221,11 @@ function ModerationTargetCard({
                 : t("activity.appealThisRemoval")
             }
             loading={submitting}
-            disabled={!enabled || submitting || !reason.trim()}
+            disabled={
+              !enabled || submitting || !draft.normalized || draft.overLimit
+            }
             onPress={send}
           />
-          {failed ? (
-            <T variant="body" style={{ color: C.secondary }}>
-              {t("activity.weCouldntSendYourAppealPlease")}
-            </T>
-          ) : null}
         </>
       ) : null}
     </View>
@@ -357,6 +384,9 @@ export function ActivityDetail({
       {resolved.type === "moderation_review" ? (
         <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
           <T variant="cardTitle">{t("moderation.appeal")}</T>
+          <T variant="bodyStrong">
+            {d6Copy("caseIdentity", { id: resolved.caseId })}
+          </T>
           <T variant="body">
             {resolved.appealStatus === "pending"
               ? t("moderation.theAuthorAppealedThisRemoval")

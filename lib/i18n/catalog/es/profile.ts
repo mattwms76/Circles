@@ -123,4 +123,7 @@ export const profile = {
   },
   followingStat: "siguiendo",
   followingCount: "{count} siguiendo",
+  settings: "Configuración",
+  hideSettings: "Ocultar configuración",
+  settingsHelp: "Cuenta, seguridad, idioma, notificaciones y tus datos.",
 } as const;

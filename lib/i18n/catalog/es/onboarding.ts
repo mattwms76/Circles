@@ -106,4 +106,22 @@ export const onboarding = {
     "No pudimos terminar la configuración. Inténtalo de nuevo.",
   circlesIsOnlyOpenToSigned:
     "Circles solo está abierto a miembros con sesión iniciada, así que nadie puede explorar personas, publicaciones o video en vivo sin una cuenta.",
+  interestLifestyle: "Vida cotidiana",
+  interestOutdoors: "Al aire libre",
+  interestDesign: "Diseño",
+  interestPhotography: "Fotografía",
+  interestFitness: "Ejercicio físico",
+  interestMusic: "Música",
+  interestFood: "Comida y cocina",
+  interestTravel: "Viajes",
+  interestBooks: "Libros",
+  interestGaming: "Videojuegos",
+  interestTechnology: "Tecnología",
+  interestArt: "Arte y creación",
+  interestJoiner: " y ",
+  interestRecommendation: "Porque elegiste {interests}.",
+  exploreRecommendation:
+    "Un círculo público para explorar; no coincide con tus intereses.",
+  publicPrivacy: "público",
+  privatePrivacy: "privado",
 } as const;

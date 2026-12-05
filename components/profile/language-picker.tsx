@@ -13,7 +13,7 @@ import {
 import { localeStatus, type ShippedLocale } from "../../lib/i18n/locales";
 import { useLocale } from "../../lib/i18n/use-locale";
 
-export function LanguagePicker() {
+export function LanguagePicker({ inline = false }: { inline?: boolean }) {
   const locale = useLocale();
   const preference = useSyncExternalStore(
     subscribeLocale,
@@ -42,12 +42,15 @@ export function LanguagePicker() {
   const language = locale === "en-XA" ? locale : LOCALES[locale].nativeName;
   return (
     <View style={{ width: "100%", gap: 8 }}>
-      <Button
-        title={t("profile.switchLanguage", { language })}
-        secondary
-        onPress={() => setExpanded((value) => !value)}
-      />
-      {expanded && (
+      {!inline && (
+        <Button
+          expanded={expanded}
+          title={t("profile.switchLanguage", { language })}
+          secondary
+          onPress={() => setExpanded((value) => !value)}
+        />
+      )}
+      {(inline || expanded) && (
         <View style={{ gap: 8 }}>
           <T>{t("profile.chooseLanguage")}</T>
           {(Object.keys(LOCALES) as ShippedLocale[]).map((tag) => {

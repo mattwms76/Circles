@@ -30,16 +30,14 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
   });
 
   it("makes the Home terminal disclosure accessible and clearly announces feed completion", () => {
-    expect(home).toContain(
-      "End of feed. Example community content. Your own story starts with sign-in.",
-    );
+    expect(home).toContain('d4Copy("feedEnd")');
+    expect(home).toContain('title={d4Copy("guestInvitation")}');
+    expect(home).toContain('authState === "guest"');
     expect(home).toContain('variant="meta"');
-    expect(home).toContain('variant="caption"');
-    const terminal = home.slice(
-      home.indexOf('accessibilityLabel="End of feed.'),
-    );
+    expect(home).not.toContain("Example community content");
+    const terminal = home.slice(home.indexOf("feedControls.showEnd"));
     expect(terminal).toContain('textAlign: "center"');
-    expect(terminal).toContain("maxWidth: 330");
+    expect(terminal).toContain("onPress={() =>");
     expect(terminal).not.toContain("numberOfLines");
     expect(home).not.toContain('color: "#A3A799"');
   });

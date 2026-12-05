@@ -70,3 +70,63 @@ describe("moderation v2 wiring", () => {
     expect(updatesDetail).toContain("ModerationTargetCard");
   });
 });
+
+describe("D6 safe current ordinary-content outcome derivation", () => {
+  it("requires a current authorized post read, never just an overturned status", async () => {
+    const { readAppealContentOutcome } =
+      await import("../server/content-removal");
+    const post = { id: 9401 } as import("../shared/social").Post;
+    expect(await readAppealContentOutcome(async () => post)).toEqual({
+      post,
+      contentOutcome: "restored",
+    });
+    expect(await readAppealContentOutcome(async () => null)).toEqual({
+      post: null,
+      contentOutcome: "unavailable",
+    });
+    expect(
+      await readAppealContentOutcome(async () => {
+        throw new Error("private operational diagnostic");
+      }),
+    ).toEqual({ post: null, contentOutcome: "unknown" });
+  });
+  it("both role DTOs reuse the safe read boundary without adding private content to author activity", () => {
+    const service = read("server/moderation-service.ts");
+    const activity = read("server/activity-service.ts");
+    expect(service).toContain("readAppealContentOutcome(readPost)");
+    expect(service).toContain(
+      "getModerationPostTarget(tx, viewerId, row.postId, row.circleId)",
+    );
+    expect(activity).toContain(
+      "getActivityPostTarget(viewerId, modCase.postId, item.circleId)",
+    );
+    expect(activity).toContain("contentOutcome: availability.contentOutcome");
+    expect(activity).not.toContain("post: availability.post");
+  });
+  it("author and reviewer service normalization uses trim and Unicode code points identically", () => {
+    const base = { circleId: 42, viewerScope: 7, caseId: 9 };
+    const valid = ` \n${"😀".repeat(500)} \r\n`;
+    expect(
+      moderationInternals.normalizeAppeal({ ...base, reason: valid }).reason,
+    ).toBe("😀".repeat(500));
+    expect(
+      moderationInternals.normalizeAppealDecision({
+        ...base,
+        decision: "overturn",
+        note: valid,
+      }).note,
+    ).toBe("😀".repeat(500));
+    expect(() =>
+      moderationInternals.normalizeAppealDecision({
+        ...base,
+        decision: "overturn",
+        note: "😀".repeat(501),
+      }),
+    ).toThrow(/too long/);
+    const combining = "e\u0301".repeat(250);
+    expect(
+      moderationInternals.normalizeAppeal({ ...base, reason: combining })
+        .reason,
+    ).toBe(combining);
+  });
+});

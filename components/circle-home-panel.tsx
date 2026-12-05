@@ -38,6 +38,12 @@ import { StatusMessage } from "@/components/status-message";
 import { useCirclePromptSectionData } from "../hooks/server/use-circle-prompt-section-data";
 import { useCircleHomeEditorData } from "../hooks/server/use-circle-home-editor-data";
 import { formatNumber, t } from "../lib/i18n";
+import { d4Copy } from "../lib/design-d4-copy";
+import {
+  d4PromptMoments,
+  D4_RESPONSE_PREVIEW_COUNT,
+  D4_RESPONSE_PREVIEW_LINES,
+} from "../lib/design-d4-content-preview";
 
 type CircleHomePanelProps = {
   canRead: boolean;
@@ -639,14 +645,49 @@ const editorStyles = {
 } as const;
 
 function CirclePromptSection({ home }: { home: CircleHome }) {
-  const { utils, prompt, setPrompt } = useCirclePromptSectionData({ home });
+  const { utils, prompt, responseFeed, setPrompt } = useCirclePromptSectionData(
+    { home },
+  );
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [syncedBody, setSyncedBody] = useState<string | null>(null);
   const [syncedEditing, setSyncedEditing] = useState(true);
-  const body = prompt.data?.body ?? "";
-  const posts = prompt.data?.posts ?? [];
+  const [responsesOpen, setResponsesOpen] = useState(false);
+  const [openPostId, setOpenPostId] = useState<number | null>(null);
+  const promptCurrent =
+    home.viewerId !== null &&
+    prompt.isFetchedAfterMount &&
+    !prompt.isError &&
+    prompt.data?.circleId === home.circleId;
+  const feedCurrent =
+    home.viewerId !== null &&
+    responseFeed.isFetchedAfterMount &&
+    !responseFeed.isError &&
+    !responseFeed.isFetchNextPageError &&
+    !responseFeed.isRefetchError;
+  const readsCurrent = promptCurrent && feedCurrent;
+  const body = readsCurrent ? (prompt.data?.body ?? "") : "";
+  const posts = readsCurrent ? (prompt.data?.posts ?? []) : [];
+  const moments = d4PromptMoments(
+    home.circleId,
+    posts,
+    readsCurrent
+      ? (responseFeed.data?.pages.flatMap((page) => page.items) ?? [])
+      : [],
+  );
+  const previewMoments = moments.slice(0, D4_RESPONSE_PREVIEW_COUNT);
+  const openMoment = moments.find((post) => post.id === openPostId);
+  const refreshing = prompt.isFetching || responseFeed.isFetching;
+  const readError =
+    prompt.isError ||
+    responseFeed.isError ||
+    responseFeed.isFetchNextPageError ||
+    responseFeed.isRefetchError;
+  const retryReads = () => {
+    void prompt.refetch();
+    void responseFeed.refetch();
+  };
 
   // Render-phase sync of the server prompt body into the editor draft while
   // the section is not being edited; replaces a setState-in-effect.
@@ -656,14 +697,37 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
     if (!editing) setDraft(body);
   }
 
+  if (home.viewerId === null) return null;
+  if (readError) {
+    return (
+      <View style={[s.card, { padding: 20, gap: 12 }]}>
+        <StatusMessage message={d4Copy("responsesError")} tone="error" />
+        <Button
+          title={d4Copy("responsesRetry")}
+          secondary
+          loading={refreshing}
+          onPress={retryReads}
+        />
+      </View>
+    );
+  }
+  if (!readsCurrent)
+    return (
+      <View style={{ gap: 8 }}>
+        <Loading />
+        <T>{d4Copy("responsesLoading")}</T>
+      </View>
+    );
+
   if (!body && !home.canManage && !prompt.isLoading && !prompt.isError) {
     return null;
   }
 
   const save = (nextBody: string) => {
+    if (refreshing || !home.canManage || setPrompt.isPending) return;
     setError(null);
     setPrompt.mutate(
-      { circleId: home.circleId, body: nextBody },
+      { circleId: home.circleId, viewerScope: home.viewerId, body: nextBody },
       {
         onSuccess: async () => {
           setEditing(false);
@@ -690,14 +754,99 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
       )}
       {posts.length > 0 && (
         <View style={{ gap: 8 }}>
-          {posts.map((post) => (
-            <T
-              key={post.id}
-              style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}
-            >
-              {post.text.trim() || t("circle.aPhotoOrVideo")}
-            </T>
+          {previewMoments.map((post) => (
+            <View key={post.id} testID="d4-prompt-excerpt" style={{ gap: 4 }}>
+              <T variant="bodyStrong">
+                {post.author.name} · @{post.author.handle}
+              </T>
+              <T
+                numberOfLines={D4_RESPONSE_PREVIEW_LINES}
+                ellipsizeMode="tail"
+                style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}
+              >
+                {post.text.trim() ||
+                  d4Copy(
+                    post.mediaType === "photo"
+                      ? "responsePhoto"
+                      : post.mediaType === "video"
+                        ? "responseVideo"
+                        : "responseText",
+                    { id: post.id },
+                  )}
+              </T>
+              <Button
+                title={d4Copy("openMoment")}
+                accessibilityLabel={d4Copy("openResponse", {
+                  id: post.id,
+                  name: post.author.name,
+                  handle: post.author.handle,
+                })}
+                secondary
+                onPress={() => {
+                  setOpenPostId(post.id);
+                  setResponsesOpen(false);
+                }}
+              />
+            </View>
           ))}
+          <Button
+            title={d4Copy(responsesOpen ? "closeResponses" : "viewResponses")}
+            expanded={responsesOpen}
+            secondary
+            onPress={() => {
+              setResponsesOpen((value) => !value);
+              setOpenPostId(null);
+            }}
+          />
+          {openMoment && (
+            <View testID="d4-open-moment" style={{ gap: 8 }}>
+              <Button
+                title={d4Copy("closeMoment")}
+                secondary
+                onPress={() => setOpenPostId(null)}
+              />
+              <PostCard
+                key={openMoment.id}
+                post={openMoment}
+                embedded
+                actionsAvailable={!refreshing}
+              />
+            </View>
+          )}
+          {responsesOpen && (
+            <View testID="d4-full-responses" style={{ gap: 8 }}>
+              {moments.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  embedded
+                  actionsAvailable={!refreshing}
+                />
+              ))}
+              {posts
+                .filter(
+                  (response) =>
+                    !moments.some((post) => post.id === response.id),
+                )
+                .map((response) => (
+                  <T key={response.id}>
+                    {d4Copy("responseUnavailable", { id: response.id })}
+                  </T>
+                ))}
+            </View>
+          )}
+          {moments.length < posts.length && responseFeed.hasNextPage && (
+            <Button
+              title={d4Copy("loadResponseMoments")}
+              secondary
+              loading={responseFeed.isFetchingNextPage}
+              disabled={refreshing}
+              onPress={() => {
+                if (!responseFeed.isFetching)
+                  void responseFeed.fetchNextPage({ cancelRefetch: false });
+              }}
+            />
+          )}
         </View>
       )}
       {home.canManage &&
@@ -722,6 +871,7 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
               <Button
                 title={t("circle.savePrompt")}
                 loading={setPrompt.isPending}
+                disabled={refreshing}
                 onPress={() => save(draft)}
               />
               <Button
@@ -740,6 +890,7 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
             <Button
               title={body ? t("circle.changePrompt") : t("circle.setPrompt")}
               secondary
+              disabled={refreshing}
               onPress={() => setEditing(true)}
             />
             {body ? (
@@ -747,6 +898,7 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
                 title={t("circle.clearPrompt")}
                 secondary
                 loading={setPrompt.isPending}
+                disabled={refreshing}
                 onPress={() => save("")}
               />
             ) : null}

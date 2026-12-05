@@ -133,4 +133,22 @@ export const live = {
   checkingCreationAvailabilityPleaseTryAgain:
     "Checking creation availability. Please try again shortly.",
   liveVideoIsUnavailable: "Live video is unavailable.",
+  d2Preview: "Planned start",
+  d2InvalidTime:
+    "Choose a start time between 5 minutes and 30 days from now. Your title has been kept.",
+  d2LoadingSchedules: "Loading your schedules…",
+  d2StaleSchedules:
+    "We couldn’t refresh your schedules. Previously loaded plans are shown, but actions are paused. Refresh schedules to check their current state.",
+  d2CheckingSchedules:
+    "Refreshing schedules. Previously loaded plans are shown; actions are paused until the check finishes.",
+  d2LoadSchedulesError:
+    "We couldn’t load your schedules. Refresh schedules to try again.",
+  d2DeniedSchedules:
+    "Your schedules are unavailable for this account. Refresh schedules to check access again.",
+  d2CancelError:
+    "Cancellation is not confirmed. Refresh this schedule before retrying; it may already be cancelled or started.",
+  d2CancelRetry: "Check and retry cancellation",
+  d2CancelChecking: "Checking this schedule…",
+  d2CancelUnavailable:
+    "This plan is no longer upcoming. Cancellation was not confirmed; it may have started or been cancelled.",
 } as const;

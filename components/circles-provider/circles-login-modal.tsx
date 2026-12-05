@@ -1,7 +1,6 @@
 import { useCircles } from "../../hooks/circles-context-core";
 import { useScopedUiOperation } from "../../hooks/use-scoped-ui-operation";
 import { readInviteOAuthContinuation } from "../../lib/invite-intent";
-import { featureText as pf } from "../../lib/profile-feature-copy";
 import { useState } from "react";
 import { StatusMessage } from "../status-message";
 import { GoogleAuthControl } from "../google-auth-control";
@@ -24,7 +23,8 @@ import {
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { EmailAuthForm } from "@/components/email-auth-form";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
-import { t } from "../../lib/i18n";
+import { t, localizeFixedMessage } from "../../lib/i18n";
+import { useLocale } from "../../lib/i18n/use-locale";
 
 export function CirclesLoginModal({
   completeNativeLogin,
@@ -40,6 +40,7 @@ export function CirclesLoginModal({
   | "loginVisible"
   | "setLogin"
 >) {
+  useLocale();
   const { user } = useCircles();
   const authBoundary = useScopedUiOperation(user?.id ?? null, "login-modal");
   const [googlePending, setGooglePending] = useState(false);
@@ -51,12 +52,7 @@ export function CirclesLoginModal({
         setGooglePending(false);
         setLogin(false);
       },
-      () =>
-        setCancelError(
-          pf(
-            "Google work could not be cleared. Retry closing before changing sign-in methods.",
-          ),
-        ),
+      () => setCancelError(t("auth.googleCloseRetry")),
     );
   }
   return (
@@ -160,15 +156,14 @@ export function CirclesLoginModal({
                     );
                   })().catch(() => {
                     if (authBoundary.isCurrent(operation))
-                      setCancelError(
-                        pf(
-                          "Secure sign-in could not start. Retry clearing Google work first.",
-                        ),
-                      );
+                      setCancelError(t("auth.googleStartRetry"));
                   });
                 }}
               />
-              <StatusMessage message={cancelError} tone="error" />
+              <StatusMessage
+                message={localizeFixedMessage(cancelError, ["auth"])}
+                tone="error"
+              />
               {loginVisible && (
                 <GoogleAuthControl
                   purpose="sign_in"

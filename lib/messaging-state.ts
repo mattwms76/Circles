@@ -75,10 +75,12 @@ export function inboxMatchState({
   filter: string;
   search: string;
 }): InboxMatchState {
-  if (conversationCount <= 0) return "empty";
+  // Both counts can be zero because the server already applied the criteria.
+  // Active criteria do not establish that the underlying inbox is empty.
   if (filteredCount <= 0 && (filter !== "All" || search.trim().length > 0)) {
     return "no-match";
   }
+  if (conversationCount <= 0) return "empty";
   return "content";
 }
 

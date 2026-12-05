@@ -173,7 +173,7 @@ describe("email authentication client protocol", () => {
     ).rejects.toMatchObject({
       code: "email_auth_link_required",
       message:
-        "This verified email must be connected to your existing Circles account. While signed in to that account, open Profile → Connect email sign-in.",
+        "This verified email must be connected to your existing Circles account. While signed in to that account, open Profile → Settings → Connect email sign-in.",
     });
 
     mocks.apiCall.mockRejectedValueOnce(

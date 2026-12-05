@@ -8,16 +8,13 @@ import {
   requestPasswordReset,
   resendConfirmationEmail,
 } from "@/lib/email-auth-client";
-import {
-  CONFIRMATION_REQUEST_MESSAGE,
-  PASSWORD_RESET_REQUEST_MESSAGE,
-  emailDeliveryInputError,
-} from "@/lib/email-auth-recovery";
+import { emailDeliveryInputError } from "@/lib/email-auth-recovery";
 import {
   useEmailRecoveryRequest,
   useEmailResendCooldown,
 } from "@/hooks/use-email-auth-recovery";
-import { t } from "../lib/i18n";
+import { t, localizeFixedMessage } from "../lib/i18n";
+import { useLocale } from "../lib/i18n/use-locale";
 
 export function EmailRecoveryFrame({
   title,
@@ -74,6 +71,7 @@ export function EmailDeliveryForm({
 }: {
   kind: "reset" | "confirmation";
 }) {
+  useLocale();
   const [email, setEmail] = useState("");
   const [requested, setRequested] = useState(false);
   const request = useEmailRecoveryRequest();
@@ -123,12 +121,17 @@ export function EmailDeliveryForm({
           tone="success"
           message={
             kind === "reset"
-              ? PASSWORD_RESET_REQUEST_MESSAGE
-              : CONFIRMATION_REQUEST_MESSAGE
+              ? t("auth.ifAnAccountExistsForThat")
+              : t("auth.ifConfirmationIsNeededForThat")
           }
         />
       )}
-      {request.error && <StatusMessage tone="error" message={request.error} />}
+      {request.error && (
+        <StatusMessage
+          tone="error"
+          message={localizeFixedMessage(request.error, ["auth", "account"])}
+        />
+      )}
       <Button
         title={
           cooldown.secondsRemaining

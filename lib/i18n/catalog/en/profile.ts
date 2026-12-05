@@ -122,4 +122,7 @@ export const profile = {
   },
   followingStat: "following",
   followingCount: "{count} following",
+  settings: "Settings",
+  hideSettings: "Hide settings",
+  settingsHelp: "Account, safety, language, notifications and your data.",
 } as const;

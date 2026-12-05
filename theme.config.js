@@ -11,7 +11,7 @@ const LIGHT = {
   secondary: "#4D5948",
   muted: "#4D5948",
   border: "#E8E9E2",
-  controlBorder: "#E8E9E2",
+  controlBorder: "#7D8878",
   coral: "#ED604A",
   action: "#A53728",
   actionPressed: "#7D2B21",

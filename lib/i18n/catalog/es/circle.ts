@@ -85,7 +85,6 @@ export const circle = {
   setOnePromptNewPostsIn:
     "Establece una propuesta. Las nuevas publicaciones de este círculo se agrupan bajo ella.",
   noPromptIsActiveRightNow: "No hay ninguna propuesta activa ahora.",
-  aPhotoOrVideo: "Una foto o un video",
   circlePrompt: "Propuesta del círculo",
   askTheCircleSomething: "Pregunta algo al círculo",
   savePrompt: "Guardar propuesta",
@@ -129,9 +128,7 @@ export const circle = {
   readAboutThisCircle: "Leer sobre este círculo",
   circleChat: "Chat del círculo",
   share: "Compartir",
-  membershipRequested: "Membresía solicitada",
   requestToJoin: "Solicitar unirse",
-  joinThisCircle: "Unirse a este círculo",
   cancelMembershipRequest: "Cancelar solicitud de membresía",
   circleHome: "Inicio del círculo",
   setTheWelcomeCircleGuidelinesAnd:
@@ -256,4 +253,29 @@ export const circle = {
   chooseMediaNoLargerThanMib: "Elige archivos de no más de {maxUploadMb} MiB.",
   circleCoversNeedAJpegPng:
     "Las portadas de círculos requieren una foto JPEG, PNG o WebP.",
+  d4NoCircleMatches: "Ningún círculo coincide con estos filtros",
+  d4YourCircleMatches:
+    "Tus círculos siguen siendo tuyos. Borra la búsqueda y la categoría para volver a verlos.",
+  d4CircleMatches:
+    "Borra la búsqueda y la categoría para volver a explorar círculos.",
+  d4ClearCircleFilters: "Borrar búsqueda y categoría",
+  d4OpenMoment: "Abrir momento",
+  d4OpenResponse: "Abrir respuesta n.º {id} de {name} (@{handle})",
+  d4ViewResponses: "Ver respuestas",
+  d4CloseResponses: "Cerrar respuestas",
+  d4CloseMoment: "Cerrar momento",
+  d4ResponsePhoto: "Respuesta con foto n.º {id}",
+  d4ResponseVideo: "Respuesta con vídeo n.º {id}",
+  d4ResponseText: "Respuesta con momento n.º {id}",
+  d4ResponsesLoading: "Cargando autores y momentos de las respuestas…",
+  d4ResponsesError:
+    "No pudimos cargar estas respuestas. Reintenta para actualizar su acceso y contenido.",
+  d4ResponsesRetry: "Reintentar cargar respuestas",
+  d4LoadResponseMoments: "Cargar más momentos del círculo",
+  d4ResponseUnavailable:
+    "La respuesta n.º {id} no está disponible entre los momentos cargados.",
+  d6RemoveMemberTitle: "¿Eliminar a {name} ({identity})?",
+  d6MemberIdentity: "Miembro n.º {id}",
+  d6RemoveMemberConsequence:
+    "Perderá su membresía y el acceso al círculo. Cuando se admiten bloqueos de círculo, la eliminación también impide volver a unirse hasta que un administrador levante el bloqueo. Sin esa función, puede volver a unirse o enviar una solicitud. Levantar el bloqueo no restaura la membresía; debe volver a unirse o solicitarlo.",
 } as const;

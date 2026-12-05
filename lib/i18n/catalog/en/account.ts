@@ -103,8 +103,6 @@ export const account = {
     "Download a copy of what Circles holds about you, or delete your account.",
   downloadMyData: "Download my data",
   deleteMyAccount: "Delete my account",
-  confirmToDelete: "Confirm to delete",
-  yourPasswordOrYourAccountEmail: "Your password, or your account email",
   deleteMyAccountNow: "Delete my account now",
   enterYourCurrentPassword: "Enter your current password.",
   yourCurrentPasswordIsTooLong: "Your current password is too long.",
@@ -114,5 +112,59 @@ export const account = {
   yourProfilePostsCommentsMessagesFollows:
     "Your profile, posts, comments, messages, follows and photos will be permanently deleted. Circles you own go to another member, or are deleted if you are the only one in them.",
   continue: "Continue",
-  weCouldntDeleteYourAccountTry: "We couldn’t delete your account. Try again.",
+  graduationRetryLoad:
+    "We could not load your age-space choices. Check your connection and select Try again.",
+  graduationChoiceError:
+    "We could not save that choice. Your circles have not been confirmed to move. Check your connection and select your choice again.",
+  graduationMoveError:
+    "We could not confirm your adult circles. Check your connection and select Create my adult circles to try again.",
+  d1DeleteReview:
+    "An open safety review or retained circle evidence can block deletion; if blocked, your account stays in place. Deletion at connected services may still be pending or unavailable after your Circles account is deleted.",
+  d1ReceiptSavedOutcome:
+    "Your Circles account was deleted. Keep this private receipt to check deletion at connected services. It cannot be used to sign in.",
+  d1SaveAccountReceipt: "Save private erasure receipt",
+  d1DeleteError:
+    "We couldn’t confirm account deletion. Keep this screen open, check your sign-in details, then try Delete my account now again. An open safety review can block deletion.",
+  d1DeletePartial:
+    "Your Circles account was deleted, but saving your receipt or finishing sign-out could not be confirmed. Save the private receipt below, then choose Finish secure sign-out. Deletion with connected services may still be pending.",
+  d1ReceiptSaveError:
+    "We couldn’t save your receipt. Keep this screen open and your receipt private, then try saving it again.",
+  d1ErasureWait:
+    "Finish secure sign-out before checking your deletion receipt. Private receipts are hidden while an account is signed in.",
+  d1ErasureReadError:
+    "We couldn’t load your deletion receipt. Enter your saved private receipt, then choose Check deletion progress.",
+  d1ErasureCheckError:
+    "We couldn’t check deletion progress. Keep your receipt private, check your connection, then choose Check deletion progress again.",
+  d1ReceiptTitle: "Deletion receipt",
+  d1ReceiptHeading: "Your deletion receipt",
+  d1ReceiptHelper:
+    "This private receipt lets you check deletion progress, not sign in or see account data. Keep it safe and do not share it.",
+  d1CheckErasure: "Check deletion progress",
+  d1LocalDeleted: "Your Circles account was deleted.",
+  d1ErasureComplete:
+    "Deletion of supported sign-in information at connected services is complete. This does not delete your Google account or every record a service may retain.",
+  d1ErasurePending:
+    "Deletion at connected services is still pending. Keep your private receipt to check progress or retry when available.",
+  d1ErasureUnavailable:
+    "Deletion at connected services is unavailable. Your Circles account was deleted, but your Google account and records held by other services may remain. Keep your private receipt.",
+  d1SaveReceipt: "Save private deletion receipt",
+  d1RetryErasure: "Retry deletion at connected services",
+  d1RetrySeconds: "You can try again in {seconds} seconds.",
+  d6PasswordLabel: "Current password",
+  d6PasswordHelper:
+    "Enter the current password for this account’s linked email sign-in. Your password stays hidden.",
+  d6EmailLabel: "Confirm your account email",
+  d6EmailHelper:
+    "Retype this account’s email to confirm ownership. This is not a password and stays visible.",
+  d6SignInEmailLabel:
+    "Email sign-in address (if different from your account email)",
+  d6GoogleHelper:
+    "This account is linked to Google. Verify with Google before deleting; email or password cannot replace that verification.",
+  d6GoogleProofMissing:
+    "Verify with Google, then return to this screen to confirm deletion.",
+  d6MethodUnavailable:
+    "We couldn’t confirm the required sign-in proof. Deletion is paused. Choose Refresh sign-in details; your entry is still here.",
+  d6RefreshProof: "Refresh sign-in details",
+  d6CancelProofError:
+    "Your typed proof was cleared, but Google verification could not be cleared. Keep this screen open and choose Cancel again.",
 } as const;

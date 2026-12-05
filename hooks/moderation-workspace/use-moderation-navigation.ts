@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 import { type ModerationFilter } from "@/shared/moderation";
-import { boundModerationNote } from "@/lib/moderation-ui";
 import type { useModerationBase } from "./use-moderation-base";
 import type { useModerationData } from "./use-moderation-data";
 import type { useModerationAuthority } from "./use-moderation-authority";
@@ -102,7 +101,7 @@ export function useModerationNavigation(
   const updateNote = useCallback(
     (value: string) => {
       if (authorityLocked) return;
-      setNote(boundModerationNote(value));
+      setNote(value);
       setResolutionStatus(null);
     },
     [authorityLocked, setNote, setResolutionStatus],

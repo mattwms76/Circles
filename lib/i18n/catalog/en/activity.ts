@@ -3,8 +3,6 @@ export const activity = {
   yourAppealIsWithTheCircles: "Your appeal is with the circle’s moderators.",
   yourAppealWasReviewedAndThe:
     "Your appeal was reviewed and the removal stands.",
-  yourAppealWasReviewedAndThe2:
-    "Your appeal was reviewed and the removal was overturned. Your post is visible again.",
   removedPostHeldUntil: "Held until {date}. You can appeal until then.",
   removedPostAppealWindowClosed:
     "The appeal window closed on {date}. The post will be permanently deleted.",
@@ -17,8 +15,6 @@ export const activity = {
     "Why should this removal be reconsidered?",
   sendingAppeal: "Sending appeal…",
   appealThisRemoval: "Appeal this removal",
-  weCouldntSendYourAppealPlease:
-    "We couldn’t send your appeal. Please try again.",
   weCouldntOpenThisUpdate: "We couldn’t open this update.",
   thisUpdateIsNoLongerAvailable: "This update is no longer available.",
   itMayHaveBeenRemovedOr:
@@ -122,4 +118,7 @@ export const activity = {
   yourMembershipRequestWasApproved: "Your membership request was approved.",
   approvedBy: "Approved by {actorName}",
   openToVisitTheCircle: "Open to visit the circle.",
+  d6AuthorAppealError:
+    "We couldn’t send your appeal. Your draft is still here. Check your connection, then choose Appeal this removal to retry.",
+  d6EndUpdates: "End of your updates",
 } as const;

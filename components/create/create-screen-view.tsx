@@ -1,8 +1,22 @@
 import { SPACE } from "../../lib/ui-scales";
 import { ScreenMetadata } from "@/components/screen-metadata";
-import { KeyboardAvoidingView, ScrollView, View, Platform } from "react-native";
+import {
+  Modal,
+  KeyboardAvoidingView,
+  ScrollView,
+  View,
+  Platform,
+} from "react-native";
 import { createRootSafeAreaInsets } from "@/lib/create-layout";
-import { Heading, C, Empty, Loading, s, T } from "@/components/circles-ui";
+import {
+  Button,
+  Heading,
+  C,
+  Empty,
+  Loading,
+  s,
+  T,
+} from "@/components/circles-ui";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
 import { CreateHeader } from "./create-header";
 import { CreateModePicker } from "./create-mode-picker";
@@ -16,6 +30,7 @@ import { CreatePublishActions } from "./create-publish-actions";
 import { CreateRecorderModal } from "./create-recorder-modal";
 import { QueueTextButton } from "../text-outbox-controls";
 import { t } from "../../lib/i18n";
+import { designD2Copy as copy } from "../../lib/design-d2-copy";
 
 export function CreateScreenView({
   acceptRecording,
@@ -61,7 +76,13 @@ export function CreateScreenView({
   recorderVisible,
   refresh,
   retakeRecordedVideo,
-  router,
+  requestClose,
+  discardVisible,
+  keepEditing,
+  discardDraft,
+  pendingMode,
+  keepMode,
+  discardMediaAndChangeMode,
   selectMode,
   setText,
   showLogin,
@@ -116,7 +137,13 @@ export function CreateScreenView({
   | "recorderVisible"
   | "refresh"
   | "retakeRecordedVideo"
-  | "router"
+  | "requestClose"
+  | "discardVisible"
+  | "keepEditing"
+  | "discardDraft"
+  | "pendingMode"
+  | "keepMode"
+  | "discardMediaAndChangeMode"
   | "selectMode"
   | "setText"
   | "showLogin"
@@ -148,7 +175,7 @@ export function CreateScreenView({
       <CreateHeader
         draftEditingLocked={draftEditingLocked}
         isDraftLocked={isDraftLocked}
-        router={router}
+        requestClose={requestClose}
       />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -285,6 +312,54 @@ export function CreateScreenView({
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      {(discardVisible || pendingMode !== null) && (
+        <Modal
+          transparent
+          animationType="fade"
+          visible
+          onRequestClose={discardVisible ? keepEditing : keepMode}
+        >
+          <View
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              padding: SPACE[20],
+              backgroundColor: "rgba(40,49,38,0.35)",
+            }}
+          >
+            <View
+              style={[
+                s.card,
+                {
+                  padding: SPACE[20],
+                  gap: SPACE[16],
+                  maxWidth: 620,
+                  width: "100%",
+                  alignSelf: "center",
+                },
+              ]}
+              accessibilityViewIsModal
+            >
+              <Heading level={2}>
+                {copy(discardVisible ? "discardTitle" : "modeTitle")}
+              </Heading>
+              <T>{copy(discardVisible ? "discardBody" : "modeBody")}</T>
+              <Button
+                title={copy("keepEditing")}
+                secondary
+                onPress={discardVisible ? keepEditing : keepMode}
+              />
+              <Button
+                title={copy(discardVisible ? "discard" : "discardMedia")}
+                disabled={isDraftLocked}
+                onPress={
+                  discardVisible ? discardDraft : discardMediaAndChangeMode
+                }
+              />
+            </View>
+          </View>
+        </Modal>
+      )}
       <CreateRecorderModal
         acceptRecording={acceptRecording}
         closeRecorder={closeRecorder}

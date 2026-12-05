@@ -5,6 +5,7 @@ import { SPACE } from "../../lib/ui-scales";
 import { Heading, Button, C, Icon, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { t } from "../../lib/i18n";
+import { d4CircleAction } from "../../lib/design-d4-content-preview";
 
 export function CircleHeader({
   circleActionScope,
@@ -130,6 +131,11 @@ export function CircleHeader({
           </Pressable>
         )}
       </View>
+      {group.joined && group.role !== "pending" && (
+        <T variant="bodyStrong" accessibilityLabel={d4CircleAction(group)}>
+          {d4CircleAction(group)}
+        </T>
+      )}
       <View style={[s.row, { gap: SPACE[8], marginTop: SPACE[4] }]}>
         {group.joined ? (
           <>
@@ -151,13 +157,8 @@ export function CircleHeader({
           </>
         ) : (
           <Button
-            title={
-              group.role === "pending"
-                ? t("circle.membershipRequested")
-                : group.privacy === "private"
-                  ? t("circle.requestToJoin")
-                  : t("circle.joinThisCircle")
-            }
+            title={d4CircleAction(group)}
+            accessibilityLabel={d4CircleAction(group)}
             icon={group.role === "pending" ? "time-outline" : "add"}
             loading={isMembershipPending}
             disabled={group.role === "pending" || isMembershipPending}

@@ -101,6 +101,21 @@ vi.mock("../components/safety-actions", () => ({
 }));
 vi.mock("../lib/trpc", () => ({
   trpc: {
+    auth: {
+      security: {
+        useQuery: () => ({
+          data: {
+            emailSignInLinked: true,
+            emailAuthAvailable: true,
+            accountEmail: "synthetic@example.test",
+          },
+          isFetchedAfterMount: true,
+          isFetching: false,
+          isError: false,
+          refetch: vi.fn(),
+        }),
+      },
+    },
     account: {
       googleSecurity: {
         useQuery: () => ({
@@ -363,7 +378,7 @@ describe("composed provider/session/callback (synthetic auth/storage/host seams,
     await flush();
     await press(byProp(tree, "title", "account.deleteMyAccount")[0]);
     await typeText(
-      byProp(tree, "label", "account.confirmToDelete")[0],
+      byProp(tree, "label", "account.d6PasswordLabel")[0],
       "synthetic-proof",
     );
     await press(byProp(tree, "title", "account.deleteMyAccountNow")[0]);

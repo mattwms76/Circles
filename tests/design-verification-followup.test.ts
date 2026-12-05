@@ -59,10 +59,13 @@ describe("design verification follow-up fixes", () => {
     );
   });
 
-  it("keeps sign-in together in the Home end-of-feed note", () => {
+  it("keeps terminal completion separate from the actionable signed-out invitation", () => {
     const source = sourceWithDataHooks("app/(tabs)/index.tsx");
-    expect(source).toMatch(
-      /keepHyphenatedWordsTogether\(\s*"Example community content · Your own story starts with sign-in\.",?\s*\)/,
+    expect(source).toContain('d4Copy("feedEnd")');
+    expect(source).toContain('authState === "guest"');
+    expect(source).toContain('title={d4Copy("guestInvitation")}');
+    expect(source).toContain(
+      'requireAuth(() => router.push("/create?mode=post"))',
     );
   });
 });

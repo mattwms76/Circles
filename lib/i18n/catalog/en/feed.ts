@@ -25,7 +25,6 @@ export const feed = {
   feedFilters: "Feed filters",
   forYou: "For you",
   aSmallPauseInTheConnection: "A small pause in the connection.",
-  reconnect: "Reconnect",
   followYourKindOfPeople: "Follow your kind of people.",
   yourCircleStartsHere: "Your circle starts here.",
   roomForYourFirstMoment: "Room for your first moment.",
@@ -42,9 +41,6 @@ export const feed = {
     "We couldn’t refresh moments. Your loaded moments are still here.",
   retryLoadingMoreMoments: "Retry loading more moments",
   showMoreMoments: "Show more moments",
-  endOfFeedExampleCommunityContent:
-    "End of feed. Example community content. Your own story starts with sign-in.",
-  youreAllCaughtUpGoMake: "You’re all caught up. Go make a moment.",
   retry: "Retry {unavailableLabel}",
   commentsAndActionsAreUnavailableCheck:
     "Comments and actions are unavailable. Check access to try again.",
@@ -79,8 +75,6 @@ export const feed = {
   reportInappropriateContent: "Report inappropriate content",
   removeMyMoment: "Remove my moment",
   play: "Play {accessibilityLabel}",
-  exampleCommunityContentYourOwnStory:
-    "Example community content · Your own story starts with sign-in.",
   retryAttachment: "Retry attachment",
   sharingCouldNotOpen: "Sharing could not open.",
   reportReceivedThankYouForLooking:
@@ -111,4 +105,14 @@ export const feed = {
   keepYourCircleCategoryUnder80:
     "Keep your circle category under 80 characters.",
   giveYourLiveSessionATitle: "Give your live session a title.",
+  d1HomeError:
+    "We couldn’t load your moments. Check your connection, then choose Retry loading moments.",
+  d1HomeRetry: "Retry loading moments",
+  d4FirstMoment: "Share your first moment",
+  d4FeedEnd: "End of these moments",
+  d4GuestInvitation: "Sign in to share your own moments",
+  d4ReadMore: "Read more",
+  d4ShowLess: "Show less",
+  d4CaptionMore: "Read the full caption by {name}",
+  d4CaptionLess: "Show less of the caption by {name}",
 } as const;

@@ -1,3 +1,4 @@
+import { d1Copy } from "../lib/design-d1-copy";
 import { useState } from "react";
 import { Alert, Platform, View } from "react-native";
 
@@ -75,7 +76,7 @@ export function usePersonSafety({
       notify(t("safety.blocked2", { label }));
       onChanged?.("blocked");
     } catch {
-      notify(t("safety.couldntBlockCheckYourConnectionAnd", { label }));
+      notify(d1Copy("blockError", { name: label }), "error");
     } finally {
       setBusy(false);
     }
@@ -97,7 +98,7 @@ export function usePersonSafety({
       await utils.social.mutedUsers.invalidate();
       await utils.social.feedPage.invalidate();
     } catch {
-      notify(t("safety.couldntUpdateMuteForTryAgain", { label }));
+      notify(d1Copy("muteError", { name: label }), "error");
     } finally {
       setBusy(false);
     }
@@ -136,7 +137,7 @@ export function BlockedAndMutedPeople() {
               void unblock
                 .mutateAsync({ userId: item.userId })
                 .then(() => utils.invalidate())
-                .catch(() => notify(t("safety.couldntUnblockTryAgain")))
+                .catch(() => notify(d1Copy("unblockError"), "error"))
             }
           />
         </View>
@@ -157,7 +158,7 @@ export function BlockedAndMutedPeople() {
               void unmute
                 .mutateAsync({ userId: item.userId })
                 .then(() => utils.invalidate())
-                .catch(() => notify(t("safety.couldntUnmuteTryAgain")))
+                .catch(() => notify(d1Copy("unmuteError"), "error"))
             }
           />
         </View>

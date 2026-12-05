@@ -14,6 +14,7 @@ import { useCircles } from "@/hooks/circles-context";
 import { useTeenGraduation } from "@/hooks/server/use-teen-graduation";
 import { SPACE } from "@/lib/ui-scales";
 import { getFormattingLocale, t } from "@/lib/i18n";
+import { StatusMessage } from "../../components/status-message";
 import { useLocale } from "../../lib/i18n/use-locale";
 
 function birthdayLabel(iso: string): string {
@@ -47,7 +48,9 @@ export default function GraduationScreen() {
           <Empty
             icon="alert-circle-outline"
             title={t("account.graduationLoadError")}
-            text={status.error.message}
+            text={t("account.graduationRetryLoad")}
+            action={t("common.tryAgain")}
+            onAction={() => void status.refetch()}
           />
         ) : data?.phase === "upcoming" ? (
           <>
@@ -137,9 +140,10 @@ export default function GraduationScreen() {
               })
             )}
             {setChoice.error ? (
-              <T style={{ color: C.coral }} accessibilityRole="alert">
-                {setChoice.error.message}
-              </T>
+              <StatusMessage
+                tone="error"
+                message={t("account.graduationChoiceError")}
+              />
             ) : null}
           </>
         ) : data?.phase === "moving" ? (
@@ -154,9 +158,10 @@ export default function GraduationScreen() {
               onPress={() => runMoves.mutate()}
             />
             {runMoves.error ? (
-              <T style={{ color: C.coral }} accessibilityRole="alert">
-                {runMoves.error.message}
-              </T>
+              <StatusMessage
+                tone="error"
+                message={t("account.graduationMoveError")}
+              />
             ) : null}
           </>
         ) : (

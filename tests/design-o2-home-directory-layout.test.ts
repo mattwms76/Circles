@@ -95,11 +95,10 @@ describe("o2 measured directory layout", () => {
   });
 
   it("centres Home terminal disclosure and circle footer without truncating disclosures", () => {
-    const disclosure = home.slice(
-      home.indexOf('accessibilityLabel="End of feed.'),
-    );
+    const disclosure = home.slice(home.indexOf("feedControls.showEnd"));
     expect(disclosure).toContain('textAlign: "center"');
-    expect(disclosure).toContain("maxWidth: 330");
+    expect(disclosure).toContain('d4Copy("feedEnd")');
+    expect(disclosure).toContain('d4Copy("guestInvitation")');
     expect(disclosure).not.toContain("numberOfLines");
     expect(card).toMatch(
       /s\.between,\s*\{ alignItems: "center", marginTop: SPACE\[6\] \}/,

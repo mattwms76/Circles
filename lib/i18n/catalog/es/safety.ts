@@ -43,13 +43,15 @@ export const safety = {
     "No podrán verse en ningún lugar de Circles ni enviarse mensajes. Puedes desbloquear a esta persona más tarde desde tu perfil.",
   block2: "Bloquear",
   blocked2: "Se bloqueó a {label}.",
-  couldntBlockCheckYourConnectionAnd:
-    "No se pudo bloquear a {label}. Comprueba tu conexión e inténtalo de nuevo.",
   unmuted: "Se dejó de silenciar a {label}.",
   mutedTheyWontBeTold:
     "Se silenció a {label}. No recibirá ninguna notificación.",
-  couldntUpdateMuteForTryAgain:
-    "No se pudo cambiar el silencio de {label}. Inténtalo de nuevo.",
-  couldntUnblockTryAgain: "No se pudo desbloquear. Inténtalo de nuevo.",
-  couldntUnmuteTryAgain: "No se pudo dejar de silenciar. Inténtalo de nuevo.",
+  d1BlockError:
+    "No pudimos confirmar el bloqueo de {name}. Comprueba tu conexión y vuelve a elegir Bloquear.",
+  d1MuteError:
+    "No pudimos confirmar el cambio de silencio de {name}. Comprueba tu conexión y vuelve a intentar la acción de silenciar.",
+  d1UnblockError:
+    "No pudimos confirmar que se quitara el bloqueo. Comprueba tu conexión y vuelve a elegir Desbloquear.",
+  d1UnmuteError:
+    "No pudimos confirmar que se quitara el silencio. Comprueba tu conexión y vuelve a elegir Dejar de silenciar.",
 } as const;

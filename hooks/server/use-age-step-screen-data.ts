@@ -1,4 +1,5 @@
 import React from "react";
+import { t } from "../../lib/i18n";
 
 import { trpc } from "@/lib/trpc";
 
@@ -15,8 +16,8 @@ export function useAgeStepScreenData({
       await utils.invalidate();
       onDone();
     },
-    onError: (error) => {
-      setMessage(error.message);
+    onError: () => {
+      setMessage(t("ageGate.d1AgeSaveError"));
       void utils.onboarding.ageStatus.invalidate();
     },
   });

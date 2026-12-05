@@ -25,7 +25,6 @@ export const feed = {
   feedFilters: "Filtros del muro",
   forYou: "Para ti",
   aSmallPauseInTheConnection: "Una pequeña pausa en la conexión.",
-  reconnect: "Reconectar",
   followYourKindOfPeople: "Sigue a gente como tú.",
   yourCircleStartsHere: "Tu círculo empieza aquí.",
   roomForYourFirstMoment: "Un espacio para tu primer momento.",
@@ -43,9 +42,6 @@ export const feed = {
     "No pudimos actualizar los momentos. Los que ya cargaste siguen aquí.",
   retryLoadingMoreMoments: "Reintentar carga de más momentos",
   showMoreMoments: "Mostrar más momentos",
-  endOfFeedExampleCommunityContent:
-    "Fin del muro. Contenido comunitario de ejemplo. Tu propia historia empieza al iniciar sesión.",
-  youreAllCaughtUpGoMake: "Ya estás al día. Ve a crear un momento.",
   retry: "Reintentar {unavailableLabel}",
   commentsAndActionsAreUnavailableCheck:
     "Los comentarios y las acciones no están disponibles. Comprueba el acceso para reintentar.",
@@ -81,8 +77,6 @@ export const feed = {
   reportInappropriateContent: "Reportar contenido inapropiado",
   removeMyMoment: "Eliminar mi momento",
   play: "Reproducir {accessibilityLabel}",
-  exampleCommunityContentYourOwnStory:
-    "Contenido comunitario de ejemplo · Tu propia historia empieza al iniciar sesión.",
   retryAttachment: "Reintentar archivo adjunto",
   sharingCouldNotOpen: "No se pudo abrir la opción de compartir.",
   reportReceivedThankYouForLooking:
@@ -115,4 +109,14 @@ export const feed = {
   keepYourCircleCategoryUnder80:
     "La categoría de tu círculo debe tener menos de 80 caracteres.",
   giveYourLiveSessionATitle: "Dale un título a tu sesión en vivo.",
+  d1HomeError:
+    "No pudimos cargar tus momentos. Comprueba tu conexión y elige Reintentar cargar momentos.",
+  d1HomeRetry: "Reintentar cargar momentos",
+  d4FirstMoment: "Comparte tu primer momento",
+  d4FeedEnd: "Fin de estos momentos",
+  d4GuestInvitation: "Inicia sesión para compartir tus propios momentos",
+  d4ReadMore: "Leer más",
+  d4ShowLess: "Mostrar menos",
+  d4CaptionMore: "Leer el texto completo de {name}",
+  d4CaptionLess: "Mostrar menos del texto de {name}",
 } as const;

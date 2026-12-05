@@ -23,7 +23,7 @@ describe("D28-005 compact enlarged-text People rows", () => {
     expect(source).toContain("setPeopleRowWidth((current) =>");
     expect(source).toContain("d28005PeopleRowActionLayout(peopleRowWidth)");
     expect(source).toMatch(
-      /flexDirection:\s*peopleActionLayout === "full-width" \? "column" : "row"/,
+      /flexDirection:\s*peopleActionLayout === "full-width"\s*\? "column"\s*:\s*"row"/,
     );
     expect(source).toMatch(
       /width:\s*peopleActionLayout === "full-width"\s*\? "100%"\s*:\s*undefined/,

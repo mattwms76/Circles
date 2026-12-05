@@ -169,6 +169,7 @@ function Probe() {
     setPublishError: () => undefined,
     setDraftText: setText,
     setTextEdited: () => undefined,
+    markDraftCompleted: () => undefined,
     router: { back: f.back },
     notify: f.notify,
   } as unknown as Parameters<typeof useCreateTextQueue>[0]);

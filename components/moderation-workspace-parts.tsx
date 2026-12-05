@@ -1,21 +1,25 @@
+import { d6Copy } from "../lib/design-d6-copy";
+import {
+  appealDraftState,
+  overturnedAppealCopy,
+} from "../lib/design-d6-appeal-outcome";
+import { StatusMessage } from "./status-message";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import { useSafetyActionScope } from "../hooks/use-safety-action-scope";
-import {
-  moderationTextLength,
-  MODERATION_APPEAL_NOTE_MAX,
-} from "../shared/moderation";
 import { confirmAction } from "./safety-actions";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import {
   type ModerationCase,
   type ModerationAction,
   type ModerationAppeal,
-} from "@/shared/moderation";
+  type ModerationContentOutcome,
+  MODERATION_APPEAL_NOTE_MAX,
+} from "../shared/moderation";
 import { moderationDecisionLabel } from "@/lib/moderation-ui";
 
-import { Heading, ago, Button, C, Icon, s, T } from "./circles-ui";
+import { Heading, Input, ago, Button, C, Icon, s, T } from "./circles-ui";
 import { formatModerationReportCount } from "./moderation-format";
 import { styles } from "./moderation-workspace-styles";
 import { useAppealSectionData } from "../hooks/server/use-appeal-section-data";
@@ -75,6 +79,7 @@ export function CaseRow({
         />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <T variant="bodyStrong">{d6Copy("caseIdentity", { id: item.id })}</T>
         <T style={styles.caseTitle}>
           {formatModerationReportCount(item.reportCount)}{" "}
           {item.reportCount === 1 ? "report" : "reports"}
@@ -104,6 +109,8 @@ export function AppealSection({
   viewerId,
   caseId,
   appeal,
+  contentOutcome,
+  confirmedPurged = false,
   selfReview,
   enabled = true,
   onDecided,
@@ -112,6 +119,8 @@ export function AppealSection({
   viewerId: number;
   caseId: number;
   appeal: ModerationAppeal;
+  contentOutcome?: ModerationContentOutcome;
+  confirmedPurged?: boolean;
   selfReview: boolean;
   enabled?: boolean;
   onDecided: () => void;
@@ -119,6 +128,7 @@ export function AppealSection({
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<"uphold" | "overturn" | null>(null);
   const [failed, setFailed] = useState(false);
+  const draft = appealDraftState(note, MODERATION_APPEAL_NOTE_MAX);
   const { decide } = useAppealSectionData();
   const scope = useSafetyActionScope(
     viewerId,
@@ -127,12 +137,7 @@ export function AppealSection({
   );
   const decideNow = async (decision: "uphold" | "overturn") => {
     const operation = scope.capture();
-    if (
-      !operation ||
-      pending ||
-      moderationTextLength(note.trim()) > MODERATION_APPEAL_NOTE_MAX
-    )
-      return;
+    if (!operation || pending || draft.overLimit) return;
     setPending(decision);
     setFailed(false);
     if (decision === "uphold") {
@@ -148,7 +153,13 @@ export function AppealSection({
     }
     if (!scope.isCurrent(operation)) return;
     decide.mutate(
-      { circleId, viewerScope: viewerId, caseId, decision, note: note.trim() },
+      {
+        circleId,
+        viewerScope: viewerId,
+        caseId,
+        decision,
+        note: draft.normalized,
+      },
       {
         onSuccess: () => {
           if (!scope.isCurrent(operation)) return;
@@ -173,7 +184,7 @@ export function AppealSection({
           ? t("moderation.theAuthorAppealedThisRemoval")
           : appeal.status === "upheld"
             ? t("moderation.thisAppealWasReviewedAndThe")
-            : t("moderation.thisAppealWasReviewedAndThe2")}
+            : overturnedAppealCopy(contentOutcome, confirmedPurged)}
       </T>
       <T style={styles.historyNote}>{appeal.reason}</T>
       {appeal.decisionNote ? (
@@ -188,21 +199,35 @@ export function AppealSection({
           </T>
         ) : (
           <>
-            <TextInput
+            <Input
+              label={t("moderation.appealDecisionNote")}
               accessibilityLabel={t("moderation.appealDecisionNote")}
               value={note}
-              onChangeText={(value) =>
-                setNote(
-                  Array.from(value)
-                    .slice(0, MODERATION_APPEAL_NOTE_MAX)
-                    .join(""),
-                )
-              }
+              onChangeText={setNote}
               editable={enabled && !pending}
               multiline
               placeholder={t("moderation.optionalNoteForTheAppealRecord")}
               placeholderTextColor={C.secondary}
               style={[styles.noteInput, pending && styles.disabled]}
+            />
+            <T variant="meta" style={{ color: C.secondary }}>
+              {d6Copy("appealLimit", {
+                count: draft.count,
+                max: MODERATION_APPEAL_NOTE_MAX,
+              })}
+            </T>
+            <StatusMessage
+              tone="error"
+              message={
+                draft.overLimit
+                  ? d6Copy("appealShorten", {
+                      excess: draft.excess,
+                      max: MODERATION_APPEAL_NOTE_MAX,
+                    })
+                  : failed
+                    ? d6Copy("moderatorAppealError")
+                    : null
+              }
             />
             <View style={styles.decisionActions}>
               <Button
@@ -214,7 +239,7 @@ export function AppealSection({
                 accessibilityLabel={t("moderation.upholdRemoval")}
                 secondary
                 loading={pending === "uphold"}
-                disabled={!enabled || !!pending}
+                disabled={!enabled || !!pending || draft.overLimit}
                 onPress={() => void decideNow("uphold")}
               />
               <Button
@@ -225,15 +250,10 @@ export function AppealSection({
                 }
                 accessibilityLabel={t("moderation.overturnRemoval")}
                 loading={pending === "overturn"}
-                disabled={!enabled || !!pending}
+                disabled={!enabled || !!pending || draft.overLimit}
                 onPress={() => void decideNow("overturn")}
               />
             </View>
-            {failed ? (
-              <T style={styles.muted}>
-                {t("moderation.weCouldntRecordThatAppealDecision")}
-              </T>
-            ) : null}
           </>
         )
       ) : null}

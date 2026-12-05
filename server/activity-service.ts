@@ -35,6 +35,7 @@ import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
 import { getModerationCaseDetail } from "./moderation-service";
 import { loadTakedownHold, publicHold } from "./removed-content-hold";
+import { readAppealContentOutcome } from "./content-removal";
 
 const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
 type Database = CirclesDatabase | CirclesTransaction;
@@ -467,6 +468,14 @@ export async function resolveActivityTarget(
     const appealWindowOpen = holdState.ready
       ? holdState.hold?.appealOpen === true
       : true;
+    const availability =
+      appeal?.status === "overturned"
+        ? await readAppealContentOutcome(() =>
+            modCase.postId === null
+              ? Promise.resolve(null)
+              : getActivityPostTarget(viewerId, modCase.postId, item.circleId),
+          )
+        : null;
     return {
       viewerId,
       activityId: id,
@@ -482,6 +491,9 @@ export async function resolveActivityTarget(
           appealWindowOpen,
         appealStatus: appeal ? appeal.status : null,
         hold: publicHold(holdState),
+        ...(availability
+          ? { contentOutcome: availability.contentOutcome }
+          : {}),
       },
     };
   }

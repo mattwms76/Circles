@@ -1,6 +1,7 @@
 import { CIRCLE_CATEGORIES } from "../../shared/circle-categories";
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
+import { d4Copy } from "../../lib/design-d4-copy";
 import { useState } from "react";
 import {
   Pressable,
@@ -48,6 +49,7 @@ export default function CirclesScreen() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [joinedOnly, setJoinedOnly] = useState(false);
+  const hasCircleFilters = !!search.trim() || category !== "All";
   const { circles } = useCirclesScreenData({ search, category, joinedOnly });
   const items = circles.data?.pages.flatMap((page) => page.items) ?? [];
   const circlesDisplayState = resolvePagedDisplayState({
@@ -279,25 +281,35 @@ export default function CirclesScreen() {
           <Empty
             icon="ellipse-outline"
             title={
-              joinedOnly
-                ? t("circle.yourPeopleAreOutThere")
-                : t("circle.noCirclesFound")
+              hasCircleFilters
+                ? d4Copy("noCircleMatches")
+                : joinedOnly
+                  ? t("circle.yourPeopleAreOutThere")
+                  : t("circle.noCirclesFound")
             }
             text={
-              joinedOnly
-                ? t("circle.joinACommunityThatFeelsLike")
-                : t("circle.tryADifferentSearchOrStart")
+              hasCircleFilters
+                ? d4Copy(joinedOnly ? "yourCircleMatches" : "circleMatches")
+                : joinedOnly
+                  ? t("circle.joinACommunityThatFeelsLike")
+                  : t("circle.tryADifferentSearchOrStart")
             }
             action={
-              joinedOnly
-                ? t("common.exploreCircles")
-                : t("circle.createACircle")
+              hasCircleFilters
+                ? d4Copy("clearCircleFilters")
+                : joinedOnly
+                  ? t("common.exploreCircles")
+                  : t("circle.createACircle")
             }
-            onAction={() =>
-              joinedOnly
-                ? setJoinedOnly(false)
-                : requireAuth(() => router.push("/create?mode=circle"))
-            }
+            onAction={() => {
+              if (hasCircleFilters) {
+                setSearch("");
+                setCategory("All");
+                return;
+              }
+              if (joinedOnly) setJoinedOnly(false);
+              else requireAuth(() => router.push("/create?mode=circle"));
+            }}
           />
         ) : (
           items.map((circle) => <CircleCard key={circle.id} circle={circle} />)

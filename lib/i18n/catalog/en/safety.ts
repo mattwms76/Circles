@@ -41,11 +41,14 @@ export const safety = {
     "You will not see each other anywhere in Circles, and you cannot message each other. You can unblock them later from your profile.",
   block2: "Block",
   blocked2: "Blocked {label}.",
-  couldntBlockCheckYourConnectionAnd:
-    "Couldn’t block {label}. Check your connection and try again.",
   unmuted: "Unmuted {label}.",
   mutedTheyWontBeTold: "Muted {label}. They won’t be told.",
-  couldntUpdateMuteForTryAgain: "Couldn’t update mute for {label}. Try again.",
-  couldntUnblockTryAgain: "Couldn’t unblock. Try again.",
-  couldntUnmuteTryAgain: "Couldn’t unmute. Try again.",
+  d1BlockError:
+    "We couldn’t confirm the block for {name}. Check your connection, then choose Block again.",
+  d1MuteError:
+    "We couldn’t confirm the mute change for {name}. Check your connection, then try the mute action again.",
+  d1UnblockError:
+    "We couldn’t confirm the unblock. Check your connection, then choose Unblock again.",
+  d1UnmuteError:
+    "We couldn’t confirm the unmute. Check your connection, then choose Unmute again.",
 } as const;

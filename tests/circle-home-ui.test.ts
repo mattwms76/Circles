@@ -262,7 +262,9 @@ describe("Circle Home UI safety contracts", () => {
     );
     expect(circleScreen).toMatch(/homeEditorIsOpen \? \(\s*<CircleHomeEditor/s);
     expect(circleScreen).toContain("key={homeScopeKey}");
-    expect(editor.match(/viewerScope: home\.viewerId/g)).toHaveLength(2);
+    // Existing text/pin affinity plus the now-scoped prompt read and write.
+    expect(editor.match(/viewerScope: home\.viewerId/g)).toHaveLength(4);
+    expect(editor).toContain("prompt.data?.circleId === home.circleId");
     expect(editor).toContain("home?: CircleHome");
     expect(editor).toContain("mounted.current = true");
     expect(editor).toContain("isAuthorityAvailable && home && !home.canManage");

@@ -25,9 +25,9 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(resolveAppNavigationSection(path)).toBe("profile");
   });
   it.each(["/account/reset", "/account/confirmed", "/account/security-notes"])(
-    "does not expand account mapping to %s",
+    "preserves Profile context for account child route %s",
     (path) => {
-      expect(resolveAppNavigationSection(path)).toBeNull();
+      expect(resolveAppNavigationSection(path)).toBe("profile");
     },
   );
   it("centralizes the frame and rail widths without a height-based navigation switch", () => {

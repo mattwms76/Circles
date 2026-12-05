@@ -286,6 +286,9 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   };
   modules["../../lib/profile-feature-copy"] = { featureText: (text) => text };
   modules["../../lib/i18n/use-locale"] = { useLocale: () => "en" };
+  modules["../../lib/design-d1-copy"] = {
+    d1Copy: (key) => key,
+  };
   modules["../../shared/locale"] = { productionLocale: () => "en" };
   const utils = { auth: { me: { invalidate: async () => {} } } };
   modules["@/lib/trpc"] = {

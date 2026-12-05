@@ -25,7 +25,8 @@ describe("o3 Circle/profile responsive source contracts", () => {
 
   it("delegates all pinned/editor PostCard spacing to the parent and keeps ordinary feeds unchanged", () => {
     const cards = home.match(/<PostCard[^>]+\/>/g) ?? [];
-    expect(cards).toHaveLength(3);
+    // Three existing pinned/editor cards plus the two new full-response branches.
+    expect(cards).toHaveLength(5);
     expect(cards.every((card) => card.includes("embedded"))).toBe(true);
     expect(circle).toContain("<PostCard key={post.id} post={post} />");
     expect(profile).toContain("<PostCard key={post.id} post={post} />");

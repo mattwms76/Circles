@@ -1,3 +1,4 @@
+import { d6Copy } from "../../lib/design-d6-copy";
 import { useSafetyActionScope } from "../use-safety-action-scope";
 import { confirmAction } from "../../components/safety-actions";
 import {
@@ -175,8 +176,13 @@ export function useCircleManage(
     void (async () => {
       if (!declinesRequest) {
         const ok = await confirmAction(
-          `Remove ${member.user.name}?`,
-          "Removing a member also bans them from this circle until a manager lifts the ban.",
+          d6Copy("removeMemberTitle", {
+            name: member.user.name,
+            identity: member.user.handle?.trim()
+              ? `@${member.user.handle.trim()}`
+              : d6Copy("memberIdentity", { id: member.user.id }),
+          }),
+          d6Copy("removeMemberConsequence"),
           t("moderation.remove"),
         );
         if (!ok || !isCurrentAction(pendingAction)) {

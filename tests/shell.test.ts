@@ -330,7 +330,8 @@ describe("D26 Shell navigation and sidebar accessibility", () => {
     expect(resolveAppNavigationSection("/person/70", 7)).toBeNull();
     expect(resolveAppNavigationSection("/chatty")).toBeNull();
     expect(resolveAppNavigationSection("/lively")).toBeNull();
-    expect(resolveAppNavigationSection("/account/emailing")).toBeNull();
+    expect(resolveAppNavigationSection("/account/emailing")).toBe("profile");
+    expect(resolveAppNavigationSection("/accountant")).toBeNull();
   });
 
   it("exposes selected wide-rail state for chat, live, and account-email routes", () => {

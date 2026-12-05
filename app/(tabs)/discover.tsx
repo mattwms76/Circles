@@ -1,5 +1,7 @@
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { pruneFollowOverlayAgainstPeople } from "../../lib/follow-overlay";
+import { D4_PEOPLE_PREVIEW_COUNT } from "../../lib/design-d4-content-preview";
+import { d4Copy } from "../../lib/design-d4-copy";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   Pressable,
@@ -372,166 +374,174 @@ function DiscoverScreenInstance() {
               text={t("discover.tryAnotherNameOrHandle")}
             />
           ) : (
-            peopleItems.map((person) => {
-              const isOwnProfile = isA26CurrentActorProfile(
-                user?.id,
-                person.id,
-              );
-              const isFollowing =
-                (prunedFollowingByPersonId?.scope === discoverScope
-                  ? prunedFollowingByPersonId.values[person.id]
-                  : undefined) ?? person.isFollowing;
-              const isFollowPending =
-                pendingFollow?.scope === discoverScope &&
-                pendingFollow.ids.has(person.id);
-              const isFollowBlocked = isRouteFollowPending && !isFollowPending;
-              const followAction = isFollowing
-                ? t("discover.unfollow")
-                : t("discover.follow");
-              const followTitle = isFollowPending
-                ? t("discover.updating")
-                : isFollowBlocked
-                  ? t("discover.pleaseWait")
-                  : isFollowing
-                    ? t("common.following")
-                    : t("discover.follow");
-              const followAccessibilityLabel = isFollowPending
-                ? t("discover.updatingConnectionWith", { name: person.name })
-                : isFollowBlocked
-                  ? t("discover.unavailableWhileAnotherConnectionIsUpdating", {
-                      followAction,
-                      name: person.name,
-                    })
-                  : `${followAction} ${person.name}`;
-              const followErrorText =
-                followError?.scope === discoverScope &&
-                followError.personId === person.id
-                  ? followError.message
-                  : null;
-              return (
-                <View
-                  key={person.id}
-                  onLayout={(event) => {
-                    const nextWidth = event.nativeEvent.layout.width;
-                    setPeopleRowWidth((current) =>
-                      current === nextWidth ? current : nextWidth,
-                    );
-                  }}
-                  style={[
-                    s.row,
-                    {
-                      flexDirection:
-                        peopleActionLayout === "full-width" ? "column" : "row",
-                      alignItems:
-                        peopleActionLayout === "full-width"
-                          ? "stretch"
-                          : "center",
-                      padding: SPACE[14],
-                      gap: SPACE[12],
-                      backgroundColor: C.paper,
-                      borderRadius: 14,
-                      borderWidth: 1,
-                      borderColor: C.border,
-                    },
-                  ]}
-                >
-                  <Pressable
-                    onPress={() => router.push(`/person/${person.id}`)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("discover.viewSProfile", {
-                      name: person.name,
-                    })}
-                    style={{
-                      flexGrow: peopleActionLayout === "full-width" ? 0 : 1,
-                      flexShrink: 1,
-                      width:
-                        peopleActionLayout === "full-width"
-                          ? "100%"
-                          : undefined,
-                      minWidth: 0,
-                      minHeight: 48,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: SPACE[12],
+            peopleItems
+              .slice(0, tab === "For you" ? D4_PEOPLE_PREVIEW_COUNT : undefined)
+              .map((person) => {
+                const isOwnProfile = isA26CurrentActorProfile(
+                  user?.id,
+                  person.id,
+                );
+                const isFollowing =
+                  (prunedFollowingByPersonId?.scope === discoverScope
+                    ? prunedFollowingByPersonId.values[person.id]
+                    : undefined) ?? person.isFollowing;
+                const isFollowPending =
+                  pendingFollow?.scope === discoverScope &&
+                  pendingFollow.ids.has(person.id);
+                const isFollowBlocked =
+                  isRouteFollowPending && !isFollowPending;
+                const followAction = isFollowing
+                  ? t("discover.unfollow")
+                  : t("discover.follow");
+                const followTitle = isFollowPending
+                  ? t("discover.updating")
+                  : isFollowBlocked
+                    ? t("discover.pleaseWait")
+                    : isFollowing
+                      ? t("common.following")
+                      : t("discover.follow");
+                const followAccessibilityLabel = isFollowPending
+                  ? t("discover.updatingConnectionWith", { name: person.name })
+                  : isFollowBlocked
+                    ? t(
+                        "discover.unavailableWhileAnotherConnectionIsUpdating",
+                        {
+                          followAction,
+                          name: person.name,
+                        },
+                      )
+                    : `${followAction} ${person.name}`;
+                const followErrorText =
+                  followError?.scope === discoverScope &&
+                  followError.personId === person.id
+                    ? followError.message
+                    : null;
+                return (
+                  <View
+                    key={person.id}
+                    onLayout={(event) => {
+                      const nextWidth = event.nativeEvent.layout.width;
+                      setPeopleRowWidth((current) =>
+                        current === nextWidth ? current : nextWidth,
+                      );
                     }}
+                    style={[
+                      s.row,
+                      {
+                        flexDirection:
+                          peopleActionLayout === "full-width"
+                            ? "column"
+                            : "row",
+                        alignItems:
+                          peopleActionLayout === "full-width"
+                            ? "stretch"
+                            : "center",
+                        padding: SPACE[14],
+                        gap: SPACE[12],
+                        backgroundColor: C.paper,
+                        borderRadius: 14,
+                        borderWidth: 1,
+                        borderColor: C.border,
+                      },
+                    ]}
                   >
-                    <UserAvatar
-                      uri={person.avatar}
-                      name={person.name}
-                      size={48}
-                      userId={person.id}
-                    />
-                    <View
+                    <Pressable
+                      onPress={() => router.push(`/person/${person.id}`)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t("discover.viewSProfile", {
+                        name: person.name,
+                      })}
                       style={{
-                        flex: 1,
+                        flexGrow: peopleActionLayout === "full-width" ? 0 : 1,
+                        flexShrink: 1,
+                        width:
+                          peopleActionLayout === "full-width"
+                            ? "100%"
+                            : undefined,
                         minWidth: 0,
-                        minHeight: 44,
-                        justifyContent: "center",
+                        minHeight: 48,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: SPACE[12],
                       }}
                     >
-                      <T variant="bodyStrong">{person.name}</T>
-                      <T variant="meta" style={{ color: C.secondary }}>
-                        @{person.handle}
-                      </T>
-                      <T
-                        numberOfLines={2}
-                        variant="body"
-                        style={{ color: C.secondary }}
+                      <UserAvatar
+                        uri={person.avatar}
+                        name={person.name}
+                        size={48}
+                        userId={person.id}
+                      />
+                      <View
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          minHeight: 44,
+                          justifyContent: "center",
+                        }}
                       >
-                        {person.bio}
-                      </T>
-                      {followErrorText && (
-                        <T
-                          accessibilityRole="alert"
-                          style={{
-                            color: C.secondary,
-                            fontSize: 12,
-                            lineHeight: 18,
-                          }}
-                        >
-                          {t("discover.tryAgainWhenYoureReady", {
-                            followErrorText,
-                          })}
+                        <T variant="bodyStrong">{person.name}</T>
+                        <T variant="meta" style={{ color: C.secondary }}>
+                          @{person.handle}
                         </T>
-                      )}
-                    </View>
-                  </Pressable>
-                  {isOwnProfile ? (
-                    <Button
-                      title={t("common.yourProfile")}
-                      accessibilityLabel={t("discover.openYourProfile")}
-                      secondary
-                      onPress={() => router.push("/profile")}
-                      style={{
-                        paddingHorizontal: 11,
-                        borderRadius: 9,
-                        alignSelf:
-                          peopleActionLayout === "full-width"
-                            ? "stretch"
-                            : undefined,
-                      }}
-                    />
-                  ) : (
-                    <Button
-                      title={followTitle}
-                      accessibilityLabel={followAccessibilityLabel}
-                      secondary={isFollowing}
-                      loading={isFollowPending}
-                      disabled={isFollowPending || isFollowBlocked}
-                      onPress={() => requestFollow(person.id, !!isFollowing)}
-                      style={{
-                        paddingHorizontal: 11,
-                        borderRadius: 9,
-                        alignSelf:
-                          peopleActionLayout === "full-width"
-                            ? "stretch"
-                            : undefined,
-                      }}
-                    />
-                  )}
-                </View>
-              );
-            })
+                        <T
+                          numberOfLines={2}
+                          variant="body"
+                          style={{ color: C.secondary }}
+                        >
+                          {person.bio}
+                        </T>
+                        {followErrorText && (
+                          <T
+                            accessibilityRole="alert"
+                            style={{
+                              color: C.secondary,
+                              fontSize: 12,
+                              lineHeight: 18,
+                            }}
+                          >
+                            {t("discover.tryAgainWhenYoureReady", {
+                              followErrorText,
+                            })}
+                          </T>
+                        )}
+                      </View>
+                    </Pressable>
+                    {isOwnProfile ? (
+                      <Button
+                        title={t("common.yourProfile")}
+                        accessibilityLabel={t("discover.openYourProfile")}
+                        secondary
+                        onPress={() => router.push("/profile")}
+                        style={{
+                          paddingHorizontal: 11,
+                          borderRadius: 9,
+                          alignSelf:
+                            peopleActionLayout === "full-width"
+                              ? "stretch"
+                              : undefined,
+                        }}
+                      />
+                    ) : (
+                      <Button
+                        title={followTitle}
+                        accessibilityLabel={followAccessibilityLabel}
+                        secondary={isFollowing}
+                        loading={isFollowPending}
+                        disabled={isFollowPending || isFollowBlocked}
+                        onPress={() => requestFollow(person.id, !!isFollowing)}
+                        style={{
+                          paddingHorizontal: 11,
+                          borderRadius: 9,
+                          alignSelf:
+                            peopleActionLayout === "full-width"
+                              ? "stretch"
+                              : undefined,
+                        }}
+                      />
+                    )}
+                  </View>
+                );
+              })
           )}
           {peopleDisplayState.kind === "content" &&
             peopleDisplayState.showRetainedError &&
@@ -548,7 +558,15 @@ function DiscoverScreenInstance() {
                 }}
               />
             )}
-          {peopleDisplayState.kind === "content" && (
+          {peopleDisplayState.kind === "content" && tab === "For you" && (
+            <Button
+              title={d4Copy("seeAllPeople")}
+              secondary
+              onPress={() => changeTab("People")}
+              style={{ alignSelf: "flex-start" }}
+            />
+          )}
+          {peopleDisplayState.kind === "content" && tab === "People" && (
             <CollectionFooter
               itemLabel="people"
               canAppend={!!people.hasNextPage}

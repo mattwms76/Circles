@@ -49,6 +49,7 @@ export function useCreateSubmit(
   > &
     Pick<
       ReturnType<typeof useCreateLifecycle>,
+      | "markDraftCompleted"
       | "postAttempt"
       | "setPublishError"
       | "setPublishLifecycle"
@@ -70,6 +71,7 @@ export function useCreateSubmit(
     clearSelectedMedia,
     live,
     notify,
+    markDraftCompleted,
     platformStatus,
     postAttempt,
     publicationStatus,
@@ -113,6 +115,7 @@ export function useCreateSubmit(
       throw new Error("Publication remains unconfirmed");
     postAttempt.clear();
     setPublishUncertain(false);
+    markDraftCompleted();
     clearSelectedMedia();
     void invalidatePostFeeds(utils);
     notify(
@@ -262,6 +265,7 @@ export function useCreateSubmit(
           );
         storyAttempt.clear();
         setPublishUncertain(false);
+        markDraftCompleted();
         clearSelectedMedia();
         void utils.stories.rail.invalidate({ viewerScope: scope.accountId });
         notify(t("create.yourStoryIsSharedItDisappears"), "success");
@@ -306,6 +310,8 @@ export function useCreateSubmit(
           color: C.sage,
         });
         if (!scopeIsCurrent()) return;
+        markDraftCompleted();
+        clearSelectedMedia();
         void invalidateCircleDirectories(utils);
         notify(t("create.aNewCircleANewBeginning"), "success");
         router.replace(`/circle/${result.id}`);
@@ -316,6 +322,8 @@ export function useCreateSubmit(
           thumbnail: media || snapshot.liveThumbnail,
         });
         if (!scopeIsCurrent()) return;
+        markDraftCompleted();
+        clearSelectedMedia();
         router.replace(`/live/${result.id}?host=1`);
       }
     } catch (error) {

@@ -1,6 +1,9 @@
-import { TextInput, View } from "react-native";
-import { MODERATION_NOTE_MAX, moderationTextLength } from "@/shared/moderation";
-import { Heading, Button, C, Icon, s, T } from "../circles-ui";
+import { View } from "react-native";
+import { d6Copy } from "../../lib/design-d6-copy";
+import { appealDraftState } from "../../lib/design-d6-appeal-outcome";
+import { StatusMessage } from "../status-message";
+import { MODERATION_NOTE_MAX } from "@/shared/moderation";
+import { Heading, Input, Button, C, Icon, s, T } from "../circles-ui";
 import { styles } from "../moderation-workspace-styles";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
 import { t } from "../../lib/i18n";
@@ -63,6 +66,7 @@ export function ModerationDecisionPanel({
   hold?: RemovedContentHold | null;
   appealPending?: boolean;
 }) {
+  const draft = appealDraftState(note, MODERATION_NOTE_MAX);
   const holdLine =
     item.status === "removed"
       ? moderatorHoldLine(hold, appealPending === true)
@@ -106,7 +110,8 @@ export function ModerationDecisionPanel({
               MODERATION_NOTE_MAX,
             })}
           </T>
-          <TextInput
+          <Input
+            label={t("moderation.resolutionNote")}
             accessibilityLabel={t("moderation.resolutionNote")}
             accessibilityHint={t(
               "moderation.optionalNoteForTheCirclesReviewer",
@@ -120,8 +125,22 @@ export function ModerationDecisionPanel({
             style={[styles.noteInput, controlsDisabled && styles.disabled]}
           />
           <T style={styles.noteCount}>
-            {moderationTextLength(note)}/{MODERATION_NOTE_MAX}
+            {d6Copy("appealLimit", {
+              count: draft.count,
+              max: MODERATION_NOTE_MAX,
+            })}
           </T>
+          <StatusMessage
+            tone="error"
+            message={
+              draft.overLimit
+                ? d6Copy("appealShorten", {
+                    excess: draft.excess,
+                    max: MODERATION_NOTE_MAX,
+                  })
+                : null
+            }
+          />
           <View
             onLayout={(event) =>
               setDecisionWidth(event.nativeEvent.layout.width)
@@ -140,7 +159,7 @@ export function ModerationDecisionPanel({
               accessibilityLabel={t("moderation.keepMoment")}
               secondary
               loading={pendingDecision === "keep"}
-              disabled={controlsDisabled}
+              disabled={controlsDisabled || draft.overLimit}
               icon="checkmark-outline"
               onPress={() => submitResolution("keep")}
               style={decisionLayout.button}
@@ -153,7 +172,7 @@ export function ModerationDecisionPanel({
               }
               accessibilityLabel={t("moderation.removeMoment")}
               loading={pendingDecision === "remove"}
-              disabled={controlsDisabled}
+              disabled={controlsDisabled || draft.overLimit}
               icon="trash-outline"
               onPress={requestRemoval}
               style={decisionLayout.button}
@@ -188,6 +207,7 @@ export function ModerationDecisionPanel({
                 />
                 <Button
                   title={t("moderation.confirmRemove")}
+                  disabled={draft.overLimit}
                   icon="trash-outline"
                   onPress={() => submitResolution("remove")}
                   style={confirmationLayout.button}

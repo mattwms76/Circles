@@ -203,7 +203,7 @@ export const auth = {
     "We couldn't create that account. Please try again.",
   enterAValidEmailAddress: "Enter a valid email address.",
   thisVerifiedEmailMustBeConnected:
-    "This verified email must be connected to your existing Circles account. While signed in to that account, open Profile → Connect email sign-in.",
+    "This verified email must be connected to your existing Circles account. While signed in to that account, open Profile → Settings → Connect email sign-in.",
   emailOrPasswordIsIncorrectOr:
     "Email or password is incorrect, or sign-in is unavailable. Please try again.",
   emailAuthenticationIsUnavailablePleaseTry:
@@ -252,4 +252,13 @@ export const auth = {
     "Use at least {EMAIL_AUTH_MIN_PASSWORD_LENGTH} characters for your password.",
   yourPasswordsDontMatch: "Your passwords don’t match.",
   signOutOfAllDevicesWas: "Sign out of all devices was not confirmed.",
+  googleCloseRetry:
+    "Sign-in could not be closed safely. Select Close sign-in again before changing methods.",
+  googleStartRetry:
+    "Secure sign-in did not start. Select Continue with Circles account to try again.",
+  d1FinishSignOut: "Finish secure sign-out",
+  d1SignOutError:
+    "Sign-out is not finished. We couldn’t confirm that your session and private data were safely cleared. Account access stays paused. Check your connection, then choose Retry secure sign-out.",
+  d1SignOutDetails:
+    "Secure sign-out checks your session, saved sign-in information, private images, queued text and account screens. One or more checks still needs confirmation. Retrying repeats these checks; it does not reopen account access early.",
 } as const;

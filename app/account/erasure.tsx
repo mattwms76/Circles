@@ -1,4 +1,4 @@
-import { featureText as pf } from "../../lib/profile-feature-copy";
+import { d1Copy } from "../../lib/design-d1-copy";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { AppShell } from "../../components/app-shell";
@@ -31,12 +31,7 @@ export default function ErasureScreen() {
   if (user || authState !== "guest" || admission < 0)
     return (
       <AppShell sidebar={false}>
-        <StatusMessage
-          tone="info"
-          message={pf(
-            "Finishing secure sign-out. Erasure receipts are never shown to a signed-in replacement account.",
-          )}
-        />
+        <StatusMessage tone="info" message={d1Copy("erasureWait")} />
       </AppShell>
     );
   return (
@@ -65,12 +60,7 @@ function ErasureGuest({ generation }: { generation: number }) {
         }
       },
       () => {
-        if (mounted)
-          setError(
-            pf(
-              "The receipt handoff could not be read. Use your saved receipt to check progress.",
-            ),
-          );
+        if (mounted) setError(d1Copy("erasureReadError"));
       },
     );
     return () => {
@@ -93,12 +83,7 @@ function ErasureGuest({ generation }: { generation: number }) {
       if (boundary.isCurrent(operation))
         setReceipt({ ...progress, receipt: value });
     } catch {
-      if (boundary.isCurrent(operation))
-        setError(
-          pf(
-            "Erasure progress could not be checked. Keep this receipt and try again later.",
-          ),
-        );
+      if (boundary.isCurrent(operation)) setError(d1Copy("erasureCheckError"));
     } finally {
       flight.current = false;
       if (boundary.isCurrent(operation)) setPending(false);
@@ -114,25 +99,16 @@ function ErasureGuest({ generation }: { generation: number }) {
           "circles-erasure-receipt.json",
         );
     } catch {
-      if (boundary.isCurrent(operation))
-        setError(
-          pf(
-            "The receipt could not be delivered. Keep this screen open and try saving it again.",
-          ),
-        );
+      if (boundary.isCurrent(operation)) setError(d1Copy("receiptSaveError"));
     }
   }
   return (
-    <AppShell title={pf("Erasure receipt")} sidebar={false}>
+    <AppShell title={d1Copy("receiptTitle")} sidebar={false}>
       <View style={{ gap: 16 }}>
-        <Heading variant="title">{pf("Your deletion receipt")}</Heading>
-        <T style={{ color: C.secondary }}>
-          {pf(
-            "This capability reveals erasure progress only, never profile or account data. Keep it private. It is not a Circles sign-in credential.",
-          )}
-        </T>
+        <Heading variant="title">{d1Copy("receiptHeading")}</Heading>
+        <T style={{ color: C.secondary }}>{d1Copy("receiptHelper")}</T>
         <Input
-          label={pf("Erasure receipt")}
+          label={d1Copy("receiptTitle")}
           value={input}
           editable={!pending}
           onChangeText={setInput}
@@ -142,40 +118,33 @@ function ErasureGuest({ generation }: { generation: number }) {
           secureTextEntry
         />
         <Button
-          title={pf("Check erasure progress")}
+          title={d1Copy("checkErasure")}
           loading={pending}
           disabled={pending || !AUTH_CAPABILITY_PATTERN.test(input.trim())}
           onPress={() => void check(false)}
         />
         {receipt && (
           <>
-            <StatusMessage
-              tone="success"
-              message={pf("Local account deletion completed.")}
-            />
+            <StatusMessage tone="success" message={d1Copy("localDeleted")} />
             <StatusMessage
               tone={receipt.upstream === "complete" ? "success" : "info"}
               message={
                 receipt.upstream === "complete"
-                  ? pf("Supported upstream credential erasure is complete.")
+                  ? d1Copy("erasureComplete")
                   : receipt.upstream === "pending"
-                    ? pf(
-                        "Upstream credential erasure is pending. Keep this receipt to check or retry.",
-                      )
-                    : pf(
-                        "Upstream account erasure is unavailable. Local deletion does not delete a Google account or imply that every provider erased its records.",
-                      )
+                    ? d1Copy("erasurePending")
+                    : d1Copy("erasureUnavailable")
               }
             />
             <Button
-              title={pf("Save erasure receipt")}
+              title={d1Copy("saveReceipt")}
               secondary
               disabled={pending}
               onPress={() => void save()}
             />
             {receipt.retryAvailable && (
               <Button
-                title={pf("Retry upstream erasure")}
+                title={d1Copy("retryErasure")}
                 secondary
                 disabled={pending}
                 loading={pending}
@@ -184,8 +153,7 @@ function ErasureGuest({ generation }: { generation: number }) {
             )}
             {receipt.retryAfterSeconds !== null && (
               <T variant="meta">
-                {pf("Retry guidance:")} {receipt.retryAfterSeconds}{" "}
-                {pf("seconds.")}
+                {d1Copy("retrySeconds", { seconds: receipt.retryAfterSeconds })}
               </T>
             )}
           </>

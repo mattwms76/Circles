@@ -7,7 +7,6 @@ import {
   canRetryCreateRecipient,
   resolveCreateRecipient,
 } from "@/lib/create-layout";
-import { deleteRecordedVideo } from "@/lib/recorded-video-files";
 import { reduceStoryPublishLifecycle } from "../../lib/story-publish-lifecycle";
 import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
@@ -25,13 +24,10 @@ export function useCreateFocus(
       | "foregroundRef"
       | "mountedRef"
       | "operationInstance"
-      | "recordedDraftRef"
       | "recorderScopeRef"
       | "scopeRef"
-      | "setAsset"
       | "setPublishError"
       | "setPublishLifecycle"
-      | "setRecordedDraft"
       | "setRecorderScope"
     >,
 ) {
@@ -46,13 +42,10 @@ export function useCreateFocus(
     mountedRef,
     operationInstance,
     profile,
-    recordedDraftRef,
     recorderScopeRef,
     scopeRef,
-    setAsset,
     setPublishError,
     setPublishLifecycle,
-    setRecordedDraft,
     setRecorderScope,
     user,
   } = ctx;
@@ -82,12 +75,7 @@ export function useCreateFocus(
               : current,
           );
         }
-        const owned = recordedDraftRef.current;
-        recordedDraftRef.current = null;
-        if (owned)
-          void deleteRecordedVideo(owned.localUri).catch(() => undefined);
-        setRecordedDraft(null);
-        setAsset((current) => (owned ? null : current));
+        // Audience/mode/focus changes revoke operations, not the mounted draft.
         recorderScopeRef.current = null;
         setRecorderScope(null);
       };
@@ -96,13 +84,10 @@ export function useCreateFocus(
       focusedRef,
       mountedRef,
       operationInstance,
-      recordedDraftRef,
       recorderScopeRef,
       scopeRef,
-      setAsset,
       setPublishError,
       setPublishLifecycle,
-      setRecordedDraft,
       setRecorderScope,
     ]),
   );

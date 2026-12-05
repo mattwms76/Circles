@@ -82,6 +82,18 @@ describe("A26 messaging state", () => {
         search: "",
       }),
     ).toBe("empty");
+    for (const criteria of [
+      { filter: "Direct", search: "" },
+      { filter: "All", search: "nobody" },
+    ]) {
+      expect(
+        inboxMatchState({
+          conversationCount: 0,
+          filteredCount: 0,
+          ...criteria,
+        }),
+      ).toBe("no-match");
+    }
     expect(
       inboxMatchState({
         conversationCount: 3,
@@ -136,6 +148,7 @@ describe("A26 messaging state", () => {
     expect(inbox).toContain('action="Clear search and filters"');
     expect(inbox).toContain('setSearch("")');
     expect(inbox).toContain('setFilter("All")');
+    expect(inbox).toContain('setPaging({ scope: "", cursors: [] })');
     expect(inbox).toContain("visibleUnreadCount(conversation.unread)");
     expect(inbox).toContain(
       "accessibilityValue={{ text: accessibility.value }}",

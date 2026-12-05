@@ -30,6 +30,8 @@ export function ModerationHistory({
           viewerId={viewerId}
           caseId={selected.item.id}
           appeal={selected.appeal}
+          contentOutcome={selected.contentOutcome}
+          confirmedPurged={!!selected.hold?.purgedAt}
           selfReview={selected.item.blockedReason === "self_review"}
           onDecided={() => void detail.refetch()}
         />

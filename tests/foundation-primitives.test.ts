@@ -6,6 +6,19 @@ function flatten(value: unknown): Record<string, unknown> {
       ? (value as Record<string, unknown>)
       : {};
 }
+// Plain-function prop inspection has no React dispatcher. Stateful focus behavior
+// is tested separately with mounted real hooks and actual RN Web browser controls.
+vi.mock("react", async (original) => {
+  const actual = await original<typeof import("react")>();
+  return {
+    ...actual,
+    useState: <T>(initial: T | (() => T)) => [
+      typeof initial === "function" ? (initial as () => T)() : initial,
+      vi.fn(),
+    ],
+  };
+});
+
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   Appearance: { getColorScheme: () => "light" },
@@ -80,7 +93,7 @@ describe("actual shared primitive props (mocked native primitives, not device ev
     const title =
       "Verify existing Circles account with a deliberately long complete label";
     const button = Button({ title, onPress: vi.fn() });
-    const text = button.props.children.props.children[1];
+    const text = button.props.children.props.children[2];
     expect(text.props.children).toBe(title);
     expect(text.props.style).toMatchObject({
       textAlign: "center",

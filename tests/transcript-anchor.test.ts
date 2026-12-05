@@ -20,10 +20,10 @@ describe("transcript anchor", () => {
     expect(scrollView.scrollTo).not.toHaveBeenCalled();
   });
 
-  it("pins to the newest message when a new message grows the transcript", () => {
+  it("follows content growth when within the near-bottom threshold", () => {
     const { anchor, scrollView, sizeChange } = harness();
     sizeChange(900, 1);
-    anchor.onScroll(912);
+    anchor.onScroll(420, 400); // 80px from bottom, inclusive.
     sizeChange(1040, 1);
     expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(2);
     expect(scrollView.scrollTo).not.toHaveBeenCalled();
@@ -51,12 +51,16 @@ describe("transcript anchor", () => {
     expect(scrollView.scrollTo).not.toHaveBeenCalled();
   });
 
-  it("keeps pinning to the newest message after a history page settles", () => {
+  it("keeps the historical reading position after a page settles and later content grows", () => {
     const { anchor, scrollView, sizeChange } = harness();
     sizeChange(900, 1);
-    anchor.onScroll(500);
+    anchor.onScroll(300, 400);
     sizeChange(2100, 2);
     sizeChange(2200, 2);
-    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(2);
+    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(1);
+    expect(scrollView.scrollTo).toHaveBeenLastCalledWith({
+      y: 1500,
+      animated: false,
+    });
   });
 });

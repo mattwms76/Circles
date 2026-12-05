@@ -26,6 +26,7 @@ export function useCreateTextQueue(
     setPublishError,
     setDraftText,
     setTextEdited,
+    markDraftCompleted,
     router,
     notify,
   } = ctx;
@@ -72,6 +73,7 @@ export function useCreateTextQueue(
         setDraftText("");
         setTextEdited(true);
         notify(offlineText("postQueued"), "success");
+        markDraftCompleted();
         router.back();
       } catch (error) {
         if (current()) {

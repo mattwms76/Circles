@@ -1,5 +1,7 @@
+import { StatusMessage } from "../../components/status-message";
+import { d1Copy } from "../../lib/design-d1-copy";
+import { d4Copy } from "../../lib/design-d4-copy";
 import { SPACE } from "../../lib/ui-scales";
-import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -198,41 +200,62 @@ export default function HomeScreen() {
       {feedDisplayState.kind === "loading" ? (
         <Loading />
       ) : feedDisplayState.kind === "error" ? (
-        <Empty
-          headingLevel={2}
-          title={t("feed.aSmallPauseInTheConnection")}
-          text={
-            feed.error?.message || t("common.checkYourConnectionAndTryAgain")
-          }
-          action={t("feed.reconnect")}
-          actionLoading={feedControls.retryPending}
-          onAction={() => requestFeedRefresh(feed)}
-        />
+        <View style={{ alignItems: "center", gap: 12, paddingVertical: 32 }}>
+          <Heading level={2}>{t("feed.aSmallPauseInTheConnection")}</Heading>
+          <StatusMessage
+            message={d1Copy("homeError")}
+            tone="error"
+            style={{ textAlign: "center" }}
+          />
+          <Button
+            title={d1Copy("homeRetry")}
+            loading={feedControls.retryPending}
+            onPress={() => requestFeedRefresh(feed)}
+          />
+        </View>
       ) : feedDisplayState.kind === "empty" ? (
-        <Empty
-          headingLevel={2}
-          icon="leaf-outline"
-          title={
-            filter === "following"
-              ? t("feed.followYourKindOfPeople")
-              : filter === "circles"
-                ? t("feed.yourCircleStartsHere")
-                : t("feed.roomForYourFirstMoment")
-          }
-          text={
-            filter === "following"
-              ? t("feed.discoverCreatorsAndFollowThemTo")
-              : filter === "circles"
-                ? t("feed.joinACircleToSeeWhat")
-                : t("feed.beTheFirstToShareSomething")
-          }
-          action={
-            filter === "circles" ? t("feed.findACircle") : t("feed.explore")
-          }
-          onAction={() =>
-            router.push(filter === "circles" ? "/circles" : "/discover")
-          }
-        />
+        <View style={{ gap: 8 }}>
+          <Empty
+            headingLevel={2}
+            icon="leaf-outline"
+            title={
+              filter === "following"
+                ? t("feed.followYourKindOfPeople")
+                : filter === "circles"
+                  ? t("feed.yourCircleStartsHere")
+                  : t("feed.roomForYourFirstMoment")
+            }
+            text={
+              filter === "following"
+                ? t("feed.discoverCreatorsAndFollowThemTo")
+                : filter === "circles"
+                  ? t("feed.joinACircleToSeeWhat")
+                  : t("feed.beTheFirstToShareSomething")
+            }
+            action={
+              filter === "for-you"
+                ? d4Copy("firstMoment")
+                : filter === "circles"
+                  ? t("feed.findACircle")
+                  : t("feed.explore")
+            }
+            onAction={() => {
+              if (filter === "for-you") {
+                requireAuth(() => router.push("/create?mode=post"));
+                return;
+              }
+              router.push(filter === "circles" ? "/circles" : "/discover");
+            }}
+          />
+          {filter === "for-you" && (
+            <Button
+              title={t("feed.explore")}
+              secondary
+              onPress={() => router.push("/discover")}
+              style={{ alignSelf: "center" }}
+            />
+          )}
+        </View>
       ) : (
         <VirtualList
           data={feedItems}
@@ -243,14 +266,15 @@ export default function HomeScreen() {
       {feedDisplayState.kind === "content" &&
         feedDisplayState.showRetainedError && (
           <View style={{ alignItems: "center", gap: 8, marginTop: 12 }}>
-            <T
-              accessibilityRole="alert"
-              style={{ fontSize: 12, lineHeight: 18, textAlign: "center" }}
-            >
-              {feedDisplayState.retryMode === "next"
-                ? t("feed.weCouldntLoadMoreMomentsYour")
-                : t("feed.weCouldntRefreshMomentsYourLoaded")}
-            </T>
+            <StatusMessage
+              tone="error"
+              style={{ textAlign: "center" }}
+              message={
+                feedDisplayState.retryMode === "next"
+                  ? t("feed.weCouldntLoadMoreMomentsYour")
+                  : t("feed.weCouldntRefreshMomentsYourLoaded")
+              }
+            />
             <Button
               title={
                 feedDisplayState.retryMode === "next"
@@ -281,8 +305,6 @@ export default function HomeScreen() {
       ) : (
         feedControls.showEnd && (
           <View
-            accessible
-            accessibilityLabel={t("feed.endOfFeedExampleCommunityContent")}
             style={{
               alignItems: "center",
               paddingVertical: SPACE[14],
@@ -294,21 +316,17 @@ export default function HomeScreen() {
               variant="meta"
               style={{ color: C.secondary, textAlign: "center" }}
             >
-              {t("feed.youreAllCaughtUpGoMake")}
+              {d4Copy("feedEnd")}
             </T>
-            <T
-              variant="caption"
-              style={{
-                color: C.secondary,
-                textAlign: "center",
-                width: "100%",
-                maxWidth: 330,
-              }}
-            >
-              {keepHyphenatedWordsTogether(
-                t("feed.exampleCommunityContentYourOwnStory"),
-              )}
-            </T>
+            {authState === "guest" && (
+              <Button
+                title={d4Copy("guestInvitation")}
+                secondary
+                onPress={() =>
+                  requireAuth(() => router.push("/create?mode=post"))
+                }
+              />
+            )}
           </View>
         )
       )}

@@ -111,8 +111,6 @@ export const account = {
     "Descarga una copia de los datos que Circles guarda sobre ti o elimina tu cuenta.",
   downloadMyData: "Descargar mis datos",
   deleteMyAccount: "Eliminar mi cuenta",
-  confirmToDelete: "Confirmar para eliminar",
-  yourPasswordOrYourAccountEmail: "Tu contraseña o el correo de tu cuenta",
   deleteMyAccountNow: "Eliminar mi cuenta ahora",
   enterYourCurrentPassword: "Introduce tu contraseña actual.",
   yourCurrentPasswordIsTooLong: "Tu contraseña actual es demasiado larga.",
@@ -123,6 +121,59 @@ export const account = {
   yourProfilePostsCommentsMessagesFollows:
     "Tu perfil, publicaciones, comentarios, mensajes, seguimientos y fotos se eliminarán permanentemente. Los círculos que posees pasarán a otro miembro o se eliminarán si eres la única persona en ellos.",
   continue: "Continuar",
-  weCouldntDeleteYourAccountTry:
-    "No pudimos eliminar tu cuenta. Inténtalo de nuevo.",
+  graduationRetryLoad:
+    "No pudimos cargar tus opciones de espacio por edad. Comprueba tu conexión y selecciona Intentar de nuevo.",
+  graduationChoiceError:
+    "No pudimos guardar esa elección. No se ha confirmado el traslado de tus círculos. Comprueba tu conexión y vuelve a elegir.",
+  graduationMoveError:
+    "No pudimos confirmar tus círculos adultos. Comprueba tu conexión y selecciona Crear mis círculos adultos para reintentarlo.",
+  d1DeleteReview:
+    "Una revisión de seguridad abierta o las pruebas conservadas de un círculo pueden impedir la eliminación; en ese caso, tu cuenta permanece. La eliminación en servicios conectados puede seguir pendiente o no estar disponible después de eliminar tu cuenta de Circles.",
+  d1ReceiptSavedOutcome:
+    "Tu cuenta de Circles se eliminó. Conserva este comprobante privado para consultar la eliminación en servicios conectados. No permite iniciar sesión.",
+  d1SaveAccountReceipt: "Guardar comprobante privado de eliminación",
+  d1DeleteError:
+    "No pudimos confirmar la eliminación de la cuenta. Mantén esta pantalla abierta, comprueba tus datos de acceso y vuelve a elegir Eliminar mi cuenta ahora. Una revisión de seguridad abierta puede impedir la eliminación.",
+  d1DeletePartial:
+    "Tu cuenta de Circles se eliminó, pero no pudimos confirmar que el comprobante se guardara o que se cerrara la sesión. Guarda el comprobante privado de abajo y elige Finalizar el cierre seguro de sesión. La eliminación en servicios conectados puede seguir pendiente.",
+  d1ReceiptSaveError:
+    "No pudimos guardar tu comprobante. Mantén esta pantalla abierta y el comprobante privado; vuelve a intentar guardarlo.",
+  d1ErasureWait:
+    "Finaliza el cierre seguro de sesión antes de consultar tu comprobante de eliminación. Los comprobantes privados se ocultan mientras haya una cuenta con sesión iniciada.",
+  d1ErasureReadError:
+    "No pudimos cargar tu comprobante de eliminación. Introduce tu comprobante privado guardado y elige Consultar el progreso de eliminación.",
+  d1ErasureCheckError:
+    "No pudimos consultar el progreso de eliminación. Mantén tu comprobante privado, comprueba tu conexión y vuelve a elegir Consultar el progreso de eliminación.",
+  d1ReceiptTitle: "Comprobante de eliminación",
+  d1ReceiptHeading: "Tu comprobante de eliminación",
+  d1ReceiptHelper:
+    "Este comprobante privado permite consultar el progreso de eliminación, no iniciar sesión ni ver datos de la cuenta. Guárdalo de forma segura y no lo compartas.",
+  d1CheckErasure: "Consultar el progreso de eliminación",
+  d1LocalDeleted: "Tu cuenta de Circles se eliminó.",
+  d1ErasureComplete:
+    "La eliminación de los datos de acceso compatibles en servicios conectados ha terminado. Esto no elimina tu cuenta de Google ni todos los registros que un servicio pueda conservar.",
+  d1ErasurePending:
+    "La eliminación en servicios conectados sigue pendiente. Conserva tu comprobante privado para consultar el progreso o reintentar cuando esté disponible.",
+  d1ErasureUnavailable:
+    "La eliminación en servicios conectados no está disponible. Tu cuenta de Circles se eliminó, pero tu cuenta de Google y los registros de otros servicios pueden permanecer. Conserva tu comprobante privado.",
+  d1SaveReceipt: "Guardar comprobante privado de eliminación",
+  d1RetryErasure: "Reintentar la eliminación en servicios conectados",
+  d1RetrySeconds: "Puedes reintentarlo en {seconds} segundos.",
+  d6PasswordLabel: "Contraseña actual",
+  d6PasswordHelper:
+    "Introduce la contraseña actual del acceso por correo vinculado a esta cuenta. Tu contraseña permanece oculta.",
+  d6EmailLabel: "Confirma el correo de tu cuenta",
+  d6EmailHelper:
+    "Vuelve a escribir el correo de esta cuenta para confirmar que te pertenece. No es una contraseña y permanece visible.",
+  d6SignInEmailLabel:
+    "Correo de acceso (si es distinto del correo de tu cuenta)",
+  d6GoogleHelper:
+    "Esta cuenta está vinculada a Google. Verifica con Google antes de eliminarla; el correo o la contraseña no sustituyen esa verificación.",
+  d6GoogleProofMissing:
+    "Verifica con Google y vuelve a esta pantalla para confirmar la eliminación.",
+  d6MethodUnavailable:
+    "No pudimos confirmar la prueba de acceso necesaria. La eliminación está en pausa. Elige Actualizar datos de acceso; lo que escribiste sigue aquí.",
+  d6RefreshProof: "Actualizar datos de acceso",
+  d6CancelProofError:
+    "Se borró la prueba que escribiste, pero no se pudo borrar la verificación de Google. Mantén esta pantalla abierta y vuelve a elegir Cancelar.",
 } as const;

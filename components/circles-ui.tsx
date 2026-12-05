@@ -1,7 +1,12 @@
 import { controlAccessibilityProps } from "../lib/control-accessibility";
-import React from "react";
+import React, { useState } from "react";
+import {
+  destinationAccessibilityProps,
+  destinationPressHandler,
+} from "../lib/app-navigation-state";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -14,7 +19,7 @@ import {
 import { Image } from "@/components/media-image";
 import { Ionicons } from "@expo/vector-icons";
 import Svg, { Circle as SvgCircle } from "react-native-svg";
-import { buttonVisualTokens } from "@/lib/ui-accessibility";
+import { buttonVisualTokens, controlFocusStyle } from "@/lib/ui-accessibility";
 import { LiveAvatarRing } from "@/components/live-avatar-ring";
 import { formatRelativeTime } from "../lib/relative-time";
 
@@ -256,6 +261,8 @@ export function Button({
   loading = false,
   disabled = false,
   style,
+  href,
+  expanded,
 }: {
   title: string;
   accessibilityLabel?: string;
@@ -265,7 +272,10 @@ export function Button({
   loading?: boolean;
   disabled?: boolean;
   style?: ViewStyle;
+  href?: string;
+  expanded?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
   const isDisabled = disabled || loading;
   const restingTokens = buttonVisualTokens(
     {
@@ -280,12 +290,27 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      {...(href && !isDisabled
+        ? destinationAccessibilityProps(Platform.OS, href)
+        : {})}
       accessibilityLabel={accessibilityLabel ?? title}
       {...controlAccessibilityProps({ disabled: isDisabled, busy: loading })}
+      {...(expanded !== undefined
+        ? {
+            accessibilityState: {
+              disabled: isDisabled,
+              busy: loading,
+              expanded,
+            },
+            "aria-expanded": expanded,
+          }
+        : {})}
       disabled={isDisabled}
-      onPress={() => {
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onPress={destinationPressHandler(href ? Platform.OS : "native", () => {
         if (!isDisabled) onPress();
-      }}
+      })}
       style={({ pressed }) => {
         const visual = buttonVisualTokens(
           {
@@ -310,29 +335,33 @@ export function Button({
             borderColor: visual.borderColor ?? C.border,
           },
           style,
+          // Caller layout styles must not erase the functional state treatment.
           { minHeight: 48 },
+          {
+            backgroundColor: visual.backgroundColor,
+            borderWidth: visual.borderWidth,
+            borderColor: visual.borderColor,
+            ...controlFocusStyle(focused && !isDisabled, Platform.OS),
+          },
         ];
       }}
     >
-      {loading ? (
-        <ActivityIndicator color={restingTokens.foregroundColor} />
-      ) : (
-        <>
-          {icon && (
-            <Icon name={icon} size={18} color={restingTokens.foregroundColor} />
-          )}
-          <T
-            variant="bodyStrong"
-            style={{
-              color: restingTokens.foregroundColor,
-              textAlign: "center",
-              flexShrink: 1,
-            }}
-          >
-            {title}
-          </T>
-        </>
-      )}
+      <>
+        {loading && <ActivityIndicator color={restingTokens.foregroundColor} />}
+        {!loading && icon && (
+          <Icon name={icon} size={18} color={restingTokens.foregroundColor} />
+        )}
+        <T
+          variant="bodyStrong"
+          style={{
+            color: restingTokens.foregroundColor,
+            textAlign: "center",
+            flexShrink: 1,
+          }}
+        >
+          {title}
+        </T>
+      </>
     </Pressable>
   );
 }
@@ -346,6 +375,8 @@ export function IconButton({
   label,
   disabled = false,
   loading = false,
+  href,
+  expanded,
 }: {
   icon: IconName;
   onPress: () => void;
@@ -357,33 +388,86 @@ export function IconButton({
   label: string;
   disabled?: boolean;
   loading?: boolean;
+  href?: string;
+  expanded?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
   const isDisabled = disabled || loading;
 
   return (
     <Pressable
       accessibilityRole="button"
+      {...(href && !isDisabled
+        ? destinationAccessibilityProps(Platform.OS, href)
+        : {})}
       accessibilityLabel={label}
       {...controlAccessibilityProps({ disabled: isDisabled, busy: loading })}
+      {...(expanded !== undefined
+        ? {
+            accessibilityState: {
+              disabled: isDisabled,
+              busy: loading,
+              expanded,
+            },
+            "aria-expanded": expanded,
+          }
+        : {})}
       disabled={isDisabled}
-      onPress={onPress}
+      onPress={destinationPressHandler(href ? Platform.OS : "native", () => {
+        if (!isDisabled) onPress();
+      })}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       hitSlop={8}
       style={({ pressed }) => [
         {
           padding: 8,
           borderRadius: 30,
-          opacity: isDisabled ? 0.5 : pressed ? 0.5 : 1,
+          backgroundColor: loading
+            ? C.soft
+            : disabled
+              ? C.bg
+              : pressed
+                ? C.sage
+                : C.paper,
+          borderWidth: loading ? 2 : 1,
+          borderColor: loading
+            ? C.action
+            : disabled
+              ? C.border
+              : pressed
+                ? C.controlBorder
+                : C.paper,
           alignItems: "center",
           justifyContent: "center",
         },
         style,
-        { minWidth: 44, minHeight: 44 },
+        {
+          minWidth: 44,
+          minHeight: 44,
+          backgroundColor: loading
+            ? C.soft
+            : disabled
+              ? C.bg
+              : pressed
+                ? C.sage
+                : C.paper,
+          borderWidth: loading ? 2 : 1,
+          borderColor: loading
+            ? C.action
+            : disabled
+              ? C.border
+              : pressed
+                ? C.controlBorder
+                : C.paper,
+          ...controlFocusStyle(focused && !isDisabled, Platform.OS),
+        },
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={color} />
+        <ActivityIndicator color={C.action} />
       ) : (
-        <Icon name={icon} size={size} color={color} />
+        <Icon name={icon} size={size} color={disabled ? C.secondary : color} />
       )}
       {badge && (
         <View
@@ -483,10 +567,13 @@ export const Input = React.forwardRef<InputRef, InputProps>(function Input(
     secureTextEntry,
     accessibilityLabel,
     style,
+    onFocus,
+    onBlur,
     ...inputProps
   },
   ref,
 ) {
+  const [focused, setFocused] = useState(false);
   const resolvedAccessibilityLabel = accessibilityLabel ?? label ?? placeholder;
   return (
     <View style={{ gap: 7 }}>
@@ -499,6 +586,14 @@ export const Input = React.forwardRef<InputRef, InputProps>(function Input(
         ref={ref}
         {...inputProps}
         value={value}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         onChangeText={onChangeText}
         placeholder={placeholder}
         accessibilityLabel={resolvedAccessibilityLabel}
@@ -519,6 +614,16 @@ export const Input = React.forwardRef<InputRef, InputProps>(function Input(
             textAlignVertical: multiline ? "top" : "center",
           },
           style,
+          {
+            borderColor: focused
+              ? C.action
+              : inputProps.editable === false
+                ? C.border
+                : C.controlBorder,
+            borderWidth: focused ? 2 : 1,
+            padding: focused ? 13 : 14,
+            ...controlFocusStyle(focused, Platform.OS),
+          },
         ]}
       />
     </View>

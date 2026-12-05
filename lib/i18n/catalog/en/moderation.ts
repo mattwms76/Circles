@@ -21,8 +21,6 @@ export const moderation = {
   theAuthorAppealedThisRemoval: "The author appealed this removal.",
   thisAppealWasReviewedAndThe:
     "This appeal was reviewed and the removal stands.",
-  thisAppealWasReviewedAndThe2:
-    "This appeal was reviewed and the removal was overturned on the record. The deleted post itself cannot be restored.",
   reviewerNote: "Reviewer note: {decisionNote}",
   youCantDecideAnAppealAbout:
     "You can’t decide an appeal about your own post. Another current owner or moderator can review it.",
@@ -33,8 +31,6 @@ export const moderation = {
   overturning: "Overturning…",
   overturn: "Overturn",
   overturnRemoval: "Overturn removal",
-  weCouldntRecordThatAppealDecision:
-    "We couldn’t record that appeal decision. Please try again.",
   noFinalDecisionHasBeenRecorded: "No final decision has been recorded yet.",
   by: "{decision} by",
   aFormerReviewer: "a former reviewer",
@@ -115,4 +111,18 @@ export const moderation = {
   remove: "Remove",
   keepTheResolutionNoteUnderCharacters:
     "Keep the resolution note under {MODERATION_NOTE_MAX} characters.",
+  d6AppealRestored:
+    "The removal was overturned. The content is available to you again. The case remains on record.",
+  d6AppealUnavailable:
+    "The removal was overturned on the record, but the content remains unavailable to you. The case remains on record.",
+  d6AppealPurged:
+    "The removal was overturned on the record. The content was permanently deleted and cannot be restored from this case. The case remains on record.",
+  d6AppealUnknown: "The removal was overturned. The case remains on record.",
+  d6AppealLimit:
+    "{count}/{max} Unicode code points after trimming outer whitespace. Maximum {max}.",
+  d6AppealShorten:
+    "Shorten your text by {excess} code points to stay within the {max}-code-point limit. Your draft has not been cut.",
+  d6ModeratorAppealError:
+    "We couldn’t record your appeal decision. Your note is still here. Check your connection, then retry your decision.",
+  d6CaseIdentity: "Case #{id}",
 } as const;

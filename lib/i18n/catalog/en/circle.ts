@@ -83,7 +83,6 @@ export const circle = {
   setOnePromptNewPostsIn:
     "Set one prompt. New posts in this circle are gathered under it.",
   noPromptIsActiveRightNow: "No prompt is active right now.",
-  aPhotoOrVideo: "A photo or video",
   circlePrompt: "Circle prompt",
   askTheCircleSomething: "Ask the circle something",
   savePrompt: "Save prompt",
@@ -126,9 +125,7 @@ export const circle = {
   readAboutThisCircle: "Read about this circle",
   circleChat: "Circle chat",
   share: "Share",
-  membershipRequested: "Membership requested",
   requestToJoin: "Request to join",
-  joinThisCircle: "Join this circle",
   cancelMembershipRequest: "Cancel membership request",
   circleHome: "Circle Home",
   setTheWelcomeCircleGuidelinesAnd:
@@ -245,4 +242,28 @@ export const circle = {
     "We couldn’t use that media selection. Choose a supported file and try again.",
   chooseMediaNoLargerThanMib: "Choose media no larger than {maxUploadMb} MiB.",
   circleCoversNeedAJpegPng: "Circle covers need a JPEG, PNG, or WebP photo.",
+  d4NoCircleMatches: "No circles match these filters",
+  d4YourCircleMatches:
+    "Your circles are still yours. Clear search and category to see them again.",
+  d4CircleMatches: "Clear search and category to explore circles again.",
+  d4ClearCircleFilters: "Clear search and category",
+  d4OpenMoment: "Open moment",
+  d4OpenResponse: "Open response #{id} by {name} (@{handle})",
+  d4ViewResponses: "View responses",
+  d4CloseResponses: "Close responses",
+  d4CloseMoment: "Close moment",
+  d4ResponsePhoto: "Photo response #{id}",
+  d4ResponseVideo: "Video response #{id}",
+  d4ResponseText: "Moment response #{id}",
+  d4ResponsesLoading: "Loading response authors and moments…",
+  d4ResponsesError:
+    "We couldn’t load these responses. Try again to refresh their access and content.",
+  d4ResponsesRetry: "Retry loading responses",
+  d4LoadResponseMoments: "Load more circle moments",
+  d4ResponseUnavailable:
+    "Response #{id} is not available in the loaded moments.",
+  d6RemoveMemberTitle: "Remove {name} ({identity})?",
+  d6MemberIdentity: "Member #{id}",
+  d6RemoveMemberConsequence:
+    "Their membership and circle access will end. Where circle bans are supported, removal also prevents rejoining until a manager lifts the ban. Without bans support, they may join or request again. Lifting a ban does not restore membership; they must join or request again.",
 } as const;

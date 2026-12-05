@@ -81,6 +81,12 @@ export function useCreateLifecycle(
   const [publishLifecycle, setPublishLifecycle] = useState(
     createStoryPublishLifecycle,
   );
+  const disableDraftPreventionRef = useRef<() => void>(() => undefined);
+  const [draftCompleted, setDraftCompleted] = useState(false);
+  function markDraftCompleted() {
+    setDraftCompleted(true);
+    disableDraftPreventionRef.current();
+  }
   const publishStage = publishLifecycle.stage;
   const mountedRef = useRef(false);
   const scopeRef = useRef<Batch1OperationScope | null>(null);
@@ -120,6 +126,9 @@ export function useCreateLifecycle(
     asset,
     canReconcileStory,
     composerIdentity,
+    draftCompleted,
+    disableDraftPreventionRef,
+    markDraftCompleted,
     focusedRef,
     foreground,
     foregroundRef,
