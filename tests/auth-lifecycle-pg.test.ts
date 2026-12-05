@@ -614,6 +614,13 @@ describe.each([16, 17] as const)(
         redirect: "manual",
       });
       expect(success.status).toBe(303);
+      const returned = new URL(success.headers.get("location")!);
+      const affinity = new URLSearchParams(returned.hash.slice(1));
+      expect(returned.pathname).toBe("/oauth/google");
+      expect(affinity.get("state")).toBe(state);
+      expect(affinity.get("purpose")).toBe("sign_in");
+      expect(affinity.get("success")).toBe("1");
+      expect(Number(affinity.get("actorId"))).toBeGreaterThan(0);
       expect(exchanges).toBe(1);
       expect(success.headers.get("set-cookie")).toContain(
         "__Host-circles_session_",

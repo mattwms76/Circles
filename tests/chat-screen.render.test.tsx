@@ -7,6 +7,7 @@ import {
   flush,
   press,
   renderTree,
+  rerender,
   snapshotTree,
   type as typeText,
 } from "./helpers/render-tree";
@@ -61,7 +62,7 @@ const fixture = vi.hoisted(() => ({
       kind: input.kind,
       operationId: input.clientMessageId,
       status: "absent",
-      entityId: null,
+      entityId: null as number | null,
     }),
   ),
 }));
@@ -145,6 +146,7 @@ vi.mock("@/components/circles-ui", () => ({
     secondary: "#4D5948",
     soft: "#F1F3EC",
   },
+  Button: "Button",
   Empty: "Empty",
   Icon: "Icon",
   IconButton: "IconButton",
@@ -369,6 +371,66 @@ describe("Chat screen characterisation", () => {
     expect(composer(tree).props.value).toBe("");
   });
 
+  it.each(["committed", "removed"])(
+    "settles a submitted %s receipt after explicit denial without fresh send or transcript",
+    async (status) => {
+      fixture.mutate.send.mockRejectedValueOnce(
+        new Error("lost committed response"),
+      );
+      const tree = await open();
+      await typeText(composer(tree), "Original message");
+      await press(byProp(tree, "accessibilityLabel", "Send message")[0]);
+      await flush();
+      const original = fixture.mutate.send.mock.calls[0][0];
+      fixture.messagesError = {
+        data: { code: "FORBIDDEN" },
+        message: "Membership revoked",
+      };
+      await rerender(tree, createElement(ChatScreen));
+      expect(composer(tree)).toBeUndefined();
+      expect(allText(tree)).not.toContain("Hi Ari");
+      fixture.reconcile.mockResolvedValueOnce({
+        kind: "message",
+        operationId: original.clientMessageId,
+        status,
+        entityId: status === "committed" ? 100 : null,
+      });
+      const readsBefore = fixture.refetchMessages.mock.calls.length;
+      await press(
+        byProp(
+          tree,
+          "accessibilityLabel",
+          "Check submitted message receipt",
+        )[0],
+      );
+      await flush();
+      expect(fixture.reconcile.mock.calls.at(-1)?.[0]).toMatchObject(original);
+      expect(fixture.mutate.send).toHaveBeenCalledTimes(1);
+      expect(fixture.refetchMessages).toHaveBeenCalledTimes(readsBefore);
+      expect(
+        byProp(tree, "accessibilityLabel", "Check submitted message receipt"),
+      ).toHaveLength(0);
+      expect(composer(tree)).toBeUndefined();
+    },
+  );
+  it("an absent denied-shell receipt retains uncertainty and cannot fresh-send", async () => {
+    fixture.mutate.send.mockRejectedValueOnce(new Error("lost response"));
+    const tree = await open();
+    await typeText(composer(tree), "Original");
+    await press(byProp(tree, "accessibilityLabel", "Send message")[0]);
+    await flush();
+    fixture.messagesError = { data: { code: "FORBIDDEN" }, message: "Blocked" };
+    await rerender(tree, createElement(ChatScreen));
+    await press(
+      byProp(tree, "accessibilityLabel", "Check submitted message receipt")[0],
+    );
+    await flush();
+    expect(fixture.mutate.send).toHaveBeenCalledTimes(1);
+    expect(
+      byProp(tree, "accessibilityLabel", "Check submitted message receipt"),
+    ).toHaveLength(1);
+    expect(composer(tree)).toBeUndefined();
+  });
   it("does not send an empty message", async () => {
     const tree = await open();
     await press(byProp(tree, "accessibilityLabel", "Send message")[0]);

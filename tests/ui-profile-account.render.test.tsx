@@ -43,6 +43,7 @@ vi.mock("../hooks/circles-context", () => ({
     authState: fixture.actor ? "authenticated" : "guest",
     notify: fixture.notify,
     logout: fixture.logout,
+    signOutDeletedAccount: fixture.logout,
   }),
 }));
 vi.mock("../lib/credential-admission", () => ({
@@ -110,6 +111,15 @@ vi.mock("../lib/i18n", () => ({
 }));
 const { AccountDataControls } =
   await import("../components/account-data-controls");
+const { AccountDeletionContinuationProvider } =
+  await import("../components/account-deletion-continuation");
+function AccountFixture() {
+  return createElement(
+    AccountDeletionContinuationProvider,
+    null,
+    createElement(AccountDataControls),
+  );
+}
 const { GoogleAuthControl } = await import("../components/google-auth-control");
 let tree: ReactTestRenderer | null = null;
 const receipt = {
@@ -154,7 +164,7 @@ afterEach(async () => {
   tree = null;
 });
 async function mountAccount() {
-  tree = await renderTree(createElement(AccountDataControls));
+  tree = await renderTree(createElement(AccountFixture));
   return tree;
 }
 async function reviewDelete(view: ReactTestRenderer) {
@@ -183,7 +193,7 @@ describe("mounted account data controls (mocked HTTP/share seams, not real auth/
     const view = await mountAccount();
     await press(byProp(view, "title", "account.downloadMyData")[0]);
     fixture.actor = 8;
-    await rerender(view, createElement(AccountDataControls));
+    await rerender(view, createElement(AccountFixture));
     await act(async () => resolve({ exportActorId: 7, posts: [] }));
     await flush();
     expect(fixture.deliver).not.toHaveBeenCalled();
@@ -223,11 +233,81 @@ describe("mounted account data controls (mocked HTTP/share seams, not real auth/
     await press(byProp(view, "title", "account.deleteMyAccountNow")[0]);
     await flush();
     fixture.actor = 8;
-    await rerender(view, createElement(AccountDataControls));
+    await rerender(view, createElement(AccountFixture));
     await act(async () => resolve({ deleted: true, erasureReceipt: receipt }));
     expect(fixture.capture).not.toHaveBeenCalled();
     expect(fixture.logout).not.toHaveBeenCalled();
     expect(fixture.replace).not.toHaveBeenCalled();
+  });
+  it("captures the successful receipt and finishes logout after its own polled A-to-guest eviction", async () => {
+    let resolve!: (value: unknown) => void;
+    fixture.remove.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    const view = await mountAccount();
+    await reviewDelete(view);
+    await press(byProp(view, "title", "account.deleteMyAccountNow")[0]);
+    await flush();
+    fixture.actor = null;
+    await rerender(view, createElement(AccountFixture));
+    expect(byProp(view, "title", "account.deleteMyAccountNow")).toHaveLength(0);
+    await act(async () => resolve({ deleted: true, erasureReceipt: receipt }));
+    await flush();
+    expect(fixture.capture).toHaveBeenCalledWith(
+      receipt,
+      7,
+      0,
+      expect.any(Function),
+    );
+    expect(fixture.logout).toHaveBeenCalledTimes(1);
+    expect(fixture.replace).toHaveBeenCalledWith("/account/erasure");
+  });
+  it("retains a private truthful fallback after guest eviction when both storage and delivery fail", async () => {
+    let resolve!: (value: unknown) => void;
+    fixture.remove.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    fixture.capture.mockRejectedValue(new Error("storage locked"));
+    fixture.deliver.mockRejectedValue(new Error("share unavailable"));
+    const view = await mountAccount();
+    await reviewDelete(view);
+    await press(byProp(view, "title", "account.deleteMyAccountNow")[0]);
+    await flush();
+    fixture.actor = null;
+    await rerender(view, createElement(AccountFixture));
+    await act(async () => resolve({ deleted: true, erasureReceipt: receipt }));
+    expect(byProp(view, "title", "Save private erasure receipt")).toHaveLength(
+      1,
+    );
+    expect(byProp(view, "title", "Finish secure sign-out")).toHaveLength(1);
+    expect(fixture.logout).not.toHaveBeenCalled();
+    fixture.actor = 8;
+    await rerender(view, createElement(AccountFixture));
+    expect(byProp(view, "title", "Save private erasure receipt")).toHaveLength(
+      0,
+    );
+  });
+  it("refuses a deletion continuation after explicit competing logout changes its credential generation", async () => {
+    let resolve!: (value: unknown) => void;
+    fixture.remove.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    const view = await mountAccount();
+    await reviewDelete(view);
+    await press(byProp(view, "title", "account.deleteMyAccountNow")[0]);
+    await flush();
+    fixture.generation++;
+    fixture.actor = null;
+    await rerender(view, createElement(AccountFixture));
+    await act(async () => resolve({ deleted: true, erasureReceipt: receipt }));
+    expect(fixture.capture).not.toHaveBeenCalled();
+    expect(fixture.logout).not.toHaveBeenCalled();
   });
   it("captures receipt under A before initiating logout and never claims upstream completion", async () => {
     const order: string[] = [];

@@ -1,8 +1,7 @@
 import { featureText as pf } from "../lib/profile-feature-copy";
 import { collectFullExport, type ExportFirstPage } from "@/lib/account-export";
 import { useRef, useState } from "react";
-import { Platform, Share, View } from "react-native";
-import { useRouter } from "expo-router";
+import { View } from "react-native";
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, Input, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
@@ -10,36 +9,14 @@ import { StatusMessage } from "./status-message";
 import { GoogleAuthControl } from "./google-auth-control";
 import { useScopedUiOperation } from "../hooks/use-scoped-ui-operation";
 import { readGoogleDeletionProof } from "../lib/google-auth-client";
-import type { ProviderErasureReceipt } from "../shared/auth-lifecycle";
-import { captureErasureReceipt } from "../lib/erasure-receipt-handoff";
+import { deliverAccountData } from "../lib/account-data-delivery";
+import { useAccountDeletionContinuation } from "./account-deletion-continuation";
 import { trpc } from "../lib/trpc";
 import { SPACE } from "../lib/ui-scales";
 import { useAccountDataControlsData } from "../hooks/server/use-account-data-controls-data";
 import { t } from "../lib/i18n";
 
-/** Never invoke delivery until the initiating actor, credential and mount still match. */
-export async function deliverAccountData(
-  json: string,
-  name: string,
-): Promise<void> {
-  if (Platform.OS === "web" && typeof document !== "undefined") {
-    const url = URL.createObjectURL(
-      new Blob([json], { type: "application/json" }),
-    );
-    try {
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = name;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-    return;
-  }
-  await Share.share({ title: name, message: json });
-}
+export { deliverAccountData } from "../lib/account-data-delivery";
 export function AccountDataControls() {
   const { user, authState } = useCircles();
   if (!user || authState !== "authenticated") return null;
@@ -48,8 +25,8 @@ export function AccountDataControls() {
   );
 }
 function AccountDataControlsInstance({ actorId }: { actorId: number }) {
-  const { notify, logout, user } = useCircles();
-  const router = useRouter();
+  const { notify, user } = useCircles();
+  const continueDeletion = useAccountDeletionContinuation();
   const boundary = useScopedUiOperation(
     user?.id ?? null,
     `account-data:${actorId}`,
@@ -63,8 +40,6 @@ function AccountDataControlsInstance({ actorId }: { actorId: number }) {
     staleTime: 0,
     retry: false,
   });
-  const [committedReceipt, setCommittedReceipt] =
-    useState<ProviderErasureReceipt | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
   const [proof, setProof] = useState("");
@@ -72,7 +47,7 @@ function AccountDataControlsInstance({ actorId }: { actorId: number }) {
   const [pending, setPending] = useState(false);
   const [googlePending, setGooglePending] = useState(false);
   const flight = useRef(false);
-  const locked = pending || googlePending || committedReceipt !== null;
+  const locked = pending || googlePending || continueDeletion?.locked === true;
   async function download() {
     if (locked || flight.current) return;
     const operation = boundary.capture();
@@ -131,56 +106,31 @@ function AccountDataControlsInstance({ actorId }: { actorId: number }) {
     flight.current = true;
     setPending(true);
     setMessage(null);
-    let locallyDeleted = false;
     try {
       const googleDeletionProof = await readGoogleDeletionProof({
         getActor: () => actor.current,
         isMounted: () => boundary.isCurrent(operation),
       });
       if (!boundary.isCurrent(operation)) return;
-      const result = await deleteAccount.mutateAsync({
-        confirm: "DELETE",
-        viewerScope: actorId,
-        ...(proof ? { password: proof, confirmEmail: proof } : {}),
-        ...(signInEmail.trim() ? { signInEmail: signInEmail.trim() } : {}),
-        ...(googleDeletionProof ? { googleDeletionProof } : {}),
-      });
-      if (!boundary.isCurrent(operation)) return;
-      locallyDeleted = true;
-      setCommittedReceipt(result.erasureReceipt);
-      // Capture the minimal capability BEFORE logout clears actor-owned auth storage.
-      try {
-        await captureErasureReceipt(
-          result.erasureReceipt,
-          actorId,
-          operation.credentialGeneration,
-          () => boundary.isCurrent(operation),
-        );
-      } catch {
-        if (!boundary.isCurrent(operation)) return;
-        // Explicit delivery is the fallback, not secret logging or a false complete-erasure claim.
-        await deliverAccountData(
-          JSON.stringify(result.erasureReceipt),
-          "circles-erasure-receipt.json",
-        );
-      }
-      if (!boundary.isCurrent(operation)) return;
-      setProof("");
-      setSignInEmail("");
-      // No await between the last actor check and initiating logout. This route
-      // survives the guest remount and owns only public receipt progress.
-      router.replace("/account/erasure");
-      await logout();
+      if (!continueDeletion)
+        throw new Error("Deletion continuation unavailable.");
+      await continueDeletion.run(
+        { actorId, credentialGeneration: operation.credentialGeneration },
+        () =>
+          deleteAccount.mutateAsync({
+            confirm: "DELETE",
+            viewerScope: actorId,
+            ...(proof ? { password: proof, confirmEmail: proof } : {}),
+            ...(signInEmail.trim() ? { signInEmail: signInEmail.trim() } : {}),
+            ...(googleDeletionProof ? { googleDeletionProof } : {}),
+          }),
+      );
     } catch (error) {
       if (boundary.isCurrent(operation))
         setMessage(
-          locallyDeleted
-            ? pf(
-                "Local account deletion completed, but receipt delivery or sign-out could not be confirmed. Save the private receipt below and finish secure sign-out; upstream erasure may remain pending.",
-              )
-            : error instanceof Error && error.message
-              ? error.message
-              : t("account.weCouldntDeleteYourAccountTry"),
+          error instanceof Error && error.message
+            ? error.message
+            : t("account.weCouldntDeleteYourAccountTry"),
         );
     } finally {
       flight.current = false;
@@ -263,46 +213,6 @@ function AccountDataControlsInstance({ actorId }: { actorId: number }) {
               setConfirmingDeletion(false);
               setProof("");
               setSignInEmail("");
-            }}
-          />
-        </View>
-      )}
-      {committedReceipt && (
-        <View style={{ gap: 8 }}>
-          <StatusMessage
-            tone="info"
-            message={pf(
-              "Local account deletion completed. Keep this private receipt to check upstream erasure; it is not a sign-in credential.",
-            )}
-          />
-          <T selectable>{committedReceipt.receipt}</T>
-          <Button
-            title={pf("Save private erasure receipt")}
-            secondary
-            disabled={pending}
-            onPress={() => {
-              const operation = boundary.capture();
-              if (operation && boundary.isCurrent(operation))
-                void deliverAccountData(
-                  JSON.stringify(committedReceipt, null, 2),
-                  "circles-erasure-receipt.json",
-                ).catch(() => {
-                  if (boundary.isCurrent(operation))
-                    setMessage(
-                      "The receipt could not be delivered. Keep it private and try again.",
-                    );
-                });
-            }}
-          />
-          <Button
-            title={pf("Finish secure sign-out")}
-            secondary
-            disabled={pending}
-            onPress={() => {
-              const operation = boundary.capture();
-              if (!operation || !boundary.isCurrent(operation)) return;
-              router.replace("/account/erasure");
-              void logout().catch(() => undefined);
             }}
           />
         </View>

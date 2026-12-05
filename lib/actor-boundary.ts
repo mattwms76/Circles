@@ -90,6 +90,21 @@ export async function resetActorScopedClientState(
   queryClient: ActorBoundaryQueryClient,
 ): Promise<void> {
   void invalidateGoogleAuthWork().catch(() => undefined);
+  await resetActorPrivateCaches(queryClient);
+}
+
+/** Only the stable Google callback host owns pending flow lifetime on this route.
+ * Private query, mutation, image and outbox eviction is unchanged; the callback
+ * independently rejects every foreign actor/state/credential and expires. */
+export async function resetActorStateDuringGoogleCallback(
+  queryClient: ActorBoundaryQueryClient,
+): Promise<void> {
+  await resetActorPrivateCaches(queryClient);
+}
+
+async function resetActorPrivateCaches(
+  queryClient: ActorBoundaryQueryClient,
+): Promise<void> {
   clearOfflineQueryCache();
   clearOfflineDraftOutbox();
   let cancellation: Promise<void> | undefined;

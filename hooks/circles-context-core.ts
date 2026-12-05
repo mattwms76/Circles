@@ -3,6 +3,11 @@ import type { AuthGateState } from "@/lib/feed-ui-helpers";
 import type { StatusTone } from "@/lib/status-announcement";
 import type { PasswordUpdateResult } from "@/shared/email-auth-contract";
 
+export type NativeLoginContinuation = {
+  expectedActor: number;
+  credentialGeneration: number;
+};
+
 export type NativeLoginCompletionResult = {
   authenticated: boolean;
   cleanup: {
@@ -21,6 +26,8 @@ export type CirclesState = {
   showLogin: () => void;
   logout: () => Promise<void>;
   logoutEverywhere: () => Promise<void>;
+  /** Only after an acknowledged local deletion; does not depend on the deleted session for push unregister. */
+  signOutDeletedAccount?: (scope: NativeLoginContinuation) => Promise<void>;
   signOutAfterPasswordUpdate: (
     result: PasswordUpdateResult,
     flow: "reset" | "change",
@@ -28,7 +35,9 @@ export type CirclesState = {
   passwordResetResult: PasswordUpdateResult | null;
   clearPasswordResetResult: () => void;
   completeNativeLogin: () => Promise<boolean>;
-  completeNativeLoginWithResult: () => Promise<NativeLoginCompletionResult>;
+  completeNativeLoginWithResult: (
+    scope?: NativeLoginContinuation,
+  ) => Promise<NativeLoginCompletionResult>;
   // True only while the web realtime stream is live (see use-circles-live);
   // false on native, which has no stream and keeps its fast poll cadence.
   realtimeStreamHealthy: boolean;

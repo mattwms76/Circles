@@ -11,7 +11,10 @@ import {
   completeNativeLoginTransition,
   confirmNativeLoginAfterEmailAuthDrain,
 } from "@/hooks/native-login-transition";
-import { type NativeLoginCompletionResult } from "../circles-context-core";
+import {
+  type NativeLoginCompletionResult,
+  type NativeLoginContinuation,
+} from "../circles-context-core";
 import type { PasswordUpdateResult } from "../../shared/email-auth-contract";
 import {
   logoutEverywhereThenLocally,
@@ -88,57 +91,88 @@ export function useCirclesAccountActions(
     },
     [router, runLogout, showNotice, setPasswordResetResult],
   );
-  const completeNativeLoginWithResult = useCallback(async () => {
-    const result = await confirmNativeLoginAfterEmailAuthDrain({
-      drainEmailAuthRequests: cancelAndDrainEmailAuthRequests,
-      getNativeBearer: () =>
-        Platform.OS === "web" ? Promise.resolve(null) : Auth.getSessionToken(),
-      completeTransition: () =>
-        completeNativeLoginTransition({
-          queryClient,
-          resetLoginModal: () => setLogin(false),
-          // EmailAuthForm owns its exact operation's busy lifecycle; closing unmounts it.
-          resetSigning: () => undefined,
-          clearCachedUser: Auth.clearUserInfo,
-          clearPrivateImageCaches: async () => {
-            try {
-              await clearPrivateImageCaches();
-            } catch (error) {
-              Auth.beginIncompleteLogoutCredentialAdmission();
-              await Auth.getSessionTokenForIncompleteLogoutRecovery();
-              throw error;
-            }
-          },
-          invalidateAuth: () => utils.auth.me.invalidate(),
-          refetchAuth,
-        }),
-      clearLocalCredentials: async (capturedBearer) => {
-        await clearCapturedNativeCredentialsIfCurrent({
-          capturedBearer,
-          getCurrentBearer: Auth.getSessionToken,
-          clearLocalCredentials: async () => {
-            await Promise.all([
-              Auth.removeSessionToken(),
-              Auth.clearUserInfo(),
-            ]);
-          },
-        });
-      },
-      remoteLogout: Api.logout,
-    });
-    if (result.cleanup?.localCleanupFailed) {
-      showNotice(t("shell.thisDeviceCouldNotClearIncomplete"), "error");
-    } else if (result.cleanup?.remoteRevocationFailed) {
-      showNotice(t("shell.thisDeviceWasClearedButSecure"), "error");
-    } else if (!result.authenticatedUser) {
-      showNotice(t("shell.weCouldntConfirmSignInPlease"), "error");
-    }
-    const completion: NativeLoginCompletionResult = {
-      authenticated: result.authenticatedUser !== null,
-      cleanup: result.cleanup,
-    };
-    return completion;
-  }, [queryClient, refetchAuth, showNotice, utils, setLogin]);
+  const signOutDeletedAccount = useCallback(
+    async (scope: NativeLoginContinuation) => {
+      const account = currentAccountRef.current;
+      if (
+        credentialAdmission.getSnapshot().generation !==
+          scope.credentialGeneration ||
+        (account !== null && account !== scope.expectedActor)
+      )
+        throw new Error("Deletion sign-out account changed.");
+      // The received deletion acknowledgement already removed application sessions.
+      // Skip stale push unregister; runLogout(true) enters its durable barrier without
+      // yielding, and retains truthful remote/local cleanup on web and native.
+      await runLogout(true);
+    },
+    [currentAccountRef, runLogout],
+  );
+  const completeNativeLoginWithResult = useCallback(
+    async (scope?: NativeLoginContinuation) => {
+      const current = () =>
+        !scope ||
+        (credentialAdmission.isGenerationAdmitted(scope.credentialGeneration) &&
+          (currentAccountRef.current === null ||
+            currentAccountRef.current === scope.expectedActor));
+      const result = await confirmNativeLoginAfterEmailAuthDrain({
+        isCurrent: current,
+        drainEmailAuthRequests: cancelAndDrainEmailAuthRequests,
+        getNativeBearer: () =>
+          Platform.OS === "web"
+            ? Promise.resolve(null)
+            : Auth.getSessionToken(),
+        completeTransition: () =>
+          completeNativeLoginTransition({
+            isCurrent: current,
+            queryClient,
+            resetLoginModal: () => setLogin(false),
+            // EmailAuthForm owns its exact operation's busy lifecycle; closing unmounts it.
+            resetSigning: () => undefined,
+            clearCachedUser: Auth.clearUserInfo,
+            clearPrivateImageCaches: async () => {
+              try {
+                await clearPrivateImageCaches();
+              } catch (error) {
+                Auth.beginIncompleteLogoutCredentialAdmission();
+                await Auth.getSessionTokenForIncompleteLogoutRecovery();
+                throw error;
+              }
+            },
+            invalidateAuth: () => utils.auth.me.invalidate(),
+            refetchAuth,
+          }),
+        clearLocalCredentials: async (capturedBearer) => {
+          await clearCapturedNativeCredentialsIfCurrent({
+            capturedBearer,
+            getCurrentBearer: Auth.getSessionToken,
+            clearLocalCredentials: async () => {
+              await Promise.all([
+                Auth.removeSessionToken(),
+                Auth.clearUserInfo(),
+              ]);
+            },
+          });
+        },
+        remoteLogout: Api.logout,
+      });
+      if (!current()) return { authenticated: false, cleanup: null };
+      if (result.cleanup?.localCleanupFailed) {
+        showNotice(t("shell.thisDeviceCouldNotClearIncomplete"), "error");
+      } else if (result.cleanup?.remoteRevocationFailed) {
+        showNotice(t("shell.thisDeviceWasClearedButSecure"), "error");
+      } else if (!result.authenticatedUser) {
+        showNotice(t("shell.weCouldntConfirmSignInPlease"), "error");
+      }
+      const completion: NativeLoginCompletionResult = {
+        authenticated:
+          result.authenticatedUser !== null &&
+          (!scope || result.authenticatedUser.id === scope.expectedActor),
+        cleanup: result.cleanup,
+      };
+      return completion;
+    },
+    [queryClient, refetchAuth, showNotice, utils, setLogin, currentAccountRef],
+  );
   const completeNativeLogin = useCallback(
     async () => (await completeNativeLoginWithResult()).authenticated,
     [completeNativeLoginWithResult],
@@ -150,6 +184,7 @@ export function useCirclesAccountActions(
   return {
     completeNativeLogin,
     completeNativeLoginWithResult,
+    signOutDeletedAccount,
     connectExistingCirclesAccount,
     logoutEverywhere,
     signOutAfterPasswordUpdate,

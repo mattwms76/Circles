@@ -1,7 +1,7 @@
 import { StatusMessage } from "@/components/status-message";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 import { AppShell } from "@/components/app-shell";
-import { Empty, Loading } from "@/components/circles-ui";
+import { Button, Empty, Loading } from "@/components/circles-ui";
 import { ChatGuardRecovery } from "../chat-guard-recovery";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { ChatHeader } from "./chat-header";
@@ -36,6 +36,8 @@ export function ChatScreenView({
   sendDisabled,
   sendMessage,
   queueMessage,
+  reconcileMessage,
+  receiptPending,
   typingCount,
   chatWriteAuthority,
   sendingMedia,
@@ -72,6 +74,8 @@ export function ChatScreenView({
   | "sendDisabled"
   | "sendMessage"
   | "queueMessage"
+  | "reconcileMessage"
+  | "receiptPending"
   | "typingCount"
   | "chatWriteAuthority"
   | "sendingMedia"
@@ -155,6 +159,16 @@ export function ChatScreenView({
               action={t("chat.backToInbox")}
               onAction={() => router.replace("/messages")}
             />
+            {deliveryUncertain && (
+              <Button
+                title={t("chat.checkSubmittedMessage")}
+                accessibilityLabel={t("chat.checkSubmittedMessage")}
+                secondary
+                loading={receiptPending}
+                disabled={receiptPending}
+                onPress={() => void reconcileMessage()}
+              />
+            )}
           </ChatGuardRecovery>
         ) : messages.isLoading ? (
           <ChatGuardRecovery bottomInset={insets.bottom}>

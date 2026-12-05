@@ -22,7 +22,7 @@ vi.mock("react-native", () => ({
 vi.mock("react-native-safe-area-context", () => ({ SafeAreaView: "main" }));
 vi.mock("expo-router", () => ({
   useRouter: () => ({ replace: vi.fn() }),
-  useLocalSearchParams: () => ({}),
+  useGlobalSearchParams: () => ({}),
 }));
 vi.mock("../components/app-shell", () => ({
   AppShell: ({ children }: { children: ReactNode }) =>
@@ -65,7 +65,7 @@ vi.mock("../lib/erasure-receipt-handoff", () => ({
 vi.mock("../lib/google-auth-client", () => ({
   clearGoogleFlowIfCurrent: vi.fn(),
   completeNativeGoogleAuth: vi.fn(),
-  readGoogleFlow: fixture.readGoogleFlow,
+  readGoogleCallbackFlow: fixture.readGoogleFlow,
   saveGoogleDeletionProof: vi.fn(),
 }));
 vi.mock("../lib/invite-intent", () => ({ takeInviteAuthReturn: vi.fn() }));

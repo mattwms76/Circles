@@ -35,17 +35,19 @@ vi.mock("expo-router", () => {
   const router = { replace: fixture.replace };
   return {
     useRouter: () => router,
-    useLocalSearchParams: () => fixture.params,
+    usePathname: () => "/oauth/google",
+    useGlobalSearchParams: () => fixture.params,
   };
 });
 vi.mock("../hooks/circles-context", () => ({
   useCircles: () => ({
     user: fixture.actor ? { id: fixture.actor } : null,
     completeNativeLoginWithResult: fixture.complete,
+    authState: fixture.actor ? "authenticated" : "guest",
   }),
 }));
 vi.mock("../lib/google-auth-client", () => ({
-  readGoogleFlow: fixture.flow,
+  readGoogleCallbackFlow: fixture.flow,
   completeNativeGoogleAuth: fixture.native,
   saveGoogleDeletionProof: fixture.saveProof,
   clearGoogleFlowIfCurrent: fixture.clear,
@@ -77,6 +79,15 @@ vi.mock("../components/status-message", () => ({
 vi.mock("../lib/i18n", () => ({ t: (key: string) => key }));
 vi.mock("../lib/i18n/use-locale", () => ({ useLocale: () => {} }));
 const { default: GoogleCallback } = await import("../app/oauth/google");
+const { GoogleCallbackContinuationProvider } =
+  await import("../components/google-callback-coordinator");
+function CallbackFixture() {
+  return createElement(
+    GoogleCallbackContinuationProvider,
+    null,
+    createElement(GoogleCallback),
+  );
+}
 let tree: ReactTestRenderer | null = null;
 beforeEach(() => {
   fixture.actor = null;
@@ -103,12 +114,16 @@ beforeEach(() => {
     purpose: "sign_in",
     credentialGeneration: 0,
     deviceSecret: null,
+    returnState: "s".repeat(43),
     expiresAt: Date.now() + 60000,
   });
   fixture.authMe.mockResolvedValue({ id: 7 });
   fixture.complete.mockResolvedValue({ authenticated: true });
   vi.stubGlobal("window", {
-    location: { hash: "#purpose=sign_in&success=1", pathname: "/oauth/google" },
+    location: {
+      hash: `#purpose=sign_in&success=1&state=${"s".repeat(43)}&actorId=7`,
+      pathname: "/oauth/google",
+    },
     history: { replaceState: fixture.strip },
   });
 });
@@ -123,22 +138,25 @@ describe("mounted Google callback with synthetic provider/storage/session seams"
     fixture.strip.mockImplementation(() => order.push("strip"));
     fixture.flow.mockImplementation(async () => {
       order.push("read");
-      return { actorId: null, purpose: "sign_in", credentialGeneration: 0 };
+      return {
+        actorId: null,
+        purpose: "sign_in",
+        credentialGeneration: 0,
+        returnState: "s".repeat(43),
+        expiresAt: Date.now() + 60000,
+      };
     });
-    tree = await renderTree(createElement(GoogleCallback));
+    tree = await renderTree(createElement(CallbackFixture));
     await flush();
     expect(order.indexOf("strip")).toBeLessThan(order.indexOf("read"));
-    expect(fixture.saveReturn).toHaveBeenCalledWith(
-      7,
-      "/(tabs)",
-      0,
-      expect.any(Function),
-    );
+    expect(fixture.authMe).toHaveBeenCalledTimes(2);
+    expect(fixture.replace).toHaveBeenCalledWith("/(tabs)");
+    expect(fixture.saveReturn).not.toHaveBeenCalled();
     expect(fixture.complete).toHaveBeenCalledTimes(1);
   });
   it("does not accept an unowned web success or mismatched callback purpose", async () => {
     fixture.flow.mockResolvedValue(null);
-    tree = await renderTree(createElement(GoogleCallback));
+    tree = await renderTree(createElement(CallbackFixture));
     expect(fixture.complete).not.toHaveBeenCalled();
     expect(
       byProp(tree, "message", "auth.weCouldntCompleteThatSignIn"),
@@ -147,7 +165,7 @@ describe("mounted Google callback with synthetic provider/storage/session seams"
   it("refuses native duplicate/array handoff params instead of reading an unrelated initial link", async () => {
     fixture.platform = "ios";
     fixture.params = { handoff: ["a".repeat(43), "b".repeat(43)] };
-    tree = await renderTree(createElement(GoogleCallback));
+    tree = await renderTree(createElement(CallbackFixture));
     expect(fixture.native).not.toHaveBeenCalled();
     expect(fixture.complete).not.toHaveBeenCalled();
   });
@@ -158,9 +176,9 @@ describe("mounted Google callback with synthetic provider/storage/session seams"
         resolve = done;
       }),
     );
-    tree = await renderTree(createElement(GoogleCallback));
+    tree = await renderTree(createElement(CallbackFixture));
     fixture.actor = 8;
-    await rerender(tree, createElement(GoogleCallback, { key: "actor:8" }));
+    await rerender(tree, createElement(CallbackFixture, { key: "actor:8" }));
     await act(async () =>
       resolve({ actorId: null, purpose: "sign_in", credentialGeneration: 0 }),
     );
@@ -178,9 +196,10 @@ describe("mounted Google callback with synthetic provider/storage/session seams"
       purpose: "link",
       credentialGeneration: 0,
       deviceSecret: "s".repeat(43),
+      expiresAt: Date.now() + 60000,
     });
     fixture.native.mockResolvedValue({ purpose: "link", linked: true });
-    tree = await renderTree(createElement(GoogleCallback));
+    tree = await renderTree(createElement(CallbackFixture));
     await flush();
     expect(fixture.clear).toHaveBeenCalled();
     expect(fixture.replace).toHaveBeenCalledWith("/account/security");

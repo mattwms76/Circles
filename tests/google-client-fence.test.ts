@@ -9,6 +9,7 @@ const fixture = vi.hoisted(() => ({
   open: vi.fn(),
   tokens: [] as string[],
   failStorage: false,
+  observePersistedActor: false,
 }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "synthetic-flow-id" }));
@@ -29,6 +30,7 @@ vi.mock("../lib/_core/auth", () => ({
   initializeCredentialAdmission: async () => {},
   setSessionToken: async (token: string) => {
     fixture.tokens.push(token);
+    if (fixture.observePersistedActor) fixture.actor = 42;
   },
 }));
 vi.mock("../constants/oauth", () => ({
@@ -69,6 +71,7 @@ beforeEach(async () => {
   fixture.credentialGeneration = 0;
   fixture.tokens.length = 0;
   fixture.failStorage = false;
+  fixture.observePersistedActor = false;
   fixture.api.mockReset();
   fixture.open.mockReset();
 });
@@ -130,5 +133,34 @@ describe("Google native client helpers with mocked storage/HTTP (not device pers
     expect(fixture.raw).toBeNull();
     expect(fixture.tokens).toHaveLength(0);
     expect(await readGoogleFlow(boundary)).toBeNull();
+  });
+  it("retains only the validated native return actor before its bearer becomes visible to polling", async () => {
+    fixture.api.mockResolvedValueOnce(preparation);
+    await startGoogleAuth("sign_in", boundary);
+    const flow = await readGoogleFlow(boundary);
+    expect(flow).not.toBeNull();
+    let expected: number | null = null;
+    fixture.observePersistedActor = true;
+    fixture.api.mockResolvedValueOnce({
+      purpose: "sign_in",
+      sessionToken: "synthetic-owned-bearer",
+      userId: 42,
+    });
+    const result = await completeNativeGoogleAuth(
+      "h".repeat(43),
+      flow!,
+      {
+        getActor: () => null,
+        isMounted: () =>
+          fixture.mounted &&
+          (fixture.actor === null || fixture.actor === expected),
+      },
+      (actor) => {
+        expected = actor;
+      },
+    );
+    expect(result).toMatchObject({ purpose: "sign_in", userId: 42 });
+    expect(fixture.actor).toBe(42);
+    expect(fixture.tokens).toEqual(["synthetic-owned-bearer"]);
   });
 });

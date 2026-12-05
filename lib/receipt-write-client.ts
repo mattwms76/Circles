@@ -76,6 +76,27 @@ export function createReceiptWriteController(
     clear() {
       original = null;
     },
+    /** Permission loss can settle an immutable submitted operation, never send it. */
+    async reconcileOnly(
+      adapter: TextReplayAdapter,
+      actor: OutboxActor,
+      isCurrent: () => boolean,
+    ): Promise<WriteReceipt> {
+      if (active || !original)
+        throw new Error("No unsettled operation is available");
+      const input = original;
+      if (!isCurrent()) throw new OutboxBoundaryError();
+      active = true;
+      try {
+        const receipt = await adapter.reconcile(input, actor);
+        if (!isCurrent()) throw new OutboxBoundaryError();
+        assertWriteReceipt(input, receipt);
+        if (receipt.status !== "absent") original = null;
+        return receipt;
+      } finally {
+        active = false;
+      }
+    },
     async execute(
       draft: WriteDraft,
       adapter: TextReplayAdapter,

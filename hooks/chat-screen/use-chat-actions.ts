@@ -1,5 +1,7 @@
 import { offlineText } from "../../lib/text-outbox-copy";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { MessageCompositionOperation } from "../../lib/batch2-message-accessibility";
+import type { OutboxActor } from "../../lib/text-outbox";
 import * as ImagePicker from "expo-image-picker";
 import { assetBase64, supportedMime } from "@/lib/media";
 import { isCurrentMessageCompositionOperation } from "@/lib/batch2-message-accessibility";
@@ -80,6 +82,11 @@ export function useChatActions(
   } = ctx;
   const [writer] = useState(createReceiptWriteController);
   const outbox = useTextOutbox();
+  const submitted = useRef<{
+    operation: MessageCompositionOperation;
+    actor: OutboxActor;
+  } | null>(null);
+  const [receiptPending, setReceiptPending] = useState(false);
   function loadEarlierMessages() {
     if (!chatAuthorityLocked && !isFetchingEarlierMessages)
       void messages.fetchNextPage();
@@ -141,15 +148,24 @@ export function useChatActions(
       );
       return;
     }
-    const operation = activeCompositionOperation.current;
+    const operation =
+      submitted.current?.operation ?? activeCompositionOperation.current;
     const actor = writeActor.capture();
     if (!actor || !operation || !sendFlight.current.start(operation)) return;
     const current = () =>
       writeActor.isCurrent(actor) &&
-      isCurrentMessageCompositionOperation(
-        activeCompositionOperation.current,
-        operation,
-      );
+      (submitted.current
+        ? submitted.current.actor.actorId === actor.actorId &&
+          submitted.current.actor.credentialGeneration ===
+            actor.credentialGeneration &&
+          isCurrentMessageCompositionOperation(
+            submitted.current.operation,
+            operation,
+          )
+        : isCurrentMessageCompositionOperation(
+            activeCompositionOperation.current,
+            operation,
+          ));
     setSendingMedia(true);
     let sendWasAttempted = false;
     try {
@@ -165,6 +181,7 @@ export function useChatActions(
         uploadedMediaUrl.current = media;
       }
       sendWasAttempted = true;
+      submitted.current = { operation, actor };
       const receipt = await writer.execute(
         {
           kind: "message",
@@ -183,14 +200,23 @@ export function useChatActions(
       setAsset(null);
       if (receipt.status === "removed")
         notify(offlineText("messageRemoved"), "info");
-      void messages.refetch();
-      void utils.social.conversations.invalidate({
-        conversationId,
-        viewerScope: actor.actorId,
-      });
-      void utils.social.conversationsPage.invalidate({
-        viewerScope: actor.actorId,
-      });
+      // Receipt settlement grants no read authority after a denial.
+      if (
+        isCurrentMessageCompositionOperation(
+          activeCompositionOperation.current,
+          operation,
+        )
+      ) {
+        void messages.refetch();
+        void utils.social.conversations.invalidate({
+          conversationId,
+          viewerScope: actor.actorId,
+        });
+        void utils.social.conversationsPage.invalidate({
+          viewerScope: actor.actorId,
+        });
+      }
+      submitted.current = null;
     } catch (error) {
       if (!current()) return;
       if (sendWasAttempted) {
@@ -201,6 +227,49 @@ export function useChatActions(
     } finally {
       sendFlight.current.finish(operation);
       if (current()) setSendingMedia(false);
+    }
+  }
+  async function reconcileMessage() {
+    const owned = submitted.current;
+    if (
+      !owned ||
+      !writer.current() ||
+      !writeActor.isCurrent(owned.actor) ||
+      !sendFlight.current.start(owned.operation)
+    )
+      return;
+    const current = () =>
+      submitted.current === owned && writeActor.isCurrent(owned.actor);
+    setReceiptPending(true);
+    try {
+      const receipt = await writer.reconcileOnly(
+        createTextReplayAdapter(utils.client.social),
+        owned.actor,
+        current,
+      );
+      if (!current()) return;
+      if (receipt.status === "absent") {
+        // Keep the original ID/payload; the denied shell can never fresh-send.
+        notify(t("chat.weCouldntConfirmThisMessageRetry"), "info");
+        return;
+      }
+      submitted.current = null;
+      uploadedMediaUrl.current = null;
+      setUncertainDeliveryOperation(null);
+      setText("");
+      setAsset(null);
+      notify(
+        receipt.status === "removed"
+          ? offlineText("messageRemoved")
+          : t("chat.messageDeliveryConfirmed"),
+        "info",
+      );
+    } catch {
+      if (current())
+        notify(t("chat.weCouldntConfirmThisMessageRetry"), "error");
+    } finally {
+      sendFlight.current.finish(owned.operation);
+      if (writeActor.isCurrent(owned.actor)) setReceiptPending(false);
     }
   }
   async function queueMessage() {
@@ -232,6 +301,7 @@ export function useChatActions(
       await outbox.enqueue(operationIdOf(original), textPayloadOf(original));
       if (!current()) return;
       writer.clear();
+      submitted.current = null;
       setText("");
       setUncertainDeliveryOperation(null);
       notify(offlineText("safelyQueued"), "success");
@@ -249,5 +319,7 @@ export function useChatActions(
     selectMedia,
     sendMessage,
     queueMessage,
+    reconcileMessage,
+    receiptPending,
   };
 }

@@ -1,6 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
-import { completeNativeLoginTransition } from "../hooks/native-login-transition";
+import { describe, expect, it, vi } from "vitest";
+import {
+  completeNativeLoginTransition,
+  confirmNativeLoginAfterEmailAuthDrain,
+} from "../hooks/native-login-transition";
 
 function makeNativeLoginTransitionQueryClient(): QueryClient {
   return new QueryClient({
@@ -106,5 +109,53 @@ describe("provider native-login completion transition", () => {
       "invalidate-auth",
       "refetch-auth",
     ]);
+  });
+  it("a scoped callback stops before clearing replacement caches when account ownership changes during query cancellation", async () => {
+    const queryClient = makeNativeLoginTransitionQueryClient();
+    queryClient.setQueryData(["replacement-private"], ["B"]);
+    let current = true;
+    vi.spyOn(queryClient, "cancelQueries").mockImplementation(async () => {
+      current = false;
+    });
+    const clearCachedUser = vi.fn();
+    const clearPrivateImageCaches = vi.fn();
+    const refetchAuth = vi.fn();
+    await expect(
+      completeNativeLoginTransition({
+        queryClient,
+        isCurrent: () => current,
+        resetLoginModal: () => {},
+        resetSigning: () => {},
+        clearCachedUser,
+        clearPrivateImageCaches,
+        invalidateAuth: vi.fn(),
+        refetchAuth,
+      }),
+    ).rejects.toThrow("continuation changed");
+    expect(queryClient.getQueryData(["replacement-private"])).toEqual(["B"]);
+    expect(clearCachedUser).not.toHaveBeenCalled();
+    expect(clearPrivateImageCaches).not.toHaveBeenCalled();
+    expect(refetchAuth).not.toHaveBeenCalled();
+  });
+  it("a superseded callback cannot capture or clean up B's bearer after its email drain", async () => {
+    let current = true;
+    const getNativeBearer = vi.fn();
+    const clearLocalCredentials = vi.fn();
+    const remoteLogout = vi.fn();
+    expect(
+      await confirmNativeLoginAfterEmailAuthDrain({
+        isCurrent: () => current,
+        drainEmailAuthRequests: async () => {
+          current = false;
+        },
+        getNativeBearer,
+        completeTransition: vi.fn(),
+        clearLocalCredentials,
+        remoteLogout,
+      }),
+    ).toEqual({ authenticatedUser: null, cleanup: null });
+    expect(getNativeBearer).not.toHaveBeenCalled();
+    expect(clearLocalCredentials).not.toHaveBeenCalled();
+    expect(remoteLogout).not.toHaveBeenCalled();
   });
 });

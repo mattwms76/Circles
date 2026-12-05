@@ -1,4 +1,6 @@
 import React from "react";
+import { AccountDeletionContinuationProvider } from "../account-deletion-continuation";
+import { GoogleCallbackContinuationProvider } from "../google-callback-coordinator";
 import { actorBoundaryKey } from "../../lib/actor-boundary";
 import { TextOutboxProvider } from "../../hooks/text-outbox-context";
 import { CirclesContext as Context } from "../../hooks/circles-context-core";
@@ -22,6 +24,7 @@ export function CirclesProviderView({
   logout,
   logoutBlocksAuthenticatedContinuation,
   logoutEverywhere,
+  signOutDeletedAccount,
   logoutPending,
   logoutRecovery,
   notice,
@@ -52,6 +55,7 @@ export function CirclesProviderView({
   | "logout"
   | "logoutBlocksAuthenticatedContinuation"
   | "logoutEverywhere"
+  | "signOutDeletedAccount"
   | "logoutPending"
   | "logoutRecovery"
   | "notice"
@@ -83,6 +87,7 @@ export function CirclesProviderView({
         showLogin,
         logout,
         logoutEverywhere,
+        signOutDeletedAccount,
         signOutAfterPasswordUpdate,
         passwordResetResult,
         clearPasswordResetResult: () => setPasswordResetResult(null),
@@ -90,11 +95,15 @@ export function CirclesProviderView({
         completeNativeLoginWithResult,
       }}
     >
-      {actorResetRequired ? null : (
-        <React.Fragment key={actorBoundaryKey(actorBoundaryActor)}>
-          <TextOutboxProvider>{children}</TextOutboxProvider>
-        </React.Fragment>
-      )}
+      <AccountDeletionContinuationProvider>
+        <GoogleCallbackContinuationProvider>
+          {actorResetRequired ? null : (
+            <React.Fragment key={actorBoundaryKey(actorBoundaryActor)}>
+              <TextOutboxProvider>{children}</TextOutboxProvider>
+            </React.Fragment>
+          )}
+        </GoogleCallbackContinuationProvider>
+      </AccountDeletionContinuationProvider>
       <CirclesNoticeOverlay
         callbackOwnsRecovery={callbackOwnsRecovery}
         notice={notice}

@@ -5,6 +5,7 @@ type AuthRefetchResult<TUser> = {
 };
 
 type NativeLoginTransitionOptions<TUser> = {
+  isCurrent?: () => boolean;
   queryClient: QueryClient;
   resetLoginModal: () => void;
   resetSigning: () => void;
@@ -32,6 +33,7 @@ type NativeLogoutAfterEmailAuthDrainOptions = {
 };
 
 type NativeLoginConfirmationOptions<TUser> = {
+  isCurrent?: () => boolean;
   drainEmailAuthRequests: () => Promise<void>;
   getNativeBearer: () => Promise<string | null>;
   completeTransition: () => Promise<TUser | null>;
@@ -171,11 +173,17 @@ export async function confirmNativeLoginAfterEmailAuthDrain<TUser>(
   options: NativeLoginConfirmationOptions<TUser>,
 ): Promise<NativeLoginConfirmationResult<TUser>> {
   await options.drainEmailAuthRequests();
+  if (options.isCurrent && !options.isCurrent())
+    return { authenticatedUser: null, cleanup: null };
   const capturedBearer = await options.getNativeBearer();
+  if (options.isCurrent && !options.isCurrent())
+    return { authenticatedUser: null, cleanup: null };
   const authenticatedUser = await options
     .completeTransition()
     .catch(() => null);
 
+  if (options.isCurrent && !options.isCurrent())
+    return { authenticatedUser: null, cleanup: null };
   if (authenticatedUser || !capturedBearer) {
     return { authenticatedUser, cleanup: null };
   }
@@ -199,10 +207,16 @@ export async function confirmNativeLoginAfterEmailAuthDrain<TUser>(
 export async function completeNativeLoginTransition<TUser>(
   options: NativeLoginTransitionOptions<TUser>,
 ): Promise<TUser | null> {
+  const assertCurrent = () => {
+    if (options.isCurrent && !options.isCurrent())
+      throw new Error("Login continuation changed");
+  };
+  assertCurrent();
   options.resetLoginModal();
   options.resetSigning();
 
   await options.queryClient.cancelQueries();
+  assertCurrent();
   options.queryClient.clear();
 
   // A new actor must not be admitted while old private images remain cached.
@@ -212,7 +226,10 @@ export async function completeNativeLoginTransition<TUser>(
     options.clearPrivateImageCaches(),
   ]);
 
+  assertCurrent();
   await options.invalidateAuth();
+  assertCurrent();
   const authenticated = await options.refetchAuth();
+  assertCurrent();
   return authenticated.data ?? null;
 }

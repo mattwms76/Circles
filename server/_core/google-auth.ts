@@ -359,7 +359,7 @@ export function registerGoogleAuthRoutes(
       }
       res.redirect(
         303,
-        `${config.frontendOrigin}${GOOGLE_AUTH_RETURN_PATH}#${new URLSearchParams({ purpose: flow.purpose, ...(flow.purpose === "delete" ? { deletionProof: capability } : { success: "1" }) })}`,
+        `${config.frontendOrigin}${GOOGLE_AUTH_RETURN_PATH}#${new URLSearchParams({ purpose: flow.purpose, state, actorId: String(actor.userId), ...(flow.purpose === "delete" ? { deletionProof: capability } : { success: "1" }) })}`,
       );
     } catch (error) {
       failure(res, error);

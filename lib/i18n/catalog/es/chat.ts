@@ -1,4 +1,6 @@
 export const chat = {
+  checkSubmittedMessage: "Consultar el recibo del mensaje enviado",
+  messageDeliveryConfirmed: "Entrega del mensaje confirmada.",
   keepTheConversationGoing: "MANTÉN VIVA LA CONVERSACIÓN",
   aLittleHello: "Un pequeño saludo.",
   findSomeoneToMessage: "Encuentra a alguien a quien escribir",

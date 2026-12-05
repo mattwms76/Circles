@@ -174,4 +174,25 @@ describe("receipt-first producers (transport doubles, not HTTP/provider/native p
     expect(pending.mock.calls[0]![0]).toEqual({ ...input, viewerScope: 7 });
     expect(pending.mock.calls[0]![1]!.signal.aborted).toBe(true);
   });
+  it.each(["absent", "committed", "removed"] as const)(
+    "receipt-only settlement of %s never falls through to a fresh write",
+    async (status) => {
+      const writer = createReceiptWriteController(() => id);
+      writer.prepare({
+        kind: "message",
+        conversationId: 2,
+        text: " original ",
+      });
+      const adapter: TextReplayAdapter = {
+        reconcile: async (input) => receipt(input, status),
+        send: vi.fn(),
+      };
+      expect(
+        (await writer.reconcileOnly(adapter, actor, () => true)).status,
+      ).toBe(status);
+      expect(adapter.send).not.toHaveBeenCalled();
+      if (status === "absent") expect(writer.current()?.text).toBe("original");
+      else expect(writer.current()).toBeNull();
+    },
+  );
 });

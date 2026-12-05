@@ -25,6 +25,8 @@ export type PendingGoogleFlow = {
   credentialGeneration: number;
   purpose: GoogleAuthPurpose;
   deviceSecret: string | null;
+  /** Consumed server state is callback affinity, never session authority. */
+  returnState?: string;
   expiresAt: number;
 };
 export type GoogleClientBoundary = {
@@ -74,6 +76,8 @@ export function parsePendingGoogleFlow(
         flow.actorId === null ||
         (Number.isSafeInteger(flow.actorId) && flow.actorId > 0)
       ) ||
+      (flow.returnState !== undefined &&
+        !AUTH_CAPABILITY_PATTERN.test(flow.returnState)) ||
       !Number.isSafeInteger(flow.credentialGeneration) ||
       !Number.isFinite(flow.expiresAt) ||
       flow.expiresAt <= Date.now() ||
@@ -178,6 +182,9 @@ export async function startGoogleAuth(
     (!result.deviceSecret || !AUTH_CAPABILITY_PATTERN.test(result.deviceSecret))
   )
     throw new Error("Google sign-in could not bind this device.");
+  const returnState = url.searchParams.get("state");
+  if (!returnState || !AUTH_CAPABILITY_PATTERN.test(returnState))
+    throw new Error("Google flow binding unavailable.");
   const flow: PendingGoogleFlow = {
     version: 1,
     id: randomUUID(),
@@ -185,6 +192,7 @@ export async function startGoogleAuth(
     credentialGeneration,
     purpose,
     deviceSecret: result.deviceSecret ?? null,
+    returnState,
     expiresAt: Date.now() + GOOGLE_FLOW_TTL_MS,
   };
   const saved = await storageOperation(async () => {
@@ -208,6 +216,21 @@ export async function readGoogleFlow(
     ? flow
     : null;
 }
+/** Callback-only metadata read: callers must validate exact returned state and actual
+ * auth.me actor before proof delivery, session confirmation or navigation. */
+export async function readGoogleCallbackFlow(
+  isMounted: () => boolean,
+): Promise<PendingGoogleFlow | null> {
+  await Auth.initializeCredentialAdmission();
+  const ownGeneration = generation;
+  const flow = parsePendingGoogleFlow(await storageOperation(readRaw));
+  return flow &&
+    isMounted() &&
+    ownGeneration === generation &&
+    credentialAdmission.isGenerationAdmitted(flow.credentialGeneration)
+    ? flow
+    : null;
+}
 export async function clearGoogleFlowIfCurrent(
   flow: PendingGoogleFlow,
 ): Promise<void> {
@@ -220,6 +243,7 @@ export async function completeNativeGoogleAuth(
   handoff: string,
   flow: PendingGoogleFlow,
   boundary: GoogleClientBoundary,
+  retainReturnedActor?: (actorId: number) => void,
 ): Promise<GoogleAuthRedeemResult | null> {
   if (
     !AUTH_CAPABILITY_PATTERN.test(handoff) ||
@@ -259,6 +283,10 @@ export async function completeNativeGoogleAuth(
       result.userId < 1
     )
       throw new Error("Google sign-in did not issue a Circles session.");
+    // The callback's independent poll may observe this actor as soon as the
+    // bearer write completes. Retain only the validated device-bound result's
+    // actor before that write; this callback grants no credentials itself.
+    retainReturnedActor?.(result.userId);
     const write = persistNativeBearerAfterEmailAuthDrain({
       drainEmailAuthRequests: cancelAndDrainEmailAuthRequests,
       setNativeBearer: Auth.setSessionToken,
