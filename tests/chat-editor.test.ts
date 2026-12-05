@@ -139,7 +139,9 @@ describe("parity27 chat-editor authority boundaries", () => {
       /\}, \[\s*chatAuthorityLocked,\s*compositionScope,?[^\]]*\]\);/,
     );
     // Receipt acknowledgement authority handling lives in the coordinator.
-    expect(chatScreen).toContain("onAuthorityLoss: lockChatAuthority,");
+    expect(chatScreen.replace(/\s+/g, " ")).toMatch(
+      /onAuthorityLoss:.*fence\.isCurrent\(actor\).*lockChatAuthority\(\)/,
+    );
     expect(readReceiptCoordinatorModule).toContain(
       "isExplicitChatEditorAuthorityError(error)",
     );
@@ -155,9 +157,11 @@ describe("parity27 chat-editor authority boundaries", () => {
     expect(profileScreen).toContain(
       "const submittedEditor = editorOwnership.capture(editSession);",
     );
-    expect(profileScreen).toContain("if (!submittedEditor) return;");
     expect(profileScreen).toContain(
-      "requireAuth(() => saveOwnProfile(draft, submittedEditor));",
+      "if (!submittedEditor) return Promise.resolve(false);",
+    );
+    expect(profileScreen).toContain(
+      "outcome = saveOwnProfile(draft, submittedEditor);",
     );
     expect(profileScreen).toContain(
       "editorOwnership.isCurrent(submittedEditor)",

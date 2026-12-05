@@ -11,6 +11,16 @@ import {
   type as typeText,
 } from "./helpers/render-tree";
 
+vi.mock("../components/safety-actions", () => ({
+  confirmAction: vi.fn(async () => true),
+}));
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ admitted: true, generation: 1 }),
+    isGenerationAdmitted: (g: number) => g === 1,
+  },
+}));
+
 // Behaviour characterisation of the moderation workspace: real hooks, mocked host components and
 // data layer. They pin the queue, filters, case detail, the decision flow (note, keep, remove with
 // web confirmation or native alert), failure feedback and the authority-loss lock, so
@@ -130,6 +140,7 @@ type CaseOverrides = Partial<{
   reportCount: number;
   canResolve: boolean;
   blockedReason: string | null;
+  appealStatus: "pending" | "upheld" | "overturned" | null;
 }>;
 
 const makeCase = (overrides: CaseOverrides = {}) => ({
@@ -220,6 +231,44 @@ beforeEach(() => {
 });
 
 describe("moderation workspace queue", () => {
+  it("shows persisted pending-appeal indicators and changes to the bounded pending filter", async () => {
+    fixture.queuePages = [
+      page([
+        makeCase({
+          status: "removed",
+          canResolve: false,
+          appealStatus: "pending",
+        }),
+      ]),
+    ];
+    const renderer = await mount();
+    expect(allText(renderer)).toContain("Pending appeal");
+    await press(
+      byProp(renderer, "accessibilityLabel", "Show pending appeals reports")[0],
+    );
+    expect(fixture.listInputs.at(-1)).toMatchObject({
+      circleId: 3,
+      viewerScope: 9,
+      filter: "pending_appeals",
+      limit: 20,
+    });
+  });
+  it("opens an initial selected case through a matching protected detail read", async () => {
+    const renderer = await renderTree(
+      createElement(ModerationWorkspace, {
+        circleId: 3,
+        viewerId: 9,
+        initialCaseId: 5,
+        onBack: fixture.onBack,
+      }),
+    );
+    expect(fixture.detailInputs.at(-1)).toEqual({
+      circleId: 3,
+      viewerScope: 9,
+      caseId: 5,
+    });
+    expect(allText(renderer)).toContain("REPORT CASE");
+  });
   it("lists the open reports with filter chips and a back control", async () => {
     fixture.queuePages = [
       page([makeCase(), makeCase({ id: 6, status: "kept", reportCount: 1 })]),

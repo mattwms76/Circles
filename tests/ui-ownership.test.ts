@@ -41,6 +41,7 @@ function deferred<T = unknown>() {
 async function drain() {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 }
+let renderView = (component: Component, props: Props) => component(props);
 function find(
   node: React.ReactNode,
   predicate: (element: Element) => boolean,
@@ -51,7 +52,7 @@ function find(
     // PostCard's markup lives in hook-free PostCard* view components; look through them.
     const view =
       typeof child.type === "function" && /^PostCard/.test(child.type.name)
-        ? (child.type as (props: Props) => React.ReactNode)(child.props)
+        ? renderView(child.type as Component, child.props)
         : child.props.children;
     const nested = find(view as React.ReactNode, predicate);
     if (nested) return nested;
@@ -122,6 +123,13 @@ function fixture() {
   }
   const hooks = {
     ...React,
+    useContext: () => null,
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
+    useLayoutEffect: (
+      _work: () => void | (() => void),
+      _deps: readonly unknown[],
+    ): void => undefined,
     useState(initial: unknown) {
       const host = active!;
       const i = host.cursor++;
@@ -178,11 +186,21 @@ function fixture() {
         });
     },
   };
+  hooks.useLayoutEffect = hooks.useEffect;
+  const viewHosts = new Map<Component, Host>();
+  renderView = (component, props) => {
+    let host = viewHosts.get(component);
+    if (!host) {
+      host = new Host(component);
+      viewHosts.set(component, host);
+    }
+    return host.render(props);
+  };
   const commentTask = deferred();
   const profileTask = deferred();
   const commentMutation = {
     isPending: false,
-    mutateAsync: vi.fn(() => commentTask.promise),
+    mutateAsync: vi.fn((_input?: unknown) => commentTask.promise),
   };
   const profileMutation = {
     isPending: false,
@@ -216,6 +234,8 @@ function fixture() {
   };
   const query = {
     data: retainedData,
+    isFetchedAfterMount: true,
+    isFetching: false,
     isLoading: false,
     isError: false,
     isSuccess: true,
@@ -232,7 +252,33 @@ function fixture() {
     fetchNextPage: vi.fn(),
   };
   const trpc = {
-    useUtils: () => ({}),
+    useUtils: () => ({
+      client: {
+        social: {
+          reconcileOperation: {
+            mutate: async (input: { clientCommentId: string }) => ({
+              kind: "comment",
+              operationId: input.clientCommentId,
+              status: "absent",
+              entityId: null,
+            }),
+          },
+          commentOperation: {
+            mutate: async (input: { clientCommentId: string }) => {
+              await commentMutation.mutateAsync(input);
+              return {
+                receipt: {
+                  kind: "comment",
+                  operationId: input.clientCommentId,
+                  status: "committed",
+                  entityId: 1,
+                },
+              };
+            },
+          },
+        },
+      },
+    }),
     social: new Proxy(
       {},
       {
@@ -283,6 +329,38 @@ function fixture() {
     const module = { exports: {} as Record<string, unknown> };
     const request = (spec: string): unknown => {
       if (spec === "react") return hooks;
+      if (spec.includes("use-content-manager-authority"))
+        return { useContentManagerAuthority: () => false };
+      if (spec.includes("credential-admission"))
+        return {
+          credentialAdmission: {
+            getSnapshot: () => ({
+              generation: 1,
+              admitted: true,
+              hydrated: true,
+            }),
+            subscribe: () => () => undefined,
+            isGenerationAdmitted: () => true,
+          },
+        };
+      if (spec.includes("write-operation-id"))
+        return {
+          createSecureWriteOperationId: () => "fixture-operation-00001",
+        };
+      if (spec.includes("text-outbox-context"))
+        return { useTextOutbox: () => null };
+      if (spec.includes("text-outbox-controls"))
+        return {
+          TextOutboxLauncher: "TextOutboxLauncher",
+          QueueTextButton: "QueueTextButton",
+        };
+      if (spec === "expo-image-picker")
+        return { launchImageLibraryAsync: vi.fn() };
+      if (spec.endsWith("/lib/media"))
+        return { assetBase64: vi.fn(), supportedMime: vi.fn() };
+      if (spec.includes("profile/language-picker"))
+        return { LanguagePicker: "LanguagePicker" };
+
       if (spec === "react/jsx-runtime") return jsx;
       if (spec === "react-native")
         return {
@@ -339,9 +417,10 @@ function fixture() {
         return {
           usePersonSafety: () => ({}),
           BlockedAndMutedPeople: "BlockedAndMutedPeople",
+          confirmAction: async () => true,
         };
       if (spec.includes("app-shell")) return { AppShell: "AppShell" };
-      if (spec === "@/lib/trpc") return { trpc };
+      if (spec === "@/lib/trpc" || spec.endsWith("/lib/trpc")) return { trpc };
       if (spec.includes("source-query-invalidation"))
         return {
           invalidatePostFeeds: postInvalidation,
@@ -369,6 +448,9 @@ function fixture() {
       Map,
       Promise,
       Symbol,
+      AbortController,
+      setTimeout,
+      clearTimeout,
     })(request, module, module.exports);
     cache.set(file + extra, module.exports);
     return module.exports;
@@ -407,6 +489,7 @@ function fixture() {
     accountId: 7,
     profile: { id: 7, name: "Synthetic", handle: "synthetic", bio: "" },
     profileEditorScope: "own:7",
+    canEdit: true,
     compactOwnProfileActions: false,
     editorOuterPadding: 24,
     topInset: 0,
@@ -513,6 +596,7 @@ describe("UI-01 mounted comment operation ownership", () => {
     const composed = f.composeComment();
     press(composed, "Send comment");
     press(composed, "Send comment");
+    await drain();
     expect(f.commentMutation.mutateAsync).toHaveBeenCalledTimes(1);
     expect(labeled(f.renderCard(), "Comment text").props.editable).toBe(false);
     f.replacePost({ ...f.post, likes: 1 });
@@ -531,10 +615,11 @@ describe("UI-01 mounted comment operation ownership", () => {
     press(f.composeComment(), "Send comment");
     f.replacePost({ ...f.post, likes: 2 });
     f.renderCard();
+    await drain();
     f.commentTask.reject(new Error("synthetic offline"));
     await drain();
     const tree = f.renderCard();
-    expect(labeled(tree, "Comment text").props.editable).toBe(true);
+    expect(labeled(tree, "Comment text").props.editable).toBe(false);
     expect(labeled(tree, "Comment text").props.value).toBe("Synthetic draft");
     expect(labeled(tree, "Send comment").props.disabled).toBe(false);
     expect(f.notify).toHaveBeenCalledOnce();
@@ -594,6 +679,7 @@ describe("UI-01 mounted comment operation ownership", () => {
       const f = fixture();
       press(f.composeComment(), "Send comment");
       f.renderCard();
+      await drain();
       f.card.unmount();
       if (outcome === "success") f.commentTask.resolve({});
       else f.commentTask.reject(new Error("offline"));

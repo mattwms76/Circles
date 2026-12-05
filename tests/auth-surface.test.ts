@@ -47,6 +47,9 @@ vi.mock("react", async (importOriginal) => {
 
   return {
     ...actual,
+    useContext: () => ({ user: null, authState: "guest" }),
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <T>(callback: T) => callback,
     useMemo: <T>(factory: () => T) => factory(),
     useEffect: (effect: HookEffect) => {
@@ -209,7 +212,11 @@ function findElements(
 
   const visit = (value: ReactNode) => {
     if (!isValidElement<ElementProps>(value)) return;
-    if (value.type === type) found.push(value);
+    if (
+      value.type === type &&
+      (type !== STATUS_MESSAGE || Boolean(value.props.message))
+    )
+      found.push(value);
     Children.forEach(value.props.children, visit);
   };
 
@@ -328,7 +335,7 @@ function renderProviderTree() {
 }
 
 describe("D26 auth-surface composition and keyboard behavior", () => {
-  it("gives the guest provider one compact keyboard-safe dialog frame and close owner", () => {
+  it("gives the guest provider one compact keyboard-safe dialog frame and close owner", async () => {
     resetHooks({
       0: true,
       1: { message: "Please try again.", tone: "error" },
@@ -370,6 +377,7 @@ describe("D26 auth-surface composition and keyboard behavior", () => {
     const guestClose = findOnly(tree, "IconButton");
     expect(guestClose.props.label).toBe("Close sign in");
     invokeWithoutArguments(guestClose.props.onPress);
+    await new Promise<void>((resolve) => setImmediate(resolve));
     expect(hookStore.stateValues[0]).toBe(false);
 
     const embeddedForm = findOnly(tree, EmailAuthForm);
@@ -503,6 +511,7 @@ describe("D26 auth-surface composition and keyboard behavior", () => {
       preserveState: true,
     }).tree;
     invokeWithoutArguments(findInput(tree, "Password").props.onSubmitEditing);
+    await new Promise<void>((resolve) => setImmediate(resolve));
     expect(mocks.signInWithEmailPassword).toHaveBeenCalledWith(
       "ari@example.test",
       "not-retained",
@@ -516,6 +525,7 @@ describe("D26 auth-surface composition and keyboard behavior", () => {
     }
 
     invokeWithoutArguments(findOnly(tree, "IconButton").props.onPress);
+    await new Promise<void>((resolve) => setImmediate(resolve));
     expect(requestOptions.signal.aborted).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(hookStore.stateValues[4]).toBe("");
@@ -526,3 +536,32 @@ describe("D26 auth-surface composition and keyboard behavior", () => {
     expect(onAuthenticated).not.toHaveBeenCalled();
   });
 });
+
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => undefined,
+  getGoogleAuthAvailability: async () => ({
+    enabled: false,
+    ready: false,
+    protocol: "google_oidc",
+    reason: "disabled",
+  }),
+}));
+
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: vi.fn(),
+  requestMediaLibraryPermissionsAsync: vi.fn(),
+}));
+
+vi.mock("../hooks/text-outbox-context", () => ({
+  TextOutboxProvider: ({ children }: { children: unknown }) => children,
+  useTextOutbox: () => null,
+}));
+
+vi.mock("../components/google-auth-control", () => ({
+  GoogleAuthControl: () => null,
+}));
+
+vi.mock("../lib/invite-intent", () => ({
+  invitationAuthReturnPath: async () => null,
+  clearInviteIntent: async () => undefined,
+}));

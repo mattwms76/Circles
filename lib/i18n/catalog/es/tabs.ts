@@ -1,0 +1,16 @@
+export const tabs = {
+  forYou: "Para ti",
+  people: "Personas",
+  circles: "Círculos",
+  posts: "Publicaciones",
+  live: "En vivo",
+  all: "Todo",
+  direct: "Directos",
+  home: "Inicio",
+  feed: "Muro",
+  members: "Miembros",
+  about: "Acerca de",
+  manage: "Gestionar",
+  moments: "Momentos",
+  saved: "Guardados",
+} as const;

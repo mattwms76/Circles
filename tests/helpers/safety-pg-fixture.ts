@@ -82,6 +82,7 @@ export const FOUNDATION_SUCCESSOR_MIGRATIONS = [
   "operations/migrations/0063_circles_live_cleanup.sql",
   "operations/migrations/0064_circles_write_receipts.sql",
   "operations/migrations/0065_circles_categories_invites.sql",
+  "operations/migrations/0066_circles_push_locale.sql",
 ];
 export const SAFETY_FIXTURE_MIGRATIONS = [
   ...SAFETY_BASELINE_MIGRATIONS,

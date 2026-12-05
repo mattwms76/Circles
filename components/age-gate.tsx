@@ -1,3 +1,4 @@
+import { AgeVerificationProgress } from "./age-verification-progress";
 import React, { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { usePathname } from "expo-router";
@@ -28,7 +29,13 @@ import { t } from "../lib/i18n";
  * people, post, circle, live and media read without a session.
  */
 function isSignedOutRoute(pathname: string): boolean {
-  return pathname.startsWith("/oauth") || pathname.startsWith("/account");
+  return (
+    pathname.startsWith("/oauth") ||
+    pathname.startsWith("/account") ||
+    (pathname.startsWith("/invite/") &&
+      pathname.slice(8).length <= 128 &&
+      !pathname.slice(8).includes("/"))
+  );
 }
 
 export function AgeGate({ children }: { children: React.ReactNode }) {
@@ -80,6 +87,8 @@ function AgeShell({
 }) {
   return (
     <ScrollView
+      showsHorizontalScrollIndicator={false}
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={{
         flexGrow: 1,
         justifyContent: "center",
@@ -125,6 +134,7 @@ function AgePendingScreen() {
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {t("ageGate.wereConfirmingYourAgeYoullBe")}
       </T>
+      <AgeVerificationProgress />
     </AgeShell>
   );
 }

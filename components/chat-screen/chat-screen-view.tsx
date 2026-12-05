@@ -35,9 +35,12 @@ export function ChatScreenView({
   send,
   sendDisabled,
   sendMessage,
+  queueMessage,
+  typingCount,
+  chatWriteAuthority,
   sendingMedia,
   setIdentityExpanded,
-  setText,
+  changeChatText,
   showLogin,
   text,
   user,
@@ -68,9 +71,12 @@ export function ChatScreenView({
   | "send"
   | "sendDisabled"
   | "sendMessage"
+  | "queueMessage"
+  | "typingCount"
+  | "chatWriteAuthority"
   | "sendingMedia"
   | "setIdentityExpanded"
-  | "setText"
+  | "changeChatText"
   | "showLogin"
   | "text"
   | "user"
@@ -170,6 +176,7 @@ export function ChatScreenView({
         ) : (
           <>
             <ChatThread
+              authorizedConversation={authorizedConversation}
               chatMediaWidth={chatMediaWidth}
               hasOlderPageError={hasOlderPageError}
               isFetchingEarlierMessages={isFetchingEarlierMessages}
@@ -190,8 +197,11 @@ export function ChatScreenView({
               send={send}
               sendDisabled={sendDisabled}
               sendMessage={sendMessage}
+              queueMessage={queueMessage}
+              typingCount={typingCount}
+              chatWriteAuthority={chatWriteAuthority}
               sendingMedia={sendingMedia}
-              setText={setText}
+              changeChatText={changeChatText}
               text={text}
             />
           </>

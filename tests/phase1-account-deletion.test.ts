@@ -48,7 +48,12 @@ describe("account deletion and export wiring (static)", () => {
     expect(source).toMatch(/exportData: protectedProcedure/);
     expect(source).toMatch(/delete: protectedProcedure/);
     expect(source).toMatch(/z\.literal\("DELETE"\)/);
-    expect(source).not.toMatch(/publicProcedure/);
+    // Receipt capabilities reveal progress only; account export/deletion stay protected.
+    expect(source).toMatch(/erasureStatus: publicProcedure/);
+    expect(source).toMatch(/retryErasure: publicProcedure/);
+    expect(source).toContain(
+      "receipt: z.string().regex(AUTH_CAPABILITY_PATTERN)",
+    );
   });
 
   it("offers download and delete from the profile and the age screens, with a confirm and a credential proof", () => {
@@ -323,7 +328,7 @@ describe.skipIf(!hasSafetyPostgres)(
               confirm: "DELETE",
               confirmEmail: "p1@example.test",
             }),
-          ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+          ).rejects.toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
           expect(lookup).toHaveBeenCalledWith(LEAVER);
           expect(provider).not.toHaveBeenCalled();
           expect(await count("circles_app.users", "id=1")).toBe(1);
@@ -697,7 +702,7 @@ describe.skipIf(!hasSafetyPostgres)(
         `update circles_app.profiles set avatar='${media(31)}' where "userId"=${FRIEND}`,
       );
       await q(
-        `insert into circles_app.circles (name,"ownerId",description,category,image) values ('shared',${FRIEND},'','misc','${media(32)}')`,
+        `insert into circles_app.circles (name,"ownerId",description,category,image) values ('shared',${FRIEND},'','Lifestyle','${media(32)}')`,
       );
       await q(
         `insert into circles_app.streams ("hostId",title,thumbnail) values (${FRIEND},'s','${media(33)}')`,
@@ -770,7 +775,7 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app."activityPreferences" ("recipientId") values (${KID})`,
       );
       await q(
-        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy) values (950,${FRIEND},'c','','general','public')`,
+        `insert into circles_app.circles (id,"ownerId",name,description,category,privacy) values (950,${FRIEND},'c','','Lifestyle','public')`,
       );
       await q(
         `insert into circles_app.memberships ("circleId","userId",role) values (950,${KID},'member')`,

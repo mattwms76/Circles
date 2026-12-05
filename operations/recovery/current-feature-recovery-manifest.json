@@ -70,7 +70,11 @@
     },
     {
       "relation": "circles_auth.provider_erasure_receipts",
-      "columns": ["receipt_fingerprint", "created_at", "upstream_unavailable"]
+      "columns": [
+        "receipt_fingerprint",
+        "created_at",
+        "upstream_unavailable"
+      ]
     },
     {
       "relation": "circles_auth.security_authorities",
@@ -83,7 +87,12 @@
     },
     {
       "relation": "circles_identity.google_subjects",
-      "columns": ["issuer", "subject", "user_id", "created_at"]
+      "columns": [
+        "issuer",
+        "subject",
+        "user_id",
+        "created_at"
+      ]
     },
     {
       "relation": "circles_publish.commentWriteReceipts",
@@ -109,7 +118,12 @@
     },
     {
       "relation": "circles_app.circleInviteAcceptances",
-      "columns": ["inviteId", "userId", "membershipId", "acceptedAt"]
+      "columns": [
+        "inviteId",
+        "userId",
+        "membershipId",
+        "acceptedAt"
+      ]
     },
     {
       "relation": "circles_app.circleInvites",
@@ -161,7 +175,14 @@
     },
     {
       "relation": "circles_app.moderationActions",
-      "columns": ["id", "caseId", "reviewerId", "decision", "note", "createdAt"]
+      "columns": [
+        "id",
+        "caseId",
+        "reviewerId",
+        "decision",
+        "note",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.moderationAppeals",
@@ -202,7 +223,12 @@
     },
     {
       "relation": "circles_app.activityCirclePreferences",
-      "columns": ["recipientId", "circleId", "muted", "updatedAt"]
+      "columns": [
+        "recipientId",
+        "circleId",
+        "muted",
+        "updatedAt"
+      ]
     },
     {
       "relation": "circles_app.users",
@@ -256,7 +282,14 @@
     },
     {
       "relation": "circles_app.memberships",
-      "columns": ["id", "circleId", "userId", "role", "createdAt", "updatedAt"]
+      "columns": [
+        "id",
+        "circleId",
+        "userId",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     {
       "relation": "circles_app.posts",
@@ -274,15 +307,33 @@
     },
     {
       "relation": "circles_app.reactions",
-      "columns": ["id", "postId", "userId", "type", "createdAt"]
+      "columns": [
+        "id",
+        "postId",
+        "userId",
+        "type",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.bookmarks",
-      "columns": ["id", "postId", "userId", "createdAt"]
+      "columns": [
+        "id",
+        "postId",
+        "userId",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.comments",
-      "columns": ["id", "postId", "authorId", "text", "createdAt", "updatedAt"]
+      "columns": [
+        "id",
+        "postId",
+        "authorId",
+        "text",
+        "createdAt",
+        "updatedAt"
+      ]
     },
     {
       "relation": "circles_app.conversations",
@@ -323,7 +374,12 @@
     },
     {
       "relation": "circles_app.follows",
-      "columns": ["id", "followerId", "followingId", "createdAt"]
+      "columns": [
+        "id",
+        "followerId",
+        "followingId",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.reports",
@@ -365,7 +421,11 @@
     },
     {
       "relation": "circles_app.rateLimitBuckets",
-      "columns": ["bucketKey", "windowStartedAt", "attempts"]
+      "columns": [
+        "bucketKey",
+        "windowStartedAt",
+        "attempts"
+      ]
     },
     {
       "relation": "circles_app.devicePushTokens",
@@ -377,16 +437,25 @@
         "createdAt",
         "updatedAt",
         "installationSecretHash",
-        "pushEnabled"
+        "pushEnabled",
+        "locale"
       ]
     },
     {
       "relation": "circles_app.socialSeedMarkers",
-      "columns": ["key", "completedAt"]
+      "columns": [
+        "key",
+        "completedAt"
+      ]
     },
     {
       "relation": "circles_app._dataMigrations",
-      "columns": ["key", "sourceTree", "completedAt", "summary"]
+      "columns": [
+        "key",
+        "sourceTree",
+        "completedAt",
+        "summary"
+      ]
     },
     {
       "relation": "circles_app.applicationSessions",
@@ -419,7 +488,11 @@
     },
     {
       "relation": "circles_app.activeHostLeases",
-      "columns": ["hostId", "streamId", "lastHeartbeatAt"]
+      "columns": [
+        "hostId",
+        "streamId",
+        "lastHeartbeatAt"
+      ]
     },
     {
       "relation": "circles_app.liveViewers",
@@ -448,7 +521,13 @@
     },
     {
       "relation": "circles_app.liveViewerMutes",
-      "columns": ["id", "streamId", "userId", "mutedBy", "createdAt"]
+      "columns": [
+        "id",
+        "streamId",
+        "userId",
+        "mutedBy",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.scheduledStreams",
@@ -478,11 +557,18 @@
     },
     {
       "relation": "circles_app.teenGraduationReminders",
-      "columns": ["userId", "sentAt"]
+      "columns": [
+        "userId",
+        "sentAt"
+      ]
     },
     {
       "relation": "circles_app.postVideoPosters",
-      "columns": ["postId", "poster", "createdAt"]
+      "columns": [
+        "postId",
+        "poster",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.liveChat",
@@ -510,15 +596,29 @@
     },
     {
       "relation": "circles_app.userBlocks",
-      "columns": ["id", "blockerId", "blockedId", "createdAt"]
+      "columns": [
+        "id",
+        "blockerId",
+        "blockedId",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.userMutes",
-      "columns": ["id", "muterId", "mutedId", "createdAt"]
+      "columns": [
+        "id",
+        "muterId",
+        "mutedId",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.userBlockCutoffs",
-      "columns": ["blockerId", "blockedId", "blockedAt"]
+      "columns": [
+        "blockerId",
+        "blockedId",
+        "blockedAt"
+      ]
     },
     {
       "relation": "circles_app.directMessageRequests",
@@ -533,7 +633,13 @@
     },
     {
       "relation": "circles_app.safetyReportAttempts",
-      "columns": ["id", "reporterId", "targetType", "targetId", "createdAt"]
+      "columns": [
+        "id",
+        "reporterId",
+        "targetType",
+        "targetId",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.safetyReports",
@@ -568,7 +674,12 @@
     },
     {
       "relation": "circles_app.accountSuspensions",
-      "columns": ["userId", "reason", "suspendedBy", "createdAt"]
+      "columns": [
+        "userId",
+        "reason",
+        "suspendedBy",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.safetyAdminActions",
@@ -585,11 +696,22 @@
     },
     {
       "relation": "circles_app.circleBans",
-      "columns": ["id", "circleId", "userId", "bannedBy", "createdAt"]
+      "columns": [
+        "id",
+        "circleId",
+        "userId",
+        "bannedBy",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.postShares",
-      "columns": ["id", "postId", "userId", "createdAt"]
+      "columns": [
+        "id",
+        "postId",
+        "userId",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_app.circleMemberAudit",
@@ -622,7 +744,11 @@
     },
     {
       "relation": "circles_stories.story_views",
-      "columns": ["storyId", "viewerId", "watchedAt"]
+      "columns": [
+        "storyId",
+        "viewerId",
+        "watchedAt"
+      ]
     },
     {
       "relation": "circles_publish.postPublishReceipts",
@@ -636,15 +762,28 @@
     },
     {
       "relation": "circles_publish.mediaObjects",
-      "columns": ["key", "bytes", "createdAt"]
+      "columns": [
+        "key",
+        "bytes",
+        "createdAt"
+      ]
     },
     {
       "relation": "circles_publish.circlePrompts",
-      "columns": ["circleId", "body", "updatedBy", "updatedAt"]
+      "columns": [
+        "circleId",
+        "body",
+        "updatedBy",
+        "updatedAt"
+      ]
     },
     {
       "relation": "circles_publish.promptPosts",
-      "columns": ["postId", "circleId", "promptBody"]
+      "columns": [
+        "postId",
+        "circleId",
+        "promptBody"
+      ]
     }
   ],
   "additional_durable_relations": [
@@ -682,58 +821,297 @@
     "full_database_archive": "separate_owner_approved_encrypted_archive"
   },
   "runtime_dml": {
-    "liveCleanupJobs": ["SELECT", "INSERT", "DELETE"],
-    "circleInvites": ["SELECT", "INSERT"],
-    "circleInviteAcceptances": ["SELECT", "INSERT"],
-    "moderationCases": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "moderationActions": ["SELECT", "INSERT"],
-    "moderationAppeals": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "activityItems": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "activityPreferences": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "activityCirclePreferences": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "users": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "profiles": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "circles": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "memberships": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "posts": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "reactions": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "bookmarks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "comments": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "conversations": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "conversationParticipants": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "messages": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "follows": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "reports": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "socialUploads": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "mediaDeletionJobs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "rateLimitBuckets": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "devicePushTokens": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "socialSeedMarkers": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "_dataMigrations": ["SELECT"],
-    "applicationSessions": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "streams": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "activeHostLeases": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "liveViewers": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "liveSignals": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "liveViewerMutes": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "scheduledStreams": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "teenGraduationChoices": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "teenGraduationReminders": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "postVideoPosters": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "liveChat": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "userAgeRecords": ["SELECT", "INSERT"],
-    "userBlocks": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "userMutes": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "userBlockCutoffs": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "directMessageRequests": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "safetyReportAttempts": ["SELECT", "INSERT"],
-    "safetyReports": ["SELECT", "INSERT", "UPDATE"],
-    "contentTakedowns": ["SELECT", "INSERT", "DELETE"],
-    "accountSuspensions": ["SELECT", "INSERT", "DELETE"],
-    "safetyAdminActions": ["SELECT", "INSERT"],
-    "circleBans": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-    "postShares": ["SELECT", "INSERT", "DELETE"],
-    "circleMemberAudit": ["SELECT", "INSERT"]
+    "liveCleanupJobs": [
+      "SELECT",
+      "INSERT",
+      "DELETE"
+    ],
+    "circleInvites": [
+      "SELECT",
+      "INSERT"
+    ],
+    "circleInviteAcceptances": [
+      "SELECT",
+      "INSERT"
+    ],
+    "moderationCases": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "moderationActions": [
+      "SELECT",
+      "INSERT"
+    ],
+    "moderationAppeals": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "activityItems": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "activityPreferences": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "activityCirclePreferences": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "users": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "profiles": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "circles": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "memberships": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "posts": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "reactions": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "bookmarks": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "comments": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "conversations": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "conversationParticipants": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "messages": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "follows": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "reports": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "socialUploads": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "mediaDeletionJobs": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "rateLimitBuckets": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "devicePushTokens": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "socialSeedMarkers": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "_dataMigrations": [
+      "SELECT"
+    ],
+    "applicationSessions": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "streams": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "activeHostLeases": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "liveViewers": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "liveSignals": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "liveViewerMutes": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "scheduledStreams": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "teenGraduationChoices": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "teenGraduationReminders": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "postVideoPosters": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "liveChat": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "userAgeRecords": [
+      "SELECT",
+      "INSERT"
+    ],
+    "userBlocks": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "userMutes": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "userBlockCutoffs": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "directMessageRequests": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "safetyReportAttempts": [
+      "SELECT",
+      "INSERT"
+    ],
+    "safetyReports": [
+      "SELECT",
+      "INSERT",
+      "UPDATE"
+    ],
+    "contentTakedowns": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "accountSuspensions": [
+      "SELECT",
+      "INSERT",
+      "DELETE"
+    ],
+    "safetyAdminActions": [
+      "SELECT",
+      "INSERT"
+    ],
+    "circleBans": [
+      "SELECT",
+      "INSERT",
+      "UPDATE",
+      "DELETE"
+    ],
+    "postShares": [
+      "SELECT",
+      "INSERT",
+      "DELETE"
+    ],
+    "circleMemberAudit": [
+      "SELECT",
+      "INSERT"
+    ]
   },
   "exact_policy_sets": {
     "current_full": {
@@ -800,11 +1178,11 @@
     },
     {
       "path": "drizzle/schema.ts",
-      "sha256": "4646437632cbe71b25af77ff27d8e06c8ec35f7baa42256b0802c860d7a9636d"
+      "sha256": "b6d11abf7fc947e9947cd95473c3ab9d2f2b00fa44c131a4ff4396e623b5d7d5"
     },
     {
       "path": "drizzle/session-schema.ts",
-      "sha256": "79752696b12e68fbdfc266b89b5acf6be1599a6e917ddbac4e8d6d4b56d335c1"
+      "sha256": "3b0e08c4d2d700a5a10324357e6a028715976055705fe9878fc6850de7515330"
     },
     {
       "path": "drizzle/stories-schema.ts",
@@ -1079,8 +1457,12 @@
       "sha256": "ef354f359edc7346b8419e4440b6e73ab822243297054b49f288592b21322737"
     },
     {
+      "path": "operations/migrations/0066_circles_push_locale.sql",
+      "sha256": "932e3fdefdf59a5009b6231d0cb3c2d0d05543b2ae8b680c735ca0e0a7ef375f"
+    },
+    {
       "path": "operations/recovery/foundation-catalog.json",
-      "sha256": "c2f2e9ee01d16c952913a1bec6ba90cbfe338cc1556adf166ed64980c82af33b"
+      "sha256": "36a11c0276db6605402399c9baee4fd85745422b5767c45de9d86c8948f3f011"
     },
     {
       "path": "scripts/recovery-ciphertext.mjs",
@@ -1096,15 +1478,15 @@
     },
     {
       "path": "shared/database-foundation-contract.mjs",
-      "sha256": "5b661378a0ebbb663e6b5c3c7ebad4cd88bdbab7b23252326cce76728cfdd6dd"
+      "sha256": "dbf6c5b84419c1d24e1938992254a4315b91f2609de6d5ff0249812e65910216"
     },
     {
       "path": "shared/database-mandatory-contract.mjs",
-      "sha256": "51a649f475de7ababbcc2b3bf1c0327cf93719d11c193b0d1b3a13b41e7d14f9"
+      "sha256": "c457b72eb599c51f202df4e9795b82316c345e924b02ec41a3c8fdf6c1279ed7"
     },
     {
       "path": "shared/database-recovery-contract.mjs",
-      "sha256": "935c78c9ba446dc38d4a1d8d16d1e8321a98ca7d4202f61c86b69482f0b6da62"
+      "sha256": "da17222cd117dd95bc425d577e78cd389138c071adfe1e9b91bb28d2be4c84b2"
     }
   ],
   "migration_inventory": [
@@ -1379,8 +1761,12 @@
     {
       "path": "operations/migrations/0065_circles_categories_invites.sql",
       "sha256": "ef354f359edc7346b8419e4440b6e73ab822243297054b49f288592b21322737"
+    },
+    {
+      "path": "operations/migrations/0066_circles_push_locale.sql",
+      "sha256": "932e3fdefdf59a5009b6231d0cb3c2d0d05543b2ae8b680c735ca0e0a7ef375f"
     }
   ],
   "integration_rule": "Accept actual 0061-0066 deltas first; extend mandatory columns, DML, policies, sequences, auxiliary relations and fixtures together. Regeneration is source preparation, never rollout or restore assurance.",
-  "contract_sha256": "43744c3556877f68b5ffcf5897a005277a2dd817da989ea6225bcd7493ad0124"
+  "contract_sha256": "4333667353538f8f9e65726fefd902332e8993380df7c9548743a406c379b5a5"
 }

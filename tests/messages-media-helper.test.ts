@@ -74,11 +74,12 @@ describe("messages/profile/media UI retry controls", () => {
   });
 
   it("keeps one message operation and upload across an explicit uncertain retry", () => {
-    expect(chatScreen).toContain(
-      "compositionRetryId.current ?? createMessageCompositionRetryId()",
-    );
+    expect(chatScreen).toContain("!writer.current() && asset && !media");
     expect(chatScreen).toContain("uploadedMediaUrl.current ?? undefined");
-    expect(chatScreen).toContain("clientMessageId,");
+    expect(chatScreen).toContain("await writer.execute(");
+    const writes = readLocalizedSource("lib/receipt-write-client.ts", "utf8");
+    expect(writes).toContain("clientMessageId: operationId");
+    expect(writes).toContain("adapter.reconcile(input, actor)");
     expect(chatScreen).toContain("setUncertainDeliveryOperation(operation)");
     expect(chatScreen).toContain("isCurrentMessageCompositionOperation(");
     expect(chatScreen).toContain("if (sendWasAttempted)");

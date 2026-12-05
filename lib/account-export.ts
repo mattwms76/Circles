@@ -12,6 +12,7 @@ export type ExportFirstPage = Record<string, unknown> & {
   };
 };
 export type ExportSectionPage = {
+  exportActorId?: number;
   rows: unknown[];
   nextAfterId: number | string | null;
 };
@@ -25,7 +26,11 @@ export async function collectFullExport(
     section: string;
     afterId: number | string;
   }) => Promise<ExportSectionPage>,
+  boundary?: { assertCurrent: () => void; actorId: number },
 ): Promise<Record<string, unknown>> {
+  boundary?.assertCurrent();
+  if (boundary && first.exportActorId !== boundary.actorId)
+    throw new Error("Export account changed.");
   const result: Record<string, unknown> = { ...first };
   const truncated = first.pagination?.truncated ?? {};
   const incomplete: string[] = [];
@@ -37,7 +42,11 @@ export async function collectFullExport(
     let cursor = startAfter;
     let pages = 0;
     while (cursor !== null && pages < MAX_EXPORT_PAGES_PER_SECTION) {
+      boundary?.assertCurrent();
       const page = await fetchSection({ section, afterId: cursor });
+      boundary?.assertCurrent();
+      if (boundary && page.exportActorId !== boundary.actorId)
+        throw new Error("Export account changed.");
       rows.push(...page.rows);
       cursor = page.nextAfterId;
       pages += 1;
@@ -48,6 +57,7 @@ export async function collectFullExport(
     if (cursor !== null || startAfter === null) incomplete.push(section);
   }
 
+  boundary?.assertCurrent();
   delete result.pagination;
   if (incomplete.length) result.incompleteSections = incomplete;
   return result;

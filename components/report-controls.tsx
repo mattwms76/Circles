@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useSafetyActionScope } from "../hooks/use-safety-action-scope";
 import { View, type HostInstance } from "react-native";
 
 import { useCircles } from "@/hooks/circles-context";
@@ -15,6 +16,15 @@ import { useContentActionsData } from "../hooks/server/use-content-actions-data"
 import { useReportButtonData } from "../hooks/server/use-report-button-data";
 import { t } from "../lib/i18n";
 
+const REPORT_REASON_KEYS = {
+  "Harassment or bullying": "safety.reasonHarassment",
+  "Hate or violence": "safety.reasonHate",
+  "Sexual or inappropriate content": "safety.reasonSexual",
+  "Child safety concern": "safety.reasonChild",
+  "Spam or scam": "safety.reasonSpam",
+  "Something else": "safety.reasonOther",
+} as const;
+
 /**
  * Files a report with the platform safety team. Reporters stay anonymous and a reason is
  * always required: callers only submit one of {@link REPORT_REASONS}.
@@ -28,22 +38,39 @@ export function useReport({
   targetId: number;
   onSent?: () => void;
 }) {
-  const { notify, requireAuth } = useCircles();
+  const { user, notify, requireAuth } = useCircles();
+  const scope = useSafetyActionScope(
+    user?.id ?? null,
+    `${targetType}:${targetId}`,
+  );
+  const flight = useRef(false);
   const { report } = useReportButtonData();
-  const [sent, setSent] = useState(false);
+  const identity = `${user?.id ?? "guest"}:${targetType}:${targetId}`;
+  const [sentScope, setSentScope] = useState<string | null>(null);
+  const sent = sentScope === identity;
 
   function submit(reason: ReportReason) {
+    const operation = scope.capture();
+    if (!operation || flight.current || sent) return;
     requireAuth(() => {
+      if (!scope.isCurrent(operation)) return;
+      flight.current = true;
       report.mutate(
-        { targetType, targetId, reason },
+        { targetType, targetId, reason, viewerScope: operation.actorId },
         {
           onSuccess: () => {
-            setSent(true);
+            if (!scope.isCurrent(operation)) return;
+            setSentScope(identity);
             onSent?.();
             notify(t("safety.reportReceivedThankYouForHelping"), "success");
           },
-          onError: () =>
-            notify(t("safety.weCouldntSendYourReportTry"), "error"),
+          onError: () => {
+            if (scope.isCurrent(operation))
+              notify(t("safety.weCouldntSendYourReportTry"), "error");
+          },
+          onSettled: () => {
+            flight.current = false;
+          },
         },
       );
     });
@@ -75,9 +102,10 @@ export function ReportReasons({
       {REPORT_REASONS.map((reason) => (
         <Button
           key={reason}
-          title={reason}
+          title={t(REPORT_REASON_KEYS[reason])}
           secondary
           loading={pending}
+          disabled={pending}
           onPress={() => onPick(reason)}
         />
       ))}
@@ -146,29 +174,60 @@ function useContentDelete({
   targetType,
   targetId,
   onRemoved,
+  manager = false,
+  enabled = true,
 }: {
   targetType: "comment" | "message";
   targetId: number;
   onRemoved?: () => void;
+  manager?: boolean;
+  enabled?: boolean;
 }) {
-  const { notify } = useCircles();
+  const { user, notify } = useCircles();
+  const scope = useSafetyActionScope(
+    user?.id ?? null,
+    `${targetType}:${targetId}:${manager}`,
+    enabled,
+  );
+  const flight = useRef(false);
   const { del, delMessage } = useContentActionsData();
-  const noun = targetType === "comment" ? "comment" : "message";
+  const noun =
+    targetType === "comment"
+      ? t("safety.commentNoun")
+      : t("safety.messageNoun");
 
   async function remove() {
+    const operation = scope.capture();
+    if (!operation || flight.current) return;
+    flight.current = true;
     const ok = await confirmAction(
-      t("safety.deleteThis", { noun }),
+      manager
+        ? t("safety.removeContentQuestion", { noun })
+        : t("safety.deleteThis", { noun }),
       t("safety.itWillDisappearForEveryone"),
-      t("common.delete"),
+      manager ? t("moderation.remove") : t("common.delete"),
     );
-    if (!ok) return;
+    if (!ok || !scope.isCurrent(operation)) {
+      flight.current = false;
+      return;
+    }
     try {
       if (targetType === "comment")
-        await del.mutateAsync({ commentId: targetId });
-      else await delMessage.mutateAsync({ messageId: targetId });
-      onRemoved?.();
+        await del.mutateAsync({
+          commentId: targetId,
+          viewerScope: operation.actorId,
+        });
+      else
+        await delMessage.mutateAsync({
+          messageId: targetId,
+          viewerScope: operation.actorId,
+        });
+      if (scope.isCurrent(operation)) onRemoved?.();
     } catch {
-      notify(t("safety.couldntDeleteThatTryAgain", { noun }), "error");
+      if (scope.isCurrent(operation))
+        notify(t("safety.couldntDeleteThatTryAgain", { noun }), "error");
+    } finally {
+      flight.current = false;
     }
   }
 
@@ -180,38 +239,50 @@ export function ContentActions({
   targetType,
   targetId,
   own,
+  canManage = false,
+  enabled = true,
   onRemoved,
 }: {
   targetType: "comment" | "message";
   targetId: number;
   own: boolean;
+  canManage?: boolean;
+  enabled?: boolean;
   onRemoved?: () => void;
 }) {
   const { remove, noun, pending } = useContentDelete({
     targetType,
     targetId,
     onRemoved,
+    manager: !own && canManage,
+    enabled,
   });
 
   return (
     <View style={{ flexDirection: "row", gap: SPACE[8], flexWrap: "wrap" }}>
-      {own ? (
+      {own || canManage ? (
         <Button
-          title={t("common.delete")}
+          title={own ? t("common.delete") : t("moderation.remove")}
           icon="trash-outline"
-          accessibilityLabel={t("safety.deleteMy", { noun })}
+          accessibilityLabel={
+            own
+              ? t("safety.deleteMy", { noun })
+              : t("safety.removeContent", { noun })
+          }
           secondary
           loading={pending}
+          disabled={!enabled || pending}
           onPress={() => void remove()}
         />
-      ) : (
+      ) : null}
+      {!own && enabled ? (
         <ReportButton
           targetType={targetType}
           targetId={targetId}
-          targetLabel={`this ${noun}`}
+          targetLabel={t("safety.thisContent", { noun })}
           compact
         />
-      )}
+      ) : null}
     </View>
   );
 }
@@ -225,6 +296,8 @@ export function ContentActionsMenu({
   targetType,
   targetId,
   own,
+  canManage = false,
+  enabled = true,
   onRemoved,
   visible,
   onClose,
@@ -234,6 +307,8 @@ export function ContentActionsMenu({
   targetType: "comment" | "message";
   targetId: number;
   own: boolean;
+  canManage?: boolean;
+  enabled?: boolean;
   onRemoved?: () => void;
   visible: boolean;
   onClose: () => void;
@@ -245,37 +320,58 @@ export function ContentActionsMenu({
     setStep("actions");
     onClose();
   };
-  const removal = useContentDelete({ targetType, targetId, onRemoved });
+  const removal = useContentDelete({
+    targetType,
+    targetId,
+    onRemoved,
+    manager: !own && canManage,
+    enabled,
+  });
   const report = useReport({ targetType, targetId, onSent: close });
   const noun = removal.noun;
 
-  const items: ActionMenuItem[] = own
-    ? [
-        {
-          key: "delete",
-          label: t("safety.delete", { noun }),
-          icon: "trash-outline",
-          accessibilityLabel: t("safety.deleteMy", { noun }),
-          destructive: true,
-          disabled: removal.pending,
-          onSelect: () => void removal.remove(),
-        },
-      ]
-    : [
-        {
-          key: "report",
-          label: report.sent
-            ? t("safety.reported")
-            : t("safety.report3", { noun }),
-          icon: "flag-outline",
-          accessibilityLabel: report.sent
-            ? t("safety.youReportedThis", { noun })
-            : t("safety.reportThis", { noun }),
-          disabled: report.sent,
-          keepOpen: true,
-          onSelect: () => setStep("report"),
-        },
-      ];
+  const items: ActionMenuItem[] =
+    own || canManage
+      ? [
+          {
+            key: own ? "delete" : "remove",
+            label: own
+              ? t("safety.delete", { noun })
+              : t("safety.removeContent", { noun }),
+            icon: "trash-outline",
+            accessibilityLabel: own
+              ? t("safety.deleteMy", { noun })
+              : t("safety.removeContent", { noun }),
+            destructive: true,
+            disabled: !enabled || removal.pending,
+            onSelect: () => void removal.remove(),
+          },
+        ]
+      : [
+          {
+            key: "report",
+            label: report.sent
+              ? t("safety.reported")
+              : t("safety.report3", { noun }),
+            icon: "flag-outline",
+            accessibilityLabel: report.sent
+              ? t("safety.youReportedThis", { noun })
+              : t("safety.reportThis", { noun }),
+            disabled: report.sent,
+            keepOpen: true,
+            onSelect: () => setStep("report"),
+          },
+        ];
+
+  if (!own && canManage)
+    items.push({
+      key: "report",
+      label: t("safety.report3", { noun }),
+      icon: "flag-outline",
+      disabled: !enabled || report.sent || report.pending,
+      keepOpen: true,
+      onSelect: () => setStep("report"),
+    });
 
   return (
     <ActionMenu
@@ -287,7 +383,7 @@ export function ContentActionsMenu({
     >
       {step === "report" ? (
         <ReportReasons
-          targetLabel={`this ${noun}`}
+          targetLabel={t("safety.thisContent", { noun })}
           pending={report.pending}
           onPick={report.submit}
           onCancel={close}

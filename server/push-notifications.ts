@@ -11,9 +11,11 @@
 
 import { createHash } from "node:crypto";
 import { apiError } from "./api-error";
-import { and, eq, isNull, or, isNotNull } from "drizzle-orm";
+import { and, eq, isNull, or, isNotNull, asc, gt } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
 import { requireDb } from "./require-db";
+import { genericPushCopy } from "./locale-copy";
+import { productionLocale, type ProductionLocale } from "../shared/locale";
 import { errorKind, logWarning } from "./log";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -159,6 +161,7 @@ export async function registerDevicePushToken(
   input: {
     token: string;
     platform: string;
+    locale?: ProductionLocale;
     installationSecret?: string;
     previousUserId?: number | null;
   },
@@ -178,6 +181,7 @@ export async function registerDevicePushToken(
       userId,
       expoPushToken: input.token,
       platform: input.platform,
+      locale: productionLocale(input.locale),
       installationSecretHash: hash,
       pushEnabled: true,
     })
@@ -186,6 +190,7 @@ export async function registerDevicePushToken(
       set: {
         userId,
         platform: input.platform,
+        locale: productionLocale(input.locale),
         installationSecretHash: hash,
         pushEnabled: true,
         updatedAt: new Date(),
@@ -258,33 +263,47 @@ export async function notifyUserPush(
 ): Promise<void> {
   try {
     const db = await requireDb();
-    const rows = await db
-      .select({ expoPushToken: devicePushTokens.expoPushToken })
-      .from(devicePushTokens)
-      .where(
-        and(
-          eq(devicePushTokens.userId, userId),
-          eq(devicePushTokens.pushEnabled, true),
-          isNotNull(devicePushTokens.installationSecretHash),
-        ),
-      );
-    if (rows.length === 0) return;
-    const summary = await sendExpoPush(
-      rows.map((row) => row.expoPushToken),
-      // Queued sends cannot be recalled after handover. Never expose private
-      // previews, account IDs, resource IDs, or event kinds on this wire.
-      { title: "Circles", body: "Open Circles to check for updates." },
-    );
-    for (const token of summary.invalidTokens) {
-      await db
-        .update(devicePushTokens)
-        .set({ pushEnabled: false })
+    let cursor = 0;
+    // Ten bounded pages per attempt; no unbounded select or private wire metadata.
+    for (let page = 0; page < 10; page += 1) {
+      const rows = await db
+        .select({
+          id: devicePushTokens.id,
+          expoPushToken: devicePushTokens.expoPushToken,
+          locale: devicePushTokens.locale,
+        })
+        .from(devicePushTokens)
         .where(
           and(
-            eq(devicePushTokens.expoPushToken, token),
             eq(devicePushTokens.userId, userId),
+            eq(devicePushTokens.pushEnabled, true),
+            isNotNull(devicePushTokens.installationSecretHash),
+            gt(devicePushTokens.id, cursor),
           ),
-        );
+        )
+        .orderBy(asc(devicePushTokens.id))
+        .limit(PUSH_CHUNK_SIZE);
+      if (rows.length === 0) break;
+      for (const locale of ["en", "es"] as const) {
+        const tokens = rows
+          .filter((row) => productionLocale(row.locale) === locale)
+          .map((row) => row.expoPushToken);
+        if (!tokens.length) continue;
+        const summary = await sendExpoPush(tokens, genericPushCopy(locale));
+        for (const token of summary.invalidTokens) {
+          await db
+            .update(devicePushTokens)
+            .set({ pushEnabled: false })
+            .where(
+              and(
+                eq(devicePushTokens.expoPushToken, token),
+                eq(devicePushTokens.userId, userId),
+              ),
+            );
+        }
+      }
+      cursor = rows[rows.length - 1].id;
+      if (rows.length < PUSH_CHUNK_SIZE) break;
     }
   } catch (error) {
     // Push is an enhancement; the mutation that triggered it already succeeded. Log the

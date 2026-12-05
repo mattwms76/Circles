@@ -312,16 +312,14 @@ describe("Composer lifecycle source integration (not mounted UI)", () => {
       ),
       source.indexOf("function publish()"),
     );
-    expect(
-      catchBlock.indexOf("if (!publishScopeIsCurrent(scope)) return;"),
-    ).toBeLessThan(catchBlock.indexOf("storyAttempt.reject()"));
+    expect(catchBlock.indexOf("if (!scopeIsCurrent()) return;")).toBeLessThan(
+      catchBlock.indexOf("storyAttempt.reject()"),
+    );
     const successBlock = source.slice(
       source.indexOf("const result = await story.mutateAsync(attempt)"),
       source.indexOf('} else if (snapshot.mode === "post")'),
     );
-    const fence = successBlock.indexOf(
-      "if (!publishScopeIsCurrent(scope)) return;",
-    );
+    const fence = successBlock.indexOf("if (!scopeIsCurrent()) return;");
     for (const effect of [
       "storyAttempt.clear()",
       "clearSelectedMedia()",

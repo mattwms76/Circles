@@ -16,6 +16,11 @@ const CIRCLE_CATEGORY_KEYS: Record<string, PlainMessageKey> = {
   Fitness: "categories.fitness",
   Music: "categories.music",
   Food: "categories.food",
+  Travel: "categories.travel",
+  Books: "categories.books",
+  Gaming: "categories.gaming",
+  Technology: "categories.technology",
+  Art: "categories.art",
 };
 
 export function circleCategoryLabel(category: string): string {

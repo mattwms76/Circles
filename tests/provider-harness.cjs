@@ -175,6 +175,7 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["../lib/ui-scales"] = { SPACE: {}, TYPE: {} };
   modules["@/components/email-auth-form"] = { EmailAuthForm: "EmailAuthForm" };
   modules["@/components/status-message"] = { StatusMessage: "StatusMessage" };
+  modules["../status-message"] = modules["@/components/status-message"];
   const proof = `h.${btoa(JSON.stringify({ tokenUse: "logout-only" }))}.s`;
   const values = new Map([
     ["session", `h.${btoa(JSON.stringify({ logoutCredential: proof }))}.s`],
@@ -215,6 +216,10 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   const sharedGuards = load("shared/guards.ts");
   modules["../shared/guards"] = sharedGuards;
   modules["@/shared/guards"] = sharedGuards;
+  modules["../shared/write-operations"] = load("shared/write-operations.ts");
+  const textOutbox = load("lib/text-outbox.ts");
+  modules["./text-outbox"] = textOutbox;
+  modules["../lib/text-outbox"] = textOutbox;
   const offlineDrafts = load("lib/offline-draft-outbox.ts");
   modules["./offline-draft-outbox"] = offlineDrafts;
   modules["../lib/offline-draft-outbox"] = offlineDrafts;
@@ -223,6 +228,9 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["./offline-query-cache"] = offlineCache;
   modules["../lib/offline-query-cache"] = offlineCache;
   modules["../../lib/offline-query-cache"] = offlineCache;
+  const googleFence = load("lib/google-auth-fence.ts");
+  modules["./google-auth-fence"] = googleFence;
+  modules["./text-outbox-copy"] = load("lib/text-outbox-copy.ts");
   const clientSession = load("lib/client-session.ts");
   modules["@/lib/client-session"] = clientSession;
   const transitions = load("hooks/native-login-transition.ts");
@@ -263,6 +271,22 @@ exports.runScenario = async function runScenario(mode, options = {}) {
     isError: false,
     refetch: async () => ({ data: authQuery.data }),
   };
+  modules["../../hooks/use-scoped-ui-operation"] = {
+    useScopedUiOperation: () => ({
+      capture: () => null,
+      isCurrent: () => false,
+    }),
+  };
+  modules["../../lib/invite-intent"] = { invitationAuthReturnPath: () => null };
+  modules["../../lib/google-auth-client"] = {
+    cancelAndDrainGoogleAuth: async () => undefined,
+  };
+  modules["../google-auth-control"] = {
+    GoogleAuthControl: "GoogleAuthControl",
+  };
+  modules["../../lib/profile-feature-copy"] = { featureText: (text) => text };
+  modules["../../lib/i18n/use-locale"] = { useLocale: () => "en" };
+  modules["../../shared/locale"] = { productionLocale: () => "en" };
   const utils = { auth: { me: { invalidate: async () => {} } } };
   modules["@/lib/trpc"] = {
     trpc: {
@@ -278,6 +302,14 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["../lib/realtime-client"] = {
     connectRealtime: () => ({ close: () => {} }),
   };
+  modules["../lib/chat-realtime-scope"] = {
+    currentChatRealtimeScope: () => null,
+  };
+  modules["../hooks/text-outbox-context"] = {
+    TextOutboxProvider: ({ children }) => children,
+  };
+  modules["../../hooks/text-outbox-context"] =
+    modules["../hooks/text-outbox-context"];
   modules["../lib/live-chat-refresh"] = {
     activeChatConversationId: () => null,
     shouldRefreshActiveChatThread: () => false,

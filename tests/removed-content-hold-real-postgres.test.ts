@@ -399,7 +399,7 @@ describe.skipIf(!hasSafetyPostgres)(
     beforeAll(async () => {
       fixture = await startSafetyPostgres(
         SAFETY_FIXTURE_MIGRATIONS.filter(
-          (path) => !path.includes("0060_circles_removed_content_hold"),
+          (path) => !/^operations\/migrations\/006[0-6]_/.test(path),
         ),
       );
       seam.db = fixture.db;

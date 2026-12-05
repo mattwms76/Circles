@@ -1,6 +1,8 @@
+import { isCircleInviteToken } from "../shared/circle-invites";
 export const ACCOUNT_EMAIL_OAUTH_CONTINUATION = "/account/email" as const;
 
-export type OAuthContinuation = typeof ACCOUNT_EMAIL_OAUTH_CONTINUATION;
+export type OAuthContinuation =
+  typeof ACCOUNT_EMAIL_OAUTH_CONTINUATION | `/invite/${string}`;
 
 export type NativeOAuthPendingFlow = {
   flowToken: string;
@@ -17,7 +19,9 @@ export function normalizeOAuthContinuation(
 ): OAuthContinuation | null {
   return value === ACCOUNT_EMAIL_OAUTH_CONTINUATION
     ? ACCOUNT_EMAIL_OAUTH_CONTINUATION
-    : null;
+    : value?.startsWith("/invite/") && isCircleInviteToken(value.slice(8))
+      ? (value as OAuthContinuation)
+      : null;
 }
 
 function isValidGeneration(value: unknown): value is number {

@@ -1,5 +1,6 @@
 import React from "react";
 import { actorBoundaryKey } from "../../lib/actor-boundary";
+import { TextOutboxProvider } from "../../hooks/text-outbox-context";
 import { CirclesContext as Context } from "../../hooks/circles-context-core";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
 import { CirclesNoticeOverlay } from "./circles-notice-overlay";
@@ -91,7 +92,7 @@ export function CirclesProviderView({
     >
       {actorResetRequired ? null : (
         <React.Fragment key={actorBoundaryKey(actorBoundaryActor)}>
-          {children}
+          <TextOutboxProvider>{children}</TextOutboxProvider>
         </React.Fragment>
       )}
       <CirclesNoticeOverlay

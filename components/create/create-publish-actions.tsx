@@ -44,7 +44,7 @@ export function CreatePublishActions({
             secondary
             disabled={
               isPublishing ||
-              !!publicationIssue ||
+              (!canReconcileStory && !!publicationIssue) ||
               (!canReconcileStory && (!!storyIssue || !recipientAllowsPublish))
             }
             onPress={publish}
@@ -68,7 +68,7 @@ export function CreatePublishActions({
         icon={mode === "live" ? "radio-outline" : "arrow-up-outline"}
         loading={isPublishing}
         disabled={
-          !!publicationIssue ||
+          (!canReconcileStory && !!publicationIssue) ||
           isPublishing ||
           (!canReconcileStory &&
             (!!creationIssue || !!storyIssue || !recipientAllowsPublish))

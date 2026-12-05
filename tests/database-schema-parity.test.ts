@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import drizzleConfig from "../drizzle.config";
+import * as circleInvites from "../drizzle/circle-invite-schema";
 import * as activitySchema from "../drizzle/activity-schema";
 import * as graduationSchema from "../drizzle/graduation-schema";
 import * as liveSchema from "../drizzle/live-schema";
@@ -16,6 +17,7 @@ import {
 
 const SOURCE_MODULES = [
   { file: "drizzle/schema.ts", exports: coreSchema },
+  { file: "drizzle/circle-invite-schema.ts", exports: circleInvites },
   { file: "drizzle/live-schema.ts", exports: liveSchema },
   { file: "drizzle/graduation-schema.ts", exports: graduationSchema },
   { file: "drizzle/session-schema.ts", exports: sessionSchema },
@@ -47,7 +49,12 @@ const EXPECTED_TABLE_EXPORTS = {
     ["socialSeedMarkers", "socialSeedMarkers"],
     ["dataMigrations", "_dataMigrations"],
   ],
+  "drizzle/circle-invite-schema.ts": [
+    ["circleInvites", "circleInvites"],
+    ["circleInviteAcceptances", "circleInviteAcceptances"],
+  ],
   "drizzle/live-schema.ts": [
+    ["liveCleanupJobs", "liveCleanupJobs"],
     ["streams", "streams"],
     ["activeHostLeases", "activeHostLeases"],
     ["liveViewers", "liveViewers"],
@@ -131,7 +138,7 @@ describe("current private database schema parity", () => {
     );
 
     expect(tablesBySource).toEqual(EXPECTED_TABLE_EXPORTS);
-    expect(sourceTables).toHaveLength(49);
+    expect(sourceTables).toHaveLength(52);
     expect([...tablesByName.keys()].sort()).toEqual(
       Object.keys(REQUIRED_APPLICATION_COLUMNS).sort(),
     );
@@ -146,9 +153,23 @@ describe("current private database schema parity", () => {
   });
 
   it("keeps the offline Drizzle artifact list aligned to all six source modules", () => {
-    expect(drizzleConfig.schema).toEqual(
-      SOURCE_MODULES.map(({ file }) => `./${file}`),
-    );
+    expect(drizzleConfig.schema).toEqual([
+      "./drizzle/schema.ts",
+      "./drizzle/circle-invite-schema.ts",
+      "./drizzle/live-schema.ts",
+      "./drizzle/live-cleanup-schema.ts",
+      "./drizzle/graduation-schema.ts",
+      "./drizzle/session-schema.ts",
+      "./drizzle/auth-lifecycle-schema.ts",
+      "./drizzle/write-receipt-schema.ts",
+      "./drizzle/post-publish-receipt-schema.ts",
+      "./drizzle/stories-schema.ts",
+      "./drizzle/media-upload-budget-schema.ts",
+      "./drizzle/member-features-schema.ts",
+      "./drizzle/activity-schema.ts",
+      "./drizzle/moderation-schema.ts",
+      "./drizzle/safety-schema.ts",
+    ]);
   });
 
   it("documents the current source-derived query count", () => {
@@ -167,7 +188,7 @@ describe("current private database schema parity", () => {
       unsupported: [],
       classificationMismatch: [],
     });
-    expect(inventory.endpoints).toHaveLength(39);
+    expect(inventory.endpoints).toHaveLength(43);
     expect(documentedCount).toBe(String(inventory.endpoints.length));
   });
 });

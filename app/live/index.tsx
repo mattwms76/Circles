@@ -90,7 +90,8 @@ export default function LiveLobby() {
         )}
       </View>
       <ScheduledStreamsPanel
-        enabled={Boolean(user) && creationAvailability.kind === "available"}
+        enabled={Boolean(user)}
+        creationEnabled={creationAvailability.kind === "available"}
       />
       <View style={{ marginTop: 16 }}>
         {lives.isLoading ? (

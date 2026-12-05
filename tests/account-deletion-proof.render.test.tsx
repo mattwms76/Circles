@@ -28,7 +28,18 @@ describe("account deletion requires a second factor", () => {
 
   it("reports provider-side erasure instead of assuming it", () => {
     const service = read("server/account-service.ts");
+    const provider = read("server/provider-erasure.ts");
     expect(service).toContain("providerErased");
-    expect(service).toContain("CIRCLES_SUPABASE_SERVICE_ROLE_KEY");
+    expect(service).toContain("erasureReceipt");
+    expect(read("components/account-data-controls.tsx")).toContain(
+      "captureErasureReceipt",
+    );
+    expect(read("app/account/erasure.tsx")).toContain(
+      "Upstream credential erasure is pending",
+    );
+    expect(service).toContain("enqueueProviderErasure");
+    expect(service).toContain("providerErased: erasureReceipt.upstream");
+    expect(provider).toContain("CIRCLES_SUPABASE_SERVICE_ROLE_KEY");
+    expect(provider).toContain("reconcileProviderErasures");
   });
 });

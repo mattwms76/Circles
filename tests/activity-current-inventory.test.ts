@@ -22,7 +22,7 @@ describe("active Activity Inbox schema inventory", () => {
     // + liveViewerMutes and scheduledStreams (0052) + teenGraduationChoices and teenGraduationReminders (0053)
     // + safetyReportAttempts (0056).
     // + postVideoPosters (0058).
-    expect(current).toHaveLength(48);
+    expect(current).toHaveLength(51);
     expect(current).toEqual(
       expect.arrayContaining([
         "activityItems",

@@ -43,6 +43,9 @@ const scenario = vi.hoisted(() => ({
   },
   params: { id: "50", name: "A very long conversation name" },
   conversations: {
+    isFetchedAfterMount: true,
+    isFetching: false,
+    isError: false,
     data: [] as unknown[],
     error: null as Error | null,
     isLoading: false,
@@ -100,6 +103,8 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <T extends (...args: never[]) => unknown>(callback: T) =>
       callback,
     useEffect: () => undefined,
@@ -151,6 +156,7 @@ vi.mock("react-native", () => ({
 vi.mock("expo-image", () => ({ Image: "ExpoImage" }));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
+  useFocusEffect: () => undefined,
   useLocalSearchParams: () => scenario.params,
   useRouter: () => scenario.router,
 }));
@@ -280,6 +286,7 @@ vi.mock("../components/circles-ui", () => ({
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     social: {
+      typing: { useMutation: () => ({ mutateAsync: vi.fn() }) },
       comment: { useMutation: () => scenario.mutation },
       commentsPage: {
         useInfiniteQuery: () => ({
@@ -321,7 +328,7 @@ vi.mock("@/lib/trpc", () => ({
           isPending: false,
         }),
       },
-      sendMessage: { useMutation: () => scenario.mutation },
+      sendMessageOperation: { useMutation: () => scenario.mutation },
       upload: { useMutation: () => scenario.mutation },
     },
     useUtils: () => ({ social: {} }),
@@ -477,6 +484,9 @@ describe("D26 media and messaging behavior", () => {
     scenario.notify.mockReset();
     scenario.conversationOptions = null;
     scenario.conversations = {
+      isFetchedAfterMount: true,
+      isFetching: false,
+      isError: false,
       data: [],
       error: null,
       isLoading: false,
@@ -712,3 +722,26 @@ describe("D26 media and messaging behavior", () => {
     ).toEqual(["Remove my moment", "Close"]);
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));
+
+vi.mock("../hooks/use-foreground-state", () => ({
+  useForegroundState: () => true,
+}));
+
+vi.mock("../hooks/server/use-content-manager-authority", () => ({
+  useContentManagerAuthority: () => false,
+}));

@@ -33,6 +33,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
     {
       "circleId": 7,
       "userId": 72,
+      "viewerScope": 71,
     },
   ],
 ]
@@ -55,6 +56,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
   [
     {
       "postId": 1,
+      "viewerScope": 71,
     },
   ],
 ]
@@ -505,6 +507,15 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        "children": null
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 16
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -1578,6 +1589,15 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        "children": null
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "gap": 16
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -4057,6 +4077,16 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
      "children": null
     }
    ]
+  },
+  {
+   "type": "Button",
+   "props": {
+    "title": "Schedule a circle live",
+    "secondary": true,
+    "icon": "calendar-outline",
+    "onPress": "[fn]"
+   },
+   "children": null
   },
   {
    "type": "PostCard",

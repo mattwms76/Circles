@@ -14,4 +14,5 @@ export type ModerationWorkspaceProps = {
   circleId: number;
   viewerId: number;
   onBack: () => void;
+  initialCaseId?: number | null;
 };

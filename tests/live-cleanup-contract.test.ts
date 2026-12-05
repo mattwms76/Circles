@@ -53,6 +53,7 @@ describe("live cleanup and scheduling source contracts", () => {
     expect(liveScheduledStartInput(schedule, { circleId: 9 })).toEqual({
       title: schedule.title,
       circleId: 9,
+      scheduledStreamId: schedule.id,
     });
     expect(() => liveScheduledStartInput(schedule, { circleId: null })).toThrow(
       "scope changed",
@@ -76,8 +77,11 @@ describe("live cleanup and scheduling source contracts", () => {
       jobs.every((job) => !job.requiresDeletion && job.intervalMs === 15_000),
     ).toBe(true);
     const registry = defaultMaintenanceJobs({});
-    expect(registry[0]?.name).toBe("mediaDeletion");
-    expect(registry[1]?.name).toBe("uploadReclamation");
+    expect(registry.slice(0, 3).map((job) => job.name)).toEqual([
+      "authLifecycle",
+      "mediaDeletion",
+      "uploadReclamation",
+    ]);
     expect(registry.slice(-3).map((job) => job.name)).toEqual(
       jobs.map((job) => job.name),
     );

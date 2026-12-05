@@ -1,16 +1,24 @@
+import { offlineText } from "../../lib/text-outbox-copy";
+import { useState } from "react";
 import * as ImagePicker from "expo-image-picker";
 import { assetBase64, supportedMime } from "@/lib/media";
-import { createMessageCompositionRetryId } from "@/lib/message-composition";
 import { isCurrentMessageCompositionOperation } from "@/lib/batch2-message-accessibility";
 import {
-  isDefinitiveMessageApplicationError,
   MAX_MESSAGE_TEXT_LENGTH,
   messageTextIsWithinLimit,
 } from "@/lib/messaging-state";
 import { isExplicitChatEditorAuthorityError } from "../../lib/chat-editor-state";
+import {
+  createReceiptWriteController,
+  createTextReplayAdapter,
+  operationIdOf,
+  textPayloadOf,
+} from "../../lib/receipt-write-client";
+import { useTextOutbox } from "../text-outbox-context";
 import type { useChatBase } from "./use-chat-base";
 import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";
+import type { useChatDelivery } from "./use-chat-delivery";
 import { formatNumber, t } from "../../lib/i18n";
 
 export function useChatActions(
@@ -19,8 +27,6 @@ export function useChatActions(
     | "activeCompositionOperation"
     | "asset"
     | "canLoadProtectedChat"
-    | "compositionRetryId"
-    | "compositionRetryScope"
     | "conversationId"
     | "deliveryUncertain"
     | "hasSendableMessage"
@@ -36,11 +42,15 @@ export function useChatActions(
   > &
     Pick<
       ReturnType<typeof useChatData>,
-      "isFetchingEarlierMessages" | "messages" | "send" | "upload" | "utils"
+      "isFetchingEarlierMessages" | "messages" | "upload" | "utils"
     > &
     Pick<
       ReturnType<typeof useChatAuthority>,
       "chatAuthorityLocked" | "lockChatAuthority"
+    > &
+    Pick<
+      ReturnType<typeof useChatDelivery>,
+      "chatWriteAuthority" | "writeActor"
     >,
 ) {
   const {
@@ -48,8 +58,7 @@ export function useChatActions(
     asset,
     canLoadProtectedChat,
     chatAuthorityLocked,
-    compositionRetryId,
-    compositionRetryScope,
+    chatWriteAuthority,
     conversationId,
     deliveryUncertain,
     hasSendableMessage,
@@ -57,7 +66,6 @@ export function useChatActions(
     lockChatAuthority,
     messages,
     notify,
-    send,
     sendFlight,
     setAsset,
     setSendingMedia,
@@ -68,22 +76,20 @@ export function useChatActions(
     uploadedMediaUrl,
     user,
     utils,
+    writeActor,
   } = ctx;
+  const [writer] = useState(createReceiptWriteController);
+  const outbox = useTextOutbox();
   function loadEarlierMessages() {
-    if (!chatAuthorityLocked && !isFetchingEarlierMessages) {
+    if (!chatAuthorityLocked && !isFetchingEarlierMessages)
       void messages.fetchNextPage();
-    }
   }
   async function selectMedia() {
-    if (
-      chatAuthorityLocked ||
-      deliveryUncertain ||
-      sendFlight.current.isActive
-    ) {
+    if (chatAuthorityLocked || deliveryUncertain || sendFlight.current.isActive)
       return;
-    }
-    const selectionOperation = activeCompositionOperation.current;
-    if (!selectionOperation) return;
+    const operation = activeCompositionOperation.current;
+    const actor = writeActor.capture();
+    if (!operation || !actor) return;
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images", "videos"],
@@ -92,32 +98,29 @@ export function useChatActions(
       });
       if (
         !result.canceled &&
+        writeActor.isCurrent(actor) &&
         isCurrentMessageCompositionOperation(
           activeCompositionOperation.current,
-          selectionOperation,
+          operation,
         )
       ) {
-        compositionRetryId.current = null;
         uploadedMediaUrl.current = null;
-        compositionRetryScope.current = selectionOperation.scope;
         setAsset(result.assets[0]);
       }
     } catch {
       if (
+        writeActor.isCurrent(actor) &&
         isCurrentMessageCompositionOperation(
           activeCompositionOperation.current,
-          selectionOperation,
+          operation,
         )
-      ) {
+      )
         notify(t("chat.yourPhotoLibraryCouldNotOpen"), "error");
-      }
     }
   }
-  // Dropping the draft attachment also drops its upload and retry identity.
   function removeAttachment() {
+    if (writer.current() || sendFlight.current.isActive) return;
     uploadedMediaUrl.current = null;
-    compositionRetryId.current = null;
-    compositionRetryScope.current = null;
     setAsset(null);
   }
   async function sendMessage() {
@@ -125,10 +128,10 @@ export function useChatActions(
       chatAuthorityLocked ||
       !user ||
       !canLoadProtectedChat ||
-      !hasSendableMessage
-    ) {
+      !hasSendableMessage ||
+      (!chatWriteAuthority && !writer.current())
+    )
       return;
-    }
     if (!messageTextIsWithinLimit(text)) {
       notify(
         t("chat.messagesCanBeUpToCharacters", {
@@ -139,113 +142,112 @@ export function useChatActions(
       return;
     }
     const operation = activeCompositionOperation.current;
-    if (!operation || !sendFlight.current.start(operation)) return;
+    const actor = writeActor.capture();
+    if (!actor || !operation || !sendFlight.current.start(operation)) return;
+    const current = () =>
+      writeActor.isCurrent(actor) &&
+      isCurrentMessageCompositionOperation(
+        activeCompositionOperation.current,
+        operation,
+      );
     setSendingMedia(true);
     let sendWasAttempted = false;
     try {
-      if (compositionRetryScope.current !== operation.scope) {
-        compositionRetryId.current = null;
-        uploadedMediaUrl.current = null;
-        compositionRetryScope.current = operation.scope;
-      }
-      const clientMessageId =
-        compositionRetryId.current ?? createMessageCompositionRetryId();
-      compositionRetryId.current = clientMessageId;
       let media = uploadedMediaUrl.current ?? undefined;
-      if (asset && !media) {
+      // Submitted retries own their original immutable payload, including the original upload.
+      if (!writer.current() && asset && !media) {
         const base64 = await assetBase64(asset);
-        if (
-          !isCurrentMessageCompositionOperation(
-            activeCompositionOperation.current,
-            operation,
-          )
-        ) {
-          return;
-        }
+        if (!current()) return;
         media = (
-          await upload.mutateAsync({
-            base64,
-            mimeType: supportedMime(asset),
-          })
+          await upload.mutateAsync({ base64, mimeType: supportedMime(asset) })
         ).url;
-        if (
-          !isCurrentMessageCompositionOperation(
-            activeCompositionOperation.current,
-            operation,
-          )
-        ) {
-          return;
-        }
+        if (!current()) return;
         uploadedMediaUrl.current = media;
       }
-      // `clientMessageId` is deliberately retained through an ambiguous
-      // transport failure. The coordinated server contract deduplicates this
-      // sender/conversation operation and returns its settled message.
-      const messageInput = {
-        conversationId,
-        text: text.trim(),
-        media,
-        clientMessageId,
-      };
       sendWasAttempted = true;
-      await send.mutateAsync(messageInput);
-      if (
-        !isCurrentMessageCompositionOperation(
-          activeCompositionOperation.current,
-          operation,
-        )
-      ) {
-        return;
-      }
-      compositionRetryId.current = null;
+      const receipt = await writer.execute(
+        {
+          kind: "message",
+          conversationId,
+          text: text.trim(),
+          ...(media ? { media } : {}),
+        },
+        createTextReplayAdapter(utils.client.social),
+        actor,
+        current,
+      );
+      if (!current()) return;
       uploadedMediaUrl.current = null;
-      compositionRetryScope.current = null;
       setUncertainDeliveryOperation(null);
       setText("");
       setAsset(null);
+      if (receipt.status === "removed")
+        notify(offlineText("messageRemoved"), "info");
       void messages.refetch();
-      void utils.social.conversations.invalidate();
-      void utils.social.conversationsPage.invalidate();
+      void utils.social.conversations.invalidate({
+        conversationId,
+        viewerScope: actor.actorId,
+      });
+      void utils.social.conversationsPage.invalidate({
+        viewerScope: actor.actorId,
+      });
     } catch (error) {
-      if (
-        isCurrentMessageCompositionOperation(
-          activeCompositionOperation.current,
-          operation,
-        ) &&
-        isExplicitChatEditorAuthorityError(error)
-      ) {
-        lockChatAuthority();
-        return;
-      }
-      if (
-        isCurrentMessageCompositionOperation(
-          activeCompositionOperation.current,
-          operation,
-        )
-      ) {
-        if (sendWasAttempted && isDefinitiveMessageApplicationError(error)) {
-          compositionRetryId.current = null;
-          setUncertainDeliveryOperation(null);
-          notify(t("chat.thisMessageWasNotSentUpdate"), "error");
-        } else if (sendWasAttempted) {
-          setUncertainDeliveryOperation(operation);
-          notify(t("chat.weCouldntConfirmThisMessageRetry"), "error");
-        } else {
-          notify(t("chat.weCouldntPrepareThisAttachmentTry"), "error");
-        }
-      }
+      if (!current()) return;
+      if (sendWasAttempted) {
+        setUncertainDeliveryOperation(operation);
+        notify(t("chat.weCouldntConfirmThisMessageRetry"), "error");
+        if (isExplicitChatEditorAuthorityError(error)) lockChatAuthority();
+      } else notify(t("chat.weCouldntPrepareThisAttachmentTry"), "error");
     } finally {
       sendFlight.current.finish(operation);
-      if (
-        isCurrentMessageCompositionOperation(
-          activeCompositionOperation.current,
-          operation,
-        )
-      ) {
-        setSendingMedia(false);
-      }
+      if (current()) setSendingMedia(false);
     }
   }
-
-  return { loadEarlierMessages, removeAttachment, selectMedia, sendMessage };
+  async function queueMessage() {
+    const operation = activeCompositionOperation.current;
+    const actor = writeActor.capture();
+    if (
+      !outbox ||
+      !actor ||
+      !operation ||
+      asset ||
+      chatAuthorityLocked ||
+      !sendFlight.current.start(operation)
+    )
+      throw new Error("Text queue is unavailable");
+    const current = () =>
+      writeActor.isCurrent(actor) &&
+      isCurrentMessageCompositionOperation(
+        activeCompositionOperation.current,
+        operation,
+      );
+    try {
+      if (!text.trim() || text.trim().length > 5_000)
+        throw new Error("Invalid queued text length");
+      const original = writer.prepare({
+        kind: "message",
+        conversationId,
+        text,
+      });
+      await outbox.enqueue(operationIdOf(original), textPayloadOf(original));
+      if (!current()) return;
+      writer.clear();
+      setText("");
+      setUncertainDeliveryOperation(null);
+      notify(offlineText("safelyQueued"), "success");
+    } catch (error) {
+      if (current() && writer.current())
+        setUncertainDeliveryOperation(operation);
+      throw error;
+    } finally {
+      sendFlight.current.finish(operation);
+    }
+  }
+  return {
+    loadEarlierMessages,
+    removeAttachment,
+    selectMedia,
+    sendMessage,
+    queueMessage,
+  };
 }

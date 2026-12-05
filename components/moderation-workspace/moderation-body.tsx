@@ -146,6 +146,7 @@ export function ModerationBody({
               />
 
               <ModerationHistory
+                detailState={detailState}
                 circleId={circleId}
                 detail={detail}
                 selected={selected}
@@ -195,14 +196,18 @@ export function ModerationBody({
               headingLevel={2}
               icon="flag-outline"
               title={
-                filter === "open"
-                  ? t("moderation.noOpenReports")
-                  : t("moderation.noResolvedReports")
+                filter === "pending_appeals"
+                  ? t("moderation.noPendingAppeals")
+                  : filter === "open"
+                    ? t("moderation.noOpenReports")
+                    : t("moderation.noResolvedReports")
               }
               text={
-                filter === "open"
-                  ? t("moderation.whenThisCircleHasAReport")
-                  : t("moderation.finalKeepAndRemoveDecisionsWill")
+                filter === "pending_appeals"
+                  ? t("moderation.pendingAppealsDescription")
+                  : filter === "open"
+                    ? t("moderation.whenThisCircleHasAReport")
+                    : t("moderation.finalKeepAndRemoveDecisionsWill")
               }
             />
           ) : (

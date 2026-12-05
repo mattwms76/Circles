@@ -94,7 +94,10 @@ describe("Batch 4 live operation scope", () => {
     expect(liveRoute).not.toContain("onReady={");
     expect(liveRoute).toContain('router.replace("/live");');
     expect(liveRoute).toContain("const generation = hostGeneration;");
-    expect(liveRoute).toContain("{ streamId, generation },");
+    expect(liveRoute).toContain(
+      "{ streamId, generation, viewerScope: actorId },",
+    );
+    expect(liveRoute).toContain("useLiveCredentialGeneration()");
     expect(liveRoute).not.toContain("onRetry={() => void chat.refetch()}");
   });
 });

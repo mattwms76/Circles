@@ -90,9 +90,11 @@ describe("Batch 2 messages and navigation accessibility", () => {
     expect(chat).toContain('accessibilityLabel="Photo attachment"');
     expect(chat).toContain('accessibilityLabel="Video attachment"');
     expect(chat).toContain('"Selected video attachment"');
-    expect(chat).toContain("createMessageCompositionRetryId()");
+    expect(chat).toContain("createReceiptWriteController");
+    const writes = readLocalizedSource("lib/receipt-write-client.ts", "utf8");
+    expect(writes).toContain("createSecureWriteOperationId");
     expect(chat).toContain("uploadedMediaUrl.current ?? undefined");
-    expect(chat).toContain("clientMessageId,");
+    expect(writes).toContain("clientMessageId: operationId");
     expect(chat).toContain(
       "router.canGoBack() ? router.back() : router.replace",
     );

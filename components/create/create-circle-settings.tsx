@@ -1,10 +1,11 @@
+import { CIRCLE_CATEGORIES } from "../../shared/circle-categories";
 import { ScrollView, View } from "react-native";
 import { StatusMessage } from "@/components/status-message";
 import { Button, C, s, T } from "@/components/circles-ui";
 import { ComposerPill } from "../composer-pill";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
 import { t } from "../../lib/i18n";
-import { circleCategoryLabel } from "../../lib/i18n/labels";
+import { circleCategoryLabel } from "../../lib/circle-category-label";
 
 export function CreateCircleSettings({
   category,
@@ -42,15 +43,7 @@ export function CreateCircleSettings({
         <>
           <T style={s.eyebrow}>{t("create.whatBringsYouTogether")}</T>
           <View style={[s.row, { gap: 8, flexWrap: "wrap" }]}>
-            {[
-              "Lifestyle",
-              "Outdoors",
-              "Design",
-              "Photography",
-              "Fitness",
-              "Music",
-              "Food",
-            ].map((item) => (
+            {CIRCLE_CATEGORIES.map((item) => (
               <ComposerPill
                 key={item}
                 title={circleCategoryLabel(item)}

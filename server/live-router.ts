@@ -2,6 +2,7 @@ import { router } from "./_core/trpc";
 import { spaceProcedure } from "./age-gate";
 import { requireDb } from "./require-db";
 import { assertPlatformFeature } from "./platform-settings";
+import { apiError } from "./api-error";
 import {
   liveListInput,
   liveCreateInput,
@@ -20,6 +21,7 @@ import {
   liveViewerMuteInput,
   liveScheduleInput,
   liveCancelScheduleInput,
+  liveUpcomingScheduleInput,
 } from "./live-schemas";
 import {
   cancelScheduledStream,
@@ -53,7 +55,22 @@ import {
   notifyLiveViewersChanged,
 } from "./live-realtime";
 
-const liveEnabledProcedure = spaceProcedure.use(async ({ next }) => {
+const scopedLiveProcedure = spaceProcedure.use(
+  async ({ ctx, getRawInput, next }) => {
+    const raw: unknown = await getRawInput();
+    if (
+      raw &&
+      typeof raw === "object" &&
+      "viewerScope" in raw &&
+      raw.viewerScope !== undefined &&
+      raw.viewerScope !== ctx.user.id
+    )
+      apiError("FORBIDDEN", "This live session is no longer available.");
+    return next();
+  },
+);
+
+const liveEnabledProcedure = scopedLiveProcedure.use(async ({ next }) => {
   await assertPlatformFeature(await requireDb(), "liveStreamingEnabled");
   return next();
 });
@@ -80,20 +97,22 @@ export {
 export const liveRouter = router({
   // handleLiveList validates viewer scope before requiring the database, then
   // enforces the same feature gate before issuing its query.
-  list: spaceProcedure
+  list: scopedLiveProcedure
     .input(liveListInput)
     .query(({ ctx, input }) => handleLiveList(ctx, input)),
 
-  create: spaceProcedure
+  create: scopedLiveProcedure
     .input(liveCreateInput)
     .mutation(({ ctx, input }) => handleLiveCreate(ctx, input)),
 
-  end: spaceProcedure.input(liveEndInput).mutation(async ({ ctx, input }) => {
-    const result = await handleLiveEnd(ctx, input);
-    // Realtime hints run only after the authoritative write committed.
-    notifyLiveStreamEnded(input.streamId);
-    return result;
-  }),
+  end: scopedLiveProcedure
+    .input(liveEndInput)
+    .mutation(async ({ ctx, input }) => {
+      const result = await handleLiveEnd(ctx, input);
+      // Realtime hints run only after the authoritative write committed.
+      notifyLiveStreamEnded(input.streamId);
+      return result;
+    }),
 
   heartbeat: liveEnabledProcedure
     .input(liveHeartbeatInput)
@@ -121,7 +140,7 @@ export const liveRouter = router({
     .input(livePeerAuthorityInput)
     .query(({ ctx, input }) => handleLivePeerAuthority(ctx, input)),
 
-  leave: spaceProcedure
+  leave: scopedLiveProcedure
     .input(liveLeaveInput)
     .mutation(async ({ ctx, input }) => {
       const result = await handleLiveLeave(ctx, input);
@@ -153,7 +172,7 @@ export const liveRouter = router({
    * Host or circle moderator removes one chat line from their own broadcast. Like end/leave this
    * is wind-down moderation, so it stays available when live streaming is switched off.
    */
-  removeChat: spaceProcedure
+  removeChat: scopedLiveProcedure
     .input(liveRemoveChatInput)
     .mutation(async ({ ctx, input }) => {
       const result = await handleLiveRemoveChat(ctx, input);
@@ -182,9 +201,9 @@ export const liveRouter = router({
     .mutation(({ ctx, input }) => cancelScheduledStream(ctx.user.id, input.id)),
 
   /** The host's own upcoming schedules, soonest first. */
-  upcomingScheduledStreams: liveEnabledProcedure.query(({ ctx }) =>
-    listUpcomingScheduledStreams(ctx.user.id),
-  ),
+  upcomingScheduledStreams: liveEnabledProcedure
+    .input(liveUpcomingScheduleInput)
+    .query(({ ctx }) => listUpcomingScheduledStreams(ctx.user.id)),
 
   react: liveEnabledProcedure
     .input(liveReactInput)

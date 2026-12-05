@@ -23,6 +23,7 @@ export const circleInviteTokenInput = z
 export const circleInviteCreateInput = z
   .object({
     circleId: id,
+    viewerScope: id.optional(),
     expiresInSeconds: z
       .number()
       .int()
@@ -33,7 +34,7 @@ export const circleInviteCreateInput = z
   })
   .strict();
 export const circleInviteRevokeInput = z
-  .object({ circleId: id, inviteId: id })
+  .object({ circleId: id, inviteId: id, viewerScope: id.optional() })
   .strict();
 function assertAffinity(
   actorId: number | null,
@@ -44,13 +45,26 @@ function assertAffinity(
 }
 export const socialInviteProcedures = {
   invitesPage: spaceProcedure
-    .input(z.object({ circleId: id, cursor: id.optional() }).strict())
-    .query(({ ctx, input }) =>
-      listCircleInvitesPage(ctx.user.id, input.circleId, input.cursor),
-    ),
+    .input(
+      z
+        .object({
+          circleId: id,
+          cursor: id.optional(),
+          direction: z.enum(["forward", "backward"]).optional(),
+          viewerScope: id.optional(),
+        })
+        .strict(),
+    )
+    .query(({ ctx, input }) => {
+      assertAffinity(ctx.user.id, input.viewerScope);
+      return listCircleInvitesPage(ctx.user.id, input.circleId, input.cursor);
+    }),
   createInvite: spaceProcedure
     .input(circleInviteCreateInput)
-    .mutation(({ ctx, input }) => createCircleInvite(ctx.user.id, input)),
+    .mutation(({ ctx, input }) => {
+      assertAffinity(ctx.user.id, input.viewerScope);
+      return createCircleInvite(ctx.user.id, input);
+    }),
   previewInvite: publicProcedure
     .input(circleInviteTokenInput)
     .query(({ ctx, input }) => {
@@ -69,7 +83,8 @@ export const socialInviteProcedures = {
     }),
   revokeInvite: spaceProcedure
     .input(circleInviteRevokeInput)
-    .mutation(({ ctx, input }) =>
-      revokeCircleInvite(ctx.user.id, input.circleId, input.inviteId),
-    ),
+    .mutation(({ ctx, input }) => {
+      assertAffinity(ctx.user.id, input.viewerScope);
+      return revokeCircleInvite(ctx.user.id, input.circleId, input.inviteId);
+    }),
 };

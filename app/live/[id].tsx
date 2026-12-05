@@ -28,6 +28,7 @@ import { AdminEndStreamButton } from "@/components/live/admin-end-stream-button"
 import { LiveChatMessageRow } from "../../components/live/live-chat-message-row";
 import { LiveEndModal } from "../../components/live/live-end-modal";
 import { useCircles } from "@/hooks/circles-context";
+import { useLiveCredentialGeneration } from "@/hooks/use-live-credential-generation";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import {
@@ -61,6 +62,7 @@ import { useLiveSessionActions } from "../../hooks/server/use-live-session-actio
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
 import { t } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
+import { liveScheduleCopy } from "../../lib/live-schedule-copy";
 
 export default function LiveScreen() {
   // Re-render this screen in place when the language changes.
@@ -72,7 +74,8 @@ export default function LiveScreen() {
   // effect lifecycle. This avoids showing an old account's pending mutation if
   // an account changes and later changes back.
   const { user } = useCircles();
-  const liveSessionKey = `${user?.id ?? "guest"}:${String(id)}`;
+  const credentialGeneration = useLiveCredentialGeneration();
+  const liveSessionKey = `${user?.id ?? "guest"}:${credentialGeneration}:${String(id)}`;
 
   if (streamId === undefined) {
     return <InvalidLiveRoute />;
@@ -118,6 +121,7 @@ function LiveSessionScreen({
 }) {
   const router = useRouter();
   const { user, showLogin, notify } = useCircles();
+  const actorId = user?.id;
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
   const [liveChatSubmitter] = useState(createSingleFlightSubmitter);
@@ -261,7 +265,11 @@ function LiveSessionScreen({
       if (!isCurrentLiveScope(operationScope)) return;
       setIsLiveChatSubmitting(true);
       try {
-        await send.mutateAsync({ streamId, text: message });
+        await send.mutateAsync({
+          streamId,
+          text: message,
+          viewerScope: actorId,
+        });
         if (!isCurrentLiveScope(operationScope)) return;
         setText("");
         void refetchChat(operationScope);
@@ -284,6 +292,7 @@ function LiveSessionScreen({
     send,
     streamId,
     text,
+    actorId,
   ]);
   const sendLiveReaction = useCallback(() => {
     if (!participantReady || liveReactionSubmitter.isBusy) return;
@@ -294,7 +303,7 @@ function LiveSessionScreen({
       if (!isCurrentLiveScope(operationScope)) return;
       setIsLiveReactionSubmitting(true);
       try {
-        await react.mutateAsync({ streamId });
+        await react.mutateAsync({ streamId, viewerScope: actorId });
         if (!isCurrentLiveScope(operationScope)) return;
         void refetchChat(operationScope);
       } catch {
@@ -315,6 +324,7 @@ function LiveSessionScreen({
     react,
     refetchChat,
     streamId,
+    actorId,
   ]);
   const endLiveSession = useCallback(() => {
     if (hostGeneration === null) return;
@@ -323,7 +333,7 @@ function LiveSessionScreen({
     if (!isCurrentLiveScope(operationScope)) return;
     const generation = hostGeneration;
     end.mutate(
-      { streamId, generation },
+      { streamId, generation, viewerScope: actorId },
       {
         onSuccess: () => {
           if (!isCurrentLiveScope(operationScope)) return;
@@ -347,6 +357,7 @@ function LiveSessionScreen({
     notify,
     router,
     streamId,
+    actorId,
   ]);
   const openEndConfirmation = useCallback(() => {
     openD28LiveLeaveDialog({
@@ -513,7 +524,7 @@ function LiveSessionScreen({
                 </View>
               </View>
               <T style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
-                {t("live.thisRoomIsDirectItHolds")}
+                {liveScheduleCopy("mediaBoundary")}
               </T>
               {mediaState.phase === "error" && (
                 <View

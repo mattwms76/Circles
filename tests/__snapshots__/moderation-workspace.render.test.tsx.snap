@@ -2301,6 +2301,40 @@ exports[`moderation workspace queue > lists the open reports with filter chips a
          ]
         }
        ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "tab",
+        "accessibilityLabel": "Show pending appeals reports",
+        "accessibilityState": {
+         "selected": false,
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "aria-selected": false,
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": "[fn]"
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": [
+           {
+            "color": "#000000",
+            "fontSize": 13,
+            "fontWeight": "700"
+           },
+           false
+          ]
+         },
+         "children": [
+          "Pending appeals"
+         ]
+        }
+       ]
       }
      ]
     },
@@ -2752,6 +2786,40 @@ exports[`moderation workspace queue > locks the screen when the server denies mo
          ]
         }
        ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "tab",
+        "accessibilityLabel": "Show pending appeals reports",
+        "accessibilityState": {
+         "selected": false,
+         "disabled": true
+        },
+        "aria-disabled": true,
+        "aria-selected": false,
+        "disabled": true,
+        "onPress": "[fn]",
+        "style": "[fn]"
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": [
+           {
+            "color": "#000000",
+            "fontSize": 13,
+            "fontWeight": "700"
+           },
+           false
+          ]
+         },
+         "children": [
+          "Pending appeals"
+         ]
+        }
+       ]
       }
      ]
     },
@@ -2953,6 +3021,40 @@ exports[`moderation workspace queue > shows the empty, loading and error states 
          },
          "children": [
           "Resolved"
+         ]
+        }
+       ]
+      },
+      {
+       "type": "Pressable",
+       "props": {
+        "accessibilityRole": "tab",
+        "accessibilityLabel": "Show pending appeals reports",
+        "accessibilityState": {
+         "selected": false,
+         "disabled": false
+        },
+        "aria-disabled": false,
+        "aria-selected": false,
+        "disabled": false,
+        "onPress": "[fn]",
+        "style": "[fn]"
+       },
+       "children": [
+        {
+         "type": "T",
+         "props": {
+          "style": [
+           {
+            "color": "#000000",
+            "fontSize": 13,
+            "fontWeight": "700"
+           },
+           false
+          ]
+         },
+         "children": [
+          "Pending appeals"
          ]
         }
        ]

@@ -49,6 +49,8 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <T>(callback: T) => callback,
     useEffect: () => undefined,
     useMemo: <T>(factory: () => T) => factory(),
@@ -256,7 +258,7 @@ vi.mock("@/lib/trpc", () => ({
       },
       circles: { useQuery: () => fixture.circles },
       createCircle: { useMutation: () => ({ mutateAsync: vi.fn() }) },
-      createPost: { useMutation: () => ({ mutateAsync: vi.fn() }) },
+      publishOperation: { useMutation: () => ({ mutateAsync: vi.fn() }) },
       profile: { useQuery: () => ({ data: { avatar: null, name: "Ari" } }) },
       upload: { useMutation: () => ({ mutateAsync: vi.fn() }) },
     },
@@ -497,3 +499,18 @@ describe("D26-17 Create lateral safe-area ownership", () => {
     });
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));

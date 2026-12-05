@@ -92,28 +92,25 @@ describe("onboarding UI helpers", () => {
 
 describe("onboarding source contract", () => {
   it("refreshes ranked People after current-account interest persistence without turning reader failure into save failure", () => {
-    const saveHook = onboardingRoute.slice(
-      onboardingRoute.indexOf("const save = trpc.onboarding.save.useMutation"),
-      onboardingRoute.indexOf(
-        "const finish = trpc.onboarding.finish.useMutation",
-      ),
+    const saveAction = onboardingRoute.slice(
+      onboardingRoute.indexOf("async function saveInterestsAndContinue"),
+      onboardingRoute.indexOf("async function continueToIntroduction"),
     );
-    expect(saveHook).toContain("onSuccess: (saved)");
-    expect(saveHook).toContain("saved.userId !== accountId");
-    expect(saveHook).toContain(
-      "!isCurrentOnboardingAccount(accountId, currentAccountRef.current)",
+    expect(saveAction).toContain("boundary.isCurrent(operation)");
+    expect(saveAction).toContain("membershipMountedRef.current");
+    expect(saveAction).toContain("saved.userId !== accountId");
+    expect(saveAction).toContain("viewerScope: accountId");
+    expect(saveAction.indexOf("saved.userId !== accountId")).toBeLessThan(
+      saveAction.indexOf("utils.social.profilesPage.invalidate()"),
     );
-    expect(saveHook).toContain(
-      "utils.social.profilesPage.invalidate().catch(() => undefined)",
-    );
-    expect(saveHook.indexOf("return;")).toBeLessThan(
-      saveHook.indexOf("utils.social.profilesPage.invalidate()"),
-    );
+    expect(saveAction).toContain("void utils.social.profilesPage.invalidate()");
   });
 
   it("uses explicit membership, finishes before navigation, and never auto-joins", () => {
     expect(onboardingRoute).toContain("trpc.social.setMembership.useMutation");
-    expect(onboardingRoute).toContain("await finish.mutateAsync()");
+    expect(onboardingRoute).toContain(
+      "await finish.mutateAsync({ viewerScope: accountId })",
+    );
     expect(onboardingRoute).toContain(
       "router.replace(`/create?mode=post&circleId=${circleId}&intro=1`)",
     );

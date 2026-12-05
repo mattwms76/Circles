@@ -1,4 +1,12 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
@@ -35,6 +43,10 @@ describe.skipIf(!hasSafetyPostgres)(
     beforeAll(async () => {
       fixture = await startSafetyPostgres();
     });
+    afterAll(async () => {
+      seam.db = null;
+      await fixture?.stop();
+    });
 
     beforeEach(async () => {
       seam.db = fixture.db;
@@ -60,7 +72,7 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await fixture.pool.query(
         `insert into circles_app.circles (id, name, description, category, privacy, space, "ownerId")
-         values ($1,'Crew','d','social','private','adult',$2)`,
+         values ($1,'Crew','d','Art','private','adult',$2)`,
         [CIRCLE, OTHER],
       );
       await fixture.pool.query(
@@ -99,14 +111,26 @@ describe.skipIf(!hasSafetyPostgres)(
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
 
-    it("refuses a circle schedule from someone who is not a member", async () => {
+    it("hides an inaccessible private circle just like a missing circle", async () => {
       await expect(
         scheduleStream(
           HOST,
           { title: "Crew", startsAt: at(2 * HOUR), circleId: CIRCLE },
           NOW,
         ),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        scheduleStream(
+          HOST,
+          {
+            title: "Missing",
+            startsAt: at(2 * HOUR),
+            circleId: CIRCLE + 1,
+          },
+          NOW,
+        ),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await listUpcomingScheduledStreams(HOST, NOW)).toEqual([]);
     });
 
     it("allows a circle member to schedule into that circle", async () => {

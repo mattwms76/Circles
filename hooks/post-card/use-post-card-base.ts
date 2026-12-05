@@ -10,6 +10,7 @@ import {
 import { createRemediation11CommentOperationInstance } from "../../lib/comment-authority";
 import { useCircles } from "@/hooks/circles-context";
 
+import type { ReactionKind } from "../../shared/social";
 import { ScopedInteractionOptimism } from "./shared";
 import type { PostCardProps } from "./shared";
 
@@ -38,6 +39,11 @@ export function usePostCardBase(props: PostCardProps) {
   } | null>(null);
   const [likeOptimism, setLikeOptimism] =
     useState<ScopedInteractionOptimism | null>(null);
+  const [reactionOptimism, setReactionOptimism] = useState<{
+    scope: string;
+    source: typeof post;
+    value: ReactionKind | null;
+  } | null>(null);
   const [saveOptimism, setSaveOptimism] =
     useState<ScopedInteractionOptimism | null>(null);
   const sourceScope = `${user?.id ?? "guest"}:${post.id}`;
@@ -70,6 +76,8 @@ export function usePostCardBase(props: PostCardProps) {
     insets,
     isCommentSubmitting,
     likeOptimism,
+    reactionOptimism,
+    setReactionOptimism,
     menu,
     notify,
     parentActionsAvailable,

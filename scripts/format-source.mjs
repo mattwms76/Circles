@@ -33,6 +33,8 @@ const ROOT_CONFIGURATION = new Set([
 const EXTENSIONS = new Set([
   ".ts",
   ".tsx",
+  ".mts",
+  ".cts",
   ".js",
   ".mjs",
   ".cjs",
@@ -102,17 +104,11 @@ export function runSourceFormatting(argv = process.argv.slice(2)) {
   // Tracked AND untracked-but-not-ignored files. Newly created files were previously
   // skipped by both write and check, so an unformatted new file passed the gate.
   const gitList = (extra) =>
-    execFileSync(
-      "git",
-      [
-        `--git-dir=${path.join(root, ".git")}`,
-        `--work-tree=${root}`,
-        "ls-files",
-        "-z",
-        ...extra,
-      ],
-      { cwd: root, env, encoding: "utf8" },
-    )
+    execFileSync("git", ["-C", root, "ls-files", "-z", ...extra], {
+      cwd: root,
+      env,
+      encoding: "utf8",
+    })
       .split("\0")
       .filter(Boolean);
   const tracked = [

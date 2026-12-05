@@ -2,7 +2,11 @@
 
 The value-free attestation at `deployment/release-readiness.example.json` is the source for the release checker. It records evidence references and pass/fail outcomes only; never place secrets, account data, private URLs or signing credentials in it.
 
-Run `pnpm check:release -- --input deployment/release-readiness.example.json`. Core store readiness and Live readiness are reported separately. A store release can be ready while Live remains unavailable; when `live.enabled` is false, missing TURN, native WebRTC, camera, microphone, host/viewer, teardown, or network evidence does not block the core release. If Live is explicitly requested, its checks gate the checker’s exit code. `live.availability` is `available` only when both core and Live checks pass.
+Store gating additionally requires the closed phases1–9 `phaseAcceptance` evidence object generated from `deployment/phases-1-9-acceptance.template.json`, exact source commit/tree binding, current native identities and correct recent observation boundaries. See `docs/current-release-regressions.md` and `docs/phases-1-9-device-acceptance.md`. The template deliberately contains only `pending`/null evidence and cannot pass. Fixtures do not close schema/provider/device/hosting/store observations.
+
+Run `node scripts/check-release-readiness.mjs --input /private/release-readiness.json --artifacts-dir /private/artifacts`. The CLI hashes actual local native artifact bytes and refuses missing, changed or symlinked files. Signature/identity/device/provider/store statements remain owner attestations requiring independently retained real records; byte hashing alone does not prove signing or execution. Run the dedicated phase gate as well. The value-free example is expected to remain blocked/pending.
+
+Core and Live lanes remain separately reported. `live.enabled: false` keeps activation unavailable and does not let the Live runtime bypass its existing provider/device gates. Full phases1–9 acceptance still requires its explicit scoped observations, even if the owner leaves Live disabled after acceptance. `live.availability` is `available` only when both core and Live lanes pass.
 
 ## Store release gates
 

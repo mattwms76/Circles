@@ -38,6 +38,7 @@ vi.mock("../server/_core/oauth-pending-state", async (importOriginal) => ({
 
 vi.mock("../server/_core/sdk", () => ({
   sdk: {
+    beginAuthentication: vi.fn(async () => "synthetic-auth-order"),
     authenticateRequest: mocks.authenticateRequest,
     createSessionToken: mocks.createSessionToken,
     exchangeCodeForToken: mocks.exchangeCodeForToken,

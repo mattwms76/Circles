@@ -1,3 +1,11 @@
+import { offlineText } from "../../lib/text-outbox-copy";
+import { createSecureWriteOperationId } from "../../lib/write-operation-id";
+import {
+  assertWriteReceipt,
+  createTextReplayAdapter,
+} from "../../lib/receipt-write-client";
+import type { PostPublishAttempt } from "../../lib/post-publish-attempt";
+import { credentialAdmission } from "../../lib/credential-admission";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
@@ -63,7 +71,6 @@ export function useCreateSubmit(
     live,
     notify,
     platformStatus,
-    post,
     postAttempt,
     publicationStatus,
     publishScopeIsCurrent,
@@ -78,12 +85,58 @@ export function useCreateSubmit(
     uploadVideoPoster,
     utils,
   } = ctx;
+  async function settlePost(
+    scope: Batch1OperationScope,
+    attempt: PostPublishAttempt,
+    generation: number,
+  ) {
+    if (scope.accountId === null) throw new Error("Sign in to publish");
+    const actor = {
+      actorId: scope.accountId,
+      credentialGeneration: generation,
+    };
+    const current = () =>
+      publishScopeIsCurrent(scope) &&
+      credentialAdmission.isGenerationAdmitted(actor.credentialGeneration);
+    if (!current()) return;
+    const input = { kind: "post" as const, ...attempt };
+    const adapter = createTextReplayAdapter(utils.client.social);
+    let receipt = await adapter.reconcile(input, actor);
+    if (!current()) return;
+    assertWriteReceipt(input, receipt);
+    if (receipt.status === "absent") {
+      receipt = (await adapter.send(input, actor)).receipt;
+      if (!current()) return;
+      assertWriteReceipt(input, receipt);
+    }
+    if (receipt.status === "absent")
+      throw new Error("Publication remains unconfirmed");
+    postAttempt.clear();
+    setPublishUncertain(false);
+    clearSelectedMedia();
+    void invalidatePostFeeds(utils);
+    notify(
+      receipt.status === "removed"
+        ? offlineText("postRemoved")
+        : t("create.yourMomentIsOutInThe"),
+      "success",
+    );
+    router.back();
+  }
   async function publishAfterAuth(
     scope: Batch1OperationScope,
     snapshot: ComposerPublishSnapshot,
   ) {
+    const generation = credentialAdmission.getSnapshot().generation;
+    const scopeIsCurrent = () =>
+      publishScopeIsCurrent(scope) &&
+      credentialAdmission.isGenerationAdmitted(generation);
     let postRequestStarted = false;
     let storyRequestStarted = false;
+    const pendingPost =
+      snapshot.mode === "post" && postAttempt.isUnsettled()
+        ? postAttempt.current()
+        : null;
     const pendingStory =
       snapshot.mode === "story"
         ? unsettledStoryPublishAttemptForViewer(storyAttempt, scope.accountId)
@@ -96,7 +149,7 @@ export function useCreateSubmit(
       hasMedia: !!snapshot.asset || !!pendingStory?.media,
     });
     if (validationError) {
-      if (publishScopeIsCurrent(scope)) {
+      if (scopeIsCurrent()) {
         setPublishError({ scope, message: validationError });
         notify(validationError, "error");
       }
@@ -108,13 +161,18 @@ export function useCreateSubmit(
       Constants.executionEnvironment === "storeClient"
     ) {
       const message = t("create.liveBroadcastingNeedsACirclesDevelopment");
-      if (publishScopeIsCurrent(scope)) {
+      if (scopeIsCurrent()) {
         setPublishError({ scope, message });
         notify(message, "error");
       }
       return;
     }
     try {
+      if (pendingPost) {
+        postRequestStarted = true;
+        await settlePost(scope, pendingPost, generation);
+        return;
+      }
       if (snapshot.mode === "story" && scope.accountId === null)
         throw new Error("Sign in to share your story.");
       // Only a new publication needs readiness/upload/audience admission.
@@ -122,7 +180,7 @@ export function useCreateSubmit(
       // receipt even after availability changes or circle membership is lost.
       if (!pendingStory) {
         const currentStatus = await platformStatus.refetch();
-        if (!publishScopeIsCurrent(scope)) return;
+        if (!scopeIsCurrent()) return;
         const issue = platformCreationIssue(
           currentStatus.isError ? undefined : currentStatus.data,
           snapshot.mode,
@@ -132,12 +190,12 @@ export function useCreateSubmit(
       }
       if (snapshot.mode === "story" && !pendingStory) {
         const status = await storiesStatus.refetch();
-        if (!publishScopeIsCurrent(scope)) return;
+        if (!scopeIsCurrent()) return;
         if (status.isError || status.data?.ready !== true)
           throw new Error(STORIES_UNAVAILABLE_MESSAGE);
         if (snapshot.circleId !== undefined) {
           const audience = await circles.refetch();
-          if (!publishScopeIsCurrent(scope)) return;
+          if (!scopeIsCurrent()) return;
           if (
             audience.isError ||
             !audience.data?.some(
@@ -151,7 +209,7 @@ export function useCreateSubmit(
       }
       if (snapshot.mode === "post") {
         const status = await publicationStatus.refetch();
-        if (!publishScopeIsCurrent(scope)) return;
+        if (!scopeIsCurrent()) return;
         if (status.isError || status.data?.ready !== true) {
           throw new Error(
             "Retry-safe publishing is temporarily unavailable. Your local draft has been kept.",
@@ -171,7 +229,7 @@ export function useCreateSubmit(
       const media = pendingStory
         ? pendingStory.media
         : await uploadAsset(snapshot, scope);
-      if (media === null || !publishScopeIsCurrent(scope)) return;
+      if (media === null || !scopeIsCurrent()) return;
       if (snapshot.mode === "story") {
         if (scope.accountId === null) return;
         const attempt =
@@ -197,7 +255,7 @@ export function useCreateSubmit(
         );
         storyRequestStarted = true;
         const result = await story.mutateAsync(attempt);
-        if (!publishScopeIsCurrent(scope)) return;
+        if (!scopeIsCurrent()) return;
         if (!isStoryCreateResultForViewer(result, scope.accountId))
           throw new Error(
             "Story publication could not be confirmed for this account.",
@@ -210,7 +268,7 @@ export function useCreateSubmit(
         router.replace(`/stories/${result.viewerId}?storyId=${result.storyId}`);
       } else if (snapshot.mode === "post") {
         const mediaPoster = await uploadVideoPoster(snapshot, scope, media);
-        if (mediaPoster === null || !publishScopeIsCurrent(scope)) return;
+        if (mediaPoster === null || !scopeIsCurrent()) return;
         const attempt = postAttempt.prepare(
           {
             text: snapshot.text.trim(),
@@ -223,7 +281,7 @@ export function useCreateSubmit(
             circleId: snapshot.circleId,
             ...(mediaPoster ? { mediaPoster } : {}),
           },
-          () => Crypto.randomUUID(),
+          createSecureWriteOperationId,
         );
         postAttempt.markSubmitted();
         setPublishUncertain(true);
@@ -235,14 +293,7 @@ export function useCreateSubmit(
           }),
         );
         postRequestStarted = true;
-        await post.mutateAsync(attempt);
-        if (!publishScopeIsCurrent(scope)) return;
-        postAttempt.clear();
-        setPublishUncertain(false);
-        clearSelectedMedia();
-        void invalidatePostFeeds(utils);
-        notify(t("create.yourMomentIsOutInThe"), "success");
-        router.back();
+        await settlePost(scope, attempt, generation);
       } else if (snapshot.mode === "circle") {
         const result = await circle.mutateAsync({
           name: snapshot.name.trim(),
@@ -254,7 +305,7 @@ export function useCreateSubmit(
             (snapshot.category === "Outdoors" ? photo.mountains : photo.coffee),
           color: C.sage,
         });
-        if (!publishScopeIsCurrent(scope)) return;
+        if (!scopeIsCurrent()) return;
         void invalidateCircleDirectories(utils);
         notify(t("create.aNewCircleANewBeginning"), "success");
         router.replace(`/circle/${result.id}`);
@@ -264,11 +315,11 @@ export function useCreateSubmit(
           circleId: snapshot.circleId,
           thumbnail: media || snapshot.liveThumbnail,
         });
-        if (!publishScopeIsCurrent(scope)) return;
+        if (!scopeIsCurrent()) return;
         router.replace(`/live/${result.id}?host=1`);
       }
     } catch (error) {
-      if (!publishScopeIsCurrent(scope)) return;
+      if (!scopeIsCurrent()) return;
       const postUncertain = shouldKeepPostPublishAttemptUnsettled({
         isPost: snapshot.mode === "post",
         hasUnsettledAttempt: postAttempt.isUnsettled(),

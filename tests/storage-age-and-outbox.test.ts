@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import appConfig from "../app.config";
+import { clearOfflineDraftOutbox } from "../lib/offline-draft-outbox";
 import {
-  clearOfflineDraftOutbox,
-  enqueueOfflineDraft,
-  flushOfflineDraftOutbox,
-  listOfflineDrafts,
-} from "../lib/offline-draft-outbox";
+  createTextOutbox,
+  invalidateTextOutboxes,
+  type TextOutboxStorage,
+} from "../lib/text-outbox";
+import { operationIdOf } from "../lib/receipt-write-client";
 import {
   createHttpClientErrorReporter,
   reportClientError,
@@ -110,48 +111,65 @@ describe("actor-scoped offline draft outbox, locale persistence, and Universal/A
   });
 
   it("queues, isolates per actor, and flushes offline drafts in FIFO order", async () => {
-    expect(
-      enqueueOfflineDraft(7, {
-        id: "d1",
-        kind: "post",
-        text: "Hello world",
-        circleId: 3,
-      }),
-    ).toMatchObject({
-      id: "d1",
+    const records = new Map<number, string>();
+    const storage: TextOutboxStorage = {
+      durability: "native-secure-store",
+      read: async (id) => records.get(id) ?? null,
+      write: async (id, value) => {
+        records.set(id, value);
+      },
+      clear: async (id) => {
+        records.delete(id);
+      },
+    };
+    const actor = { actorId: 7, credentialGeneration: 1 };
+    const box = createTextOutbox({ actor, currentActor: () => actor, storage });
+    const other = { actorId: 8, credentialGeneration: 2 };
+    const otherBox = createTextOutbox({
+      actor: other,
+      currentActor: () => other,
+      storage,
+    });
+    await box.enqueue("operation-storage-00001", {
       kind: "post",
       text: "Hello world",
       circleId: 3,
     });
-    expect(
-      enqueueOfflineDraft(7, {
-        id: "d2",
-        kind: "message",
-        conversationId: 12,
-        text: "On my way",
-      }),
-    ).toMatchObject({ id: "d2", kind: "message", conversationId: 12 });
-
-    // Different actor sees an empty outbox and wipes Actor 7's outbox.
-    expect(listOfflineDrafts(8)).toEqual([]);
-
-    // Re-queue for Actor 7 and flush: first succeeds, second fails and stays queued.
-    enqueueOfflineDraft(7, { id: "d1", kind: "post", text: "First" });
-    enqueueOfflineDraft(7, {
-      id: "d2",
+    await box.enqueue("operation-storage-00002", {
       kind: "comment",
       postId: 5,
       text: "Second",
     });
-
+    expect(await otherBox.list()).toEqual([]);
+    expect(await box.list()).toHaveLength(2); // Actor B never wipes Actor A's queue merely by reading.
     const delivered: string[] = [];
-    const result = await flushOfflineDraftOutbox(7, async (item) => {
-      if (item.id === "d2") throw new Error("still offline");
-      delivered.push(item.id);
+    const result = await box.replay({
+      reconcile: async (input) => ({
+        kind: input.kind,
+        operationId: operationIdOf(input),
+        status: "absent",
+        entityId: null,
+      }),
+      send: async (input) => {
+        const id = operationIdOf(input);
+        if (id.endsWith("2")) throw new Error("still offline");
+        delivered.push(id);
+        return {
+          receipt: {
+            kind: input.kind,
+            operationId: id,
+            status: "committed",
+            entityId: 1,
+          },
+        };
+      },
     });
-    expect(result).toEqual({ sent: 1, remaining: 1 });
-    expect(delivered).toEqual(["d1"]);
-    expect(listOfflineDrafts(7).map((d) => d.id)).toEqual(["d2"]);
+    expect(result).toEqual({ settled: 1, remaining: 1 });
+    expect(delivered).toEqual(["operation-storage-00001"]);
+    expect((await box.list()).map((item) => item.operationId)).toEqual([
+      "operation-storage-00002",
+    ]);
+    await invalidateTextOutboxes();
   });
 
   it("persists the selected locale when window.localStorage is available", () => {

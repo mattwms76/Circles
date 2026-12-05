@@ -1,4 +1,18 @@
 export const feed = {
+  chooseReaction: "Choose reaction",
+  reactionChoices: "Reaction choices",
+  reactionLike: "Like",
+  reactionLove: "Love",
+  reactionCelebrate: "Celebrate",
+  reactionSupport: "Support",
+  removeReaction: "Remove reaction",
+  reactionTotal: "{count} reactions",
+  reactionTotalSelected: "{count} reactions, {kind} selected",
+  reactionChoice: "{kind} reaction",
+  reactionChoiceSelected: "{kind} reaction, selected",
+  commentsValue: "{count} comments",
+  thisMoment: "this moment",
+
   mediaLoading: "{label} loading",
   videoSharedBy: "Video shared by {name}",
   photoSharedBy: "Photo shared by {name}",
@@ -69,13 +83,11 @@ export const feed = {
     "Example community content · Your own story starts with sign-in.",
   retryAttachment: "Retry attachment",
   sharingCouldNotOpen: "Sharing could not open.",
-  weCouldntAddYourCommentTry: "We couldn’t add your comment. Try again.",
   reportReceivedThankYouForLooking:
     "Report received. Thank you for looking out for your circle.",
   weCouldntSendYourReportTry: "We couldn’t send your report. Try again.",
   postRemoved: "Post removed.",
   weCouldntRemoveThisPostTry: "We couldn’t remove this post. Try again.",
-  weCouldntLikeThisPostTry: "We couldn’t like this post. Try again.",
   weCouldntRemoveYourReactionTry:
     "We couldn’t remove your reaction. Try again.",
   savedToYourCollection: "Saved to your collection.",

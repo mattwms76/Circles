@@ -8,7 +8,7 @@ export const MODERATION_REASONS_MAX = 20;
 export const MODERATION_HISTORY_MAX = 20;
 export type ModerationDecision = "keep" | "remove";
 export type ModerationStatus = "open" | "kept" | "removed";
-export type ModerationFilter = "open" | "resolved";
+export type ModerationFilter = "open" | "resolved" | "pending_appeals";
 export type ModerationScope = { circleId: number; viewerScope: number };
 export type ModerationCursor = { id: number };
 export type ModerationReason = { reason: string; count: number };
@@ -29,6 +29,8 @@ export type ModerationCase = {
   createdAt: string;
   lastReportedAt: string;
   resolvedAt: string | null;
+  /** Optional for legacy DTOs; server supplies the persisted appeal status. */
+  appealStatus?: ModerationAppealStatus | null;
   canResolve: boolean;
   blockedReason: "self_review" | "resolved" | null;
 };

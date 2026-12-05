@@ -127,7 +127,11 @@ describe("route tree wiring", () => {
 
   it("every route screen subscribes to the locale", () => {
     const missing = routeFiles("app")
-      .filter((file) => !file.endsWith("app/_layout.tsx"))
+      .filter(
+        (file) =>
+          !file.endsWith("app/_layout.tsx") &&
+          !file.endsWith("app/+native-intent.tsx"),
+      )
       .filter((file) => {
         const source = readFileSync(file, "utf8");
         if (/^export default (\w+);$/m.test(source)) {

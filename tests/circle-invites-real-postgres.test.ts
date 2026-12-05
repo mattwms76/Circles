@@ -154,6 +154,72 @@ describe.skipIf(!hasCircleInvitesPostgres)(
       (401,1,'Public club','plain public teaser','Food','public','adult','','[]');
       insert into circles_app.memberships("circleId","userId",role) values (400,1,'owner'),(400,3,'moderator'),(400,4,'member'),(401,1,'owner')`);
     });
+    it("rejects replacement-actor affinity before owner, invite, membership and media work", async () => {
+      const actor = owner();
+      for (const request of [
+        () => actor.circle.query({ id: 400, viewerScope: 2 }),
+        () =>
+          actor.membersPage.query({ circleId: 400, limit: 20, viewerScope: 2 }),
+        () =>
+          actor.updateCircle.mutate({
+            circleId: 400,
+            name: "Should not change",
+            viewerScope: 2,
+          }),
+        () =>
+          actor.transferCircle.mutate({
+            circleId: 400,
+            userId: 2,
+            viewerScope: 2,
+          }),
+        () => actor.deleteCircle.mutate({ circleId: 400, viewerScope: 2 }),
+        () =>
+          actor.setMembership.mutate({
+            circleId: 400,
+            joined: true,
+            viewerScope: 2,
+          }),
+        () => actor.createInvite.mutate({ circleId: 400, viewerScope: 2 }),
+        () => actor.invitesPage.query({ circleId: 400, viewerScope: 2 }),
+        () =>
+          actor.revokeInvite.mutate({
+            circleId: 400,
+            inviteId: 1,
+            viewerScope: 2,
+          }),
+        () =>
+          actor.updateProfile.mutate({
+            name: "Owner",
+            handle: "owner",
+            bio: "",
+            viewerScope: 2,
+          }),
+        () =>
+          actor.upload.mutate({
+            base64: "aGVsbG8=",
+            mimeType: "image/jpeg",
+            viewerScope: 2,
+          }),
+      ])
+        await expect(request()).rejects.toMatchObject({
+          data: { code: "FORBIDDEN" },
+        });
+      expect(
+        (
+          await fixture.pool.query(
+            'select "ownerId" from circles_app.circles where id=400 limit 1',
+          )
+        ).rows[0].ownerId,
+      ).toBe(1);
+      expect(
+        (
+          await fixture.pool.query(
+            'select count(*)::int as count from circles_app."circleInvites" limit 1',
+          )
+        ).rows[0].count,
+      ).toBe(0);
+    });
+
     it("issues high entropy hash-only tokens and returns no Home/rules/owner/member data in a nonmember preview", async () => {
       const first = await issue();
       const second = await issue();

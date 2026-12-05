@@ -178,6 +178,7 @@ export async function connectLiveSfuRoom(
   const room = new client.Room(liveSfuRoomOptions(client));
   const E = client.RoomEvent;
   let closed = false;
+  let disposed = false;
   let video: LiveSfuRemoteTrack | null = null;
   let audio: LiveSfuRemoteTrack | null = null;
   const emitTracks = () => {
@@ -233,6 +234,7 @@ export async function connectLiveSfuRoom(
   on(E.Disconnected, ((reason: unknown) => {
     if (closed) return;
     closed = true;
+    room.removeAllListeners();
     events.onDisconnected(liveSfuDisconnectFor(client, reason));
   }) as Listener);
 
@@ -251,6 +253,7 @@ export async function connectLiveSfuRoom(
     async publish(tracks) {
       if (role !== "host") throw new Error("Only the host can publish.");
       for (const track of tracks) {
+        if (closed) throw new Error("Live provider connection is closed.");
         const kind = (track as TrackWithKind).kind;
         if (kind !== "video" && kind !== "audio") continue;
         await room.localParticipant.publishTrack(track, {
@@ -263,9 +266,10 @@ export async function connectLiveSfuRoom(
       }
     },
     async disconnect() {
-      if (closed) return;
       closed = true;
       room.removeAllListeners();
+      if (disposed) return;
+      disposed = true;
       // Circles stops its own captured tracks in stopTransport().
       await room.disconnect(false).catch(() => undefined);
     },

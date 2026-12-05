@@ -1,3 +1,4 @@
+import { assertViewerScope } from "./api-error";
 import { z } from "zod";
 import type { Comment, Post } from "../shared/social";
 import { spaceProcedure } from "./age-gate";
@@ -38,27 +39,44 @@ export const socialPostProcedures = {
       z.object({
         postId: id,
         liked: z.boolean().optional(),
+        viewerScope: id.optional(),
         // Defaults to like so every existing caller keeps working unchanged.
         kind: z.enum(["like", "love", "celebrate", "support"]).optional(),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      toggleLike(ctx.user.id, input.postId, input.liked, input.kind),
-    ),
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return toggleLike(ctx.user.id, input.postId, input.liked, input.kind);
+    }),
 
   sharePost: spaceProcedure
-    .input(z.object({ postId: id }))
-    .mutation(({ ctx, input }) => recordPostShare(ctx.user.id, input.postId)),
+    .input(z.object({ postId: id, viewerScope: id.optional() }).strict())
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return recordPostShare(ctx.user.id, input.postId);
+    }),
 
   savePost: spaceProcedure
-    .input(z.object({ postId: id, saved: z.boolean().optional() }))
-    .mutation(({ ctx, input }) =>
-      toggleSave(ctx.user.id, input.postId, input.saved),
-    ),
+    .input(
+      z.object({
+        postId: id,
+        saved: z.boolean().optional(),
+        viewerScope: id.optional(),
+      }),
+    )
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return toggleSave(ctx.user.id, input.postId, input.saved);
+    }),
 
   commentsPage: spaceProcedure
     .input(commentsPageInput)
     .query(async ({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
       const page = await listCommentsPage(ctx.user.id, input.postId, {
         ...(input.cursor
           ? {
@@ -101,12 +119,24 @@ export const socialPostProcedures = {
     ),
 
   deletePost: spaceProcedure
-    .input(z.object({ postId: id }))
-    .mutation(({ ctx, input }) => deletePost(ctx.user.id, input.postId)),
+    .input(z.object({ postId: id, viewerScope: id.optional() }).strict())
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return deletePost(ctx.user.id, input.postId);
+    }),
 
   report: spaceProcedure
-    .input(z.object({ postId: id, reason: z.string().trim().min(2).max(500) }))
-    .mutation(({ ctx, input }) =>
-      reportPost(ctx.user.id, input.postId, input.reason),
-    ),
+    .input(
+      z.object({
+        postId: id,
+        reason: z.string().trim().min(2).max(500),
+        viewerScope: id.optional(),
+      }),
+    )
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return reportPost(ctx.user.id, input.postId, input.reason);
+    }),
 };

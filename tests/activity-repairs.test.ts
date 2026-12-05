@@ -37,7 +37,11 @@ const runtime = vi.hoisted(() => ({
   mutation: { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() },
 }));
 
+vi.mock("../components/safety-actions", () => ({
+  confirmAction: async () => true,
+}));
 vi.mock("@/components/report-controls", () => ({
+  ReportReasons: () => null,
   ReportButton: () => null,
   ContentActions: () => null,
 }));
@@ -45,6 +49,8 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <Value>(callback: Value) => callback,
     useEffect: () => undefined,
     useMemo: <Value>(factory: () => Value) => factory(),
@@ -181,6 +187,16 @@ vi.mock("@/lib/source-query-invalidation", () => ({
 }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    circleHome: {
+      get: {
+        useQuery: () => ({
+          data: null,
+          isFetchedAfterMount: true,
+          isError: false,
+          isFetching: false,
+        }),
+      },
+    },
     useUtils: () => ({
       activity: {
         list: { invalidate: vi.fn() },
@@ -460,6 +476,47 @@ describe("A26 Activity repairs", () => {
     expect(runtime.unreadRefetch).toHaveBeenCalledTimes(1);
   });
 
+  it("routes a fresh reviewer appeal to its selected same-circle case, never the author appeal card", () => {
+    runtime.target = {
+      data: {
+        viewerId: 7,
+        activityId: 55,
+        target: {
+          type: "moderation_review",
+          circleId: 3,
+          caseId: 9,
+          appealStatus: "pending",
+        },
+      },
+      isError: false,
+      isFetchedAfterMount: true,
+      isFetching: false,
+      refetch: vi.fn(),
+    };
+    const detail = renderDirect(() =>
+      ActivityDetail({ viewerId: 7, activityId: 55 }),
+    );
+    const review = findElements(detail, "Button").find(
+      (button) => button.props.title === "Review reports",
+    );
+    expect(review).toBeDefined();
+    (review!.props.onPress as () => void)();
+    expect(runtime.push).toHaveBeenCalledWith({
+      pathname: "/moderation/[circleId]",
+      params: { circleId: 3, caseId: 9 },
+    });
+    runtime.push.mockClear();
+    runtime.target.isFetching = true;
+    const retained = renderDirect(() =>
+      ActivityDetail({ viewerId: 7, activityId: 55 }),
+    );
+    const disabled = findElements(retained, "Button").find(
+      (button) => button.props.title === "Review reports",
+    );
+    expect(disabled?.props.disabled).toBe(true);
+    (disabled!.props.onPress as () => void)();
+    expect(runtime.push).not.toHaveBeenCalled();
+  });
   it("passes unavailable retained-target authority into PostCard and freezes every target action with busy semantics", () => {
     runtime.target = {
       data: { viewerId: 7, activityId: 55, target: { type: "post", post } },
@@ -549,3 +606,18 @@ describe("A26 Activity repairs", () => {
     expect(runtime.preferenceRefetch).toHaveBeenCalledTimes(1);
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));

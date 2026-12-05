@@ -1,3 +1,4 @@
+import { assertViewerScope } from "./api-error";
 import { z } from "zod";
 import {
   SAFETY_TARGET_TYPES,
@@ -33,18 +34,21 @@ export const safetyRouter = router({
       z.object({
         targetType: z.enum(SAFETY_TARGET_TYPES),
         targetId: id,
+        viewerScope: id.optional(),
         // Members choose from the fixed list the app shows; free text is for admin actions only.
         reason: z.enum(REPORT_REASONS),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      submitSafetyReport(
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return submitSafetyReport(
         ctx.user.id,
         input.targetType,
         input.targetId,
         input.reason,
-      ),
-    ),
+      );
+    }),
 
   adminQueue: adminProcedure
     .input(

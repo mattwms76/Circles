@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
+import { useSafetyActionScope } from "../../hooks/use-safety-action-scope";
+import { MODERATION_APPEAL_REASON_MAX } from "../../shared/moderation";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
@@ -70,6 +72,7 @@ function ModerationTargetCard({
   viewerId,
   target,
   onChanged,
+  enabled,
 }: {
   viewerId: number;
   target: {
@@ -80,14 +83,21 @@ function ModerationTargetCard({
     hold: RemovedContentHold | null;
   };
   onChanged: () => void;
+  enabled: boolean;
 }) {
   const holdLine = removedPostHoldLine(target.hold, target.appealStatus);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [failed, setFailed] = useState(false);
   const { submitAppeal } = useModerationTargetCardData();
+  const scope = useSafetyActionScope(
+    viewerId,
+    `appeal:${target.circleId}:${target.caseId}`,
+    enabled && target.canAppeal,
+  );
   const send = () => {
-    if (!reason.trim() || submitting) return;
+    const operation = scope.capture();
+    if (!operation || !reason.trim() || submitting) return;
     setSubmitting(true);
     setFailed(false);
     submitAppeal.mutate(
@@ -99,10 +109,12 @@ function ModerationTargetCard({
       },
       {
         onSuccess: () => {
+          if (!scope.isCurrent(operation)) return;
           setSubmitting(false);
           onChanged();
         },
         onError: () => {
+          if (!scope.isCurrent(operation)) return;
           setSubmitting(false);
           setFailed(true);
         },
@@ -151,8 +163,14 @@ function ModerationTargetCard({
               "activity.whyShouldThisRemovalBeReconsidered",
             )}
             value={reason}
-            onChangeText={setReason}
-            editable={!submitting}
+            onChangeText={(value) =>
+              setReason(
+                Array.from(value)
+                  .slice(0, MODERATION_APPEAL_REASON_MAX)
+                  .join(""),
+              )
+            }
+            editable={enabled && !submitting}
             multiline
             placeholder={t("activity.whyShouldThisRemovalBeReconsidered")}
             placeholderTextColor={C.secondary}
@@ -173,7 +191,7 @@ function ModerationTargetCard({
                 : t("activity.appealThisRemoval")
             }
             loading={submitting}
-            disabled={submitting || !reason.trim()}
+            disabled={!enabled || submitting || !reason.trim()}
             onPress={send}
           />
           {failed ? (
@@ -336,8 +354,33 @@ export function ActivityDetail({
         tone={outcome?.tone}
         style={TYPE.body}
       />
-      {resolved.type === "moderation" ? (
+      {resolved.type === "moderation_review" ? (
+        <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
+          <T variant="cardTitle">{t("moderation.appeal")}</T>
+          <T variant="body">
+            {resolved.appealStatus === "pending"
+              ? t("moderation.theAuthorAppealedThisRemoval")
+              : t("activity.moderationUpdate")}
+          </T>
+          <Button
+            title={t("moderation.reviewReports")}
+            disabled={!targetState.isAuthorityAvailable}
+            onPress={() => {
+              if (!targetState.isAuthorityAvailable) return;
+              router.push({
+                pathname: "/moderation/[circleId]",
+                params: {
+                  circleId: resolved.circleId,
+                  caseId: resolved.caseId,
+                },
+              });
+            }}
+          />
+        </View>
+      ) : resolved.type === "moderation" ? (
         <ModerationTargetCard
+          key={`${viewerId}:${resolved.circleId}:${resolved.caseId}`}
+          enabled={targetState.isAuthorityAvailable}
           viewerId={viewerId}
           target={resolved}
           onChanged={() => void target.refetch()}

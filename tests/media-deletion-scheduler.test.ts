@@ -46,12 +46,17 @@ describe("maintenance scheduler configuration", () => {
   });
 
   it("clamps intervals to at least a minute and uses sane defaults", () => {
-    const [deletion, reclamation] = defaultMaintenanceJobs({
+    const jobs = defaultMaintenanceJobs({
       CIRCLES_MEDIA_DELETION_INTERVAL_SECONDS: "1",
     });
+    const deletion = jobs.find((job) => job.name === "mediaDeletion");
+    const reclamation = jobs.find((job) => job.name === "uploadReclamation");
     expect(deletion?.intervalMs).toBe(60_000);
     expect(reclamation?.intervalMs).toBe(3_600_000);
-    expect(defaultMaintenanceJobs({})[0]?.intervalMs).toBe(300_000);
+    expect(
+      defaultMaintenanceJobs({}).find((job) => job.name === "mediaDeletion")
+        ?.intervalMs,
+    ).toBe(300_000);
   });
 
   it("does nothing, and says so, until a storage operator can really delete", async () => {
@@ -102,7 +107,9 @@ describe("maintenance scheduler configuration", () => {
   });
 
   it("declares which jobs genuinely need the storage operator", () => {
-    const [deletion, reclamation] = defaultMaintenanceJobs({});
+    const jobs = defaultMaintenanceJobs({});
+    const deletion = jobs.find((job) => job.name === "mediaDeletion");
+    const reclamation = jobs.find((job) => job.name === "uploadReclamation");
     expect(deletion?.requiresDeletion).toBe(true);
     expect(reclamation?.requiresDeletion).toBe(false);
   });
@@ -168,7 +175,9 @@ describe.skipIf(!hasSafetyPostgres)(
           } as never,
         })
         .delete({ confirm: "DELETE", confirmEmail: "l@example.test" });
-    const [drainJob] = defaultMaintenanceJobs({});
+    const drainJob = defaultMaintenanceJobs({}).find(
+      (job) => job.name === "mediaDeletion",
+    );
 
     it("queues the file on deletion and removes it once a storage operator is configured", async () => {
       await deleteLeaver();

@@ -1,5 +1,7 @@
 import { resolveNotificationResponseRoute } from "./push-routing";
 import { Platform } from "react-native";
+import { getLocale } from "./i18n";
+import { productionLocale, type ProductionLocale } from "../shared/locale";
 
 const INSTALLATION_SECRET_KEY = "circles.push.installation.v1";
 let installationCredential: Promise<string> | null = null;
@@ -53,15 +55,18 @@ async function registerInstallation(
     platform: "ios" | "android";
     installationSecret: string;
     previousUserId: number | null;
+    locale: ProductionLocale;
+    viewerScope: number;
   }) => Promise<unknown>,
   userId: number,
+  requestPermission = true,
 ): Promise<string | null> {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return null;
   try {
     const Notifications = await import("expo-notifications");
     const existing = await Notifications.getPermissionsAsync();
     let granted = existing.granted;
-    if (!granted && existing.canAskAgain) {
+    if (!granted && existing.canAskAgain && requestPermission) {
       const requested = await Notifications.requestPermissionsAsync();
       granted = requested.granted;
     }
@@ -80,6 +85,8 @@ async function registerInstallation(
       platform: Platform.OS,
       installationSecret,
       previousUserId,
+      locale: productionLocale(getLocale()),
+      viewerScope: userId,
     });
     await SecureStore.setItemAsync(
       `${INSTALLATION_SECRET_KEY}.owner`,
@@ -130,8 +137,11 @@ export async function unregisterForPushNotifications(
 export function registerForPushNotifications(
   register: Parameters<typeof registerInstallation>[0],
   userId: number,
+  requestPermission = true,
 ): Promise<string | null> {
-  return serializeInstallation(() => registerInstallation(register, userId));
+  return serializeInstallation(() =>
+    registerInstallation(register, userId, requestPermission),
+  );
 }
 
 const handledNotificationIds = new Set<string>();

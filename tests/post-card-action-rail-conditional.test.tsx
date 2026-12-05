@@ -14,7 +14,11 @@ const runtime = vi.hoisted(() => ({
   stateValues: [] as unknown[],
 }));
 
+vi.mock("../components/safety-actions", () => ({
+  confirmAction: async () => true,
+}));
 vi.mock("@/components/report-controls", () => ({
+  ReportReasons: () => null,
   ReportButton: () => null,
   ContentActions: () => null,
 }));
@@ -22,6 +26,9 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useMemo: <Value,>(factory: () => Value) => factory(),
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <Value,>(callback: Value) => callback,
     useEffect: () => undefined,
     useRef: <Value,>(initialValue: Value) => ({ current: initialValue }),
@@ -140,6 +147,16 @@ vi.mock("@/lib/trpc", () => {
   });
   return {
     trpc: {
+      circleHome: {
+        get: {
+          useQuery: () => ({
+            data: null,
+            isFetchedAfterMount: true,
+            isError: false,
+            isFetching: false,
+          }),
+        },
+      },
       useUtils: () => ({}),
       social: {
         commentsPage: {
@@ -242,16 +259,17 @@ describe("D28-021 compact PostCard action rail counts", () => {
     expect(compactPostActionCount(5678)).toBe("99+");
   });
 
-  it("keeps all four 44-point actions in one wrapping rail with exact accessible counts", () => {
+  it("keeps four actions and the reaction selector in one wrapping rail with exact accessible counts", () => {
     const card = expandComponents(PostCard({ post })) as Element;
     const rail = actionRail(card);
     const actions = Children.toArray(rail.props.children as ReactNode).filter(
       isValidElement,
     ) as Element[];
-    const [like, comments, share, save] = actions;
+    const [like, selector, comments, share, save] = actions;
 
     expect(actions.map((action) => action.type)).toEqual([
       "Pressable",
+      "IconButton",
       "Pressable",
       "IconButton",
       "IconButton",
@@ -264,7 +282,7 @@ describe("D28-021 compact PostCard action rail counts", () => {
     });
     expect(like?.props).toMatchObject({
       accessibilityLabel: "Like moment",
-      accessibilityValue: { text: "1234 likes" },
+      accessibilityValue: { text: "1234 reactions" },
     });
     expect(comments?.props).toMatchObject({
       accessibilityLabel: "Open 5678 comments",
@@ -286,7 +304,23 @@ describe("D28-021 compact PostCard action rail counts", () => {
       findElements(comments?.props.children as ReactNode, "T").at(0)?.props
         .children,
     ).toBe("99+");
+    expect(selector?.props).toMatchObject({ label: "Choose reaction" });
     expect(share?.props).toMatchObject({ label: "Share moment" });
     expect(save?.props).toMatchObject({ label: "Save moment" });
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));

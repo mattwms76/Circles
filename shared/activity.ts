@@ -45,6 +45,12 @@ export type ActivityTarget = {
     | { type: "post"; post: Post }
     | { type: "circle"; circleId: number }
     | {
+        type: "moderation_review";
+        circleId: number;
+        caseId: number;
+        appealStatus: "pending" | "upheld" | "overturned" | null;
+      }
+    | {
         type: "moderation";
         caseId: number;
         circleId: number;

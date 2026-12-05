@@ -6,6 +6,7 @@ exports[`Chat screen characterisation > acknowledges the newest delivered messag
     {
       "conversationId": 9,
       "throughMessageId": 2,
+      "viewerScope": 71,
     },
   ],
 ]
@@ -388,6 +389,7 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
           "targetType": "message",
           "targetId": 1,
           "own": false,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -568,6 +570,7 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
           "targetType": "message",
           "targetId": 2,
           "own": true,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -581,6 +584,16 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
        ]
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -1114,6 +1127,7 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
           "targetType": "message",
           "targetId": 1,
           "own": false,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -1294,6 +1308,7 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
           "targetType": "message",
           "targetId": 2,
           "own": true,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -1307,6 +1322,16 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
        ]
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -1817,6 +1842,7 @@ exports[`Chat screen characterisation > offers retry when loading older messages
           "targetType": "message",
           "targetId": 1,
           "own": false,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -1997,6 +2023,7 @@ exports[`Chat screen characterisation > offers retry when loading older messages
           "targetType": "message",
           "targetId": 2,
           "own": true,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -2010,6 +2037,16 @@ exports[`Chat screen characterisation > offers retry when loading older messages
        ]
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -2317,6 +2354,16 @@ exports[`Chat screen characterisation > renders an empty thread 1`] = `
        "children": null
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -3323,6 +3370,7 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
           "targetType": "message",
           "targetId": 1,
           "own": false,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -3503,6 +3551,7 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
           "targetType": "message",
           "targetId": 2,
           "own": true,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -3516,6 +3565,16 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
        ]
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": null
     },
     {
      "type": "View",
@@ -4054,6 +4113,7 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
           "targetType": "message",
           "targetId": 1,
           "own": false,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -4234,6 +4294,7 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
           "targetType": "message",
           "targetId": 2,
           "own": true,
+          "canManage": false,
           "onRemoved": "[fn]",
           "visible": false,
           "onClose": "[fn]",
@@ -4247,6 +4308,16 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
        ]
       }
      ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": {
+       "paddingHorizontal": 22,
+       "paddingBottom": 8
+      }
+     },
+     "children": null
     },
     {
      "type": "View",

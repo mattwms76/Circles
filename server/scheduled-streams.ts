@@ -192,6 +192,7 @@ export async function markScheduledStreamStarted(
   circleId: number | null,
   streamId: number,
   now: Date = new Date(),
+  selected?: { id: number; title: string },
 ): Promise<void> {
   const [upcoming] = await tx
     .select({ id: scheduledStreams.id })
@@ -199,6 +200,12 @@ export async function markScheduledStreamStarted(
     .where(
       and(
         eq(scheduledStreams.hostId, hostId),
+        ...(selected
+          ? [
+              eq(scheduledStreams.id, selected.id),
+              eq(scheduledStreams.title, selected.title),
+            ]
+          : []),
         circleId === null
           ? isNull(scheduledStreams.circleId)
           : eq(scheduledStreams.circleId, circleId),
@@ -214,7 +221,14 @@ export async function markScheduledStreamStarted(
     .orderBy(asc(scheduledStreams.startsAt))
     .limit(1)
     .for("update");
-  if (!upcoming) return;
+  if (!upcoming) {
+    if (selected)
+      apiError(
+        "PRECONDITION_FAILED",
+        "This schedule is no longer available to start.",
+      );
+    return;
+  }
   await tx
     .update(scheduledStreams)
     .set({ startedStreamId: streamId })

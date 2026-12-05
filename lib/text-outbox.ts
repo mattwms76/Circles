@@ -49,6 +49,22 @@ export class OutboxStorageError extends Error {
 }
 const actorWork = new Map<number, Promise<unknown>>();
 const registered = new Set<{ invalidate(): Promise<void> }>();
+const failedCleanup = new Map<number, TextOutboxStorage>();
+const pendingActorCleanup = new Map<number, () => Promise<void>>();
+const actorCleanupRequired = new Set<number>();
+/** Register before platform initialization: logout must also clear a cold-start/locked queue. */
+export function registerTextOutboxActorCleanup(
+  actorId: number,
+  factory: () => Promise<TextOutboxStorage>,
+): () => void {
+  const clear = async () => {
+    await (await factory()).clear(actorId);
+  };
+  pendingActorCleanup.set(actorId, clear);
+  // Keep only the non-secret actor/factory registration through ordinary teardown so
+  // a later logout also owns an unloaded queue. Successful cleanup removes it.
+  return () => undefined;
+}
 let cleanupOutcome: Promise<{ status: "cleared" | "failed" }> = Promise.resolve(
   { status: "cleared" },
 );
@@ -56,21 +72,51 @@ let cleanupOutcome: Promise<{ status: "cleared" | "failed" }> = Promise.resolve(
 export function invalidateTextOutboxes(): Promise<{
   status: "cleared" | "failed";
 }> {
+  const initializations = [...pendingActorCleanup].map(([actorId, clear]) => {
+    actorCleanupRequired.add(actorId);
+    return serializeActorWork(actorId, async () => {
+      try {
+        await clear();
+        if (pendingActorCleanup.get(actorId) === clear) {
+          pendingActorCleanup.delete(actorId);
+          actorCleanupRequired.delete(actorId);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  });
+  const retries = [...failedCleanup].map(([actorId, storage]) =>
+    serializeActorWork(actorId, async () => {
+      try {
+        await storage.clear(actorId);
+        if (failedCleanup.get(actorId) === storage)
+          failedCleanup.delete(actorId);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+  );
   const cleanup = [...registered].map((outbox) =>
     outbox.invalidate().then(
       () => true,
       () => false,
     ),
   );
-  const previous = cleanupOutcome;
-  cleanupOutcome = Promise.all([previous, Promise.all(cleanup)]).then(
-    ([prior, results]) => ({
-      status:
-        prior.status === "failed" || results.some((value) => !value)
-          ? "failed"
-          : "cleared",
-    }),
-  );
+  cleanupOutcome = Promise.all([
+    ...initializations,
+    ...retries,
+    ...cleanup,
+  ]).then((results) => ({
+    status:
+      results.some((value) => !value) ||
+      failedCleanup.size ||
+      pendingActorCleanup.size
+        ? "failed"
+        : "cleared",
+  }));
   return cleanupOutcome;
 }
 /** The UI logout outcome must await this; memory/access clearing is not proof durable deletion succeeded. */
@@ -365,6 +411,7 @@ export function createTextOutbox(options: {
         let settled = 0;
         while (items.length) {
           const item = items[0]!;
+          if (item.status === "error") break; // Explicit retry is required after an admission failure.
           item.status = "pending";
           item.attempts = Math.min(item.attempts + 1, Number.MAX_SAFE_INTEGER);
           await write(items);
@@ -396,9 +443,12 @@ export function createTextOutbox(options: {
               isRecord(error.data) &&
               [
                 "BAD_REQUEST",
+                "UNAUTHORIZED",
                 "FORBIDDEN",
+                "NOT_FOUND",
                 "CONFLICT",
                 "PRECONDITION_FAILED",
+                "PAYLOAD_TOO_LARGE",
               ].includes(String(error.data.code))
                 ? "error"
                 : "ambiguous";
@@ -425,12 +475,20 @@ export function createTextOutbox(options: {
         .catch(() => undefined);
       return job;
     },
+    /** Ordinary app teardown fences callbacks but preserves acknowledged durable drafts. */
+    detach() {
+      valid = false;
+      registered.delete(api);
+    },
     invalidate() {
       valid = false; // Synchronous fence, including slow storage/network completions.
       registered.delete(api);
+      failedCleanup.set(actor.actorId, options.storage);
       return serializeActorWork(actor.actorId, async () => {
         try {
           await options.storage.clear(actor.actorId);
+          if (failedCleanup.get(actor.actorId) === options.storage)
+            failedCleanup.delete(actor.actorId);
         } catch {
           throw new OutboxStorageError();
         }

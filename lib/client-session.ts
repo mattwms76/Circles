@@ -1,5 +1,7 @@
+import { offlineText } from "./text-outbox-copy";
 import { invalidateGoogleAuthWork } from "./google-auth-fence";
 import { clearOfflineDraftOutbox } from "./offline-draft-outbox";
+import { awaitTextOutboxCleanup } from "./text-outbox";
 import { clearOfflineQueryCache } from "./offline-query-cache";
 import type { QueryClient } from "@tanstack/react-query";
 import { t } from "./i18n";
@@ -37,6 +39,8 @@ export type ClientSessionPurgeOutcome = {
   localCredentials: CleanupAttempt<LocalCredentialCleanupOutcome | void>;
   privateImageCaches: CleanupAttempt<void>;
   protectedNavigation: CleanupAttempt<void>;
+  /** Optional only for historical serialized recovery records; all current purges report it. */
+  textOutbox?: CleanupAttempt<void>;
 };
 
 export type CredentialAdmissionBarrierOutcome = {
@@ -173,6 +177,7 @@ export function describeClientLogoutOutcome(
     outcome.purge.localCredentials.status === "failed" ||
     localCredentialCleanupFailed(credentialResult);
   const cacheFailed = outcome.purge.privateImageCaches.status === "failed";
+  const outboxFailed = outcome.purge.textOutbox?.status === "failed";
   const navigationFailed =
     outcome.purge.protectedNavigation.status === "failed";
   const barrierRequired =
@@ -185,6 +190,7 @@ export function describeClientLogoutOutcome(
     !remoteFailed &&
     !localFailed &&
     !cacheFailed &&
+    !outboxFailed &&
     !navigationFailed &&
     !barrierFailed;
 
@@ -202,6 +208,8 @@ export function describeClientLogoutOutcome(
     message = t("auth.secureSignOutIsIncompleteBecause");
   } else if (!complete && cacheFailed) {
     message = t("auth.secureSignOutIsIncompleteBecause2");
+  } else if (!complete && outboxFailed) {
+    message = offlineText("logoutIncomplete");
   } else if (!complete && navigationFailed) {
     message = t("auth.secureSignOutIsIncompleteBecause3");
   } else if (!complete && barrierFailed) {
@@ -289,6 +297,7 @@ export async function purgeClientSession(
     localCredentials,
     privateImageCaches,
   ]);
+  const textOutbox = await awaitTextOutboxCleanup();
   const protectedNavigation = await runCleanup(
     options.resetProtectedNavigation,
   );
@@ -297,6 +306,7 @@ export async function purgeClientSession(
     localCredentials: localCredentialOutcome,
     privateImageCaches: privateImageCacheOutcome,
     protectedNavigation,
+    textOutbox: { status: textOutbox.status },
   };
 }
 
@@ -340,7 +350,8 @@ export async function logoutAndPurgeClientSession(
   const allPurgeFencesCleared =
     localCredentialsCleared &&
     purge.privateImageCaches.status === "cleared" &&
-    purge.protectedNavigation.status === "cleared";
+    purge.protectedNavigation.status === "cleared" &&
+    purge.textOutbox?.status === "cleared";
   const removal =
     persistence.status === "cleared" &&
     remoteRevocation === "confirmed" &&

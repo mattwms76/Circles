@@ -147,7 +147,41 @@ describe("age gate wiring (static)", () => {
             !/^\s*(\*|\/\/|\/\*)/.test(line) && !line.startsWith("import"),
         )
         .join("\n");
-      expect(code, file).not.toMatch(/\bprotectedProcedure\b/);
+      if (file === "server/social-router-messages.ts") {
+        expect(code).toContain("sendMessage: protectedProcedure");
+        expect(
+          code.replace(
+            "sendMessage: protectedProcedure",
+            "sendMessage: receiptProcedure",
+          ),
+        ).not.toMatch(/\bprotectedProcedure\b/);
+      } else if (file === "server/social-router-posts.ts") {
+        expect(code).toContain("createPost: protectedProcedure");
+        expect(code).toContain("comment: protectedProcedure");
+        expect(
+          code
+            .replace(
+              "createPost: protectedProcedure",
+              "createPost: receiptProcedure",
+            )
+            .replace(
+              "comment: protectedProcedure",
+              "comment: receiptProcedure",
+            ),
+        ).not.toMatch(/\bprotectedProcedure\b/);
+      } else if (file === "server/social-router-writes.ts") {
+        expect(code).not.toContain(".query(");
+        for (const name of [
+          "reconcileOperation",
+          "publishOperation",
+          "commentOperation",
+          "sendMessageOperation",
+        ])
+          expect(code).toContain(`${name}: protectedProcedure`);
+        expect(
+          code.match(/assertAffinity\(ctx.user.id, input.viewerScope\)/g),
+        ).toHaveLength(4);
+      } else expect(code, file).not.toMatch(/\bprotectedProcedure\b/);
     }
   });
 });

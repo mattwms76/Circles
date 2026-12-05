@@ -29,6 +29,7 @@ export function createPostPublishAttemptTracker() {
   let submitted = false;
   return {
     isUnsettled: () => submitted,
+    current: () => attempt,
     prepare(
       payload: PostPublishPayload,
       createId: () => string,

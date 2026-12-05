@@ -7,13 +7,11 @@ export const live = {
     "This ends {name}'s stream for everyone and records it as an admin takedown.",
   adminEndStreamConfirm: "End stream",
   scheduleAStream: "Schedule a stream",
-  scheduleReminderNote: "We’ll remind you 15 minutes before it starts.",
   streamTitle: "Stream title",
   whatAreYouStreaming: "What are you streaming?",
   startTime: "Start time",
   schedule: "Schedule",
   comingUp: "Coming up",
-  scheduledStreamLabel: "{title}, {startsAt}",
   cancelScheduledStream: "Cancel {title}",
   scheduleIn30Minutes: "In 30 minutes",
   scheduleIn1Hour: "In 1 hour",
@@ -44,8 +42,6 @@ export const live = {
   someMomentsAreBestEnjoyedAs:
     "Some moments are best enjoyed as they happen. Find another connection.",
   watching: "{mediaBadgeLabel} · {viewers} watching",
-  thisRoomIsDirectItHolds:
-    "This room is direct. It holds the host and up to four viewers.",
   liveVideoIsUnavailableCheckYour:
     "Live video is unavailable. Check your connection and rejoin.",
   rejoinLiveVideo: "Rejoin live video",

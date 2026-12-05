@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AppState,
   type AppStateStatus,
@@ -12,6 +12,10 @@ import {
 } from "react-native";
 
 import { createTRPCClient } from "@/lib/trpc";
+import { createActorBoundLiveApi } from "@/lib/live-actor-api";
+import { credentialAdmission } from "@/lib/credential-admission";
+import { liveAudioSessionCoordinator } from "@/lib/live-audio-session";
+import { useLiveCredentialGeneration } from "@/hooks/use-live-credential-generation";
 import { StatusMessage } from "./status-message";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import { liveMediaStatusPresentation } from "./live-ui";
@@ -174,8 +178,16 @@ export default function LiveMedia({
   onMediaPhaseChange,
 }: LiveMediaProps) {
   const [coordinator] = useState(createLiveMediaSessionCoordinator);
-  const [api] = useState<LiveApi>(
-    () => createTRPCClient() as unknown as LiveApi,
+  const [transportApi] = useState<LiveApi>(() => createTRPCClient());
+  const credentialGeneration = useLiveCredentialGeneration();
+  const api = useMemo(
+    () =>
+      createActorBoundLiveApi(
+        transportApi,
+        { id: currentUserId, credentialGeneration },
+        credentialAdmission.isGenerationAdmitted,
+      ),
+    [transportApi, currentUserId, credentialGeneration],
   );
   // Callbacks are read through a ref so a parent re-render never tears down and
   // rejoins the stream; only a genuine identity or route change should.
@@ -232,22 +244,15 @@ export default function LiveMedia({
         message: expoGoMessage,
       });
       callbacks.onError?.(expoGoMessage);
-      if (host) {
-        void api.live.join
-          .mutate({ streamId })
-          .then(({ generation }) =>
-            api.live.end.mutate({ streamId, generation }),
-          )
-          .catch(() => undefined);
-      }
+      // Stock Expo never joins, publishes, or claims a replacement host generation.
+      // A previously created setup remains governed by the independent server lease expiry.
       return;
     }
 
     let active = true;
     // Assigned by the dynamic import below and read only after start() begins.
     let webRtc: NativeWebRTC | null = null;
-    let audioSessionStarted = false;
-    let liveKitRuntime: NativeLiveKit | null = null;
+    let audioLease: Promise<() => Promise<void>> | null = null;
 
     const platform: LivePlatform<NativeStream> = {
       sfu: {
@@ -256,13 +261,15 @@ export default function LiveMedia({
           if (!isNativeLiveKit(liveKit)) {
             throw new Error("The LiveKit native module is incomplete.");
           }
-          liveKitRuntime = liveKit;
           if (!liveKitGlobalsRegistered) {
             liveKit.registerGlobals();
             liveKitGlobalsRegistered = true;
           }
-          await liveKit.AudioSession.startAudioSession();
-          audioSessionStarted = true;
+          if (!active) throw new Error("Native live session stopped.");
+          audioLease = liveAudioSessionCoordinator.acquire(
+            liveKit.AudioSession,
+          );
+          await audioLease;
           if (active) setVideoView(() => liveKit.VideoView);
           return (await import("livekit-client")) as unknown as LiveKitClientModule;
         },
@@ -383,13 +390,14 @@ export default function LiveMedia({
 
     return () => {
       active = false;
-      void session.stop().then(() => {
-        if (audioSessionStarted) {
-          void liveKitRuntime?.AudioSession.stopAudioSession().catch(
-            () => undefined,
-          );
-        }
-      });
+      void session
+        .stop()
+        .then(async () => {
+          // startAudioSession may settle after unmount; drain that exact lease too.
+          const release = await audioLease;
+          await release?.();
+        })
+        .catch(() => undefined);
     };
   }, [
     api,

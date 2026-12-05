@@ -1,3 +1,4 @@
+import { useScopedUiOperation } from "../hooks/use-scoped-ui-operation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/media-image";
@@ -58,7 +59,8 @@ import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 import { InPageBackControl } from "../hooks/use-shell-back-control";
-import { getLocale, setLocale, t } from "../lib/i18n";
+import { t } from "../lib/i18n";
+import { LanguagePicker } from "./profile/language-picker";
 import { useLocale } from "../lib/i18n/use-locale";
 
 type FollowTarget = {
@@ -278,6 +280,7 @@ function ProfileFollowActions({
 function OwnProfileActions({
   accountId,
   profile,
+  canEdit,
   profileEditorScope,
   compactOwnProfileActions,
   editorOuterPadding,
@@ -288,7 +291,14 @@ function OwnProfileActions({
   refetchProfile,
 }: {
   accountId: number;
-  profile: { id: number; name: string; handle: string; bio?: string | null };
+  profile: {
+    id: number;
+    name: string;
+    handle: string;
+    bio?: string | null;
+    avatar?: string;
+  };
+  canEdit: boolean;
   profileEditorScope: string;
   compactOwnProfileActions: boolean;
   editorOuterPadding: number;
@@ -300,6 +310,10 @@ function OwnProfileActions({
 }) {
   const router = useRouter();
   const { utils, updateMutation } = useOwnProfileActionsData();
+  const profileBoundary = useScopedUiOperation(
+    accountId,
+    `profile:${profile.id}`,
+  );
   const [editSession, setEditSession] =
     useState<Remediation11ProfileEditorSnapshot | null>(null);
   const [editorOwnership] = useState(() =>
@@ -342,21 +356,39 @@ function OwnProfileActions({
     };
   }, [editorOwnership, profileUpdateIdentity, profileUpdateInstance]);
 
-  function saveOwnProfile(
-    draft: { name: string; handle: string; bio: string },
+  async function saveOwnProfile(
+    draft: { name: string; handle: string; bio: string; avatar?: string },
     submittedEditor: Remediation11ProfileEditorSnapshot,
   ) {
+    const operation = profileBoundary.capture();
+    if (!operation) return false;
     const scope = profileUpdateScopeRef.current;
-    if (!scope || !profileUpdateScopeIsCurrent(scope)) return;
-    if (!editorOwnership.isCurrent(submittedEditor)) return;
+    if (
+      !scope ||
+      !profileUpdateScopeIsCurrent(scope) ||
+      !profileBoundary.isCurrent(operation) ||
+      !canEdit
+    )
+      return false;
+    if (!editorOwnership.isCurrent(submittedEditor)) return false;
 
-    void profileUpdateGuard.run(scope, async () => {
-      if (!profileUpdateScopeIsCurrent(scope)) return;
+    let saved = false;
+    await profileUpdateGuard.run(scope, async () => {
+      if (
+        !profileUpdateScopeIsCurrent(scope) ||
+        !profileBoundary.isCurrent(operation)
+      )
+        return;
       setPendingProfileUpdateScope(scope);
       setProfileUpdateError(null);
       try {
-        await updateMutation.mutateAsync(draft);
-        if (!profileUpdateScopeIsCurrent(scope)) return;
+        await updateMutation.mutateAsync({ ...draft, viewerScope: accountId });
+        saved = true;
+        if (
+          !profileUpdateScopeIsCurrent(scope) ||
+          !profileBoundary.isCurrent(operation)
+        )
+          return;
         // The server result refreshes this account's cache even if its original
         // editor was closed or a newer local draft now owns the modal.
         if (editorOwnership.isCurrent(submittedEditor)) {
@@ -368,14 +400,22 @@ function OwnProfileActions({
         void invalidateProfileViews(utils);
         notify(t("profile.yourProfileFeelsALittleMore"), "success");
       } catch (error) {
-        if (!profileUpdateScopeIsCurrent(scope)) return;
+        if (
+          !profileUpdateScopeIsCurrent(scope) ||
+          !profileBoundary.isCurrent(operation)
+        )
+          return;
         if (!editorOwnership.isCurrent(submittedEditor)) return;
         setProfileUpdateError({
           scope,
           message: a26ProfileUpdateErrorMessage(error),
         });
       } finally {
-        if (!profileUpdateScopeIsCurrent(scope)) return;
+        if (
+          !profileUpdateScopeIsCurrent(scope) ||
+          !profileBoundary.isCurrent(operation)
+        )
+          return;
         setPendingProfileUpdateScope((current) =>
           current && batch1OperationKey(current) === batch1OperationKey(scope)
             ? null
@@ -383,6 +423,7 @@ function OwnProfileActions({
         );
       }
     });
+    return saved;
   }
 
   const editorOpen = editSession?.scope === profileEditorScope;
@@ -420,6 +461,7 @@ function OwnProfileActions({
         >
           <Button
             title={t("profile.editProfile")}
+            disabled={!canEdit || profileUpdatePending}
             secondary
             onPress={() => {
               setProfileUpdateError(null);
@@ -482,17 +524,7 @@ function OwnProfileActions({
                 width: compactOwnProfileActions ? "100%" : 200,
               }}
             />
-            <Button
-              title={t("profile.switchLanguage", {
-                language: getLocale() === "es" ? "Español" : "English",
-              })}
-              secondary
-              onPress={() => setLocale(getLocale() === "es" ? "en" : "es")}
-              style={{
-                borderRadius: 9,
-                width: compactOwnProfileActions ? "100%" : 200,
-              }}
-            />
+            <LanguagePicker />
           </View>
         </View>
       </View>
@@ -500,6 +532,8 @@ function OwnProfileActions({
         <ProfileEditModal
           key={`${profileEditorScope}:${editSession.generation}`}
           profile={profile}
+          accountId={accountId}
+          canEdit={canEdit}
           editorOuterPadding={editorOuterPadding}
           topInset={topInset}
           bottomInset={bottomInset}
@@ -512,8 +546,12 @@ function OwnProfileActions({
           }}
           onSave={(draft) => {
             const submittedEditor = editorOwnership.capture(editSession);
-            if (!submittedEditor) return;
-            requireAuth(() => saveOwnProfile(draft, submittedEditor));
+            if (!submittedEditor) return Promise.resolve(false);
+            let outcome = Promise.resolve(false);
+            requireAuth(() => {
+              outcome = saveOwnProfile(draft, submittedEditor);
+            });
+            return outcome;
           }}
           onDraftChange={() => {
             editorOwnership.changeDraft(editSession);
@@ -787,6 +825,11 @@ export default function ProfileScreen({
               key={profileEditorScope}
               accountId={accountId}
               profile={p}
+              canEdit={
+                profile.isFetchedAfterMount &&
+                !profile.isFetching &&
+                !profile.isError
+              }
               profileEditorScope={profileEditorScope}
               compactOwnProfileActions={compactOwnProfileActions}
               editorOuterPadding={editorOuterPadding}

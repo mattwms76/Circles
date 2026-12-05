@@ -14,6 +14,7 @@ const STATE_ORDER = [
   "use-create-media.ts",
   "use-create-submit.ts",
   "use-create-publish.ts",
+  "use-create-text-queue.ts",
   "use-create-composer.ts",
 ];
 

@@ -34,7 +34,11 @@ export function useChatData(
     user,
   } = ctx;
   const messages = trpc.social.messages.useInfiniteQuery(
-    { conversationId, limit: MESSAGE_PAGE_DEFAULT_LIMIT },
+    {
+      conversationId,
+      limit: MESSAGE_PAGE_DEFAULT_LIMIT,
+      viewerScope: user?.id,
+    },
     {
       enabled: canLoadProtectedChat,
       // Fast poll while the realtime stream is down (and always on native,
@@ -48,9 +52,11 @@ export function useChatData(
   const utils = trpc.useUtils();
   const loadedMessages = mergeMessageHistoryPages(messages.data?.pages ?? []);
   const newestLivePage = messages.data?.pages[0] ?? [];
-  const newestDeliveredMessageId = newestLivePage.at(-1)?.id;
+  const newestDeliveredMessageId = newestLivePage.length
+    ? Math.max(...newestLivePage.map((row) => row.id))
+    : undefined;
   const userId = user?.id;
-  const send = trpc.social.sendMessage.useMutation();
+  const send = trpc.social.sendMessageOperation.useMutation();
   const upload = trpc.social.upload.useMutation();
   const isFetchingEarlierMessages = messages.isFetchingNextPage;
   const hasOlderPageError = messages.isFetchNextPageError;

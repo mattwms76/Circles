@@ -8,6 +8,7 @@ import { Button, C, Empty, Loading, T } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { t } from "../../lib/i18n";
+import { liveScheduleCopy } from "../../lib/live-schedule-copy";
 
 export function CircleFeedTab({
   circleId,
@@ -30,6 +31,18 @@ export function CircleFeedTab({
 > & { group: NonNullable<CircleScreenModel["group"]> }) {
   return (
     <>
+      {tab === "Feed" && group.joined && group.role !== "pending" && (
+        <Button
+          title={liveScheduleCopy("scheduleInCircle")}
+          secondary
+          icon="calendar-outline"
+          onPress={() =>
+            requireAuth(() =>
+              router.push(`/live/schedule?circleId=${circleId}`),
+            )
+          }
+        />
+      )}
       {tab === "Feed" &&
         (group.privacy === "private" && !group.joined ? (
           <Empty

@@ -1,3 +1,11 @@
+import { useCircles } from "../../hooks/circles-context-core";
+import { useScopedUiOperation } from "../../hooks/use-scoped-ui-operation";
+import { readInviteOAuthContinuation } from "../../lib/invite-intent";
+import { featureText as pf } from "../../lib/profile-feature-copy";
+import { useState } from "react";
+import { StatusMessage } from "../status-message";
+import { GoogleAuthControl } from "../google-auth-control";
+import { cancelAndDrainGoogleAuth } from "../../lib/google-auth-client";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -32,13 +40,32 @@ export function CirclesLoginModal({
   | "loginVisible"
   | "setLogin"
 >) {
+  const { user } = useCircles();
+  const authBoundary = useScopedUiOperation(user?.id ?? null, "login-modal");
+  const [googlePending, setGooglePending] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  function closeGoogleAndModal() {
+    void cancelAndDrainGoogleAuth().then(
+      () => {
+        setCancelError(null);
+        setGooglePending(false);
+        setLogin(false);
+      },
+      () =>
+        setCancelError(
+          pf(
+            "Google work could not be cleared. Retry closing before changing sign-in methods.",
+          ),
+        ),
+    );
+  }
   return (
     <Modal
       accessibilityLabel={t("common.signIn")}
       transparent
       visible={loginVisible}
       animationType="fade"
-      onRequestClose={() => setLogin(false)}
+      onRequestClose={closeGoogleAndModal}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -89,7 +116,7 @@ export function CirclesLoginModal({
                 <Logo size={34} />
                 <IconButton
                   icon="close"
-                  onPress={() => setLogin(false)}
+                  onPress={closeGoogleAndModal}
                   label={t("auth.closeSignIn")}
                 />
               </View>
@@ -110,17 +137,47 @@ export function CirclesLoginModal({
               <Button
                 title={t("auth.continueWithCirclesAccount")}
                 accessibilityLabel={t("auth.continueWithCirclesAccount")}
+                disabled={googlePending}
                 onPress={() => {
-                  setLogin(false);
-                  // Lazy: constants/oauth pulls in Expo native modules that must not load in
-                  // node test graphs which import this screen transitively.
-                  void import("@/constants/oauth").then(({ startOAuthLogin }) =>
-                    startOAuthLogin(),
-                  );
+                  const operation = authBoundary.capture();
+                  if (!operation) return;
+                  void (async () => {
+                    await cancelAndDrainGoogleAuth();
+                    if (!authBoundary.isCurrent(operation)) return;
+                    const continuation =
+                      operation.actorId === null
+                        ? await readInviteOAuthContinuation(() =>
+                            authBoundary.isCurrent(operation),
+                          )
+                        : null;
+                    if (!authBoundary.isCurrent(operation)) return;
+                    const { startOAuthLogin } =
+                      await import("@/constants/oauth");
+                    if (!authBoundary.isCurrent(operation)) return;
+                    setLogin(false);
+                    await startOAuthLogin(
+                      continuation ? { continuation } : undefined,
+                    );
+                  })().catch(() => {
+                    if (authBoundary.isCurrent(operation))
+                      setCancelError(
+                        pf(
+                          "Secure sign-in could not start. Retry clearing Google work first.",
+                        ),
+                      );
+                  });
                 }}
               />
+              <StatusMessage message={cancelError} tone="error" />
+              {loginVisible && (
+                <GoogleAuthControl
+                  purpose="sign_in"
+                  onPendingChange={setGooglePending}
+                />
+              )}
               {loginVisible && (
                 <EmailAuthForm
+                  externalDisabled={googlePending}
                   mode="signIn"
                   hideWhenUnavailable
                   separator={<OrDivider />}

@@ -47,7 +47,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
   it("keeps Live list freshness while exposing truthful card labels and retry state", () => {
     // Fast poll while realtime is down; a slow safety net while live hints are pushed.
     expect(liveLobby).toMatch(
-      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_LOBBY_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
+      /trpc\.live\.list\.useQuery\(\s*\{ viewerScope: user\?\.id \?\? null \},\s*\{\s*staleTime: 0,\s*refetchOnMount: "always",\s*retry: false,\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_LOBBY_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveLobby).toContain(
       "const liveRetrying = lives.isFetching && !lives.isLoading;",
@@ -78,7 +78,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
       'contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}',
     );
     expect(liveScreen).toMatch(
-      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_SCREEN_LIST_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
+      /trpc\.live\.list\.useQuery\(\s*\{ viewerScope: user\?\.id \?\? null \},\s*\{\s*staleTime: 0,\s*refetchOnMount: "always",\s*retry: false,\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_SCREEN_LIST_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveScreen).toContain("retrying={livesRetrying}");
     expect(liveScreen).toContain("retrying={chatRetrying}");
@@ -89,7 +89,9 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
       "if (!isCurrentLiveScope(operationScope)) return;",
     );
     expect(liveScreen).toContain("const generation = hostGeneration;");
-    expect(liveScreen).toContain("{ streamId, generation },");
+    expect(liveScreen).toContain(
+      "{ streamId, generation, viewerScope: actorId },",
+    );
     expect(liveScreen).toContain("onPress={endLiveSession}");
     expect(liveScreen).toContain("const sendLiveReaction = useCallback");
     expect(liveScreen).toContain("onPress={sendLiveReaction}");
@@ -140,9 +142,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(postCard).toContain("const actionBusy = !actionsAvailable;");
     expect(postCard).toContain("disabled: actionBusy,");
     expect(postCard).toContain("minWidth: 44");
-    expect(postCard).toContain(
-      "actionBusy || isCommentSubmitting || !commentText.trim()",
-    );
+    expect(postCard).toContain("(actionBusy || !commentWriteAuthority)) ||");
     expect(postCard).toContain("loading={actionBusy || report.isPending}");
     expect(postCard).toContain("loading={actionBusy || remove.isPending}");
     expect(postCard).toContain(

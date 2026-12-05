@@ -114,6 +114,5 @@ export const account = {
   yourProfilePostsCommentsMessagesFollows:
     "Your profile, posts, comments, messages, follows and photos will be permanently deleted. Circles you own go to another member, or are deleted if you are the only one in them.",
   continue: "Continue",
-  yourAccountHasBeenDeleted: "Your account has been deleted.",
   weCouldntDeleteYourAccountTry: "We couldn’t delete your account. Try again.",
 } as const;

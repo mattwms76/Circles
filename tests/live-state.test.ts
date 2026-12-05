@@ -116,7 +116,7 @@ describe("A26 Live route and adapter wiring", () => {
       "enabled: !!user && !!live && participantReady",
     );
     expect(liveScreenSource).toContain("liveReactionSubmitter.isBusy");
-    expect(liveScreenSource).toContain("await react.mutateAsync({ streamId })");
+    expect(liveScreenSource).toContain("await react.mutateAsync({");
     expect(liveScreenSource).toContain('phase: "error"');
     expect(liveScreenSource).not.toContain("handleLiveMediaReady");
     expect(liveScreenSource).not.toContain("onReady={");

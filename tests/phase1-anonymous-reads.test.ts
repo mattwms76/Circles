@@ -57,6 +57,9 @@ describe("signed-in only reads (static)", () => {
     expect(publicProcedures.sort()).toEqual(
       [
         "server/_core/systemRouter.ts:health",
+        "server/account-router.ts:erasureStatus",
+        "server/account-router.ts:retryErasure",
+        "server/social-router-invites.ts:previewInvite",
         "server/platform-router.ts:status",
         "server/routers.ts:logout",
         "server/routers.ts:me",

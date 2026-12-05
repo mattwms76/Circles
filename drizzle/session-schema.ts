@@ -19,7 +19,6 @@ export const applicationSessions = circlesApp.table(
     sessionFingerprint: varchar("sessionFingerprint", { length: 64 })
       .primaryKey()
       .notNull(),
-    authOrder: bigint("authOrder", { mode: "bigint" }).default(0n).notNull(),
     userOpenId: varchar("userOpenId", { length: 64 }).notNull(),
     appId: varchar("appId", { length: 128 }).notNull(),
     expiresAt: timestamp("expiresAt", { withTimezone: true }).notNull(),
@@ -27,6 +26,7 @@ export const applicationSessions = circlesApp.table(
     createdAt: timestamp("createdAt", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    authOrder: bigint("authOrder", { mode: "bigint" }).default(0n).notNull(),
   },
   (table) => [
     index("application_sessions_user_app_idx").on(

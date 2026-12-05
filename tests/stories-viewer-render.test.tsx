@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StoriesAuthorPage } from "../shared/stories";
 
+vi.mock("../components/report-controls", () => ({ ReportReasons: () => null }));
+
 const runtime = vi.hoisted(() => ({
   viewerId: 7 as number | null,
   admitted: true,
@@ -165,11 +167,13 @@ vi.mock("expo-video", async () => {
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     useUtils: () => ({
+      safety: { report: { useMutation: () => ({ mutateAsync: vi.fn() }) } },
       stories: {
         author: { setData: vi.fn(), invalidate: vi.fn() },
         rail: { invalidate: vi.fn() },
       },
     }),
+    safety: { report: { useMutation: () => ({ mutateAsync: vi.fn() }) } },
     stories: {
       status: {
         useQuery: () => ({

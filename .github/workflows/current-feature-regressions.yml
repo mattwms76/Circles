@@ -1,0 +1,83 @@
+name: Circles current-feature regression evidence
+
+on:
+  push:
+    branches: [main, implement/phases-1-9]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: current-feature-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  current-feature:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          run_install: false
+          cache: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.4"
+          package-manager-cache: false
+      - name: Verify frozen package manager and install dependencies without credentials
+        env:
+          EXPO_NO_DOTENV: "1"
+          CIRCLES_DISABLE_DOTENV: "1"
+          EXPO_NO_TELEMETRY: "1"
+        run: |
+          test "$(pnpm --version)" = '9.12.0'
+          test "$(node --version)" = 'v22.23.4'
+          pnpm install --frozen-lockfile
+      - name: Install actual age/archive and both PostgreSQL majors
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends age tar postgresql-16
+          key_file="$(mktemp)"
+          gnupg_home="$(mktemp -d)"
+          trap 'rm -f "$key_file"; rm -rf "$gnupg_home"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc --output "$key_file"
+          fingerprint="$(gpg --batch --homedir "$gnupg_home" --show-keys --with-colons "$key_file" | awk -F: '$1 == "pub" { primary = 1; next } primary && $1 == "fpr" { print $10; exit }')"
+          test "$fingerprint" = 'B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo install --mode=0644 "$key_file" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          printf '%s\n' \
+            'Types: deb' 'URIs: https://apt.postgresql.org/pub/repos/apt' \
+            'Suites: noble-pgdg' "Architectures: $(dpkg --print-architecture)" \
+            'Components: main' 'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
+            | sudo tee /etc/apt/sources.list.d/circles-pgdg.sources > /dev/null
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-17
+          /usr/lib/postgresql/16/bin/postgres --version
+          /usr/lib/postgresql/17/bin/postgres --version
+          age --version
+          age-keygen --version
+          tar --version
+      - name: Run all current HTTP/PG16/PG17/provider-double/media/archive regressions in stripped child environments
+        run: node scripts/run-release-regressions.mjs --suite all
+      - name: Ensure the release evidence template remains explicitly pending
+        run: |
+          set +e
+          node scripts/check-phase-acceptance.mjs --input deployment/phases-1-9-acceptance.template.json
+          status=$?
+          set -e
+          test "$status" = 2
+      - name: Upload actual synthetic regression evidence for the checked source
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: circles-current-feature-${{ github.sha }}
+          path: artifacts/release-regressions/
+          if-no-files-found: error
+          retention-days: 14
+          include-hidden-files: false

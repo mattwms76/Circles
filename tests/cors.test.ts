@@ -225,6 +225,35 @@ describe("Mobile API origin and cookie isolation", () => {
     expect(native.headers.get("access-control-allow-origin")).toBeNull();
   });
 
+  it("permits the presentation-only locale header without widening trusted origins", async () => {
+    const origin = "https://locale.customer.example.test";
+    const base = await testServer(false, new Set([origin]));
+    const preflight = await fetch(`${base}/write`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,x-circles-locale",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+    expect(preflight.status).toBe(204);
+    expect(
+      preflight.headers.get("access-control-allow-headers")?.toLowerCase(),
+    ).toContain("x-circles-locale");
+    expect(preflight.headers.get("access-control-allow-origin")).toBe(origin);
+    const rejected = await fetch(`${base}/write`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://untrusted.example.test",
+        "Access-Control-Request-Headers": "x-circles-locale",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+    expect(rejected.status).toBe(403);
+    expect(rejected.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
   it("keeps session cookies host-only across different sandbox API hosts", () => {
     for (const hostname of [
       "3000-sandbox-a.preview.example.test",

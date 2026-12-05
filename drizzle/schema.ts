@@ -631,6 +631,7 @@ export const devicePushTokens = circlesApp.table(
     updatedAt: updatedAt(),
     installationSecretHash: varchar("installationSecretHash", { length: 64 }),
     pushEnabled: boolean("pushEnabled").default(false).notNull(),
+    locale: varchar("locale", { length: 2 }).default("en").notNull(),
   },
   (table) => [
     foreignKey({

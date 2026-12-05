@@ -3,19 +3,20 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { DatabaseUnavailableError } from "../db-errors";
 import type { TrpcContext } from "./context";
-
-const UNEXPECTED_ERROR_MESSAGE = "The service is temporarily unavailable.";
+import { genericApiMessage, requestLocale, SERVER_COPY } from "../locale-copy";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
-  errorFormatter({ shape, error }) {
+  errorFormatter({ shape, error, ctx }) {
+    const locale = requestLocale(ctx?.req?.headers);
     // Explicit TRPC business/validation errors remain actionable. Everything that tRPC classified
     // as internal is an operational boundary and must not serialize upstream, driver, or storage
     // detail to an authenticated client.
-    if (error.code !== "INTERNAL_SERVER_ERROR") return shape;
+    if (error.code !== "INTERNAL_SERVER_ERROR")
+      return { ...shape, message: genericApiMessage(shape.message, locale) };
     return {
       ...shape,
-      message: UNEXPECTED_ERROR_MESSAGE,
+      message: SERVER_COPY[locale].unexpected,
       data: {
         ...shape.data,
         stack: undefined,

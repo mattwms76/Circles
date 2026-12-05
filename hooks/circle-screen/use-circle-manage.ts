@@ -1,3 +1,5 @@
+import { useSafetyActionScope } from "../use-safety-action-scope";
+import { confirmAction } from "../../components/safety-actions";
 import {
   circleManageActionTarget,
   type CircleManageAction,
@@ -26,6 +28,7 @@ export function useCircleManage(
     | "pendingManageActions"
     | "setManageOutcome"
     | "setPendingManageActions"
+    | "user"
   > &
     Pick<
       ReturnType<typeof useCircleData>,
@@ -70,15 +73,29 @@ export function useCircleManage(
     setManageOutcome,
     setPendingManageActions,
     utils,
+    user,
   } = ctx;
+  const safetyScope = useSafetyActionScope(
+    user?.id ?? null,
+    circleActionScope ?? "unavailable",
+    canManageCircleContents && circleActionScope !== null,
+  );
+  type ProtectedAction = CircleManagePendingAction & {
+    boundary: NonNullable<ReturnType<typeof safetyScope.capture>>;
+  };
+  const isCurrentAction = (action: ProtectedAction) =>
+    isCurrentCircleActionScope(action.operation) &&
+    safetyScope.isCurrent(action.boundary);
   const beginManageAction = (
     action: CircleManageAction,
     targetKind: "member" | "post",
     targetId: number,
   ) => {
+    const boundary = safetyScope.capture();
     const operation = mountedMembershipScope.current;
     const target = circleManageActionTarget(targetKind, targetId);
     if (
+      !boundary ||
       !canManageCircleContents ||
       !operation ||
       operation.scope !== circleActionScope ||
@@ -87,16 +104,16 @@ export function useCircleManage(
       return null;
     }
 
-    const pendingAction = { action, operation, target };
+    const pendingAction = { action, operation, target, boundary };
     if (!manageActionFlight.current.start(pendingAction)) return null;
 
     setPendingManageActions((current) => [...current, pendingAction]);
     setManageOutcome(null);
     return pendingAction;
   };
-  const finishManageAction = (pendingAction: CircleManagePendingAction) => {
+  const finishManageAction = (pendingAction: ProtectedAction) => {
     manageActionFlight.current.finish(pendingAction);
-    if (!isCurrentCircleActionScope(pendingAction.operation)) return false;
+    if (!isCurrentAction(pendingAction)) return false;
 
     setPendingManageActions((current) =>
       current.filter((action) => action !== pendingAction),
@@ -104,7 +121,7 @@ export function useCircleManage(
     return true;
   };
   const completeManageAction = (
-    pendingAction: CircleManagePendingAction,
+    pendingAction: ProtectedAction,
     outcome: Omit<CircleManageOutcome, "operation">,
   ) => {
     if (!finishManageAction(pendingAction)) return;
@@ -133,7 +150,7 @@ export function useCircleManage(
               ? t("circle.isNowAMember", { name: member.user.name })
               : t("circle.isNowAModerator", { name: member.user.name }),
           });
-          if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
+          if (isCurrentAction(pendingAction)) refresh();
         },
         onError: () =>
           completeManageAction(pendingAction, {
@@ -155,29 +172,52 @@ export function useCircleManage(
 
     const declinesRequest = member.role === "pending";
     // A pending request is declined, never removed: removal bans, a decline lets them ask again.
-    (declinesRequest ? decline : remove).mutate(
-      { circleId, userId: member.user.id },
-      {
-        onSuccess: () => {
-          completeManageAction(pendingAction, {
-            tone: "success",
-            message: declinesRequest
-              ? t("circle.sRequestWasDeclined", { name: member.user.name })
-              : t("circle.wasRemovedFromTheCircle", { name: member.user.name }),
-          });
-          if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
+    void (async () => {
+      if (!declinesRequest) {
+        const ok = await confirmAction(
+          `Remove ${member.user.name}?`,
+          "Removing a member also bans them from this circle until a manager lifts the ban.",
+          t("moderation.remove"),
+        );
+        if (!ok || !isCurrentAction(pendingAction)) {
+          finishManageAction(pendingAction);
+          return;
+        }
+      }
+      (declinesRequest ? decline : remove).mutate(
+        {
+          circleId,
+          userId: member.user.id,
+          ...(!declinesRequest
+            ? { viewerScope: pendingAction.boundary.actorId }
+            : {}),
         },
-        onError: () =>
-          completeManageAction(pendingAction, {
-            tone: "error",
-            message: declinesRequest
-              ? t("circle.weCouldntDeclineSRequestTry", {
-                  name: member.user.name,
-                })
-              : t("circle.weCouldntRemoveTryAgain", { name: member.user.name }),
-          }),
-      },
-    );
+        {
+          onSuccess: () => {
+            completeManageAction(pendingAction, {
+              tone: "success",
+              message: declinesRequest
+                ? t("circle.sRequestWasDeclined", { name: member.user.name })
+                : t("circle.wasRemovedFromTheCircle", {
+                    name: member.user.name,
+                  }),
+            });
+            if (isCurrentAction(pendingAction)) refresh();
+          },
+          onError: () =>
+            completeManageAction(pendingAction, {
+              tone: "error",
+              message: declinesRequest
+                ? t("circle.weCouldntDeclineSRequestTry", {
+                    name: member.user.name,
+                  })
+                : t("circle.weCouldntRemoveTryAgain", {
+                    name: member.user.name,
+                  }),
+            }),
+        },
+      );
+    })();
   };
   const approveManagedMember = (member: CircleMemberItem) => {
     const pendingAction = beginManageAction(
@@ -195,7 +235,7 @@ export function useCircleManage(
             tone: "success",
             message: t("circle.isNowInYourCircle", { name: member.user.name }),
           });
-          if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
+          if (isCurrentAction(pendingAction)) refresh();
         },
         onError: () =>
           completeManageAction(pendingAction, {
@@ -211,30 +251,41 @@ export function useCircleManage(
     const pendingAction = beginManageAction("delete-post", "post", post.id);
     if (!pendingAction) return;
 
-    deletePost.mutate(
-      { postId: post.id },
-      {
-        onSuccess: () => {
-          completeManageAction(pendingAction, {
-            tone: "success",
-            message: t("circle.thePostWasRemovedFromThe"),
-          });
-          if (!isCurrentCircleActionScope(pendingAction.operation)) return;
-          void feed.refetch();
-          void utils.circleHome.get.invalidate({ circleId });
-          void utils.social.feedPage.invalidate({
-            filter: "for-you",
-            circleId,
-            limit: 20,
-          });
+    void (async () => {
+      const ok = await confirmAction(
+        t("moderation.removeThisMoment"),
+        t("safety.itWillDisappearForEveryone"),
+        t("moderation.remove"),
+      );
+      if (!ok || !isCurrentAction(pendingAction)) {
+        finishManageAction(pendingAction);
+        return;
+      }
+      deletePost.mutate(
+        { postId: post.id, viewerScope: pendingAction.boundary.actorId },
+        {
+          onSuccess: () => {
+            completeManageAction(pendingAction, {
+              tone: "success",
+              message: t("circle.thePostWasRemovedFromThe"),
+            });
+            if (!isCurrentAction(pendingAction)) return;
+            void feed.refetch();
+            void utils.circleHome.get.invalidate({ circleId });
+            void utils.social.feedPage.invalidate({
+              filter: "for-you",
+              circleId,
+              limit: 20,
+            });
+          },
+          onError: () =>
+            completeManageAction(pendingAction, {
+              tone: "error",
+              message: t("circle.weCouldntRemoveThatPostTry"),
+            }),
         },
-        onError: () =>
-          completeManageAction(pendingAction, {
-            tone: "error",
-            message: t("circle.weCouldntRemoveThatPostTry"),
-          }),
-      },
-    );
+      );
+    })();
   };
   const getPendingManageAction = (target: string | null) =>
     pendingManageActions.find(

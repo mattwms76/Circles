@@ -1,3 +1,4 @@
+import { apiError } from "./api-error";
 import { z } from "zod";
 import type { Circle, Profile } from "../shared/social";
 import { spaceProcedure } from "./age-gate";
@@ -113,10 +114,12 @@ export const socialPeopleProcedures = {
     }),
 
   circle: spaceProcedure
-    .input(z.object({ id }))
-    .query(async ({ ctx, input }): Promise<Circle> =>
-      getCircle(ctx.user.id, input.id),
-    ),
+    .input(z.object({ id, viewerScope: id.optional() }))
+    .query(async ({ ctx, input }): Promise<Circle> => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      return getCircle(ctx.user.id, input.id);
+    }),
 
   profilesPage: spaceProcedure
     .input(
@@ -156,11 +159,14 @@ export const socialPeopleProcedures = {
           ),
         bio: z.string().trim().max(2_000),
         avatar: optionalMediaUrl,
+        viewerScope: id.optional(),
       }),
     )
-    .mutation(({ ctx, input }): Promise<Profile> =>
-      updateProfile(ctx.user.id, input),
-    ),
+    .mutation(({ ctx, input }): Promise<Profile> => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      return updateProfile(ctx.user.id, input);
+    }),
 
   follow: spaceProcedure
     .input(z.object({ userId: id, following: z.boolean().optional() }))

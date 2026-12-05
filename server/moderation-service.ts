@@ -148,7 +148,11 @@ function normalizeList(input: ModerationListInput): {
   filter: ModerationFilter;
 } {
   const circleId = requireId(input?.circleId, "circle identifier");
-  if (input?.filter !== "open" && input?.filter !== "resolved") {
+  if (
+    input?.filter !== "open" &&
+    input?.filter !== "resolved" &&
+    input?.filter !== "pending_appeals"
+  ) {
     apiError("BAD_REQUEST", "Invalid moderation filter");
   }
   const limit = input.limit ?? MODERATION_PAGE_DEFAULT;
@@ -234,6 +238,8 @@ export async function listModerationCases(
     const clauses = [eq(moderationCases.circleId, normalized.circleId)];
     if (normalized.filter === "open") {
       clauses.push(eq(moderationCases.status, "open"));
+    } else if (normalized.filter === "pending_appeals") {
+      clauses.push(eq(moderationAppeals.status, "pending"));
     } else {
       clauses.push(inArray(moderationCases.status, ["kept", "removed"]));
     }
@@ -241,8 +247,12 @@ export async function listModerationCases(
       clauses.push(lt(moderationCases.id, normalized.cursorId));
     }
     const rows = await tx
-      .select()
+      .select({ item: moderationCases, appealStatus: moderationAppeals.status })
       .from(moderationCases)
+      .leftJoin(
+        moderationAppeals,
+        eq(moderationAppeals.caseId, moderationCases.id),
+      )
       .where(and(...clauses))
       .orderBy(desc(moderationCases.id))
       .limit(normalized.limit + 1);
@@ -251,9 +261,12 @@ export async function listModerationCases(
     return {
       circleId: normalized.circleId,
       viewerScope: viewerId,
-      items: pageRows.map((row) => mapCase(row, viewerId)),
+      items: pageRows.map((row) => ({
+        ...mapCase(row.item, viewerId),
+        appealStatus: row.appealStatus,
+      })),
       nextCursor:
-        rows.length > normalized.limit && last ? { id: last.id } : null,
+        rows.length > normalized.limit && last ? { id: last.item.id } : null,
     };
   });
 }

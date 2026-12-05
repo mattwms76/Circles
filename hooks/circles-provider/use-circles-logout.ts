@@ -16,6 +16,7 @@ import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
 import type { useCirclesNotices } from "./use-circles-notices";
 import type { useCirclesLive } from "./use-circles-live";
+import { invalidateTextOutboxes } from "../../lib/text-outbox";
 import { t } from "../../lib/i18n";
 
 export function useCirclesLogout(
@@ -48,6 +49,7 @@ export function useCirclesLogout(
   }, [refetchAuth]);
   const runLogout = useCallback(
     async (serverAlreadyRevoked = false) => {
+      void invalidateTextOutboxes(); // Synchronously stop queue replay before any logout await.
       // This is intentionally the first logout operation. It synchronously
       // closes headers, browser cookies, and protected-media bearer admission
       // before React pending state or email/OAuth draining can yield.

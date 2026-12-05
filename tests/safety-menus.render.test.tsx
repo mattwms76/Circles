@@ -308,7 +308,10 @@ describe("message actions menu", () => {
     await press(menuItems(r)[0]!);
     await wait();
     await flush();
-    expect(fixture.deleteMessage).toHaveBeenCalledWith({ messageId: 41 });
+    expect(fixture.deleteMessage).toHaveBeenCalledWith({
+      messageId: 41,
+      viewerScope: 6,
+    });
   });
 });
 
@@ -352,3 +355,11 @@ describe("action menu keyboard support on the web", () => {
     expect(dom.doc.activeElement).toBe(dom.items[2]);
   });
 });
+
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ generation: 1, hydrated: true, admitted: true }),
+    subscribe: () => () => undefined,
+    isGenerationAdmitted: () => true,
+  },
+}));

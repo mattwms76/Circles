@@ -1,3 +1,4 @@
+import { apiError } from "./api-error";
 import {
   getAgeVerificationProgress,
   retryAgeVerification,
@@ -22,10 +23,15 @@ import {
 import { confirmAge, getAgeStatus } from "./age-service";
 import type { AgeStatus } from "../shared/age";
 
+function assertAffinity(actorId: number, viewerScope?: number) {
+  if (viewerScope !== undefined && viewerScope !== actorId)
+    apiError("FORBIDDEN", "Account changed. Please try again.");
+}
 const interestId = z.enum(INTEREST_IDS);
 
 /** Duplicate choices are rejected rather than silently deduplicated. */
 export const saveOnboardingInput = z.object({
+  viewerScope: z.number().int().positive().optional(),
   interests: z
     .array(interestId)
     .max(MAX_INTERESTS)
@@ -38,6 +44,7 @@ export const saveOnboardingInput = z.object({
 });
 
 const recommendationsInput = z.object({
+  viewerScope: z.number().int().positive().optional(),
   limit: z.number().int().positive().max(12).default(6),
 });
 
@@ -54,12 +61,26 @@ const confirmAgeInput = z.object({
  * is complete; everything else requires spaceProcedure.
  */
 export const onboardingRouter = router({
-  ageVerification: protectedProcedure.query(({ ctx }) =>
-    getAgeVerificationProgress(ctx.user.id),
-  ),
-  retryAgeVerification: protectedProcedure.mutation(({ ctx }) =>
-    retryAgeVerification(ctx.user.id),
-  ),
+  ageVerification: protectedProcedure
+    .input(
+      z
+        .object({ viewerScope: z.number().int().positive().optional() })
+        .optional(),
+    )
+    .query(({ ctx, input }) => {
+      assertAffinity(ctx.user.id, input?.viewerScope);
+      return getAgeVerificationProgress(ctx.user.id);
+    }),
+  retryAgeVerification: protectedProcedure
+    .input(
+      z
+        .object({ viewerScope: z.number().int().positive().optional() })
+        .optional(),
+    )
+    .mutation(({ ctx, input }) => {
+      assertAffinity(ctx.user.id, input?.viewerScope);
+      return retryAgeVerification(ctx.user.id);
+    }),
   ageStatus: protectedProcedure.query(({ ctx }): Promise<AgeStatus> =>
     getAgeStatus(ctx.user.id),
   ),
@@ -79,17 +100,26 @@ export const onboardingRouter = router({
 
   save: spaceProcedure
     .input(saveOnboardingInput)
-    .mutation(({ ctx, input }): Promise<OnboardingStatus> =>
-      saveOnboarding(ctx.user.id, input),
-    ),
+    .mutation(({ ctx, input }): Promise<OnboardingStatus> => {
+      assertAffinity(ctx.user.id, input.viewerScope);
+      return saveOnboarding(ctx.user.id, input);
+    }),
 
-  finish: spaceProcedure.mutation(({ ctx }): Promise<OnboardingStatus> =>
-    finishOnboarding(ctx.user.id),
-  ),
+  finish: spaceProcedure
+    .input(
+      z
+        .object({ viewerScope: z.number().int().positive().optional() })
+        .optional(),
+    )
+    .mutation(({ ctx, input }): Promise<OnboardingStatus> => {
+      assertAffinity(ctx.user.id, input?.viewerScope);
+      return finishOnboarding(ctx.user.id);
+    }),
 
   recommendations: spaceProcedure
     .input(recommendationsInput)
-    .query(({ ctx, input }): Promise<CircleRecommendations> =>
-      getCircleRecommendations(ctx.user.id, input.limit),
-    ),
+    .query(({ ctx, input }): Promise<CircleRecommendations> => {
+      assertAffinity(ctx.user.id, input.viewerScope);
+      return getCircleRecommendations(ctx.user.id, input.limit);
+    }),
 });

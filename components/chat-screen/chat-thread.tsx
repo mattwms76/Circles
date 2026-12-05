@@ -10,6 +10,7 @@ import {
   type HostInstance,
 } from "react-native";
 import { UserAvatar } from "@/components/user-avatar";
+import { useContentManagerAuthority } from "../../hooks/server/use-content-manager-authority";
 import { ContentActionsMenu } from "@/components/report-controls";
 import { MoreButton } from "@/components/action-menu";
 import { TYPE, SPACE } from "../../lib/ui-scales";
@@ -21,6 +22,7 @@ import { t } from "../../lib/i18n";
 
 export function ChatThread({
   chatMediaWidth,
+  authorizedConversation,
   hasOlderPageError,
   isFetchingEarlierMessages,
   loadEarlierMessages,
@@ -32,6 +34,7 @@ export function ChatThread({
 }: Pick<
   ChatScreenModel,
   | "chatMediaWidth"
+  | "authorizedConversation"
   | "hasOlderPageError"
   | "isFetchingEarlierMessages"
   | "loadEarlierMessages"
@@ -40,6 +43,14 @@ export function ChatThread({
   | "scroll"
   | "transcriptAnchor"
 > & { user: NonNullable<ChatScreenModel["user"]> }) {
+  const canManage = useContentManagerAuthority({
+    circleId:
+      authorizedConversation?.kind === "circle"
+        ? authorizedConversation.circleId
+        : null,
+    viewerId: user.id,
+    enabled: !!authorizedConversation,
+  });
   return (
     <ScrollView
       showsHorizontalScrollIndicator={false}
@@ -137,6 +148,7 @@ export function ChatThread({
           key={message.id}
           message={message}
           own={message.author.id === user.id}
+          canManage={canManage}
           chatMediaWidth={chatMediaWidth}
           onRemoved={() => void messages.refetch()}
         />
@@ -155,11 +167,13 @@ type ChatMessageModel = ChatScreenModel["loadedMessages"][number];
 function ChatMessage({
   message,
   own,
+  canManage,
   chatMediaWidth,
   onRemoved,
 }: {
   message: ChatMessageModel;
   own: boolean;
+  canManage: boolean;
   chatMediaWidth: ChatScreenModel["chatMediaWidth"];
   onRemoved: () => void;
 }) {
@@ -348,6 +362,7 @@ function ChatMessage({
         targetType="message"
         targetId={message.id}
         own={own}
+        canManage={canManage}
         onRemoved={onRemoved}
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

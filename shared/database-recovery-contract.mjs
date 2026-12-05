@@ -272,6 +272,7 @@ export const REQUIRED_APPLICATION_COLUMNS = Object.freeze({
     "updatedAt",
     "installationSecretHash",
     "pushEnabled",
+    "locale",
   ]),
   socialSeedMarkers: Object.freeze(["key", "completedAt"]),
   _dataMigrations: Object.freeze([
@@ -666,7 +667,8 @@ export const REQUIRED_TABLE_DML = Object.freeze({
   directMessageRequests: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   safetyReportAttempts: ["SELECT", "INSERT"],
   safetyReports: ["SELECT", "INSERT", "UPDATE"],
-  contentTakedowns: ["SELECT", "INSERT", "DELETE"],
+  // Actual 0045/0060 grants permit source/retention updates; do not normalize SQL ACLs.
+  contentTakedowns: ["SELECT", "INSERT", "UPDATE", "DELETE"],
   accountSuspensions: ["SELECT", "INSERT", "DELETE"],
   safetyAdminActions: ["SELECT", "INSERT"],
   circleBans: ["SELECT", "INSERT", "UPDATE", "DELETE"],

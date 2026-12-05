@@ -161,3 +161,18 @@ describe("email authentication UI lifecycle", () => {
     ).toBe(false);
   });
 });
+
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => undefined,
+  getGoogleAuthAvailability: async () => ({
+    enabled: false,
+    ready: false,
+    protocol: "google_oidc",
+    reason: "disabled",
+  }),
+}));
+
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: vi.fn(),
+  requestMediaLibraryPermissionsAsync: vi.fn(),
+}));

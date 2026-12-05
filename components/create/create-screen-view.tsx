@@ -14,6 +14,7 @@ import { CreateMediaSection } from "./create-media-section";
 import { CreateLiveNotice } from "./create-live-notice";
 import { CreatePublishActions } from "./create-publish-actions";
 import { CreateRecorderModal } from "./create-recorder-modal";
+import { QueueTextButton } from "../text-outbox-controls";
 import { t } from "../../lib/i18n";
 
 export function CreateScreenView({
@@ -22,6 +23,8 @@ export function CreateScreenView({
   authPresentation,
   authenticated,
   canReconcileStory,
+  canReconcilePost,
+  queuePost,
   category,
   changeCategory,
   changeCircleId,
@@ -75,6 +78,8 @@ export function CreateScreenView({
   | "authPresentation"
   | "authenticated"
   | "canReconcileStory"
+  | "canReconcilePost"
+  | "queuePost"
   | "category"
   | "changeCategory"
   | "changeCircleId"
@@ -252,8 +257,19 @@ export function CreateScreenView({
                 retakeRecordedVideo={retakeRecordedVideo}
               />
               <CreateLiveNotice mode={mode} />
+              {mode === "post" && (
+                <QueueTextButton
+                  onQueue={queuePost}
+                  disabled={
+                    !!asset ||
+                    isPublishing ||
+                    !text.trim() ||
+                    text.trim().length > 5_000
+                  }
+                />
+              )}
               <CreatePublishActions
-                canReconcileStory={canReconcileStory}
+                canReconcileStory={canReconcileStory || canReconcilePost}
                 creationIssue={creationIssue}
                 isPublishing={isPublishing}
                 mode={mode}

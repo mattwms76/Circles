@@ -1,3 +1,5 @@
+import { GoogleSecurityControls } from "../../components/google-security-controls";
+import { AccountDataControls } from "../../components/account-data-controls";
 import { useState } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
@@ -143,6 +145,8 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                 )}
               </>
             )}
+            <GoogleSecurityControls actorId={accountId} />
+            <AccountDataControls />
             <View
               style={{
                 borderTopWidth: 1,

@@ -23,6 +23,7 @@ const fixture = vi.hoisted(() => ({
   params: { id: "7" as string | undefined },
   user: { id: 71, name: "Ari" } as { id: number; name: string } | null,
   width: 800,
+  confirm: vi.fn(async () => true),
   circle: {
     data: undefined as Record<string, unknown> | undefined,
     isLoading: false,
@@ -51,6 +52,16 @@ const fixture = vi.hoisted(() => ({
   requireAuth: (action?: () => void) => {
     action?.();
     return true;
+  },
+}));
+
+vi.mock("../components/safety-actions", () => ({
+  confirmAction: (...args: unknown[]) => fixture.confirm(...(args as [])),
+}));
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ admitted: true, generation: 1 }),
+    isGenerationAdmitted: (g: number) => g === 1,
   },
 }));
 
@@ -208,6 +219,8 @@ const member = (id: number, name: string, role = "member"): Member => ({
 });
 
 beforeEach(() => {
+  fixture.confirm.mockReset();
+  fixture.confirm.mockResolvedValue(true);
   fixture.params.id = "7";
   fixture.user = { id: 71, name: "Ari" };
   fixture.width = 800;
@@ -314,6 +327,21 @@ describe("Circle screen characterisation", () => {
     expect(snapshotTree(tree)).toMatchSnapshot();
   });
 
+  it("opens scheduling with the current circle without publishing", async () => {
+    const tree = await open();
+    await openTab(tree, "Feed");
+    const schedule = byType(
+      tree,
+      "Button",
+      (node) => node.props.title === "Schedule a circle live",
+    );
+    expect(schedule).toHaveLength(1);
+    await press(schedule[0]);
+    expect(fixture.router.push.mock.calls).toEqual([
+      ["/live/schedule?circleId=7"],
+    ]);
+  });
+
   it("opens the circle chat and Share composer for a member", async () => {
     const tree = await open();
     await press(byType(tree, "Button", (n) => n.props.title === "Share")[0]);
@@ -334,6 +362,8 @@ describe("Circle screen characterisation", () => {
 
   describe("as the owner", () => {
     beforeEach(() => {
+      fixture.confirm.mockReset();
+      fixture.confirm.mockResolvedValue(true);
       fixture.circle.data = circle({ role: "owner" });
       fixture.members = [
         member(71, "Ari", "owner"),
@@ -374,6 +404,29 @@ describe("Circle screen characterisation", () => {
       expect(snapshotTree(tree)).toMatchSnapshot();
     });
 
+    it("cancels destructive remove/ban and post removal without mutation", async () => {
+      fixture.confirm.mockResolvedValue(false);
+      const tree = await open();
+      await openTab(tree, "Manage");
+      await press(
+        byType(tree, "Button", (n) => n.props.title === "Remove member")[0],
+      );
+      await flush();
+      expect(fixture.mutate.remove).not.toHaveBeenCalled();
+      expect(fixture.confirm).toHaveBeenCalled();
+      await press(
+        byType(tree, "Button", (n) => n.props.title === "Read full moment")[0],
+      );
+      await press(
+        byType(
+          tree,
+          "Button",
+          (n) => n.props.title === "Remove from circle",
+        )[0],
+      );
+      await flush();
+      expect(fixture.mutate.deletePost).not.toHaveBeenCalled();
+    });
     it("declines a pending request without removing (and so banning) them", async () => {
       const tree = await open();
       await openTab(tree, "Manage");

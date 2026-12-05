@@ -20,9 +20,11 @@ export function useLiveSessionActions({
   // Chat, removals and reactions arrive as realtime hints; polling is the fallback.
   const { realtimeStreamHealthy } = useCircles();
   const chat = trpc.live.chat.useQuery(
-    { streamId },
+    { streamId, viewerScope: user?.id },
     {
       enabled: !!user && !!live && participantReady,
+      staleTime: 0,
+      refetchOnMount: "always",
       refetchInterval: liveRefetchIntervalMs(
         realtimeStreamHealthy,
         LIVE_CHAT_ACTIVE_POLL_MS,

@@ -172,6 +172,8 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useCallback: <T>(callback: T) => callback,
+    useLayoutEffect: hookRuntime.useEffect,
     useEffect: hookRuntime.useEffect,
     useMemo: hookRuntime.useMemo,
     useRef: hookRuntime.useRef,
@@ -544,3 +546,26 @@ describe("A26 own-profile actor affinity", () => {
     );
   });
 });
+
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => undefined,
+  getGoogleAuthAvailability: async () => ({
+    enabled: false,
+    ready: false,
+    protocol: "google_oidc",
+    reason: "disabled",
+  }),
+}));
+
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: vi.fn(),
+  requestMediaLibraryPermissionsAsync: vi.fn(),
+}));
+
+vi.mock("../lib/trpc", () => ({
+  trpc: {
+    useUtils: () => ({
+      client: { social: { discardUpload: { mutate: vi.fn() } } },
+    }),
+  },
+}));

@@ -34,6 +34,8 @@ export function useCreatePublish(
       | "setPublishError"
       | "setPublishLifecycle"
       | "storyAttempt"
+      | "postAttempt"
+      | "publishUncertain"
       | "text"
     > &
     Pick<
@@ -67,12 +69,16 @@ export function useCreatePublish(
     setPublishError,
     setPublishLifecycle,
     storyAttempt,
+    postAttempt,
+    publishUncertain,
     text,
   } = ctx;
   function publish() {
     if (
       !foregroundRef.current ||
-      (!recipientAllowsPublish && !canReconcileStory)
+      (!recipientAllowsPublish &&
+        !canReconcileStory &&
+        !postAttempt.isUnsettled())
     )
       return;
 
@@ -134,5 +140,9 @@ export function useCreatePublish(
     recorderScope !== null &&
     batch1OperationIdentityMatches(recorderScope, composerIdentity);
 
-  return { publish, recorderVisible };
+  return {
+    publish,
+    recorderVisible,
+    canReconcilePost: mode === "post" && publishUncertain,
+  };
 }

@@ -48,7 +48,9 @@ export function validateInventoryDocument(
   document: unknown,
   limits?: { maxObjects?: number; maxTotalBytes?: number },
 ): MediaInventory;
-export function summarizeInventory(inventory: MediaInventory): MediaInventory["summary"] & { format: string };
+export function summarizeInventory(
+  inventory: MediaInventory,
+): MediaInventory["summary"] & { format: string };
 export function collectMediaInventory(options?: {
   projectDir?: string;
   environment?: NodeJS.ProcessEnv;
@@ -57,10 +59,15 @@ export function collectMediaInventory(options?: {
   client?: {
     connect(): Promise<unknown>;
     end(): Promise<unknown>;
-    query(request: string | { text: string; values: unknown[] }): Promise<{ rows: unknown[] }>;
+    query(
+      request: string | { text: string; values: unknown[] },
+    ): Promise<{ rows: unknown[] }>;
   };
 }): Promise<MediaInventory>;
-export function writePrivateInventory(filename: string, inventory: MediaInventory): Promise<string>;
+export function writePrivateInventory(
+  filename: string,
+  inventory: MediaInventory,
+): Promise<string>;
 export function loadPrivateInventory(
   filename: string,
   limits?: { maxObjects?: number; maxTotalBytes?: number },
@@ -114,4 +121,7 @@ export function parseCliArguments(argv?: string[]):
       maxObjects: number;
       maxTotalBytes: number;
     };
-export function runCli(argv?: string[], dependencies?: Record<string, unknown>): Promise<number>;
+export function runCli(
+  argv?: string[],
+  dependencies?: Record<string, unknown>,
+): Promise<number>;

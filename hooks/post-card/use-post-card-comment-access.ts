@@ -57,9 +57,11 @@ export function usePostCardCommentAccess(
     setCommentText("");
   }
   const comments = trpc.social.commentsPage.useInfiniteQuery(
-    { postId: post.id, limit: 20 },
+    { postId: post.id, limit: 20, viewerScope: user?.id },
     {
       enabled: commentsOpen && parentActionsAvailable,
+      staleTime: 0,
+      refetchOnMount: "always",
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     },
   );

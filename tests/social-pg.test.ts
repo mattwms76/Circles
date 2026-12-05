@@ -56,7 +56,7 @@ async function waitForLock(pid: number) {
 async function seedChat() {
   await fixture.pool.query(`
     insert into circles_app.profiles ("userId",name,handle,bio,avatar) values (1,'One','one','',''),(2,'Two','two','','');
-    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Private chat','fixture','design','private','','green');
+    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Private chat','fixture','Design','private','','green');
     insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(10,2,'member');
     insert into circles_app.conversations (id,kind,"circleId") values (20,'circle',10);
     insert into circles_app."conversationParticipants" ("conversationId","userId") values (20,1);
@@ -158,7 +158,7 @@ describe.skipIf(!hasPostgres16)(
       insert into circles_app."conversationParticipants" ("conversationId","userId") select 1000+i,1 from generate_series(0,124) i;
       insert into circles_app."conversationParticipants" ("conversationId","userId") select 1000+i,10+i from generate_series(0,124) i;
       insert into circles_app.messages (id,"conversationId","authorId",text) select 2000+i,1000+i,10+i,'message '||i from generate_series(0,124) i;
-      insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Private room','fixture','design','private','','green'),(11,2,'Forbidden room','fixture','design','private','','green');
+      insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Private room','fixture','Design','private','','green'),(11,2,'Forbidden room','fixture','Design','private','','green');
       insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(11,1,'pending');
       insert into circles_app.conversations (id,kind,"circleId") values (1200,'circle',10),(1201,'circle',11);
       insert into circles_app."conversationParticipants" ("conversationId","userId") select 1200,i from generate_series(1,400) i;

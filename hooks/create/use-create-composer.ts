@@ -4,6 +4,7 @@ import { useCreateFocus } from "./use-create-focus";
 import { useCreateGuards } from "./use-create-guards";
 import { useCreateMedia } from "./use-create-media";
 import { useCreateSubmit } from "./use-create-submit";
+import { useCreateTextQueue } from "./use-create-text-queue";
 import { useCreatePublish } from "./use-create-publish";
 
 export function useCreateComposer() {
@@ -14,7 +15,8 @@ export function useCreateComposer() {
   const g4 = useCreateMedia({ ...g0, ...g1, ...g3 });
   const g5 = useCreateSubmit({ ...g0, ...g1, ...g3, ...g4 });
   const g6 = useCreatePublish({ ...g0, ...g1, ...g2, ...g3, ...g5 });
-  return { ...g0, ...g1, ...g2, ...g3, ...g4, ...g5, ...g6 };
+  const queue = useCreateTextQueue({ ...g0, ...g1, ...g3 });
+  return { ...g0, ...g1, ...g2, ...g3, ...g4, ...g5, ...g6, ...queue };
 }
 
 export type CreateComposer = ReturnType<typeof useCreateComposer>;

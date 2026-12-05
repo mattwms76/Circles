@@ -13,6 +13,12 @@ export const profile = {
   connectEmailSignIn: "Connect email sign-in",
   notificationPreferences: "Notification preferences",
   switchLanguage: "Language: {language}",
+  languageBeta: "{language} (beta)",
+  chooseLanguage: "Choose language",
+  useDeviceLanguage: "Use device language",
+  deviceLanguageActive: "Using device language: {language}",
+  languageSaveFailed:
+    "The language changed here, but this device could not save the preference. Try again.",
   back: "Back",
   goBackFromThisProfile: "Go back from this profile",
   thisPersonCouldntBeFound: "This person couldn’t be found.",

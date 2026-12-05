@@ -61,6 +61,8 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <T>(callback: T) => callback,
     useEffect: () => undefined,
     useMemo: <T>(factory: () => T) => factory(),
@@ -325,7 +327,7 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
       createCircle: { useMutation: () => ({ mutateAsync: vi.fn() }) },
-      createPost: { useMutation: () => ({ mutateAsync: vi.fn() }) },
+      publishOperation: { useMutation: () => ({ mutateAsync: vi.fn() }) },
       feedPage: {
         useInfiniteQuery: () => ({
           data: { pages: [{ items: [], nextCursor: null }] },
@@ -562,3 +564,36 @@ describe("D28-008 actual Create source", () => {
     expect(findElement(renderCreateScreen(), "UserAvatar")).toBeDefined();
   });
 });
+
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => undefined,
+  getGoogleAuthAvailability: async () => ({
+    enabled: false,
+    ready: false,
+    protocol: "google_oidc",
+    reason: "disabled",
+  }),
+}));
+
+vi.mock("../lib/trpc", () => ({
+  trpc: {
+    useUtils: () => ({
+      client: { social: { discardUpload: { mutate: vi.fn() } } },
+    }),
+  },
+}));
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));

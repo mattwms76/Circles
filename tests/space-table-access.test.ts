@@ -29,6 +29,10 @@ const USER_VISIBLE_TABLES = [
 
 /** Modules reviewed as safe without the helpers. The reason must say why. */
 const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
+  "server/account-live-deletion.ts":
+    "Only account deletion authority calls this helper; it locks and captures user-hosted/viewer and owned-circle streams for termination, returns no content and preserves private parent scope.",
+  "server/social-message-recipients.ts":
+    "Reads bounded participant IDs only after caller conversation authorization; approved membership and filterNotifiableRecipients enforce current age/visibility/suspension/mutes before delivery, no content is returned.",
   "server/account-data-registry.ts":
     "The data-export registry reads only the signed-in person's own rows, filtered by their user id.",
   "server/activity-events.ts":

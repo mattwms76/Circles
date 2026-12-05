@@ -781,3 +781,26 @@ describe("email sign-in availability presentation", () => {
     expect(text(tree)).not.toContain("Supabase");
   });
 });
+
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => undefined,
+  getGoogleAuthAvailability: async () => ({
+    enabled: false,
+    ready: false,
+    protocol: "google_oidc",
+    reason: "disabled",
+  }),
+}));
+
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: vi.fn(),
+  requestMediaLibraryPermissionsAsync: vi.fn(),
+}));
+
+vi.mock("../components/google-security-controls", () => ({
+  GoogleSecurityControls: () => null,
+}));
+
+vi.mock("../components/account-data-controls", () => ({
+  AccountDataControls: () => null,
+}));

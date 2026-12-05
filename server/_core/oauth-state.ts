@@ -1,3 +1,7 @@
+import {
+  normalizeOAuthContinuation,
+  type OAuthContinuation,
+} from "../../lib/auth-oauth";
 import { parseCookie as parseCookieHeader } from "cookie";
 import type { Request, Response } from "express";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -14,7 +18,6 @@ export const OAUTH_STATE_COOKIE = "circles_oauth_state";
 export const OAUTH_CONTINUATION_COOKIE = "circles_oauth_continuation";
 const OAUTH_CALLBACK_PATH = "/api/oauth/callback";
 export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
-const ACCOUNT_EMAIL_CONTINUATION = "/account/email";
 
 type OAuthStatePayload = {
   redirectUri: string;
@@ -40,7 +43,7 @@ export type OAuthStateCookie = {
 
 type OAuthContinuationCookie = {
   state: string;
-  continuation: typeof ACCOUNT_EMAIL_CONTINUATION;
+  continuation: OAuthContinuation;
   expiresAt: number;
 };
 
@@ -291,8 +294,8 @@ export function buildAuthorizationUrl(
 
 export function isAllowedOAuthContinuation(
   value: string | undefined,
-): value is typeof ACCOUNT_EMAIL_CONTINUATION {
-  return value === ACCOUNT_EMAIL_CONTINUATION;
+): value is OAuthContinuation {
+  return normalizeOAuthContinuation(value) !== null;
 }
 
 export function signPendingState(pending: OAuthStateCookie): string {

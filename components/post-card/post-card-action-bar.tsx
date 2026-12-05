@@ -1,6 +1,12 @@
+import { useState } from "react";
+import {
+  POST_REACTION_KINDS,
+  POST_REACTION_LABELS,
+  POST_REACTION_ICONS,
+} from "../../lib/post-reactions";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Pressable, Share, View } from "react-native";
-import { C, Icon, IconButton, s, T } from "../circles-ui";
+import { Button, C, Icon, IconButton, s, T } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { t } from "../../lib/i18n";
 
@@ -13,6 +19,9 @@ export function PostCardActionBar({
   like,
   likeCount,
   liked,
+  reactionKind,
+  reactionCounts,
+  selectReaction,
   notify,
   post,
   save,
@@ -31,6 +40,9 @@ export function PostCardActionBar({
   | "like"
   | "likeCount"
   | "liked"
+  | "reactionKind"
+  | "reactionCounts"
+  | "selectReaction"
   | "notify"
   | "post"
   | "save"
@@ -40,6 +52,7 @@ export function PostCardActionBar({
   | "toggleSave"
   | "recordShare"
 >) {
+  const [pickerOpen, setPickerOpen] = useState(false);
   return (
     <View
       style={{
@@ -64,7 +77,14 @@ export function PostCardActionBar({
           accessibilityLabel={
             liked ? t("feed.unlikeMoment") : t("feed.likeMoment")
           }
-          accessibilityValue={{ text: `${likeCount} likes` }}
+          accessibilityValue={{
+            text: reactionKind
+              ? t("feed.reactionTotalSelected", {
+                  count: likeCount,
+                  kind: POST_REACTION_LABELS[reactionKind],
+                })
+              : t("feed.reactionTotal", { count: likeCount }),
+          }}
           {...controlAccessibilityProps({
             disabled: actionBusy || like.isPending,
             busy: actionBusy || like.isPending,
@@ -82,12 +102,20 @@ export function PostCardActionBar({
           ]}
         >
           <Icon
-            name={liked ? "heart" : "heart-outline"}
+            name={
+              reactionKind ? POST_REACTION_ICONS[reactionKind] : "heart-outline"
+            }
             size={23}
             color={liked ? C.coral : C.ink}
           />
           <T style={{ fontSize: 12, fontWeight: "600" }}>{compactLikeCount}</T>
         </Pressable>
+        <IconButton
+          icon="ellipsis-horizontal"
+          label={t("feed.chooseReaction")}
+          disabled={actionBusy || like.isPending}
+          onPress={() => setPickerOpen((value) => !value)}
+        />
         <Pressable
           disabled={actionBusy}
           onPress={() => {
@@ -97,7 +125,9 @@ export function PostCardActionBar({
           accessibilityLabel={t("feed.openComments", {
             comments: post.comments,
           })}
-          accessibilityValue={{ text: `${post.comments} comments` }}
+          accessibilityValue={{
+            text: t("feed.commentsValue", { count: post.comments }),
+          }}
           {...controlAccessibilityProps({
             disabled: actionBusy,
             busy: actionBusy,
@@ -146,6 +176,47 @@ export function PostCardActionBar({
           loading={actionBusy || save.isPending}
         />
       </View>
+      {pickerOpen && actionsAvailable && (
+        <View
+          accessibilityLabel={t("feed.reactionChoices")}
+          style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+        >
+          {POST_REACTION_KINDS.map((kind) => (
+            <Button
+              key={kind}
+              title={`${POST_REACTION_LABELS[kind]} · ${reactionCounts[kind]}`}
+              accessibilityLabel={t(
+                reactionKind === kind
+                  ? "feed.reactionChoiceSelected"
+                  : "feed.reactionChoice",
+                { kind: POST_REACTION_LABELS[kind] },
+              )}
+              secondary
+              disabled={like.isPending}
+              onPress={() => {
+                selectReaction(kind);
+                setPickerOpen(false);
+              }}
+            />
+          ))}
+          {liked && (
+            <Button
+              title={t("feed.removeReaction")}
+              secondary
+              disabled={like.isPending}
+              onPress={() => {
+                selectReaction(null);
+                setPickerOpen(false);
+              }}
+            />
+          )}
+          <Button
+            title={t("common.cancel")}
+            secondary
+            onPress={() => setPickerOpen(false)}
+          />
+        </View>
+      )}
       <T style={{ fontSize: 14, lineHeight: 21 }}>
         <T style={{ fontSize: 14, lineHeight: 21, fontWeight: "700" }}>
           {post.author.name.split(" ")[0]}{" "}

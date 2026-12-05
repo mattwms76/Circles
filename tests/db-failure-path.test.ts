@@ -10,6 +10,10 @@ import { describe, expect, it } from "vitest";
  * `getDb()` directly, each for a stated reason.
  */
 const MAY_CALL_GET_DB: Record<string, string> = {
+  "server/_core/google-identity.ts":
+    "Private immutable Google mapping store answers typed unavailable on missing connection; no social-data fallback.",
+  "server/_core/security-order.ts":
+    "Private database security-order allocator answers typed unavailable on missing connection, never wall-clock fallback.",
   "server/db.ts": "Defines getDb.",
   "server/db-errors.ts": "Mentions getDb in a comment only.",
   "server/require-db.ts": "Defines requireDb, the single failure path.",

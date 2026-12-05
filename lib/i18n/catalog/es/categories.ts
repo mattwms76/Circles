@@ -1,0 +1,15 @@
+export const categories = {
+  all: "Todo",
+  lifestyle: "Estilo de vida",
+  outdoors: "Aire libre",
+  design: "Diseño",
+  photography: "Fotografía",
+  fitness: "Fitness",
+  music: "Música",
+  food: "Comida",
+  travel: "Viajes",
+  books: "Libros",
+  gaming: "Videojuegos",
+  technology: "Tecnología",
+  art: "Arte",
+} as const;

@@ -11,6 +11,7 @@ const HOOKS = [
   "use-chat-data.ts",
   "use-chat-authority.ts",
   "use-chat-effects.ts",
+  "use-chat-delivery.ts",
   "use-chat-actions.ts",
   "use-chat-screen.ts",
 ];

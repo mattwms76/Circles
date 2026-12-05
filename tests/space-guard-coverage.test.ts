@@ -43,6 +43,9 @@ const PUBLIC = new Set([
   "auth.logout",
   "platform.status",
   "system.health",
+  "account.erasureStatus",
+  "account.retryErasure",
+  "social.previewInvite",
 ]);
 
 /**
@@ -63,6 +66,17 @@ const SIGNED_IN_WITHOUT_AGE_STEP = new Set([
   "onboarding.status",
   "onboarding.ageStatus",
   "onboarding.confirmAge",
+  "onboarding.ageVerification",
+  "onboarding.retryAgeVerification",
+  "account.googleSecurity",
+  // Receipt-first operations reconcile minimal actor-owned outcomes before new-write age checks.
+  "social.publishOperation",
+  "social.commentOperation",
+  "social.sendMessageOperation",
+  "social.reconcileOperation",
+  "social.createPost",
+  "social.comment",
+  "social.sendMessage",
 ]);
 
 type Caller = Record<string, unknown>;

@@ -1,3 +1,4 @@
+import { cancelAndDrainGoogleAuth } from "../lib/google-auth-client";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import {
   type ReactNode,
@@ -58,6 +59,7 @@ import { t } from "../lib/i18n";
 export type EmailAuthFormPresentation = "embedded" | "standalone";
 
 type EmailAuthFormProps = {
+  externalDisabled?: boolean;
   mode: EmailAuthDialogMode;
   onAuthenticated: (operation: CurrentAuthOperation) => Promise<boolean>;
   onClose: () => void;
@@ -165,6 +167,7 @@ function EmailAuthDialog({
   presentation = "standalone",
   hideWhenUnavailable = false,
   separator,
+  externalDisabled = false,
 }: EmailAuthFormProps) {
   const insets = useSafeAreaInsets();
   const [dialogInstanceId] = useState(() => ++nextDialogInstanceId);
@@ -281,7 +284,7 @@ function EmailAuthDialog({
   });
   const availabilityMessage = availabilityCopy(availability);
   const isAvailable = availability === "available";
-  const hasPendingOperation = checkingStatus || submitting;
+  const hasPendingOperation = checkingStatus || submitting || externalDisabled;
 
   const updateEmail = useCallback((value: string) => {
     setEmail(value);
@@ -358,7 +361,7 @@ function EmailAuthDialog({
     const currentFlight = submissionFlightRef.current;
     if (currentFlight && isCurrent(submissionGuard, currentFlight.scope))
       return;
-    if (!isAvailable) return;
+    if (!isAvailable || externalDisabled) return;
 
     const emailToSubmit = email.trim();
     const passwordToSubmit = passwordRef.current;
@@ -389,6 +392,8 @@ function EmailAuthDialog({
     setSignUpConfirmed(false);
 
     try {
+      await cancelAndDrainGoogleAuth();
+      if (!isCurrent(submissionGuard, scope)) return;
       if (formMode === "forgotPassword") {
         cooldown.markRequested();
         await requestPasswordReset(emailToSubmit, requestOptions);
@@ -464,6 +469,7 @@ function EmailAuthDialog({
     email,
     formMode,
     isAvailable,
+    externalDisabled,
     isCurrent,
     mode,
     onAuthenticated,
@@ -769,6 +775,7 @@ function EmailAuthDialog({
               accessibilityLabel={submitTitle(mode, formMode)}
               disabled={
                 !isAvailable ||
+                externalDisabled ||
                 (formMode === "forgotPassword" && cooldown.secondsRemaining > 0)
               }
               loading={submitting}

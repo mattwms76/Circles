@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ReportReasons } from "@/components/report-controls";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Heading, Button, C } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
@@ -29,6 +31,12 @@ export function PostCardMenuModal({
   | "submitReport"
   | "user"
 >) {
+  const [reportOpen, setReportOpen] = useState(false);
+  const [wasVisible, setWasVisible] = useState(menu);
+  if (wasVisible !== menu) {
+    setWasVisible(menu);
+    setReportOpen(false);
+  }
   return (
     <Modal
       accessibilityLabel={t("feed.momentOptions")}
@@ -85,14 +93,22 @@ export function PostCardMenuModal({
             >
               {t("feed.keepYourCircleKind")}
             </Heading>
-            {user?.id !== post.author.id && (
+            {user?.id !== post.author.id && !reportOpen && (
               <Button
                 title={t("feed.reportInappropriateContent")}
                 icon="flag-outline"
                 secondary
                 disabled={actionBusy || remove.isPending}
                 loading={actionBusy || report.isPending}
-                onPress={submitReport}
+                onPress={() => setReportOpen(true)}
+              />
+            )}
+            {reportOpen && !actionBusy && (
+              <ReportReasons
+                targetLabel={t("feed.thisMoment")}
+                pending={report.isPending}
+                onPick={submitReport}
+                onCancel={() => setReportOpen(false)}
               />
             )}
             {user?.id === post.author.id && (

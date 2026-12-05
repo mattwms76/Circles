@@ -58,7 +58,12 @@ describe("DB-14 critical database contract", () => {
       "relation_catalog.relname <> 'rateLimitBuckets'::pg_catalog.name",
     );
     expect(DATABASE_READINESS_SQL).toContain("LIMIT 1");
-    expect(DATABASE_READINESS_SQL).not.toMatch(
+    expect(
+      DATABASE_READINESS_SQL.replace(/'(?:[^']|'')*'/g, "''").replace(
+        /\bAS\s+(?:SELECT|INSERT|UPDATE|DELETE)\b/gi,
+        "AS catalog_alias",
+      ),
+    ).not.toMatch(
       /\b(?:INSERT|UPDATE|DELETE|ALTER|CREATE|DROP)\s+(?!OR\s+REPLACE)/i,
     );
     expect(DATABASE_READINESS_SQL).not.toMatch(/FROM\s+circles_app\./i);

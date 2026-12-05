@@ -284,7 +284,7 @@ describe("live avatar ready source", () => {
   it("rejects stale account scopes before opening a database read", async () => {
     await expect(caller(7).list({ viewerScope: 8 })).rejects.toMatchObject({
       code: "FORBIDDEN",
-      message: "You are not allowed to access live streams.",
+      message: "This live session is no longer available.",
     });
     await expect(caller(null).list({ viewerScope: 7 })).rejects.toMatchObject({
       code: "UNAUTHORIZED",

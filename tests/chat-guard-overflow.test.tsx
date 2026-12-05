@@ -75,6 +75,8 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <T extends (...args: never[]) => unknown>(callback: T) =>
       callback,
     useEffect: () => undefined,
@@ -100,6 +102,7 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
+  useFocusEffect: () => undefined,
   useLocalSearchParams: () => ({ id: "50" }),
   useRouter: () => scenario.router,
 }));
@@ -125,10 +128,11 @@ vi.mock("@/hooks/circles-context", () => ({
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     social: {
+      typing: { useMutation: () => ({ mutateAsync: vi.fn() }) },
       conversations: { useQuery: () => scenario.conversations },
       markRead: { useMutation: () => scenario.mutation },
       messages: { useInfiniteQuery: () => scenario.messages },
-      sendMessage: { useMutation: () => scenario.mutation },
+      sendMessageOperation: { useMutation: () => scenario.mutation },
       upload: { useMutation: () => scenario.mutation },
     },
     useUtils: () => ({ social: { conversations: { invalidate: vi.fn() } } }),
@@ -371,3 +375,26 @@ describe("D28-011 chat guard overflow recovery", () => {
     expect(findAll(chat, "TextInput")).toHaveLength(1);
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));
+
+vi.mock("../hooks/use-foreground-state", () => ({
+  useForegroundState: () => true,
+}));
+
+vi.mock("../hooks/server/use-content-manager-authority", () => ({
+  useContentManagerAuthority: () => false,
+}));

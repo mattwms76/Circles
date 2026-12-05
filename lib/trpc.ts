@@ -5,6 +5,8 @@ import type { AppRouter } from "@/server/routers";
 import { getApiRequestUrl } from "@/constants/oauth";
 import * as Auth from "./_core/auth";
 import { credentialAdmission } from "./credential-admission";
+import { getLocale } from "./i18n";
+import { LOCALE_HEADER, productionLocale } from "../shared/locale";
 
 /**
  * tRPC React client for type-safe API calls.
@@ -26,7 +28,10 @@ export async function trpcCredentialAdmissionHeaders(): Promise<
   Record<string, string>
 > {
   const token = await Auth.getSessionToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  return {
+    [LOCALE_HEADER]: productionLocale(getLocale()),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 }
 
 /**

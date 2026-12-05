@@ -46,7 +46,22 @@ const fixture = vi.hoisted(() => ({
   })),
   circle: vi.fn(async (_input: unknown) => ({ id: 33 })),
   live: vi.fn(async (_input: unknown) => ({ id: 44 })),
-  createPost: vi.fn(async (_input: unknown) => ({ id: 1 })),
+  createPost: vi.fn(async (input: { clientPublishId: string }) => ({
+    receipt: {
+      kind: "post",
+      operationId: input.clientPublishId,
+      status: "committed",
+      entityId: 1,
+    },
+  })),
+  reconcile: vi.fn(
+    async (input: { kind: string; clientPublishId: string }) => ({
+      kind: input.kind,
+      operationId: input.clientPublishId,
+      status: "absent",
+      entityId: null,
+    }),
+  ),
   notify: vi.fn(),
   platformOS: "web" as "ios" | "web",
 }));
@@ -74,6 +89,17 @@ vi.mock("expo-image-picker", () => ({
   launchImageLibraryAsync: vi.fn(),
 }));
 const uuidCounter = vi.hoisted(() => ({ n: 0 }));
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ generation: 1, admitted: true, hydrated: true }),
+    isGenerationAdmitted: () => true,
+    subscribe: () => () => undefined,
+  },
+}));
+vi.mock("../lib/write-operation-id", () => ({
+  createSecureWriteOperationId: () =>
+    `00000000-0000-4000-8000-${String(++uuidCounter.n).padStart(12, "0")}`,
+}));
 vi.mock("expo-crypto", () => ({
   randomUUID: () =>
     `00000000-0000-4000-8000-${String(++uuidCounter.n).padStart(12, "0")}`,
@@ -223,11 +249,22 @@ vi.mock("@/lib/trpc", () => ({
       },
       circles: { useQuery: () => fixture.circles },
       createCircle: { useMutation: () => ({ mutateAsync: fixture.circle }) },
-      createPost: { useMutation: () => ({ mutateAsync: fixture.createPost }) },
+      publishOperation: {
+        useMutation: () => ({ mutateAsync: fixture.createPost }),
+      },
       profile: { useQuery: () => ({ data: { avatar: null, name: "Ari" } }) },
       upload: { useMutation: () => ({ mutateAsync: vi.fn() }) },
     },
-    useUtils: () => utilsProxy(),
+    useUtils: () => ({
+      social: utilsProxy(),
+      stories: utilsProxy(),
+      client: {
+        social: {
+          reconcileOperation: { mutate: fixture.reconcile },
+          publishOperation: { mutate: fixture.createPost },
+        },
+      },
+    }),
   },
 }));
 
@@ -398,6 +435,9 @@ describe("Create screen characterisation", () => {
     );
     await run();
     expect(fixture.story.mock.calls.map((c) => c[0])).toMatchSnapshot();
+    expect(fixture.router.replace).toHaveBeenCalledWith(
+      "/stories/71?storyId=5",
+    );
     expect(fixture.router.replace.mock.calls).toMatchSnapshot();
   });
 

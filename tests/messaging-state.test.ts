@@ -124,8 +124,10 @@ describe("A26 messaging state", () => {
     expect(chat).toContain("authorizedConversationMetadata(");
     expect(chat).toContain('authState === "error"');
     expect(chat).toContain("onAction={refresh}");
-    expect(chat).toContain("isDefinitiveMessageApplicationError(error)");
-    expect(chat).toContain("compositionRetryId.current = null;");
+    expect(chat).not.toContain("isDefinitiveMessageApplicationError(error)");
+    expect(chat).toContain("setUncertainDeliveryOperation(operation)");
+    expect(chat).toContain("await writer.execute(");
+    expect(chat).toContain("await outbox.enqueue(");
     expect(chat).toContain("maxLength={MAX_MESSAGE_TEXT_LENGTH}");
   });
 

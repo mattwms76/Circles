@@ -140,7 +140,7 @@ describe.skipIf(!hasSafetyPostgres)(
       const live = liveRouter.createCaller(ctx(VIEWER));
       await expect(
         live.heartbeat({ streamId: stream, generation: 1 }),
-      ).resolves.toEqual({ success: true });
+      ).resolves.toEqual({ success: true, hostGeneration: 1 });
 
       await q(
         `insert into circles_app."userBlocks" ("blockerId","blockedId") values ($1,$2)`,

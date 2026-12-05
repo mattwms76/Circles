@@ -90,13 +90,14 @@ test("DB-17 retains source-side pin guards and documents live relationship decis
     /eq\(posts\.id, normalized\.postId\), eq\(posts\.circleId, circle\.id\)/,
   );
   assert.match(circleHomeService, /lockCircleAccessForProtectedMutation/);
+  assert.match(liveRouter, /endLiveStreamsInTransaction/);
   assert.match(
-    liveRouter,
-    /set\(\{ status: "ended", endedAt: new Date\(\) \}\)/,
+    read("server/live-stream-ending.ts"),
+    /set\(\{ status: "ended", endedAt: new Date\(\), cleanupQueuedAt: new Date\(\) \}\)/,
   );
   assert.match(
-    liveRouter,
-    /tx\.delete\(liveSignals\)\.where\(eq\(liveSignals\.streamId, stream\.id\)\)/,
+    read("server/live-stream-ending.ts"),
+    /tx\.delete\(liveSignals\)\.where\(inArray\(liveSignals\.streamId, endedIds\)\)/,
   );
 
   for (const relationship of [

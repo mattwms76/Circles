@@ -3,7 +3,10 @@ import { createElement, useEffect, useRef } from "react";
 import { byType, renderTree, rerender } from "./helpers/render-tree";
 
 const fixture = vi.hoisted(() => ({
-  params: { circleId: "42" } as { circleId?: string | string[] },
+  params: { circleId: "42" } as {
+    circleId?: string | string[];
+    caseId?: string | string[];
+  },
   authState: "authenticated",
   user: { id: 7 } as { id: number } | null,
   canGoBack: true,
@@ -68,6 +71,15 @@ beforeEach(() => {
 });
 
 describe("moderation reports route", () => {
+  it("opens the selected case from reviewer activity, and remounts for a new case", async () => {
+    fixture.params.caseId = "5";
+    const tree = await render();
+    expect(byType(tree, "ModerationWorkspace")[0].props.initialCaseId).toBe(5);
+    fixture.params.caseId = "6";
+    await rerender(tree, createElement(ModerationReportsScreen));
+    expect(byType(tree, "ModerationWorkspace")[0].props.initialCaseId).toBe(6);
+    expect(fixture.mounts).toHaveLength(2);
+  });
   it.each([undefined, "abc", "0", "-3", ["1", "2"]])(
     "rejects an invalid circle link (%j) and offers a way back to circles",
     async (circleId) => {

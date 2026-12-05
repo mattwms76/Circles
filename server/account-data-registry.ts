@@ -466,6 +466,7 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
       columns: {
         id: devicePushTokens.id,
         platform: devicePushTokens.platform,
+        locale: devicePushTokens.locale,
         registeredAt: devicePushTokens.createdAt,
         updatedAt: devicePushTokens.updatedAt,
       },

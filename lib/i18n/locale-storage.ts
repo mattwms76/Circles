@@ -1,39 +1,29 @@
-/**
- * Saved language choice outside native builds (web, Node and tests): the
- * browser's localStorage, read synchronously so the first render already uses it.
- * Native builds resolve locale-storage.native.ts (SecureStore, read asynchronously).
- */
 export const LOCALE_STORAGE_KEY = "circles.preferred-locale.v1";
-
-/** The saved tag when it can be read synchronously; null otherwise. */
 export function readStoredLocaleTagSync(): string | null {
   try {
     if (
       typeof window !== "undefined" &&
       typeof window.localStorage?.getItem === "function"
-    ) {
+    )
       return window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    }
   } catch {
-    // Ignore storage read errors in restricted environments.
+    /* Restricted storage: use device language. */
   }
   return null;
 }
-
-/** The saved tag for startup hydration; web has nothing beyond the synchronous read. */
 export async function readStoredLocaleTag(): Promise<string | null> {
   return null;
 }
-
-export function writeStoredLocaleTag(tag: string): void {
+/** Null removes the manual override. Failure is reported to the picker. */
+export async function writeStoredLocaleTag(
+  tag: string | null,
+): Promise<boolean> {
   try {
-    if (
-      typeof window !== "undefined" &&
-      typeof window.localStorage?.setItem === "function"
-    ) {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
-    }
+    if (typeof window === "undefined") return true;
+    if (tag === null) window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    else window.localStorage.setItem(LOCALE_STORAGE_KEY, tag);
+    return true;
   } catch {
-    // Ignore storage quota errors.
+    return false;
   }
 }

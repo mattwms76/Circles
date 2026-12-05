@@ -27,6 +27,8 @@ import { type StoriesAuthorPage, type StoryItem } from "../shared/stories";
 import { styles } from "./stories-viewer-styles";
 import { StoryVideoMedia, type MediaReadiness } from "./stories-viewer-video";
 import { StageButton } from "./stories-viewer-controls";
+import { ReportReasons } from "./report-controls";
+import type { ReportReason } from "../shared/safety-reasons";
 import { t } from "../lib/i18n";
 
 /**
@@ -49,6 +51,7 @@ export function StoryPlayback({
   onClose,
   onWatch,
   onDelete,
+  onReport,
   isCurrent,
 }: {
   story: StoryItem;
@@ -65,6 +68,7 @@ export function StoryPlayback({
   onClose: () => void;
   onWatch: (storyId: number) => Promise<void>;
   onDelete: (storyId: number) => Promise<void>;
+  onReport: (storyId: number, reason: ReportReason) => Promise<void>;
   isCurrent: () => boolean;
 }) {
   const insets = useSafeAreaInsets();
@@ -88,6 +92,11 @@ export function StoryPlayback({
   const [deleteState, setDeleteState] = useState<
     "idle" | "confirm" | "pending" | "error"
   >("idle");
+  const [reportState, setReportState] = useState<
+    "idle" | "choose" | "pending" | "sent" | "error"
+  >("idle");
+  const reporting = useRef(false);
+  const reportFlight = useRef(false);
   const mounted = useRef(false);
   const runtime = useRef({
     ready: story.mediaType === "text",
@@ -149,7 +158,8 @@ export function StoryPlayback({
         state.laidOut &&
         !state.held &&
         !state.paused &&
-        !state.deleting;
+        !state.deleting &&
+        !reporting.current;
       ledger.current = observeStoryDisplay(ledger.current, {
         monotonicMs: time,
         serverMs: storyServerNow(clock, time),
@@ -165,7 +175,8 @@ export function StoryPlayback({
         AppState.currentState === "active" &&
         !state.held &&
         !state.paused &&
-        !state.deleting;
+        !state.deleting &&
+        !reporting.current;
       if (
         allowAdvance &&
         mayAdvance &&
@@ -288,6 +299,36 @@ export function StoryPlayback({
         { cancelable: true, onDismiss: cancel },
       );
   };
+  const openReport = () => {
+    if (!current() || viewerId === page.author.id || reportFlight.current)
+      return;
+    observe();
+    reporting.current = true;
+    setReportState("choose");
+    observe();
+  };
+  const cancelReport = () => {
+    if (!current() || reportFlight.current) return;
+    reporting.current = false;
+    setReportState("idle");
+    observe();
+  };
+  const submitReport = async (reason: ReportReason) => {
+    if (!current() || !reporting.current || reportFlight.current) return;
+    reportFlight.current = true;
+    setReportState("pending");
+    try {
+      await onReport(story.id, reason);
+      if (!current()) return;
+      reporting.current = false;
+      setReportState("sent");
+      observe();
+    } catch {
+      if (current()) setReportState("error");
+    } finally {
+      reportFlight.current = false;
+    }
+  };
   const gestureStart = useRef({ x: 0, y: 0 });
   const touchStart = (event: GestureResponderEvent) => {
     gestureStart.current = {
@@ -316,7 +357,12 @@ export function StoryPlayback({
         event.nativeEvent.pageX - gestureStart.current.x,
         event.nativeEvent.pageY - gestureStart.current.y,
       );
-      if (direction && current() && !runtime.current.deleting)
+      if (
+        direction &&
+        current() &&
+        !runtime.current.deleting &&
+        !reporting.current
+      )
         onNavigate(direction, true);
       else observe();
     },
@@ -334,8 +380,15 @@ export function StoryPlayback({
     held ||
     deleteState === "confirm" ||
     deleteState === "pending" ||
-    !laidOut;
-  const nextDisabled = deleteState === "pending";
+    !laidOut ||
+    reportState === "choose" ||
+    reportState === "pending" ||
+    reportState === "error";
+  const nextDisabled =
+    deleteState === "pending" ||
+    reportState === "choose" ||
+    reportState === "pending" ||
+    reportState === "error";
   return (
     <View
       style={[
@@ -395,6 +448,17 @@ export function StoryPlayback({
               disabled={deleteState === "pending"}
             >
               {t("common.delete")}
+            </StageButton>
+          )}
+          {viewerId !== page.author.id && (
+            <StageButton
+              label={t("safety.reportThis", { noun: "story" })}
+              onPress={openReport}
+              disabled={reportState === "pending" || reportState === "sent"}
+            >
+              {reportState === "sent"
+                ? t("safety.reported")
+                : t("safety.report")}
             </StageButton>
           )}
           <StageButton label={t("stories.closeStories")} onPress={close}>
@@ -519,6 +583,32 @@ export function StoryPlayback({
         )}
       </View>
       <View style={styles.footer}>
+        {(reportState === "choose" ||
+          reportState === "pending" ||
+          reportState === "error") && (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            style={{
+              maxHeight: 320,
+              backgroundColor: "#FFFFFF",
+              borderRadius: 16,
+            }}
+            contentContainerStyle={{ padding: 16 }}
+          >
+            {reportState === "error" && (
+              <Text accessibilityLiveRegion="polite">
+                {t("safety.weCouldntSendYourReportTry")}
+              </Text>
+            )}
+            <ReportReasons
+              targetLabel={t("safety.thisStory")}
+              pending={reportState === "pending"}
+              onPick={(reason) => void submitReport(reason)}
+              onCancel={cancelReport}
+            />
+          </ScrollView>
+        )}
         {story.mediaType !== "text" && !!story.text && (
           <ScrollView style={styles.captionScroll}>
             <Text style={styles.caption}>{story.text}</Text>

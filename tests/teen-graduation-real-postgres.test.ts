@@ -101,8 +101,8 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       await fixture.pool.query(
         `insert into circles_app.circles (id, name, description, category, privacy, space, "ownerId")
-         values ($1,'Teen Crew','For the crew','social','private','teen',$2),
-                ($3,'Adult Circle','Grown','social','private','adult',$2)`,
+         values ($1,'Teen Crew','For the crew','Lifestyle','private','teen',$2),
+                ($3,'Adult Circle','Grown','Lifestyle','private','adult',$2)`,
         [TEEN_CIRCLE, TEEN, ADULT_CIRCLE],
       );
       await fixture.pool.query(

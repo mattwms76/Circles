@@ -181,6 +181,10 @@ describe("OPS-03 production origin and complete store gate", () => {
           id: "api.production-origin",
           status: "blocked",
         }),
+        expect.objectContaining({
+          id: "evidence.phases-1-9",
+          status: "prerequisite",
+        }),
       ]);
     },
   );
@@ -203,7 +207,14 @@ describe("OPS-03 production origin and complete store gate", () => {
     "preserves canonical non-loopback HTTPS syntax acceptance %s",
     (origin) => {
       expect(isProductionApiOrigin(origin)).toBe(true);
-      expect(evaluateReleaseReadiness(attestation(origin)).exitCode).toBe(0);
+      const result = evaluateReleaseReadiness(attestation(origin));
+      expect(result.status).toBe("prerequisites");
+      expect(result.checks.filter((check) => check.status !== "pass")).toEqual([
+        expect.objectContaining({
+          id: "evidence.phases-1-9",
+          status: "prerequisite",
+        }),
+      ]);
     },
   );
   it.each([

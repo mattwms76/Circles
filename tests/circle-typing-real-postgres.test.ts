@@ -96,5 +96,28 @@ describe.skipIf(!hasSafetyPostgres)(
         .map((event) => event.userId);
       expect(recipients).toEqual([CURRENT]);
     });
+    it("does not send typing metadata to a retained pending circle participant", async () => {
+      await fixture.pool.query(
+        `insert into circles_app.memberships ("circleId","userId",role) values (${CIRCLE},${FORMER},'pending')`,
+      );
+      await caller(CURRENT).typing({
+        conversationId: CONVERSATION,
+        viewerScope: CURRENT,
+      });
+      expect(
+        published
+          .filter((event) => event.type === "typing")
+          .map((event) => event.userId),
+      ).toEqual([OWNER]);
+    });
+    it("rejects mismatched actor affinity before publishing any typing hint", async () => {
+      await expect(
+        caller(OWNER).typing({
+          conversationId: CONVERSATION,
+          viewerScope: CURRENT,
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(published).toEqual([]);
+    });
   },
 );

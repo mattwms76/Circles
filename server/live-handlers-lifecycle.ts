@@ -226,6 +226,9 @@ export async function handleLiveCreate(
       circleId,
       created.id,
       now,
+      input.scheduledStreamId === undefined
+        ? undefined
+        : { id: input.scheduledStreamId, title: input.title },
     );
     return created;
   });

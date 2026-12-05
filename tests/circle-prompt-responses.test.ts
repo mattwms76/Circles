@@ -72,7 +72,7 @@ describe.skipIf(!hasPostgres16)(
       await fixture.pool.query(`
         insert into circles_app.users (id,"openId",name) values (1,'owner-1','Owner'),(2,'member-2','Member');
         insert into circles_app.profiles ("userId",name,handle,bio,avatar) values (1,'Owner','owner1','',''),(2,'Member','member2','','');
-        insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Prompt circle','fixture','design','public','','green');
+        insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Prompt circle','fixture','Design','public','','green');
         insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(10,2,'member');
       `);
     });

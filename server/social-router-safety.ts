@@ -1,3 +1,4 @@
+import { assertViewerScope } from "./api-error";
 import { z } from "zod";
 import { spaceProcedure } from "./age-gate";
 import { deleteComment, deleteMessage } from "./content-removal";
@@ -19,12 +20,20 @@ import { id } from "./social-router-inputs";
 export const socialSafetyProcedures = {
   /** Soft delete: authors (and circle moderators) remove comments; the row is kept as evidence. */
   deleteComment: spaceProcedure
-    .input(z.object({ commentId: id }))
-    .mutation(({ ctx, input }) => deleteComment(ctx.user.id, input.commentId)),
+    .input(z.object({ commentId: id, viewerScope: id.optional() }).strict())
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return deleteComment(ctx.user.id, input.commentId);
+    }),
 
   deleteMessage: spaceProcedure
-    .input(z.object({ messageId: id }))
-    .mutation(({ ctx, input }) => deleteMessage(ctx.user.id, input.messageId)),
+    .input(z.object({ messageId: id, viewerScope: id.optional() }).strict())
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return deleteMessage(ctx.user.id, input.messageId);
+    }),
 
   /** Hide someone everywhere and stop DMs, requests and follows both ways. */
   block: spaceProcedure

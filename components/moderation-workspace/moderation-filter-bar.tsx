@@ -16,12 +16,14 @@ export function ModerationFilterBar({
 >) {
   return (
     <View accessibilityRole="tablist" style={styles.filters}>
-      {(["open", "resolved"] as const).map((nextFilter) => {
+      {(["open", "resolved", "pending_appeals"] as const).map((nextFilter) => {
         const selectedFilter = filter === nextFilter;
         const label =
           nextFilter === "open"
             ? t("moderation.open")
-            : t("moderation.resolved");
+            : nextFilter === "pending_appeals"
+              ? t("moderation.pendingAppeals")
+              : t("moderation.resolved");
         return (
           <Pressable
             key={nextFilter}

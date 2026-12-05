@@ -1,3 +1,4 @@
+import { CircleOwnerSettings } from "./circle-owner-settings";
 import { View } from "react-native";
 import { Heading, Button, C, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
@@ -98,6 +99,7 @@ export function CircleManageTab({
               />
             </View>
           )}
+          <CircleOwnerSettings circleId={circleId} />
           <CircleManageHome
             canManageHome={canManageHome}
             circleId={circleId}

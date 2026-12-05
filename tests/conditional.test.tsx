@@ -24,6 +24,9 @@ vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useMemo: <Value,>(factory: () => Value) => factory(),
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useCallback: <Value,>(callback: Value) => callback,
     useEffect: () => undefined,
     useRef: <Value,>(initialValue: Value) => ({ current: initialValue }),
@@ -307,3 +310,21 @@ describe("D28-007 Moment options short-height containment", () => {
     expect(runtime.setters[1]).not.toHaveBeenCalled();
   });
 });
+
+vi.mock("../hooks/server/use-content-manager-authority", () => ({
+  useContentManagerAuthority: () => false,
+}));
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));

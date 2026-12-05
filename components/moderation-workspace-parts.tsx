@@ -1,4 +1,10 @@
 import { controlAccessibilityProps } from "../lib/control-accessibility";
+import { useSafetyActionScope } from "../hooks/use-safety-action-scope";
+import {
+  moderationTextLength,
+  MODERATION_APPEAL_NOTE_MAX,
+} from "../shared/moderation";
+import { confirmAction } from "./safety-actions";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
@@ -73,6 +79,14 @@ export function CaseRow({
           {formatModerationReportCount(item.reportCount)}{" "}
           {item.reportCount === 1 ? "report" : "reports"}
         </T>
+        {item.appealStatus === "pending" && (
+          <T
+            accessibilityLabel={t("moderation.pendingAppeal")}
+            style={styles.caseDetail}
+          >
+            {t("moderation.pendingAppeal")}
+          </T>
+        )}
         <T style={styles.caseDetail}>
           {t("moderation.lastReported", {
             lastReportedAt: ago(item.lastReportedAt),
@@ -91,6 +105,7 @@ export function AppealSection({
   caseId,
   appeal,
   selfReview,
+  enabled = true,
   onDecided,
 }: {
   circleId: number;
@@ -98,23 +113,50 @@ export function AppealSection({
   caseId: number;
   appeal: ModerationAppeal;
   selfReview: boolean;
+  enabled?: boolean;
   onDecided: () => void;
 }) {
   const [note, setNote] = useState("");
   const [pending, setPending] = useState<"uphold" | "overturn" | null>(null);
   const [failed, setFailed] = useState(false);
   const { decide } = useAppealSectionData();
-  const decideNow = (decision: "uphold" | "overturn") => {
+  const scope = useSafetyActionScope(
+    viewerId,
+    `appeal:${circleId}:${caseId}`,
+    enabled && !selfReview && appeal.status === "pending",
+  );
+  const decideNow = async (decision: "uphold" | "overturn") => {
+    const operation = scope.capture();
+    if (
+      !operation ||
+      pending ||
+      moderationTextLength(note.trim()) > MODERATION_APPEAL_NOTE_MAX
+    )
+      return;
     setPending(decision);
     setFailed(false);
+    if (decision === "uphold") {
+      const ok = await confirmAction(
+        t("moderation.upholdRemoval"),
+        t("moderation.thisAppealWasReviewedAndThe"),
+        t("moderation.upholdRemoval"),
+      );
+      if (!ok || !scope.isCurrent(operation)) {
+        if (scope.isCurrent(operation)) setPending(null);
+        return;
+      }
+    }
+    if (!scope.isCurrent(operation)) return;
     decide.mutate(
-      { circleId, viewerScope: viewerId, caseId, decision, note },
+      { circleId, viewerScope: viewerId, caseId, decision, note: note.trim() },
       {
         onSuccess: () => {
+          if (!scope.isCurrent(operation)) return;
           setPending(null);
           onDecided();
         },
         onError: () => {
+          if (!scope.isCurrent(operation)) return;
           setPending(null);
           setFailed(true);
         },
@@ -149,8 +191,14 @@ export function AppealSection({
             <TextInput
               accessibilityLabel={t("moderation.appealDecisionNote")}
               value={note}
-              onChangeText={setNote}
-              editable={!pending}
+              onChangeText={(value) =>
+                setNote(
+                  Array.from(value)
+                    .slice(0, MODERATION_APPEAL_NOTE_MAX)
+                    .join(""),
+                )
+              }
+              editable={enabled && !pending}
               multiline
               placeholder={t("moderation.optionalNoteForTheAppealRecord")}
               placeholderTextColor={C.secondary}
@@ -166,8 +214,8 @@ export function AppealSection({
                 accessibilityLabel={t("moderation.upholdRemoval")}
                 secondary
                 loading={pending === "uphold"}
-                disabled={!!pending}
-                onPress={() => decideNow("uphold")}
+                disabled={!enabled || !!pending}
+                onPress={() => void decideNow("uphold")}
               />
               <Button
                 title={
@@ -177,8 +225,8 @@ export function AppealSection({
                 }
                 accessibilityLabel={t("moderation.overturnRemoval")}
                 loading={pending === "overturn"}
-                disabled={!!pending}
-                onPress={() => decideNow("overturn")}
+                disabled={!enabled || !!pending}
+                onPress={() => void decideNow("overturn")}
               />
             </View>
             {failed ? (

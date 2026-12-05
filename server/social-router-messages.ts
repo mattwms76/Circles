@@ -82,18 +82,20 @@ export const socialMessageProcedures = {
 
   /** Ephemeral: "is composing" for the other participants. Never stored, no draft text. */
   typing: spaceProcedure
-    .input(z.object({ conversationId: id }))
-    .mutation(({ ctx, input }) =>
-      broadcastTyping(ctx.user.id, input.conversationId),
-    ),
+    .input(z.object({ conversationId: id, viewerScope: id.optional() }))
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Conversation unavailable");
+      return broadcastTyping(ctx.user.id, input.conversationId);
+    }),
 
-  markRead: spaceProcedure
-    .input(markReadInput)
-    .mutation(({ ctx, input }) =>
-      markConversationRead(
-        ctx.user.id,
-        input.conversationId,
-        input.throughMessageId,
-      ),
-    ),
+  markRead: spaceProcedure.input(markReadInput).mutation(({ ctx, input }) => {
+    if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+      apiError("FORBIDDEN", "Conversation unavailable");
+    return markConversationRead(
+      ctx.user.id,
+      input.conversationId,
+      input.throughMessageId,
+    );
+  }),
 };

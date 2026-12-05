@@ -14,6 +14,24 @@ vi.mock("react-native", () => ({
   View: "View",
 }));
 
+vi.mock("../hooks/circles-context-core", () => ({
+  useCircles: () => ({ user: null }),
+}));
+vi.mock("../components/google-auth-control", () => ({
+  GoogleAuthControl: "GoogleAuthControl",
+}));
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => {},
+}));
+vi.mock("../lib/invite-intent", () => ({
+  readInviteOAuthContinuation: async () => null,
+}));
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ admitted: true, hydrated: true, generation: 0 }),
+    isGenerationAdmitted: (value: number) => value === 0,
+  },
+}));
 const oauth = vi.hoisted(() => ({ startOAuthLogin: vi.fn() }));
 vi.mock("@/constants/oauth", () => ({
   startOAuthLogin: oauth.startOAuthLogin,
@@ -68,6 +86,7 @@ describe("sign-in modal on a default configuration", () => {
     expect(button).toBeTruthy();
 
     await press(button);
+    await vi.waitFor(() => expect(oauth.startOAuthLogin).toHaveBeenCalled());
     expect(oauth.startOAuthLogin).toHaveBeenCalledTimes(1);
     // The dialog closes before redirecting so a returned-from-auth view is clean.
     expect(props.setLogin).toHaveBeenCalledWith(false);

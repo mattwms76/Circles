@@ -4,9 +4,19 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "../shared/social";
 import { expandComponents } from "./helpers/expand-components";
+vi.mock("../components/safety-actions", () => ({
+  confirmAction: vi.fn(async () => true),
+}));
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ admitted: true, generation: 1 }),
+    isGenerationAdmitted: (g: number) => g === 1,
+  },
+}));
 
 const runtime = vi.hoisted(() => ({
   fetchNextPage: vi.fn(),
@@ -16,16 +26,28 @@ const runtime = vi.hoisted(() => ({
   stateValues: [] as unknown[],
 }));
 
+vi.mock("../components/report-controls", () => ({
+  ReportReasons: () => null,
+  ReportButton: () => null,
+  ContentActions: () => null,
+}));
 vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
+}));
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({ capture: () => null, isCurrent: () => false }),
 }));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useMemo: <Value,>(factory: () => Value) => factory(),
     useCallback: <Value,>(callback: Value) => callback,
     useEffect: () => undefined,
+    useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) =>
+      getSnapshot(),
     useRef: <Value,>(initialValue: Value) => ({ current: initialValue }),
     useState: <Value,>(initialValue: Value | (() => Value)) => {
       const index = runtime.stateCursor++;
@@ -137,6 +159,16 @@ vi.mock("@/lib/trpc", () => {
   const mutation = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
   return {
     trpc: {
+      circleHome: {
+        get: {
+          useQuery: () => ({
+            data: null,
+            isFetchedAfterMount: true,
+            isError: false,
+            isFetching: false,
+          }),
+        },
+      },
       useUtils: () => ({}),
       social: {
         commentsPage: {
@@ -269,7 +301,11 @@ describe("CBA-03 PostCard comments cursor continuation", () => {
       getNextPageParam: (page: { nextCursor: unknown }) => unknown;
     };
 
-    expect(runtime.queryInput).toEqual({ postId: 44, limit: 20 });
+    expect(runtime.queryInput).toEqual({
+      postId: 44,
+      limit: 20,
+      viewerScope: 7,
+    });
     expect(avatars.map((avatar) => avatar.props.name)).toEqual(["Ari", "Bea"]);
     expect(options.getNextPageParam({ nextCursor: { id: 2 } })).toEqual({
       id: 2,

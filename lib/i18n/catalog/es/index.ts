@@ -1,175 +1,55 @@
+import { account } from "./account";
+import { activity } from "./activity";
+import { ageGate } from "./ageGate";
+import { auth } from "./auth";
+import { categories } from "./categories";
+import { chat } from "./chat";
+import { circle } from "./circle";
+import { common } from "./common";
+import { counts } from "./counts";
+import { create } from "./create";
+import { dev } from "./dev";
+import { discover } from "./discover";
+import { feed } from "./feed";
+import { live } from "./live";
+import { liveStatus } from "./liveStatus";
+import { moderation } from "./moderation";
+import { onboarding } from "./onboarding";
+import { profile } from "./profile";
+import { recording } from "./recording";
+import { safeErrors } from "./safeErrors";
+import { safety } from "./safety";
+import { shell } from "./shell";
+import { stories } from "./stories";
+import { tabs } from "./tabs";
+import { time } from "./time";
 import type { TranslatedCatalog } from "../../types";
 
-/**
- * Curated Spanish (es) catalog for Circles.
- * Missing keys fall back automatically to the English source catalog (lib/i18n/catalog/en).
- */
+/** Directly translated Spanish; English remains the fallback for future beta additions. */
 export const es = {
-  common: {
-    messages: "Mensajes",
-    profile: "Perfil",
-    yourCircles: "Tus círculos",
-    checkYourConnectionAndTryAgain:
-      "Comprueba tu conexión e inténtalo de nuevo.",
-    tryAgain: "Intentar de nuevo",
-    exploreCircles: "Explorar círculos",
-    moments: "Momentos",
-    yourProfile: "Tu perfil",
-    goLive: "Transmitir en vivo",
-    following: "Siguiendo",
-    refreshMoments: "Actualizar momentos",
-    signIn: "Iniciar sesión",
-    weCouldntConfirmYourSignIn: "No pudimos confirmar tu inicio de sesión.",
-    cancel: "Cancelar",
-    emailAddress: "CORREO ELECTRÓNICO",
-    checkAvailability: "Comprobar disponibilidad",
-    findCircles: "Buscar círculos",
-    joinCircle: "Unirse al círculo",
-    editInterests: "Editar intereses",
-    shareAMoment: "Compartir un momento",
-    open: "Abrir {name}",
-    requested: "Solicitado",
-    videoUnavailable: "Video no disponible",
-    retryVideo: "Reintentar video",
-    videoUnavailable2: "Video no disponible.",
-    photoUnavailable: "Foto no disponible",
-    retryPhoto: "Reintentar foto",
-    photoUnavailable2: "Foto no disponible.",
-    decline: "Rechazar",
-    reports: "Reportes",
-    circle: "Círculo",
-    refreshPermissions: "Actualizar permisos",
-    close: "Cerrar",
-    delete: "Eliminar",
-  },
-  tabs: {
-    forYou: "Para ti",
-    people: "Personas",
-    circles: "Círculos",
-    posts: "Publicaciones",
-    live: "En vivo",
-    all: "Todo",
-    direct: "Directos",
-    home: "Inicio",
-    feed: "Muro",
-    members: "Miembros",
-    about: "Acerca de",
-    manage: "Gestionar",
-    moments: "Momentos",
-    saved: "Guardados",
-  },
-  shell: {
-    main: "Principal",
-    shareAMomentOrCreateA: "Comparte un momento o crea un círculo",
-    home: "Inicio",
-    discover: "Descubrir",
-    skipToContent: "Saltar al contenido",
-    youAreOffline: "Estás sin conexión",
-    youreOfflineShowingWhatsAlreadyLoaded:
-      "Estás sin conexión. Mostrando lo que ya se cargó.",
-    goBack: "Volver",
-    circlesHome: "Inicio de Circles",
-    searchCircles: "Buscar en Circles",
-    findYourPeopleCirclesAndInspiration:
-      "Encuentra a tu gente, círculos e inspiración",
-    openMessages: "Abrir mensajes",
-    openYourProfile: "Abrir tu perfil",
-    yourSpace: "TU ESPACIO",
-    open: "Abrir {label}",
-    openLiveNow: "Abrir En vivo ahora",
-    liveNow: "En vivo ahora",
-    lessScrollingMoreBelonging: "Menos desplazamiento. Más pertenencia.",
-    n2026Circles: "© 2026 Circles",
-    findYourCircles: "Encuentra tus círculos",
-    open2: "Abrir",
-    join: "Unirse",
-    smallCommunitiesBigConnections: "Comunidades pequeñas. Grandes conexiones.",
-    somethingWentWrong: "Algo salió mal",
-    thisScreenDidntLoadProperlyYour:
-      "Esta pantalla no cargó correctamente. Tus publicaciones, mensajes y círculos están seguros. Inténtalo de nuevo.",
-    tryLoadingThisScreenAgain: "Intentar cargar esta pantalla de nuevo",
-    updates: "Novedades",
-    you: "Tú",
-    pageNotFound: "Página no encontrada",
-  },
-  counts: {
-    circle: { one: "{count} círculo", other: "{count} círculos" },
-    circleNoun: { one: "círculo", other: "círculos" },
-    follower: { one: "{count} seguidor", other: "{count} seguidores" },
-    followerNoun: { one: "seguidor", other: "seguidores" },
-    member: { one: "{count} miembro", other: "{count} miembros" },
-    memberNoun: { one: "miembro", other: "miembros" },
-    moment: { one: "{count} momento", other: "{count} momentos" },
-    momentNoun: { one: "momento", other: "momentos" },
-  },
-  time: {
-    now: "ahora",
-    minutesAgo: { one: "{value} min", other: "{value} min" },
-    hoursAgo: { one: "{value} h", other: "{value} h" },
-    daysAgo: { one: "{value} d", other: "{value} d" },
-  },
-  profile: {
-    editProfile: "Editar perfil",
-    accountSettings: "CONFIGURACIÓN DE LA CUENTA",
-    accountSecurity: "Cuenta y seguridad",
-    connectEmailSignIn: "Conectar correo electrónico",
-    notificationPreferences: "Preferencias de notificaciones",
-    switchLanguage: "Idioma: {language}",
-    signOut: "Cerrar sesión",
-    saved: "Guardados",
-    follow: "Seguir",
-    following: "Siguiendo…",
-    unfollow: "Dejar de seguir",
-  },
-  feed: {
-    photoSharedBy: "Foto compartida por {name}",
-    comments: "Comentarios",
-    theConversation: "La conversación",
-    closeComments: "Cerrar comentarios",
-    addToTheConversation: "Añade a la conversación…",
-    showMoreMoments: "Mostrar más momentos",
-  },
-  account: {
-    accountSecurity: "Seguridad de la cuenta",
-    signInRequired: "Inicio de sesión requerido",
-    signInToManageYourAccount: "Inicia sesión para gestionar tu cuenta.",
-    signInMethod: "Método de inicio de sesión",
-    connectEmailSignIn: "Conectar correo electrónico",
-    changePassword: "Cambiar contraseña",
-    signOutOfAllDevices: "Cerrar sesión en todos los dispositivos",
-    backToProfile: "Volver al perfil",
-  },
-  discover: {
-    aCircleForYourThing: "Un círculo para lo que te apasiona",
-    noCirclesFound: "No se encontraron círculos",
-    noMomentsFound: "No se encontraron momentos",
-    aQuietMomentForNow: "Un momento tranquilo por ahora",
-    noOneIsLiveRightNow: "Nadie está en vivo en este momento.",
-  },
-  live: {
-    scheduleAStream: "Programar una transmisión",
-    scheduleReminderNote: "Te avisaremos 15 minutos antes de que empiece.",
-    streamTitle: "Título de la transmisión",
-    whatAreYouStreaming: "¿Qué vas a transmitir?",
-    startTime: "Hora de inicio",
-    schedule: "Programar",
-    comingUp: "Próximamente",
-    remove: "Eliminar",
-    mute: "Silenciar",
-    unmute: "Reactivar",
-    adminEndStream: "Finalizar transmisión (admin)",
-    adminStreamEnded: "Transmisión finalizada",
-    adminEndStreamConfirmTitle: "¿Finalizar esta transmisión?",
-    adminEndStreamConfirm: "Finalizar transmisión",
-  },
-  categories: {
-    all: "Todo",
-    lifestyle: "Estilo de vida",
-    outdoors: "Aire libre",
-    design: "Diseño",
-    photography: "Fotografía",
-    fitness: "Fitness",
-    music: "Música",
-    food: "Comida",
-  },
-} satisfies TranslatedCatalog;
+  account,
+  activity,
+  ageGate,
+  auth,
+  categories,
+  chat,
+  circle,
+  common,
+  counts,
+  create,
+  dev,
+  discover,
+  feed,
+  live,
+  liveStatus,
+  moderation,
+  onboarding,
+  profile,
+  recording,
+  safeErrors,
+  safety,
+  shell,
+  stories,
+  tabs,
+  time,
+} as const satisfies TranslatedCatalog;

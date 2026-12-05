@@ -76,9 +76,7 @@ vi.mock("../server/db", async (importOriginal) => {
       from: (table: unknown) => {
         expect(table).toBe(devicePushTokens);
         return {
-          where: async (
-            predicate: Parameters<typeof dialect.sqlToQuery>[0],
-          ) => {
+          where: (predicate: Parameters<typeof dialect.sqlToQuery>[0]) => {
             // The send path adds pushEnabled and installation-proof conditions; the user scope
             // is the one this mock must match. Anything else in the predicate is the real filter.
             const { sql: text, params } = dialect.sqlToQuery(predicate);
@@ -87,9 +85,11 @@ vi.mock("../server/db", async (importOriginal) => {
             );
             const userId = params[0];
             // Mirror the real query: a device only receives pushes while pushEnabled is true.
-            return pushStorage.tokens.filter(
+            const rows = pushStorage.tokens.filter(
               (row) => row.userId === userId && row.enabled !== false,
             );
+            const page = { orderBy: () => page, limit: async () => rows };
+            return page;
           },
         };
       },
@@ -110,9 +110,24 @@ const password = "synthetic-new-password";
 const linked = { userId: 19, openId: "oauth:original-account", name: "Member" };
 const SUPABASE_AUTH_URL = "https://exampleprojectref000.supabase.co";
 const registeredTokens = [
-  { userId: linked.userId, expoPushToken: "ExponentPushToken[old-device-one]" },
-  { userId: linked.userId, expoPushToken: "ExpoPushToken[old-device-two]" },
-  { userId: 29, expoPushToken: "ExponentPushToken[other-account]" },
+  {
+    id: 1,
+    locale: "en",
+    userId: linked.userId,
+    expoPushToken: "ExponentPushToken[old-device-one]",
+  },
+  {
+    id: 2,
+    locale: "en",
+    userId: linked.userId,
+    expoPushToken: "ExpoPushToken[old-device-two]",
+  },
+  {
+    id: 3,
+    locale: "en",
+    userId: 29,
+    expoPushToken: "ExponentPushToken[other-account]",
+  },
 ];
 const environment: NodeJS.ProcessEnv = {
   NODE_ENV: "test",

@@ -23,6 +23,7 @@ import {
   survivingStoryId,
   type StoryClock,
 } from "../lib/stories-viewer";
+import type { ReportReason } from "../shared/safety-reasons";
 import { type StoriesAuthorPage } from "../shared/stories";
 import { useStoriesViewerData } from "../hooks/server/use-stories-viewer-data";
 import { styles } from "./stories-viewer-styles";
@@ -186,7 +187,7 @@ function StoriesViewerInstance({
 }) {
   const router = useRouter();
   const navigation = useNavigation();
-  const { utils, status, enabled, author, rail, watch, remove } =
+  const { utils, status, enabled, author, rail, watch, remove, report } =
     useStoriesViewerData({ viewerId, authorId });
   const mounted = useRef(false);
   const leaving = useRef(false);
@@ -352,6 +353,30 @@ function StoriesViewerInstance({
       throw error;
     }
   };
+  const reportStory = async (
+    storyId: number,
+    reason: ReportReason,
+  ): Promise<void> => {
+    if (
+      !current() ||
+      !page ||
+      viewerId === page.author.id ||
+      !page.items.some((item) => item.id === storyId)
+    )
+      throw new Error("Story scope changed.");
+    try {
+      await report.mutateAsync({
+        targetType: "story",
+        targetId: storyId,
+        reason,
+        viewerScope: viewerId,
+      });
+      if (!current()) throw new Error("Story scope changed.");
+    } catch (error) {
+      if (current() && isAuthorityError(error)) setScopeError(true);
+      throw error;
+    }
+  };
   const deleteStory = async (storyId: number): Promise<void> => {
     if (!current() || !page || viewerId !== page.author.id)
       throw new Error("Story scope changed.");
@@ -452,6 +477,7 @@ function StoriesViewerInstance({
       onClose={closeViewer}
       onWatch={markViewed}
       onDelete={deleteStory}
+      onReport={reportStory}
     />
   );
 }
@@ -469,6 +495,7 @@ function AuthorPlayback({
   onClose,
   onWatch,
   onDelete,
+  onReport,
 }: {
   page: StoriesAuthorPage;
   viewerId: number;
@@ -482,6 +509,7 @@ function AuthorPlayback({
   onClose: () => void;
   onWatch: (storyId: number) => Promise<void>;
   onDelete: (storyId: number) => Promise<void>;
+  onReport: (storyId: number, reason: ReportReason) => Promise<void>;
 }) {
   // A durable watch cache update keeps serverTime unchanged and must not rewind expiry.
   const [clock] = useState<StoryClock>(() => ({
@@ -567,6 +595,7 @@ function AuthorPlayback({
       onClose={onClose}
       onWatch={onWatch}
       onDelete={onDelete}
+      onReport={onReport}
       isCurrent={isCurrent}
     />
   );

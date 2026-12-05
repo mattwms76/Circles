@@ -40,6 +40,7 @@ export const socialUploadProcedures = {
       z.object({
         base64: z.string().max(MAX_BASE64_CHARACTERS),
         mimeType,
+        viewerScope: z.number().int().positive().optional(),
         /** Only explicit recorder submissions receive authoritative MP4 metadata inspection. */
         recording: recordingUpload.optional(),
         /** A video poster is re-encoded to a small bounded JPEG before it is stored. */
@@ -47,6 +48,8 @@ export const socialUploadProcedures = {
       }),
     )
     .mutation(async ({ ctx, input }): Promise<{ url: string }> => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
       const cancellation = requestCancellation(ctx.req, ctx.res);
       const assertNotCanceled = () => {
         if (cancellation.signal.aborted) {
@@ -183,6 +186,7 @@ export const socialUploadProcedures = {
   discardUpload: spaceProcedure
     .input(
       z.object({
+        viewerScope: z.number().int().positive().optional(),
         url: z
           .string()
           .trim()
@@ -192,7 +196,11 @@ export const socialUploadProcedures = {
           }),
       }),
     )
-    .mutation(({ ctx, input }) => discardUnusedUpload(ctx.user.id, input.url)),
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      return discardUnusedUpload(ctx.user.id, input.url);
+    }),
 
   registerPushToken: spaceProcedure
     .input(

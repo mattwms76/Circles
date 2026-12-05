@@ -33,6 +33,7 @@ import { getActivityPostTarget } from "./social-service";
 import { lockActivityRecipient } from "./activity-events";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { getModerationCaseDetail } from "./moderation-service";
 import { loadTakedownHold, publicHold } from "./removed-content-hold";
 
 const APPROVED_ROLES = ["owner", "moderator", "member"] as const;
@@ -419,6 +420,33 @@ export async function resolveActivityTarget(
     const modCase = caseRows[0];
     if (!modCase || modCase.circleId !== item.circleId) {
       return { viewerId, activityId: id, target: null };
+    }
+    if (item.kind === "moderation_appeal_received") {
+      try {
+        const detail = await getModerationCaseDetail(viewerId, {
+          circleId: item.circleId,
+          viewerScope: viewerId,
+          caseId: modCase.id,
+        });
+        return {
+          viewerId,
+          activityId: id,
+          target: {
+            type: "moderation_review",
+            circleId: item.circleId,
+            caseId: modCase.id,
+            appealStatus: detail.appeal?.status ?? null,
+          },
+        };
+      } catch (error) {
+        const code =
+          error && typeof error === "object" && "code" in error
+            ? error.code
+            : null;
+        if (code === "FORBIDDEN" || code === "NOT_FOUND" || code === "CONFLICT")
+          return { viewerId, activityId: id, target: null };
+        throw error;
+      }
     }
     const appealRows = await db
       .select()

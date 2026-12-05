@@ -36,5 +36,6 @@ export function useStoriesViewerData({
   );
   const watch = trpc.stories.watch.useMutation();
   const remove = trpc.stories.delete.useMutation();
-  return { utils, status, enabled, author, rail, watch, remove };
+  const report = trpc.safety.report.useMutation();
+  return { utils, status, enabled, author, rail, watch, remove, report };
 }

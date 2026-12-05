@@ -70,10 +70,17 @@ async function scenario(
         async query() {
           return { rows: [{ version: "16.15" }] };
         }
+        async connect() {
+          return { query: async () => ({ rows: [] }), release() {} };
+        }
         async end() {}
       },
     },
     "drizzle-orm/node-postgres": { drizzle: () => ({}) },
+    "./helpers/safety-pg-fixture": { SAFETY_FIXTURE_MIGRATIONS: [] },
+    "./helpers/migration-chain": {
+      replayLocalFixtureMigration: async () => undefined,
+    },
     "../drizzle/schema": {},
     "../drizzle/activity-schema": {},
   };

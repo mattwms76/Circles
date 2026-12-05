@@ -2,7 +2,11 @@ import { z } from "zod";
 import { MAX_SIGNAL_BYTES } from "./live-limits";
 
 /** Input schemas for the live router. */
-const idInput = z.object({ streamId: z.number().int().positive() });
+const viewerScope = z.number().int().positive().optional();
+const idInput = z.object({
+  streamId: z.number().int().positive(),
+  viewerScope,
+});
 const listInput = z
   .object({
     search: z.string().trim().max(80).optional(),
@@ -26,6 +30,8 @@ export const liveCreateInput = z.object({
   title: z.string().trim().min(1).max(160),
   circleId: z.number().int().positive().optional(),
   thumbnail: z.string().trim().max(2048).optional(),
+  scheduledStreamId: z.number().int().positive().optional(),
+  viewerScope,
 });
 
 export const liveEndInput = idInput.extend({
@@ -90,9 +96,13 @@ export const liveScheduleInput = z.object({
   title: z.string().max(160),
   startsAt: z.string().datetime({ offset: true }),
   circleId: z.number().int().positive().nullable().optional(),
+  viewerScope,
 });
+
+export const liveUpcomingScheduleInput = z.object({ viewerScope }).optional();
 
 /** Cancel one of the host's own schedules. */
 export const liveCancelScheduleInput = z.object({
   id: z.number().int().positive(),
+  viewerScope,
 });

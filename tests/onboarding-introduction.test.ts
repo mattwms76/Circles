@@ -32,14 +32,12 @@ describe("verified editable onboarding introduction", () => {
     );
     expect(source).toContain('step: "first-post"');
     expect(source).toContain("backToSuggestions");
-    expect(source).toContain(
-      "utils.onboarding.recommendations.reset({ limit: 6 })",
-    );
+    expect(source).toContain("utils.onboarding.recommendations.reset({");
     expect(source).toContain(
       "recommendations.data.interests.length === selected.length",
     );
     expect(source).toContain("operationLock.current");
-    expect(source).toContain("utils.social.circle.fetch({ id: circleId })");
+    expect(source).toContain("utils.client.social.circle.query({");
   });
   it("keeps URL-prefill proof read-only and actor/target bound on the server", () => {
     const source = fs.readFileSync(

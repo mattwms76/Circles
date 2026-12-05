@@ -1,0 +1,360 @@
+{
+  "format": "circles-phases-1-9-acceptance-v1",
+  "sourceCommit": null,
+  "sourceTreeSha256": null,
+  "identity": {
+    "name": "Circles",
+    "scheme": "circles",
+    "iosBundleIdentifier": "com.circlesapp.circles",
+    "androidPackage": "com.circlesapp.circles",
+    "apiPort": 3000,
+    "metroPort": 8081,
+    "theme": "light"
+  },
+  "reviewerRef": null,
+  "checks": [
+    {
+      "id": "p1.privacy-retention",
+      "boundary": "http_pg",
+      "criterion": "No-successor deletion/live ending/evidence hold rollback",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p1.held-story-media",
+      "boundary": "http_pg",
+      "criterion": "Shared upload remains physically referenced until legitimate purge",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p1.security-order",
+      "boundary": "http_pg",
+      "criterion": "Clock-skew/late login/password commit interruption fail closed",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p1.provider-erasure",
+      "boundary": "provider",
+      "criterion": "Immutable linked subject, outage/retry/receipt, no account recreation",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p1.age-provider",
+      "boundary": "provider",
+      "criterion": "Selected provider pending/correlation/lease retry; immutable DOB",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p1.rollout",
+      "boundary": "schema",
+      "criterion": "Approved backup plus 0060 and all accepted successors applied/verified",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p2.reporting",
+      "boundary": "device",
+      "criterion": "Story/Post shared reason selection and cancellation",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p2.moderation",
+      "boundary": "device",
+      "criterion": "Comment/chat manager Remove and destructive confirmations",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p2.appeals",
+      "boundary": "device",
+      "criterion": "Pending queue and selected-circle/case activity routing",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p3.avatar",
+      "boundary": "device",
+      "criterion": "Picker/upload/save/disposal fenced through actor switch and unmount",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p3.categories",
+      "boundary": "http_pg",
+      "criterion": "Unified canonical category validation and aliases",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p3.owner-controls",
+      "boundary": "device",
+      "criterion": "Settings/eligible handover/retention-aware deletion",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p3.invites",
+      "boundary": "http_pg",
+      "criterion": "Issue/hash/preview/expiry/use bounds/revoke/private approval/no email auto-link",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p3.invite-deep-links",
+      "boundary": "device",
+      "criterion": "circles://invite intent preserved through login/age; explicit acceptance",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p4.typing",
+      "boundary": "device",
+      "criterion": "Producer/bus/eligible recipients/expiry/focus/account fencing",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p4.reactions",
+      "boundary": "device",
+      "criterion": "Four kinds, one actor reaction, counts and error recovery",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p4.write-receipts",
+      "boundary": "http_pg",
+      "criterion": "Post/comment/message commit lost response and revoked-authority reconciliation",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p4.contiguous-read",
+      "boundary": "device",
+      "criterion": "ID gaps/older pages/foreground authorization/read acknowledgement",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p4.outbox",
+      "boundary": "device",
+      "criterion": "Native durable text queue stable IDs/reconnect/retry/discard/account/logout fence",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p4.securestore-limits",
+      "boundary": "device",
+      "criterion": "Locked-device/quota/chunks/backup/uninstall cleanup observations",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p5.schedule",
+      "boundary": "device",
+      "criterion": "Circle-scoped schedule and matching start linkage",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p5.provider-generation",
+      "boundary": "provider",
+      "criterion": "Old delayed cleanup cannot remove replacement participant/room",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p5.expiry-retry",
+      "boundary": "provider",
+      "criterion": "Heartbeat loss/delete outage/independent cleanup deadline and retry",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p5.multi-network",
+      "boundary": "network",
+      "criterion": "Host/viewer different networks; forced relay or SFU reconnect",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p5.native-live",
+      "boundary": "device",
+      "criterion": "Custom signed builds: single host/four-viewer P2P cap/teardown/media",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p6.spanish",
+      "boundary": "source",
+      "criterion": "Complete namespaces and critical coverage gates",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p6.locale-preference",
+      "boundary": "device",
+      "criterion": "Complete-only device matching/registry picker/reset/account fencing",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p6.server-locale",
+      "boundary": "http_pg",
+      "criterion": "Locale propagation/storage and generic privacy-safe notification copy",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p7.all-account-media",
+      "boundary": "http_pg",
+      "criterion": "Actual age/archive/dedicated+legacy keys/original refs/ciphertext roundtrip",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p7.full-current-recovery",
+      "boundary": "schema",
+      "criterion": "Owner-approved full DB+media archive restored into isolated target",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p7.exact-catalog",
+      "boundary": "schema",
+      "criterion": "Exact grants/column grants/RLS/FKs/indexes/routines/sequences/current health successor",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p7.hosting",
+      "boundary": "hosting",
+      "criterion": "Stable HTTPS same-origin/static/API/deep links/trusted ingress/TLS",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p7.supervision",
+      "boundary": "hosting",
+      "criterion": "Persistent manager reboot/child crash/API3000/Metro8081 preserved",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.install",
+      "boundary": "source",
+      "criterion": "Frozen install with exact Node22.23.4/pnpm9.12.0",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.static-gates",
+      "boundary": "source",
+      "criterion": "TypeScript/zero-warning lint/format/env template/API build",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.strict-pg16",
+      "boundary": "http_pg",
+      "criterion": "Current feature SQL/HTTP/migration fixtures on genuine PG16 with cleanup",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.strict-pg17",
+      "boundary": "http_pg",
+      "criterion": "Current feature SQL/HTTP/migration fixtures on genuine PG17 with cleanup",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.exact-ci",
+      "boundary": "source",
+      "criterion": "Successful exact integrated source CI and all retained regressions",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.js-exports",
+      "boundary": "source",
+      "criterion": "Web/iOS/Android JS export, explicitly not native proof",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.android-artifact",
+      "boundary": "artifact",
+      "criterion": "Actual signed Android artifact SHA256/identity/provenance/signing record",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.ios-artifact",
+      "boundary": "artifact",
+      "criterion": "Actual signed iOS artifact SHA256/identity/provenance/signing record",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.device-auth",
+      "boundary": "device",
+      "criterion": "Login/link/recovery/session restore/logout/export/delete actor negatives",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.accessibility",
+      "boundary": "device",
+      "criterion": "VoiceOver/TalkBack/font/contrast/focus/keyboard/safe-area/hidden scrollbars",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.links",
+      "boundary": "device",
+      "criterion": "Cold/warm/cancelled/invalid links; OAuth and invite; AASA/App Links host verification",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.permissions-network",
+      "boundary": "device",
+      "criterion": "Permission refusal/camera/audio/video/reconnect/offline/revocation/teardown",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p8.store-submission",
+      "boundary": "store",
+      "criterion": "Owner-approved signing/enrolment/store submission and actual receipt",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p9.google-protocol",
+      "boundary": "http_pg",
+      "criterion": "OIDC signature/issuer/aud/nonce/PKCE/state/cookie/device proof/collision negatives",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p9.google-provider",
+      "boundary": "provider",
+      "criterion": "Opt-in real Google client/callback/immutable subject and Circles sessions",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "p9.google-link-delete",
+      "boundary": "device",
+      "criterion": "Explicit existing-account link proof and one-use deletion proof/account fencing",
+      "status": "pending",
+      "evidence": null
+    }
+  ]
+}

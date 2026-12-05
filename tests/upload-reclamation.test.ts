@@ -36,7 +36,7 @@ function discardFixture(rows: unknown[][]) {
     // optional story reference check is safely skipped.
     execute: vi
       .fn()
-      .mockResolvedValue({ rows: [{ ready: false, present: false }] }),
+      .mockResolvedValue({ rows: [{ absent: false, readable: true }] }),
   };
   mocks.getDb.mockResolvedValue({
     transaction: (run: (value: typeof tx) => Promise<void>) => run(tx),

@@ -738,74 +738,85 @@ Evidence limits: a 320×640 Expo Web static export was checked in headless Chrom
 
 ## Approved phases 1–9 acceptance — 5 December 2026
 
-Current authorization covers all named phases, including formerly deferred Google, token invites and the text offline outbox. Scope: `/home/ubuntu/circles-implementation/approved-scope.md`; contracts/ownership: `/home/ubuntu/circles-implementation/contract.md`. These are new unchecked criteria, not inherited historical success. Work only in the authorized integration/private worktrees; keep source main `b22afaf8b0908afa7be2590e61d212f2cab58e0e`, framework/native identity, private PostgreSQL authority, warm light-only design, navigation/hidden scrollbars and API3000/Metro8081 unchanged.
+Current authorization covers all named phases, including formerly deferred Google, token invites and the text offline outbox. Scope: `/home/ubuntu/circles-implementation/approved-scope.md`; contracts/ownership: `/home/ubuntu/circles-implementation/contract.md`. Checked boxes record implemented repository behavior and the stated synthetic checks only, not inherited historical success or production/provider/device acceptance. Mixed criteria remain unchecked where their required source or executed gate is still incomplete. Work only in the authorized integration/private worktrees; keep source main `b22afaf8b0908afa7be2590e61d212f2cab58e0e`, framework/native identity, private PostgreSQL authority, warm light-only design, navigation/hidden scrollbars and API3000/Metro8081 unchanged.
 
 ### Phase 1 — safety/data foundations
 
-- [ ] Account/no-successor circle deletion ends every affected stream without global-audience promotion, captures host/viewer cleanup and invokes common post-commit finalization; actual synthetic PG regression covers the private-circle case.
-- [ ] Circle deletion preserves held third-party Post/Story/report/appeal evidence and same-parent private scope; shared-media physical references survive until legitimate final purge, with existing own-erasure policy unchanged.
-- [ ] Immutable linked identity/proof capture precedes account mapping deletion; durable privacy-minimal provider erasure receipt/retry/status and actor-fenced pending UI cover unavailable capability, failure/crash and idempotent completion.
-- [ ] Database-ordered security generations and pre-provider password-change intent deny stale/late sessions across skew/crash/recovery; no clock-only or signing-key-rotation shortcut.
-- [ ] Selectable server age verifier startup and durable correlated pending completion/retry preserve default self-declaration, trusted callbacks, immutable DOB and refused/pending access denial.
-- [ ] 0060 and append-only 0061–0063 prerequisites, grants/policies/readiness/recovery contracts and synthetic fixtures are aligned; no production application claimed.
+- [x] Account/no-successor circle deletion ends every affected stream without global-audience promotion, captures host/viewer cleanup and invokes common post-commit finalization; actual synthetic PG regression covers the private-circle case.
+- [x] Circle deletion preserves held third-party Post/Story/report/appeal evidence and same-parent private scope; shared-media physical references survive until legitimate final purge, with existing own-erasure policy unchanged.
+- [x] Immutable linked identity/proof capture precedes account mapping deletion; durable privacy-minimal provider erasure receipt/retry/status and actor-fenced pending UI cover unavailable capability, failure/crash and idempotent completion.
+- [x] Database-ordered security generations and pre-provider password-change intent deny stale/late sessions across skew/crash/recovery; no clock-only or signing-key-rotation shortcut.
+- [x] Selectable server age verifier startup and durable correlated pending completion/retry preserve default self-declaration, trusted callbacks, immutable DOB and refused/pending access denial.
+- [ ] 0060 and append-only 0061–0066 prerequisites, grants/policies/readiness/recovery contracts and synthetic fixtures are aligned; no production application claimed.
 
 ### Phase 2 — reporting/moderation
 
-- [ ] Story viewer and PostCard use current-target shared reason selection; cancel/pending/error behavior is accessible and actor-fenced.
-- [ ] Current moderators can Remove comments/circle-chat through existing resource-authorized APIs; author Delete remains distinct and unauthorized/stale role controls cannot grant access.
-- [ ] Reviewer appeal activity opens the authorized selected case and bounded pending-appeal queue/filter; foreign/revoked cases are unavailable.
-- [ ] Destructive removal/ban confirmation precedes mutations; cancellation has no writes and mounted lifecycle/denial regressions remain meaningful.
+- [x] Story viewer and PostCard use current-target shared reason selection; cancel/pending/error behavior is accessible and actor-fenced.
+- [x] Current moderators can Remove comments/circle-chat through existing resource-authorized APIs; author Delete remains distinct and unauthorized/stale role controls cannot grant access.
+- [x] Reviewer appeal activity opens the authorized selected case and bounded pending-appeal queue/filter; foreign/revoked cases are unavailable.
+- [x] Destructive removal/ban confirmation precedes mutations; cancellation has no writes and mounted lifecycle/denial regressions remain meaningful.
 
 ### Phase 3 — profiles/circles
 
-- [ ] Avatar picker/upload/preview/save/discard is reachable, actor-owned and continuation-fenced; cancel/replacement/account changes cannot lose held or claimed physical media.
-- [ ] Discovery/create/onboarding/settings/server/SQL use the shared twelve-category taxonomy, localized labels, exact filters and explicit legacy aliases without coercing unknown rows.
-- [ ] Owner settings, eligible atomic handover and safe deletion UI are wired with fresh authority, retained-evidence outcome and destructive confirmation.
-- [ ] Modern token invite issue/preview/accept/revoke/share/landing/deep-link journey is bounded, fingerprinted, current-age/session authorized and idempotent; private approval stays required and no email auto-linking occurs.
+- [x] Avatar picker/upload/preview/save/discard is reachable, actor-owned and continuation-fenced; cancel/replacement/account changes cannot lose held or claimed physical media.
+- [x] Discovery/create/onboarding/settings/server/SQL use the shared twelve-category taxonomy, localized labels, exact filters and explicit legacy aliases without coercing unknown rows.
+- [x] Owner settings, eligible atomic handover and safe deletion UI are wired with fresh authority, retained-evidence outcome and destructive confirmation.
+- [x] Modern token invite issue/preview/accept/revoke/share/landing/deep-link journey is bounded, fingerprinted, current-age/session authorized and idempotent; private approval stays required and no email auto-linking occurs.
 
 ### Phase 4 — messaging/reactions/offline
 
-- [ ] Typing producer/throttle, approved-recipient filtering, bus validator/fanout and both client expiry/UI paths work without draft text persistence or stale account/route indicators.
-- [ ] Post reaction choices and kind/count DTOs preserve legacy aggregate/toggle behavior and one reaction per actor/post.
-- [ ] Stable post/message/comment operation IDs and actor/payload/parent receipts reconcile committed or removed outcomes before new-write authority; lost response/post-commit fault/authority change cannot duplicate writes/activity.
-- [ ] Messaging cache merges contiguous immutable-ID pages and read acknowledgements name actually delivered visible messages; rollover, omitted gaps and nonmonotonic timestamps are covered.
-- [ ] Durable native actor-scoped text-only post/comment/message outbox has bounded storage, stable IDs, queued/pending/error/retry/discard/reconnect and FIFO receipt settlement; failed storage is not claimed durable and logout/account changes fence slow load/send/settlement.
-- [ ] Native secure-storage durability/backup/uninstall/size limits are documented; mounted/web/storage doubles remain separate from unobserved device proof. No media/Story outbox expansion.
+- [x] Typing producer/throttle, approved-recipient filtering, bus validator/fanout and both client expiry/UI paths work without draft text persistence or stale account/route indicators.
+- [x] Post reaction choices and kind/count DTOs preserve legacy aggregate/toggle behavior and one reaction per actor/post.
+- [x] Stable post/message/comment operation IDs and actor/payload/parent receipts reconcile committed or removed outcomes before new-write authority; lost response/post-commit fault/authority change cannot duplicate writes/activity.
+- [x] Messaging cache merges contiguous immutable-ID pages and read acknowledgements name actually delivered visible messages; rollover, omitted gaps and nonmonotonic timestamps are covered.
+- [x] Durable native actor-scoped text-only post/comment/message outbox has bounded storage, stable IDs, queued/pending/error/retry/discard/reconnect and FIFO receipt settlement; failed storage is not claimed durable and logout/account changes fence slow load/send/settlement.
+- [x] Native secure-storage durability/backup/uninstall/size limits are documented; mounted/web/storage doubles remain separate from unobserved device proof. No media/Story outbox expansion.
 
 ### Phase 5 — live
 
-- [ ] Circle context/selection scheduling sends matching circle scope and links only the authorized matching schedule at start.
-- [ ] Provider participant generation/session identity prevents old leave/reconciliation from removing replacements; single host publication and four-viewer P2P limit remain.
-- [ ] Independent bounded expiry/revocation/ended-room cleanup records durable retries across heartbeat loss/provider failure/crash; worker resources and local fixtures close.
+- [x] Circle context/selection scheduling sends matching circle scope and links only the authorized matching schedule at start.
+- [x] Provider participant generation/session identity prevents old leave/reconciliation from removing replacements; single host publication and four-viewer P2P limit remain.
+- [x] Independent bounded expiry/revocation/ended-room cleanup records durable retries across heartbeat loss/provider failure/crash; worker resources and local fixtures close.
 - [ ] Provider/network conformance and activation tooling/checklists are reproducible; actual isolated provider/native/network acceptance remains open until observed.
 
 ### Phase 6 — localization
 
-- [ ] Spanish catalogs are complete across approved namespaces; complete/beta registry, critical-key coverage and complete-only automatic locale matching are tested.
-- [ ] Registry language picker, labeled manual selection and Use device language reset preserve safe persisted/account-scoped preference behavior.
-- [ ] Server request/registration locale propagation and required storage use production tags with English fallback; notifications/API copy stay generic/privacy-safe and existing stable auth error codes remain client-localized.
+- [x] Spanish catalogs are complete across approved namespaces; complete/beta registry, critical-key coverage and complete-only automatic locale matching are tested.
+- [x] Registry language picker, labeled manual selection and Use device language reset preserve safe persisted/account-scoped preference behavior.
+- [x] Server request/registration locale propagation and required storage use production tags with English fallback; notifications/API copy stay generic/privacy-safe and existing stable auth error codes remain client-localized.
 
 ### Phase 7 — operations
 
-- [ ] All-account ciphertext retrieval/export and isolated importer verify object keys, DB references/digests and derivation material; unsafe archives/extra or missing/corrupt objects/production targets are refused and plaintext cleanup is verified.
+- [x] All-account ciphertext retrieval/export and isolated importer verify object keys, DB references/digests and derivation material; unsafe archives/extra or missing/corrupt objects/production targets are refused and plaintext cleanup is verified.
 - [ ] Current exact schema/archive/health/recovery expectations include accepted deltas and legitimate append-only grants/restrictive policies; mandatory missing names/columns fail even when table-count floors pass.
-- [ ] Existing static/API/container/ingress/supervision tooling is hardened and tested without invented domains/app/signing identifiers, provider changes or deployment claims.
+- [x] Existing static/API/container/ingress/supervision tooling is hardened and tested without invented domains/app/signing identifiers, provider changes or deployment claims.
 
 ### Phase 8 — validation/release
 
-- [ ] Exact Node22.23.4/genuine pnpm frozen dependency checks, typecheck, zero-warning lint, tracked format, unit/regression, API build and environment/workflow gates run under stripped synthetic settings and isolated caches; meaningful failures/skips are retained.
+- [x] Exact Node22.23.4/genuine pnpm frozen dependency checks, typecheck, zero-warning lint, tracked format, unit/regression, API build and environment/workflow gates run under stripped synthetic settings and isolated caches; meaningful failures/skips are retained.
 - [ ] Verify actual PG16 and PG17 binaries plus age before strict gates; execute current-chain synthetic SQL/migration/grants/constraints/health/recovery and real HTTP→router→service→local PG drills with bounded queries and confirmed cleanup. Never substitute PG16 for PG17 or mocks for integration proof.
-- [ ] Web/iOS/Android JavaScript exports and artifact provenance/checklists are validated and expressly not called signed/native-device proof; exact-source hosted CI remains pending unless actually run and observed by parent.
-- [ ] External outcome gates remain explicit: no production fixture/DDL/provider activation, purchase, deployment, signing/store submission, remote push or secret export; no blanket all-phases-complete claim.
+- [x] Web/iOS/Android JavaScript exports and artifact provenance/checklists are validated and expressly not called signed/native-device proof; exact-source hosted CI remains pending unless actually run and observed by parent.
+- [x] External outcome gates remain explicit: no production fixture/DDL/provider activation, purchase, deployment, signing/store submission, remote push or secret export; no blanket all-phases-complete claim.
 
 ### Phase 9 — Google
 
-- [ ] Official provider docs are verified and opt-in Google source/contracts/UI integrate configured Supabase only if compatible; missing configuration/schema is clearly unavailable.
-- [ ] Verified immutable issuer/subject mapping and explicit existing-account linking proof resist collisions/email auto-linking; PKCE/state/nonce/single-use/cookie/device/exact redirect binding are tested.
-- [ ] Google admissions issue only durable Circles sessions with existing security-generation/age/registration policy, logout/revocation and typed erasure behavior; provider tokens never become application authority.
+- [x] Official provider docs are verified and opt-in Google source/contracts/UI integrate configured Supabase only if compatible; missing configuration/schema is clearly unavailable.
+- [x] Verified immutable issuer/subject mapping and explicit existing-account linking proof resist collisions/email auto-linking; PKCE/state/nonce/single-use/cookie/device/exact redirect binding are tested.
+- [x] Google admissions issue only durable Circles sessions with existing security-generation/age/registration policy, logout/revocation and typed erasure behavior; provider tokens never become application authority.
 - [ ] Real Google provider activation/sign-in/linking/native callbacks remain unclaimed until authorized prerequisites and direct observation exist.
 
 ### Integration discipline
 
-- [ ] Parent reconciles foundation binary patches/shared router/schema/maintenance seams once, derives exact appended SQL inventories and creates UI worktrees from the integrated foundation source.
-- [ ] Per-item handoff records source implemented, commands/tests actually executed, synthetic schema/HTTP evidence, cleanup and pending provider/device/production outcomes; no gates weakened or historical applied migrations rewritten.
+- [x] Parent reconciles foundation binary patches/shared router/schema/maintenance seams once, derives exact appended SQL inventories and creates UI worktrees from the integrated foundation source.
+- [x] Per-item handoff records source implemented, commands/tests actually executed, synthetic schema/HTTP evidence, cleanup and pending provider/device/production outcomes; no gates weakened or historical applied migrations rewritten.
+
+### Integrated source evidence and remaining criteria
+
+All six UI patches were applied per file against foundation `8f8154db2c231b81b041e0dc949a3656540d2930`, not merged wholesale. Localization migration 0066 is aligned with the mandatory/readiness/recovery column, constraint, DML and source inventories. Actual local PostgreSQL 16.15 and 17.12 catalogs match the exact accepted feature SHA256 `81e1e5aed0da0490b454dd289f08f649ca34b7b1652907a7b379248d83985853`. Current source-derived recovery query inventory is 43. `contentTakedowns` UPDATE is an existing 0045/0060 grant, now correctly reflected in the authoritative recovery DML contract; no SQL grant was broadened.
+
+The integrated fixes preserve both current-target moderation and receipt-first offline writes. Comment receipt controllers/ambiguity indicators are bound to actor/post/credential activation; retained successful comments survive transient continuation errors but explicit denial stays latched. Deferred profile-auth entry retains submitted draft revisions. Guest erasure static rendering is explicitly non-admitting, and Google callback static rendering never reads an absent browser window. Frozen dependencies and the credential-free API build pass; all-platform Expo JavaScript/static export passes with unchanged identifiers. These are not signed native builds, real device observations, hosting or deployment.
+
+- [ ] **Required source: exact historical operational health successor.** The latest historical health successor is 0027. Full original admin/public/provider/cron/policy lineage replay and an additive, exact immediate-predecessor-fingerprinted `circles_ops.run_daily_migration_health()` successor covering the accepted current catalog are not complete. Do not replace the function wholesale or claim current daily health/cron readiness from selected feature fixtures. New-feature readiness passes its exact catalog check; reduced legacy fixtures still correctly fail missing original deny-policy readiness.
+- [ ] **Required source: complete private application DB-plus-media recovery.** The isolated ciphertext importer restores verified media-reference projections; the executed `pg_dump`/`pg_restore` rehearsal is deliberately bounded to the synthetic current-feature dataset. A general complete private-content archive importer with all retained application rows, original keys, full operational lineage and app-authorized restored reads remains unfulfilled. PostgreSQL schema deparse/reparse constraint-fingerprint drift is documented, not normalized away.
+- [ ] **Final source gates and independent review.** Repaired non-strict passed 467 files / 3,629 tests with 17 documented opt-in skips; unchanged fully opted-in strict passed 470 files / 3,646 tests with zero failures/skips in a serial no-contention run. Final TypeScript, whole-tree zero-warning ESLint, safe-source format, frozen install, environment template, API build, source recovery manifest and all-platform JavaScript/static export pass. The parallel full strict run had one retained supervisor timing timeout; its unchanged 14 tests passed in isolation, and the failure remains visible. Parent-owned independent reviewer/repair and exact-source remote CI are still required. Final command evidence is `/home/ubuntu/circles-implementation/results/integration-validation.md`.
+- [ ] **External acceptance, separate from source.** Owner-approved private production schema/health rollout; actual Google/email/age/erasure/storage/mail/Expo push/TURN/SFU configuration and provider observations; durable persistent hosting and trusted ingress; physical iOS/Android cold/warm links, account replacement, SecureStore durability/deletion, media/audio, accessibility and network/reconnect acceptance; signed package inspection, native signing, deployment and store submission remain pending. No purchase, production/provider data, secret export, provider activation, deployment, signing, store submission or Preview proof is claimed.

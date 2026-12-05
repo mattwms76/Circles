@@ -25,7 +25,7 @@ const fallbackMigration = readFileSync(
 describe("operator-health outstanding finding regressions", () => {
   it("keeps recovery guidance and source aligned with the PostgreSQL-only source-derived query inventory", () => {
     const inventory = deriveEndpointInventory(root);
-    expect(inventory.endpoints).toHaveLength(39);
+    expect(inventory.endpoints).toHaveLength(43);
     expect(inventory.drift).toEqual({
       missingConfigured: [],
       unsupported: [],
@@ -127,7 +127,7 @@ describe("operator-health outstanding finding regressions", () => {
     expect(recovery).toContain('owner_column_name === "id"');
     expect(recovery).toContain("can_update_sequence === false");
     expect(recovery).toContain("runtime_data_migrations_read_policy");
-    expect(recovery).toContain("with_check_expression === null");
+    expect(recovery).toContain("with_check_expression: null");
   });
 
   it("makes the demo seed default to dry-run and gates writes behind all explicit nonproduction acknowledgements", () => {

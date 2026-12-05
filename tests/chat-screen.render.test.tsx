@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createElement } from "react";
+import { createElement, useEffect as reactUseEffect } from "react";
 import {
   allText,
   byProp,
@@ -17,6 +17,11 @@ import {
 
 const fixture = vi.hoisted(() => ({
   params: { id: "9" as string | undefined },
+  managerData: null as {
+    circleId: number;
+    viewerId: number;
+    canManage: boolean;
+  } | null,
   authState: "authenticated" as string,
   user: { id: 71, name: "Ari" } as { id: number; name: string } | null,
   conversations: [
@@ -32,7 +37,14 @@ const fixture = vi.hoisted(() => ({
   hasNextPage: false,
   isFetchNextPageError: false,
   mutate: {
-    send: vi.fn(async (_input: unknown) => ({ id: 100 })),
+    send: vi.fn(async (input: { clientMessageId: string }) => ({
+      receipt: {
+        kind: "message",
+        operationId: input.clientMessageId,
+        status: "committed",
+        entityId: 100,
+      },
+    })),
     upload: vi.fn(async (_input: unknown) => ({
       url: "https://example.test/u.jpg",
     })),
@@ -44,6 +56,14 @@ const fixture = vi.hoisted(() => ({
   notify: vi.fn(),
   showLogin: vi.fn(),
   refresh: vi.fn(),
+  reconcile: vi.fn(
+    async (input: { kind: string; clientMessageId: string }) => ({
+      kind: input.kind,
+      operationId: input.clientMessageId,
+      status: "absent",
+      entityId: null,
+    }),
+  ),
 }));
 
 vi.mock("react-native", () => ({
@@ -55,8 +75,23 @@ vi.mock("react-native", () => ({
   View: "View",
   useWindowDimensions: () => ({ width: 800, height: 900 }),
 }));
+vi.mock("../hooks/use-foreground-state", () => ({
+  useForegroundState: () => true,
+}));
+vi.mock("../lib/credential-admission", () => ({
+  credentialAdmission: {
+    getSnapshot: () => ({ generation: 1, admitted: true, hydrated: true }),
+    isGenerationAdmitted: () => true,
+    subscribe: () => () => undefined,
+  },
+}));
+vi.mock("../lib/write-operation-id", () => ({
+  createSecureWriteOperationId: () => "operation-characterisation-0001",
+}));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
+  useFocusEffect: (callback: () => void | (() => void)) =>
+    reactUseEffect(callback, [callback]),
   useLocalSearchParams: () => fixture.params,
   useRouter: () => fixture.router,
 }));
@@ -127,6 +162,16 @@ const utilsProxy = vi.hoisted(() => {
 });
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    circleHome: {
+      get: {
+        useQuery: () => ({
+          data: null,
+          isFetchedAfterMount: true,
+          isError: false,
+          isFetching: false,
+        }),
+      },
+    },
     social: {
       conversations: {
         useQuery: () => ({
@@ -134,6 +179,8 @@ vi.mock("@/lib/trpc", () => ({
           error: null,
           isError: false,
           dataUpdatedAt: 1,
+          isFetchedAfterMount: true,
+          isFetching: false,
         }),
       },
       messages: {
@@ -147,6 +194,8 @@ vi.mock("@/lib/trpc", () => ({
           isFetchNextPageError: fixture.isFetchNextPageError,
           hasNextPage: fixture.hasNextPage,
           dataUpdatedAt: 1,
+          isFetchedAfterMount: true,
+          isFetching: false,
           fetchNextPage: fixture.fetchNextPage,
           refetch: fixture.refetchMessages,
         }),
@@ -154,7 +203,10 @@ vi.mock("@/lib/trpc", () => ({
       markRead: {
         useMutation: () => ({ mutateAsync: fixture.mutate.markRead }),
       },
-      sendMessage: {
+      typing: {
+        useMutation: () => ({ mutateAsync: vi.fn(async () => undefined) }),
+      },
+      sendMessageOperation: {
         useMutation: () => ({
           mutateAsync: fixture.mutate.send,
           isPending: false,
@@ -167,7 +219,16 @@ vi.mock("@/lib/trpc", () => ({
         }),
       },
     },
-    useUtils: () => utilsProxy(),
+    useUtils: () => ({
+      social: utilsProxy(),
+      stories: utilsProxy(),
+      client: {
+        social: {
+          reconcileOperation: { mutate: fixture.reconcile },
+          sendMessageOperation: { mutate: fixture.mutate.send },
+        },
+      },
+    }),
   },
 }));
 
@@ -175,6 +236,7 @@ const { default: ChatScreen } = await import("../app/chat/[id]");
 
 const message = (id: number, authorId: number, text: string, extra = {}) => ({
   id,
+  conversationId: 9,
   text,
   media: null,
   createdAt: "2026-11-19T08:00:00.000Z",

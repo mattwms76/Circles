@@ -42,7 +42,7 @@ export function useCreateData({
     { enabled: authenticated },
   );
   const upload = trpc.social.upload.useMutation();
-  const post = trpc.social.createPost.useMutation();
+  const post = trpc.social.publishOperation.useMutation();
   const story = trpc.stories.create.useMutation();
   const circle = trpc.social.createCircle.useMutation();
   const live = trpc.live.create.useMutation();

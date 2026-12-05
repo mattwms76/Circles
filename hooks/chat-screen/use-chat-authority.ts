@@ -35,8 +35,6 @@ export function useChatAuthority(
     activeCompositionOperation,
     chatAuthorityLockScope,
     chatAuthorityScope,
-    compositionRetryId,
-    compositionRetryScope,
     conversationMetadata,
     explicitChatAuthorityLoss,
     messages,
@@ -44,21 +42,14 @@ export function useChatAuthority(
     readReceiptCoordinator,
     receiptRetryTimer,
     releaseChatAuthorityLatch,
-    setAsset,
     setChatAuthorityLatch,
     setSendingMedia,
-    setText,
-    setUncertainDeliveryOperation,
-    uploadedMediaUrl,
   } = ctx;
   if (explicitChatAuthorityLoss && activeChatAuthorityLatch === null) {
     // React restarts this render with the latch and clean draft state before
     // committing descendants, so a structured denial has no permissive frame.
     setChatAuthorityLatch(pendingChatAuthorityLatch);
-    setText("");
-    setAsset(null);
     setSendingMedia(false);
-    setUncertainDeliveryOperation(null);
   }
   if (releaseChatAuthorityLatch) {
     // The latch can only leave render state after both newer, authorized query
@@ -79,26 +70,17 @@ export function useChatAuthority(
     // Forgets the conversation's acknowledgement progress the same way the
     // pre-coordinator inline state reset did.
     readReceiptCoordinator.current?.reset();
-    compositionRetryId.current = null;
-    uploadedMediaUrl.current = null;
-    compositionRetryScope.current = null;
     activeCompositionOperation.current = null;
   }, [
     chatAuthorityScope,
     activeCompositionOperation,
     chatAuthorityLockScope,
-    compositionRetryId,
-    compositionRetryScope,
     readReceiptCoordinator,
     receiptRetryTimer,
-    uploadedMediaUrl,
   ]);
   const lockChatAuthority = useCallback(() => {
     clearLockedChatOperations();
-    setText("");
-    setAsset(null);
     setSendingMedia(false);
-    setUncertainDeliveryOperation(null);
     setChatAuthorityLatch((current) =>
       current?.scope === chatAuthorityScope
         ? current
@@ -113,11 +95,8 @@ export function useChatAuthority(
     clearLockedChatOperations,
     conversationMetadata.dataUpdatedAt,
     messages.dataUpdatedAt,
-    setAsset,
     setChatAuthorityLatch,
     setSendingMedia,
-    setText,
-    setUncertainDeliveryOperation,
   ]);
   useLayoutEffect(() => {
     if (chatAuthorityLocked) {

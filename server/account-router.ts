@@ -1,3 +1,4 @@
+import { apiError } from "./api-error";
 import { getGoogleAccountStatus } from "./google-account-status";
 import { z } from "zod";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
@@ -36,6 +37,7 @@ export const accountRouter = router({
     .input(
       z
         .object({
+          viewerScope: z.number().int().positive().optional(),
           section: z.string().min(1).max(60).optional(),
           afterId: z
             .union([z.number().int().min(0), z.string().min(1).max(96)])
@@ -44,13 +46,19 @@ export const accountRouter = router({
         .strict()
         .optional(),
     )
-    .mutation(({ ctx, input }) => exportAccountData(ctx.user.id, input ?? {})),
+    .mutation(async ({ ctx, input }) => {
+      if (input?.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      const exported = await exportAccountData(ctx.user.id, input ?? {});
+      return { ...exported, exportActorId: ctx.user.id };
+    }),
 
   delete: protectedProcedure
     .input(
       z
         .object({
           confirm: z.literal("DELETE"),
+          viewerScope: z.number().int().positive().optional(),
           /** Password when the account has one; otherwise the exact account email. */
           password: z.string().min(1).max(200).optional(),
           confirmEmail: z.string().min(3).max(320).optional(),
@@ -63,6 +71,8 @@ export const accountRouter = router({
         .strict(),
     )
     .mutation(async ({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
       const result = await deleteAccount(ctx.user.id, {
         password: input.password,
         confirmEmail: input.confirmEmail,

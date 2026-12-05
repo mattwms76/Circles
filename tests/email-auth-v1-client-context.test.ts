@@ -31,6 +31,9 @@ vi.mock("react", async (original) => {
   const actual = await original<typeof import("react")>();
   return {
     ...actual,
+    useContext: () => ({ user: null, authState: "guest" }),
+    useSyncExternalStore: (_subscribe: unknown, snapshot: () => unknown) =>
+      snapshot(),
     useState: <T>(initial: T | (() => T)) => {
       const index = hooks.cursor++;
       if (!(index in hooks.slots))
@@ -62,6 +65,7 @@ vi.mock("react", async (original) => {
   };
 });
 vi.mock("react-native", () => ({
+  AccessibilityInfo: { announceForAccessibility: vi.fn() },
   Platform: mocks.platform,
   View: "View",
   Modal: "Modal",
@@ -349,3 +353,21 @@ describe("email auth v1 logoutAll acknowledgement ordering", () => {
     queryClient.clear();
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({
+  TextOutboxProvider: ({ children }: { children: unknown }) => children,
+  useTextOutbox: () => null,
+}));
+
+vi.mock("../components/google-auth-control", () => ({
+  GoogleAuthControl: () => null,
+}));
+
+vi.mock("../lib/google-auth-client", () => ({
+  cancelAndDrainGoogleAuth: async () => undefined,
+}));
+
+vi.mock("../lib/invite-intent", () => ({
+  invitationAuthReturnPath: async () => null,
+  clearInviteIntent: async () => undefined,
+}));

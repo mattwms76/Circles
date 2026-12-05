@@ -2,9 +2,8 @@
 
 Circles reads every member-visible string in `app/`, `components/` and the
 client-side `hooks/` and `lib/` from a typed English catalog. English is the
-source and fallback language. No other language ships yet: the owner chooses
-the languages, and every translation is written by a person, not machine
-translation.
+source and fallback language. English and directly translated Spanish ship in
+the registry. No external translation service or bulk LLM script is used.
 
 ## How it works
 
@@ -24,16 +23,21 @@ translation.
   given, is used for 0.
 - The active locale is the member's saved choice, else the best match for the
   device's preferred languages (`expo-localization`): an exact tag match first,
-  then the bare language, then English. A key missing from a translation falls
+  then the bare language, then English. Only structurally complete, semantically
+  reviewed locales may be matched automatically; beta locales require manual
+  opt-in. A key missing from a translation falls
   back to English. `useLocale()` (`lib/i18n/use-locale.ts`) returns the active
   locale and re-renders when it changes.
-- The choice (profile "Language" button, `setLocale`) is saved under
+- The choice (registry-driven profile picker, `setLocale` / `saveLocaleChoice`) is saved under
   `circles.preferred-locale.v1` (`lib/i18n/locale-storage*.ts`): `localStorage`
   on web, read synchronously before the first render; SecureStore on iOS and
   Android, read asynchronously at startup (`localeHydration`) — the first frame
   uses the device locale and the saved one is applied as soon as it is read,
   unless the member already picked a language in this session. Only shipped
-  locales are restored; the pseudo-locale is never saved.
+  locales are restored; the pseudo-locale is never saved. "Use device language"
+  removes the saved override, recomputes complete-only device matching and
+  fences late native hydration. Native writes and deletion are serialized;
+  failed persistence is shown rather than reported as remembered.
 - Changing the locale re-renders in place; nothing is remounted, so the
   navigation back stack and screen state survive. Every route screen in `app/`
   call `useLocale()`, `VirtualList` passes the locale to FlatList as `extraData`, and the root
@@ -76,14 +80,28 @@ translation.
 
    ```ts
    export const LOCALES = {
-     en: { nativeName: "English", catalog: en },
-     fr: { nativeName: "Français", catalog: fr },
+     en: {
+       nativeName: "English",
+       catalog: en,
+       status: "complete",
+       semanticReview: "source",
+     },
+     fr: {
+       nativeName: "Français",
+       catalog: fr,
+       status: "beta",
+       semanticReview: null,
+     },
    } as const satisfies Record<string, LocaleDefinition>;
    ```
 
-5. Run `tests/i18n-catalog.test.ts`; it fails if a translated catalog adds a key
+5. Run `tests/i18n-catalog.test.ts` and `tests/i18n-locale-coverage.test.ts`; they fail if a translated catalog adds a key
    English does not have, changes a message between plain and plural, or uses a
-   variable the English message does not define.
+   variable the English message does not define. Complete status additionally
+   requires every feature and critical key, nonblank messages, each source plural
+   form, exact per-form variables and a recorded semantic review. A stale
+   complete declaration cannot auto-select an incomplete catalog. The picker
+   labels such a catalog beta. Do not promote a locale by key count alone.
 6. Check the screens in the new language on a device (long words, line
    wrapping, right-to-left layout if applicable) before shipping.
 
@@ -128,16 +146,55 @@ plain English and clipped or overflowing layouts become visible.
 
 Production builds never offer the pseudo-locale unless that variable is set.
 
-## Not translated yet (follow-up)
+## Spanish semantic review (source implementation, 2026-12-05)
 
-- Server-generated text: push notification titles and bodies, server error
-  messages and other copy returned by the API. These need the member's locale
-  on the server (for example stored with the push registration) and a server
-  catalog.
-- Legacy email-auth server messages are matched by their English text in
-  `lib/email-auth-client.ts`; they should move to error codes before the server
-  text is translated.
-- Text sent to the server as data (for example the report reason
-  "Inappropriate or harmful content") stays English.
-- Theme Lab palette token names (`Primary`, `Surface`, …) are design token
-  names in a development-only screen and stay English.
+Every namespace in the English registry is directly translated, including auth,
+ageGate, onboarding, account, activity, safety, safeErrors, chat, circle, create,
+moderation, recording, stories and liveStatus, and the formerly partial feature
+namespaces. Navigation labels and all twelve canonical categories are included.
+
+The review preserves account-existence nondisclosure, teen/adult separation,
+private-circle approval, retry identity versus duplicate publication, pending
+session cleanup, retention and appeal deadlines, and the distinction between
+visibility removal and physical/provider erasure. Spanish uses consistent
+`historia`, `momento`, `círculo`, `propuesta`, `reportar`, `retirar` (moderation)
+and `eliminar` (deletion) vocabulary. Dates remain formatter-controlled and
+variables retain their exact identifiers. Plural nouns and counted labels keep
+one/other forms; zero and larger counts use other, and engines choosing many
+fall back to other. Placeholders are checked per form, not just in aggregate.
+Brands, format-only templates, technical units and Fitness intentionally remain
+identical; an explicit regression allow-list prevents untranslated English copy
+from being counted as complete. This source review is not an observed physical
+native layout, screen-reader or linguistic user-acceptance result.
+
+## Bounded server locale and generic copy
+
+`shared/locale.ts` admits only exact `en|es` values. The tRPC client sends
+`x-circles-locale` on each request; the development pseudo-locale and unknown,
+array, region or oversized hints fall back to English. Locale is presentation
+preference only and never changes actor, role, age or resource authority.
+Fixed generic infrastructure/auth messages are translated at the tRPC error
+formatter; stable tRPC and authentication identifiers remain intact. Actionable
+business errors and code-based email-auth client localization remain unchanged.
+Arbitrary provider messages are not newly exposed or translated.
+
+Prepared migration `0066_circles_push_locale.sql` appends a `varchar(2) NOT NULL
+DEFAULT 'en'` locale to private `circles_app.devicePushTokens`, constrained to
+`en|es`, preserving installation ownership, existing rows, ACLs and RLS. Each
+native registration carries current locale and actor affinity; locale changes
+re-register without reopening realtime or prompting for permission again.
+Account exports include the non-secret device locale but never the token/proof.
+Delivery reads at most ten ID-cursor pages of 100 tokens per attempt, grouped
+by locale. The production wire remains only generic title/body/sound/token:
+no private preview, actor ID, resource ID or event kind. Pending sends cannot
+be recalled after account handover, so generic copy is deliberately mandatory.
+
+Production migration approval/application, exact operational schema catalog and
+health assembly, hosting activation, provider delivery and device SecureStore /
+notification / layout acceptance remain rollout prerequisites. Synthetic local
+HTTP→router→restricted PostgreSQL tests exercise source and SQL; the outgoing
+Expo fetch in those tests is a provider double, not remote push delivery proof.
+
+Stored state/data identifiers (including shared report-reason codes), Theme Lab
+design-token names and user-authored content remain unchanged rather than being
+translated as application copy.

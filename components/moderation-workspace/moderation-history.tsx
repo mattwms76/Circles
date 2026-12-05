@@ -10,7 +10,11 @@ export function ModerationHistory({
   detail,
   selected,
   viewerId,
-}: Pick<ModerationWorkspaceModel, "circleId" | "detail" | "viewerId"> & {
+  detailState,
+}: Pick<
+  ModerationWorkspaceModel,
+  "circleId" | "detail" | "viewerId" | "detailState"
+> & {
   selected: NonNullable<ModerationWorkspaceModel["selected"]>;
 }) {
   return (
@@ -20,6 +24,8 @@ export function ModerationHistory({
       </Heading>
       {selected.appeal ? (
         <AppealSection
+          enabled={detailState.isAuthorityAvailable}
+          key={`${viewerId}:${circleId}:${selected.item.id}`}
           circleId={circleId}
           viewerId={viewerId}
           caseId={selected.item.id}

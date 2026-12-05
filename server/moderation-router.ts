@@ -32,7 +32,7 @@ const note = z
 
 export const moderationListInput = scope
   .extend({
-    filter: z.enum(["open", "resolved"]),
+    filter: z.enum(["open", "resolved", "pending_appeals"]),
     cursor: cursor.optional(),
     limit: z.number().int().min(1).max(MODERATION_PAGE_MAX).optional(),
     direction: infiniteQueryDirection,

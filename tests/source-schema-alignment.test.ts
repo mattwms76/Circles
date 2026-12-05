@@ -401,6 +401,12 @@ const EXPECTED_FOREIGN_KEYS = [
 
 const EXPECTED_UNIQUES = [
   [
+    "circles_app.liveCleanupJobs",
+    "live_cleanup_target_unique",
+    ["targetKey"],
+    false,
+  ],
+  [
     "circles_app.liveViewerMutes",
     "live_viewer_mutes_stream_user_unique",
     ["streamId", "userId"],
@@ -570,14 +576,14 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 37 canonical tables, 253 columns, eight enums, 42 FKs, 37 PKs and 24 checks", () => {
+  it("retains exactly 38 canonical tables, 269 columns, eight enums, 42 FKs, 38 PKs and 25 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
     // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
-    expect(configs).toHaveLength(37);
-    expect(byName.size).toBe(37);
+    expect(configs).toHaveLength(38);
+    expect(byName.size).toBe(38);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(253); // +2 space columns (posts, socialUploads) from drizzle/0005_content_space.sql
+    ).toBe(269); // +2 space columns (posts, socialUploads) from drizzle/0005_content_space.sql
     expect(actualForeignKeys()).toHaveLength(42);
     expect(
       configs.reduce(
@@ -587,10 +593,10 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(37);
+    ).toBe(38);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
-    ).toBe(24); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005
+    ).toBe(25); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005
     const enums = new Map<string, readonly string[]>();
     for (const module of modules)
       for (const value of Object.values(module)) {
@@ -625,13 +631,13 @@ describe("remediation11 source-only schema declaration alignment", () => {
       sortRows([...EXPECTED_UNIQUES].map((row) => [...row])),
     );
     // +1 unique constraint from liveViewerMutes (migration 0052).
-    expect(actualUniques()).toHaveLength(20);
+    expect(actualUniques()).toHaveLength(21);
     // +liveViewerMutes user index, +scheduledStreams host index (migration 0052), and three
     // hot-path indexes (migration 0057): liveSignals is polled per viewer and bulk-deleted by
     // stream, and the message rate limiter counts by authorId inside the send transaction.
     expect(
       configs.reduce((total, config) => total + config.indexes.length, 0),
-    ).toBe(45); // +postVideoPosters poster index (migration 0058).
+    ).toBe(47); // +postVideoPosters poster index (migration 0058).
     const uniqueIndexes = configs.flatMap((config) =>
       config.indexes
         .filter((index) => index.config.unique)

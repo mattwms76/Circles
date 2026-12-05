@@ -5,13 +5,15 @@ import {
   registerDevicePushToken,
   unregisterDevicePushToken,
 } from "./push-notifications";
-import { apiError } from "./api-error";
+import { apiError, assertViewerScope } from "./api-error";
 import { consumeRateLimit } from "./rate-limit";
 
 const registerInput = z
   .object({
     token: z.string().max(255),
     platform: z.enum(["ios", "android"]),
+    locale: z.enum(["en", "es"]).default("en"),
+    viewerScope: z.number().int().positive().optional(),
     previousUserId: z.number().int().positive().nullable().optional(),
     installationSecret: z
       .string()
@@ -34,6 +36,8 @@ export const pushRouter = router({
   register: protectedProcedure
     .input(registerInput)
     .mutation(async ({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
       if (!isExpoPushToken(input.token)) {
         apiError("BAD_REQUEST", "Invalid Expo push token");
       }

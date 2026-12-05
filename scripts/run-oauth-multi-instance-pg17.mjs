@@ -18,6 +18,7 @@ const BIN = process.env.CIRCLES_PG17_BIN || "/usr/lib/postgresql/17/bin";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const safeEnv = () => ({
   HOME: process.env.HOME,
+  TMPDIR: process.env.TMPDIR,
   PATH: process.env.PATH,
   LANG: "C.UTF-8",
   LC_ALL: "C.UTF-8",
@@ -237,7 +238,7 @@ export async function runDrill() {
       "-l",
       join(directory, "postgres.log"),
       "-o",
-      `-h 127.0.0.1 -p ${port} -k ${directory} -c statement_timeout=8000`,
+      `-h 127.0.0.1 -p ${port} -c unix_socket_directories= -c statement_timeout=8000`,
       "-w",
       "start",
     ]);
@@ -258,9 +259,17 @@ export async function runDrill() {
     await admin.query(
       "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;",
     );
+    // Auth-only selected predecessor SQL, not the full moderation/cron/health lineage.
+    // The current SDK requires database-ordered session authority, including legacy OAuth.
+    await admin.query(
+      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'",
+    );
     for (const path of [
       "drizzle/postgres/0000_circles_app.sql",
       "operations/migrations/0002_circles_auth_oauth_pending.sql",
+      "operations/migrations/0014_circles_email_identity.sql",
+      "operations/migrations/0037_circles_age_spaces.sql",
+      "operations/migrations/0062_circles_auth_age_erasure.sql",
     ])
       await admin.query(await readFile(join(ROOT, path), "utf8"));
     // Existing synthetic identity avoids unrelated onboarding/platform activation.

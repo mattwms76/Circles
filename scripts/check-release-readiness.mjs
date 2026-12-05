@@ -3,6 +3,10 @@ import fs from "node:fs";
 import { isIP } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  evaluatePhaseAcceptance,
+  verifyAcceptanceArtifacts,
+} from "./check-phase-acceptance.mjs";
 
 export const EXIT_CODES = Object.freeze({
   ready: 0,
@@ -603,6 +607,23 @@ function validateEvidence(input, platforms, checks, liveChecks) {
   }
 
   if (input.target === "store") {
+    const phases = input.phaseAcceptance
+      ? evaluatePhaseAcceptance(input.phaseAcceptance)
+      : null;
+    checks.push(
+      check(
+        "evidence.phases-1-9",
+        "evidence",
+        phases?.status === "owner_attested"
+          ? "pass"
+          : phases?.status === "failed"
+            ? "blocked"
+            : "prerequisite",
+        phases?.status === "owner_attested"
+          ? "Exact-source phases 1–9 evidence is owner-attested, not independently verified. CLI additionally requires actual artifact bytes."
+          : "Store release requires current exact-source phases 1–9 acceptance; pending templates, stale or synthetic boundaries cannot pass.",
+      ),
+    );
     assessChecklistEvidence(
       checks,
       "evidence.account-flows",
@@ -813,7 +834,7 @@ export function evaluateReleaseReadiness(input) {
 
 function usage() {
   console.log(
-    "Usage: node scripts/check-release-readiness.mjs --input <value-free-attestation.json>",
+    "Usage: node scripts/check-release-readiness.mjs --input <value-free-attestation.json> [--artifacts-dir <private-native-artifact-directory>]",
   );
 }
 
@@ -823,7 +844,12 @@ export function runCli(args = process.argv.slice(2)) {
     usage();
     return 0;
   }
-  if (args.length !== 2 || args[0] !== "--input" || !args[1]) {
+  if (
+    ![2, 4].includes(args.length) ||
+    args[0] !== "--input" ||
+    !args[1] ||
+    (args.length === 4 && (args[2] !== "--artifacts-dir" || !args[3]))
+  ) {
     usage();
     return 2;
   }
@@ -838,8 +864,37 @@ export function runCli(args = process.argv.slice(2)) {
   }
 
   const result = evaluateReleaseReadiness(input);
-  console.log(JSON.stringify(result, null, 2));
-  return result.exitCode;
+  const artifactBytesVerified =
+    input.target === "store" &&
+    args.length === 4 &&
+    verifyAcceptanceArtifacts(input.phaseAcceptance, args[3]);
+  const artifactGateMissing =
+    input.target === "store" && !artifactBytesVerified;
+  console.log(
+    JSON.stringify(
+      {
+        ...result,
+        ...(artifactGateMissing && result.status === "ready"
+          ? { status: "prerequisites", exitCode: EXIT_CODES.prerequisites }
+          : {}),
+        ...(artifactGateMissing && result.coreStatus === "ready"
+          ? {
+              coreStatus: "prerequisites",
+              live: { ...result.live, availability: "unavailable" },
+            }
+          : {}),
+        artifactBytesVerified,
+        externalOutcomesIndependentlyVerified: false,
+        assurance:
+          "local_bytes_plus_owner_attestations_not_provider_device_store_observation",
+      },
+      null,
+      2,
+    ),
+  );
+  return artifactGateMissing && result.exitCode === EXIT_CODES.ready
+    ? EXIT_CODES.prerequisites
+    : result.exitCode;
 }
 
 if (

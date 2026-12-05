@@ -61,7 +61,7 @@ async function seed() {
     insert into circles_app.profiles ("userId",name,handle,bio,avatar) values
       (${AUTHOR},'Author','author7','',''),(${MEMBER},'Member','member8','',''),(${OUTSIDER},'Outsider','outsider9','','');
     insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values
-      (40,${AUTHOR},'Private trail','fixture','design','private','','green');
+      (40,${AUTHOR},'Private trail','fixture','Design','private','','green');
     insert into circles_app.memberships ("circleId","userId",role) values
       (40,${AUTHOR},'owner'),(40,${MEMBER},'member');
   `);
@@ -292,7 +292,11 @@ describe.skipIf(!hasPostgres16)("video posters with 0058 applied", () => {
 
 describe.skipIf(!hasPostgres16)("video posters before 0058 is applied", () => {
   beforeAll(async () => {
-    fixture = await startSocialPostgresFixture();
+    fixture = await startSocialPostgresFixture(
+      SAFETY_FIXTURE_MIGRATIONS.filter(
+        (file) => !/^operations\/migrations\/(?:005[8-9]|006\d)_/.test(file),
+      ),
+    );
     seam.db = fixture.db;
     resetPostVideoPosterSchemaProbe();
   }, 60_000);

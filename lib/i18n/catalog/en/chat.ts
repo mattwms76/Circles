@@ -91,8 +91,6 @@ export const chat = {
   yourPhotoLibraryCouldNotOpen: "Your photo library could not open.",
   messagesCanBeUpToCharacters:
     "Messages can be up to {MAX_MESSAGE_TEXT_LENGTH} characters. Edit your draft and try again.",
-  thisMessageWasNotSentUpdate:
-    "This message was not sent. Update your draft or remove the attachment, then try again.",
   weCouldntConfirmThisMessageRetry:
     "We couldn’t confirm this message. Retry sends the same message, not a duplicate.",
   weCouldntPrepareThisAttachmentTry:

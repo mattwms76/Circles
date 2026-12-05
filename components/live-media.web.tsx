@@ -1,6 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { createTRPCClient } from "@/lib/trpc";
+import { createActorBoundLiveApi } from "@/lib/live-actor-api";
+import { credentialAdmission } from "@/lib/credential-admission";
+import { useLiveCredentialGeneration } from "@/hooks/use-live-credential-generation";
 import { StatusMessage } from "./status-message";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import { liveMediaStatusPresentation } from "./live-ui";
@@ -48,7 +51,17 @@ export default function LiveMedia({
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const [coordinator] = useState(createLiveMediaSessionCoordinator);
-  const [api] = useState(() => createTRPCClient() as unknown as LiveApi);
+  const [transportApi] = useState<LiveApi>(() => createTRPCClient());
+  const credentialGeneration = useLiveCredentialGeneration();
+  const api = useMemo(
+    () =>
+      createActorBoundLiveApi(
+        transportApi,
+        { id: currentUserId, credentialGeneration },
+        credentialAdmission.isGenerationAdmitted,
+      ),
+    [transportApi, currentUserId, credentialGeneration],
+  );
   // Callbacks are read through a ref so a parent re-render never tears down and
   // rejoins the stream; only a genuine identity or route change should.
   const latestCallbacks = useRef({

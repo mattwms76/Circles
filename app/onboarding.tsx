@@ -1,3 +1,4 @@
+import { useScopedUiOperation } from "../hooks/use-scoped-ui-operation";
 import { controlAccessibilityProps } from "../lib/control-accessibility";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -41,7 +42,7 @@ import type { Circle } from "@/shared/social";
 import { useOnboardingScreenData } from "../hooks/server/use-onboarding-screen-data";
 import { useOnboardingWizardData } from "../hooks/server/use-onboarding-wizard-data";
 import { t } from "../lib/i18n";
-import { circleCategoryLabel } from "../lib/i18n/labels";
+import { circleCategoryLabel } from "../lib/circle-category-label";
 import { useLocale } from "../lib/i18n/use-locale";
 
 export type WizardScreen = "interests" | "circles" | "first-post";
@@ -356,6 +357,7 @@ function OnboardingWizard({
   currentAccountRef: React.MutableRefObject<number | null>;
 }) {
   const router = useRouter();
+  const boundary = useScopedUiOperation(accountId, "onboarding");
   const [screen, setScreen] = useState<WizardScreen>(() =>
     initialWizardScreen(status, editMode),
   );
@@ -418,24 +420,43 @@ function OnboardingWizard({
 
   async function saveInterestsAndContinue() {
     if (operationLock.current || controlsBusy) return;
+    const operation = boundary.capture();
+    if (!operation || operation.actorId !== accountId) return;
     operationLock.current = true;
     clearOutcome();
     try {
       const saved = await save.mutateAsync({
         interests: selected,
+        viewerScope: accountId,
         step: "circles",
       });
-      if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      if (!(
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ))
         return;
       if (saved.userId !== accountId)
         throw new Error("We couldn’t confirm setup for this account.");
       utils.onboarding.status.setData(undefined, saved);
-      await utils.onboarding.recommendations.reset({ limit: 6 });
-      if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      void utils.social.profilesPage.invalidate();
+      await utils.onboarding.recommendations.reset({
+        limit: 6,
+        viewerScope: accountId,
+      });
+      if (!(
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ))
         return;
       setScreen("circles");
     } catch {
-      if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
+      if (
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ) {
         showOutcome(t("onboarding.yourInterestsCouldntBeSavedPlease"), "error");
       }
     } finally {
@@ -446,21 +467,33 @@ function OnboardingWizard({
   async function continueToIntroduction() {
     if (operationLock.current || controlsBusy || !joinedPublicCircles.length)
       return;
+    const operation = boundary.capture();
+    if (!operation || operation.actorId !== accountId) return;
     operationLock.current = true;
     clearOutcome();
     try {
       const saved = await save.mutateAsync({
         interests: selected,
+        viewerScope: accountId,
         step: "first-post",
       });
-      if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      if (!(
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ))
         return;
       if (saved.userId !== accountId)
         throw new Error("We couldn’t confirm setup for this account.");
       utils.onboarding.status.setData(undefined, saved);
+      void utils.social.profilesPage.invalidate();
       setScreen("first-post");
     } catch {
-      if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
+      if (
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ) {
         showOutcome(t("onboarding.weCouldntSaveThisStepPlease"), "error");
       }
     } finally {
@@ -470,21 +503,33 @@ function OnboardingWizard({
 
   async function backToSuggestions() {
     if (operationLock.current || controlsBusy) return;
+    const operation = boundary.capture();
+    if (!operation || operation.actorId !== accountId) return;
     operationLock.current = true;
     clearOutcome();
     try {
       const saved = await save.mutateAsync({
         interests: selected,
+        viewerScope: accountId,
         step: "circles",
       });
-      if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      if (!(
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ))
         return;
       if (saved.userId !== accountId)
         throw new Error("We couldn’t confirm setup for this account.");
       utils.onboarding.status.setData(undefined, saved);
+      void utils.social.profilesPage.invalidate();
       setScreen("circles");
     } catch {
-      if (isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      if (
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      )
         showOutcome(t("onboarding.weCouldntSaveThisStepPlease"), "error");
     } finally {
       operationLock.current = false;
@@ -494,6 +539,8 @@ function OnboardingWizard({
   async function joinCircle(circle: Circle) {
     if (operationLock.current || controlsBusy || circle.privacy !== "public")
       return;
+    const operation = boundary.capture();
+    if (!operation || operation.actorId !== accountId) return;
     operationLock.current = true;
     const membershipTarget: D28020MembershipTarget = {
       accountId,
@@ -506,8 +553,13 @@ function OnboardingWizard({
       const result = await membership.mutateAsync({
         circleId: circle.id,
         joined: true,
+        viewerScope: accountId,
       });
-      if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      if (!(
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ))
         return;
 
       if (result.joined) {
@@ -529,7 +581,11 @@ function OnboardingWizard({
       void utils.social.circlesPage.invalidate();
       void utils.onboarding.recommendations.invalidate();
     } catch {
-      if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
+      if (
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ) {
         showOutcome(t("onboarding.weCouldntJoinThatCirclePlease"), "error");
       }
     } finally {
@@ -553,22 +609,35 @@ function OnboardingWizard({
     circleId?: number,
   ) {
     if (operationLock.current || controlsBusy) return;
+    const operation = boundary.capture();
+    if (!operation || operation.actorId !== accountId) return;
     operationLock.current = true;
     clearOutcome();
     setFinishingDestination(destination);
     try {
       if (destination === "intro") {
         if (!circleId) throw new Error("Choose a joined public circle first.");
-        const circle = await utils.social.circle.fetch({ id: circleId });
-        if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+        const circle = await utils.client.social.circle.query({
+          id: circleId,
+          viewerScope: accountId,
+        });
+        if (!(
+          boundary.isCurrent(operation) &&
+          membershipMountedRef.current &&
+          isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+        ))
           return;
         if (!isIntroductionEligible(circle))
           throw new Error(
             "That circle is no longer available for this introduction. Choose a joined public circle or explore instead.",
           );
       }
-      const finished = await finish.mutateAsync();
-      if (!isCurrentOnboardingAccount(accountId, currentAccountRef.current))
+      const finished = await finish.mutateAsync({ viewerScope: accountId });
+      if (!(
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ))
         return;
       if (finished.userId !== accountId) {
         showOutcome(t("onboarding.weCouldntConfirmSetupForThis"), "error");
@@ -582,12 +651,20 @@ function OnboardingWizard({
         router.replace("/circles");
       }
     } catch {
-      if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
+      if (
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ) {
         showOutcome(t("onboarding.weCouldntFinishSetupPleaseTry"), "error");
       }
     } finally {
       operationLock.current = false;
-      if (isCurrentOnboardingAccount(accountId, currentAccountRef.current)) {
+      if (
+        boundary.isCurrent(operation) &&
+        membershipMountedRef.current &&
+        isCurrentOnboardingAccount(accountId, currentAccountRef.current)
+      ) {
         setFinishingDestination(null);
       }
     }

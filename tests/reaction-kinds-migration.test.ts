@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   hasSafetyPostgres,
   startSafetyPostgres,
+  SAFETY_BASELINE_MIGRATIONS,
 } from "./helpers/safety-pg-fixture";
 
 /**
@@ -44,7 +45,9 @@ describe.skipIf(!hasSafetyPostgres)(
     let query: ((sql: string) => Promise<{ rows: unknown[] }>) | null = null;
 
     beforeAll(async () => {
-      const fixture = await startSafetyPostgres();
+      const fixture = await startSafetyPostgres(
+        SAFETY_BASELINE_MIGRATIONS.filter((file) => file !== MIGRATION),
+      );
       stop = fixture.stop;
       query = (sql: string) => fixture.pool.query(sql);
     }, 120_000);

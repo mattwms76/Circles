@@ -11,15 +11,19 @@ import { moderationDecisionLayout } from "./shared";
 import type { ModerationWorkspaceProps } from "./shared";
 
 export function useModerationBase(props: ModerationWorkspaceProps) {
-  const { circleId, viewerId, onBack } = props;
+  const { circleId, viewerId, onBack, initialCaseId = null } = props;
   const scope = useMemo(
     () => ({ circleId, viewerScope: viewerId }),
     [circleId, viewerId],
   );
   const scopeKey = moderationScopeKey(scope);
   const utils = trpc.useUtils();
-  const [filter, setFilter] = useState<ModerationFilter>("open");
-  const [selectedCaseId, setSelectedCaseId] = useState<number | null>(null);
+  const [filter, setFilter] = useState<ModerationFilter>(
+    initialCaseId ? "pending_appeals" : "open",
+  );
+  const [selectedCaseId, setSelectedCaseId] = useState<number | null>(
+    initialCaseId,
+  );
   const [note, setNote] = useState("");
   const [resolutionStatus, setResolutionStatus] =
     useState<ResolutionStatus | null>(null);

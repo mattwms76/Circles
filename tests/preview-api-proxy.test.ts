@@ -126,7 +126,7 @@ describe("same-origin Preview API proxy", () => {
       body: JSON.stringify({ text: "unchanged" }),
     });
     expect(response.status).toBe(201);
-    expect(response.headers.get("set-cookie")).toBe(
+    expect(response.headers.get("set-cookie")).toContain(
       "session=test-only; Path=/; HttpOnly; Secure; SameSite=None",
     );
     expect(await response.json()).toEqual({

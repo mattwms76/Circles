@@ -63,6 +63,7 @@ function initialLocale(): AppLocale {
 
 let activeLocale: AppLocale = initialLocale();
 let activeCatalog: TranslatedCatalog = catalogFor(activeLocale);
+let manualPreference = savedShippedLocale(readStoredLocaleTagSync());
 const listeners = new Set<() => void>();
 const pluralRules = new Map<string, Intl.PluralRules | null>();
 
@@ -85,13 +86,39 @@ function applyLocale(locale: AppLocale): void {
 /** Set once someone picks a language, so a late native hydration never overrides it. */
 let chosenThisSession = false;
 
-export function setLocale(locale: AppLocale): void {
-  if (locale === PSEUDO_LOCALE && !isPseudoLocaleAvailable()) return;
+export function saveLocaleChoice(locale: AppLocale): Promise<boolean> {
+  if (locale === PSEUDO_LOCALE && !isPseudoLocaleAvailable())
+    return Promise.resolve(false);
   chosenThisSession = true;
-  if (locale === activeLocale) return;
   // The pseudo-locale is a development aid and is never remembered.
-  if (locale !== PSEUDO_LOCALE) writeStoredLocaleTag(locale);
+  let saved = Promise.resolve(true);
+  if (locale !== PSEUDO_LOCALE) {
+    manualPreference = locale;
+    saved = writeStoredLocaleTag(locale);
+  }
+  const changed = locale !== activeLocale;
   applyLocale(locale);
+  if (!changed) listeners.forEach((listener) => listener());
+  return saved;
+}
+
+export function setLocale(locale: AppLocale): void {
+  void saveLocaleChoice(locale);
+}
+
+export function getLocalePreference(): ShippedLocale | null {
+  return manualPreference;
+}
+
+/** Reset fences late hydration even if the resulting language is unchanged. */
+export async function resetLocaleToDevice(): Promise<boolean> {
+  chosenThisSession = true;
+  manualPreference = null;
+  const locale = matchLocale(deviceLanguageTags());
+  const changed = locale !== activeLocale;
+  applyLocale(locale);
+  if (!changed) listeners.forEach((listener) => listener());
+  return writeStoredLocaleTag(null);
 }
 
 /**
@@ -102,7 +129,10 @@ export function setLocale(locale: AppLocale): void {
 export async function hydrateStoredLocale(): Promise<AppLocale> {
   if (process.env.EXPO_PUBLIC_I18N_PSEUDO === "1") return activeLocale;
   const saved = savedShippedLocale(await readStoredLocaleTag());
-  if (saved && !chosenThisSession) applyLocale(saved);
+  if (saved && !chosenThisSession) {
+    manualPreference = saved;
+    applyLocale(saved);
+  }
   return activeLocale;
 }
 

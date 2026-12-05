@@ -1,4 +1,17 @@
 export const safety = {
+  commentNoun: "comment",
+  messageNoun: "message",
+  thisContent: "this {noun}",
+  removeContent: "Remove {noun}",
+  removeContentQuestion: "Remove {noun}?",
+  thisStory: "this story",
+  reasonHarassment: "Harassment or bullying",
+  reasonHate: "Hate or violence",
+  reasonSexual: "Sexual or inappropriate content",
+  reasonChild: "Child safety concern",
+  reasonSpam: "Spam or scam",
+  reasonOther: "Something else",
+
   chooseAReasonToReport: "Choose a reason to report {targetLabel}",
   whyAreYouReportingThis: "Why are you reporting this?",
   reported: "Reported",

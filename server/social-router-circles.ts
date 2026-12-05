@@ -1,3 +1,4 @@
+import { apiError, assertViewerScope } from "./api-error";
 import { z } from "zod";
 import type { Circle } from "../shared/social";
 import { spaceProcedure } from "./age-gate";
@@ -49,6 +50,7 @@ export const socialCircleProcedures = {
       z
         .object({
           circleId: id,
+          viewerScope: id.optional(),
           name: z.string().trim().min(2).max(140).optional(),
           description: z.string().trim().min(1).max(5_000).optional(),
           category: circleCategoryInput.optional(),
@@ -57,19 +59,27 @@ export const socialCircleProcedures = {
         .strict(),
     )
     .mutation(({ ctx, input }): Promise<Circle> => {
-      const { circleId, ...changes } = input;
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      const { circleId, viewerScope: _viewerScope, ...changes } = input;
       return updateCircle(ctx.user.id, circleId, changes);
     }),
 
   transferCircle: spaceProcedure
-    .input(z.object({ circleId: id, userId: id }))
-    .mutation(({ ctx, input }) =>
-      transferCircleOwnership(ctx.user.id, input.circleId, input.userId),
-    ),
+    .input(z.object({ circleId: id, userId: id, viewerScope: id.optional() }))
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      return transferCircleOwnership(ctx.user.id, input.circleId, input.userId);
+    }),
 
   deleteCircle: spaceProcedure
-    .input(z.object({ circleId: id }))
-    .mutation(({ ctx, input }) => deleteCircle(ctx.user.id, input.circleId)),
+    .input(z.object({ circleId: id, viewerScope: id.optional() }))
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      return deleteCircle(ctx.user.id, input.circleId);
+    }),
 
   joinCircle: spaceProcedure
     .input(z.object({ circleId: id }))
@@ -80,21 +90,32 @@ export const socialCircleProcedures = {
     .mutation(({ ctx, input }) => leaveCircle(ctx.user.id, input.circleId)),
 
   setMembership: spaceProcedure
-    .input(z.object({ circleId: id, joined: z.boolean() }))
-    .mutation(({ ctx, input }) =>
-      setCircleMembership(ctx.user.id, input.circleId, input.joined),
-    ),
+    .input(
+      z.object({
+        circleId: id,
+        joined: z.boolean(),
+        viewerScope: id.optional(),
+      }),
+    )
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
+      return setCircleMembership(ctx.user.id, input.circleId, input.joined);
+    }),
 
   membersPage: spaceProcedure
     .input(
       z.object({
         circleId: id,
+        viewerScope: id.optional(),
         // JS Date truncates PostgreSQL microseconds; accept the exact companion when supplied.
         cursor: feedPageCursor.optional(),
         limit: pageLimit,
       }),
     )
     .query(async ({ ctx, input }) => {
+      if (input.viewerScope !== undefined && input.viewerScope !== ctx.user.id)
+        apiError("FORBIDDEN", "Account changed. Please try again.");
       const page = await listMembersPage(ctx.user.id, input.circleId, {
         ...(input.cursor
           ? {
@@ -172,10 +193,16 @@ export const socialCircleProcedures = {
     ),
 
   removeMember: spaceProcedure
-    .input(z.object({ circleId: id, userId: id }))
-    .mutation(({ ctx, input }) =>
-      removeMember(ctx.user.id, input.circleId, input.userId),
-    ),
+    .input(
+      z
+        .object({ circleId: id, userId: id, viewerScope: id.optional() })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) => {
+      if (input.viewerScope !== undefined)
+        assertViewerScope(ctx.user.id, input.viewerScope);
+      return removeMember(ctx.user.id, input.circleId, input.userId);
+    }),
 
   approveMember: spaceProcedure
     .input(z.object({ circleId: id, userId: id }))

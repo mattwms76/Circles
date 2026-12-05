@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
   available: true,
   inserted: [] as unknown[],
   deleted: 0,
-  selectRows: [] as { expoPushToken: string }[],
+  selectRows: [] as { id: number; expoPushToken: string; locale?: string }[],
   lastConflict: null as unknown,
   conflict: false,
 }));
@@ -52,7 +52,11 @@ vi.mock("../server/db", async () => {
       }),
     }),
     select: () => ({
-      from: () => ({ where: async () => state.selectRows }),
+      from: () => ({
+        where: () => ({
+          orderBy: () => ({ limit: async () => state.selectRows }),
+        }),
+      }),
     }),
   };
   return {
@@ -170,7 +174,9 @@ describe("push token service fails honestly", () => {
         throw new Error("network down with ExponentPushToken[abcdefgh]");
       }),
     );
-    state.selectRows = [{ expoPushToken: "ExponentPushToken[abcdefgh]" }];
+    state.selectRows = [
+      { id: 1, expoPushToken: "ExponentPushToken[abcdefgh]" },
+    ];
     await notifyUserPush(7, { title: "t", body: "private preview" });
     vi.unstubAllGlobals();
     const lines = warn.mock.calls.map((call) => String(call[0])).join("\n");

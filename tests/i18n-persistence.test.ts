@@ -8,6 +8,7 @@ function stubLocalStorage(seed: Record<string, string> = {}) {
     localStorage: {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
     },
   });
   return store;
@@ -67,6 +68,9 @@ describe("saved language (iOS/Android SecureStore)", () => {
     const store = new Map(Object.entries(seed));
     const secure = {
       getItemAsync: vi.fn(async (k: string) => store.get(k) ?? null),
+      deleteItemAsync: vi.fn(async (k: string) => {
+        store.delete(k);
+      }),
       setItemAsync: vi.fn(async (k: string, v: string) => {
         store.set(k, v);
       }),
@@ -118,7 +122,7 @@ describe("saved language (iOS/Android SecureStore)", () => {
     vi.resetModules();
     const i18n = await import("../lib/i18n");
     await i18n.localeHydration;
-    i18n.setLocale(i18n.getLocale() === "es" ? "en" : "es");
+    await i18n.saveLocaleChoice(i18n.getLocale() === "es" ? "en" : "es");
     expect(secure.setItemAsync).toHaveBeenCalledTimes(1);
     expect(store.get(KEY)).toBe(i18n.getLocale());
   });

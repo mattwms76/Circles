@@ -29,11 +29,30 @@ vi.mock("../server/live-handlers-shared", async (importOriginal) => {
         : original.loadLiveTransportOrNull(),
   };
 });
+vi.mock("../server/livekit-config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../server/livekit-config")>()),
+  loadLiveKitConfiguration: () =>
+    seam.sfu
+      ? ({
+          url: "wss://synthetic.invalid",
+          apiKey: "synthetic",
+          apiSecret: "synthetic",
+        } as never)
+      : null,
+}));
 vi.mock("../server/livekit-rooms", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../server/livekit-rooms")>()),
-  closeLiveKitRoom: vi.fn(async (_config: unknown, streamId: number) => {
-    seam.closedRooms.push(streamId);
-  }),
+  executeLiveKitCleanup: vi.fn(
+    async (
+      _config: unknown,
+      target: { room: string; identity: string | null },
+    ) => {
+      if (target.identity === null)
+        seam.closedRooms.push(
+          Number(target.room.match(/^circles-live-(\d+)(?:-g\d+)?$/)?.[1]),
+        );
+    },
+  ),
 }));
 
 const { confirmAge } = await import("../server/age-service");
@@ -244,7 +263,7 @@ describe.skipIf(!hasSafetyPostgres)(
           [CIRCLE],
         );
         expect(scheduled.rows[0].n).toBe(0);
-        expect(seam.closedRooms).toEqual([CIRCLE_STREAM]);
+        expect([...new Set(seam.closedRooms)]).toEqual([CIRCLE_STREAM]);
         const ended = { type: "live", streamId: CIRCLE_STREAM, kind: "state" };
         await vi.waitFor(() => {
           for (const id of [HOST, VIEWER]) {

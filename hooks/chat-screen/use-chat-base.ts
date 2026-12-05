@@ -88,14 +88,22 @@ export function useChatBase(props: ChatScreenInstanceProps) {
     { conversationId, viewerScope: user?.id },
     {
       enabled: canLoadProtectedChat,
+      staleTime: 0,
+      refetchOnMount: "always",
       // Message events invalidate this query in real time; the interval is a
       // backstop for missed events only, so it can run slower than a hot poll.
       refetchInterval: 15000,
     },
   );
-  const authorizedConversation = canLoadProtectedChat
-    ? authorizedConversationMetadata(conversationMetadata.data, conversationId)
-    : null;
+  const authorizedConversation =
+    canLoadProtectedChat &&
+    conversationMetadata.isFetchedAfterMount &&
+    !conversationMetadata.isError
+      ? authorizedConversationMetadata(
+          conversationMetadata.data,
+          conversationId,
+        )
+      : null;
 
   return {
     activeCompositionOperation,

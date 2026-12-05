@@ -26,7 +26,9 @@ describe("removal is a ban", () => {
 
   it("refuses a join while a ban exists", () => {
     const service = moduleFamilySource("social-circles");
-    const start = service.indexOf("export async function setCircleMembership");
+    const start = service.indexOf(
+      "export async function setCircleMembershipInTransaction",
+    );
     const join = service.slice(
       start,
       service.indexOf("export async function", start + 10),

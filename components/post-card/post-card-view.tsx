@@ -28,6 +28,9 @@ export function PostCardView({
   like,
   likeCount,
   liked,
+  reactionKind,
+  reactionCounts,
+  selectReaction,
   mediaAccessibilityLabel,
   menu,
   menuBusy,
@@ -45,6 +48,9 @@ export function PostCardView({
   setCommentsOpen,
   setMenu,
   submitComment,
+  queueComment,
+  commentUncertain,
+  commentWriteAuthority,
   submitReport,
   toggleLike,
   toggleSave,
@@ -69,6 +75,9 @@ export function PostCardView({
   | "like"
   | "likeCount"
   | "liked"
+  | "reactionKind"
+  | "reactionCounts"
+  | "selectReaction"
   | "mediaAccessibilityLabel"
   | "menu"
   | "menuBusy"
@@ -86,6 +95,9 @@ export function PostCardView({
   | "setCommentsOpen"
   | "setMenu"
   | "submitComment"
+  | "queueComment"
+  | "commentUncertain"
+  | "commentWriteAuthority"
   | "submitReport"
   | "toggleLike"
   | "toggleSave"
@@ -125,6 +137,9 @@ export function PostCardView({
         like={like}
         likeCount={likeCount}
         liked={liked}
+        reactionKind={reactionKind}
+        reactionCounts={reactionCounts}
+        selectReaction={selectReaction}
         notify={notify}
         post={post}
         save={save}
@@ -143,6 +158,7 @@ export function PostCardView({
       <PostCardCommentsModal
         actionBusy={actionBusy}
         actionsAvailable={actionsAvailable}
+        post={post}
         commentItems={commentItems}
         commentText={commentText}
         comments={comments}
@@ -154,6 +170,9 @@ export function PostCardView({
         setCommentText={setCommentText}
         setCommentsOpen={setCommentsOpen}
         submitComment={submitComment}
+        queueComment={queueComment}
+        commentUncertain={commentUncertain}
+        commentWriteAuthority={commentWriteAuthority}
         user={user}
       />
       <PostCardMenuModal

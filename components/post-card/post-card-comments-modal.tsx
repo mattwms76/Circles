@@ -1,3 +1,4 @@
+import { offlineText } from "../../lib/text-outbox-copy";
 import { StatusMessage } from "@/components/status-message";
 import {
   KeyboardAvoidingView,
@@ -20,9 +21,11 @@ import {
   T,
 } from "../circles-ui";
 import { TYPE } from "../../lib/ui-scales";
+import { useContentManagerAuthority } from "../../hooks/server/use-content-manager-authority";
 import { ContentActions } from "@/components/report-controls";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { identityTextStyle } from "../../hooks/post-card/shared";
+import { QueueTextButton } from "../text-outbox-controls";
 import { t } from "../../lib/i18n";
 
 export function PostCardCommentsModal({
@@ -39,7 +42,11 @@ export function PostCardCommentsModal({
   setCommentText,
   setCommentsOpen,
   submitComment,
+  queueComment,
+  commentUncertain,
+  commentWriteAuthority,
   user,
+  post,
 }: Pick<
   PostCardModel,
   | "actionBusy"
@@ -55,8 +62,17 @@ export function PostCardCommentsModal({
   | "setCommentText"
   | "setCommentsOpen"
   | "submitComment"
+  | "queueComment"
+  | "commentUncertain"
+  | "commentWriteAuthority"
   | "user"
+  | "post"
 >) {
+  const canManage = useContentManagerAuthority({
+    circleId: post.circleId,
+    viewerId: user?.id ?? null,
+    enabled: commentsOpen && actionsAvailable,
+  });
   return (
     <Modal
       accessibilityLabel={t("feed.comments")}
@@ -179,6 +195,8 @@ export function PostCardCommentsModal({
                             targetType="comment"
                             targetId={comment.id}
                             own={user.id === comment.author.id}
+                            canManage={canManage}
+                            enabled={actionsAvailable}
                             onRemoved={() => void comments.refetch()}
                           />
                         )}
@@ -206,6 +224,20 @@ export function PostCardCommentsModal({
                   )}
                 </View>
               )}
+              {commentUncertain && (
+                <StatusMessage
+                  message={offlineText("commentPending")}
+                  tone="error"
+                />
+              )}
+              <QueueTextButton
+                onQueue={queueComment}
+                disabled={
+                  isCommentSubmitting ||
+                  !commentText.trim() ||
+                  commentText.trim().length > 5_000
+                }
+              />
               <View
                 style={[
                   s.row,
@@ -220,7 +252,12 @@ export function PostCardCommentsModal({
                 <TextInput
                   value={commentText}
                   onChangeText={setCommentText}
-                  editable={actionsAvailable && !isCommentSubmitting}
+                  editable={
+                    commentWriteAuthority &&
+                    !isCommentSubmitting &&
+                    !commentUncertain
+                  }
+                  maxLength={10_000}
                   placeholder={t("feed.addToTheConversation")}
                   placeholderTextColor={C.muted}
                   accessibilityLabel={t("feed.commentText")}
@@ -241,7 +278,10 @@ export function PostCardCommentsModal({
                   color={C.coral}
                   size={32}
                   disabled={
-                    actionBusy || isCommentSubmitting || !commentText.trim()
+                    (!commentUncertain &&
+                      (actionBusy || !commentWriteAuthority)) ||
+                    isCommentSubmitting ||
+                    !commentText.trim()
                   }
                   loading={actionBusy || isCommentSubmitting}
                   onPress={submitComment}

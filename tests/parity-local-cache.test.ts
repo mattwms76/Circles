@@ -84,14 +84,14 @@ describe("local cache parity invalidation helpers", () => {
 
     expect(profile).toContain("invalidateProfileViews(utils)");
     expect(profile).toContain(
-      "requireAuth(() => saveOwnProfile(draft, submittedEditor))",
+      "outcome = saveOwnProfile(draft, submittedEditor)",
     );
     expect(profile).toContain("editorOwnership.capture(editSession)");
     expect(profile).toContain("editorOwnership.isCurrent(submittedEditor)");
-    expect(profile).toContain("await updateMutation.mutateAsync(draft)");
     expect(profile).toContain(
-      "if (!profileUpdateScopeIsCurrent(scope)) return;",
+      "await updateMutation.mutateAsync({ ...draft, viewerScope: accountId })",
     );
+    expect(profile).toContain("!profileUpdateScopeIsCurrent(scope) ||");
     expect(circleCard).toContain("invalidateCircleDirectories(utils)");
     expect(circleScreen).toContain("invalidateCircleDirectories(utils)");
 
@@ -113,9 +113,11 @@ describe("local cache parity invalidation helpers", () => {
       postCard.indexOf("  return (", postCard.indexOf("const removePost =")),
     );
     expect(removeHandler).toContain("requireAuth(() => {");
-    expect(removeHandler).toContain("{ postId: operationPost.id }");
     expect(removeHandler).toContain(
-      "if (!isCurrentSource(operationScope, operationPost)) return;",
+      "{ postId: operationPost.id, viewerScope: boundary.actorId }",
+    );
+    expect(removeHandler).toContain(
+      "!isCurrentSource(operationScope, operationPost)",
     );
     expect(removeHandler).toContain("invalidatePostFeeds(utils)");
     expect(removeHandler).toContain("invalidateModerationViews(utils)");
@@ -144,9 +146,9 @@ describe("local cache parity invalidation helpers", () => {
     expect(postCard).toContain(
       'const sourceScope = `${user?.id ?? "guest"}:${post.id}`',
     );
-    expect(postCard).toContain("likeOptimism?.source === post");
+    expect(postCard).toContain("reactionOptimism?.source === post");
     expect(postCard).toContain("saveOptimism?.source === post");
-    expect(postCard).toContain("likeOptimism.scope === sourceScope");
+    expect(postCard).toContain("reactionOptimism.scope === sourceScope");
     expect(postCard).toContain("saveOptimism.scope === sourceScope");
     expect(sourceLifecycle).toContain(
       "const activeSource = { scope: sourceScope, post }",
@@ -161,7 +163,7 @@ describe("local cache parity invalidation helpers", () => {
     expect(sourceLifecycle).not.toContain("setSaveOptimism");
     expect(
       postCard.match(/isCurrentSource\(operationScope, operationPost\)/g),
-    ).toHaveLength(8);
+    ).toHaveLength(10);
     // The other eight DTO-bound interaction guards remain intact. Comments
     // instead own a mounted actor/post activation and exact submission token.
     const commentHandler = postCard.slice(
@@ -173,7 +175,7 @@ describe("local cache parity invalidation helpers", () => {
     expect(commentHandler).toContain(
       "commentOperationInstance.isCurrent(scope)",
     );
-    expect(commentHandler).toContain("current?.token === operation.token");
+    expect(commentHandler).toContain("value?.token === operation.token");
     expect(commentHandler).toContain("invalidatePostFeeds(utils)");
     expect(commentHandler).toContain("comments.refetch()");
   });

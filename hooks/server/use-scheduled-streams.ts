@@ -1,16 +1,79 @@
+import { useLayoutEffect, useRef } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
+import { credentialAdmission } from "@/lib/credential-admission";
 
-/** The signed-in host's upcoming schedules, plus schedule and cancel actions that refresh them. */
-export function useScheduledStreams(enabled: boolean) {
+/** Query keys carry actor and credentials; a current response gates protected schedule data. */
+export function useScheduledStreams({
+  actorId,
+  credentialGeneration,
+  circleId,
+  search,
+  enabled,
+}: {
+  actorId: number;
+  credentialGeneration: number;
+  circleId: number | null;
+  search: string;
+  enabled: boolean;
+}) {
   const utils = trpc.useUtils();
-  const upcoming = trpc.live.upcomingScheduledStreams.useQuery(undefined, {
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, [actorId, credentialGeneration]);
+  const guard = () => {
+    if (
+      !mounted.current ||
+      !credentialAdmission.isGenerationAdmitted(credentialGeneration)
+    )
+      throw new Error("Live scheduling account changed.");
+  };
+  const upcoming = trpc.live.upcomingScheduledStreams.useQuery(
+    { viewerScope: actorId },
+    { enabled, retry: false, staleTime: 0, refetchOnMount: "always" },
+  );
+  const circles = useInfiniteQuery({
+    queryKey: ["live-schedule-circles", actorId, credentialGeneration, search],
     enabled,
+    initialPageParam: undefined as Parameters<
+      typeof utils.client.social.circlesPage.query
+    >[0]["cursor"],
+    queryFn: async ({ pageParam }) => {
+      guard();
+      const result = await utils.client.social.circlesPage.query({
+        joinedOnly: true,
+        limit: 20,
+        search,
+        cursor: pageParam,
+      });
+      guard();
+      return result;
+    },
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
     retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
-  const refresh = () => utils.live.upcomingScheduledStreams.invalidate();
-  const schedule = trpc.live.scheduleStream.useMutation({ onSuccess: refresh });
-  const cancel = trpc.live.cancelScheduledStream.useMutation({
-    onSuccess: refresh,
+  const circle = useQuery({
+    queryKey: ["live-schedule-circle", actorId, credentialGeneration, circleId],
+    enabled: enabled && circleId !== null,
+    queryFn: async () => {
+      guard();
+      if (circleId === null) throw new Error("No circle selected.");
+      const result = await utils.client.social.circle.query({ id: circleId });
+      guard();
+      return result;
+    },
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
-  return { upcoming, schedule, cancel };
+  const schedule = trpc.live.scheduleStream.useMutation();
+  const cancel = trpc.live.cancelScheduledStream.useMutation();
+  const start = trpc.live.create.useMutation();
+  return { upcoming, circles, circle, schedule, cancel, start };
 }

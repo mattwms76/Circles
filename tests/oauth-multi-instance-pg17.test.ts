@@ -13,6 +13,7 @@ describe.skipIf(!enabled)(
           cwd: process.cwd(),
           env: {
             HOME: process.env.HOME,
+            TMPDIR: process.env.TMPDIR,
             PATH: process.env.PATH,
             LANG: "C.UTF-8",
             NODE_ENV: "test",

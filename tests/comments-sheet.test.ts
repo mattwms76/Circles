@@ -25,12 +25,19 @@ vi.mock("@/components/report-controls", () => ({
   ReportButton: () => null,
   ContentActions: () => null,
 }));
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({ capture: () => null, isCurrent: () => false }),
+}));
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
   return {
     ...actual,
+    useMemo: <Value>(factory: () => Value) => factory(),
     useCallback: <Value>(callback: Value) => callback,
     useEffect: () => undefined,
+    useSyncExternalStore: (_subscribe: unknown, getSnapshot: () => unknown) =>
+      getSnapshot(),
     useRef: <Value>(initialValue: Value) => ({ current: initialValue }),
     useState: <Value>(initialValue: Value | (() => Value)) => {
       const index = runtime.stateCursor++;
@@ -332,3 +339,22 @@ describe("D28-006 PostCard comments sheet containment", () => {
     ).toHaveLength(0);
   });
 });
+
+vi.mock("../hooks/text-outbox-context", () => ({ useTextOutbox: () => null }));
+vi.mock("../components/text-outbox-controls", () => ({
+  TextOutboxLauncher: () => null,
+  QueueTextButton: () => null,
+}));
+
+vi.mock("../hooks/server/use-content-manager-authority", () => ({
+  useContentManagerAuthority: () => false,
+}));
+
+vi.mock("../hooks/use-write-actor", () => ({
+  useWriteActor: () => ({
+    capture: () => null,
+    isCurrent: () => false,
+    generation: 1,
+    admitted: true,
+  }),
+}));

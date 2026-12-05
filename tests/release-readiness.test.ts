@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { syntheticObservedAcceptance } from "./helpers/phase-acceptance-fixture";
+import { buildAcceptanceTemplate } from "../scripts/check-phase-acceptance.mjs";
 import {
   EXIT_CODES,
   evaluateReleaseReadiness,
@@ -17,6 +19,7 @@ function passedChecklist(checks: string[]) {
 function readyStoreInput() {
   return {
     target: "store",
+    phaseAcceptance: syntheticObservedAcceptance(),
     requiredPlatforms: ["android", "ios"],
     manifest: {
       appConfig: true,
@@ -150,6 +153,21 @@ function readyStoreInput() {
 }
 
 describe("release readiness", () => {
+  it("does not promote pending phases1–9 source/schema/provider/device evidence to store readiness", () => {
+    const input = readyStoreInput();
+    input.phaseAcceptance = buildAcceptanceTemplate();
+    const result = evaluateReleaseReadiness(input);
+    expect(result.status).toBe("prerequisites");
+    expect(result.coreStatus).toBe("prerequisites");
+    expect(result.live.availability).toBe("unavailable");
+    expect(result.checks).toContainEqual(
+      expect.objectContaining({
+        id: "evidence.phases-1-9",
+        status: "prerequisite",
+      }),
+    );
+  });
+
   it("separates manifest, API, provider, and real-evidence confirmations", () => {
     const result = evaluateReleaseReadiness(readyStoreInput());
 

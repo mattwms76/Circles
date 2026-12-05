@@ -279,9 +279,10 @@ describe("SEC-27 global credential admission", () => {
 
     await expect(headers()).resolves.toEqual({
       Authorization: "Bearer ordinary-native-bearer",
+      "x-circles-locale": "en",
     });
     Auth.beginIncompleteLogoutCredentialAdmission();
-    await expect(headers()).resolves.toEqual({});
+    await expect(headers()).resolves.toEqual({ "x-circles-locale": "en" });
   });
 
   it("applies the final tRPC fetch fence to omit web cookies and a stale Authorization header after dispatch generation changes", async () => {

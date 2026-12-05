@@ -20,6 +20,7 @@ import {
   withLiveOfferEpoch,
 } from "../lib/live-ice";
 import { hostGenerationFromRestartSignal } from "../shared/live-generation-restart";
+import { assertLiveSfuAdmission } from "../lib/live-sfu-admission";
 import { shouldPreserveLiveParticipantReadiness } from "../lib/live-media-recovery";
 import {
   createSec27CaptureLifecycle,
@@ -297,6 +298,7 @@ export function createLiveMediaSession<TStream>({
   let sfuConnection: LiveSfuConnection | null = null;
   let usesSfu = false;
   let disposed = false;
+  let transportDrain: Promise<void> = Promise.resolve();
 
   const core = createLiveMediaCore<PeerState, unknown>({
     api,
@@ -333,7 +335,12 @@ export function createLiveMediaSession<TStream>({
     stopAllPeers();
     const connection = sfuConnection;
     sfuConnection = null;
-    if (connection) void connection.disconnect();
+    if (connection) {
+      const disconnected = connection.disconnect().catch(() => undefined);
+      transportDrain = Promise.all([transportDrain, disconnected]).then(
+        () => undefined,
+      );
+    }
     platform.sfu?.showRemoteTracks(null);
     setConnectionQuality?.(null);
     const stream = localStream;
@@ -972,6 +979,14 @@ export function createLiveMediaSession<TStream>({
     if (!credentials || !sfu) {
       throw new Error("Live video SFU support is unavailable.");
     }
+    assertLiveSfuAdmission(credentials, {
+      streamId,
+      actorId: currentUserId,
+      generation: s.generation,
+      hostId: s.hostId,
+      hostGeneration: s.hostGeneration,
+      host,
+    });
     const client = await sfu.loadClient();
     if (!s.active) return null;
     setConnectionQuality?.("unknown");
@@ -1199,6 +1214,7 @@ export function createLiveMediaSession<TStream>({
       if (startPromise) await startPromise.catch(() => undefined);
       if (recoveryPromise) await recoveryPromise.catch(() => undefined);
       await release();
+      await transportDrain;
     })();
     return stopPromise;
   };

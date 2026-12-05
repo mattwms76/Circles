@@ -12,10 +12,12 @@ import { useLocale } from "../../lib/i18n/use-locale";
 export default function ModerationReportsScreen() {
   // Re-render this screen in place when the language changes.
   useLocale();
-  const { circleId: rawCircleId } = useLocalSearchParams<{
+  const { circleId: rawCircleId, caseId: rawCaseId } = useLocalSearchParams<{
     circleId?: string | string[];
+    caseId?: string | string[];
   }>();
   const circleId = parsePositiveSafeId(rawCircleId);
+  const caseId = parsePositiveSafeId(rawCaseId);
   const router = useRouter();
   const { authState, refresh, showLogin, user } = useCircles();
   const authGate = resolveModerationRouteAuthGate({
@@ -77,9 +79,10 @@ export default function ModerationReportsScreen() {
   return (
     <AppShell>
       <ModerationWorkspace
-        key={moderationScopeKey(scope)}
+        key={`${moderationScopeKey(scope)}:${caseId ?? "queue"}`}
         circleId={circleId}
         viewerId={user.id}
+        initialCaseId={caseId}
         onBack={() =>
           router.canGoBack()
             ? router.back()

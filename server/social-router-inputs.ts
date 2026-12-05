@@ -94,6 +94,7 @@ export const messagesInput = z.object({
 /** Acknowledgements must name an actually delivered message, never infer a wall-clock cursor. */
 export const markReadInput = z.object({
   conversationId: id,
+  viewerScope: id.optional(),
   throughMessageId: id,
 });
 export const conversationsInput = z.object({
@@ -427,6 +428,7 @@ export const circlesPageInput = z.object({
 
 export const commentsPageInput = z.object({
   postId: id,
+  viewerScope: id.optional(),
   // JS Date truncates PostgreSQL microseconds; preserve the exact companion across continuations.
   cursor: feedPageCursor.optional(),
   limit: pageLimit,

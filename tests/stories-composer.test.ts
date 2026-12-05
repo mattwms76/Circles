@@ -417,7 +417,10 @@ describe("Stories composer fail-safe readiness and UI structure", () => {
       source.indexOf("const result = await story.mutateAsync(attempt)"),
       source.indexOf('} else if (snapshot.mode === "post")'),
     );
-    expect(success).toContain("publishScopeIsCurrent(scope)");
+    expect(success).toContain("scopeIsCurrent()");
+    expect(source).toContain(
+      "credentialAdmission.isGenerationAdmitted(generation)",
+    );
     expect(success).toContain(
       "isStoryCreateResultForViewer(result, scope.accountId)",
     );
@@ -443,7 +446,9 @@ describe("Stories composer fail-safe readiness and UI structure", () => {
     expect(source).toContain("validateA26PickedComposerMedia({");
     expect(source).toContain("<RecordedVideoPreview");
     expect(source).toContain("shouldKeepPostPublishAttemptUnsettled({");
-    expect(source).toContain("await post.mutateAsync(attempt)");
+    expect(source).toContain("await settlePost(scope, attempt, generation)");
+    expect(source).toContain("await adapter.reconcile(input, actor)");
+    expect(source).toContain("await adapter.send(input, actor)");
   });
   it("wires immutable reconciliation around local readiness and removed-audience gates (source evidence, not mounted UI)", () => {
     expect(source).toContain(
@@ -458,7 +463,9 @@ describe("Stories composer fail-safe readiness and UI structure", () => {
       /if \(!pendingStory\)\s*\{\s*const currentStatus = await platformStatus.refetch/,
     );
     expect(preflight).toContain('snapshot.mode === "story" && !pendingStory');
-    expect(source).toContain("(!recipientAllowsPublish && !canReconcileStory)");
+    expect(source).toMatch(
+      /!recipientAllowsPublish\s*&&\s*!canReconcileStory\s*&&\s*!postAttempt.isUnsettled\(\)/,
+    );
     const controls = source.slice(source.indexOf("{visiblePublishError &&"));
     expect(controls).toContain("!canReconcileStory &&");
     expect(controls).toContain("!!storyIssue || !recipientAllowsPublish");

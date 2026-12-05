@@ -54,6 +54,26 @@ describe("native installation credential lifecycle", () => {
       expect.objectContaining({ installationSecret: "2a".repeat(32) }),
     );
   });
+  it("propagates a bounded locale and initiating actor, never the development pseudo-locale", async () => {
+    const { registerForPushNotifications } =
+      await import("../lib/push-registration");
+    const { setLocale } = await import("../lib/i18n");
+    setLocale("es");
+    const register = vi.fn(async (_input: unknown) => ({}));
+    await registerForPushNotifications(register, 7, false);
+    expect(register).toHaveBeenCalledWith(
+      expect.objectContaining({ locale: "es", viewerScope: 7 }),
+    );
+    vi.stubEnv("EXPO_PUBLIC_I18N_PSEUDO", "1");
+    setLocale("en-XA");
+    await registerForPushNotifications(register, 7, false);
+    expect(register.mock.calls[1]?.[0]).toMatchObject({
+      locale: "en",
+      viewerScope: 7,
+    });
+    setLocale("en");
+    vi.unstubAllEnvs();
+  });
   it("serializes a slow A response before B so it cannot overwrite B's durable owner", async () => {
     const { registerForPushNotifications } =
       await import("../lib/push-registration");

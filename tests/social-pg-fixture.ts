@@ -37,7 +37,9 @@ export type SqlHook = (
   values: readonly unknown[],
 ) => Promise<void>;
 
-export async function startSocialPostgresFixture() {
+export async function startSocialPostgresFixture(
+  migrations: readonly string[] = SAFETY_FIXTURE_MIGRATIONS,
+) {
   if (!hasPostgres16) throw new Error("PostgreSQL 16 binaries are required");
   const root = mkdtempSync(join(tmpdir(), "remediation11-social-pg-"));
   const data = join(root, "data");
@@ -178,7 +180,7 @@ export async function startSocialPostgresFixture() {
     // The disposable cluster stands in for the owner session that approves each migration.
     const migrationOwner = await pool.connect();
     try {
-      for (const path of SAFETY_FIXTURE_MIGRATIONS)
+      for (const path of migrations)
         await replayLocalFixtureMigration(migrationOwner, path);
     } finally {
       migrationOwner.release();

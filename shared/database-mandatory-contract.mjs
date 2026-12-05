@@ -1,6 +1,6 @@
 import { REQUIRED_APPLICATION_COLUMNS } from "./database-recovery-contract.mjs";
 
-/** Accepted foundation through 0065. Optional provider activation remains separate. */
+/** Accepted foundation through 0066. Optional provider activation remains separate. */
 export const REQUIRED_PRIVATE_COLUMNS = Object.freeze({
   "circles_auth.age_verification_requests": [
     "request_id",

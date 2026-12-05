@@ -1013,6 +1013,17 @@
       "runtime_update": true
     },
     {
+      "name": "locale",
+      "type": "character varying(2)",
+      "ordinal": 9,
+      "identity": "",
+      "not_null": true,
+      "table_name": "devicePushTokens",
+      "schema_name": "circles_app",
+      "default_value": "'en'::character varying",
+      "runtime_update": true
+    },
+    {
       "name": "id",
       "type": "integer",
       "ordinal": 1,
@@ -2182,7 +2193,10 @@
   "policies": [
     {
       "name": "circles_app_deny_anon_authenticated",
-      "roles": ["anon", "authenticated"],
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
       "command": "*",
       "permissive": false,
       "table_name": "circleInviteAcceptances",
@@ -2192,7 +2206,9 @@
     },
     {
       "name": "circles_app_runtime_all",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "*",
       "permissive": true,
       "table_name": "circleInviteAcceptances",
@@ -2202,7 +2218,10 @@
     },
     {
       "name": "circles_app_deny_anon_authenticated",
-      "roles": ["anon", "authenticated"],
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
       "command": "*",
       "permissive": false,
       "table_name": "circleInvites",
@@ -2212,7 +2231,9 @@
     },
     {
       "name": "circles_app_runtime_all",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "*",
       "permissive": true,
       "table_name": "circleInvites",
@@ -2222,7 +2243,10 @@
     },
     {
       "name": "circles_app_deny_anon_authenticated",
-      "roles": ["anon", "authenticated"],
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
       "command": "*",
       "permissive": false,
       "table_name": "liveCleanupJobs",
@@ -2232,7 +2256,9 @@
     },
     {
       "name": "runtime_live_cleanup_policy",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "*",
       "permissive": true,
       "table_name": "liveCleanupJobs",
@@ -2242,7 +2268,9 @@
     },
     {
       "name": "age_verification_result_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": false,
       "table_name": "userAgeRecords",
@@ -2252,7 +2280,9 @@
     },
     {
       "name": "auth_runtime_delete",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "d",
       "permissive": true,
       "table_name": "age_verification_requests",
@@ -2262,7 +2292,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "age_verification_requests",
@@ -2272,7 +2304,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "age_verification_requests",
@@ -2282,7 +2316,9 @@
     },
     {
       "name": "auth_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": true,
       "table_name": "age_verification_requests",
@@ -2292,7 +2328,9 @@
     },
     {
       "name": "auth_runtime_delete",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "d",
       "permissive": true,
       "table_name": "google_deletion_proofs",
@@ -2302,7 +2340,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "google_deletion_proofs",
@@ -2312,7 +2352,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "google_deletion_proofs",
@@ -2322,7 +2364,9 @@
     },
     {
       "name": "auth_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": true,
       "table_name": "google_deletion_proofs",
@@ -2332,7 +2376,9 @@
     },
     {
       "name": "auth_runtime_delete",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "d",
       "permissive": true,
       "table_name": "google_flows",
@@ -2342,7 +2388,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "google_flows",
@@ -2352,7 +2400,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "google_flows",
@@ -2362,7 +2412,9 @@
     },
     {
       "name": "auth_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": true,
       "table_name": "google_flows",
@@ -2372,7 +2424,9 @@
     },
     {
       "name": "auth_runtime_delete",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "d",
       "permissive": true,
       "table_name": "google_handoffs",
@@ -2382,7 +2436,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "google_handoffs",
@@ -2392,7 +2448,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "google_handoffs",
@@ -2402,7 +2460,9 @@
     },
     {
       "name": "auth_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": true,
       "table_name": "google_handoffs",
@@ -2412,7 +2472,9 @@
     },
     {
       "name": "auth_runtime_delete",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "d",
       "permissive": true,
       "table_name": "provider_erasure_jobs",
@@ -2422,7 +2484,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "provider_erasure_jobs",
@@ -2432,7 +2496,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "provider_erasure_jobs",
@@ -2442,7 +2508,9 @@
     },
     {
       "name": "auth_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": true,
       "table_name": "provider_erasure_jobs",
@@ -2452,7 +2520,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "provider_erasure_receipts",
@@ -2462,7 +2532,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "provider_erasure_receipts",
@@ -2472,7 +2544,9 @@
     },
     {
       "name": "auth_runtime_delete",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "d",
       "permissive": true,
       "table_name": "security_authorities",
@@ -2482,7 +2556,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "security_authorities",
@@ -2492,7 +2568,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "security_authorities",
@@ -2502,7 +2580,9 @@
     },
     {
       "name": "auth_runtime_update",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "w",
       "permissive": true,
       "table_name": "security_authorities",
@@ -2512,7 +2592,9 @@
     },
     {
       "name": "auth_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "google_subjects",
@@ -2522,7 +2604,9 @@
     },
     {
       "name": "auth_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "google_subjects",
@@ -2532,7 +2616,9 @@
     },
     {
       "name": "comment_write_receipts_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "commentWriteReceipts",
@@ -2542,7 +2628,9 @@
     },
     {
       "name": "comment_write_receipts_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "commentWriteReceipts",
@@ -2552,7 +2640,9 @@
     },
     {
       "name": "message_write_receipts_runtime_insert",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "a",
       "permissive": true,
       "table_name": "messageWriteReceipts",
@@ -2562,7 +2652,9 @@
     },
     {
       "name": "message_write_receipts_runtime_select",
-      "roles": ["circles_app_runtime"],
+      "roles": [
+        "circles_app_runtime"
+      ],
       "command": "r",
       "permissive": true,
       "table_name": "messageWriteReceipts",
@@ -2577,7 +2669,9 @@
       "name": "circle_has_retained_evidence",
       "role": "anon",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "boolean",
       "execute": false,
       "body_md5": "fd0d5ea1fa9f5714095aa3c8963b4fd3",
@@ -2592,7 +2686,9 @@
       "name": "circle_has_retained_evidence",
       "role": "authenticated",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "boolean",
       "execute": false,
       "body_md5": "fd0d5ea1fa9f5714095aa3c8963b4fd3",
@@ -2607,7 +2703,9 @@
       "name": "circle_has_retained_evidence",
       "role": "circles_app_runtime",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "boolean",
       "execute": true,
       "body_md5": "fd0d5ea1fa9f5714095aa3c8963b4fd3",
@@ -2622,7 +2720,9 @@
       "name": "circle_has_retained_evidence",
       "role": "public",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "boolean",
       "execute": false,
       "body_md5": "fd0d5ea1fa9f5714095aa3c8963b4fd3",
@@ -2637,7 +2737,9 @@
       "name": "circle_has_retained_evidence",
       "role": "service_role",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "boolean",
       "execute": false,
       "body_md5": "fd0d5ea1fa9f5714095aa3c8963b4fd3",
@@ -2652,7 +2754,9 @@
       "name": "guard_circle_privacy_deletion",
       "role": "anon",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "cd8dc1830080d4321ebd5c582a5de703",
@@ -2667,7 +2771,9 @@
       "name": "guard_circle_privacy_deletion",
       "role": "authenticated",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "cd8dc1830080d4321ebd5c582a5de703",
@@ -2682,7 +2788,9 @@
       "name": "guard_circle_privacy_deletion",
       "role": "circles_app_runtime",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "cd8dc1830080d4321ebd5c582a5de703",
@@ -2697,7 +2805,9 @@
       "name": "guard_circle_privacy_deletion",
       "role": "public",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "cd8dc1830080d4321ebd5c582a5de703",
@@ -2712,7 +2822,9 @@
       "name": "guard_circle_privacy_deletion",
       "role": "service_role",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "cd8dc1830080d4321ebd5c582a5de703",
@@ -2727,7 +2839,9 @@
       "name": "lock_circle_retention_target",
       "role": "anon",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "d9ef50a546c195a97b9c19fae25de3b1",
@@ -2742,7 +2856,9 @@
       "name": "lock_circle_retention_target",
       "role": "authenticated",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "d9ef50a546c195a97b9c19fae25de3b1",
@@ -2757,7 +2873,9 @@
       "name": "lock_circle_retention_target",
       "role": "circles_app_runtime",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "d9ef50a546c195a97b9c19fae25de3b1",
@@ -2772,7 +2890,9 @@
       "name": "lock_circle_retention_target",
       "role": "public",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "d9ef50a546c195a97b9c19fae25de3b1",
@@ -2787,7 +2907,9 @@
       "name": "lock_circle_retention_target",
       "role": "service_role",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "trigger",
       "execute": false,
       "body_md5": "d9ef50a546c195a97b9c19fae25de3b1",
@@ -2802,7 +2924,9 @@
       "name": "purge_expired_stories",
       "role": "anon",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "integer",
       "execute": false,
       "body_md5": "e0b757257f2857eb6f2774b1a6c9955b",
@@ -2817,7 +2941,9 @@
       "name": "purge_expired_stories",
       "role": "authenticated",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "integer",
       "execute": false,
       "body_md5": "e0b757257f2857eb6f2774b1a6c9955b",
@@ -2832,7 +2958,9 @@
       "name": "purge_expired_stories",
       "role": "circles_app_runtime",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "integer",
       "execute": false,
       "body_md5": "e0b757257f2857eb6f2774b1a6c9955b",
@@ -2847,7 +2975,9 @@
       "name": "purge_expired_stories",
       "role": "public",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "integer",
       "execute": false,
       "body_md5": "e0b757257f2857eb6f2774b1a6c9955b",
@@ -2862,7 +2992,9 @@
       "name": "purge_expired_stories",
       "role": "service_role",
       "owner": "postgres",
-      "config": ["search_path=pg_catalog"],
+      "config": [
+        "search_path=pg_catalog"
+      ],
       "result": "integer",
       "execute": false,
       "body_md5": "e0b757257f2857eb6f2774b1a6c9955b",
@@ -3370,6 +3502,16 @@
       "deferrable": false,
       "definition": "CHECK (((category)::text = ANY ((ARRAY['Lifestyle'::character varying, 'Outdoors'::character varying, 'Design'::character varying, 'Photography'::character varying, 'Fitness'::character varying, 'Music'::character varying, 'Food'::character varying, 'Travel'::character varying, 'Books'::character varying, 'Gaming'::character varying, 'Technology'::character varying, 'Art'::character varying])::text[])))",
       "table_name": "circles",
+      "schema_name": "circles_app"
+    },
+    {
+      "name": "devicePushTokens_locale_check",
+      "type": "c",
+      "deferred": false,
+      "validated": true,
+      "deferrable": false,
+      "definition": "CHECK (((locale)::text = ANY ((ARRAY['en'::character varying, 'es'::character varying])::text[])))",
+      "table_name": "devicePushTokens",
       "schema_name": "circles_app"
     },
     {
@@ -4562,6 +4704,56 @@
       "update": false,
       "references": false,
       "table_name": "circleInvites",
+      "schema_name": "circles_app"
+    },
+    {
+      "name": "locale",
+      "role": "anon",
+      "insert": false,
+      "select": false,
+      "update": false,
+      "references": false,
+      "table_name": "devicePushTokens",
+      "schema_name": "circles_app"
+    },
+    {
+      "name": "locale",
+      "role": "authenticated",
+      "insert": false,
+      "select": false,
+      "update": false,
+      "references": false,
+      "table_name": "devicePushTokens",
+      "schema_name": "circles_app"
+    },
+    {
+      "name": "locale",
+      "role": "circles_app_runtime",
+      "insert": true,
+      "select": true,
+      "update": true,
+      "references": false,
+      "table_name": "devicePushTokens",
+      "schema_name": "circles_app"
+    },
+    {
+      "name": "locale",
+      "role": "public",
+      "insert": false,
+      "select": false,
+      "update": false,
+      "references": false,
+      "table_name": "devicePushTokens",
+      "schema_name": "circles_app"
+    },
+    {
+      "name": "locale",
+      "role": "service_role",
+      "insert": false,
+      "select": false,
+      "update": false,
+      "references": false,
+      "table_name": "devicePushTokens",
       "schema_name": "circles_app"
     },
     {

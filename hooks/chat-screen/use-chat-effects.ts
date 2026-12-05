@@ -37,19 +37,13 @@ export function useChatEffects(
     chatAuthorityLocked,
     compositionGeneration,
     compositionScope,
-    conversationId,
     hasOlderPageError,
     hasSendableMessage,
-    lockChatAuthority,
-    markRead,
     messagesError,
     newestDeliveredMessageId,
-    readReceiptCoordinator,
-    receiptRetryTimer,
     scroll,
     send,
     sendingMedia,
-    userId,
   } = ctx;
   const conversationUnavailable = !!messagesError && !hasOlderPageError;
   const sendDisabled =
@@ -81,35 +75,6 @@ export function useChatEffects(
     compositionScope,
     activeCompositionOperation,
     compositionGeneration,
-  ]);
-  useEffect(() => {
-    if (chatAuthorityLocked || !userId || !newestDeliveredMessageId) return;
-    const coordinator = readReceiptCoordinator.current;
-    if (!coordinator) return;
-    // The coordinator owns the acknowledgement state (and the mid-flight race:
-    // a target that advances while a mark-read is awaiting its response is
-    // picked up when that request settles); see lib/read-receipt-coordinator.
-    coordinator.sync(`${userId}:${conversationId}`, newestDeliveredMessageId, {
-      conversationId,
-      markRead,
-      onAuthorityLoss: lockChatAuthority,
-    });
-    return () => {
-      coordinator.dispose();
-      if (receiptRetryTimer.current) {
-        clearTimeout(receiptRetryTimer.current);
-        receiptRetryTimer.current = null;
-      }
-    };
-  }, [
-    chatAuthorityLocked,
-    conversationId,
-    lockChatAuthority,
-    markRead,
-    newestDeliveredMessageId,
-    userId,
-    readReceiptCoordinator,
-    receiptRetryTimer,
   ]);
   useEffect(() => {
     scroll.current?.scrollToEnd({ animated: true });

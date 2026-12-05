@@ -1,3 +1,4 @@
+import { offlineText } from "../../lib/text-outbox-copy";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Image } from "@/components/media-image";
 import { StatusMessage } from "@/components/status-message";
@@ -6,6 +7,7 @@ import { TYPE, SPACE } from "../../lib/ui-scales";
 import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
 import { MAX_MESSAGE_TEXT_LENGTH } from "@/lib/messaging-state";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
+import { QueueTextButton } from "../text-outbox-controls";
 import { t } from "../../lib/i18n";
 
 export function ChatComposerArea({
@@ -18,8 +20,11 @@ export function ChatComposerArea({
   send,
   sendDisabled,
   sendMessage,
+  queueMessage,
+  typingCount,
+  chatWriteAuthority,
   sendingMedia,
-  setText,
+  changeChatText,
   text,
 }: Pick<
   ChatScreenModel,
@@ -32,12 +37,41 @@ export function ChatComposerArea({
   | "send"
   | "sendDisabled"
   | "sendMessage"
+  | "queueMessage"
+  | "typingCount"
+  | "chatWriteAuthority"
   | "sendingMedia"
-  | "setText"
+  | "changeChatText"
   | "text"
 >) {
   return (
     <>
+      {!chatAuthorityLocked && typingCount > 0 && (
+        <View style={{ paddingHorizontal: 22, paddingBottom: 6 }}>
+          <StatusMessage
+            message={
+              typingCount === 1
+                ? offlineText("typingOne")
+                : offlineText("typingMany")
+            }
+            tone="info"
+          />
+        </View>
+      )}
+      {!chatAuthorityLocked && (
+        <View style={{ paddingHorizontal: 22, paddingBottom: 8 }}>
+          <QueueTextButton
+            onQueue={queueMessage}
+            disabled={
+              !!asset ||
+              sendingMedia ||
+              !text.trim() ||
+              text.trim().length > 5_000 ||
+              (!chatWriteAuthority && !deliveryUncertain)
+            }
+          />
+        </View>
+      )}
       {!chatAuthorityLocked && asset && (
         <View
           style={[
@@ -100,8 +134,8 @@ export function ChatComposerArea({
           />
           <TextInput
             value={text}
-            onChangeText={setText}
-            editable={!deliveryUncertain && !sendingMedia}
+            onChangeText={changeChatText}
+            editable={chatWriteAuthority && !deliveryUncertain && !sendingMedia}
             maxLength={MAX_MESSAGE_TEXT_LENGTH}
             placeholder={t("chat.saySomethingKind")}
             accessibilityLabel={t("chat.messageText")}

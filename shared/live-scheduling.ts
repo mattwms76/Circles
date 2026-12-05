@@ -22,8 +22,14 @@ export function liveScheduleScopeInput(scope: LiveScheduleScope): {
 export function liveScheduledStartInput(
   schedule: OwnLiveSchedule,
   selectedScope: LiveScheduleScope,
-): { title: string; circleId?: number } {
+): { title: string; circleId?: number; scheduledStreamId: number } {
   if (schedule.circleId !== selectedScope.circleId)
     throw new Error("Live schedule scope changed.");
-  return { title: schedule.title, ...liveScheduleScopeInput(selectedScope) };
+  if (!Number.isSafeInteger(schedule.id) || schedule.id <= 0)
+    throw new Error("Invalid live schedule.");
+  return {
+    title: schedule.title,
+    ...liveScheduleScopeInput(selectedScope),
+    scheduledStreamId: schedule.id,
+  };
 }

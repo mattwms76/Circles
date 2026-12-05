@@ -1,4 +1,9 @@
 export const moderation = {
+  pendingAppeal: "Pending appeal",
+  pendingAppeals: "Pending appeals",
+  noPendingAppeals: "No pending appeals.",
+  pendingAppealsDescription: "Appeals awaiting a decision will appear here.",
+
   decisionKept: "Kept",
   decisionRemoved: "Removed",
   thisReportsLinkIsntValid: "This Reports link isn’t valid.",
