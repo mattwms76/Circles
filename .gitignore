@@ -2,6 +2,8 @@
 
 # dependencies
 node_modules/
+# Frozen validation dependency symlinks remain local, just like installed directories.
+/node_modules
 .pnpm-store/
 # Expo
 .expo/
