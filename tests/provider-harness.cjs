@@ -305,6 +305,15 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["../lib/chat-realtime-scope"] = {
     currentChatRealtimeScope: () => null,
   };
+  // The harness observes actual provider/credential cleanup, not these new UI
+  // continuations. Keep their host boundaries explicit; composed render tests
+  // separately load the real coordinators and actor-keyed descendant eviction.
+  modules["../account-deletion-continuation"] = {
+    AccountDeletionContinuationProvider: ({ children }) => children,
+  };
+  modules["../google-callback-coordinator"] = {
+    GoogleCallbackContinuationProvider: ({ children }) => children,
+  };
   modules["../hooks/text-outbox-context"] = {
     TextOutboxProvider: ({ children }) => children,
   };

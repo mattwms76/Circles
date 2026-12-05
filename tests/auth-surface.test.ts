@@ -565,3 +565,15 @@ vi.mock("../lib/invite-intent", () => ({
   invitationAuthReturnPath: async () => null,
   clearInviteIntent: async () => undefined,
 }));
+
+// These retained hook/host fixtures test auth form or session cleanup, not the
+// new callback/deletion continuation UI. The dedicated composed render suite
+// loads those coordinators themselves; here only their host wrapper is doubled.
+vi.mock("../components/account-deletion-continuation", () => ({
+  AccountDeletionContinuationProvider: ({ children }: { children: unknown }) =>
+    children,
+}));
+vi.mock("../components/google-callback-coordinator", () => ({
+  GoogleCallbackContinuationProvider: ({ children }: { children: unknown }) =>
+    children,
+}));

@@ -32,7 +32,13 @@ describe("account deletion requires a second factor", () => {
     expect(service).toContain("providerErased");
     expect(service).toContain("erasureReceipt");
     expect(read("components/account-data-controls.tsx")).toContain(
+      "continueDeletion.run",
+    );
+    expect(read("components/account-deletion-continuation.tsx")).toContain(
       "captureErasureReceipt",
+    );
+    expect(read("components/account-deletion-continuation.tsx")).toContain(
+      "signOutDeletedAccount",
     );
     expect(read("app/account/erasure.tsx")).toContain(
       "Upstream credential erasure is pending",

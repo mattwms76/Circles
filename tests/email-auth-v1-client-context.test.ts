@@ -296,6 +296,66 @@ describe("email auth v1 actual context transitions", () => {
   });
 });
 
+describe("acknowledged deletion local sign-out uses actual context with synthetic storage/transport", () => {
+  it("enters the already-revoked barrier before any drain and purges only the expected A", async () => {
+    const queryClient = new QueryClient();
+    const state = renderProvider(queryClient);
+    if (!state.signOutDeletedAccount)
+      throw new Error("Expected deletion-specific completion");
+    await state.signOutDeletedAccount({
+      expectedActor: 7,
+      credentialGeneration: 1,
+    });
+    expect(mocks.events.slice(0, 2)).toEqual(["barrier", "receipt"]);
+    expect(mocks.clearCredentials).toHaveBeenCalledTimes(1);
+    expect(mocks.logout).not.toHaveBeenCalled();
+    queryClient.clear();
+  });
+  it("allows only the acknowledged deletion's expected guest at its original generation", async () => {
+    const queryClient = new QueryClient();
+    const state = renderProvider(queryClient);
+    mocks.auth.data = null;
+    renderProvider(queryClient);
+    if (!state.signOutDeletedAccount)
+      throw new Error("Expected deletion-specific completion");
+    await state.signOutDeletedAccount({
+      expectedActor: 7,
+      credentialGeneration: 1,
+    });
+    expect(mocks.clearCredentials).toHaveBeenCalledTimes(1);
+    queryClient.clear();
+  });
+  it("does not enter a barrier or purge B or a newer credential generation", async () => {
+    const queryClient = new QueryClient();
+    const state = renderProvider(queryClient);
+    if (!state.signOutDeletedAccount)
+      throw new Error("Expected deletion-specific completion");
+    mocks.auth.data = { id: 8, name: "B" };
+    renderProvider(queryClient);
+    const beforeReplacementAttempt = [...mocks.events];
+    await expect(
+      state.signOutDeletedAccount({
+        expectedActor: 7,
+        credentialGeneration: 1,
+      }),
+    ).rejects.toThrow("account changed");
+    expect(mocks.events).toEqual(beforeReplacementAttempt);
+    mocks.auth.data = null;
+    mocks.generation = 2;
+    renderProvider(queryClient);
+    const beforeGenerationAttempt = [...mocks.events];
+    await expect(
+      state.signOutDeletedAccount({
+        expectedActor: 7,
+        credentialGeneration: 1,
+      }),
+    ).rejects.toThrow("account changed");
+    expect(mocks.events).toEqual(beforeGenerationAttempt);
+    expect(mocks.clearCredentials).not.toHaveBeenCalled();
+    queryClient.clear();
+  });
+});
+
 describe("email auth v1 logoutAll acknowledgement ordering", () => {
   function holdLogoutAll() {
     let acknowledge!: (value: { success: true }) => void;
@@ -370,4 +430,16 @@ vi.mock("../lib/google-auth-client", () => ({
 vi.mock("../lib/invite-intent", () => ({
   invitationAuthReturnPath: async () => null,
   clearInviteIntent: async () => undefined,
+}));
+
+// These retained hook/host fixtures test auth form or session cleanup, not the
+// new callback/deletion continuation UI. The dedicated composed render suite
+// loads those coordinators themselves; here only their host wrapper is doubled.
+vi.mock("../components/account-deletion-continuation", () => ({
+  AccountDeletionContinuationProvider: ({ children }: { children: unknown }) =>
+    children,
+}));
+vi.mock("../components/google-callback-coordinator", () => ({
+  GoogleCallbackContinuationProvider: ({ children }: { children: unknown }) =>
+    children,
 }));
