@@ -12,6 +12,7 @@ import { viewerCanSeeUserSql } from "./age-space";
 import { apiError } from "./api-error";
 import {
   assertActiveParticipantInTransaction,
+  assertCurrentLiveCircleActivity,
   assertCurrentLiveHostRole,
   assertLiveChatAdmissionInTransaction,
   assertLiveHostVisible,
@@ -103,6 +104,7 @@ export async function handleLiveSendChat(
       ctx.user.id,
       accessibleStream.circleId,
     );
+    assertCurrentLiveCircleActivity(circleAccess);
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     await assertLiveHostVisible(tx, ctx.user.id, stream);
@@ -154,6 +156,7 @@ export async function handleLiveReact(
       ctx.user.id,
       accessibleStream.circleId,
     );
+    assertCurrentLiveCircleActivity(circleAccess);
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     await assertLiveHostVisible(tx, ctx.user.id, stream);

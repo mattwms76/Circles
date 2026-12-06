@@ -2,6 +2,10 @@
 
 `recovery-continuity.mjs` is a **manual, bounded, read-only** continuity helper for Circles-owned encrypted social uploads. It is intentionally separate from the established database backup workflow: it does not modify `backup.py`, does not add a workflow or schedule, and does not place anything in the database backup artifact directory. In particular, it never creates or uploads the three assets reserved for the existing backup Release workflow.
 
+## Current local source inventory — not recovery acceptance
+
+The distinct [actual49 operational/recovery successor](source-actual49-operations.md) covers the locally executed 59-SQL source cohort and all 62 source/private tables, with four explicitly refused histories. Run `node scripts/check-source-actual49-recovery.mjs` for that source-only inventory. It is a dirty local successor, not a deployment/managed receipt or full external-platform equivalence. Backup/restore, sequence continuity, session/OAuth invalidation, provider/storage, native/account/device acceptance remain unexecuted. The historical DB12/CBA06 manifests below retain their old pins and **must not be used as current actual49 coverage**, even if their historical checker/attestation passes.
+
 ## What the application actually stores
 
 Circles upload records are in `circles_app.socialUploads`; the application accepts only canonical keys shaped as:
@@ -96,7 +100,7 @@ The required proof is a **synthetic-only local restore rehearsal**, run only aft
 
 The reproducible API container is only a credential-free source/build validation. It is not a managed-publication replacement, a provider recovery service, or proof of a deployable recovery environment.
 
-## DB-12: database recovery coverage contract
+## Historical DB-12: database recovery coverage contract
 
 `database-recovery-manifest.json` is the DB-12 source-derived contract for recovery coverage. It is not a backup artifact, an execution plan, an approval to restore, or evidence that a provider, media store, or backup currently works.
 
@@ -147,7 +151,10 @@ The evidence must have exactly this public-safe shape (use a real current timest
   "format": "circles-database-recovery-evidence-v1",
   "manifest_version": 1,
   "observed_at": "2026-10-27T12:00:00.000Z",
-  "provenance": {"method": "authorized_read_only_external_review", "run_reference": "owner-review-id"},
+  "provenance": {
+    "method": "authorized_read_only_external_review",
+    "run_reference": "owner-review-id"
+  },
   "backup_assets": {
     "current_successful_run_inspected": true,
     "encrypted_asset_set_inspected": true,

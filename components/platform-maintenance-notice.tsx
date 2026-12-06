@@ -24,10 +24,13 @@ export function PlatformMaintenanceNotice({
     status.data?.integration === "active" &&
     !!status.data.feature_readiness &&
     !!status.data.settings?.maintenanceMode;
+  const unavailable =
+    maintenance ||
+    (!status.isError && status.data?.writeAvailability === "unavailable");
 
   // Keep the route at the same React position as the flag changes: no lost draft,
   // navigation or live-session remount. Inactive routes keep their usual inset owner.
-  return children === undefined && !maintenance ? null : (
+  return children === undefined && !unavailable ? null : (
     <View
       testID="platform-maintenance-frame"
       style={[
@@ -35,10 +38,10 @@ export function PlatformMaintenanceNotice({
         children !== undefined && { flex: 1, minHeight: 0 },
         // One global top owner; banner and routes each own their lateral edges.
         // Keeping lateral insets in route context preserves available-width breakpoints.
-        maintenance && { paddingTop: layout.framePadding.paddingTop },
+        unavailable && { paddingTop: layout.framePadding.paddingTop },
       ]}
     >
-      {maintenance && (
+      {unavailable && (
         <View
           testID="platform-maintenance-banner"
           accessibilityRole="alert"
@@ -62,16 +65,15 @@ export function PlatformMaintenanceNotice({
             }}
           >
             <T variant="bodyStrong">
-              {t("shell.circlesIsUndergoingMaintenance")}
-            </T>
-            <T variant="meta" style={{ color: C.secondary }}>
-              {t("shell.someFeaturesMayBeTemporarilyUnavailable")}
+              {maintenance
+                ? t("shell.circlesIsUndergoingMaintenance")
+                : t("shell.creationSettingsAreTemporarilyUnavailablePlease")}
             </T>
           </View>
         </View>
       )}
       <SafeAreaInsetsContext.Provider
-        value={maintenance ? { ...insets, top: 0 } : insets}
+        value={unavailable ? { ...insets, top: 0 } : insets}
       >
         {children}
       </SafeAreaInsetsContext.Provider>

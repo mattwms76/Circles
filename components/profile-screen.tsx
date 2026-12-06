@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 
 import { useCircles } from "@/hooks/circles-context";
 import { ProfileEditModal } from "./profile/profile-edit-modal";
+import { OperatorApprovedBadge } from "./operator-approved-badge";
 
 import type { StatusTone } from "@/lib/status-announcement";
 import { resolvePagedDisplayState } from "@/lib/paged-display";
@@ -726,6 +727,7 @@ export default function ProfileScreen({
             >
               {p.name}
             </Heading>
+            <OperatorApprovedBadge operatorVerified={p.operatorVerified} />
             <T variant="meta" style={{ color: C.muted }}>
               @{p.handle}
             </T>

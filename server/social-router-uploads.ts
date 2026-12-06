@@ -92,10 +92,11 @@ export const socialUploadProcedures = {
             ? await validateVideoPosterUpload(bytes, input.mimeType)
             : await validateMediaUpload(bytes, input.mimeType);
         assertNotCanceled();
-        if (db && verified.bytes.length !== bytes.length) {
-          await assertPlatformUploadSize(db, verified.bytes.length);
-          assertNotCanceled();
-        }
+        // Validation can take time even when it does not change byte count.
+        // Re-admit the verified payload under fresh settings before reserving.
+        // Neither this snapshot nor a SQL transaction can cancel a later PUT.
+        await assertPlatformUploadSize(db, verified.bytes.length);
+        assertNotCanceled();
         const extension =
           verified.mimeType === "image/jpeg"
             ? "jpg"
@@ -154,6 +155,10 @@ export const socialUploadProcedures = {
         }
         try {
           await confirmSocialUploadPut(db, reservation);
+          // A setting can change during an external PUT. Confirmation retains
+          // its conservative ledger charge even if this fresh recheck denies.
+          // Do not pretend SQL rollback removes provider bytes or refund them.
+          await assertPlatformUploadSize(db, verified.bytes.length);
           return await recordUpload(
             ctx.user.id,
             {

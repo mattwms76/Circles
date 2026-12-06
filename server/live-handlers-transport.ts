@@ -18,6 +18,7 @@ import { apiError, liveHostId } from "./api-error";
 import { loadLiveTransportOrNull } from "./live-handlers-shared";
 import {
   assertActiveParticipantInTransaction,
+  assertCurrentLiveCircleActivity,
   assertCurrentLiveHostRole,
   assertLiveHostVisible,
   assertLiveSignalCapacityInTransaction,
@@ -71,6 +72,7 @@ export async function handleLiveJoin(
       ctx.user.id,
       accessibleStream.circleId,
     );
+    assertCurrentLiveCircleActivity(circleAccess);
     // Both host restarts and viewer joins take this same stream-row lock. A
     // joining viewer therefore either appears in the restart snapshot or
     // targets the newer host generation; it can never fall between them.
@@ -256,6 +258,7 @@ export async function handleLiveRelay(
       ctx.user.id,
       accessibleStream.circleId,
     );
+    assertCurrentLiveCircleActivity(circleAccess);
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     await assertLiveHostVisible(tx, ctx.user.id, stream);
@@ -532,6 +535,7 @@ export async function handleLiveSignal(
       ctx.user.id,
       accessibleStream.circleId,
     );
+    assertCurrentLiveCircleActivity(senderCircleAccess);
     const recipientCircleAccess =
       input.toId === ctx.user.id
         ? senderCircleAccess

@@ -9,7 +9,10 @@ import {
   it,
   vi,
 } from "vitest";
-import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
+import {
+  hasSocialPostgres17,
+  startSocialPostgresFixture,
+} from "./social-pg-fixture";
 
 const seam = vi.hoisted(() => ({ db: null as unknown }));
 vi.mock("../server/db", () => ({ getDb: async () => seam.db }));
@@ -49,13 +52,14 @@ const promptDdl = [
 ].join(";\n");
 void memberFeaturesDdl;
 
-describe.skipIf(!hasPostgres16)(
+describe.skipIf(!hasSocialPostgres17)(
   "circle prompt responses are recorded when members post",
   () => {
     beforeAll(async () => {
       fixture = await startSocialPostgresFixture();
       seam.db = fixture.db;
-      await fixture.pool.query(promptDdl);
+      //0017 is already installed by the whole approved source fixture.
+      void promptDdl;
     }, 60_000);
 
     afterAll(async () => {
@@ -72,9 +76,10 @@ describe.skipIf(!hasPostgres16)(
       await fixture.pool.query(`
         insert into circles_app.users (id,"openId",name) values (1,'owner-1','Owner'),(2,'member-2','Member');
         insert into circles_app.profiles ("userId",name,handle,bio,avatar) values (1,'Owner','owner1','',''),(2,'Member','member2','','');
-        insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Prompt circle','fixture','design','public','','green');
+        insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color,space) values (10,1,'Prompt circle','fixture','design','public','','green','adult');
         insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(10,2,'member');
       `);
+      await fixture.seedAdultAges();
     });
 
     it("links a member's circle post to the current prompt", async () => {

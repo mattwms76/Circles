@@ -53,7 +53,7 @@ describe("minimal platform advisory UI", () => {
     };
     expect(platformCreationIssue(failed, "circle")).toMatch(/unavailable/);
     expect(platformCreationIssue(failed, "post", true)).toMatch(/unavailable/);
-    expect(platformCreationIssue(failed, "post", false)).toBeNull();
+    expect(platformCreationIssue(failed, "post", false)).toMatch(/unavailable/);
     expect(platformCreationIssue(undefined, "live")).toMatch(/Checking/);
   });
 });

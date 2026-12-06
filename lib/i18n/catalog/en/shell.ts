@@ -44,8 +44,6 @@ export const shell = {
     "This screen didn’t load properly. Your posts, messages and circles are safe. Try again, and if it keeps happening, close the app and reopen it.",
   tryLoadingThisScreenAgain: "Try loading this screen again",
   circlesIsUndergoingMaintenance: "Circles is undergoing maintenance.",
-  someFeaturesMayBeTemporarilyUnavailable:
-    "Some features may be temporarily unavailable. Your current conversation stays open.",
   liveNow2: "{value}, Live now",
   circles2: "Circles",
   updates: "Updates",

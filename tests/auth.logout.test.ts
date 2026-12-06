@@ -146,6 +146,7 @@ function createAuthContext(
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
+    operatorVerified: false,
     lastSignedIn: new Date(),
   };
 

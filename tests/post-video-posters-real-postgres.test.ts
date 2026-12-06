@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { sql } from "drizzle-orm";
 import {
   afterAll,
   beforeAll,
@@ -10,10 +11,13 @@ import {
   vi,
 } from "vitest";
 import { SAFETY_FIXTURE_MIGRATIONS } from "./helpers/safety-pg-fixture";
-import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
+import {
+  hasSocialPostgres17,
+  startSocialPostgresFixture,
+} from "./social-pg-fixture";
 
-// Prepared migration 0058 adds circles_app."postVideoPosters". The social fixture predates it,
-// so each suite applies (or deliberately withholds) the migration itself.
+// Current API proof uses the whole approved cohort, which includes0058. A separate genuine
+// pre0058 cohort proves poster-helper absence, not full compatibility with the current API.
 const MIGRATION_0056 = readFileSync(
   path.join(
     import.meta.dirname,
@@ -31,11 +35,18 @@ vi.mock("../server/storage", async (importOriginal) => ({
   storageDelete: vi.fn(async () => undefined),
 }));
 
+const { getDb } = await import("../server/db");
 const { createPost, deletePost } = await import("../server/social-posts");
 const { isAuthorizedSocialMedia } =
   await import("../server/_core/storageProxy");
-const { resetPostVideoPosterSchemaProbe } =
-  await import("../server/post-video-posters");
+const {
+  attachPostVideoPoster,
+  hasPostVideoPosterReference,
+  loadPostVideoPoster,
+  loadPosterPostReferences,
+  postVideoPostersReady,
+  resetPostVideoPosterSchemaProbe,
+} = await import("../server/post-video-posters");
 
 const AUTHOR = 7;
 const MEMBER = 8;
@@ -60,11 +71,12 @@ async function seed() {
       (${AUTHOR},'poster-author','Author'),(${MEMBER},'poster-member','Member'),(${OUTSIDER},'poster-outsider','Outsider');
     insert into circles_app.profiles ("userId",name,handle,bio,avatar) values
       (${AUTHOR},'Author','author7','',''),(${MEMBER},'Member','member8','',''),(${OUTSIDER},'Outsider','outsider9','','');
-    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values
-      (40,${AUTHOR},'Private trail','fixture','design','private','','green');
+    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color,space) values
+      (40,${AUTHOR},'Private trail','fixture','design','private','','green','adult');
     insert into circles_app.memberships ("circleId","userId",role) values
       (40,${AUTHOR},'owner'),(40,${MEMBER},'member');
   `);
+  await fixture.seedAdultAges();
 }
 
 async function upload(
@@ -110,22 +122,15 @@ describe("0058 migration source", () => {
   });
 });
 
-describe.skipIf(!hasPostgres16)("video posters with 0058 applied", () => {
+describe.skipIf(!hasSocialPostgres17)("video posters with 0058 applied", () => {
   beforeAll(async () => {
     fixture = await startSocialPostgresFixture();
     seam.db = fixture.db;
-    // Pooled sessions may still carry the fixture's approval; prove the gate on a clean session.
-    const unapproved = await fixture.pool.connect();
-    try {
-      await unapproved.query("RESET circles.dbpolicy_approval");
-      await expect(unapproved.query(MIGRATION_0056)).rejects.toThrow(
-        /owner approval/,
-      );
-      await unapproved.query("ROLLBACK");
-    } finally {
-      unapproved.release();
-    }
-    await fixture.pool.query(APPROVAL + MIGRATION_0056);
+    // A new saved-postgres session has no inherited approval; the real guard still runs.
+    await expect(fixture.ownerQuery(MIGRATION_0056)).rejects.toThrow(
+      /owner approval/,
+    );
+    await fixture.ownerQuery(APPROVAL + MIGRATION_0056);
     resetPostVideoPosterSchemaProbe();
   }, 60_000);
 
@@ -242,14 +247,8 @@ describe.skipIf(!hasPostgres16)("video posters with 0058 applied", () => {
       mediaType: "video",
       mediaPoster: POSTER,
     });
-    const m0040 = readFileSync(
-      path.join(
-        import.meta.dirname,
-        "../operations/migrations/0040_circles_account_deletion.sql",
-      ),
-      "utf8",
-    );
-    await fixture.pool.query(APPROVAL + m0040);
+    // Current full source already installs0040 and its later0058/0059/0060 successors.
+    // Do not overwrite preserved current function bodies with an older installer replay.
     await fixture.pool.query(
       `insert into circles_stories.stories ("authorId","operationId","payloadHash",text,media,"mediaType","createdAt","expiresAt")
        values ($1,$2,$3,'expired story',$4,'photo',now() - interval '9 days',now() - interval '8 days')`,
@@ -290,31 +289,74 @@ describe.skipIf(!hasPostgres16)("video posters with 0058 applied", () => {
   });
 });
 
-describe.skipIf(!hasPostgres16)("video posters before 0058 is applied", () => {
-  beforeAll(async () => {
-    fixture = await startSocialPostgresFixture();
-    seam.db = fixture.db;
-    resetPostVideoPosterSchemaProbe();
-  }, 60_000);
+describe.skipIf(!hasSocialPostgres17)(
+  "video posters before 0058 is applied",
+  () => {
+    beforeAll(async () => {
+      // Genuine immutable prefix; no0058 table, product fields or new readiness markers.
+      // Current API compatibility is not certified by this legacy cohort.
+      fixture = await startSocialPostgresFixture("source-b22-before-0058");
+      seam.db = fixture.db;
+      resetPostVideoPosterSchemaProbe();
+    }, 60_000);
 
-  afterAll(async () => {
-    resetPostVideoPosterSchemaProbe();
-    await fixture?.stop();
-  });
-
-  beforeEach(seed);
-
-  it("publishes the video without a poster and leaves the poster upload reclaimable", async () => {
-    await upload(1, "mp4", "video/mp4", 4_000_000);
-    await upload(2, "jpg", "image/jpeg", 40_000);
-    const post = await createPost(AUTHOR, {
-      text: "",
-      media: VIDEO,
-      mediaType: "video",
-      mediaPoster: POSTER,
+    afterAll(async () => {
+      resetPostVideoPosterSchemaProbe();
+      await fixture?.stop();
     });
-    expect(post.mediaPoster).toBeUndefined();
-    expect(await claimed(1, "mp4")).toBe(true);
-    expect(await claimed(2, "jpg")).toBe(false);
-  });
-});
+
+    beforeEach(seed);
+
+    it("keeps genuine absent-table poster helpers read-only and leaves uploads reclaimable", async () => {
+      await upload(1, "mp4", "video/mp4", 4_000_000);
+      await upload(2, "jpg", "image/jpeg", 40_000);
+      const columns = await fixture.pool.query(`
+        SELECT count(*)::integer AS product_fields FROM information_schema.columns
+        WHERE table_schema='circles_app' AND
+          ((table_name='users' AND column_name='operatorVerified') OR
+           (table_name='circles' AND column_name='paused')) LIMIT 1
+      `);
+      expect(columns.rows).toEqual([{ product_fields: 0 }]);
+      const db = await getDb();
+      if (!db) throw new Error("Owned fixture database acquisition failed");
+      expect(db).toBe(fixture.db);
+      expect(await postVideoPostersReady(db)).toBe(false);
+      expect(await loadPostVideoPoster(db, 1)).toBeNull();
+      expect(await loadPosterPostReferences(db, POSTER)).toEqual([]);
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`
+          SELECT id FROM circles_app."socialUploads" WHERE url=${POSTER} LIMIT 1 FOR UPDATE
+        `);
+        expect(await attachPostVideoPoster(tx, 1, POSTER)).toBe(false);
+        expect(await hasPostVideoPosterReference(tx, POSTER)).toBe(false);
+        const healthy = await tx.execute(sql`SELECT 1 AS healthy LIMIT 1`);
+        expect(healthy.rows).toEqual([{ healthy: 1 }]);
+      });
+      expect(await claimed(1, "mp4")).toBe(false);
+      expect(await claimed(2, "jpg")).toBe(false);
+      const posts = await fixture.pool.query(
+        "SELECT count(*)::integer AS total FROM circles_app.posts LIMIT 1",
+      );
+      expect(posts.rows).toEqual([{ total: 0 }]);
+    });
+
+    it("refuses the current API's required badge-column absence without publishing or claiming uploads", async () => {
+      await upload(1, "mp4", "video/mp4", 4_000_000);
+      await upload(2, "jpg", "image/jpeg", 40_000);
+      await expect(
+        createPost(AUTHOR, {
+          text: "",
+          media: VIDEO,
+          mediaType: "video",
+          mediaPoster: POSTER,
+        }),
+      ).rejects.toMatchObject({ cause: { code: "42703" } });
+      expect(await claimed(1, "mp4")).toBe(false);
+      expect(await claimed(2, "jpg")).toBe(false);
+      const posts = await fixture.pool.query(
+        "SELECT count(*)::integer AS total FROM circles_app.posts LIMIT 1",
+      );
+      expect(posts.rows).toEqual([{ total: 0 }]);
+    });
+  },
+);

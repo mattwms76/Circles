@@ -51,7 +51,7 @@ describe.skipIf(!hasSafetyPostgres)(
       (await fixture.pool.query(sql)).rows[0].n as number;
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      fixture = await startSafetyPostgres("approved-products-without-old-hold");
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {

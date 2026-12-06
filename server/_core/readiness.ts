@@ -6,6 +6,7 @@ import { getMediaUploadBudgetStatus } from "../media-upload-budget-contract";
 import { withOperationDeadline } from "./bounded-network";
 import {
   DATABASE_READINESS_SQL,
+  getSourceOperationalStatus,
   type DatabaseReadinessEvidence,
 } from "./database-contracts";
 import { getEmailAuthStatus, isEmailAuthEnabled } from "./email-auth";
@@ -34,10 +35,11 @@ type PublicReadinessStatus = {
 };
 
 /**
- * The 27 durable application tables are the floor, not an exact count. Every approved additive
- * migration adds RLS tables (live mutes, schedules, graduation, posters...), and an exact match
- * silently turned production readiness off after each one. Fewer tables still fails closed, and
- * the exact catalog checks live in critical_contract_ready.
+ * The historical 27-table floor remains a compatibility check, not current coverage.
+ * checkBackendReadiness additionally requires the whole exact actual49 source/runtime
+ * contract whenever any current-only marker is present, or the complete approved
+ * product successor and owner-only0063 seal on ANY product marker. Neither predecessor
+ * health nor an isolated field/helper is product readiness. Native/provider acceptance is separate.
  */
 export const MIN_APP_TABLE_COUNT = 27;
 
@@ -106,6 +108,10 @@ export async function checkBackendReadiness(
         deadline,
       );
       evidence = result.rows[0] ?? null;
+    }
+    const source = await getSourceOperationalStatus(database, deadline);
+    if (evidence && source.required && !source.ready) {
+      evidence = { ...evidence, critical_contract_ready: false };
     }
   } catch {
     // Readiness is fail-closed; raw driver errors never reach the response.

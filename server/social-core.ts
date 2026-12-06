@@ -6,7 +6,7 @@
 import { repairCircleGovernance } from "./circle-governance";
 import { loadPostVideoPoster } from "./post-video-posters";
 import { SocialMediaEncryptionUnavailableError } from "./media-errors";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 
 import {
   createCipheriv,
@@ -45,6 +45,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { apiError } from "./api-error";
+import { assertPlatformUploadSize } from "./platform-settings";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 
@@ -390,7 +391,7 @@ export async function displayProfileWithDb(
   if (existing) return existing;
 
   const userRows = await db
-    .select({ name: users.name })
+    .select({ name: users.name, operatorVerified: users.operatorVerified })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
@@ -403,6 +404,9 @@ export async function displayProfileWithDb(
     avatar: DEFAULT_AVATAR,
     followers: 0,
     following: 0,
+    ...(typeof userRows[0]?.operatorVerified === "boolean"
+      ? { operatorVerified: userRows[0].operatorVerified }
+      : {}),
     ...(viewerId ? { isFollowing: false } : {}),
   };
 }
@@ -606,6 +610,7 @@ export async function assertMediaOwnership(
       storageKey: socialUploads.storageKey,
       url: socialUploads.url,
       mimeType: socialUploads.mimeType,
+      bytes: socialUploads.bytes,
     })
     .from(socialUploads)
     .where(
@@ -627,6 +632,10 @@ export async function assertMediaOwnership(
   if (upload.storageKey !== key || upload.url !== media) {
     apiError("FORBIDDEN", "Media must match the recorded managed upload URL");
   }
+  // Storage admission is not a permanent attachment permission. Recheck the
+  // recorded verified byte count while the existing owner upload lock is held.
+  // The v2 settings reader adds no settings-row lock to this lock order.
+  await assertPlatformUploadSize(db, upload.bytes);
   return upload;
 }
 
@@ -636,7 +645,12 @@ export async function findProfileWithDb(
   viewerId: number | null = null,
 ): Promise<Profile | null> {
   const profileRows = await db
-    .select()
+    .select({
+      ...getTableColumns(profiles),
+      // Public presentation only. Callers retain their existing Profile/author
+      // visibility checks; no identity, age or authorization derives from this.
+      operatorVerified: sql<boolean>`(SELECT ${users.operatorVerified} FROM ${users} WHERE ${users.id} = ${profiles.userId} LIMIT 1)`,
+    })
     .from(profiles)
     .where(eq(profiles.userId, userId))
     .limit(1);
@@ -673,6 +687,9 @@ export async function findProfileWithDb(
     bio: profile.bio,
     avatar: profile.avatar,
     ...(profile.cover ? { cover: profile.cover } : {}),
+    ...(typeof profile.operatorVerified === "boolean"
+      ? { operatorVerified: profile.operatorVerified }
+      : {}),
     followers: countValue(followersResult[0]?.total),
     following: countValue(followingResult[0]?.total),
     ...(viewerId ? { isFollowing: followingRows.length > 0 } : {}),

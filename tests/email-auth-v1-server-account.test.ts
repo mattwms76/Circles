@@ -29,6 +29,7 @@ const user: User = {
   role: "user",
   createdAt: new Date(),
   updatedAt: new Date(),
+  operatorVerified: false,
   lastSignedIn: new Date(),
 };
 const servers: Server[] = [];

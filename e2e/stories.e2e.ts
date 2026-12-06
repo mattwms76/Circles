@@ -185,6 +185,7 @@ beforeAll(async () => {
       role: "user",
       createdAt: now,
       updatedAt: now,
+      operatorVerified: false,
       lastSignedIn: now,
     });
   for (let id = 1; id <= 7; id++)

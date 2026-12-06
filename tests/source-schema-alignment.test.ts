@@ -570,14 +570,14 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 37 canonical tables, 253 columns, eight enums, 42 FKs, 37 PKs and 24 checks", () => {
+  it("retains exactly 37 canonical tables, 255 columns, eight enums, 42 FKs, 37 PKs and 24 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
     // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
     expect(configs).toHaveLength(37);
     expect(byName.size).toBe(37);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(253); // +2 space columns (posts, socialUploads) from drizzle/0005_content_space.sql
+    ).toBe(255); // Existing253 + users.operatorVerified and circles.paused from operations0062.
     expect(actualForeignKeys()).toHaveLength(42);
     expect(
       configs.reduce(
@@ -824,7 +824,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
     expect(query.sql).not.toContain('"createdAt"');
   });
 
-  it("preserves the exported static User and InsertUser contract", () => {
+  it("extends exported User and InsertUser with the approved badge field", () => {
     type ExpectedUser = {
       id: number;
       openId: string;
@@ -834,6 +834,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
       role: "user" | "admin";
       createdAt: Date;
       updatedAt: Date;
+      operatorVerified: boolean;
       lastSignedIn: Date;
     };
     type ExpectedInsertUser = {
@@ -845,6 +846,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
       role?: "user" | "admin";
       createdAt?: Date;
       updatedAt?: Date;
+      operatorVerified?: boolean;
       lastSignedIn?: Date;
     };
     expectTypeOf<User>().toEqualTypeOf<ExpectedUser>();

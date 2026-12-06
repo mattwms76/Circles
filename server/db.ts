@@ -161,10 +161,34 @@ export async function upsertUserInTransaction(
     await assertPlatformFeature(transaction, "registrationsOpen");
   }
 
-  await transaction.insert(users).values(values).onConflictDoUpdate({
-    target: users.openId,
-    set: updateSet,
-  });
+  // Drizzle includes every mapped column (even DEFAULT) in INSERT target lists.
+  // Keep the protected badge entirely outside runtime INSERT/UPDATE targets.
+  // Missing old fields retain their database defaults; explicit null still clears.
+  const updates = [
+    sql`"lastSignedIn" = ${updateSet.lastSignedIn}`,
+    sql`"updatedAt" = ${updateSet.updatedAt}`,
+  ];
+  for (const field of ["name", "email", "loginMethod"] as const) {
+    if (updateSet[field] !== undefined) {
+      updates.push(sql`${sql.identifier(field)} = ${updateSet[field]}`);
+    }
+  }
+  if (updateSet.role !== undefined) {
+    updates.push(sql`"role" = ${updateSet.role}`);
+  }
+  await transaction.execute(sql`
+    INSERT INTO circles_app.users
+      ("openId", name, email, "loginMethod", role, "lastSignedIn")
+    VALUES (
+      ${values.openId},
+      ${values.name === undefined ? sql`DEFAULT` : values.name},
+      ${values.email === undefined ? sql`DEFAULT` : values.email},
+      ${values.loginMethod === undefined ? sql`DEFAULT` : values.loginMethod},
+      ${values.role === undefined ? sql`DEFAULT` : values.role},
+      ${values.lastSignedIn}
+    )
+    ON CONFLICT ("openId") DO UPDATE SET ${sql.join(updates, sql`, `)}
+  `);
   // A new account whose email was refused as under-16 starts refused too, whatever sign-in
   // method created it. The email lock above serializes this with the age step.
   if (

@@ -71,6 +71,8 @@ export const users = circlesApp.table("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: userRole("role").default("user").notNull(),
+  /** Operator-approved public badge only; not KYC, auth verification or privilege. */
+  operatorVerified: boolean("operatorVerified").default(false).notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
   lastSignedIn: timestamp("lastSignedIn", { withTimezone: true })
@@ -156,6 +158,8 @@ export const circles = circlesApp.table(
     category: varchar("category", { length: 80 }).notNull(),
     privacy: circlePrivacy("privacy").notNull().default("public"),
     image: varchar("image", { length: 2048 }).notNull().default(""),
+    /** Blocks new posting/live admission; authorized reads and cleanup remain. */
+    paused: boolean("paused").default(false).notNull(),
     color: varchar("color", { length: 32 }).notNull().default("#ED604A"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -5,6 +5,7 @@ import { circles, comments, messages, posts, users } from "../drizzle/schema";
 import { streams } from "../drizzle/live-schema";
 import {
   endLiveStreamsInTransaction,
+  endLiveStreamsForHostInTransaction,
   finalizeEndedStreamsPostCommit,
   type EndedStreamNotice,
 } from "./live-stream-ending";
@@ -28,6 +29,7 @@ import { isBlockedEitherWay } from "./dm-safety-service";
 import { upsertSafetyReport } from "./safety-reports";
 import {
   assertTakedownNotPurged,
+  removedContentHoldReady,
   upsertAdminTakedown,
 } from "./removed-content-hold";
 import { reportableTargetSubject } from "./social-service";
@@ -270,6 +272,54 @@ async function recordAdminAction(
   });
 }
 
+/** Match case -> appeal -> unique hold -> post, never hold -> case. */
+async function lockPostTakedownLifecycle(
+  tx: CirclesTransaction,
+  adminId: number,
+  postId: number,
+  reason: string,
+) {
+  await tx.execute(sql`
+    select id from circles_app."moderationCases"
+    where "postId" = ${postId} or "sourcePostId" = ${postId}
+    order by id for update
+  `);
+  await tx.execute(sql`
+    select appeal.id from circles_app."moderationAppeals" appeal
+    join circles_app."moderationCases" mod_case on mod_case.id = appeal."caseId"
+    where mod_case."postId" = ${postId} or mod_case."sourcePostId" = ${postId}
+    order by appeal.id for update of appeal
+  `);
+  // The upsert arbitrates a missing hold before locking the post. A later
+  // refusal rolls it back. Its bounded SET never moves the first hold clock.
+  await upsertAdminTakedown(tx, {
+    targetType: "post",
+    targetId: postId,
+    reason: reason.trim(),
+    takenDownBy: adminId,
+  });
+  const ready = await removedContentHoldReady(tx);
+  const held = await tx.execute<{ source: string; purged: boolean }>(sql`
+    select source, ${ready ? sql`"purgedAt" is not null` : sql`false`} as purged
+    from circles_app."contentTakedowns"
+    where "targetType" = 'post' and "targetId" = ${postId} for update
+  `);
+  if (!held.rows[0]) fail("CONFLICT", "Removal changed during review");
+  if (held.rows[0]?.purged) {
+    fail("CONFLICT", "Permanently purged content cannot be taken down");
+  }
+  if (held.rows[0]?.source === "author_deleted") {
+    fail("FORBIDDEN", "Author-deleted content cannot be taken down");
+  }
+  const [post] = await tx
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1)
+    .for("update");
+  if (!post) fail("NOT_FOUND", "Content not found");
+}
+
 async function takedownWithTx(
   tx: CirclesTransaction,
   adminId: number,
@@ -278,17 +328,20 @@ async function takedownWithTx(
   reason: string,
   reportId: number | null,
 ) {
-  if ((await targetPreview(tx, targetType, targetId)) === null) {
-    fail("NOT_FOUND", "Content not found");
+  if (targetType === "post") {
+    await lockPostTakedownLifecycle(tx, adminId, targetId, reason);
+  } else {
+    if ((await targetPreview(tx, targetType, targetId)) === null) {
+      fail("NOT_FOUND", "Content not found");
+    }
+    // Other target kinds retain their existing behavior; G10 grants only post.
+    await upsertAdminTakedown(tx, {
+      targetType,
+      targetId,
+      reason: reason.trim(),
+      takenDownBy: adminId,
+    });
   }
-  // Takes over a circle moderator's removal so the admin decision is what stands (an overturned
-  // circle appeal no longer lifts it), keeping its hold clock. Author deletions stay as they are.
-  await upsertAdminTakedown(tx, {
-    targetType,
-    targetId,
-    reason: reason.trim(),
-    takenDownBy: adminId,
-  });
   const ended =
     targetType === "live_stream"
       ? await endLiveStreamsInTransaction(tx, [targetId])
@@ -304,6 +357,43 @@ async function takedownWithTx(
   return ended;
 }
 
+/** Admission is advisory: lock and re-read source admin authority in the write transaction. */
+async function lockSafetyAdmin(tx: CirclesTransaction, adminId: number) {
+  const [actor] = await tx
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, adminId))
+    .limit(1)
+    .for("no key update");
+  if (actor?.role !== "admin") {
+    fail("FORBIDDEN", "Current platform admin authority is required");
+  }
+}
+
+async function lockSuspensionTarget(
+  tx: CirclesTransaction,
+  adminId: number,
+  userId: number,
+) {
+  if (userId === adminId)
+    fail("BAD_REQUEST", "You cannot suspend your own account");
+  const [target] = await tx
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+    // Conflicts with role changes/deletion, but not an in-flight stream INSERT's
+    // FK KEY SHARE while we subsequently wait for that host's lease row.
+    .for("no key update");
+  if (!target) fail("NOT_FOUND", "Account not found");
+  if (target.role === "admin") {
+    fail(
+      "FORBIDDEN",
+      "Admin accounts must be demoted by an operator before suspension",
+    );
+  }
+}
+
 async function suspendWithTx(
   tx: CirclesTransaction,
   adminId: number,
@@ -311,32 +401,12 @@ async function suspendWithTx(
   reason: string,
   reportId: number | null,
 ) {
-  if (userId === adminId)
-    fail("BAD_REQUEST", "You cannot suspend your own account");
-  const target = await tx
-    .select({ id: users.id, role: users.role })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (!target[0]) fail("NOT_FOUND", "Account not found");
-  if (target[0].role === "admin") {
-    fail(
-      "FORBIDDEN",
-      "Admin accounts must be demoted by an operator before suspension",
-    );
-  }
+  await lockSuspensionTarget(tx, adminId, userId);
   await tx
     .insert(accountSuspensions)
     .values({ userId, reason: reason.trim(), suspendedBy: adminId })
     .onConflictDoNothing({ target: accountSuspensions.userId });
-  const live = await tx
-    .select({ id: streams.id })
-    .from(streams)
-    .where(and(eq(streams.hostId, userId), eq(streams.status, "live")));
-  const ended = await endLiveStreamsInTransaction(
-    tx,
-    live.map((row) => row.id),
-  );
+  const ended = await endLiveStreamsForHostInTransaction(tx, userId);
   await recordAdminAction(tx, {
     adminId,
     action: "suspend",
@@ -375,7 +445,8 @@ async function closeReportsOnTarget(
 }
 
 /**
- * Resolves a report. `takedown` removes the reported content for everyone; `suspend` suspends
+ * Resolves a report. `takedown` hides normal content DTOs; reference-aware media
+ * authorization is unchanged. `suspend` suspends
  * the person responsible. Every open report on the same target is closed with the same outcome.
  */
 export async function resolveSafetyReport(
@@ -388,6 +459,47 @@ export async function resolveSafetyReport(
 ): Promise<{ status: "actioned" | "dismissed" }> {
   const db = await requireDb();
   const { status, ended } = await db.transaction(async (tx) => {
+    await lockSafetyAdmin(tx, adminId);
+    // Suspension uses actor -> target -> report, like the sealed Admin path.
+    // Read the subject without a report lock first, then verify it again under
+    // the report lock. Never introduce report -> target against target -> report.
+    let suspensionSubject: number | null = null;
+    let postTarget: number | null = null;
+    if (input.action === "takedown") {
+      const [candidate] = await tx
+        .select({
+          targetType: safetyReports.targetType,
+          targetId: safetyReports.targetId,
+          reason: safetyReports.reason,
+        })
+        .from(safetyReports)
+        .where(eq(safetyReports.id, input.reportId))
+        .limit(1);
+      if (!candidate) fail("NOT_FOUND", "Report not found");
+      if (candidate.targetType === "post") {
+        postTarget = candidate.targetId;
+        // Standalone takedown closes reports after lifecycle locks. A report
+        // takedown must use the same order, not report -> case/hold/post.
+        await lockPostTakedownLifecycle(
+          tx,
+          adminId,
+          postTarget,
+          input.note ?? candidate.reason,
+        );
+      }
+    }
+    if (input.action === "suspend") {
+      const [candidate] = await tx
+        .select({ subjectUserId: safetyReports.subjectUserId })
+        .from(safetyReports)
+        .where(eq(safetyReports.id, input.reportId))
+        .limit(1);
+      if (!candidate) fail("NOT_FOUND", "Report not found");
+      suspensionSubject = candidate.subjectUserId;
+      if (suspensionSubject === null)
+        fail("NOT_FOUND", "This account no longer exists");
+      await lockSuspensionTarget(tx, adminId, suspensionSubject);
+    }
     const rows = await tx
       .select()
       .from(safetyReports)
@@ -398,6 +510,20 @@ export async function resolveSafetyReport(
     if (!report) fail("NOT_FOUND", "Report not found");
     if (report.status !== "open") {
       fail("CONFLICT", "Report has already been resolved");
+    }
+    if (
+      input.action === "takedown" &&
+      ((postTarget !== null &&
+        (report.targetType !== "post" || report.targetId !== postTarget)) ||
+        (postTarget === null && report.targetType === "post"))
+    ) {
+      fail("CONFLICT", "Report target changed during review");
+    }
+    if (
+      input.action === "suspend" &&
+      report.subjectUserId !== suspensionSubject
+    ) {
+      fail("CONFLICT", "Report subject changed during review");
     }
     const note = input.note ?? report.reason;
     let endedStreams: EndedStreamNotice[] = [];
@@ -460,6 +586,7 @@ export async function takedownContent(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   const ended = await db.transaction(async (tx) => {
+    await lockSafetyAdmin(tx, adminId);
     const endedStreams = await takedownWithTx(
       tx,
       adminId,
@@ -521,6 +648,7 @@ export async function suspendAccount(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   const ended = await db.transaction(async (tx) => {
+    await lockSafetyAdmin(tx, adminId);
     const endedStreams = await suspendWithTx(tx, adminId, userId, reason, null);
     await closeReportsOnTarget(tx, adminId, "user", userId, "actioned", reason);
     return endedStreams;
@@ -536,6 +664,14 @@ export async function unsuspendAccount(
 ): Promise<{ success: true }> {
   const db = await requireDb();
   await db.transaction(async (tx) => {
+    await lockSafetyAdmin(tx, adminId);
+    const [target] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+      .for("no key update");
+    if (!target) fail("NOT_FOUND", "Account not found");
     await tx
       .delete(accountSuspensions)
       .where(eq(accountSuspensions.userId, userId));

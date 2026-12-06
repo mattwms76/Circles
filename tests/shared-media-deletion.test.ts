@@ -9,7 +9,10 @@ import {
   it,
   vi,
 } from "vitest";
-import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
+import {
+  hasSocialPostgres17,
+  startSocialPostgresFixture,
+} from "./social-pg-fixture";
 import {
   drainMediaDeletionJobs,
   drizzleMediaDeletionStore,
@@ -68,6 +71,7 @@ async function seedSharedUpload(postRows: { id: number; media: string }[]) {
      values (7,$1,$2,'image/jpeg',1024,now())`,
     [STORAGE_KEY, MEDIA_URL],
   );
+  await fixture.seedAdultAges();
   for (const post of postRows) {
     await fixture.pool.query(
       `insert into circles_app.posts (id,"authorId",text,media,"mediaType") values ($1,7,'post',$2,'photo')`,
@@ -84,13 +88,14 @@ async function deletionJobCount() {
   return rows.rows[0].total as number;
 }
 
-describe.skipIf(!hasPostgres16)(
+describe.skipIf(!hasSocialPostgres17)(
   "deleting a post preserves media still referenced elsewhere",
   () => {
     beforeAll(async () => {
       fixture = await startSocialPostgresFixture();
       seam.db = fixture.db;
-      await fixture.pool.query(MEDIA_DELETION_JOBS_DDL_STATEMENTS!.join("\n"));
+      //0034 is already installed; do not mutate its exact approved grants.
+      void MEDIA_DELETION_JOBS_DDL_STATEMENTS;
     }, 60_000);
 
     afterAll(async () => {

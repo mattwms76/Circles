@@ -26,6 +26,11 @@ export type ModerationCase = {
   postId: number | null;
   status: ModerationStatus;
   reportCount: number;
+  /** Derived only; absent on an older server, null when threshold cannot be certified. */
+  reviewRequired?: boolean | null;
+  reviewThreshold?: number | null;
+  /** Current unique source reports for an open case; stored reportCount is historical. */
+  currentOpenReportCount?: number | null;
   createdAt: string;
   lastReportedAt: string;
   resolvedAt: string | null;

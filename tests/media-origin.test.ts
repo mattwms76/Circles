@@ -31,6 +31,7 @@ function authenticatedMediaFixtureContext(): TrpcContext {
       role: "user",
       createdAt: now,
       updatedAt: now,
+      operatorVerified: false,
       lastSignedIn: now,
     },
     req: {} as TrpcContext["req"],

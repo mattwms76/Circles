@@ -37,6 +37,7 @@ import {
 import { recordModerationReport } from "./moderation-events";
 import { attachCirclePromptResponse } from "./circle-prompt";
 import { circleRowOrThrow } from "./social-circles";
+import { lockPostRemovalCases, loadTakedownHold } from "./removed-content-hold";
 import {
   canReadCircleContent,
   membershipRoleWithDb,
@@ -73,6 +74,7 @@ import {
 } from "./post-video-posters";
 import { apiError } from "./api-error";
 import { pgErrorCode } from "./db-errors";
+import { assertCircleActivityAllowed } from "./circle-pause";
 
 const POST_PUBLISH_OPERATION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{15,95}$/;
 
@@ -413,7 +415,7 @@ export async function createPost(
     postId = await db.transaction(async (tx) => {
       // Preserve the established circle-parent lock before all membership and publication writes.
       if (normalized.circleId) {
-        const { role } = await lockCircleAccessForProtectedMutation(
+        const { circle, role } = await lockCircleAccessForProtectedMutation(
           tx,
           userId,
           normalized.circleId,
@@ -424,6 +426,7 @@ export async function createPost(
             "Only approved members may post to this circle",
           );
         }
+        assertCircleActivityAllowed(circle.paused);
       }
       const upload = await assertPostMediaTypeOwnership(
         tx,
@@ -627,7 +630,16 @@ export async function deletePost(
       userId,
       postId,
     );
-    await deletePostWithAuthority(tx, userId, post, role);
+    await lockPostRemovalCases(tx, postId);
+    await loadTakedownHold(tx, "post", postId, { lock: true });
+    const [current] = await tx
+      .select({ id: posts.id, authorId: posts.authorId, media: posts.media })
+      .from(posts)
+      .where(eq(posts.id, postId))
+      .limit(1);
+    if (!current || current.authorId !== post.authorId)
+      apiError("NOT_FOUND", "Post not found");
+    await deletePostWithAuthority(tx, userId, current, role);
   });
   return { success: true };
 }
@@ -708,12 +720,22 @@ async function deletePostWithAuthority(
     });
     return;
   }
+  // Soft deletion above arbitrates a missing hold before any post lock. Hard
+  // deletion never creates a hold; lock/re-read only now, after cases/appeals.
+  const [locked] = await tx
+    .select({ id: posts.id, authorId: posts.authorId, media: posts.media })
+    .from(posts)
+    .where(eq(posts.id, post.id))
+    .limit(1)
+    .for("update");
+  if (!locked || locked.authorId !== userId)
+    apiError("NOT_FOUND", "Post not found");
   // Read the poster before the post row (and, by cascade, its poster link) is deleted.
   const poster = await loadPostVideoPoster(tx, post.id);
   await tx.delete(posts).where(eq(posts.id, post.id));
   // The row and its route are gone; physical object deletion is queued in this same
   // transaction and confirmed later through the operator capability (server/media-deletion).
-  await releaseDeletedPostMedia(tx, post.media ?? null, reason);
+  await releaseDeletedPostMedia(tx, locked.media ?? null, reason);
   await releaseDeletedPostMedia(tx, poster, reason);
 }
 

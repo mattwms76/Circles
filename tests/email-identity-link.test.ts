@@ -146,6 +146,7 @@ function user(id: number, openId: string, email = identity.email): User {
     role: "user",
     createdAt: new Date(),
     updatedAt: new Date(),
+    operatorVerified: false,
     lastSignedIn: new Date(),
   };
 }

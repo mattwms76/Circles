@@ -1,42 +1,51 @@
-import type { PlatformStatus } from "@/shared/platform-settings";
+import {
+  parseMobileFeatureSettings,
+  PLATFORM_UPLOAD_HARD_CAP_MB,
+  type PlatformStatus,
+} from "../shared/platform-settings";
 import type { CreateMode } from "@/lib/feed-ui-helpers";
 import { t } from "./i18n";
 
-/** Advisory UX only. Every restricted write is independently checked by the API. */
+/** Advisory UX only. The API independently checks every admission/recheck. */
 export function platformCreationIssue(
   status: PlatformStatus | undefined,
   mode: CreateMode,
-  hasMedia = false,
+  _hasMedia = false,
 ): string | null {
-  if (!status) {
-    return (mode !== "post" && mode !== "story") || hasMedia
-      ? t("shell.checkingCreationAvailabilityPleaseTryAgain")
-      : null;
+  if (!status) return t("shell.checkingCreationAvailabilityPleaseTryAgain");
+  if (status.settings?.maintenanceMode) {
+    return t("shell.circlesIsUndergoingMaintenance");
+  }
+  if (status.writeAvailability === "unavailable") {
+    return t("shell.creationSettingsAreTemporarilyUnavailablePlease");
   }
   if (mode === "live" && status.liveAvailability === "unavailable") {
     return t("shell.liveIsUnavailableUntilSignedIos");
   }
+  // Legacy explicitly inactive status remains compatible. New servers always
+  // report writeAvailability, including off-mode on armed runtimes.
   if (status.integration === "inactive") return null;
-  if (!status.feature_readiness || !status.settings) {
-    return (mode !== "post" && mode !== "story") || hasMedia
-      ? t("shell.creationSettingsAreTemporarilyUnavailablePlease")
-      : null;
+  const settings = parseMobileFeatureSettings(status.settings);
+  if (!status.feature_readiness || !settings) {
+    return t("shell.creationSettingsAreTemporarilyUnavailablePlease");
   }
-  if (mode === "circle" && !status.settings.circleCreationEnabled) {
+  if (mode === "circle" && !settings.circleCreationEnabled) {
     return t("shell.creatingNewCirclesIsTemporarilyPaused");
   }
-  if (mode === "live" && !status.settings.liveStreamingEnabled) {
+  if (mode === "live" && !settings.liveStreamingEnabled) {
     return t("shell.startingNewLiveConversationsIsTemporarily");
   }
   return null;
 }
 
+/** Metadata cap only, never permission to upload when creation has an issue. */
 export function platformUploadLimitMb(
   status: PlatformStatus | undefined,
 ): number {
+  const settings = parseMobileFeatureSettings(status?.settings);
   return status?.integration === "active" &&
     status.feature_readiness &&
-    status.settings
-    ? status.settings.maxUploadMb
-    : 20;
+    settings
+    ? settings.maxUploadMb
+    : PLATFORM_UPLOAD_HARD_CAP_MB;
 }

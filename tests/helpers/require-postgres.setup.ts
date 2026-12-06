@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { fixturePostgresEnvironment } from "./approved-products-source-fixture";
 
 /**
  * With CIRCLES_REQUIRE_POSTGRES=1 (set by `pnpm test:ci`), a missing PostgreSQL server binary is
@@ -9,14 +10,14 @@ import { join } from "node:path";
  */
 const REQUIRED = [
   {
-    name: "PostgreSQL 17",
+    name: "PostgreSQL17.11 current safety fixture",
     env: "CIRCLES_SAFETY_PG_BIN",
     fallback: "/usr/lib/postgresql/17/bin",
   },
   {
-    name: "PostgreSQL 16",
+    name: "PostgreSQL17.11 current approved social fixture",
     env: "CIRCLES_SOCIAL_PG_BIN",
-    fallback: "/usr/lib/postgresql/16/bin",
+    fallback: "/usr/lib/postgresql/17/bin",
   },
 ];
 
@@ -38,8 +39,16 @@ export default function setup(): void {
   }
   const missing = REQUIRED.filter(({ env, fallback }) => {
     const bin = process.env[env] || fallback;
-    return !(
-      existsSync(join(bin, "initdb")) && existsSync(join(bin, "postgres"))
+    if (!(existsSync(join(bin, "initdb")) && existsSync(join(bin, "postgres"))))
+      return true;
+    const version = spawnSync(join(bin, "postgres"), ["--version"], {
+      encoding: "utf8",
+      env: fixturePostgresEnvironment(bin),
+      timeout: 10_000,
+    });
+    return (
+      version.status !== 0 ||
+      version.stdout.trim() !== "postgres (PostgreSQL) 17.11"
     );
   }).map(({ name }) => name);
   if (missing.length > 0) {

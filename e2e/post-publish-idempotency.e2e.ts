@@ -330,6 +330,7 @@ beforeAll(async () => {
       role: "user",
       createdAt: now,
       updatedAt: now,
+      operatorVerified: false,
       lastSignedIn: now,
     });
   }

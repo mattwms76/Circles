@@ -32,6 +32,8 @@ describe("CBA-11 sanitized relay deployment readiness", () => {
       rows: [
         {
           runtime_role: "circles_app_runtime",
+          required: false, // Explicit legacy27 marker absence, not actual49 proof.
+          approved_products_required: false,
           app_table_count: 27,
           oauth_store_ready: true,
           rate_limit_store_ready: true,

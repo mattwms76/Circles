@@ -104,7 +104,8 @@ describe.skipIf(!hasSafetyPostgres)(
       );
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      // Cohort: unchanged frozen b22 source through 0060, including exact G11 catalog.
+      fixture = await startSafetyPostgres("approved-products-with-old-hold");
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {

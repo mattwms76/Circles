@@ -47,7 +47,14 @@ import {
   APPEAL_WINDOW_CLOSED_MESSAGE,
   loadTakedownHold,
   publicHold,
+  removedContentHoldReady,
 } from "./removed-content-hold";
+import {
+  deriveReportReviewFlag,
+  readCurrentOpenReportCounts,
+  readCurrentReportReviewThreshold,
+  type ReportReviewFlag,
+} from "./report-review-threshold";
 
 /** The post a case is about. "postId" is cleared when the post is purged; sourcePostId stays. */
 function casePostId(row: { postId: number | null; sourcePostId: number }) {
@@ -200,6 +207,25 @@ function normalizeResolution(input: ModerationResolution): {
   return { circleId, caseId, decision: input.decision, note };
 }
 
+/** Read-only prioritization. Existing case status/count/history are never rewritten. */
+async function reviewFlags(
+  tx: CirclesTransaction,
+  cases: readonly ModerationCaseRow[],
+): Promise<Map<number, ReportReviewFlag>> {
+  const threshold = await readCurrentReportReviewThreshold(tx);
+  const counts = await readCurrentOpenReportCounts(tx, cases);
+  return new Map(
+    cases.map((row) => [
+      row.id,
+      deriveReportReviewFlag(
+        row.status,
+        counts.get(row.sourcePostId) ?? null,
+        threshold,
+      ),
+    ]),
+  );
+}
+
 async function caseForCircleOrNotFound(
   tx: CirclesTransaction,
   circleId: number,
@@ -248,10 +274,14 @@ export async function listModerationCases(
       .limit(normalized.limit + 1);
     const pageRows = rows.slice(0, normalized.limit);
     const last = pageRows[pageRows.length - 1];
+    const flags = await reviewFlags(tx, pageRows);
     return {
       circleId: normalized.circleId,
       viewerScope: viewerId,
-      items: pageRows.map((row) => mapCase(row, viewerId)),
+      items: pageRows.map((row) => ({
+        ...mapCase(row, viewerId),
+        ...flags.get(row.id),
+      })),
       nextCursor:
         rows.length > normalized.limit && last ? { id: last.id } : null,
     };
@@ -273,6 +303,7 @@ export async function getModerationCaseDetail(
       normalized.circleId,
       normalized.caseId,
     );
+    const flags = await reviewFlags(tx, [row]);
     const actionRows = await tx
       .select({
         id: moderationActions.id,
@@ -320,7 +351,7 @@ export async function getModerationCaseDetail(
     return {
       circleId: normalized.circleId,
       viewerScope: viewerId,
-      item: mapCase(row, viewerId),
+      item: { ...mapCase(row, viewerId), ...flags.get(row.id) },
       post,
       reasons: [...row.reasons],
       history,
@@ -517,6 +548,7 @@ export async function submitModerationAppeal(
   const normalized = normalizeAppeal(input);
   const db = await requireDb();
   return db.transaction(async (tx) => {
+    await removedContentHoldReady(tx);
     const row = await caseForCircleOrNotFound(
       tx,
       normalized.circleId,
@@ -579,6 +611,7 @@ export async function decideModerationAppeal(
   let decidedAuthorId: number | null = null;
   let decidedOutcome: "upheld" | "overturned" | null = null;
   await db.transaction(async (tx) => {
+    await removedContentHoldReady(tx);
     await lockModeratorCircle(tx, viewerId, normalized.circleId);
     const row = await caseForCircleOrNotFound(
       tx,

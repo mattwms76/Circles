@@ -17,6 +17,34 @@ export type EndedStreamNotice = {
   recipientIds: number[];
 };
 
+async function lockEndingHostLease(tx: CirclesTransaction, hostId: number) {
+  await tx.insert(activeHostLeases).values({ hostId }).onConflictDoUpdate({
+    target: activeHostLeases.hostId,
+    set: { hostId },
+  });
+  await tx
+    .select({ hostId: activeHostLeases.hostId })
+    .from(activeHostLeases)
+    .where(eq(activeHostLeases.hostId, hostId))
+    .for("update");
+}
+
+/** Discover the live set after the host lease lock, not from a pre-lock snapshot. */
+export async function endLiveStreamsForHostInTransaction(
+  tx: CirclesTransaction,
+  hostId: number,
+): Promise<EndedStreamNotice[]> {
+  await lockEndingHostLease(tx, hostId);
+  const live = await tx
+    .select({ id: streams.id })
+    .from(streams)
+    .where(and(eq(streams.hostId, hostId), eq(streams.status, "live")));
+  return endLiveStreamsInTransaction(
+    tx,
+    live.map((row) => row.id),
+  );
+}
+
 /**
  * Ends live streams immediately, inside the caller's transaction (takedown, suspension and circle
  * deletion). The hosts' lease rows are locked first, in host order, matching the live paths'
@@ -38,14 +66,21 @@ export async function endLiveStreamsInTransaction(
   const hostIds = hosts.flatMap((row) =>
     row.hostId === null ? [] : [row.hostId],
   );
-  if (hostIds.length) {
-    await tx
-      .select({ hostId: activeHostLeases.hostId })
-      .from(activeHostLeases)
-      .where(inArray(activeHostLeases.hostId, hostIds))
-      .orderBy(asc(activeHostLeases.hostId))
-      .for("update");
+  for (const hostId of [...new Set(hostIds)].sort((a, b) => a - b)) {
+    await lockEndingHostLease(tx, hostId);
   }
+  // Match host reconciliation's createdAt/id order before updating several
+  // streams. The UPDATE planner alone does not provide a row-lock order.
+  await tx
+    .select({ id: streams.id })
+    .from(streams)
+    .where(and(inArray(streams.id, [...streamIds]), eq(streams.status, "live")))
+    .orderBy(
+      asc(streams.hostId),
+      sql`${streams.createdAt} desc`,
+      sql`${streams.id} desc`,
+    )
+    .for("update");
   const ended = await tx
     .update(streams)
     .set({ status: "ended", endedAt: new Date() })

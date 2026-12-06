@@ -7,7 +7,10 @@ import {
   it,
   vi,
 } from "vitest";
-import { hasPostgres16, startSocialPostgresFixture } from "./social-pg-fixture";
+import {
+  hasSocialPostgres17,
+  startSocialPostgresFixture,
+} from "./social-pg-fixture";
 
 const push = vi.hoisted(() => ({
   calls: [] as { userId: number; body: string }[],
@@ -30,14 +33,14 @@ async function seedCircleChat() {
   await fixture.pool.query(`
     insert into circles_app.users (id,"openId",name) values (1,'owner-1','Owner'),(2,'member-2','Member'),(3,'ex-3','Removed');
     insert into circles_app.profiles ("userId",name,handle,bio,avatar) values (1,'Owner','owner1','',''),(2,'Member','member2','',''),(3,'Removed','removed3','','');
-    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Chat circle','fixture','design','private','','green');
+    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color,space) values (10,1,'Chat circle','fixture','design','private','','green','adult');
     insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(10,2,'member');
     insert into circles_app.conversations (id,kind,"circleId") values (20,'circle',10);
     insert into circles_app."conversationParticipants" ("conversationId","userId") values (20,1),(20,2),(20,3);
   `);
 }
 
-describe.skipIf(!hasPostgres16)(
+describe.skipIf(!hasSocialPostgres17)(
   "circle chat push recipients come from current approved memberships",
   () => {
     beforeAll(async () => {
@@ -55,6 +58,7 @@ describe.skipIf(!hasPostgres16)(
         "truncate circles_app.users restart identity cascade",
       );
       await seedCircleChat();
+      await fixture.seedAdultAges();
     });
 
     it("does not push message text to a participant whose membership was removed", async () => {

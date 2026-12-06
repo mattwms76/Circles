@@ -8,7 +8,10 @@ import {
   vi,
 } from "vitest";
 import { readFileSync } from "node:fs";
-import { startSocialPostgresFixture, hasPostgres16 } from "./social-pg-fixture";
+import {
+  startSocialPostgresFixture,
+  hasSocialPostgres17,
+} from "./social-pg-fixture";
 import {
   createComment,
   getProfile,
@@ -56,7 +59,7 @@ async function waitForLock(pid: number) {
 async function seedChat() {
   await fixture.pool.query(`
     insert into circles_app.profiles ("userId",name,handle,bio,avatar) values (1,'One','one','',''),(2,'Two','two','','');
-    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Private chat','fixture','design','private','','green');
+    insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color,space) values (10,1,'Private chat','fixture','design','private','','green','adult');
     insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(10,2,'member');
     insert into circles_app.conversations (id,kind,"circleId") values (20,'circle',10);
     insert into circles_app."conversationParticipants" ("conversationId","userId") values (20,1);
@@ -64,14 +67,14 @@ async function seedChat() {
   `);
 }
 
-describe.skipIf(!hasPostgres16)(
-  "remediation11 social PostgreSQL 16 actual source boundary",
+describe.skipIf(!hasSocialPostgres17)(
+  "remediation11 social PostgreSQL17.11 whole approved product source boundary",
   () => {
     beforeAll(async () => {
       fixture = await startSocialPostgresFixture();
       seam.db = fixture.db;
       console.info(
-        `Social fixture PostgreSQL ${fixture.version}; restricted role source calls; disposable loopback only`,
+        `Social fixture PostgreSQL ${fixture.version}; restricted role source calls; disposable socket-only current product cohort`,
       );
     }, 60_000);
     afterAll(async () => {
@@ -86,6 +89,7 @@ describe.skipIf(!hasPostgres16)(
       await fixture.pool.query(
         `insert into circles_app.users (id,"openId",name) select i,'synthetic-'||i,'Person '||i from generate_series(1,400) i`,
       );
+      await fixture.seedAdultAges();
       fixture.trace.length = 0;
     });
 
@@ -158,7 +162,7 @@ describe.skipIf(!hasPostgres16)(
       insert into circles_app."conversationParticipants" ("conversationId","userId") select 1000+i,1 from generate_series(0,124) i;
       insert into circles_app."conversationParticipants" ("conversationId","userId") select 1000+i,10+i from generate_series(0,124) i;
       insert into circles_app.messages (id,"conversationId","authorId",text) select 2000+i,1000+i,10+i,'message '||i from generate_series(0,124) i;
-      insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color) values (10,1,'Private room','fixture','design','private','','green'),(11,2,'Forbidden room','fixture','design','private','','green');
+      insert into circles_app.circles (id,"ownerId",name,description,category,privacy,image,color,space) values (10,1,'Private room','fixture','design','private','','green','adult'),(11,2,'Forbidden room','fixture','design','private','','green','adult');
       insert into circles_app.memberships ("circleId","userId",role) values (10,1,'owner'),(11,1,'pending');
       insert into circles_app.conversations (id,kind,"circleId") values (1200,'circle',10),(1201,'circle',11);
       insert into circles_app."conversationParticipants" ("conversationId","userId") select 1200,i from generate_series(1,400) i;
@@ -440,7 +444,7 @@ describe.skipIf(!hasPostgres16)(
           let waiting = false;
           for (let tries = 0; tries < 100; tries++) {
             const rows = await fixture.pool.query(
-              "select count(*)::int as count from pg_stat_activity where application_name='remediation11-social-fixture' and wait_event_type='Lock'",
+              "select count(*)::int as count from pg_stat_activity where application_name='circles-safety-fixture' and wait_event_type='Lock'",
             );
             if (rows.rows[0].count > 0) {
               waiting = true;
