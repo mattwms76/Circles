@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-06",
+  "commit": "73be3283f19ed7d612faba5b982976bc9b42c1ce",
+  "tree": "2dc48225d1b2bfaa06f3c1691c2070e3eedea3eb",
+  "parent": "758bbb1525aecbdcfc1ce89e4b1157998b3807c0",
+  "branches": {
+    "main": "b22afaf8b0908afa7be2590e61d212f2cab58e0e",
+    "features": "758bbb1525aecbdcfc1ce89e4b1157998b3807c0",
+    "design": "73be3283f19ed7d612faba5b982976bc9b42c1ce"
+  },
+  "clean": true,
+  "source": "fresh read-only fetch of authorized GitHub branches; detached private audit copy",
+  "fresh_full_suite": false,
+  "historical_design_tests": {
+    "date": "2026-12-05",
+    "files": 492,
+    "cases": 3896,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "sha256": {
+    "package.json": "6c4e7f8bb32066b99f73e4bfa09b4df4241f1ca005824641d88e5914c21d5626",
+    "pnpm-lock.yaml": "66bc12c73a5fb9286d3614660ab83bb18ce18e3ae10a0db8559920832ea5b33b"
+  },
+  "publication_note": "Audit source and historical evidence only. This documentation save adds no application implementation and runs no production actions."
+}

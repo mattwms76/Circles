@@ -1,0 +1,24 @@
+[
+  {
+    "conclusion": "failure",
+    "created_at": "2026-12-05T16:52:27Z",
+    "event": "push",
+    "head_sha": "73be3283f19ed7d612faba5b982976bc9b42c1ce",
+    "html_url": "https://github.com/mattwms76/Circles/actions/runs/47544528222",
+    "id": 47544528222,
+    "name": "Circles CI",
+    "status": "completed",
+    "updated_at": "2026-12-05T16:52:30Z"
+  },
+  {
+    "conclusion": "failure",
+    "created_at": "2026-12-05T16:52:27Z",
+    "event": "push",
+    "head_sha": "73be3283f19ed7d612faba5b982976bc9b42c1ce",
+    "html_url": "https://github.com/mattwms76/Circles/actions/runs/47544528217",
+    "id": 47544528217,
+    "name": "Circles current-feature regression evidence",
+    "status": "completed",
+    "updated_at": "2026-12-05T16:52:30Z"
+  }
+]
