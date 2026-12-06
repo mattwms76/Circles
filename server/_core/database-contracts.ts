@@ -1,5 +1,65 @@
 import { getDb } from "../db";
 import { withOperationDeadline } from "./bounded-network";
+import {
+  SOURCE_ACTUAL49_CATALOG_SQL,
+  SOURCE_ACTUAL49_MARKERS_SQL,
+} from "./source-operations-contract";
+
+import {
+  APPROVED_PRODUCTS_MARKERS_SQL,
+  APPROVED_PRODUCTS_READINESS_SQL,
+} from "./approved-products-operations-contract";
+
+export type SourceOperationalStatus = { required: boolean; ready: boolean };
+
+/** Whole successor selection: a single field/helper/origin marker never permits old fallback. */
+export const SOURCE_OPERATIONAL_MARKERS_SQL = `
+  SELECT legacy.required AS required, product.required AS approved_products_required
+  FROM (${SOURCE_ACTUAL49_MARKERS_SQL}) legacy
+  CROSS JOIN (${APPROVED_PRODUCTS_MARKERS_SQL}) product
+  LIMIT 1
+`;
+
+/** Fresh source/runtime metadata only. No ops grants or historical repinning. */
+export async function getSourceOperationalStatus(
+  database: NonNullable<Awaited<ReturnType<typeof getDb>>> | null,
+  deadlineMs = 5_000,
+): Promise<SourceOperationalStatus> {
+  if (!database) return { required: true, ready: false };
+  try {
+    const markers = await withOperationDeadline(
+      database.$client.query<{
+        required: boolean;
+        approved_products_required: boolean;
+      }>(SOURCE_OPERATIONAL_MARKERS_SQL),
+      deadlineMs,
+    );
+    const required = markers.rows[0]?.required;
+    const productsRequired = markers.rows[0]?.approved_products_required;
+    // Missing or malformed selection evidence cannot silently select a predecessor.
+    if (productsRequired !== true && productsRequired !== false)
+      return { required: true, ready: false };
+    if (productsRequired === true) {
+      const result = await withOperationDeadline(
+        database.$client.query<{ ready: boolean }>(
+          APPROVED_PRODUCTS_READINESS_SQL,
+        ),
+        deadlineMs,
+      );
+      return { required: true, ready: result.rows[0]?.ready === true };
+    }
+    // Only explicit absence permits legacy floor compatibility, never current coverage.
+    if (required === false) return { required: false, ready: false };
+    if (required !== true) return { required: true, ready: false };
+    const result = await withOperationDeadline(
+      database.$client.query<{ ready: boolean }>(SOURCE_ACTUAL49_CATALOG_SQL),
+      deadlineMs,
+    );
+    return { required: true, ready: result.rows[0]?.ready === true };
+  } catch {
+    return { required: true, ready: false };
+  }
+}
 
 /** Source-owned fingerprint of the exact 0004 message-authorization trigger body. */
 export const MESSAGE_AUTHORIZATION_FUNCTION_PROSRC_MD5 =

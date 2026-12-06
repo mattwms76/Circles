@@ -234,6 +234,9 @@ export async function listProfilesPage(
   };
 }
 
+// operatorVerified is a source-owned public badge, not a profile draft field.
+// Keep this input and the explicit profiles-only write whitelist independent
+// from operator approval, authentication, provider verification and age records.
 export async function updateProfile(
   userId: number,
   input: { name: string; handle: string; bio: string; avatar?: string },

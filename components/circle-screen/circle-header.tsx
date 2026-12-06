@@ -86,6 +86,9 @@ export function CircleHeader({
             : ""}
         </T>
       </View>
+      {group.paused === true && (
+        <StatusMessage message={t("circle.pausedActivityNotice")} tone="info" />
+      )}
       <View style={{ gap: SPACE[4] }}>
         <T
           testID="circle-description"
@@ -146,6 +149,7 @@ export function CircleHeader({
               secondary
               icon="add"
               onPress={() => router.push(`/create?circleId=${circleId}`)}
+              disabled={group.paused === true}
               style={{ flex: 1 }}
             />
           </>

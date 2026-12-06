@@ -68,6 +68,14 @@ describe("platform registration same-identity serialization", () => {
       const transactionName = `tx${transactionNumber}`;
       const execute = vi.fn(async (query: SQL) => {
         const compiled = new PgDialect().sqlToQuery(query);
+        if (
+          compiled.sql.trimStart().startsWith("INSERT INTO circles_app.users")
+        ) {
+          expect(compiled.sql).not.toContain('"operatorVerified"');
+          events.push(`${transactionName}:upsert`);
+          users.add(sourceOpenId);
+          return;
+        }
         executedLocks.push({ sql: compiled.sql, params: compiled.params });
 
         if (advisoryLockHolder !== null) {
@@ -86,13 +94,7 @@ describe("platform registration same-identity serialization", () => {
       const where = vi.fn(() => ({ for: rowLock }));
       const from = vi.fn(() => ({ where }));
       const select = vi.fn(() => ({ from }));
-      const onConflictDoUpdate = vi.fn(async () => {
-        events.push(`${transactionName}:upsert`);
-        users.add(sourceOpenId);
-      });
-      const values = vi.fn(() => ({ onConflictDoUpdate }));
-      const insert = vi.fn(() => ({ values }));
-      const tx = { execute, insert, select };
+      const tx = { execute, select };
       transactions.push(tx);
 
       await work(tx);

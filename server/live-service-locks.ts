@@ -11,6 +11,7 @@ import { circles, memberships } from "../drizzle/schema";
 
 import { assertPlatformFeature } from "./platform-settings";
 import { requireDb } from "./require-db";
+import { assertCircleActivityAllowed } from "./circle-pause";
 
 import {
   assertUserVisibleToViewer,
@@ -72,6 +73,7 @@ export async function lockLiveStream(
 export type LockedLiveCircleAccess = Readonly<{
   privacy: "public" | "private";
   role: CircleMembershipRole | null;
+  paused: boolean;
 }>;
 
 /**
@@ -86,7 +88,11 @@ export async function lockLiveCircleAccess(
 ): Promise<LockedLiveCircleAccess | null> {
   if (circleId === null) return null;
   const [circle] = await tx
-    .select({ privacy: circles.privacy, space: circles.space })
+    .select({
+      privacy: circles.privacy,
+      space: circles.space,
+      paused: circles.paused,
+    })
     .from(circles)
     .where(eq(circles.id, circleId))
     .limit(1)
@@ -109,7 +115,14 @@ export async function lockLiveCircleAccess(
   if (role === "owner" || role === "moderator" || role === "member") {
     await repairCircleGovernance(tx, circleId, { freezeWrites: true });
   }
-  return { privacy: circle.privacy, role };
+  return { privacy: circle.privacy, role, paused: circle.paused };
+}
+
+/** Admission/production only. Reads, moderation, leave and end do not call this. */
+export function assertCurrentLiveCircleActivity(
+  circleAccess: LockedLiveCircleAccess | null,
+): void {
+  if (circleAccess !== null) assertCircleActivityAllowed(circleAccess.paused);
 }
 
 export function assertCurrentLiveHostRole(
@@ -371,6 +384,7 @@ export async function renewHostLeaseAtomically(
       hostId,
       expectedCircleId,
     );
+    assertCurrentLiveCircleActivity(circleAccess);
     assertCurrentLiveHostRole(circleAccess);
     const lease = await lockActiveHostLease(tx, hostId);
     const stream = await lockLiveStream(tx, streamId);

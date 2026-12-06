@@ -76,7 +76,8 @@ describe.skipIf(!hasSafetyPostgres)(
       fixture.pool.query(text, values);
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      // Cohort: unchanged frozen b22 source through 0060, including exact G11 catalog.
+      fixture = await startSafetyPostgres("approved-products-with-old-hold");
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {
@@ -352,11 +353,32 @@ describe.skipIf(!hasSafetyPostgres)(
         removedBy: ADULT_B,
         reason: "author_deleted",
       });
-      await admin(ADMIN).adminTakedown({
-        targetType: "post",
-        targetId: 321,
-        reason: "spam",
-      });
+      const before = await q(
+        `select * from circles_app."contentTakedowns" where "targetId"=321 limit 1`,
+      );
+      await expect(
+        admin(ADMIN).adminTakedown({
+          targetType: "post",
+          targetId: 321,
+          reason: "spam",
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(
+        (
+          await q(
+            `select * from circles_app."contentTakedowns" where "targetId"=321 limit 1`,
+          )
+        ).rows,
+      ).toEqual(before.rows);
+      expect(
+        (
+          await q(
+            `select action from circles_app."safetyAdminActions" limit 10`,
+          )
+        ).rows,
+      ).toEqual([]);
+      // App restore remains a no-op for author tombstones; new Admin-native
+      // restore additionally refuses them rather than lifting them.
       await admin(ADMIN).adminRestore({ targetType: "post", targetId: 321 });
       const row = await q(
         `select source from circles_app."contentTakedowns" where "targetId"=321`,

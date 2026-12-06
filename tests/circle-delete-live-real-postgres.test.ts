@@ -90,7 +90,7 @@ describe.skipIf(!hasSafetyPostgres)(
       });
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      fixture = await startSafetyPostgres("approved-products-without-old-hold");
       seam.db = fixture.db;
       // The production relationship 0031 adds (the fixture omits 0031 because it needs pg_cron).
       await fixture.pool.query(`

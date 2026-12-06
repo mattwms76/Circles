@@ -33,6 +33,7 @@ import {
   reconcileLiveKitAuthority,
 } from "./live-handlers-shared";
 import {
+  assertCurrentLiveCircleActivity,
   assertCurrentLiveHostRole,
   assertLiveHostVisible,
   assertLockedLiveStreamCircle,
@@ -178,6 +179,7 @@ export async function handleLiveCreate(
     // reader runs before this path locks the host lease or any stream row.
     await assertPlatformFeature(tx, "liveStreamingEnabled");
     const circleAccess = await lockLiveCircleAccess(tx, ctx.user.id, circleId);
+    assertCurrentLiveCircleActivity(circleAccess);
     assertCurrentLiveHostRole(circleAccess);
     // Live cards render this value to other viewers. Reuse the circle-cover policy so only a
     // canonical upload owned by this host or an explicit trusted starter image can persist.
@@ -293,7 +295,12 @@ export async function handleLiveHeartbeat(
   const viewerGeneration = input.generation;
   await db.transaction(async (tx) => {
     await assertPlatformFeature(tx, "liveStreamingEnabled");
-    await lockLiveCircleAccess(tx, ctx.user.id, stream.circleId);
+    const circleAccess = await lockLiveCircleAccess(
+      tx,
+      ctx.user.id,
+      stream.circleId,
+    );
+    assertCurrentLiveCircleActivity(circleAccess);
     const lockedStream = await lockLiveStream(tx, stream.id);
     assertLockedLiveStreamCircle(lockedStream, stream.circleId);
     // A viewer who can no longer see the host (block, suspension, space change) loses the lease.

@@ -8,6 +8,8 @@ export type Profile = {
   followers: number;
   following: number;
   isFollowing?: boolean;
+  /** Operator-approved public badge; never KYC, authentication or privilege. */
+  operatorVerified?: boolean;
 };
 export type Circle = {
   id: number;
@@ -21,6 +23,8 @@ export type Circle = {
   privacy: "public" | "private";
   role?: "owner" | "moderator" | "member" | "pending" | null;
   joined?: boolean;
+  /** Authorized source state; pause preserves reads but denies new activity. */
+  paused?: boolean;
 };
 export type Post = {
   id: number;

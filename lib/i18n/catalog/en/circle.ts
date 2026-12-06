@@ -37,6 +37,8 @@ export const circle = {
   homeIsGettingReady: "Home is getting ready.",
   theCirclesWelcomeAndGuidelinesWill:
     "The circle’s welcome and guidelines will appear here when they’re available.",
+  pausedActivityNotice:
+    "This circle is paused. New posts, comments and live activity are unavailable. Existing content and membership remain accessible.",
   getToKnowThisCircle: "Get to know this circle.",
   exploreSharedMomentsAndMeetThe:
     "Explore shared moments and meet the people who make this circle.",

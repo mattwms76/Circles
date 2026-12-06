@@ -14,6 +14,10 @@ import { formatModerationReportCount } from "./moderation-format";
 import { styles } from "./moderation-workspace-styles";
 import { useAppealSectionData } from "../hooks/server/use-appeal-section-data";
 import { t } from "../lib/i18n";
+import {
+  ReportReviewRequired,
+  reportReviewRequiredLabel,
+} from "./moderation-workspace/report-review-required";
 
 export type ResolutionStatus = {
   message: string;
@@ -50,7 +54,12 @@ export function CaseRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t("moderation.openReportCase", { id: item.id })}
-      accessibilityHint={t("moderation.opensTheCurrentReportDetailsAnd")}
+      accessibilityHint={[
+        t("moderation.opensTheCurrentReportDetailsAnd"),
+        reportReviewRequiredLabel(item),
+      ]
+        .filter(Boolean)
+        .join(". ")}
       {...controlAccessibilityProps({ disabled })}
       disabled={disabled}
       onPress={onOpen}
@@ -79,6 +88,7 @@ export function CaseRow({
             statusLabel,
           })}
         </T>
+        <ReportReviewRequired item={item} />
       </View>
       <Icon name="chevron-forward" size={19} color={C.muted} />
     </Pressable>

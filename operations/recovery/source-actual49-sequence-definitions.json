@@ -1,0 +1,749 @@
+{
+  "appSchema": [
+    "postgres",
+    "{postgres=UC/postgres,circles_app_runtime=U/postgres,circles_admin_runtime=U/postgres,circles_admin_native_executor=U/postgres}"
+  ],
+  "sequences": [
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "activityItems_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "activityItems",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "bookmarks_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "bookmarks",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "circleBans_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "circleBans",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "circleMemberAudit_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "circleMemberAudit",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "circles_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "circles",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "comments_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "comments",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "contentTakedowns_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "contentTakedowns",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "conversationParticipants_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "conversationParticipants",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "conversations_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "conversations",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "devicePushTokens_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "devicePushTokens",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "directMessageRequests_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "directMessageRequests",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "follows_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "follows",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "liveChat_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "liveChat",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "liveSignals_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "liveSignals",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "liveViewerMutes_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "liveViewerMutes",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "mediaDeletionJobs_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "mediaDeletionJobs",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "memberships_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "memberships",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "messages_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "messages",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "moderationActions_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "moderationActions",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "moderationAppeals_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "moderationAppeals",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "moderationCases_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "moderationCases",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "postShares_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "postShares",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "posts_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "posts",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "profiles_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "profiles",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "reactions_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "reactions",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "reports_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "reports",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "safetyAdminActions_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "safetyAdminActions",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "safetyReportAttempts_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "safetyReportAttempts",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "safetyReports_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "safetyReports",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "scheduledStreams_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "scheduledStreams",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "socialUploads_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "socialUploads",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "streams_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "streams",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "teenGraduationChoices_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "teenGraduationChoices",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "userBlocks_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "userBlocks",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "userMutes_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "userMutes",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "users_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_app",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "users",
+          "column": "id",
+          "schema": "circles_app"
+        }
+      ]
+    },
+    {
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "health_runs_run_id_seq",
+      "type": "bigint",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_ops",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "health_runs",
+          "column": "run_id",
+          "schema": "circles_ops"
+        }
+      ]
+    },
+    {
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "postPublishReceipts_id_seq",
+      "type": "bigint",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_publish",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "postPublishReceipts",
+          "column": "id",
+          "schema": "circles_publish"
+        }
+      ]
+    },
+    {
+      "max": "2147483647",
+      "min": "1",
+      "name": "stories_id_seq",
+      "type": "integer",
+      "cache": "1",
+      "cycle": false,
+      "start": "1",
+      "schema": "circles_stories",
+      "increment": "1",
+      "dependencies": [
+        {
+          "kind": "i",
+          "table": "stories",
+          "column": "id",
+          "schema": "circles_stories"
+        }
+      ]
+    }
+  ]
+}

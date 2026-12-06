@@ -2,7 +2,7 @@ import { isRecord } from "../shared/guards";
 import { sql, type SQL } from "drizzle-orm";
 import {
   PLATFORM_UPLOAD_HARD_CAP_BYTES,
-  PLATFORM_UPLOAD_HARD_CAP_MB,
+  parseMobileFeatureSettings,
   type MobileFeatureSettings,
   type PlatformFeature,
   type PlatformStatus,
@@ -21,16 +21,8 @@ export type PlatformSettingsExecutor = {
   execute(query: SQL): Promise<unknown>;
 };
 
-const MOBILE_FEATURE_SETTING_KEYS = [
-  "registrationsOpen",
-  "circleCreationEnabled",
-  "liveStreamingEnabled",
-  "maintenanceMode",
-  "maxUploadMb",
-] as const;
-
 const readMobileFeatureSettingsSql = sql`
-  select circles_admin.read_mobile_feature_settings() as settings
+  select circles_admin.read_mobile_feature_settings_v2() as settings
 `;
 
 /** Only the exact string "true" activates the integration; every other value is off. */
@@ -48,53 +40,6 @@ function liveReleaseAccepted(): boolean {
 /** LiveKit SFU, or P2P with a validated TURN relay (never STUN-only). */
 function liveRelayConfigured(): boolean {
   return describeLiveMediaTransport().configured;
-}
-
-function parseMobileFeatureSettings(
-  value: unknown,
-): MobileFeatureSettings | null {
-  if (!isRecord(value)) return null;
-
-  const keys = Object.keys(value);
-  if (
-    keys.length !== MOBILE_FEATURE_SETTING_KEYS.length ||
-    keys.some(
-      (key) =>
-        !MOBILE_FEATURE_SETTING_KEYS.includes(
-          key as (typeof MOBILE_FEATURE_SETTING_KEYS)[number],
-        ),
-    )
-  ) {
-    return null;
-  }
-
-  const {
-    registrationsOpen,
-    circleCreationEnabled,
-    liveStreamingEnabled,
-    maintenanceMode,
-    maxUploadMb,
-  } = value;
-  if (
-    typeof registrationsOpen !== "boolean" ||
-    typeof circleCreationEnabled !== "boolean" ||
-    typeof liveStreamingEnabled !== "boolean" ||
-    typeof maintenanceMode !== "boolean" ||
-    typeof maxUploadMb !== "number" ||
-    !Number.isInteger(maxUploadMb) ||
-    maxUploadMb < 1 ||
-    maxUploadMb > PLATFORM_UPLOAD_HARD_CAP_MB
-  ) {
-    return null;
-  }
-
-  return {
-    registrationsOpen,
-    circleCreationEnabled,
-    liveStreamingEnabled,
-    maintenanceMode,
-    maxUploadMb,
-  };
 }
 
 function firstSettingsRow(result: unknown): unknown {
@@ -120,7 +65,11 @@ function uploadTooLarge(): never {
 
 /**
  * Read exactly the bounded SECURITY DEFINER function through the supplied app
- * database/transaction. This deliberately has no cache or fallback settings.
+ * database/transaction. No cache, fallback or settings-row lock. v2 provides
+ * admission at its SQL statement snapshot, not cancellation at commit. Existing
+ * identity/live/story locks may precede it without an inverse settings edge.
+ * v2 refuses isolation other than READ COMMITTED: a repeatable snapshot cannot
+ * promise fresh toggles. A failure remains a safe unavailable admission.
  */
 async function readMobileFeatureSettings(
   executor: PlatformSettingsExecutor,
@@ -162,6 +111,7 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "inactive",
       feature_readiness: false,
       settings: null,
+      writeAvailability: securityControlsArmed() ? "unavailable" : "available",
       ...(process.env.NODE_ENV === "production"
         ? { liveAvailability: "unavailable" as const }
         : {}),
@@ -175,6 +125,7 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
         integration: "active",
         feature_readiness: false,
         settings: null,
+        writeAvailability: "unavailable",
         ...(process.env.NODE_ENV === "production"
           ? { liveAvailability: "unavailable" as const }
           : {}),
@@ -185,10 +136,12 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "active",
       feature_readiness: true,
       settings,
+      writeAvailability: settings.maintenanceMode ? "unavailable" : "available",
       ...(process.env.NODE_ENV === "production"
         ? {
             liveAvailability:
               liveReleaseAccepted() &&
+              !settings.maintenanceMode &&
               settings.liveStreamingEnabled &&
               liveRelayConfigured()
                 ? ("available" as const)
@@ -201,6 +154,7 @@ export async function getPlatformStatus(): Promise<PlatformStatus> {
       integration: "active",
       feature_readiness: false,
       settings: null,
+      writeAvailability: "unavailable",
       ...(process.env.NODE_ENV === "production"
         ? { liveAvailability: "unavailable" as const }
         : {}),

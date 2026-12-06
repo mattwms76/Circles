@@ -5,6 +5,7 @@ import { styles } from "../moderation-workspace-styles";
 import { formatModerationReportCount } from "../moderation-format";
 import type { ModerationWorkspaceModel } from "../../hooks/moderation-workspace/use-moderation-workspace";
 import { t } from "../../lib/i18n";
+import { ReportReviewRequired } from "./report-review-required";
 
 export function ModerationReportSummary({
   item,
@@ -23,6 +24,7 @@ export function ModerationReportSummary({
           lastReportedAt: ago(item.lastReportedAt),
         })}
       </T>
+      <ReportReviewRequired item={item} />
       <StatusMessage
         message={resolutionStatus?.message}
         tone={resolutionStatus?.tone}

@@ -73,8 +73,10 @@ describe("Stories composer validation", () => {
       }),
     ).toBeUndefined();
   });
-  it("text-only Stories do not need platform media settings, while Story uploads remain gated", () => {
-    expect(platformCreationIssue(undefined, "story", false)).toBeNull();
+  it("text-only Stories and uploads require known write admission because maintenance gates both", () => {
+    expect(platformCreationIssue(undefined, "story", false)).toMatch(
+      /Checking creation/,
+    );
     expect(platformCreationIssue(undefined, "story", true)).toMatch(
       /Checking creation/,
     );

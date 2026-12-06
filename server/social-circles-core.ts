@@ -153,6 +153,7 @@ export async function circleOutputWithDb(
     memberCount: countValue(memberCount[0]?.total),
     ownerId: circle.ownerId,
     privacy: circle.privacy,
+    paused: circle.paused,
     ...(viewerId
       ? { role: membershipRole, joined: isApprovedCircleRole(membershipRole) }
       : {}),

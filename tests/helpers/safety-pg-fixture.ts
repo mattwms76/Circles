@@ -1,26 +1,36 @@
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
-  mkdirSync,
   mkdtempSync,
+  mkdirSync,
   readFileSync,
+  readdirSync,
+  realpathSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
-import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "../../drizzle/schema";
 import * as activitySchema from "../../drizzle/activity-schema";
 import * as liveSchema from "../../drizzle/live-schema";
 import * as safetySchema from "../../drizzle/safety-schema";
+import {
+  safetySourceSql,
+  type SafetySourceCohort,
+} from "./safety-source-cohort";
+import {
+  fixturePostgresEnvironment,
+  installApprovedProductsFixture,
+} from "./approved-products-source-fixture";
 
 /**
- * Disposable loopback PostgreSQL for the Phase 1 safety tests. It never reads any environment
- * connection string and never talks to a remote database: it runs initdb in a temp directory.
- * Binaries come from CIRCLES_SAFETY_PG_BIN, then PostgreSQL 17, then 16. When none exist, the
- * suites that need it are skipped (like the repo's other PostgreSQL suites).
+ * Disposable loopback PostgreSQL only; never reads a connection string or real credentials.
+ * Strict-hold consumers explicitly choose an immutable actual-source cohort. The historical
+ * narrow default remains for unrelated migration-focused tests (e.g. pre-0048 reaction kinds).
+ * CIRCLES_REQUIRE_POSTGRES=1 refuses missing tools rather than silently skipping DB coverage.
  */
 const CANDIDATE_BINS = [
   process.env.CIRCLES_SAFETY_PG_BIN,
@@ -29,11 +39,17 @@ const CANDIDATE_BINS = [
 ].filter((value): value is string => !!value);
 
 export const SAFETY_PG_BIN = CANDIDATE_BINS.find(
-  (bin) => existsSync(join(bin, "initdb")) && existsSync(join(bin, "postgres")),
+  (bin) =>
+    existsSync(join(bin, "initdb")) &&
+    existsSync(join(bin, "postgres")) &&
+    existsSync(join(bin, "pg_ctl")) &&
+    existsSync(join(bin, "psql")),
 );
 export const hasSafetyPostgres = SAFETY_PG_BIN !== undefined;
+if (process.env.CIRCLES_REQUIRE_POSTGRES === "1" && !hasSafetyPostgres)
+  throw new Error("Strict safety fixtures require actual PostgreSQL tools");
 
-/** Migrations applied, in order, to build the schema the safety code runs against. */
+/** Historical narrow migration-test cohort, not certification of the strict hold capability. */
 export const SAFETY_FIXTURE_MIGRATIONS = [
   "drizzle/postgres/0000_circles_app.sql",
   "operations/migrations/0004_circles_app_integrity.sql",
@@ -63,71 +79,139 @@ export const SAFETY_FIXTURE_MIGRATIONS = [
   "operations/migrations/0045_circles_takedown_source.sql",
   "operations/migrations/0046_circles_block_cutoffs.sql",
   "operations/migrations/0047_circles_media_prefix.sql",
-  // 0048 (reaction kinds) is skipped here: ALTER TYPE ... ADD VALUE cannot run inside the
-  // implicit transaction a multi-statement simple query creates. Reaction kinds are not part of
-  // these fixtures' contracts.
+  // Preserve pre-0048 migration testing in the narrow cohort. Actual-source
+  // cohorts replay 0048 unchanged with psql, outside an implicit batch transaction.
   "operations/migrations/0049_circles_member_audit.sql",
   "operations/migrations/0050_circles_bans_and_shares.sql",
   "operations/migrations/0054_circles_runtime_sequence_grants_and_deny_policies.sql",
   "operations/migrations/0055_circles_fk_covering_indexes.sql",
   "operations/migrations/0056_circles_safety_report_attempts.sql",
   "operations/migrations/0057_circles_hot_path_indexes.sql",
-  // Content space (#51): posts, uploads and stories record the age space they were made in.
   "drizzle/0005_content_space.sql",
   "operations/migrations/0058_circles_post_video_posters.sql",
   "operations/migrations/0059_circles_story_moderation.sql",
   "operations/migrations/0060_circles_removed_content_hold.sql",
 ];
 
-async function freePort(): Promise<number> {
-  const listener = createServer();
-  await new Promise<void>((resolve) =>
-    listener.listen(0, "127.0.0.1", resolve),
-  );
-  const address = listener.address();
-  if (!address || typeof address === "string")
-    throw new Error("No fixture port");
-  await new Promise<void>((resolve) => listener.close(() => resolve()));
-  return address.port;
-}
-
 export async function startSafetyPostgres(
-  migrations: readonly string[] = SAFETY_FIXTURE_MIGRATIONS,
+  cohort: readonly string[] | SafetySourceCohort = SAFETY_FIXTURE_MIGRATIONS,
 ) {
   if (!SAFETY_PG_BIN) throw new Error("PostgreSQL binaries are required");
   const bin = SAFETY_PG_BIN;
+  // Verify immutable input before allocating resources. A source cohort needs no sibling checkout.
+  const sourceSql = typeof cohort === "string" ? safetySourceSql(cohort) : null;
+  const approved =
+    cohort === "approved-products-with-old-hold" ||
+    cohort === "approved-products-without-old-hold";
+  const bootstrapUser = sourceSql === null ? "postgres" : "fixture_superuser";
   const root = mkdtempSync(join(tmpdir(), "circles-safety-pg-"));
   const data = join(root, "data");
-  mkdirSync(join(root, "socket"), { mode: 0o700 });
-  const port = await freePort();
-  let started = false;
+  const socket = join(root, "socket");
+  mkdirSync(socket, { mode: 0o700 });
+  writeFileSync(join(root, ".fixture-owned"), `${process.pid}\n${data}\n`, {
+    mode: 0o600,
+  });
+  const pgEnv = fixturePostgresEnvironment(bin);
+  // Every cluster has a unique private socket directory; no TCP listener/port reservation is needed.
+  const port = 55561;
+  let startupAttempted = false;
   let pool: Pool | undefined;
-  const stopCluster = () => {
-    if (started && existsSync(join(data, "postmaster.pid"))) {
+  const borrowed = new Set<PoolClient>();
+  const ownedPostmasters = () =>
+    readdirSync("/proc").filter((pid) => {
+      if (!/^\d+$/.test(pid)) return false;
       try {
+        const command = readFileSync(`/proc/${pid}/cmdline`, "utf8").split(
+          "\0",
+        );
+        return (
+          command[0] === join(bin, "postgres") &&
+          realpathSync(`/proc/${pid}/exe`) ===
+            realpathSync(join(bin, "postgres")) &&
+          command.some(
+            (arg, index) => arg === "-D" && command[index + 1] === data,
+          )
+        );
+      } catch {
+        return false; // Process exited during inspection.
+      }
+    });
+  const stopCluster = () => {
+    if (startupAttempted) {
+      const pidfile = join(data, "postmaster.pid");
+      const owned = ownedPostmasters();
+      if (existsSync(pidfile)) {
+        const lines = readFileSync(pidfile, "utf8").split("\n");
+        if (
+          readFileSync(join(root, ".fixture-owned"), "utf8") !==
+            `${process.pid}\n${data}\n` ||
+          lines[1] !== data ||
+          lines[3] !== String(port) ||
+          lines[4] !== socket ||
+          !owned.includes(lines[0]!)
+        )
+          throw new Error(
+            `Safety fixture PID ownership unconfirmed; retained ${root}`,
+          );
         execFileSync(
           join(bin, "pg_ctl"),
           ["-D", data, "-m", "immediate", "-w", "stop"],
-          {
-            timeout: 15_000,
-            stdio: "pipe",
-          },
+          { env: pgEnv, timeout: 15_000, stdio: "pipe" },
         );
-      } catch {
-        // Fall through to directory removal; a dead postmaster leaves nothing to stop.
+      } else if (owned.length > 0) {
+        throw new Error(
+          `Safety fixture startup/shutdown unconfirmed; retained ${root}`,
+        );
       }
+      if (ownedPostmasters().length > 0 || existsSync(pidfile))
+        throw new Error(
+          `Safety fixture shutdown unconfirmed; retained ${root}`,
+        );
     }
-    started = false;
+    // Never erase a live/unconfirmed owned cluster, including after a failed assertion.
     rmSync(root, { recursive: true, force: true });
+    startupAttempted = false;
+    process.off("exit", emergencyStop);
+    process.off("SIGTERM", onTerminate);
+    process.off("SIGINT", onTerminate);
   };
-  process.once("exit", stopCluster);
-  const stop = async () => {
+  const emergencyStop = () => {
     try {
-      await pool?.end();
-    } finally {
       stopCluster();
-      process.off("exit", stopCluster);
+    } catch {
+      console.error(`Owned safety fixture cleanup failed; retained ${root}`);
     }
+  };
+  const onTerminate = () => {
+    emergencyStop();
+    process.exit(143);
+  };
+  process.once("exit", emergencyStop);
+  process.once("SIGTERM", onTerminate);
+  process.once("SIGINT", onTerminate);
+  let stopping: Promise<void> | undefined;
+  const stop = () => {
+    stopping ??= (async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        // pg.Pool.end() otherwise waits forever for a client leaked by a failed assertion.
+        // These are exclusively this fixture's checked-out clients, not shared connections.
+        for (const client of [...borrowed]) client.release(true);
+        await Promise.race([
+          pool?.end(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(
+              () => reject(new Error("Safety fixture pool teardown timed out")),
+              5_000,
+            );
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+        stopCluster();
+      }
+    })();
+    return stopping;
   };
   try {
     execFileSync(
@@ -138,13 +222,14 @@ export async function startSafetyPostgres(
         "-A",
         "trust",
         "-U",
-        "postgres",
+        bootstrapUser,
         "--no-locale",
         "--encoding=UTF8",
       ],
-      { timeout: 60_000, stdio: "pipe" },
+      { env: pgEnv, timeout: 60_000, stdio: "pipe" },
     );
-    started = true;
+    // Own the attempt before pg_ctl acknowledgement, which may fail after startup.
+    startupAttempted = true;
     execFileSync(
       join(bin, "pg_ctl"),
       [
@@ -153,42 +238,136 @@ export async function startSafetyPostgres(
         "-l",
         join(root, "postgres.log"),
         "-o",
-        `-h 127.0.0.1 -p ${port} -c unix_socket_directories='' -c TimeZone=UTC -c statement_timeout=15000`,
+        `-h '' -p ${port} -k ${socket} -c TimeZone=UTC -c statement_timeout=15000 -c deadlock_timeout=100ms`,
         "-w",
         "start",
       ],
-      { timeout: 60_000, stdio: "pipe" },
+      { env: pgEnv, timeout: 60_000, stdio: "pipe" },
     );
     pool = new Pool({
-      host: "127.0.0.1",
+      host: socket,
       port,
-      user: "postgres",
+      user: bootstrapUser,
+      password: "",
       database: "postgres",
       max: 10,
       application_name: "circles-safety-fixture",
+      connectionTimeoutMillis: 3_000,
     });
-    await pool.query(
-      "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
-    );
-    // The disposable cluster stands in for the owner session that approves each migration.
-    const approval =
-      "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n";
-    for (const path of migrations)
-      await pool.query(approval + readFileSync(path, "utf8"));
+    pool.on("acquire", (client) => borrowed.add(client));
+    pool.on("release", (_error, client) => borrowed.delete(client));
+    const identity = (
+      await pool.query(
+        "select current_setting('server_version') as version, current_setting('data_directory') as directory limit 1",
+      )
+    ).rows[0] as { version: string; directory: string };
+    if (!/^(16|17)\./.test(identity.version) || identity.directory !== data)
+      throw new Error("Safety fixture PostgreSQL version/ownership mismatch");
+    if (approved && identity.version !== "17.11")
+      throw new Error(
+        "Current approved product fixtures require PostgreSQL17.11, not legacy PG16 proof",
+      );
+    if (sourceSql !== null) {
+      // Same explicit synthetic platform owner bootstrap used by the verified source drill.
+      // Original migration owner/privilege guards remain unchanged and actually execute.
+      await pool.query(
+        "CREATE ROLE postgres LOGIN NOSUPERUSER CREATEDB CREATEROLE BYPASSRLS; ALTER DATABASE postgres OWNER TO postgres;",
+      );
+      // psql executes original source statement boundaries, including committed enum additions.
+      // Ignore inherited pg service/password configuration; target only this newly created cluster.
+      const sourcePath = join(root, "unchanged-source.sql");
+      writeFileSync(sourcePath, sourceSql, { mode: 0o600 });
+      execFileSync(
+        join(bin, "psql"),
+        [
+          "-X",
+          "-v",
+          "ON_ERROR_STOP=1",
+          "-h",
+          socket,
+          "-p",
+          String(port),
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+          "-f",
+          sourcePath,
+        ],
+        {
+          timeout: 90_000,
+          maxBuffer: 8 * 1024 * 1024,
+          stdio: "pipe",
+          env: pgEnv,
+        },
+      );
+    } else {
+      await pool.query(
+        "CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;",
+      );
+      const approval =
+        "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n";
+      for (const path of cohort as readonly string[])
+        await pool.query(approval + readFileSync(path, "utf8"));
+    }
+    const installation =
+      approved && typeof cohort === "string"
+        ? await installApprovedProductsFixture({
+            cohort,
+            pool,
+            bin,
+            root,
+            socket,
+            port,
+          })
+        : null;
     const activePool = pool;
-    // Application queries run as the restricted runtime role, exactly like production.
+    const trace: string[] = [];
+    let afterQuery: (
+      text: string,
+      values: readonly unknown[],
+    ) => Promise<void> = async () => undefined;
+    // Application SQL remains real and restricted; only getDb acquisition is a test seam.
     const connect = async () => {
       const client = await activePool.connect();
-      await client.query("SET ROLE circles_app_runtime");
+      try {
+        await client.query("SET ROLE circles_app_runtime");
+      } catch (error) {
+        client.release(true);
+        throw error;
+      }
       const release = client.release.bind(client);
-      (client as unknown as { release: (destroy?: boolean) => void }).release =
-        (destroy?: boolean) => {
-          void client.query("RESET ROLE").then(
-            () => release(destroy),
-            () => release(true),
-          );
-        };
-      return client;
+      let released = false;
+      return new Proxy(client, {
+        get(target, key) {
+          if (key === "query")
+            return async (...args: unknown[]) => {
+              const input = args[0] as string | { text: string };
+              const text = typeof input === "string" ? input : input.text;
+              trace.push(text);
+              const result = await (
+                target.query as (...a: unknown[]) => Promise<unknown>
+              ).apply(target, args);
+              await afterQuery(text, Array.isArray(args[1]) ? args[1] : []);
+              return result;
+            };
+          if (key === "release")
+            return (destroy?: boolean) => {
+              if (released || !borrowed.has(client)) return;
+              released = true;
+              void client.query("RESET ROLE").then(
+                () => {
+                  if (borrowed.has(client)) release(destroy);
+                },
+                () => {
+                  if (borrowed.has(client)) release(true);
+                },
+              );
+            };
+          const value = Reflect.get(target, key);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
     };
     const wrapped = new Proxy(activePool, {
       get(target, key) {
@@ -211,9 +390,54 @@ export async function startSafetyPostgres(
     const db = drizzle(wrapped, {
       schema: { ...schema, ...activitySchema, ...liveSchema, ...safetySchema },
     });
-    return { pool: activePool, db, stop };
+    return {
+      pool: activePool,
+      db,
+      stop,
+      root,
+      version: identity.version,
+      cohort,
+      installation,
+      trace,
+      setAfterQuery(hook: typeof afterQuery) {
+        afterQuery = hook;
+      },
+      async begin(): Promise<PoolClient> {
+        const client = await activePool.connect();
+        await client.query("BEGIN");
+        return client;
+      },
+      async ownerQuery(text: string) {
+        // Actual session_user/current_user postgres for unchanged owner-approved installer guards.
+        // This fixture's saved postgres is NONSUPERUSER BYPASSRLS in source cohorts; app stays NOLOGIN.
+        const owner = new Pool({
+          host: socket,
+          port,
+          user: "postgres",
+          password: "",
+          database: "postgres",
+          max: 1,
+          connectionTimeoutMillis: 3_000,
+          query_timeout: 45_000,
+        });
+        try {
+          return await owner.query(text);
+        } finally {
+          await owner.end();
+        }
+      },
+    };
   } catch (error) {
-    await stop();
+    try {
+      await stop();
+    } catch (cleanupError) {
+      throw new AggregateError(
+        [error, cleanupError],
+        "Safety fixture setup and cleanup failed",
+      );
+    }
+    // Exact failed-allocation identity for concurrent cleanup tests; contains no credentials.
+    if (error instanceof Error) Object.assign(error, { fixtureRoot: root });
     throw error;
   }
 }

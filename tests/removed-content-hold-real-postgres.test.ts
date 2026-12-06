@@ -7,9 +7,9 @@ import {
   it,
   vi,
 } from "vitest";
+import { existsSync } from "node:fs";
 import {
   hasSafetyPostgres,
-  SAFETY_FIXTURE_MIGRATIONS,
   startSafetyPostgres,
 } from "./helpers/safety-pg-fixture";
 
@@ -28,8 +28,11 @@ const {
 } = await import("../server/moderation-service");
 const { purgeDueRemovedContent, selectDueRemovedPosts, purgeRemovedPost } =
   await import("../server/removed-content-purge");
-const { resetRemovedContentHoldProbe, loadTakedownHold } =
-  await import("../server/removed-content-hold");
+const {
+  resetRemovedContentHoldProbe,
+  loadTakedownHold,
+  removedContentHoldReady,
+} = await import("../server/removed-content-hold");
 const { resetPostVideoPosterSchemaProbe } =
   await import("../server/post-video-posters");
 const { REMOVED_CONTENT_HOLD_DAYS } =
@@ -112,7 +115,8 @@ describe.skipIf(!hasSafetyPostgres)(
       });
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      // Cohort: unchanged frozen b22 source through 0060, including exact G11 catalog.
+      fixture = await startSafetyPostgres("source-b22-hold");
       seam.db = fixture.db;
       resetRemovedContentHoldProbe();
       resetPostVideoPosterSchemaProbe();
@@ -151,6 +155,26 @@ describe.skipIf(!hasSafetyPostgres)(
         `insert into circles_app.comments (id,"postId","authorId",text) values (600,${POST},${OWNER},'a comment')`,
       );
     }, 60_000);
+
+    it("certifies the actual source catalog, runs as runtime, and refuses catalog drift after success", async () => {
+      expect(await removedContentHoldReady(db())).toBe(true);
+      const { sql } = await import("drizzle-orm");
+      const identity = await fixture.db.execute(
+        sql`select current_user as role limit 1`,
+      );
+      expect(identity.rows).toEqual([{ role: "circles_app_runtime" }]);
+      await q("drop index circles_app.content_takedowns_purge_due_idx");
+      try {
+        await expect(removedContentHoldReady(db())).rejects.toMatchObject({
+          code: "SERVICE_UNAVAILABLE",
+        });
+      } finally {
+        await q(
+          `create index content_takedowns_purge_due_idx on circles_app."contentTakedowns" ("purgeAfter") where "purgedAt" is null`,
+        );
+      }
+      expect(await removedContentHoldReady(db())).toBe(true);
+    });
 
     it("starts a 90-day hold when a post is removed", async () => {
       await removeByModerator();
@@ -397,11 +421,8 @@ describe.skipIf(!hasSafetyPostgres)(
   () => {
     let fixture: Awaited<ReturnType<typeof startSafetyPostgres>>;
     beforeAll(async () => {
-      fixture = await startSafetyPostgres(
-        SAFETY_FIXTURE_MIGRATIONS.filter(
-          (path) => !path.includes("0060_circles_removed_content_hold"),
-        ),
-      );
+      // Cohort: the unchanged frozen source prefix, stopping BEFORE any 0060 statement.
+      fixture = await startSafetyPostgres("source-b22-before-0060");
       seam.db = fixture.db;
       resetRemovedContentHoldProbe();
     }, 120_000);
@@ -411,9 +432,37 @@ describe.skipIf(!hasSafetyPostgres)(
       await fixture?.stop();
     }, 30_000);
 
+    it("has genuinely absent 0060 markers and residue, not a partially installed successor", async () => {
+      const rows = await fixture.pool.query(`select
+        (select count(*)::int from pg_catalog.pg_attribute
+          where attrelid='circles_app."contentTakedowns"'::regclass
+            and attname in ('purgeAfter','purgedAt') and not attisdropped) as markers,
+        to_regclass('circles_app.content_takedowns_purge_due_idx') is null as no_due_index,
+        not exists (select 1 from pg_catalog.pg_constraint
+          where conrelid='circles_app."contentTakedowns"'::regclass
+            and conname='content_takedowns_purged_after_created_check') as no_hold_constraint,
+        not exists (select 1 from pg_catalog.pg_constraint
+          where conrelid='circles_app."safetyAdminActions"'::regclass
+            and strpos(pg_get_constraintdef(oid),'purge')>0) as no_purge_action
+        limit 1`);
+      expect(rows.rows).toEqual([
+        {
+          markers: 0,
+          no_due_index: true,
+          no_hold_constraint: true,
+          no_purge_action: true,
+        },
+      ]);
+      expect(await removedContentHoldReady(fixture.db as never)).toBe(false);
+    });
+
     it("still records removals and restores, and the purge job stays idle", async () => {
       await fixture.pool.query(
         `insert into circles_app.users (id,"openId",name) values (1,'s-1','A'),(9,'s-9','Admin')`,
+      );
+      // A claimed context role is not authority; production rechecks this stored role.
+      await fixture.pool.query(
+        `update circles_app.users set role='admin' where id=${ADMIN}`,
       );
       await fixture.pool.query(
         `insert into circles_app.posts (id,"authorId",text) values (${POST},1,'p')`,
@@ -424,7 +473,28 @@ describe.skipIf(!hasSafetyPostgres)(
         removedBy: 1,
         reason: "author_deleted",
       });
-      await takedownContent(ADMIN, "post", POST, "policy");
+      const before = await fixture.pool.query(
+        `select * from circles_app."contentTakedowns" where "targetId"=$1 limit 1`,
+        [POST],
+      );
+      await expect(
+        takedownContent(ADMIN, "post", POST, "policy"),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect(
+        (
+          await fixture.pool.query(
+            `select * from circles_app."contentTakedowns" where "targetId"=$1 limit 1`,
+            [POST],
+          )
+        ).rows,
+      ).toEqual(before.rows);
+      expect(
+        (
+          await fixture.pool.query(
+            `select action from circles_app."safetyAdminActions" limit 10`,
+          )
+        ).rows,
+      ).toEqual([]);
       expect(await loadTakedownHold(fixture.db as never, "post", POST)).toEqual(
         { ready: false },
       );
@@ -439,5 +509,49 @@ describe.skipIf(!hasSafetyPostgres)(
       );
       expect(rows.rows).toEqual([{ source: "author_deleted" }]);
     });
+  },
+);
+
+describe.skipIf(!hasSafetyPostgres)(
+  "owned safety fixture failure cleanup (narrow bootstrap cohort)",
+  () => {
+    it("closes a checked-out owner client and cluster even after a real failed assertion", async () => {
+      const fixture = await startSafetyPostgres([
+        "drizzle/postgres/0000_circles_app.sql",
+      ]);
+      let assertion: unknown;
+      try {
+        const client = await fixture.pool.connect();
+        await client.query("begin");
+        // Deliberately leave this exclusively owned lease checked out when an assertion fails.
+        expect(1).toBe(2);
+      } catch (error) {
+        assertion = error;
+      } finally {
+        await fixture.stop();
+      }
+      expect(assertion).toBeInstanceOf(Error);
+      expect(existsSync(fixture.root)).toBe(false);
+      await fixture.stop(); // teardown is idempotent
+    }, 120_000);
+
+    it("removes the owned cluster after a real migration-loading failure", async () => {
+      let failure: unknown;
+      try {
+        await startSafetyPostgres([
+          "drizzle/postgres/0000_circles_app.sql",
+          "tests/fixtures/intentionally-absent-safety-migration.sql",
+        ]);
+      } catch (error) {
+        failure = error;
+      }
+      expect(failure).toMatchObject({
+        code: "ENOENT",
+        fixtureRoot: expect.any(String),
+      });
+      expect(existsSync((failure as { fixtureRoot: string }).fixtureRoot)).toBe(
+        false,
+      );
+    }, 120_000);
   },
 );

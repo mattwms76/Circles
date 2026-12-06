@@ -41,6 +41,8 @@ const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
     "Checks whether a storage key is referenced anywhere; returns a boolean, never content.",
   "server/removed-content-purge.ts":
     "System retention job: deletes posts by id whose takedown hold has ended; it returns only counts, never content, and serves no viewer.",
+  "server/removed-content-hold.ts":
+    "Lifecycle guard invoked after author/moderator/platform authority: locks one post by exact target id and selects only its id, returning no viewer content. Fresh catalog inspection is metadata-only.",
   "server/social-circles-home.ts":
     "Every path first calls lockCircleAccessForProtectedRead/Mutation (social-core), which asserts the circle is in the viewer's age space; the pinned post is mapped by postOutputWithDb, which checks author visibility and circle space.",
 };
@@ -116,4 +118,12 @@ describe("server modules touching user-visible tables use the space helpers", ()
       ).toBe(false);
     }
   });
+});
+
+it("keeps the hold lifecycle exception to one bounded ID-only post lock", () => {
+  const source = readFileSync("server/removed-content-hold.ts", "utf8");
+  expect(source.match(/\.from\(posts\)/g)).toHaveLength(1);
+  expect(source).toMatch(
+    /\.select\(\{ id: posts\.id \}\)\s*\.from\(posts\)\s*\.where\(eq\(posts\.id, targetId\)\)\s*\.limit\(1\)\s*\.for\("update"\)/,
+  );
 });

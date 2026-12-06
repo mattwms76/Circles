@@ -10,7 +10,7 @@ import {
 import { and, asc, desc, eq, gt, lt, ne, or, sql, type SQL } from "drizzle-orm";
 
 import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
-import { circles, memberships } from "../drizzle/schema";
+import { memberships } from "../drizzle/schema";
 import type { Circle, Member, Profile } from "../shared/social";
 import { recordMembershipApprovalActivity } from "./activity-events";
 import {
@@ -96,21 +96,22 @@ export async function createCircleInTransaction(
     apiError("PRECONDITION_FAILED", "Confirm your date of birth first");
   await ensureProfileWithDb(tx, userId);
   const upload = await assertCircleCoverImageOwnership(tx, userId, input.image);
-  const created = await tx
-    .insert(circles)
-    .values({
-      ownerId: userId,
-      name: input.name.trim(),
-      description: input.description.trim(),
-      category: input.category.trim(),
-      privacy: input.privacy,
-      image: input.image?.trim() || "",
-      color: input.color?.trim() || "#ED604A",
-      space,
-    })
-    .returning({ id: circles.id });
-  const id = created[0]?.id;
-  if (!id) apiError("INTERNAL_SERVER_ERROR", "Unable to create circle");
+  // A DEFAULT target still needs INSERT privilege. Omit the protected paused
+  // column entirely, while keeping every existing explicit value/default.
+  const created = await tx.execute(sql`
+    INSERT INTO circles_app.circles
+      ("ownerId", name, description, category, privacy, image, color, space)
+    VALUES (
+      ${userId}, ${input.name.trim()}, ${input.description.trim()},
+      ${input.category.trim()}, ${input.privacy},
+      ${input.image?.trim() || ""}, ${input.color?.trim() || "#ED604A"}, ${space}
+    )
+    RETURNING id
+  `);
+  const id: unknown = created.rows[0]?.id;
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0) {
+    apiError("INTERNAL_SERVER_ERROR", "Unable to create circle");
+  }
   await tx.insert(memberships).values({ circleId: id, userId, role: "owner" });
   await claimMediaOwnership(tx, upload);
   return id;

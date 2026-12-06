@@ -45,7 +45,7 @@ describe("CBA-02 upload claim locking contract", () => {
       profile.indexOf(".update(profiles)"),
     );
     expect(circle.indexOf("assertCircleCoverImageOwnership(")).toBeLessThan(
-      circle.indexOf(".insert(circles)"),
+      circle.indexOf("INSERT INTO circles_app.circles"),
     );
     expect(post.indexOf("assertPostMediaTypeOwnership(")).toBeLessThan(
       post.indexOf(".insert(posts)"),

@@ -26,7 +26,7 @@ describe.skipIf(!hasSafetyPostgres)(
     let fixture: Awaited<ReturnType<typeof startSafetyPostgres>>;
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      fixture = await startSafetyPostgres("approved-products-without-old-hold");
     });
 
     beforeEach(async () => {

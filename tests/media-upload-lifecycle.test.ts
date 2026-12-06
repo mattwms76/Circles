@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { TRPCError } from "@trpc/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { syntheticRecordedMp4 } from "./fixtures/recorded-mp4";
 
@@ -9,6 +10,7 @@ vi.mock("../server/age-gate", () => import("./helpers/age-gate-test-double"));
 
 const mocks = vi.hoisted(() => ({
   getDb: vi.fn(),
+  assertPlatformUploadSize: vi.fn(),
   assertPlatformUploadSizeWithLimit: vi.fn(),
   encryptSocialMedia: vi.fn((bytes: Buffer) => bytes),
   reserveSocialUploadBudget: vi.fn(),
@@ -19,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../server/db", () => ({ getDb: mocks.getDb }));
 vi.mock("../server/platform-settings", () => ({
-  assertPlatformUploadSize: vi.fn(),
+  assertPlatformUploadSize: mocks.assertPlatformUploadSize,
   assertPlatformUploadSizeWithLimit: mocks.assertPlatformUploadSizeWithLimit,
 }));
 vi.mock("../server/storage", () => ({ storagePut: mocks.storagePut }));
@@ -61,7 +63,10 @@ function validUploadInput() {
   };
 }
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  mocks.assertPlatformUploadSize.mockReset();
+});
 
 describe("CBA-06 reserve-before-PUT lifecycle", () => {
   it("fails closed before storage PUT when the private budget schema is unavailable", async () => {
@@ -120,5 +125,59 @@ describe("CBA-06 reserve-before-PUT lifecycle", () => {
       expect.objectContaining({ reservation }),
       expect.any(Object),
     );
+  });
+  it("rechecks unchanged verified bytes before reserving or starting storage PUT", async () => {
+    mocks.getDb.mockResolvedValue({});
+    mocks.assertPlatformUploadSizeWithLimit.mockResolvedValue(1024);
+    mocks.assertPlatformUploadSize.mockRejectedValue(
+      new TRPCError({
+        code: "FORBIDDEN",
+        message: "Synthetic maintenance toggle",
+      }),
+    );
+    await expect(caller().upload(validUploadInput())).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(mocks.assertPlatformUploadSize).toHaveBeenCalledWith(
+      expect.any(Object),
+      VALID_VIDEO.length,
+    );
+    expect(mocks.reserveSocialUploadBudget).not.toHaveBeenCalled();
+    expect(mocks.storagePut).not.toHaveBeenCalled();
+  });
+  it("retains confirmed provider charge and refuses claimable metadata after a post-PUT settings denial", async () => {
+    const reservation = {
+      reservationId: "11111111-1111-4111-8111-111111111111",
+      userId: 7,
+      storageKey:
+        "social-encrypted/7/11111111-1111-4111-8111-111111111111.mp4.enc",
+      url: "/media/social-encrypted/7/11111111-1111-4111-8111-111111111111.mp4.enc",
+      objectBytes: VALID_VIDEO.length,
+    };
+    mocks.getDb.mockResolvedValue({});
+    mocks.assertPlatformUploadSizeWithLimit.mockResolvedValue(1024);
+    mocks.assertPlatformUploadSize
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(
+        new TRPCError({
+          code: "FORBIDDEN",
+          message: "Synthetic maintenance toggle",
+        }),
+      );
+    mocks.reserveSocialUploadBudget.mockResolvedValue(reservation);
+    mocks.storagePut.mockResolvedValue({
+      key: reservation.storageKey,
+      url: reservation.url,
+    });
+    mocks.confirmSocialUploadPut.mockResolvedValue(undefined);
+    await expect(caller().upload(validUploadInput())).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(mocks.assertPlatformUploadSize).toHaveBeenCalledTimes(2);
+    expect(mocks.confirmSocialUploadPut).toHaveBeenCalledWith(
+      expect.any(Object),
+      reservation,
+    );
+    expect(mocks.recordUpload).not.toHaveBeenCalled();
   });
 });

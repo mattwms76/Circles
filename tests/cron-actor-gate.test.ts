@@ -23,6 +23,7 @@ const cronUser = {
   role: "user" as const,
   createdAt: new Date(),
   updatedAt: new Date(),
+  operatorVerified: false,
   lastSignedIn: new Date(),
   taskUid: "task-1",
   isCron: true,

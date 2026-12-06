@@ -889,6 +889,9 @@ export function inspectRecoveryManifest({
     : "SOURCE_CONTRACT_FAIL";
   return {
     format: "circles-database-recovery-check-v1",
+    coverage_cohort: "historical-db12-e0e83778",
+    current_source_coverage: false,
+    current_source_checker: "scripts/check-source-actual49-recovery.mjs",
     source_status: sourceStatus,
     external_evidence_status: external.status,
     status:
@@ -905,6 +908,7 @@ export function inspectRecoveryManifest({
       "No network, database, provider, backup, GitHub, media, credential, or dotenv access was used.",
       "A complete redacted attestation is not independently verified and is not proof of a live recovery.",
       "Prepared circles_media ledger coverage is separate from the pinned installed catalog and external attestation; its SQL and backup activation remain unverified.",
+      "This is historical DB12 coverage, not the dirty local actual49 successor inventory. Use scripts/check-source-actual49-recovery.mjs for that distinct source-only check.",
     ],
   };
 }
@@ -961,7 +965,7 @@ export function helpText() {
   return (
     `Circles database recovery manifest checker\n\n` +
     `Usage: node scripts/check-database-recovery-manifest.mjs [--manifest FILE] [--evidence REDACTED_FILE] [--require-evidence] [--max-evidence-age-hours 1..720]\n\n` +
-    `The checker validates local source and sanitized-catalog coverage only. It never opens a database, network, provider, GitHub, backup, media, dotenv, or credential source.\n`
+    `The checker validates HISTORICAL DB12 local source and sanitized-catalog coverage only, not current actual49 coverage. Use scripts/check-source-actual49-recovery.mjs for the distinct dirty local successor. It never opens a database, network, provider, GitHub, backup, media, dotenv, or credential source.\n`
   );
 }
 

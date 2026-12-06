@@ -1,4 +1,6 @@
 import { TRPCError } from "@trpc/server";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { upsertUser } from "../server/db";
 
@@ -14,7 +16,6 @@ const mocks = vi.hoisted(() => {
     transaction,
   };
 });
-
 vi.mock("../server/platform-settings", () => ({
   assertPlatformFeature: mocks.assertPlatformFeature,
 }));
@@ -30,30 +31,32 @@ vi.mock("drizzle-orm/node-postgres", async () => {
   >("drizzle-orm/node-postgres");
   return { ...actual, drizzle: mocks.drizzle };
 });
-
 function transactionForExistingUser(existing: boolean) {
-  const execute = vi.fn().mockResolvedValue(undefined);
+  const execute = vi
+    .fn<(statement: SQL) => Promise<void>>()
+    .mockResolvedValue(undefined);
   const limit = vi.fn().mockResolvedValue(existing ? [{ id: 71 }] : []);
   const lock = vi.fn(() => ({ limit }));
   const where = vi.fn(() => ({ for: lock }));
   const from = vi.fn(() => ({ where }));
   const select = vi.fn(() => ({ from }));
-  const onConflictDoUpdate = vi.fn().mockResolvedValue(undefined);
-  const values = vi.fn(() => ({ onConflictDoUpdate }));
-  const insert = vi.fn(() => ({ values }));
-  return { execute, insert, select, onConflictDoUpdate, values };
+  return { execute, select };
 }
-
+function userInserts(tx: ReturnType<typeof transactionForExistingUser>) {
+  return tx.execute.mock.calls
+    .map(([statement]) => new PgDialect().sqlToQuery(statement))
+    .filter((query) =>
+      query.sql.trimStart().startsWith("INSERT INTO circles_app.users"),
+    );
+}
 beforeEach(() => {
   mocks.assertPlatformFeature.mockReset();
   mocks.transaction.mockReset();
   mocks.drizzle.mockReturnValue(mocks.database);
 });
-
 afterEach(() => vi.clearAllMocks());
-
 describe("platform registration admission", () => {
-  it("allows an existing verified OAuth identity to retain the prior upsert path when settings are unavailable", async () => {
+  it("allows an existing OAuth identity through the old-column parameterized upsert when settings are unavailable", async () => {
     const tx = transactionForExistingUser(true);
     mocks.transaction.mockImplementation(async (work) => work(tx));
     mocks.assertPlatformFeature.mockRejectedValue(
@@ -62,43 +65,33 @@ describe("platform registration admission", () => {
         message: "synthetic reader failure",
       }),
     );
-
     await expect(
       upsertUser({ openId: "existing-verified-oauth", name: "Existing user" }),
     ).resolves.toBeUndefined();
-
     expect(mocks.assertPlatformFeature).not.toHaveBeenCalled();
-    expect(tx.insert).toHaveBeenCalledTimes(1);
-    expect(tx.values).toHaveBeenCalledWith(
-      expect.objectContaining({
-        openId: "existing-verified-oauth",
-        name: "Existing user",
-      }),
-    );
-    expect(tx.onConflictDoUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        set: expect.objectContaining({ name: "Existing user" }),
-      }),
-    );
+    const inserts = userInserts(tx);
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0].sql).toContain('ON CONFLICT ("openId") DO UPDATE SET');
+    expect(inserts[0].sql).not.toContain('"operatorVerified"');
+    expect(inserts[0].params).toContain("existing-verified-oauth");
+    expect(inserts[0].params).toContain("Existing user");
   });
-
-  it("denies a first user before the users insert when registrations are closed", async () => {
+  it("denies a first user before every compiled users INSERT when registrations are closed", async () => {
     const tx = transactionForExistingUser(false);
     mocks.transaction.mockImplementation(async (work) => work(tx));
-    const denied = new TRPCError({
-      code: "FORBIDDEN",
-      message: "This feature is not available.",
-    });
-    mocks.assertPlatformFeature.mockRejectedValue(denied);
-
+    mocks.assertPlatformFeature.mockRejectedValue(
+      new TRPCError({
+        code: "FORBIDDEN",
+        message: "This feature is not available.",
+      }),
+    );
     await expect(
       upsertUser({ openId: "new-verified-oauth", email: "new@example.test" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
-
     expect(mocks.assertPlatformFeature).toHaveBeenCalledWith(
       tx,
       "registrationsOpen",
     );
-    expect(tx.insert).not.toHaveBeenCalled();
+    expect(userInserts(tx)).toEqual([]);
   });
 });

@@ -92,6 +92,7 @@ function context(actor: number | null): TrpcContext {
             role: "user",
             createdAt: now,
             updatedAt: now,
+            operatorVerified: false,
             lastSignedIn: now,
           },
   };

@@ -66,7 +66,8 @@ describe.skipIf(!hasSafetyPostgres)(
     }
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      // Cohort: unchanged frozen b22 source through 0060, including exact G11 catalog.
+      fixture = await startSafetyPostgres("approved-products-with-old-hold");
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {
@@ -157,12 +158,33 @@ describe.skipIf(!hasSafetyPostgres)(
 
       const queue = await adminCaller.adminQueue({ status: "open" });
       const reportId = queue.items[0]!.id;
+      await expect(
+        adminCaller.adminResolve({
+          reportId,
+          action: "takedown",
+          note: "confirmed",
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      expect((await adminCaller.adminQueue({ status: "open" })).items).toEqual(
+        queue.items,
+      );
+      expect(await takedown(MEMBER_POST)).toEqual({
+        reason: "author_deleted",
+        takenDownBy: AUTHOR,
+      });
+      expect(
+        (
+          await fixture.pool.query(
+            `select action from circles_app."safetyAdminActions" limit 10`,
+          )
+        ).rows,
+      ).toEqual([]);
       const resolved = await adminCaller.adminResolve({
         reportId,
-        action: "takedown",
-        note: "confirmed",
+        action: "dismiss",
+        note: "author deleted; evidence retained",
       });
-      expect(resolved.status).toBe("actioned");
+      expect(resolved.status).toBe("dismissed");
 
       await expect(
         adminCaller.adminResolve({

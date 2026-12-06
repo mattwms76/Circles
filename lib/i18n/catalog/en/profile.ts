@@ -10,6 +10,11 @@ export const profile = {
   editProfile: "Edit profile",
   accountSettings: "ACCOUNT SETTINGS",
   accountSecurity: "Account & security",
+  operatorApprovedBadge: "Operator-approved badge",
+  operatorApprovedBadgeDescription:
+    "Not identity (KYC), age, email, or authentication verification.",
+  operatorApprovedBadgeMeaning:
+    "Operator-approved badge. Not identity (KYC), email, age, or authentication verification; it grants no privileges.",
   connectEmailSignIn: "Connect email sign-in",
   notificationPreferences: "Notification preferences",
   switchLanguage: "Language: {language}",

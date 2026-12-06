@@ -37,6 +37,7 @@ import {
 } from "./age-space";
 import { notMutedByViewerSql } from "./dm-safety-service";
 import { apiError } from "./api-error";
+import { assertCircleActivityAllowed } from "./circle-pause";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,
@@ -139,6 +140,7 @@ export async function createComment(
       userId,
       postId,
     );
+    if (access.circle) assertCircleActivityAllowed(access.circle.paused);
     const created = await tx
       .insert(comments)
       .values({ authorId: userId, postId, text: text.trim() })

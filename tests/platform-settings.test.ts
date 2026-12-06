@@ -87,6 +87,7 @@ describe("platform mobile feature settings", () => {
       integration: "inactive",
       feature_readiness: false,
       settings: null,
+      writeAvailability: "unavailable",
       liveAvailability: "unavailable",
     });
 
@@ -119,6 +120,7 @@ describe("platform mobile feature settings", () => {
       integration: "inactive",
       feature_readiness: false,
       settings: null,
+      writeAvailability: "available",
     });
 
     process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED = "TRUE";
@@ -126,6 +128,7 @@ describe("platform mobile feature settings", () => {
       integration: "inactive",
       feature_readiness: false,
       settings: null,
+      writeAvailability: "available",
     });
 
     expect(execute).not.toHaveBeenCalled();
@@ -141,6 +144,7 @@ describe("platform mobile feature settings", () => {
       integration: "active",
       feature_readiness: true,
       settings: enabledSettings,
+      writeAvailability: "available",
     });
     expect(execute).toHaveBeenCalledTimes(1);
 
@@ -229,6 +233,7 @@ describe("platform mobile feature settings", () => {
       integration: "active",
       feature_readiness: false,
       settings: null,
+      writeAvailability: "unavailable",
     });
   });
 
@@ -247,6 +252,7 @@ describe("platform mobile feature settings", () => {
       integration: "active",
       feature_readiness: false,
       settings: null,
+      writeAvailability: "unavailable",
     });
   });
 

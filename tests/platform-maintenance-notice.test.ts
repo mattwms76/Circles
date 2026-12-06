@@ -75,7 +75,7 @@ describe("informational maintenance presentation", () => {
     expect(banner.props.accessibilityLiveRegion).toBe("polite");
     expect(banner.props.accessibilityRole).toBe("alert");
     expect(text(notice)).toContain("Circles is undergoing maintenance.");
-    expect(text(notice)).toContain("Your current conversation stays open.");
+    expect(text(notice)).not.toContain("Your current conversation stays open.");
     expect(notice?.props.children).not.toHaveProperty("navigation");
   });
   it("renders nothing when the maintenance flag is false", () => {

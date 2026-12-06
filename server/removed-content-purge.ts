@@ -25,7 +25,10 @@ import { contentTakedowns, safetyAdminActions } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { logWarning, errorKind } from "./log";
 import { loadPostVideoPoster } from "./post-video-posters";
-import { removedContentHoldReady } from "./removed-content-hold";
+import {
+  lockPostRemovalCases,
+  removedContentHoldReady,
+} from "./removed-content-hold";
 import { releaseDeletedPostMedia } from "./social-posts";
 
 type Db = CirclesDatabase | CirclesTransaction;
@@ -49,6 +52,7 @@ export async function selectDueRemovedPosts(
   db: Db,
   limit: number,
 ): Promise<{ takedownId: number; postId: number }[]> {
+  if (!(await removedContentHoldReady(db))) return [];
   const rows = await db
     .select({
       takedownId: contentTakedowns.id,
@@ -75,6 +79,19 @@ export async function purgeRemovedPost(
   tx: CirclesTransaction,
   takedownId: number,
 ): Promise<PurgeOutcome> {
+  if (!(await removedContentHoldReady(tx))) return "skipped";
+  // Discover without a lock, then match case -> appeal -> hold -> post. Post
+  // DELETE clears case FKs; taking hold first would invert appeal/native locks.
+  const [candidate] = await tx
+    .select({
+      postId: contentTakedowns.targetId,
+      targetType: contentTakedowns.targetType,
+    })
+    .from(contentTakedowns)
+    .where(eq(contentTakedowns.id, takedownId))
+    .limit(1);
+  if (!candidate || candidate.targetType !== "post") return "skipped";
+  await lockPostRemovalCases(tx, candidate.postId);
   const locked = await tx
     .select({
       postId: contentTakedowns.targetId,
@@ -90,6 +107,7 @@ export async function purgeRemovedPost(
   // Restored (row gone), already purged, not a post, or not due: nothing to do.
   if (
     !takedown ||
+    takedown.postId !== candidate.postId ||
     takedown.targetType !== "post" ||
     takedown.purgedAt !== null ||
     takedown.due !== true

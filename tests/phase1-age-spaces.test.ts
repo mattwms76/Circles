@@ -183,7 +183,7 @@ describe.skipIf(!hasSafetyPostgres)(
     const CHILD = 6;
 
     beforeAll(async () => {
-      fixture = await startSafetyPostgres();
+      fixture = await startSafetyPostgres("approved-products-without-old-hold");
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {
