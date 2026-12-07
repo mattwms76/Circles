@@ -201,6 +201,9 @@ vi.mock("expo-router", () => ({
 vi.mock("@/components/media-image", () => ({ Image: "Image" }));
 vi.mock("../components/app-shell", () => ({ AppShell: "AppShell" }));
 vi.mock("../components/post-card", () => ({ PostCard: "PostCard" }));
+vi.mock("../components/post-search", () => ({
+  PostSearch: ({ children }: { children: unknown }) => children,
+}));
 vi.mock("../components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
 vi.mock("../components/profile/profile-image-field", () => ({
   ProfileImageField: "ProfileImageField",

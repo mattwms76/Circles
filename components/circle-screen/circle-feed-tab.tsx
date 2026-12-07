@@ -5,7 +5,7 @@ import {
 } from "../../lib/feed-ui-helpers";
 import { PostCard } from "@/components/post-card";
 import { Button, C, Empty, Loading, T } from "@/components/circles-ui";
-import { CircleFeedSearch } from "./circle-feed-search";
+import { PostSearch } from "../post-search";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { t } from "../../lib/i18n";
@@ -111,7 +111,12 @@ export function CircleFeedTab({
     </>
   );
   return canSearch ? (
-    <CircleFeedSearch circleId={circleId}>{body}</CircleFeedSearch>
+    <PostSearch
+      scope={{ filter: "for-you", circleId }}
+      placeholder={t("circle.searchMoments")}
+    >
+      {body}
+    </PostSearch>
   ) : (
     body
   );
