@@ -61,6 +61,8 @@ export type Conversation = {
   lastMessage: string;
   updatedAt: string;
   unread: number;
+  /** The viewer muted push notifications for this conversation. */
+  muted?: boolean;
 };
 export type Message = {
   id: number;

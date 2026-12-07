@@ -1,4 +1,7 @@
 export const chat = {
+  muteNotifications: "Mute notifications for this chat",
+  unmuteNotifications: "Unmute notifications for this chat",
+  muteFailed: "Couldn't change notifications. Try again.",
   newMessages: "New messages ↓",
   savedWillSendWhenYoureBack:
     "You're offline. Your message is saved and will send when you're back online.",

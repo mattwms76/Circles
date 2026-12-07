@@ -33,6 +33,7 @@ import {
   membershipRoleWithDb,
   toIso,
 } from "./social-core";
+import { mutedUserIds } from "./conversation-mutes";
 import { messagePreview } from "./social-message-rules";
 
 type ConversationMutationTransaction = CirclesTransaction;
@@ -292,6 +293,9 @@ async function conversationOutputWithDb(
       lastMessage: messagePreview(lastRows[0]),
       updatedAt: toIso(conversation.updatedAt),
       unread: countValue(unreadRows[0]?.total),
+      ...((await mutedUserIds(db, conversation.id, [userId])).has(userId)
+        ? { muted: true }
+        : {}),
     };
   }
 

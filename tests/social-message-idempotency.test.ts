@@ -9,6 +9,7 @@ import {
   socialUploads,
 } from "../drizzle/schema";
 
+import { conversationMutes } from "../drizzle/conversation-mutes-schema";
 import { sendMessage } from "../server/social-service";
 
 // Phase 1: this fake-database suite covers other rules. Teen/Adult separation is tested against
@@ -86,6 +87,7 @@ function createMessageTransactionFixture(
             ]);
           }
           if (table === mediaDeletionJobs) return query([]);
+          if (table === conversationMutes) return query([]);
           if (table === profiles) {
             return query([
               {

@@ -31,6 +31,7 @@ import {
   isBlockedEitherWay,
 } from "./dm-safety-service";
 import { notifyUserPush, pushNotificationBody } from "./push-notifications";
+import { mutedUserIds } from "./conversation-mutes";
 import { publishRealtime } from "./realtime-bus";
 import type { Database } from "./social-core";
 import {
@@ -272,6 +273,11 @@ export async function sendMessage(
         others.map((other) => other.userId).filter((id) => id !== userId),
       ),
     );
+    const muted = await mutedUserIds(
+      db,
+      conversationId,
+      others.map((other) => other.userId),
+    );
     for (const other of others) {
       if (other.userId === userId || !notifiable.has(other.userId)) continue;
       publishRealtime(other.userId, {
@@ -279,6 +285,7 @@ export async function sendMessage(
         conversationId,
         messageId: row.id,
       });
+      if (muted.has(other.userId)) continue;
       void notifyUserPush(other.userId, {
         title: "New message",
         body: pushNotificationBody(text),
