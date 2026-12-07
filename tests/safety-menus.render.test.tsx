@@ -33,6 +33,7 @@ vi.mock("react-native", () => ({
   View: "View",
   useWindowDimensions: () => ({ width: 393, height: 852 }),
 }));
+vi.mock("../lib/copy-text", () => ({ copyText: async () => true }));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
