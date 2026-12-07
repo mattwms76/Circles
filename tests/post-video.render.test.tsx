@@ -23,6 +23,9 @@ vi.mock("@/components/circles-ui", () => ({
   C: { action: "#A53728", actionText: "#FFFFFF" },
   Icon: "Icon",
 }));
+vi.mock("../hooks/use-foreground-state", () => ({
+  useForegroundState: () => true,
+}));
 vi.mock("expo-video", () => ({
   VideoView: "VideoView",
   useVideoPlayer: (

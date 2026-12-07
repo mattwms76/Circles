@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { useVideoPlayer, VideoView } from "expo-video";
+import { useForegroundState } from "../hooks/use-foreground-state";
 import { t } from "../lib/i18n";
 
 const VIDEO_FRAME = { width: "100%", aspectRatio: 1.38 } as const;
@@ -43,11 +44,7 @@ export function PostVideo({
       key={`${uri}:${retryAttempt}`}
       uri={uri}
       accessibilityLabel={accessibilityLabel}
-      onRetry={
-        retryAttempt === 0
-          ? () => setRetryAttempt((attempt) => attempt + 1)
-          : undefined
-      }
+      onRetry={() => setRetryAttempt((attempt) => attempt + 1)}
     />
   );
 }
@@ -103,6 +100,12 @@ function PostVideoSource({
     p.play();
   });
   const [failed, setFailed] = useState(() => player.status === "error");
+  const foreground = useForegroundState();
+
+  // A clip must not keep playing, with sound, after the app is backgrounded or the tab hidden.
+  useEffect(() => {
+    if (!foreground) player.pause();
+  }, [foreground, player]);
 
   useEffect(() => {
     const subscription = player.addListener("statusChange", ({ status }) => {
@@ -143,8 +146,6 @@ function PostVideoSource({
       style={VIDEO_FRAME}
       nativeControls
       contentFit="cover"
-      accessible
-      accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
     />
   );

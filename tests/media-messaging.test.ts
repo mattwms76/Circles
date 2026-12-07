@@ -376,6 +376,9 @@ const mediaModule = await vi.importActual<
 >("../components/media-image");
 const { default: MessagesScreen } = await import("../app/(tabs)/messages");
 const { default: ChatScreen } = await import("../app/chat/[id]");
+vi.mock("../hooks/use-foreground-state", () => ({
+  useForegroundState: () => true,
+}));
 vi.mock("../components/post-card/post-edit-modal", () => ({
   PostEditModal: "PostEditModal",
 }));
