@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { useCircles } from "@/hooks/circles-context";
 import { AppShell } from "@/components/app-shell";
 import { LiveRetryError } from "@/components/live-retry-error";
+import { CircleScheduledStreams } from "@/components/live/circle-scheduled-streams";
 import { ScheduledStreamsPanel } from "@/components/live/scheduled-streams-panel";
 import { UserAvatar } from "@/components/user-avatar";
 import { resolveA26LiveCreationAvailability } from "@/lib/live-lobby-state";
@@ -92,6 +93,7 @@ export default function LiveLobby() {
       <ScheduledStreamsPanel
         enabled={Boolean(user) && creationAvailability.kind === "available"}
       />
+      <CircleScheduledStreams enabled={Boolean(user)} />
       <View style={{ marginTop: 16 }}>
         {lives.isLoading ? (
           <Loading />

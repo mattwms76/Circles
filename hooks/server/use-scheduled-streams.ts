@@ -12,5 +12,6 @@ export function useScheduledStreams(enabled: boolean) {
   const cancel = trpc.live.cancelScheduledStream.useMutation({
     onSuccess: refresh,
   });
-  return { upcoming, schedule, cancel };
+  const circles = trpc.social.circles.useQuery({}, { enabled, retry: false });
+  return { upcoming, schedule, cancel, circles };
 }

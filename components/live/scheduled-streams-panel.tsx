@@ -16,7 +16,8 @@ import { t } from "@/lib/i18n";
  * going live is still the normal "Go live" flow, so nothing here touches the camera.
  */
 export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
-  const { upcoming, schedule, cancel } = useScheduledStreams(enabled);
+  const { upcoming, schedule, cancel, circles } = useScheduledStreams(enabled);
+  const [circleId, setCircleId] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const options = useMemo(() => scheduleOptions(), []);
   const [choice, setChoice] = useState(options[1]?.key ?? "1h");
@@ -31,15 +32,19 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
     if (!chosen || !trimmed) return;
     setError(null);
     schedule.mutate(
-      { title: trimmed, startsAt: chosen.startsAt.toISOString() },
+      { title: trimmed, startsAt: chosen.startsAt.toISOString(), circleId },
       {
-        onSuccess: () => setTitle(""),
+        onSuccess: () => {
+          setTitle("");
+          setCircleId(null);
+        },
         onError: (failure) => setError(failure.message),
       },
     );
   };
 
   const items = upcoming.data ?? [];
+  const joinedCircles = (circles.data ?? []).filter((item) => item.joined);
 
   return (
     <View style={[s.card, { padding: SPACE[16], gap: SPACE[12] }]}>
@@ -90,6 +95,44 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
           );
         })}
       </View>
+      {joinedCircles.length > 0 ? (
+        <View
+          style={[s.row, { flexWrap: "wrap", gap: SPACE[8] }]}
+          accessibilityRole="radiogroup"
+          accessibilityLabel={t("live.whoCanSeeThis")}
+        >
+          {[{ id: null, name: t("live.justMe") }, ...joinedCircles].map(
+            (option) => {
+              const selected = option.id === circleId;
+              return (
+                <Pressable
+                  key={option.id ?? "me"}
+                  onPress={() => setCircleId(option.id)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={option.name}
+                  style={{
+                    minHeight: 44,
+                    justifyContent: "center",
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 18,
+                    backgroundColor: selected ? C.action : C.soft,
+                  }}
+                >
+                  <T
+                    variant="meta"
+                    numberOfLines={1}
+                    style={{ color: selected ? C.actionText : C.secondary }}
+                  >
+                    {option.name}
+                  </T>
+                </Pressable>
+              );
+            },
+          )}
+        </View>
+      ) : null}
       {error ? (
         <T variant="meta" style={{ color: C.coral }} accessibilityRole="alert">
           {error}

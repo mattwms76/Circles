@@ -1,4 +1,8 @@
 export const live = {
+  whoCanSeeThis: "Who can see this",
+  justMe: "Just me",
+  scheduledByYourCircles: "Scheduled in your circles",
+  scheduledInCircleBy: "{host} in {circle}",
   removeThisChatMessageQuestion: "Remove this chat message?",
   removeThisChatMessageNote:
     "It disappears for everyone watching. You can still mute the viewer afterwards.",

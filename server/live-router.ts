@@ -23,6 +23,7 @@ import {
 } from "./live-schemas";
 import {
   cancelScheduledStream,
+  listCircleScheduledStreams,
   listUpcomingScheduledStreams,
   scheduleStream,
 } from "./scheduled-streams";
@@ -184,6 +185,11 @@ export const liveRouter = router({
   /** The host's own upcoming schedules, soonest first. */
   upcomingScheduledStreams: liveEnabledProcedure.query(({ ctx }) =>
     listUpcomingScheduledStreams(ctx.user.id),
+  ),
+
+  /** Streams other hosts scheduled in circles the viewer belongs to. */
+  circleScheduledStreams: liveEnabledProcedure.query(({ ctx }) =>
+    listCircleScheduledStreams(ctx.user.id),
   ),
 
   react: liveEnabledProcedure

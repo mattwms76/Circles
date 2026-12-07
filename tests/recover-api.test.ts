@@ -165,6 +165,7 @@ function mockTrpcFetch(calls: MockCall[]) {
       "live.peerAuthority",
       "live.chat",
       "live.upcomingScheduledStreams",
+      "live.circleScheduledStreams",
       // Phase 1.6: people, post, circle and live reads require sign-in.
       "circleHome.get",
       "social.feed",
@@ -342,11 +343,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(41);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 40,
+      completedPositiveQueries: 41,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -1053,7 +1054,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(41);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1086,7 +1087,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(40);
+    expect(report.inventory.declaredQueries).toBe(41);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });
