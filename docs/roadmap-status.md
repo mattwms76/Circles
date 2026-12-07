@@ -11,6 +11,7 @@ has been done, and none of it should be reported as done.
   circle scheduled streams, follower/following lists, circle invite and post, post caption editing,
   chat that follows the newest line, multiline composer, video pause in the background, message
   request avatars, iOS export file share, live chat that follows the newest line.
+- Comment editing (author only, refused while the comment is reported) and removing a follower from your own followers list.
 - Phase 5: per-kind push routing, per-person circle chat mute, and the remaining hard-coded English in
   onboarding, circle, feed, report, chat-inbox and age-gate screens moved into the catalogue.
 
@@ -33,10 +34,10 @@ app reads the new tables defensively, so features degrade quietly until they are
 - **Server-side translation of pushes and errors.** There is no stored locale per member, so the server
   cannot choose a language. It needs a locale column (a migration) and an owner decision.
 - **Spanish completion.** Roughly 150 of 1,600 strings are translated; the rest need a human translator.
-- **Smaller items left undone:** comment editing, image alt text (FEED-14), upload progress (FEED-11),
+- **Smaller items left undone:** image alt text (FEED-14), upload progress (FEED-11),
   "Seen by N" group receipts (MSG-10c), message "Copy text" (no clipboard dependency is installed), live
   reactions kept apart from chat rows (MSG-07), accepting a notification to reach a request sender
-  (MSG-09), removing a follower, Android file share for data export, and queueing posts or comments
+  (MSG-09), Android file share for data export, and queueing posts or comments
   offline.
 
 ## Phase 0 and Phase 7: owner, device and infrastructure work
@@ -54,3 +55,11 @@ None of this can be done from a development machine.
 - Encrypted media and key continuity, backup observation, and the Circles-Admin parity and integration
   journeys.
 - Remaining dependency advisories, and real email delivery.
+
+## Feature ideas not started
+
+These need new tables or columns (so owner-approved migrations), new providers or large new surfaces,
+and none has been built: message reactions and reply-to-message, multi-photo posts and a video trimmer,
+search inside a circle, a chat or your own posts, circle events with RSVP, a weekly circle digest,
+deep-link landing pages for invites, suggestions based on connections, appeals with a visible
+moderation history, and two-factor sign-in for members.
