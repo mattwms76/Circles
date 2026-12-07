@@ -1,6 +1,13 @@
 import { z } from "zod";
 import type { Circle } from "../shared/social";
+import { CIRCLE_EVENT_RSVP_STATUSES } from "../shared/circle-events";
 import { spaceProcedure } from "./age-gate";
+import {
+  createCircleEvent,
+  deleteCircleEvent,
+  listCircleEvents,
+  rsvpCircleEvent,
+} from "./circle-events";
 import {
   approveMember,
   createCircle,
@@ -28,6 +35,48 @@ import {
 
 /** Circle creation, settings, ownership and membership management. */
 export const socialCircleProcedures = {
+  /** Upcoming events for a circle you can read. */
+  circleEvents: spaceProcedure
+    .input(z.object({ circleId: id }))
+    .query(({ ctx, input }) => listCircleEvents(ctx.user.id, input.circleId)),
+
+  /** Owner or moderator: schedule an event. */
+  createCircleEvent: spaceProcedure
+    .input(
+      z
+        .object({
+          circleId: id,
+          title: z.string().trim().min(1).max(120),
+          description: z.string().trim().max(2_000).optional(),
+          location: z.string().trim().max(200).optional(),
+          startsAt: z.coerce.date(),
+          endsAt: z.coerce.date().nullish(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) => {
+      const { circleId, ...event } = input;
+      return createCircleEvent(ctx.user.id, circleId, event);
+    }),
+
+  deleteCircleEvent: spaceProcedure
+    .input(z.object({ eventId: id }))
+    .mutation(({ ctx, input }) =>
+      deleteCircleEvent(ctx.user.id, input.eventId),
+    ),
+
+  /** Reply going / maybe / no, or clear the reply with null. */
+  rsvpCircleEvent: spaceProcedure
+    .input(
+      z.object({
+        eventId: id,
+        status: z.enum(CIRCLE_EVENT_RSVP_STATUSES).nullable(),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      rsvpCircleEvent(ctx.user.id, input.eventId, input.status),
+    ),
+
   createCircle: spaceProcedure
     .input(
       z.object({

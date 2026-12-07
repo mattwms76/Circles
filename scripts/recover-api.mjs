@@ -826,6 +826,11 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     input: { query: "a", limit: 5 },
     identifier: { source: "conversationId", field: "conversationId" },
   },
+  "social.circleEvents": {
+    expected: "array",
+    requiresAuth: true,
+    identifier: { source: "circleId", field: "circleId" },
+  },
   "social.publicationStatus": {
     expected: "publication-status",
     requiresAuth: true,
