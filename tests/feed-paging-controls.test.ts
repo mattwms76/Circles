@@ -55,6 +55,7 @@ vi.mock("react-native", () => ({
 vi.mock("expo-router", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
 vi.mock("@/components/post-card", () => ({ PostCard: "PostCard" }));
+vi.mock("@/lib/trpc", () => ({ trpc: {} }));
 vi.mock("@/components/stories-rail", () => ({ StoriesRail: "StoriesRail" }));
 vi.mock("@/components/graduation-banner", () => ({
   GraduationBanner: "GraduationBanner",

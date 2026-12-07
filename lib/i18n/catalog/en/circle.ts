@@ -1,4 +1,8 @@
 export const circle = {
+  searchMoments: "Search this circle’s moments",
+  searchFailed: "We couldn’t search right now.",
+  noMomentsMatch: "No moments match.",
+  tryAnotherWord: "Try another word.",
   aPlaceToBelong: "A PLACE TO BELONG",
   findYourPeople: "Find your people.",
   createACircle: "Create a circle",

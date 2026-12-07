@@ -4888,59 +4888,83 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
    ]
   },
   {
-   "type": "PostCard",
-   "props": {
-    "post": {
-     "id": 1,
-     "text": "First walk",
-     "author": {
-      "name": "Bo"
-     }
-    }
-   },
-   "children": null
-  },
-  {
-   "type": "PostCard",
-   "props": {
-    "post": {
-     "id": 2,
-     "text": "Second",
-     "author": {
-      "name": "Ari"
-     }
-    }
-   },
-   "children": null
-  },
-  {
-   "type": "CircleRetainedPageRecovery",
-   "props": {
-    "displayState": {
-     "kind": "content",
-     "showRetainedError": false,
-     "retryMode": null,
-     "isAuthorizationDenied": false
-    },
-    "itemName": "moments",
-    "onRetryNextPage": "[fn]",
-    "onRefresh": "[fn]",
-    "pending": false
-   },
-   "children": null
-  },
-  {
-   "type": "T",
+   "type": "View",
    "props": {
     "style": {
-     "color": "#4D5948",
-     "fontSize": 12,
-     "textAlign": "center",
-     "paddingVertical": 14
+     "gap": 12
     }
    },
    "children": [
-    "You’ve reached the end of these moments."
+    {
+     "type": "Input",
+     "props": {
+      "value": "",
+      "onChangeText": "[fn]",
+      "placeholder": "Search this circle’s moments",
+      "label": "Search this circle’s moments",
+      "returnKeyType": "search",
+      "autoCapitalize": "none",
+      "autoCorrect": false,
+      "maxLength": 120
+     },
+     "children": null
+    },
+    {
+     "type": "PostCard",
+     "props": {
+      "post": {
+       "id": 1,
+       "text": "First walk",
+       "author": {
+        "name": "Bo"
+       }
+      }
+     },
+     "children": null
+    },
+    {
+     "type": "PostCard",
+     "props": {
+      "post": {
+       "id": 2,
+       "text": "Second",
+       "author": {
+        "name": "Ari"
+       }
+      }
+     },
+     "children": null
+    },
+    {
+     "type": "CircleRetainedPageRecovery",
+     "props": {
+      "displayState": {
+       "kind": "content",
+       "showRetainedError": false,
+       "retryMode": null,
+       "isAuthorizationDenied": false
+      },
+      "itemName": "moments",
+      "onRetryNextPage": "[fn]",
+      "onRefresh": "[fn]",
+      "pending": false
+     },
+     "children": null
+    },
+    {
+     "type": "T",
+     "props": {
+      "style": {
+       "color": "#4D5948",
+       "fontSize": 12,
+       "textAlign": "center",
+       "paddingVertical": 14
+      }
+     },
+     "children": [
+      "You’ve reached the end of these moments."
+     ]
+    }
    ]
   }
  ]
