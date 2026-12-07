@@ -282,6 +282,7 @@ exports.runScenario = async function runScenario(mode, options = {}) {
     activeChatConversationId: () => null,
     shouldRefreshActiveChatThread: () => false,
   };
+  modules["../../lib/typing-store"] = { recordTyping() {} };
   modules["../lib/live-chat-realtime-apply"] = {
     applyHealthyRealtimeEvent: async () => {},
     invalidateForRealtimeEvent: () => {},
