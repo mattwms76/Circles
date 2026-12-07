@@ -64,7 +64,7 @@ export default function CirclesScreen() {
       ? circles.isFetchingNextPage
       : circles.isRefetching;
   return (
-    <AppShell>
+    <AppShell onRefresh={() => circles.refetch()}>
       <View style={{ gap: compactHero ? 14 : 21 }}>
         <View style={[s.between, { alignItems: "flex-start", gap: 12 }]}>
           <View style={{ flex: 1, minWidth: 0 }}>

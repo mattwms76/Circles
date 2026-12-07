@@ -273,7 +273,16 @@ function DiscoverScreenInstance() {
     alignSelf: "flex-start" as const,
   };
   return (
-    <AppShell>
+    <AppShell
+      onRefresh={() =>
+        Promise.allSettled([
+          people.refetch(),
+          circles.refetch(),
+          feed.refetch(),
+          lives.refetch(),
+        ])
+      }
+    >
       <View style={[contentWidth, { gap: 19 }]}>
         <T style={s.eyebrow}>{t("discover.followYourCuriosity")}</T>
         <Heading style={s.title}>{t("discover.theresMoreOutThere")}</Heading>

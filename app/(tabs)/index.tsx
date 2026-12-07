@@ -81,7 +81,9 @@ export default function HomeScreen() {
     myProfile.isError ? undefined : myProfile.data,
   );
   return (
-    <AppShell>
+    <AppShell
+      onRefresh={() => Promise.allSettled([feed.refetch(), lives.refetch()])}
+    >
       <GraduationBanner />
       <View
         onLayout={(event) => setIntroWidth(event.nativeEvent.layout.width)}
