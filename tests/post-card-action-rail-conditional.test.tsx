@@ -171,6 +171,9 @@ vi.mock("@/lib/trpc", () => {
   };
 });
 
+vi.mock("../hooks/use-foreground-state", () => ({
+  useForegroundState: () => true,
+}));
 vi.mock("../components/post-card/post-edit-modal", () => ({
   PostEditModal: "PostEditModal",
 }));
