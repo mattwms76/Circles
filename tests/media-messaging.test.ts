@@ -376,6 +376,9 @@ const mediaModule = await vi.importActual<
 >("../components/media-image");
 const { default: MessagesScreen } = await import("../app/(tabs)/messages");
 const { default: ChatScreen } = await import("../app/chat/[id]");
+vi.mock("../components/post-card/post-edit-modal", () => ({
+  PostEditModal: "PostEditModal",
+}));
 const { PostCard } = await import("../components/post-card");
 
 function renderDirect(component: () => ReactNode): ReactNode {
@@ -709,6 +712,6 @@ describe("D26 media and messaging behavior", () => {
     );
     expect(
       findAll(ownerMenu, "Button").map((button) => button.props.title),
-    ).toEqual(["Remove my moment", "Close"]);
+    ).toEqual(["Edit caption", "Remove my moment", "Close"]);
   });
 });

@@ -660,6 +660,50 @@ export async function deletePost(
 }
 
 /**
+ * Author-only caption edit. A post that is the subject of an open report or moderation case
+ * cannot be edited, so the evidence a moderator is reviewing never changes underneath them.
+ */
+export async function editPost(
+  userId: number,
+  postId: number,
+  text: string,
+): Promise<Post> {
+  const db = await requireDb();
+  const next = text.trim();
+  if (Array.from(next).length > 10_000) {
+    apiError("BAD_REQUEST", "That caption is too long");
+  }
+  await db.transaction(async (tx) => {
+    const { post, circle } = await assertPostAccessForProtectedMutation(
+      tx,
+      userId,
+      postId,
+    );
+    if (post.authorId !== userId) {
+      apiError("FORBIDDEN", "Only the author can edit this moment");
+    }
+    if (circle) assertCircleActivityAllowed(circle.paused);
+    if (!next && !post.media) {
+      apiError("BAD_REQUEST", "A post needs text or media");
+    }
+    await lockPostRemovalCases(tx, postId);
+    if (await hasOpenPostModerationHold(tx, postId)) {
+      apiError(
+        "CONFLICT",
+        "This moment is under review and cannot be edited right now",
+        "post_under_review",
+      );
+    }
+    if (next === post.text) return;
+    await tx
+      .update(posts)
+      .set({ text: next, updatedAt: new Date() })
+      .where(eq(posts.id, postId));
+  });
+  return postOutputWithDb(db, postId, userId);
+}
+
+/**
  * True when the post is the subject of an open platform safety report or an open circle
  * moderation case. Author deletions on reported posts soft-delete (`author_deleted`) instead of
  * hard-deleting the row and media, preserving evidence while hiding the post everywhere.

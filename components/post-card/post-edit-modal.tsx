@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
+
+import { errorReasonMessage } from "../../lib/error-reason";
+import { t } from "../../lib/i18n";
+import { invalidatePostFeeds } from "../../lib/source-query-invalidation";
+import { trpc } from "../../lib/trpc";
+import type { Post } from "../../shared/social";
+import { Button, C, Heading, Input } from "../circles-ui";
+import { StatusMessage } from "../status-message";
+
+/** Author-only caption editor. The server refuses edits while the moment is under review. */
+export function PostEditModal({
+  post,
+  insets,
+  onClose,
+  notify,
+}: {
+  post: Post;
+  insets: { top: number; bottom: number };
+  onClose: () => void;
+  notify: (message: string, tone?: "info" | "success" | "error") => void;
+}) {
+  const utils = trpc.useUtils();
+  const edit = trpc.social.editPost.useMutation();
+  const [text, setText] = useState(post.text);
+  const [error, setError] = useState<string | null>(null);
+
+  function save() {
+    setError(null);
+    edit.mutate(
+      { postId: post.id, text },
+      {
+        onSuccess: () => {
+          void invalidatePostFeeds(utils);
+          notify(t("feed.captionUpdated"), "success");
+          onClose();
+        },
+        onError: (caught) =>
+          setError(errorReasonMessage(caught, t("feed.couldntSaveCaption"))),
+      },
+    );
+  }
+
+  return (
+    <Modal
+      accessibilityLabel={t("feed.editYourCaption")}
+      visible
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "#19201B88",
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: 30,
+            paddingTop: Math.max(30, insets.top + 16),
+            paddingBottom: Math.max(30, insets.bottom + 16),
+          }}
+        >
+          <View
+            style={{
+              width: "100%",
+              maxWidth: 380,
+              backgroundColor: C.paper,
+              borderRadius: 20,
+              padding: 22,
+              gap: 12,
+            }}
+          >
+            <Heading style={{ fontSize: 18, fontWeight: "700" }}>
+              {t("feed.editYourCaption")}
+            </Heading>
+            <Input
+              label={t("feed.editYourCaption")}
+              value={text}
+              onChangeText={setText}
+              multiline
+              maxLength={10_000}
+            />
+            <StatusMessage message={error} tone="error" />
+            <Button
+              title={t("feed.saveCaption")}
+              loading={edit.isPending}
+              onPress={save}
+            />
+            <Button
+              title={t("common.cancel")}
+              secondary
+              disabled={edit.isPending}
+              onPress={onClose}
+            />
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}

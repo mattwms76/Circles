@@ -5,6 +5,7 @@ import {
   createComment,
   createPost,
   deletePost,
+  editPost,
   getPostForViewer,
   getPostPublicationStatus,
   listCommentsPage,
@@ -93,6 +94,13 @@ export const socialPostProcedures = {
     .input(z.object({ postId: id, text: shortText }))
     .mutation(({ ctx, input }): Promise<Comment> =>
       createComment(ctx.user.id, input.postId, input.text),
+    ),
+
+  /** Author-only: change a published moment's caption. */
+  editPost: spaceProcedure
+    .input(z.object({ postId: id, text: z.string().trim().max(10_000) }))
+    .mutation(({ ctx, input }) =>
+      editPost(ctx.user.id, input.postId, input.text),
     ),
 
   deletePost: spaceProcedure

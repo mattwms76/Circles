@@ -67,6 +67,7 @@ export function PostCardHeader({
             <Icon name="checkmark-circle" color={C.green} size={12} />
             <T variant="meta" style={{ color: C.secondary }}>
               {ago(post.createdAt)}
+              {post.edited ? ` · ${t("feed.edited")}` : ""}
             </T>
           </View>
           <T variant="meta" style={[identityTextStyle, { color: C.secondary }]}>

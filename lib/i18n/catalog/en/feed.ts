@@ -1,4 +1,10 @@
 export const feed = {
+  editCaption: "Edit caption",
+  edited: "Edited",
+  editYourCaption: "Edit your caption",
+  saveCaption: "Save caption",
+  captionUpdated: "Caption updated.",
+  couldntSaveCaption: "We couldn’t save that caption. Try again.",
   thatLinkDoesntLookRight: "That link doesn’t look right",
   theMomentLinkIsMissingA: "The moment link is missing a valid number.",
   backToHome: "Back to Home",

@@ -15,6 +15,7 @@ export function PostCardMenuModal({
   removePost,
   report,
   setChoosingReason,
+  setEditing,
   setMenu,
   submitReport,
   user,
@@ -30,6 +31,7 @@ export function PostCardMenuModal({
   | "removePost"
   | "report"
   | "setChoosingReason"
+  | "setEditing"
   | "setMenu"
   | "submitReport"
   | "user"
@@ -115,6 +117,18 @@ export function PostCardMenuModal({
                 disabled={actionBusy || remove.isPending}
                 loading={actionBusy || report.isPending}
                 onPress={() => setChoosingReason(true)}
+              />
+            )}
+            {user?.id === post.author.id && (
+              <Button
+                title={t("feed.editCaption")}
+                icon="create-outline"
+                secondary
+                disabled={actionBusy || remove.isPending}
+                onPress={() => {
+                  setMenu(false);
+                  setEditing(true);
+                }}
               />
             )}
             {user?.id === post.author.id && (

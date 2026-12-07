@@ -242,6 +242,9 @@ const { ActivityDetail, default: ActivityDetailScreen } =
   await import("../app/updates/[id]");
 const { ActivityOutcomeStatus, ActivityPreferencesPanel } =
   await import("../components/activity-preferences");
+vi.mock("../components/post-card/post-edit-modal", () => ({
+  PostEditModal: "PostEditModal",
+}));
 const { PostCard } = await import("../components/post-card");
 const { default: ActivityPreferencesScreen } =
   await import("../app/updates/preferences");
