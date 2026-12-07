@@ -1,4 +1,8 @@
 export const common = {
+  show: "Show",
+  hide: "Hide",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
   messages: "Messages",
   profile: "Profile",
   yourCircles: "Your circles",

@@ -473,21 +473,55 @@ export type InputProps = {
 >;
 
 type InputRef = TextInputInstance;
-export const Input = React.forwardRef<InputRef, InputProps>(function Input(
-  {
-    value,
-    onChangeText,
-    placeholder,
-    multiline,
-    label,
-    secureTextEntry,
-    accessibilityLabel,
-    style,
-    ...inputProps
-  },
-  ref,
-) {
+
+function inputField({
+  fieldRef,
+  value,
+  onChangeText,
+  placeholder,
+  multiline,
+  label,
+  secureTextEntry,
+  revealed,
+  onToggleReveal,
+  accessibilityLabel,
+  style,
+  ...inputProps
+}: InputProps & {
+  fieldRef: React.ForwardedRef<InputRef>;
+  revealed?: boolean;
+  onToggleReveal?: () => void;
+}) {
   const resolvedAccessibilityLabel = accessibilityLabel ?? label ?? placeholder;
+  const input = (
+    <TextInput
+      ref={fieldRef}
+      {...inputProps}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      accessibilityLabel={resolvedAccessibilityLabel}
+      placeholderTextColor={inputProps.placeholderTextColor ?? C.secondary}
+      multiline={multiline}
+      secureTextEntry={secureTextEntry && !revealed}
+      style={[
+        {
+          backgroundColor: C.bg,
+          padding: 14,
+          ...(secureTextEntry ? { paddingRight: 64 } : null),
+          borderWidth: 1,
+          borderColor: C.controlBorder,
+          borderRadius: 12,
+          color: C.ink,
+          fontSize: 16,
+          lineHeight: 22,
+          minHeight: multiline ? 110 : 48,
+          textAlignVertical: multiline ? "top" : "center",
+        },
+        style,
+      ]}
+    />
+  );
   return (
     <View style={{ gap: 7 }}>
       {label && (
@@ -495,35 +529,57 @@ export const Input = React.forwardRef<InputRef, InputProps>(function Input(
           {label}
         </T>
       )}
-      <TextInput
-        ref={ref}
-        {...inputProps}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        accessibilityLabel={resolvedAccessibilityLabel}
-        placeholderTextColor={inputProps.placeholderTextColor ?? C.secondary}
-        multiline={multiline}
-        secureTextEntry={secureTextEntry}
-        style={[
-          {
-            backgroundColor: C.bg,
-            padding: 14,
-            borderWidth: 1,
-            borderColor: C.controlBorder,
-            borderRadius: 12,
-            color: C.ink,
-            fontSize: 16,
-            lineHeight: 22,
-            minHeight: multiline ? 110 : 48,
-            textAlignVertical: multiline ? "top" : "center",
-          },
-          style,
-        ]}
-      />
+      {secureTextEntry ? (
+        <View style={{ justifyContent: "center" }}>
+          {input}
+          <Pressable
+            onPress={onToggleReveal}
+            accessibilityRole="button"
+            accessibilityLabel={
+              revealed ? t("common.hidePassword") : t("common.showPassword")
+            }
+            hitSlop={8}
+            style={{
+              position: "absolute",
+              right: 4,
+              minHeight: 44,
+              minWidth: 44,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T variant="meta" style={{ color: C.secondary }}>
+              {revealed ? t("common.hide") : t("common.show")}
+            </T>
+          </Pressable>
+        </View>
+      ) : (
+        input
+      )}
     </View>
   );
-});
+}
+
+function PasswordInput(
+  props: InputProps & { fieldRef: React.ForwardedRef<InputRef> },
+) {
+  const [revealed, setRevealed] = React.useState(false);
+  return inputField({
+    ...props,
+    revealed,
+    onToggleReveal: () => setRevealed((current) => !current),
+  });
+}
+
+export const Input = React.forwardRef<InputRef, InputProps>(
+  function Input(props, ref) {
+    return props.secureTextEntry ? (
+      <PasswordInput {...props} fieldRef={ref} />
+    ) : (
+      inputField({ ...props, fieldRef: ref })
+    );
+  },
+);
 export function Empty({
   icon = "planet-outline",
   title,

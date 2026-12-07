@@ -31,10 +31,7 @@ export function useCircleMembership(
     | "setPendingChatScope"
     | "setPendingMembershipScope"
   > &
-    Pick<
-      ReturnType<typeof useCircleData>,
-      "circle" | "feed" | "group"
-    >,
+    Pick<ReturnType<typeof useCircleData>, "circle" | "feed" | "group">,
 ) {
   const {
     chatFlight,
@@ -65,7 +62,10 @@ export function useCircleMembership(
       { circleId },
       { refetchType: "none" },
     );
-    void utils.social.bansPage.invalidate({ circleId }, { refetchType: "none" });
+    void utils.social.bansPage.invalidate(
+      { circleId },
+      { refetchType: "none" },
+    );
     void feed.refetch();
     void utils.circleHome.get.invalidate({ circleId });
     void invalidateCircleDirectories(utils);
