@@ -192,6 +192,7 @@ export async function setCircleMembership(
           apiError(
             "FORBIDDEN",
             "You were removed from this circle and cannot rejoin",
+            "banned_from_circle",
           );
         }
         const requestedRole: CircleRole =
@@ -213,7 +214,11 @@ export async function setCircleMembership(
       }
     } else if (role) {
       if (role === "owner") {
-        apiError("FORBIDDEN", "The circle owner cannot leave their circle");
+        apiError(
+          "FORBIDDEN",
+          "The circle owner cannot leave their circle",
+          "owner_cannot_leave",
+        );
       }
       await assertDepartureKeepsEligibleModerator(tx, circle, userId);
       await tx

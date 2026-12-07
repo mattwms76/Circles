@@ -389,6 +389,7 @@ export async function recordMessageRequest(
       apiError(
         "TOO_MANY_REQUESTS",
         "You've sent a lot of message requests today. Try again tomorrow.",
+        "message_request_limit",
       );
     }
     const inserted = await tx
@@ -524,7 +525,7 @@ export async function assertMessageRateLimit(
       ),
     );
   if (Number(rows[0]?.total ?? 0) >= MESSAGES_PER_MINUTE) {
-    apiError("TOO_MANY_REQUESTS", MESSAGE_RATE_LIMIT_MESSAGE);
+    apiError("TOO_MANY_REQUESTS", MESSAGE_RATE_LIMIT_MESSAGE, "rate_limited");
   }
 }
 

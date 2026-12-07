@@ -59,6 +59,7 @@ import { LiveRetryError } from "@/components/live-retry-error";
 import { ReportButton } from "@/components/report-controls";
 import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
+import { errorReasonMessage } from "../../lib/error-reason";
 import { t } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
 
@@ -265,9 +266,12 @@ function LiveSessionScreen({
         if (!isCurrentLiveScope(operationScope)) return;
         setText("");
         void refetchChat(operationScope);
-      } catch {
+      } catch (error) {
         if (!isCurrentLiveScope(operationScope)) return;
-        notify(t("live.weCouldntSendYourMessageTry"), "error");
+        notify(
+          errorReasonMessage(error, t("live.weCouldntSendYourMessageTry")),
+          "error",
+        );
       } finally {
         if (isCurrentLiveScope(operationScope)) {
           setIsLiveChatSubmitting(false);

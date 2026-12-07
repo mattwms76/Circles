@@ -11,4 +11,6 @@ export const ageGate = {
   dateOfBirthYyyyMmDd: "Date of birth (YYYY-MM-DD)",
   youllJoin: "You’ll join {value}.",
   continue: "Continue",
+  signOut: "Sign out",
+  checkAgain: "Check again",
 } as const;

@@ -333,7 +333,11 @@ export async function assertLiveChatAdmissionInTransaction(
       recentParticipantRows: Number(recentParticipantRows[0]?.total ?? 0),
     })
   ) {
-    apiError("TOO_MANY_REQUESTS", "Live chat is busy. Please wait and retry.");
+    apiError(
+      "TOO_MANY_REQUESTS",
+      "Live chat is busy. Please wait and retry.",
+      "rate_limited",
+    );
   }
 }
 

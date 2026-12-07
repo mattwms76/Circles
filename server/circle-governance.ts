@@ -39,6 +39,7 @@ export async function repairCircleGovernance(
       apiError(
         "FORBIDDEN",
         "This circle needs an eligible moderator in its age space before anything new can be posted.",
+        "needs_moderator",
       );
     }
     return;
@@ -97,6 +98,7 @@ export async function assertDepartureKeepsEligibleModerator(
     apiError(
       "FORBIDDEN",
       "This circle needs another eligible moderator in its age space before you can leave.",
+      "needs_moderator",
     );
   }
 }

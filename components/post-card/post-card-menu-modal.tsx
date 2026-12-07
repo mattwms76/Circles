@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Heading, Button, C } from "../circles-ui";
+import { ReportReasons } from "../report-controls";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { t } from "../../lib/i18n";
 
@@ -29,6 +31,7 @@ export function PostCardMenuModal({
   | "submitReport"
   | "user"
 >) {
+  const [choosingReason, setChoosingReason] = useState(false);
   return (
     <Modal
       accessibilityLabel={t("feed.momentOptions")}
@@ -36,7 +39,10 @@ export function PostCardMenuModal({
       transparent
       animationType="fade"
       onRequestClose={() => {
-        if (!menuBusy) setMenu(false);
+        if (!menuBusy) {
+          setChoosingReason(false);
+          setMenu(false);
+        }
       }}
     >
       <View
@@ -54,7 +60,10 @@ export function PostCardMenuModal({
           accessible={false}
           importantForAccessibility="no"
           disabled={menuBusy}
-          onPress={() => setMenu(false)}
+          onPress={() => {
+            setChoosingReason(false);
+            setMenu(false);
+          }}
           style={{
             position: "absolute",
             top: 0,
@@ -85,14 +94,25 @@ export function PostCardMenuModal({
             >
               {t("feed.keepYourCircleKind")}
             </Heading>
-            {user?.id !== post.author.id && (
+            {user?.id !== post.author.id && choosingReason && (
+              <ReportReasons
+                targetLabel={post.author.name}
+                pending={report.isPending}
+                onPick={(reason) => {
+                  submitReport(reason);
+                  setChoosingReason(false);
+                }}
+                onCancel={() => setChoosingReason(false)}
+              />
+            )}
+            {user?.id !== post.author.id && !choosingReason && (
               <Button
                 title={t("feed.reportInappropriateContent")}
                 icon="flag-outline"
                 secondary
                 disabled={actionBusy || remove.isPending}
                 loading={actionBusy || report.isPending}
-                onPress={submitReport}
+                onPress={() => setChoosingReason(true)}
               />
             )}
             {user?.id === post.author.id && (
@@ -109,7 +129,10 @@ export function PostCardMenuModal({
               title={t("common.close")}
               secondary
               disabled={menuBusy}
-              onPress={() => setMenu(false)}
+              onPress={() => {
+                setChoosingReason(false);
+                setMenu(false);
+              }}
             />
           </ScrollView>
         </View>

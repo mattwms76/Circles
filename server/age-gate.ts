@@ -29,7 +29,11 @@ export const spaceProcedure = protectedProcedure.use(
       apiError("FORBIDDEN", UNDER_MINIMUM_AGE_MESSAGE);
     }
     if (state.status !== "accepted" || !state.band) {
-      apiError("PRECONDITION_FAILED", AGE_STEP_REQUIRED_MESSAGE);
+      apiError(
+        "PRECONDITION_FAILED",
+        AGE_STEP_REQUIRED_MESSAGE,
+        "date_of_birth_required",
+      );
     }
     return next({ ctx: { ...ctx, user: ctx.user, ageBand: state.band } });
   },

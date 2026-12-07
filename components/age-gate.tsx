@@ -15,6 +15,7 @@ import { AccountDataControls } from "./account-data-controls";
 import { SignedOutWelcome } from "./signed-out-welcome";
 import { useAgeStepScreenData } from "../hooks/server/use-age-step-screen-data";
 import { useAgeGateData } from "../hooks/server/use-age-gate-data";
+import { formatDateOfBirthInput } from "../lib/date-of-birth-input";
 import { t } from "../lib/i18n";
 
 /**
@@ -43,9 +44,10 @@ export function AgeGate({ children }: { children: React.ReactNode }) {
   if (status.isLoading) return <Loading />;
   if (status.data?.state === "accepted") return <>{children}</>;
   if (status.data?.state === "refused") return <AgeRefusedScreen />;
-  if (status.data?.state === "suspended") return <SuspendedScreen />;
+  if (status.data?.state === "suspended")
+    return <SuspendedScreen onCheckAgain={() => void status.refetch()} />;
   if (status.data?.state === "pending_verification")
-    return <AgePendingScreen />;
+    return <AgePendingScreen onCheckAgain={() => void status.refetch()} />;
   if (status.data?.state === "required")
     return <AgeStepScreen onDone={() => void status.refetch()} />;
   if (status.error || !status.data) {
@@ -72,12 +74,16 @@ function AgeShell({
   title,
   children,
   accountData = true,
+  onCheckAgain,
 }: {
   title: string;
   children?: React.ReactNode;
+  /** Re-reads the age status, for states that can change without a restart. */
+  onCheckAgain?: () => void;
   /** Download / delete controls: only for signed-in people. */
   accountData?: boolean;
 }) {
+  const { logout } = useCircles();
   return (
     <ScrollView
       contentContainerStyle={{
@@ -93,6 +99,18 @@ function AgeShell({
       >
         <Heading style={TYPE.title}>{title}</Heading>
         {children}
+        {onCheckAgain ? (
+          <Button
+            title={t("ageGate.checkAgain")}
+            secondary
+            onPress={onCheckAgain}
+          />
+        ) : null}
+        <Button
+          title={t("ageGate.signOut")}
+          secondary
+          onPress={() => void logout()}
+        />
         {accountData ? <AccountDataControls /> : null}
       </View>
     </ScrollView>
@@ -109,9 +127,12 @@ function AgeRefusedScreen() {
   );
 }
 
-function SuspendedScreen() {
+function SuspendedScreen({ onCheckAgain }: { onCheckAgain: () => void }) {
   return (
-    <AgeShell title={t("ageGate.accountSuspended")}>
+    <AgeShell
+      title={t("ageGate.accountSuspended")}
+      onCheckAgain={onCheckAgain}
+    >
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {ACCOUNT_SUSPENDED_MESSAGE}
       </T>
@@ -119,9 +140,9 @@ function SuspendedScreen() {
   );
 }
 
-function AgePendingScreen() {
+function AgePendingScreen({ onCheckAgain }: { onCheckAgain: () => void }) {
   return (
-    <AgeShell title={t("ageGate.checkingYourAge")}>
+    <AgeShell title={t("ageGate.checkingYourAge")} onCheckAgain={onCheckAgain}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {t("ageGate.wereConfirmingYourAgeYoullBe")}
       </T>
@@ -153,11 +174,12 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
       <Input
         label={t("ageGate.dateOfBirthYyyyMmDd")}
         value={value}
-        onChangeText={setValue}
+        onChangeText={(next) => setValue(formatDateOfBirthInput(next))}
         placeholder="2008-05-21"
         autoCapitalize="none"
         autoCorrect={false}
         inputMode="numeric"
+        keyboardType="number-pad"
         maxLength={10}
       />
       {preview?.kind === "band" ? (

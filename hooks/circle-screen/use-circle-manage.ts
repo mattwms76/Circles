@@ -8,6 +8,7 @@ import type { useCircleBase } from "./use-circle-base";
 import type { useCircleData } from "./use-circle-data";
 import type { useCircleMembership } from "./use-circle-membership";
 import { CircleManageOutcome } from "./shared";
+import { confirmAction } from "@/components/safety-actions";
 import { t } from "../../lib/i18n";
 
 type CircleData = ReturnType<typeof useCircleData>;
@@ -145,7 +146,15 @@ export function useCircleManage(
       },
     );
   };
-  const removeManagedMember = (member: CircleMemberItem) => {
+  const removeManagedMember = async (member: CircleMemberItem) => {
+    if (member.role !== "pending") {
+      const confirmed = await confirmAction(
+        t("circle.removeAndBanQuestion", { name: member.user.name }),
+        t("circle.removeAndBanNote"),
+        t("circle.removeAndBan"),
+      );
+      if (!confirmed) return;
+    }
     const pendingAction = beginManageAction(
       "remove-member",
       "member",
