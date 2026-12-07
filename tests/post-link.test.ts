@@ -25,3 +25,15 @@ describe("post share links", () => {
     expect(message.split("\n")[0].length).toBeLessThan(200);
   });
 });
+
+describe("circle links", () => {
+  it("builds a web link by default and the app scheme when links are off", async () => {
+    const { circleShareMessage, circleShareUrl } =
+      await import("../lib/post-link");
+    expect(circleShareUrl(9)).toBe("https://vibie.social/circle/9");
+    expect(circleShareUrl(9, "")).toBe("circles://circle/9");
+    expect(circleShareMessage("Hikers", 9, "")).toBe(
+      "Join Hikers on Circles\ncircles://circle/9",
+    );
+  });
+});

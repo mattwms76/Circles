@@ -20,3 +20,22 @@ export function postShareMessage(
   const lead = excerpt ? `${authorName} on Circles: ${excerpt}` : authorName;
   return `${lead}\n${postShareUrl(postId, hostSetting)}`;
 }
+
+/** Where a shared circle points: its web page, or the app scheme when links are disabled. */
+export function circleShareUrl(
+  circleId: number,
+  hostSetting: string | undefined = process.env.EXPO_PUBLIC_APP_LINK_HOST,
+): string {
+  const host = (hostSetting ?? DEFAULT_APP_LINK_HOST).trim().toLowerCase();
+  return host
+    ? `https://${host}/circle/${circleId}`
+    : `circles://circle/${circleId}`;
+}
+
+export function circleShareMessage(
+  circleName: string,
+  circleId: number,
+  hostSetting?: string,
+): string {
+  return `Join ${circleName} on Circles\n${circleShareUrl(circleId, hostSetting)}`;
+}
