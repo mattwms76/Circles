@@ -51,12 +51,43 @@ describe("transcript anchor", () => {
     expect(scrollView.scrollTo).not.toHaveBeenCalled();
   });
 
-  it("keeps pinning to the newest message after a history page settles", () => {
+  it("does not drag a reader who scrolled up to the newest message", () => {
     const { anchor, scrollView, sizeChange } = harness();
+    anchor.onLayout(600);
+    sizeChange(2000, 1);
+    anchor.onScroll(300);
+    expect(sizeChange(2140, 1)).toBe("held");
+    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(1);
+    expect(anchor.isNearBottom()).toBe(false);
+  });
+
+  it("follows new messages while the reader is near the end", () => {
+    const { anchor, scrollView, sizeChange } = harness();
+    anchor.onLayout(600);
+    sizeChange(2000, 1);
+    anchor.onScroll(1350);
+    expect(sizeChange(2100, 1)).toBe("pinned");
+    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it("always follows after the reader sends a message", () => {
+    const { anchor, scrollView, sizeChange } = harness();
+    anchor.onLayout(600);
+    sizeChange(2000, 1);
+    anchor.onScroll(100);
+    anchor.pinNext();
+    expect(sizeChange(2100, 1)).toBe("pinned");
+    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(2);
+    expect(sizeChange(2200, 1)).toBe("held");
+  });
+
+  it("keeps a mid-transcript reader in place after a history page settles", () => {
+    const { anchor, scrollView, sizeChange } = harness();
+    anchor.onLayout(600);
     sizeChange(900, 1);
     anchor.onScroll(500);
     sizeChange(2100, 2);
     sizeChange(2200, 2);
-    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(2);
+    expect(scrollView.scrollToEnd).toHaveBeenCalledTimes(1);
   });
 });

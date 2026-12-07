@@ -1,4 +1,5 @@
 export const chat = {
+  newMessages: "New messages ↓",
   savedWillSendWhenYoureBack:
     "You're offline. Your message is saved and will send when you're back online.",
   someoneIsTyping: "Typing…",

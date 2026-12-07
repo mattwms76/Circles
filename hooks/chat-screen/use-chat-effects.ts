@@ -14,7 +14,6 @@ export function useChatEffects(
     | "hasSendableMessage"
     | "readReceiptCoordinator"
     | "receiptRetryTimer"
-    | "scroll"
     | "transcriptAnchor"
     | "sendingMedia"
   > &
@@ -46,7 +45,6 @@ export function useChatEffects(
     newestDeliveredMessageId,
     readReceiptCoordinator,
     receiptRetryTimer,
-    scroll,
     send,
     sendingMedia,
     userId,
@@ -111,9 +109,6 @@ export function useChatEffects(
     readReceiptCoordinator,
     receiptRetryTimer,
   ]);
-  useEffect(() => {
-    scroll.current?.scrollToEnd({ animated: true });
-  }, [newestDeliveredMessageId, scroll]);
 
   return { conversationUnavailable, sendDisabled };
 }
