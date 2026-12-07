@@ -49,16 +49,16 @@ describe("dependency security resolutions", () => {
 
   it("keeps the installed framework and native module versions unchanged", () => {
     for (const [name, version] of Object.entries({
-      expo: "58.1.0",
-      react: "19.3.0",
+      expo: "58.1.1",
+      react: "19.3.1",
       "react-native": "0.88.1",
       "expo-constants": "58.0.16",
-      "@expo/metro-runtime": "58.0.17",
+      "@expo/metro-runtime": "58.0.18",
     })) {
       expect(rootRequire(`${name}/package.json`).version).toBe(version);
     }
-    expect(packageVersion("expo", "@expo/cli")).toBe("58.1.22");
-    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("58.0.24");
+    expect(packageVersion("expo", "@expo/cli")).toBe("58.1.23");
+    expect(packageVersion("@expo/cli", "@expo/router-server")).toBe("58.0.25");
     const cliDirectory = dirname(rootRequire.resolve("@expo/cli/package.json"));
     const cliManifest = JSON.parse(
       readFileSync(join(cliDirectory, "package.json"), "utf8"),
