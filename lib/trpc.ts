@@ -5,6 +5,11 @@ import type { AppRouter } from "@/server/routers";
 import { getApiRequestUrl } from "@/constants/oauth";
 import * as Auth from "./_core/auth";
 import { credentialAdmission } from "./credential-admission";
+import {
+  hasTrackedUpload,
+  isUploadRequest,
+  sendTrackedUpload,
+} from "./upload-progress";
 
 /**
  * tRPC React client for type-safe API calls.
@@ -38,10 +43,11 @@ export async function fetchWithCredentialAdmission(
   url: RequestInfo | URL,
   options?: RequestInit,
 ): Promise<Response> {
-  const response = await fetch(
-    url,
-    credentialAdmission.prepareRequest(options),
-  );
+  const prepared = credentialAdmission.prepareRequest(options);
+  const response =
+    isUploadRequest(url) && hasTrackedUpload() && typeof url === "string"
+      ? await sendTrackedUpload(url, prepared)
+      : await fetch(url, prepared);
   const mediaType = response.headers
     .get("content-type")
     ?.split(";", 1)[0]

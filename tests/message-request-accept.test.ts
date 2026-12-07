@@ -17,9 +17,8 @@ vi.mock("../server/realtime-bus", () => ({
 }));
 vi.mock("../server/require-db", () => ({ requireDb: async () => ({}) }));
 
-const { notifyMessageRequestAccepted } = await import(
-  "../server/message-request-accept"
-);
+const { notifyMessageRequestAccepted } =
+  await import("../server/message-request-accept");
 
 const input = { accepterId: 1, senderId: 2, conversationId: 9 };
 

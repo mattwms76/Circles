@@ -23,6 +23,7 @@ import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
 import type { useCreateMedia } from "./use-create-media";
+import { isUploadCancelled } from "../../lib/upload-progress";
 import { t } from "../../lib/i18n";
 
 export function useCreateSubmit(
@@ -285,6 +286,14 @@ export function useCreateSubmit(
       }
     } catch (error) {
       if (!publishScopeIsCurrent(scope)) return;
+      if (isUploadCancelled(error)) {
+        // Cancelled while sending the media: nothing was published and the draft is untouched.
+        setPublishUncertain(false);
+        const message = t("create.uploadCancelledDraftKept");
+        setPublishError({ scope, message });
+        notify(message, "info");
+        return;
+      }
       const postUncertain = shouldKeepPostPublishAttemptUnsettled({
         isPost: snapshot.mode === "post",
         hasUnsettledAttempt: postAttempt.isUnsettled(),
