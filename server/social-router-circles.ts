@@ -19,6 +19,8 @@ import {
 } from "./social-service";
 
 import {
+  dateIdCursorFromWire,
+  dateIdCursorToWire,
   feedPageCursor,
   id,
   optionalMediaUrl,
@@ -95,27 +97,10 @@ export const socialCircleProcedures = {
     )
     .query(async ({ ctx, input }) => {
       const page = await listMembersPage(ctx.user.id, input.circleId, {
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-                createdAtExact: input.cursor.createdAtExact,
-              },
-            }
-          : {}),
+        cursor: dateIdCursorFromWire(input.cursor),
         limit: input.limit,
       });
-      return {
-        ...page,
-        nextCursor: page.nextCursor
-          ? {
-              createdAt: page.nextCursor.createdAt.toISOString(),
-              id: page.nextCursor.id,
-              createdAtExact: page.nextCursor.createdAtExact,
-            }
-          : null,
-      };
+      return { ...page, nextCursor: dateIdCursorToWire(page.nextCursor) };
     }),
 
   setRole: spaceProcedure
@@ -141,27 +126,10 @@ export const socialCircleProcedures = {
     )
     .query(async ({ ctx, input }) => {
       const page = await listCircleBansPage(ctx.user.id, input.circleId, {
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-                createdAtExact: input.cursor.createdAtExact,
-              },
-            }
-          : {}),
+        cursor: dateIdCursorFromWire(input.cursor),
         limit: input.limit,
       });
-      return {
-        ...page,
-        nextCursor: page.nextCursor
-          ? {
-              createdAt: page.nextCursor.createdAt.toISOString(),
-              id: page.nextCursor.id,
-              createdAtExact: page.nextCursor.createdAtExact,
-            }
-          : null,
-      };
+      return { ...page, nextCursor: dateIdCursorToWire(page.nextCursor) };
     }),
 
   unbanMember: spaceProcedure

@@ -6,7 +6,16 @@
 import { repairCircleGovernance } from "./circle-governance";
 import { loadPostVideoPoster } from "./post-video-posters";
 import { SocialMediaEncryptionUnavailableError } from "./media-errors";
-import { and, eq, getTableColumns, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getTableColumns,
+  gt,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import {
   createCipheriv,
@@ -441,6 +450,23 @@ type DateIdPageRow = {
   createdAt: Date;
   preciseCreatedAt?: string | null;
 };
+
+/** Keyset predicate for a `(createdAt, id)` page. `asc` continues after the cursor; `desc` continues before it. */
+export function dateIdKeysetClause(
+  createdAtColumn: Parameters<typeof gt>[0],
+  idColumn: Parameters<typeof gt>[0],
+  cursor: CircleDateIdCursor,
+  direction: "asc" | "desc",
+): SQL {
+  const cursorCreatedAt = cursor.createdAtExact
+    ? sql`${cursor.createdAtExact}::timestamptz`
+    : cursor.createdAt;
+  const compare = direction === "asc" ? gt : lt;
+  return or(
+    compare(createdAtColumn, cursorCreatedAt),
+    and(eq(createdAtColumn, cursorCreatedAt), compare(idColumn, cursor.id)),
+  )!;
+}
 
 export async function mapBoundedDateIdPage<Row extends DateIdPageRow, Item>(
   rows: readonly Row[],

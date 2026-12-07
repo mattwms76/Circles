@@ -45,6 +45,35 @@ export const feedPageCursor = dateIdCursor
       message: "Exact timestamp must match the cursor's displayed timestamp",
     },
   );
+
+export function dateIdCursorFromWire(
+  cursor:
+    | {
+        createdAt: string;
+        id: number;
+        createdAtExact?: string;
+      }
+    | undefined,
+) {
+  if (!cursor) return undefined;
+  return {
+    createdAt: new Date(cursor.createdAt),
+    id: cursor.id,
+    createdAtExact: cursor.createdAtExact,
+  };
+}
+
+export function dateIdCursorToWire(
+  cursor: { createdAt: Date; id: number; createdAtExact?: string } | null,
+) {
+  if (!cursor) return null;
+  return {
+    createdAt: cursor.createdAt.toISOString(),
+    id: cursor.id,
+    createdAtExact: cursor.createdAtExact,
+  };
+}
+
 export const pageLimit = z.number().int().positive().max(50).default(20);
 export const shortText = z.string().trim().min(1).max(10_000);
 export const optionalMediaUrl = z
@@ -381,24 +410,7 @@ export const circlesPageInput = z.object({
   // Optional preserves every legacy directory caller while making the complete joined
   // collection, rather than only the loaded client page, an explicit server filter.
   joinedOnly: z.boolean().optional(),
-  cursor: dateIdCursor
-    .extend({
-      createdAtExact: z
-        .string()
-        .datetime({ offset: true })
-        .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/)
-        .optional(),
-    })
-    .refine(
-      (cursor) =>
-        !cursor.createdAtExact ||
-        new Date(cursor.createdAtExact).getTime() ===
-          new Date(cursor.createdAt).getTime(),
-      {
-        message: "Exact timestamp must match the cursor's displayed timestamp",
-      },
-    )
-    .optional(),
+  cursor: feedPageCursor.optional(),
   limit: pageLimit,
 });
 

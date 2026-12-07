@@ -109,8 +109,10 @@ describe("CBA-03 bounded member and comment pagination", () => {
     expect(commentsPage).toContain(".limit(limit + 1)");
     expect(membersPage).toContain("mapBoundedDateIdPage(rows, limit");
     expect(commentsPage).toContain("mapBoundedDateIdPage(rows, limit");
-    expect(commentsPage).toContain("gt(comments.createdAt, cursorCreatedAt)");
-    expect(commentsPage).toContain("gt(comments.id, options.cursor.id)");
+    expect(commentsPage).toMatch(
+      /dateIdKeysetClause\(\s*comments\.createdAt,\s*comments\.id,\s*options\.cursor,\s*"asc",?\s*\)/,
+    );
+    expect(serviceSource).toContain('direction === "asc" ? gt : lt');
     expect(commentsPage).toContain("assertPostAccessForProtectedRead");
     // Phase 1.6: comment reads are signed-in and age-space gated.
     expect(routerSource).toContain("commentsPage: spaceProcedure");

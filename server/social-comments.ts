@@ -3,7 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, asc, eq, gt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 
 import { comments } from "../drizzle/schema";
 import type { Comment } from "../shared/social";
@@ -19,6 +19,7 @@ import {
   toIso,
   displayProfileWithDb,
   socialPageLimit,
+  dateIdKeysetClause,
   mapBoundedDateIdPage,
   ensureProfileWithDb,
   assertPostAccessForProtectedMutation,
@@ -91,17 +92,13 @@ export async function listCommentsPage(
       notMutedByViewerSql(userId, comments.authorId),
     ];
     if (options.cursor) {
-      const cursorCreatedAt = options.cursor.createdAtExact
-        ? sql`${options.cursor.createdAtExact}::timestamptz`
-        : options.cursor.createdAt;
       clauses.push(
-        or(
-          gt(comments.createdAt, cursorCreatedAt),
-          and(
-            eq(comments.createdAt, cursorCreatedAt),
-            gt(comments.id, options.cursor.id),
-          ),
-        )!,
+        dateIdKeysetClause(
+          comments.createdAt,
+          comments.id,
+          options.cursor,
+          "asc",
+        ),
       );
     }
     const limit = socialPageLimit(options.limit);

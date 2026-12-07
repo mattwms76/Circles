@@ -7,7 +7,7 @@ import {
   assertDepartureKeepsEligibleModerator,
   repairCircleGovernance,
 } from "./circle-governance";
-import { and, asc, desc, eq, gt, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 
 import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
 import { memberships } from "../drizzle/schema";
@@ -39,6 +39,7 @@ import {
   isApprovedCircleRole,
   lockCircleAccessForProtectedRead,
   lockCircleForProtectedMutation,
+  dateIdKeysetClause,
   mapBoundedDateIdPage,
   membershipRoleWithDb,
   requireDb,
@@ -265,17 +266,13 @@ export async function listMembersPage(
       clauses.push(ne(memberships.role, "pending"));
     }
     if (options.cursor) {
-      const cursorCreatedAt = options.cursor.createdAtExact
-        ? sql`${options.cursor.createdAtExact}::timestamptz`
-        : options.cursor.createdAt;
       clauses.push(
-        or(
-          gt(memberships.createdAt, cursorCreatedAt),
-          and(
-            eq(memberships.createdAt, cursorCreatedAt),
-            gt(memberships.id, options.cursor.id),
-          ),
-        )!,
+        dateIdKeysetClause(
+          memberships.createdAt,
+          memberships.id,
+          options.cursor,
+          "asc",
+        ),
       );
     }
     const limit = socialPageLimit(options.limit);
@@ -555,17 +552,13 @@ export async function listCircleBansPage(
       viewerCanSeeUserSql(actorId, circleBans.userId),
     ];
     if (options.cursor) {
-      const cursorCreatedAt = options.cursor.createdAtExact
-        ? sql`${options.cursor.createdAtExact}::timestamptz`
-        : options.cursor.createdAt;
       clauses.push(
-        or(
-          lt(circleBans.createdAt, cursorCreatedAt),
-          and(
-            eq(circleBans.createdAt, cursorCreatedAt),
-            lt(circleBans.id, options.cursor.id),
-          ),
-        )!,
+        dateIdKeysetClause(
+          circleBans.createdAt,
+          circleBans.id,
+          options.cursor,
+          "desc",
+        ),
       );
     }
     const limit = socialPageLimit(options.limit);

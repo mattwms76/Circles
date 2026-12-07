@@ -11,7 +11,6 @@ import {
   getTableColumns,
   ilike,
   inArray,
-  lt,
   or,
   sql,
   type SQL,
@@ -44,6 +43,8 @@ import {
   membershipRoleWithDb,
   requireDb,
   socialPageLimit,
+  dateIdKeysetClause,
+  mapBoundedDateIdPage,
 } from "./social-core";
 
 export function normalizeCircleHomeId(value: unknown): number {
@@ -233,17 +234,8 @@ export async function listCirclesPage(
     );
   }
   if (filters.cursor) {
-    const cursorCreatedAt = filters.cursor.createdAtExact
-      ? sql`${filters.cursor.createdAtExact}::timestamptz`
-      : filters.cursor.createdAt;
     clauses.push(
-      or(
-        lt(circles.createdAt, cursorCreatedAt),
-        and(
-          eq(circles.createdAt, cursorCreatedAt),
-          lt(circles.id, filters.cursor.id),
-        ),
-      )!,
+      dateIdKeysetClause(circles.createdAt, circles.id, filters.cursor, "desc"),
     );
   }
   const limit = socialPageLimit(filters.limit);
@@ -256,23 +248,7 @@ export async function listCirclesPage(
     .where(clauses.length ? and(...clauses) : undefined)
     .orderBy(desc(circles.createdAt), desc(circles.id))
     .limit(limit + 1);
-  const pageRows = rows.slice(0, limit);
-  const hasMore = rows.length > limit;
-  const last = pageRows[pageRows.length - 1];
-  return {
-    items: await Promise.all(
-      pageRows.map((circle) => circleOutputWithDb(db, circle.id, viewerId)),
-    ),
-    nextCursor:
-      hasMore && last
-        ? {
-            createdAt: last.createdAt,
-            id: last.id,
-            ...(last.preciseCreatedAt
-              ? { createdAtExact: last.preciseCreatedAt }
-              : {}),
-          }
-        : null,
-    hasMore,
-  };
+  return mapBoundedDateIdPage(rows, limit, (circle) =>
+    circleOutputWithDb(db, circle.id, viewerId),
+  );
 }

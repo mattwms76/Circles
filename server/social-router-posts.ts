@@ -16,6 +16,8 @@ import {
 import {
   commentsPageInput,
   createPostInput,
+  dateIdCursorFromWire,
+  dateIdCursorToWire,
   id,
   shortText,
 } from "./social-router-inputs";
@@ -58,27 +60,10 @@ export const socialPostProcedures = {
     .input(commentsPageInput)
     .query(async ({ ctx, input }) => {
       const page = await listCommentsPage(ctx.user.id, input.postId, {
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-                createdAtExact: input.cursor.createdAtExact,
-              },
-            }
-          : {}),
+        cursor: dateIdCursorFromWire(input.cursor),
         limit: input.limit,
       });
-      return {
-        ...page,
-        nextCursor: page.nextCursor
-          ? {
-              createdAt: page.nextCursor.createdAt.toISOString(),
-              id: page.nextCursor.id,
-              createdAtExact: page.nextCursor.createdAtExact,
-            }
-          : null,
-      };
+      return { ...page, nextCursor: dateIdCursorToWire(page.nextCursor) };
     }),
 
   comment: spaceProcedure

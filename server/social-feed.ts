@@ -11,7 +11,6 @@ import {
   ilike,
   inArray,
   isNull,
-  lt,
   or,
   sql,
   type SQL,
@@ -32,6 +31,7 @@ import {
   requireDb,
   socialPageLimit,
   escapeSearchLikePattern,
+  dateIdKeysetClause,
 } from "./social-core";
 import type { Database, DateIdCursor, CursorPage } from "./social-core";
 import {
@@ -320,21 +320,7 @@ export async function feedPage(
   const page = await collectAuthorizedFeedPage(
     async (cursor) => {
       const cursorClause = cursor
-        ? cursor.createdAtExact
-          ? or(
-              lt(posts.createdAt, sql`${cursor.createdAtExact}::timestamptz`),
-              and(
-                eq(posts.createdAt, sql`${cursor.createdAtExact}::timestamptz`),
-                lt(posts.id, cursor.id),
-              ),
-            )
-          : or(
-              lt(posts.createdAt, cursor.createdAt),
-              and(
-                eq(posts.createdAt, cursor.createdAt),
-                lt(posts.id, cursor.id),
-              ),
-            )
+        ? dateIdKeysetClause(posts.createdAt, posts.id, cursor, "desc")
         : null;
       const cursorClauses = cursorClause ? [...clauses, cursorClause] : clauses;
       const rows = await db

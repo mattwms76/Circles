@@ -19,6 +19,8 @@ import {
 
 import {
   circlesPageInput,
+  dateIdCursorFromWire,
+  dateIdCursorToWire,
   feedPageCursor,
   id,
   optionalMediaUrl,
@@ -46,28 +48,11 @@ export const socialPeopleProcedures = {
         input.authorId,
         {
           search: input.search,
-          ...(input.cursor
-            ? {
-                cursor: {
-                  createdAt: new Date(input.cursor.createdAt),
-                  id: input.cursor.id,
-                  createdAtExact: input.cursor.createdAtExact,
-                },
-              }
-            : {}),
+          cursor: dateIdCursorFromWire(input.cursor),
           limit: input.limit,
         },
       );
-      return {
-        ...page,
-        nextCursor: page.nextCursor
-          ? {
-              createdAt: page.nextCursor.createdAt.toISOString(),
-              id: page.nextCursor.id,
-              createdAtExact: page.nextCursor.createdAtExact,
-            }
-          : null,
-      };
+      return { ...page, nextCursor: dateIdCursorToWire(page.nextCursor) };
     }),
 
   circles: spaceProcedure
@@ -88,27 +73,10 @@ export const socialPeopleProcedures = {
         search: input.search,
         category: input.category,
         joinedOnly: input.joinedOnly,
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-                createdAtExact: input.cursor.createdAtExact,
-              },
-            }
-          : {}),
+        cursor: dateIdCursorFromWire(input.cursor),
         limit: input.limit,
       });
-      return {
-        ...page,
-        nextCursor: page.nextCursor
-          ? {
-              createdAt: page.nextCursor.createdAt.toISOString(),
-              id: page.nextCursor.id,
-              createdAtExact: page.nextCursor.createdAtExact,
-            }
-          : null,
-      };
+      return { ...page, nextCursor: dateIdCursorToWire(page.nextCursor) };
     }),
 
   circle: spaceProcedure
