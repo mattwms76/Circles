@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/media-image";
 import { useRouter } from "expo-router";
 
@@ -790,20 +790,46 @@ export default function ProfileScreen({
                     count: p.following,
                   }),
                 },
-              ].map((stat) => (
-                <View
-                  key={stat.key}
-                  testID={`profile-stat-${stat.key}`}
-                  accessible
-                  accessibilityLabel={stat.accessibilityLabel}
-                  style={statsLayout.item}
-                >
-                  <T style={{ fontWeight: "800", fontSize: 20 }}>
-                    {stat.displayValue}
-                  </T>
-                  <T style={{ color: C.muted, fontSize: 12 }}>{stat.label}</T>
-                </View>
-              ))}
+              ].map((stat) => {
+                const body = (
+                  <>
+                    <T style={{ fontWeight: "800", fontSize: 20 }}>
+                      {stat.displayValue}
+                    </T>
+                    <T style={{ color: C.muted, fontSize: 12 }}>{stat.label}</T>
+                  </>
+                );
+                if (stat.key === "moments") {
+                  return (
+                    <View
+                      key={stat.key}
+                      testID={`profile-stat-${stat.key}`}
+                      accessible
+                      accessibilityLabel={stat.accessibilityLabel}
+                      style={statsLayout.item}
+                    >
+                      {body}
+                    </View>
+                  );
+                }
+                return (
+                  <Pressable
+                    key={stat.key}
+                    testID={`profile-stat-${stat.key}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={stat.accessibilityLabel}
+                    accessibilityHint={t("profile.opensThePeopleList")}
+                    onPress={() =>
+                      requireAuth(() =>
+                        router.push(`/connections/${p.id}?kind=${stat.key}`),
+                      )
+                    }
+                    style={[statsLayout.item, { minHeight: 44 }]}
+                  >
+                    {body}
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
           {own && profileEditorScope && accountId !== null && (

@@ -182,6 +182,7 @@ vi.mock("react-native", () => ({
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Modal: "Modal",
   Platform: { OS: "web" },
+  Pressable: "Pressable",
   ScrollView: "ScrollView",
   View: "View",
   useWindowDimensions: () => ({

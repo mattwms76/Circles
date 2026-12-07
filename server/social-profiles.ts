@@ -3,7 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 
 import { follows, profiles, users } from "../drizzle/schema";
 import type { Profile } from "../shared/social";
@@ -231,6 +231,51 @@ export async function listProfilesPage(
   return {
     items: items.filter((profile): profile is Profile => profile !== null),
     nextCursor: hasMore && lastId ? { id: lastId } : null,
+    hasMore,
+  };
+}
+
+/**
+ * The people who follow someone, or whom they follow, newest first. Follower counts are already
+ * public, so any viewer who can see the profile can see the list; people the viewer cannot see
+ * (blocks either way, or the other age space) are left out rather than shown as blanks.
+ */
+export async function listConnectionsPage(
+  viewerId: number,
+  targetUserId: number,
+  kind: "followers" | "following",
+  options: { cursor?: IdCursor; limit?: number },
+): Promise<CursorPage<Profile, IdCursor>> {
+  const db = await requireDb();
+  if (viewerId !== targetUserId) {
+    await assertUserVisibleToViewer(db, viewerId, targetUserId);
+  }
+  const limit = socialPageLimit(options.limit);
+  const ownColumn =
+    kind === "followers" ? follows.followingId : follows.followerId;
+  const otherColumn =
+    kind === "followers" ? follows.followerId : follows.followingId;
+  const rows = await db
+    .select({ followId: follows.id, userId: otherColumn })
+    .from(follows)
+    .where(
+      and(
+        eq(ownColumn, targetUserId),
+        viewerCanSeeUserSql(viewerId, otherColumn),
+        options.cursor ? lt(follows.id, options.cursor.id) : undefined,
+      ),
+    )
+    .orderBy(desc(follows.id))
+    .limit(limit + 1);
+  const hasMore = rows.length > limit;
+  const page = rows.slice(0, limit);
+  const profilesOnPage = await Promise.all(
+    page.map((row) => findProfileWithDb(db, row.userId, viewerId)),
+  );
+  const last = page[page.length - 1];
+  return {
+    items: profilesOnPage.filter((p): p is Profile => p !== null),
+    nextCursor: hasMore && last ? { id: last.followId } : null,
     hasMore,
   };
 }
