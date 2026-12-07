@@ -1,145 +1,78 @@
 # Circles
 
-A mobile social app for iOS, Android and the web, built around joinable interest communities called circles.
+Circles is an Expo / React Native / TypeScript mobile social app for iOS and Android, with a responsive Expo Web preview. Its coral-and-porcelain interface combines a photo-led feed, people discovery, joinable circles, member feeds, group conversations, private messaging and actual peer-to-peer live video.
 
-## Screenshots
+Author: Grok.
 
-These were taken from the web build at a 390×844 phone size, running against the Circles Supabase backend. They show a throwaway demo account with sample data ("Sunday Hikers (demo)"), not real members. The demo account and its data were deleted afterwards.
+## Running the app
 
-| Welcome | Home feed | Circle page | Interests |
-| --- | --- | --- | --- |
-| <img src="docs/screenshots/01-welcome.png" width="200" alt="Signed-out welcome screen"> | <img src="docs/screenshots/02-home-feed.png" width="200" alt="Home feed showing a demo post"> | <img src="docs/screenshots/03-circle-page.png" width="200" alt="Demo circle page, Feed tab"> | <img src="docs/screenshots/04-interests-onboarding.png" width="200" alt="Optional interests set-up"> |
-| Signed-out welcome, with a built-in example circle | Home feed with one demo post | A private demo circle, Feed tab | Optional interests step after sign-in |
+The app uses Metro on port **8081** and the API on **3000**. Sign-in is Supabase email and password. Media bytes go to Supabase Storage, or to the optional database ciphertext store when object storage is not configured. See the operator notes at the repository root before taking over an existing database.
 
-## What it is
-
-Circles is an Expo / React Native / TypeScript app. People post photos, videos and text, find other people and circles that share their interests, and talk in private, group and circle chats. Circle owners and moderators look after their own communities, and live video lets a host broadcast to an audience with live chat.
-
-The interface uses a coral-and-porcelain design with an overlapping-ring logo.
-
-Signed-out visitors only see the sign-in screen. Inside the app, Teen Space (16–17) and Adult Space (18+) are kept separate, and under-16s cannot use Circles.
-
-## Key features
-
-- **Home feed and posts.** A photo-led feed of posts from people and joined circles. Members can create text, photo and video posts, with reactions, comments, sharing and reporting. Video posts show a poster frame and only load the video when played.
-- **Circles.** Create, discover, join and leave public or private circles. Each circle has its own feed and a Home section with a welcome message, rules and one pinned post. The creator is the owner and can appoint moderators. Joining a private circle sends a request for approval.
-- **Messaging.** Private direct messages and group or circle conversations, with sent and read states. Messages are stored on the server and refreshed by short-interval polling; they are not end-to-end encrypted.
-- **Stories.** 24-hour Stories (text, photo or video) opened from the portrait row on Home, with watched or unread rings.
-- **Live video.** Real WebRTC live broadcasts with audience chat. The server picks the transport: a LiveKit SFU when it is configured, otherwise a peer-to-peer fallback that needs a TURN relay in production. There are no simulated or prerecorded "live" streams.
-- **Discover and onboarding.** Search across people, circles, posts and live streams. An optional setup flow lets new members choose interests and see matching public circles.
-- **Updates.** An activity inbox for comments on your posts and approvals of your circle requests, with per-category preferences.
-- **Safety and moderation.** Member reporting, a Reports workspace for circle owners and moderators (keep or remove a reported post, reporter identities hidden), and push notifications through Expo.
-
-## Built with Grok
-
-Circles was built mainly with Grok and Grok Build. Nearly all of the commits on `main` are authored by Grok, covering the app, the API, the database migrations, the tests and the documentation. README updates have also been committed by Matthew Williams.
-
-Some earlier work used other tools. `Co-authored-by` trailers on `main` credit Perplexity and Manus, and Cursor appears in earlier commits. One example is the announcements change, first committed by Cursor Agent and then recorded on `main` under the Grok author with the same tree. This note does not rewrite that history.
-
-### How Grok was used
-
-Grok's commits add and change the Expo app, the Express and tRPC API, the PostgreSQL migrations, the tests and the docs. The app does not call the xAI API. This repository does not store Grok Build session links.
-
-**Grok Build session links**
-
-Matthew: paste Grok Build session links in the list below.
-
-- (none added yet)
-
-The separate admin console lives in [mattwms76/Circles-Admin](https://github.com/mattwms76/Circles-Admin).
-
-## Tech stack
-
-| Layer | Technology |
-| --- | --- |
-| Mobile and web client | Expo (SDK 58), React Native 0.88, React 19, Expo Router, NativeWind (Tailwind CSS) |
-| API | Node.js 22, Express, tRPC 11, Zod, Drizzle ORM |
-| Database | Supabase PostgreSQL, private schema `circles_app`, accessed through a restricted runtime role |
-| Authentication | Supabase email and password, with durable server-side sessions (maximum 12 hours) |
-| Media | Supabase Storage; user uploads are encrypted with authenticated encryption before storage and served only after access checks |
-| Live video | WebRTC through the LiveKit fork `@livekit/react-native-webrtc`, with `@config-plugins/react-native-webrtc`, a LiveKit SFU, and a TURN relay fallback |
-| Push notifications | Expo Notifications |
-| Tooling | pnpm, Vitest, ESLint, GitHub Actions, Docker, EAS Build for native binaries |
-
-## Architecture
-
-```
-Expo app (iOS / Android / web)
-        │  tRPC + REST, session cookie or bearer token
-        ▼
-Express API (Node.js 22)  ──────►  Supabase Storage (encrypted media)
-        │
-        ▼
-Supabase PostgreSQL: circles_app schema (social and live data)
-                     circles_admin schema (settings and announcements read by the app)
-        ▲
-        │  separate restricted login
-Circles Admin console (separate repo and deployment)
-```
-
-- The published web build is a static Expo web export served from the same origin as the containerised API (`/api/*` goes to the API, everything else to the web app).
-- The API connects with the server-only `SUPABASE_DATABASE_URL` and a least-privileged database role. Production refuses the `postgres` superuser.
-- **Circles Admin** is a separate web console for operators. It shares the same Supabase database but runs on its own origin with its own server, operator identities and restricted database login. The app reads platform settings and announcements from the admin schema through dedicated database functions.
-
-## Getting started
-
-Requirements: Node.js 22.12 or later (22.23.4 is pinned in `.nvmrc`) and pnpm 9.12.0, as pinned in `package.json`.
+The primary datastore is Supabase PostgreSQL, private schema `circles_app`. The API uses the server-only `SUPABASE_DATABASE_URL` with the `circles_app_login` session-pooler principal (production refuses the `postgres` superuser), certificate-verified TLS, then sets the restricted `circles_app_runtime` role per connection. Owner migrations and ops scripts may use separate privileged credentials; do not pass legacy `DATABASE_URL` (MySQL) or the superuser URL to the API. Numeric user IDs and durable session revocation are retained.
 
 ```sh
-git clone https://github.com/mattwms76/Circles.git
-cd Circles
-pnpm install --frozen-lockfile
-
-umask 077
-cp .env.example .env
-chmod 600 .env
-# Fill in the runtime values you are authorised to use, then:
-pnpm check:env --mode runtime
-```
-
-Start the API (port 3000) and Metro (port 8081):
-
-```sh
-# Linux: one supervised process for both
 pnpm dev
-
-# macOS or other POSIX systems: two terminals
-pnpm dev:server
-pnpm dev:metro
 ```
 
-See the [environment setup guide](docs/environment-setup.md) for public versus private settings and native-device API addresses. The existing database has already been migrated; do not run `db:push` or seed it as part of setup.
+This default is a Node.js 22 foreground supervisor requiring Linux/procfs, owning only its API and Metro children and refusing busy ports. It is not a deployment/service manager. For direct Node.js 22 POSIX development, run `pnpm dev:server` and `pnpm dev:metro` in separate terminals; those commands do not provide supervisor ownership or health-based restarts. Both local API paths load an owned, non-symlink, mode-0600 project-root `.env` (maximum 64 KiB) before eager backend imports, preserve existing process values including empty values, and strip legacy administrative database URLs. Production build/start still require injected settings and do not load local files.
 
-### Checks
+The private schema and original app data have already been migrated. Do not rerun generic `db:push`, archived MySQL migrations or seeding as setup or recovery. The original managed `DATABASE_URL` remains only an administrative transfer/rollback source and must not be passed to the API. See [the migration guide](docs/private-supabase-migration.md) and [applied cutover record](docs/supabase-cutover-confirmation.md). Development and published API instances use the same selected database; test writes affect stored data. Personal actions require Supabase email/password sign-in.
+
+## Environment configuration and GitHub CI
+
+For an independent clone, use Node.js 22 and the `pnpm@9.12.0` version pinned in `package.json`. Set `umask 077`, copy `.env.example` to `.env`, enforce `chmod 600 .env`, fill only authorized runtime values, and run `pnpm check:env --mode runtime` before starting the API. The checker alone neither injects settings into later processes nor proves readiness. The [environment setup guide](docs/environment-setup.md) explains public versus private settings, native-device API addresses, OAuth origins, and encrypted-media key handling. Real environment files are ignored by Git. In the managed app, platform-injected values retain priority over local placeholders.
+
+The [GitHub CI workflow](.github/workflows/ci.yml) runs on `main` pushes, pull requests, and manual dispatches. It verifies the environment contract, TypeScript and regression tests, then compiles the API and web/iOS/Android Expo bundles without production credentials or database writes. Read [continuous-integration.md](docs/continuous-integration.md) for build artifacts and local reproduction. Bundle compilation is not a signed native release. Use EAS Build for Android and iOS binaries. The placeholder application id is `com.circlesapp.circles`; replace it in `app.config.ts` and `shared/oauth-redirect-contract.ts` before a store submission.
+
+## Durable sessions and API recovery
+
+Authentication requires a durable session row bound to the user, application and expiry. The session identifier is random, only its fingerprint is stored, and the maximum lifetime is12hours. Missing/revoked/expired rows or unavailable storage fail closed. REST and tRPC logout revoke every valid credential presented in that request; client logout captures the native bearer before clearing local credentials and account caches. Remote revocation failure is reported honestly after local cleanup. This is not account-wide logout or cancellation of requests already authorized.
+
+The applied PostgreSQL baseline includes the private durable-session table and indexes; original MySQL migrations are archived provenance, not PostgreSQL instructions. Existing stateless credentials must sign in again. Keep the app identity and signing key stable: encrypted media currently derives from that key. Do not rotate it as a logout workaround, and do not run unrelated historical remediation migrations over this source.
+
+The [API recovery guide](docs/api-recovery.md) documents `pnpm recover:api`, including guarded local-manager dry-run/apply and DB-free `--verify-only` after an operator runtime refresh. The utility discovers14reviewed query procedures, never invokes mutations to fabricate test context and fails strict mode on missing real authentication, existing IDs or viewer context. Example public verification (replace the origin with the current configured result):
 
 ```sh
-pnpm verify        # format, environment template, types, lint, tests, API build
-pnpm verify:quick  # format, types and lint only
+pnpm recover:api --verify-only --project-dir /absolute/path/to/Circles \
+  --api-base-url https://current-api-origin.example --strict
 ```
 
-GitHub Actions CI runs the same checks on pushes and pull requests, then compiles the web, iOS and Android Expo bundles. These bundles are not signed store builds.
+The versioned [Expo/tRPC Recovery and Security skill](skills/expo-trpc-recovery-security/SKILL.md) contains the reusable workflow, tested utility and safe manifest template. Install the skill from its SKILL.md when adapting the workflow to another checkout; saving the source folder is not an account-installation claim. Its bundled script needs an explicit current app `--project-dir` and reviewed definitions if adapted to another app.
 
-## Project status
+## Product areas
 
-Circles is in active development and has not been released to the App Store or Google Play. Still open, according to the repository's own notes:
+`app/(tabs)/` contains Home, Discover, Circles, Messages and Profile. `app/circle/[id].tsx` connects circle feeds, membership and governance. `app/chat/[id].tsx` connects private and group conversations. `app/create.tsx` handles text/photo/video posts, circle creation and broadcast setup. `app/live/` contains actual live discovery, WebRTC video and audience chat.
 
-- End-to-end testing on physical iOS and Android devices, including camera and microphone.
-- A production TURN relay or scalable streaming setup for Live on restrictive networks.
-- Signed store builds and store submission. The application ID `com.circlesapp.circles` is a placeholder.
-- Starter images in `public/starter/` are original abstract illustrations drawn for this repository. They are not photographs. The named sample creators are fictional. Replace the files with your own community images before a commercial launch if you want real photography.
+Reusable native primitives and responsive layout live in `components/`. The public types live in `shared/social.ts`. The social API is `server/social-router.ts`, which delegates to focused modules (`social-core.ts` for shared permission helpers, `social-circles.ts`, `social-posts.ts`, `social-comments.ts`, `social-messages.ts`, `social-profiles.ts`, `social-feed.ts`; `social-service.ts` is only an index). Age-space (Teen/Adult) rules are in `age-space.ts` and `age-gate.ts`; live signaling is in `server/live-router.ts`. `drizzle/schema.ts` and `drizzle/live-schema.ts` define durable social and live state. Media bytes use managed object storage, with database-backed ownership and protected upload requests.
 
-There is no public deployment of Circles yet. See [Getting started](#getting-started) to run it locally.
+Circle creators are owners. Only owners can appoint or demote moderators. Owners and moderators can approve private membership requests, manage permitted members and remove group content, but cannot remove the owner. Private circles and conversations are checked server-side. Joining a private circle creates a pending request until approved. Messaging and group chat use short-interval polling and persistent records, with sent/read states; they do not claim end-to-end encryption. Phones can receive push alerts through Expo: the device registers once after sign-in (`push.register`) and unregisters on sign-out (`push.unregister`); a failed send is logged and never blocks the action.
 
-## Licence
+User-uploaded attachments are encrypted with authenticated encryption before they enter object storage. The underlying stable storage object contains ciphertext, not publicly readable private media. The app reads the original media through `/api/media/` only after current resource-access checks; native clients send their validated Bearer session and web clients use their application session cookie. Everything requires a signed-in session, including public profiles, circle covers and public posts and their media; signed-out visitors only see the sign-in screen. Within the signed-in app, Teen Space (16-17) and Adult Space (18+) content stays separate. Private posts and conversation attachments require their current membership or participant permissions. This is server-managed encryption, not end-to-end messaging encryption. The current media key is derived from the managed signing secret with a separate encryption domain; rotating that secret requires a media-key migration to preserve decryptability.
 
-Copyright (c) 2026 Matthew Williams. All rights reserved.
+## Native and live-video requirements
 
-The source in this repository is published for viewing only. No permission is granted to use, copy, modify, distribute or sublicense it without prior written permission. See [LICENSE](LICENSE).
+Expo Web previews the common React Native UI. Expo Go can preview ordinary social screens but cannot load `react-native-webrtc`. Live video on native devices requires a **development or release build** containing the WebRTC native module and its config plugin. Produce that binary with EAS Build (`eas build -p android` or `eas build -p ios`) after replacing the placeholder bundle id. No store release artifact is implied by a source checkpoint.
 
-## Documentation
+Web live video uses browser camera/microphone permissions and actual WebRTC offer/answer/ICE media. Native uses the corresponding native module. Signaling, viewer membership and chat are authenticated. This is a small-community peer-to-peer implementation: the host sends an independent media connection to each viewer. It is not an SFU/CDN streaming platform for a large audience. Direct connectivity uses STUN; some NATs and corporate networks need a production TURN relay. TURN provisioning and physical-device / multi-network verification remain launch requirements. There are no simulated or prerecorded “live” broadcasts.
 
-- [Documentation index and guides](docs/)
-- [Published hosting](docs/published-hosting.md)
-- [Continuous integration](docs/continuous-integration.md)
-- [Live media: LiveKit SFU and TURN fallback](docs/livekit-sfu-deployment.md)
-- [Release readiness](docs/release-readiness.md)
+Streams and viewers have short heartbeat leases. A broadcast becomes discoverable to other people only after camera capture is ready; an interrupted or expired host cannot leave a permanent live listing. Normal cleanup ends a host stream or leaves a viewer session, while leases cover crashes and forced termination. Native broadcasting is blocked before stream creation in unsupported Expo Go.
+
+Uploads accept JPEG, PNG, WebP and MP4 up to 20 MB. Other native media formats require conversion before upload. In development and release builds the app re-encodes picked and recorded videos on the device to roughly 720p H.264 MP4 (about 2 Mbps) before upload, and keeps the original when the encode is not smaller or fails; web and Expo Go upload the original. Video posts also upload one small poster frame (JPEG, at most 1280 px and 1 MB after server re-encoding) so feeds show the still and only fetch the video when a member presses play; see [docs/video-posters.md](docs/video-posters.md). Posters need prepared migration 0058; until it is applied, video posts publish without one. User-generated content moderation is provided through member controls and reporting records; automated abuse detection, server-side video transcoding, commercial ranking infrastructure and store submission are not claimed.
+
+## Checks
+
+Run the local merge gate before every push or merge. It runs the main CI job's checks in order and stops at the first failure:
+
+```sh
+pnpm verify          # format, env template, types, zero-warning lint, tests, remediation contracts, API build
+pnpm verify:quick    # format, types and lint only
+pnpm hooks:install   # once per clone: runs verify:quick before every git push
+```
+
+With PostgreSQL 16 and 17 and the `age` CLI installed locally (as CI installs them), `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. While GitHub Actions is unavailable, `pnpm verify` is the only merge gate; CI does not replace it.
+
+The native launcher, splash, adaptive icon and monochrome assets use the Circles ring identity. Platform logo metadata is separate from bundled native assets.
+
+## Photography
+
+Starter community photography was collected through image search for mountain landscapes, café moments and portrait studies. The named sample creators are fictional and are not endorsements or identities of the photographed people. Source results include The Photo Hikes for mountain images, Pexels café photography and portrait photography examples. The images are used as replaceable starter content; confirm usage rights and replace with your own licensed community imagery before a commercial launch.
