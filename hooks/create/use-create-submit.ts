@@ -23,6 +23,8 @@ import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
 import type { useCreateMedia } from "./use-create-media";
+import { getConnectivity } from "../../lib/connectivity";
+import { enqueueOfflineDraft } from "../../lib/offline-draft-outbox";
 import { isUploadCancelled } from "../../lib/upload-progress";
 import { t } from "../../lib/i18n";
 
@@ -117,6 +119,28 @@ export function useCreateSubmit(
         setPublishError({ scope, message });
         notify(message, "error");
       }
+      return;
+    }
+    // Offline, text-only and not a prompt reply: keep the moment and publish it on reconnect.
+    // The draft id is the retry-safe publish id, so a replay cannot post it twice.
+    if (
+      snapshot.mode === "post" &&
+      !snapshot.asset &&
+      !pendingStory &&
+      !(promptResponse && snapshot.circleId) &&
+      scope.accountId !== null &&
+      getConnectivity() === "offline" &&
+      enqueueOfflineDraft(scope.accountId, {
+        id: Crypto.randomUUID(),
+        kind: "post",
+        text: snapshot.text.trim(),
+        circleId: snapshot.circleId ?? null,
+      })
+    ) {
+      clearSelectedMedia();
+      notify(t("create.momentSavedWillSendWhenBack"), "success");
+      allowLeave();
+      router.back();
       return;
     }
     try {

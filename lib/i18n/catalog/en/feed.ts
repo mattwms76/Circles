@@ -1,4 +1,10 @@
 export const feed = {
+  waitingToSend: {
+    one: "{count} waiting to send",
+    other: "{count} waiting to send",
+  },
+  commentSavedWillSendWhenBack:
+    "Saved. Your comment will send when you’re back online.",
   describeYourMedia: "Describe it for screen readers",
   describeYourMediaHint: "For example: two friends laughing on a hillside",
   editComment: "Edit",

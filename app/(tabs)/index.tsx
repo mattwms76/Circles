@@ -19,6 +19,7 @@ import { AppShell } from "@/components/app-shell";
 import { PostCard } from "@/components/post-card";
 import { VirtualList } from "../../components/virtual-list";
 import { StoriesRail } from "@/components/stories-rail";
+import { PendingDraftsChip } from "@/components/pending-drafts-chip";
 import { GraduationBanner } from "@/components/graduation-banner";
 import {
   Heading,
@@ -129,6 +130,7 @@ export default function HomeScreen() {
         </T>
       </View>
       <OnboardingEntry />
+      <PendingDraftsChip />
       <StoriesRail
         key={storyViewerId ?? "guest"}
         viewerId={storyViewerId}

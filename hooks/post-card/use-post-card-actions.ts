@@ -12,6 +12,9 @@ import type { ReportReason } from "../../shared/safety-reasons";
 import type { usePostCardBase } from "./use-post-card-base";
 import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
 import { t } from "../../lib/i18n";
+import { createMessageCompositionRetryId } from "../../lib/message-composition";
+import { getConnectivity } from "../../lib/connectivity";
+import { enqueueOfflineDraft } from "../../lib/offline-draft-outbox";
 
 export function usePostCardActions(
   ctx: Pick<
@@ -83,6 +86,21 @@ export function usePostCardActions(
         const operation = { scope, token: Symbol("comment") };
         setPendingComment(operation);
         try {
+          // Offline: keep the comment and send it when the connection returns.
+          if (
+            scope.accountId !== null &&
+            getConnectivity() === "offline" &&
+            enqueueOfflineDraft(scope.accountId, {
+              id: createMessageCompositionRetryId(),
+              kind: "comment",
+              postId,
+              text,
+            })
+          ) {
+            setCommentText("");
+            notify(t("feed.commentSavedWillSendWhenBack"));
+            return;
+          }
           await addComment.mutateAsync({ postId, text });
           if (!commentOperationInstance.isCurrent(scope)) return;
           setCommentText("");

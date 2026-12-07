@@ -6,6 +6,9 @@ import {
 } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { resolveAppNavigationSection } from "../lib/app-navigation-state";
+vi.mock("@/components/pending-drafts-chip", () => ({
+  PendingDraftsChip: "PendingDraftsChip",
+}));
 vi.mock("../components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
