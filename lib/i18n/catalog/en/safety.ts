@@ -1,4 +1,7 @@
 export const safety = {
+  copyText: "Copy text",
+  copied: "Copied.",
+  couldntCopy: "Couldn’t copy that. Try again.",
   weCouldntLoadBlockedAndMuted:
     "We couldn’t load the people you’ve blocked or muted.",
   chooseAReasonToReport: "Choose a reason to report {targetLabel}",

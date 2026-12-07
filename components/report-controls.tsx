@@ -12,6 +12,7 @@ import {
 import { SPACE } from "../lib/ui-scales";
 import { useContentActionsData } from "../hooks/server/use-content-actions-data";
 import { useReportButtonData } from "../hooks/server/use-report-button-data";
+import { copyText } from "../lib/copy-text";
 import { t } from "../lib/i18n";
 import { ReportReasons } from "./report-reasons";
 
@@ -211,11 +212,14 @@ export function ContentActionsMenu({
   onClose,
   title,
   triggerRef,
+  copyableText,
 }: {
   targetType: "comment" | "message";
   targetId: number;
   own: boolean;
   onRemoved?: () => void;
+  /** When set, the menu offers to copy this text. */
+  copyableText?: string;
   visible: boolean;
   onClose: () => void;
   title: string;
@@ -230,33 +234,52 @@ export function ContentActionsMenu({
   const report = useReport({ targetType, targetId, onSent: close });
   const noun = removal.noun;
 
-  const items: ActionMenuItem[] = own
+  const { notify } = useCircles();
+  const copyItem: ActionMenuItem[] = copyableText?.trim()
     ? [
         {
-          key: "delete",
-          label: t("safety.delete", { noun }),
-          icon: "trash-outline",
-          accessibilityLabel: t("safety.deleteMy", { noun }),
-          destructive: true,
-          disabled: removal.pending,
-          onSelect: () => void removal.remove(),
+          key: "copy",
+          label: t("safety.copyText"),
+          icon: "copy-outline",
+          onSelect: () => {
+            void copyText(copyableText).then((ok) =>
+              notify(
+                ok ? t("safety.copied") : t("safety.couldntCopy"),
+                ok ? "success" : "error",
+              ),
+            );
+          },
         },
       ]
-    : [
-        {
-          key: "report",
-          label: report.sent
-            ? t("safety.reported")
-            : t("safety.report3", { noun }),
-          icon: "flag-outline",
-          accessibilityLabel: report.sent
-            ? t("safety.youReportedThis", { noun })
-            : t("safety.reportThis", { noun }),
-          disabled: report.sent,
-          keepOpen: true,
-          onSelect: () => setStep("report"),
-        },
-      ];
+    : [];
+  const ownItems: ActionMenuItem[] = [
+    {
+      key: "delete",
+      label: t("safety.delete", { noun }),
+      icon: "trash-outline",
+      accessibilityLabel: t("safety.deleteMy", { noun }),
+      destructive: true,
+      disabled: removal.pending,
+      onSelect: () => void removal.remove(),
+    },
+  ];
+  const otherItems: ActionMenuItem[] = [
+    {
+      key: "report",
+      label: report.sent ? t("safety.reported") : t("safety.report3", { noun }),
+      icon: "flag-outline",
+      accessibilityLabel: report.sent
+        ? t("safety.youReportedThis", { noun })
+        : t("safety.reportThis", { noun }),
+      disabled: report.sent,
+      keepOpen: true,
+      onSelect: () => setStep("report"),
+    },
+  ];
+  const items: ActionMenuItem[] = [
+    ...copyItem,
+    ...(own ? ownItems : otherItems),
+  ];
 
   return (
     <ActionMenu

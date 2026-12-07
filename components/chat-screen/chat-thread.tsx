@@ -385,6 +385,7 @@ function ChatMessage({
         targetType="message"
         targetId={message.id}
         own={own}
+        copyableText={message.text}
         onRemoved={onRemoved}
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
