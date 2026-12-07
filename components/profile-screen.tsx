@@ -59,7 +59,7 @@ import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 import { InPageBackControl } from "../hooks/use-shell-back-control";
-import { getLocale, setLocale, t } from "../lib/i18n";
+import { followDeviceLocale, getLocale, setLocale, t } from "../lib/i18n";
 import { useLocale } from "../lib/i18n/use-locale";
 
 type FollowTarget = {
@@ -489,6 +489,15 @@ function OwnProfileActions({
               })}
               secondary
               onPress={() => setLocale(getLocale() === "es" ? "en" : "es")}
+              style={{
+                borderRadius: 9,
+                width: compactOwnProfileActions ? "100%" : 200,
+              }}
+            />
+            <Button
+              title={t("profile.useDeviceLanguage")}
+              secondary
+              onPress={followDeviceLocale}
               style={{
                 borderRadius: 9,
                 width: compactOwnProfileActions ? "100%" : 200,

@@ -21,6 +21,7 @@ import {
   type ShippedLocale,
 } from "./locales";
 import {
+  clearStoredLocaleTag,
   readStoredLocaleTag,
   readStoredLocaleTagSync,
   writeStoredLocaleTag,
@@ -92,6 +93,13 @@ export function setLocale(locale: AppLocale): void {
   // The pseudo-locale is a development aid and is never remembered.
   if (locale !== PSEUDO_LOCALE) writeStoredLocaleTag(locale);
   applyLocale(locale);
+}
+
+/** Forgets the saved choice and follows the phone's language again. */
+export function followDeviceLocale(): void {
+  chosenThisSession = true;
+  clearStoredLocaleTag();
+  applyLocale(matchLocale(deviceLanguageTags()));
 }
 
 /**

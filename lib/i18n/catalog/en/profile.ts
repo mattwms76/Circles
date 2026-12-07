@@ -1,4 +1,5 @@
 export const profile = {
+  useDeviceLanguage: "Use device language",
   moreActionsFor: "More actions for {label}",
   report: "Report {label}",
   unfollowing: "Unfollowing…",

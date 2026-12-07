@@ -25,6 +25,19 @@ export async function readStoredLocaleTag(): Promise<string | null> {
   return null;
 }
 
+export function clearStoredLocaleTag(): void {
+  try {
+    if (
+      typeof window !== "undefined" &&
+      typeof window.localStorage?.removeItem === "function"
+    ) {
+      window.localStorage.removeItem(LOCALE_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function writeStoredLocaleTag(tag: string): void {
   try {
     if (

@@ -21,6 +21,12 @@ export async function readStoredLocaleTag(): Promise<string | null> {
   }
 }
 
+export function clearStoredLocaleTag(): void {
+  SecureStore.deleteItemAsync(LOCALE_STORAGE_KEY).catch(() => {
+    // A failed delete only means the old choice is kept next launch.
+  });
+}
+
 export function writeStoredLocaleTag(tag: string): void {
   SecureStore.setItemAsync(LOCALE_STORAGE_KEY, tag).catch(() => {
     // A failed write only means the choice is not remembered next launch.
