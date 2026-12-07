@@ -40,8 +40,10 @@ async function getInstallationCredential(): Promise<string> {
 /**
  * Registers this device for Expo push notifications. Native only: web has no Expo
  * device token (the realtime stream covers freshness there) and Expo Go on Android
- * cannot receive remote pushes — both are skipped quietly. Permission is requested
- * once from the system prompt; a refusal leaves the app fully functional on polling.
+ * cannot receive remote pushes — both are skipped quietly. Sign-in only re-registers a
+ * device that already has permission; the system prompt is shown from
+ * {@link enablePushNotifications}, after the member opts in. A refusal leaves the app fully
+ * functional on polling.
  * Returns the registered token, or null when registration did not happen.
  *
  * expo-notifications is imported lazily: loading it pulls in Expo core, which
@@ -55,13 +57,15 @@ async function registerInstallation(
     previousUserId: number | null;
   }) => Promise<unknown>,
   userId: number,
+  askPermission: boolean,
 ): Promise<string | null> {
   if (Platform.OS !== "ios" && Platform.OS !== "android") return null;
   try {
     const Notifications = await import("expo-notifications");
     const existing = await Notifications.getPermissionsAsync();
     let granted = existing.granted;
-    if (!granted && existing.canAskAgain) {
+    // The system prompt only appears after the member chooses to turn notifications on.
+    if (!granted && askPermission && existing.canAskAgain) {
       const requested = await Notifications.requestPermissionsAsync();
       granted = requested.granted;
     }
@@ -126,12 +130,40 @@ export async function unregisterForPushNotifications(
   return Promise.race([attempt, deadline]);
 }
 
-/** Serialize writes and durable owner receipts across account switches. */
+/** Serialize writes and durable owner receipts across account switches. Never prompts. */
 export function registerForPushNotifications(
   register: Parameters<typeof registerInstallation>[0],
   userId: number,
 ): Promise<string | null> {
-  return serializeInstallation(() => registerInstallation(register, userId));
+  return serializeInstallation(() =>
+    registerInstallation(register, userId, false),
+  );
+}
+
+/** Asks for permission (if the system still allows it) and registers this device. */
+export function enablePushNotifications(
+  register: Parameters<typeof registerInstallation>[0],
+  userId: number,
+): Promise<string | null> {
+  return serializeInstallation(() =>
+    registerInstallation(register, userId, true),
+  );
+}
+
+export type PushPermissionState =
+  "unsupported" | "granted" | "undetermined" | "denied";
+
+/** Whether this device can show push notifications, without ever prompting. */
+export async function getPushPermissionState(): Promise<PushPermissionState> {
+  if (Platform.OS !== "ios" && Platform.OS !== "android") return "unsupported";
+  try {
+    const Notifications = await import("expo-notifications");
+    const existing = await Notifications.getPermissionsAsync();
+    if (existing.granted) return "granted";
+    return existing.canAskAgain ? "undetermined" : "denied";
+  } catch {
+    return "unsupported";
+  }
 }
 
 const handledNotificationIds = new Set<string>();

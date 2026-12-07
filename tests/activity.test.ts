@@ -31,6 +31,9 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
+vi.mock("@/components/push-permission-card", () => ({
+  PushPermissionCard: "PushPermissionCard",
+}));
 vi.mock("@/components/post-card", () => ({ PostCard: "PostCard" }));
 vi.mock(
   "@/components/activity-preferences",

@@ -86,6 +86,9 @@ vi.mock("expo-video", () => ({
   VideoView: "VideoView",
 }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
+vi.mock("@/components/push-permission-card", () => ({
+  PushPermissionCard: "PushPermissionCard",
+}));
 vi.mock("@/components/status-message", () => ({
   StatusMessage: "StatusMessage",
 }));
