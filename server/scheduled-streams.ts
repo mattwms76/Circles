@@ -1,7 +1,7 @@
-import { and, asc, eq, gt, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, ne, or } from "drizzle-orm";
 import { scheduledStreams } from "../drizzle/live-schema";
-import { circles, memberships } from "../drizzle/schema";
-import { assertCircleInViewerSpace } from "./age-space";
+import { circles, memberships, profiles } from "../drizzle/schema";
+import { assertCircleInViewerSpace, viewerCanSeeUserSql } from "./age-space";
 import { notifyUserPush } from "./push-notifications";
 import { requireDb } from "./require-db";
 import { isLiveCircleParticipantRole } from "../shared/live-peer-authority";
@@ -132,6 +132,48 @@ export async function listUpcomingScheduledStreams(
 }
 
 /**
+ * Upcoming streams other people scheduled in circles the viewer belongs to, soonest first, so an
+ * audience can see what is coming. Hosts the viewer cannot see (blocked either way) are left out.
+ */
+export async function listCircleScheduledStreams(
+  viewerId: number,
+  now: Date = new Date(),
+) {
+  const db = await requireDb();
+  return db
+    .select({
+      id: scheduledStreams.id,
+      title: scheduledStreams.title,
+      startsAt: scheduledStreams.startsAt,
+      circleId: scheduledStreams.circleId,
+      circleName: circles.name,
+      hostId: scheduledStreams.hostId,
+      hostName: profiles.name,
+    })
+    .from(scheduledStreams)
+    .innerJoin(
+      memberships,
+      and(
+        eq(memberships.circleId, scheduledStreams.circleId),
+        eq(memberships.userId, viewerId),
+      ),
+    )
+    .innerJoin(circles, eq(circles.id, scheduledStreams.circleId))
+    .innerJoin(profiles, eq(profiles.userId, scheduledStreams.hostId))
+    .where(
+      and(
+        ne(scheduledStreams.hostId, viewerId),
+        isNull(scheduledStreams.cancelledAt),
+        isNull(scheduledStreams.startedStreamId),
+        gt(scheduledStreams.startsAt, new Date(now.getTime() - 60 * 60 * 1000)),
+        viewerCanSeeUserSql(viewerId, scheduledStreams.hostId),
+      ),
+    )
+    .orderBy(asc(scheduledStreams.startsAt))
+    .limit(20);
+}
+
+/**
  * The reminder job. Each due schedule is claimed by setting reminderSentAt in one conditional
  * update, and only the run that wins the claim sends the push. Overlapping runs, retries, and
  * restarts therefore cannot remind the host twice.
@@ -213,9 +255,14 @@ export async function markScheduledStreamStarted(
         .where(
           and(
             eq(scheduledStreams.hostId, hostId),
+            // A schedule with no circle is open scope, so it also links to a stream the host
+            // starts inside a circle; a circle schedule only links to its own circle.
             circleId === null
               ? isNull(scheduledStreams.circleId)
-              : eq(scheduledStreams.circleId, circleId),
+              : or(
+                  isNull(scheduledStreams.circleId),
+                  eq(scheduledStreams.circleId, circleId),
+                ),
             isNull(scheduledStreams.cancelledAt),
             isNull(scheduledStreams.startedStreamId),
             gt(

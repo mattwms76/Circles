@@ -823,6 +823,7 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
   "social.mutedUsers": { expected: "array", requiresAuth: true },
   "live.list": { expected: "array", requiresAuth: true },
   "live.upcomingScheduledStreams": { expected: "array", requiresAuth: true },
+  "live.circleScheduledStreams": { expected: "array", requiresAuth: true },
   "live.signals": {
     expected: "array",
     requiresAuth: true,
@@ -1615,7 +1616,8 @@ function hasActiveLiveContextAttestation(endpoint, input, auth) {
   // The host's own upcoming schedules are per-user too, so they need no stream context either.
   if (
     endpoint.name === "live.list" ||
-    endpoint.name === "live.upcomingScheduledStreams"
+    endpoint.name === "live.upcomingScheduledStreams" ||
+    endpoint.name === "live.circleScheduledStreams"
   ) {
     return true;
   }
