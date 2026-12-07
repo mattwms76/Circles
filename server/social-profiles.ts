@@ -391,3 +391,21 @@ export async function toggleFollow(
     return { following: true };
   });
 }
+
+/** Removes someone from the caller's followers. They are not told and are not blocked. */
+export async function removeFollower(
+  userId: number,
+  followerId: number,
+): Promise<{ removed: boolean }> {
+  if (userId === followerId) {
+    apiError("BAD_REQUEST", "You cannot remove yourself");
+  }
+  const db = await requireDb();
+  const removed = await db
+    .delete(follows)
+    .where(
+      and(eq(follows.followerId, followerId), eq(follows.followingId, userId)),
+    )
+    .returning({ id: follows.id });
+  return { removed: removed.length > 0 };
+}

@@ -11,6 +11,7 @@ import {
   T,
   s,
 } from "@/components/circles-ui";
+import { confirmAction } from "@/components/safety-actions";
 import { UserAvatar } from "@/components/user-avatar";
 import { useCircles } from "@/hooks/circles-context";
 
@@ -32,13 +33,28 @@ export default function ConnectionsScreen() {
     (Array.isArray(kind) ? kind[0] : kind) === "following"
       ? "following"
       : "followers";
-  const { user, showLogin } = useCircles();
+  const { user, showLogin, notify } = useCircles();
   const router = useRouter();
-  const { connections } = useConnectionsData({
+  const { connections, removeFollower } = useConnectionsData({
     userId: userId ?? 0,
     kind: listKind,
     enabled: !!userId && !!user,
   });
+  const canRemove = listKind === "followers" && !!user && user.id === userId;
+
+  async function remove(personId: number) {
+    const ok = await confirmAction(
+      t("profile.removeFollowerTitle"),
+      t("profile.removeFollowerNote"),
+      t("profile.removeFollower"),
+    );
+    if (!ok) return;
+    try {
+      await removeFollower.mutateAsync({ userId: personId });
+    } catch {
+      notify(t("profile.couldntRemoveFollower"), "error");
+    }
+  }
   const people = connections.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
@@ -87,37 +103,58 @@ export default function ConnectionsScreen() {
         ) : (
           <>
             {people.map((person) => (
-              <Pressable
+              <View
                 key={person.id}
-                accessibilityRole="button"
-                accessibilityLabel={t("discover.viewSProfile", {
-                  name: person.name,
-                })}
-                onPress={() => router.push(`/person/${person.id}`)}
-                style={[
-                  s.row,
-                  { minHeight: 56, gap: SPACE[12], alignItems: "center" },
-                ]}
+                style={[s.row, { gap: SPACE[8], alignItems: "center" }]}
               >
-                <UserAvatar
-                  uri={person.avatar}
-                  name={person.name}
-                  size={44}
-                  userId={person.id}
-                />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <T numberOfLines={1} style={{ fontWeight: "700" }}>
-                    {person.name}
-                  </T>
-                  <T
-                    variant="meta"
-                    numberOfLines={1}
-                    style={{ color: C.muted }}
-                  >
-                    @{person.handle}
-                  </T>
-                </View>
-              </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t("discover.viewSProfile", {
+                    name: person.name,
+                  })}
+                  onPress={() => router.push(`/person/${person.id}`)}
+                  style={[
+                    s.row,
+                    {
+                      flex: 1,
+                      minWidth: 0,
+                      minHeight: 56,
+                      gap: SPACE[12],
+                      alignItems: "center",
+                    },
+                  ]}
+                >
+                  <UserAvatar
+                    uri={person.avatar}
+                    name={person.name}
+                    size={44}
+                    userId={person.id}
+                  />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T numberOfLines={1} style={{ fontWeight: "700" }}>
+                      {person.name}
+                    </T>
+                    <T
+                      variant="meta"
+                      numberOfLines={1}
+                      style={{ color: C.muted }}
+                    >
+                      @{person.handle}
+                    </T>
+                  </View>
+                </Pressable>
+                {canRemove ? (
+                  <Button
+                    title={t("profile.removeFollower")}
+                    accessibilityLabel={t("profile.removeFollowerLabel", {
+                      name: person.name,
+                    })}
+                    secondary
+                    disabled={removeFollower.isPending}
+                    onPress={() => void remove(person.id)}
+                  />
+                ) : null}
+              </View>
             ))}
             {connections.hasNextPage ? (
               <Button

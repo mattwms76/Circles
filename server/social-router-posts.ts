@@ -4,6 +4,7 @@ import { spaceProcedure } from "./age-gate";
 import {
   createComment,
   createPost,
+  editComment,
   deletePost,
   editPost,
   getPostForViewer,
@@ -101,6 +102,13 @@ export const socialPostProcedures = {
     .input(z.object({ postId: id, text: z.string().trim().max(10_000) }))
     .mutation(({ ctx, input }) =>
       editPost(ctx.user.id, input.postId, input.text),
+    ),
+
+  /** Author-only: change a comment's text. */
+  editComment: spaceProcedure
+    .input(z.object({ commentId: id, text: shortText }))
+    .mutation(({ ctx, input }): Promise<Comment> =>
+      editComment(ctx.user.id, input.commentId, input.text),
     ),
 
   deletePost: spaceProcedure

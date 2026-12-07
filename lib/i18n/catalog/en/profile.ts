@@ -1,4 +1,10 @@
 export const profile = {
+  removeFollower: "Remove",
+  removeFollowerLabel: "Remove {name} from your followers",
+  removeFollowerTitle: "Remove this follower?",
+  removeFollowerNote:
+    "They stop following you. They aren’t told, and they can follow you again.",
+  couldntRemoveFollower: "Couldn’t remove that follower. Try again.",
   signInToSeePeopleNote: "Sign in to open this list.",
   peopleShowUpHere: "People will appear here.",
   showMorePeople: "Show more people",

@@ -14,6 +14,5 @@ export const errorReasons = {
   unsupportedMedia:
     "Choose a JPEG, PNG, WebP photo or MP4 video. Other formats aren’t supported yet.",
   mediaTooLarge: "That file is too large. Choose one under 20 MB.",
-  postUnderReview:
-    "This moment is being reviewed, so it can’t be edited right now.",
+  postUnderReview: "This is being reviewed, so it can’t be edited right now.",
 } as const;

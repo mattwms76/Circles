@@ -6,6 +6,7 @@
 import { and, asc, eq, gt, or, sql, type SQL } from "drizzle-orm";
 
 import { comments } from "../drizzle/schema";
+import { safetyReports } from "../drizzle/safety-schema";
 import type { Comment } from "../shared/social";
 import { recordCommentActivity } from "./activity-events";
 import { publishRealtime } from "./realtime-bus";
@@ -111,6 +112,7 @@ export async function listCommentsPage(
         authorId: comments.authorId,
         text: comments.text,
         createdAt: comments.createdAt,
+        updatedAt: comments.updatedAt,
         preciseCreatedAt: sql<string>`to_char(${comments.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       })
       .from(comments)
@@ -122,8 +124,96 @@ export async function listCommentsPage(
       author: await displayProfileWithDb(tx, row.authorId, userId),
       text: row.text,
       createdAt: toIso(row.createdAt),
+      ...(commentWasEdited(row.createdAt, row.updatedAt)
+        ? { edited: true }
+        : {}),
     }));
   });
+}
+
+const EDIT_GRACE_MS = 60_000;
+
+/** A comment counts as edited once its last change is more than a minute after it was posted. */
+export function commentWasEdited(
+  createdAt: Date | null | undefined,
+  updatedAt: Date | null | undefined,
+): boolean {
+  if (!createdAt || !updatedAt) return false;
+  return updatedAt.getTime() - createdAt.getTime() > EDIT_GRACE_MS;
+}
+
+/**
+ * Author-only comment edit. Refused while the comment has an open report, so the reported words
+ * stay what the reviewer sees.
+ */
+export async function editComment(
+  userId: number,
+  commentId: number,
+  text: string,
+): Promise<Comment> {
+  const db = await requireDb();
+  const next = text.trim();
+  if (!next) apiError("BAD_REQUEST", "A comment cannot be empty");
+  if (Array.from(next).length > 10_000) {
+    apiError("BAD_REQUEST", "That comment is too long");
+  }
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({
+        id: comments.id,
+        postId: comments.postId,
+        authorId: comments.authorId,
+        text: comments.text,
+        createdAt: comments.createdAt,
+      })
+      .from(comments)
+      .where(eq(comments.id, commentId))
+      .limit(1);
+    if (!row) apiError("NOT_FOUND", "Comment not found");
+    if (row.authorId !== userId) {
+      apiError("FORBIDDEN", "Only the author can edit this comment");
+    }
+    const access = await assertPostAccessForProtectedMutation(
+      tx,
+      userId,
+      row.postId,
+    );
+    if (access.circle) assertCircleActivityAllowed(access.circle.paused);
+    const [openReport] = await tx
+      .select({ id: safetyReports.id })
+      .from(safetyReports)
+      .where(
+        and(
+          eq(safetyReports.targetType, "comment"),
+          eq(safetyReports.targetId, commentId),
+          eq(safetyReports.status, "open"),
+        ),
+      )
+      .limit(1);
+    if (openReport) {
+      apiError(
+        "CONFLICT",
+        "This comment is under review and cannot be edited right now",
+        "post_under_review",
+      );
+    }
+    if (next === row.text) return { ...row, updatedAt: row.createdAt };
+    const [saved] = await tx
+      .update(comments)
+      .set({ text: next, updatedAt: new Date() })
+      .where(eq(comments.id, commentId))
+      .returning({ updatedAt: comments.updatedAt });
+    return { ...row, text: next, updatedAt: saved?.updatedAt ?? new Date() };
+  });
+  return {
+    id: updated.id,
+    author: await ensureProfileWithDb(db, userId),
+    text: updated.text,
+    createdAt: toIso(updated.createdAt),
+    ...(commentWasEdited(updated.createdAt, updated.updatedAt)
+      ? { edited: true }
+      : {}),
+  };
 }
 
 export async function createComment(

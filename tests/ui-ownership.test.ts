@@ -327,6 +327,8 @@ function fixture() {
       if (spec.includes("user-avatar")) return { UserAvatar: "UserAvatar" };
       if (spec.includes("post-edit-modal"))
         return { PostEditModal: "PostEditModal" };
+      if (spec.includes("comment-edit-controls"))
+        return { CommentEditControls: "CommentEditControls" };
       if (spec.includes("profile-image-field"))
         return { ProfileImageField: "ProfileImageField" };
       if (spec.includes("account-data-controls"))
