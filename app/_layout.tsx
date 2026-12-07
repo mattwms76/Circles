@@ -119,6 +119,7 @@ export default function RootLayout() {
                     <Stack.Screen name="oauth/callback" />
                     <Stack.Screen name="onboarding" />
                     <Stack.Screen name="post/[id]" />
+                    <Stack.Screen name="connections/[id]" />
                     <Stack.Screen name="updates/index" />
                     <Stack.Screen name="updates/preferences" />
                     <Stack.Screen name="updates/[id]" />

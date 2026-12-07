@@ -26,6 +26,7 @@ export {
   getDisplayProfileWithDb,
   getProfile,
   findProfile,
+  listConnectionsPage,
   listProfilesPage,
   updateProfile,
   toggleFollow,

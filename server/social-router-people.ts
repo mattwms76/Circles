@@ -7,6 +7,7 @@ import {
   getCircle,
   listCircles,
   listCirclesPage,
+  listConnectionsPage,
   listProfilesPage,
   toggleFollow,
   updateProfile,
@@ -128,6 +129,23 @@ export const socialPeopleProcedures = {
     .query(({ ctx, input }) =>
       listProfilesPage(ctx.user.id, {
         search: input.search,
+        cursor: input.cursor,
+        limit: input.limit,
+      }),
+    ),
+
+  /** Who follows a person, or whom they follow, newest first. */
+  connectionsPage: spaceProcedure
+    .input(
+      z.object({
+        userId: id,
+        kind: z.enum(["followers", "following"]),
+        cursor: z.object({ id }).optional(),
+        limit: pageLimit,
+      }),
+    )
+    .query(({ ctx, input }) =>
+      listConnectionsPage(ctx.user.id, input.userId, input.kind, {
         cursor: input.cursor,
         limit: input.limit,
       }),
