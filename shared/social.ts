@@ -49,6 +49,7 @@ export type Comment = {
   author: Profile;
   text: string;
   createdAt: string;
+  edited?: boolean;
 };
 export type Conversation = {
   id: number;

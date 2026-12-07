@@ -10,6 +10,7 @@ import {
   listConnectionsPage,
   listProfilesPage,
   toggleFollow,
+  removeFollower,
   updateProfile,
 } from "./social-service";
 import {
@@ -185,6 +186,11 @@ export const socialPeopleProcedures = {
     .mutation(({ ctx, input }) =>
       toggleFollow(ctx.user.id, input.userId, input.following),
     ),
+
+  /** Remove one of your followers without blocking them. */
+  removeFollower: spaceProcedure
+    .input(z.object({ userId: id }))
+    .mutation(({ ctx, input }) => removeFollower(ctx.user.id, input.userId)),
 
   /** A teen's graduation status: their Teen Space circles and whether choices are open. */
   graduationStatus: spaceProcedure.query(({ ctx }) =>

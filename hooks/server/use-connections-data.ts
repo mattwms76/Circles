@@ -18,5 +18,9 @@ export function useConnectionsData({
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     },
   );
-  return { connections };
+  const utils = trpc.useUtils();
+  const removeFollower = trpc.social.removeFollower.useMutation({
+    onSuccess: () => utils.social.connectionsPage.invalidate(),
+  });
+  return { connections, removeFollower };
 }

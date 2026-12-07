@@ -21,6 +21,7 @@ import {
 } from "../circles-ui";
 import { TYPE } from "../../lib/ui-scales";
 import { ContentActions } from "@/components/report-controls";
+import { CommentEditControls } from "./comment-edit-controls";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { identityTextStyle } from "../../hooks/post-card/shared";
 import { t } from "../../lib/i18n";
@@ -170,10 +171,18 @@ export function PostCardCommentsModal({
                           }}
                         >
                           {ago(comment.createdAt)}
+                          {comment.edited ? t("feed.commentEditedMarker") : ""}
                         </T>
                         <T variant="body" style={identityTextStyle}>
                           {comment.text}
                         </T>
+                        {!!user && user.id === comment.author.id && (
+                          <CommentEditControls
+                            commentId={comment.id}
+                            initialText={comment.text}
+                            onSaved={() => void comments.refetch()}
+                          />
+                        )}
                         {!!user && (
                           <ContentActions
                             targetType="comment"

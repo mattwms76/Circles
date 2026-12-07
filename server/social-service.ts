@@ -30,6 +30,7 @@ export {
   listProfilesPage,
   updateProfile,
   toggleFollow,
+  removeFollower,
 } from "./social-profiles";
 export {
   normalizeCircleHomeTextInput,
@@ -89,6 +90,7 @@ export {
   listComments,
   listCommentsPage,
   createComment,
+  editComment,
 } from "./social-comments";
 export {
   listConversations,

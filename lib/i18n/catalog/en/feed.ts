@@ -1,4 +1,9 @@
 export const feed = {
+  editComment: "Edit",
+  editYourComment: "Edit your comment",
+  saveComment: "Save comment",
+  couldntSaveComment: "Couldn’t save your comment. Try again.",
+  commentEditedMarker: " · Edited",
   editCaption: "Edit caption",
   edited: "Edited",
   editYourCaption: "Edit your caption",

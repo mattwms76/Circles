@@ -382,6 +382,9 @@ vi.mock("../hooks/use-foreground-state", () => ({
 vi.mock("../components/post-card/post-edit-modal", () => ({
   PostEditModal: "PostEditModal",
 }));
+vi.mock("../components/post-card/comment-edit-controls", () => ({
+  CommentEditControls: "CommentEditControls",
+}));
 const { PostCard } = await import("../components/post-card");
 
 function renderDirect(component: () => ReactNode): ReactNode {
