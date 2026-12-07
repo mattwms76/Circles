@@ -25,7 +25,11 @@ import {
 } from "@/components/circles-ui";
 import { useMessagesScreenData } from "../../hooks/server/use-messages-screen-data";
 import { t } from "../../lib/i18n";
-import { tabLabel } from "../../lib/i18n/labels";
+import {
+  conversationNameLabel,
+  conversationPreviewLabel,
+  tabLabel,
+} from "../../lib/i18n/labels";
 import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function MessagesScreen() {
@@ -275,14 +279,15 @@ export default function MessagesScreen() {
                     numberOfLines={1}
                     ellipsizeMode="tail"
                   >
-                    {conversation.name}
+                    {conversationNameLabel(conversation.name)}
                   </T>
                   <T
                     variant="meta"
                     numberOfLines={1}
                     style={{ color: C.muted }}
                   >
-                    {conversation.lastMessage || t("chat.noMessagesYet")}
+                    {conversationPreviewLabel(conversation.lastMessage) ||
+                      t("chat.noMessagesYet")}
                   </T>
                 </View>
                 <View

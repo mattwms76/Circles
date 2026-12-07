@@ -23,7 +23,7 @@ import {
 import { useCircleCardInstanceData } from "../hooks/server/use-circle-card-instance-data";
 import { errorReasonMessage } from "../lib/error-reason";
 import { t } from "../lib/i18n";
-import { circleCategoryLabel } from "../lib/i18n/labels";
+import { circleCategoryLabel, privacyLabel } from "../lib/i18n/labels";
 
 type JoinError = { scope: string; message: string };
 
@@ -287,7 +287,8 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
               variant="meta"
               style={{ flex: 1, color: C.muted }}
             >
-              {countLabel(circle.memberCount, "member")} · {circle.privacy}
+              {countLabel(circle.memberCount, "member")} ·{" "}
+              {privacyLabel(circle.privacy)}
             </T>
           </View>
           <Button

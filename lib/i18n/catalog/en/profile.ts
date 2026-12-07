@@ -62,8 +62,22 @@ export const profile = {
     "We couldn’t refresh these moments. Your loaded moments are still here.",
   tryLoadingMore: "Try loading more",
   loadMoreMoments: "Load more moments",
-  loadedEndOfList: "{length} {value}{value2} loaded. End of list.",
-  allLoaded: "All {length} {value}{value2} loaded.",
+  momentsLoadedEndOfList: {
+    one: "{count} moment loaded. End of list.",
+    other: "{count} moments loaded. End of list.",
+  },
+  savedMomentsLoadedEndOfList: {
+    one: "{count} saved moment loaded. End of list.",
+    other: "{count} saved moments loaded. End of list.",
+  },
+  momentsAllLoaded: {
+    one: "All {count} moment loaded.",
+    other: "All {count} moments loaded.",
+  },
+  savedMomentsAllLoaded: {
+    one: "All {count} saved moment loaded.",
+    other: "All {count} saved moments loaded.",
+  },
   makeItYou: "Make it you.",
   closeProfileEditor: "Close profile editor",
   yourName: "YOUR NAME",
@@ -87,8 +101,9 @@ export const profile = {
     "Message request sent. You can chat once they accept.",
   weCouldntOpenAConversationCheck:
     "We couldn’t open a conversation. Check your connection and try again.",
-  couldntCheckYourConnectionAndTry:
-    "Couldn’t {value} {name}. Check your connection and try again.",
+  couldntFollow: "Couldn’t follow {name}. Check your connection and try again.",
+  couldntUnfollow:
+    "Couldn’t unfollow {name}. Check your connection and try again.",
   unfollow: "Unfollow",
   yourProfileFeelsALittleMore: "Your profile feels a little more you.",
   youreSignedOutSeeYouSoon: "You’re signed out. See you soon.",

@@ -546,7 +546,7 @@ function DiscoverScreenInstance() {
             peopleDisplayState.showRetainedError &&
             peopleDisplayState.retryMode && (
               <RetainedPagedError
-                itemLabel="people"
+                itemLabel={t("discover.itemPeople")}
                 retryMode={peopleDisplayState.retryMode}
                 onRetry={() => {
                   if (peopleDisplayState.retryMode === "next") {
@@ -559,7 +559,7 @@ function DiscoverScreenInstance() {
             )}
           {peopleDisplayState.kind === "content" && (
             <CollectionFooter
-              itemLabel="people"
+              itemLabel={t("discover.itemPeople")}
               canAppend={!!people.hasNextPage}
               endState={people.hasNextPage ? "more-loaded" : "end"}
               onAppend={() => void people.fetchNextPage()}
@@ -602,7 +602,7 @@ function DiscoverScreenInstance() {
             circlesDisplayState.showRetainedError &&
             circlesDisplayState.retryMode && (
               <RetainedPagedError
-                itemLabel="circles"
+                itemLabel={t("discover.itemCircles")}
                 retryMode={circlesDisplayState.retryMode}
                 onRetry={() => {
                   if (circlesDisplayState.retryMode === "next") {
@@ -615,7 +615,7 @@ function DiscoverScreenInstance() {
             )}
           {circlesDisplayState.kind === "content" && tab === "Circles" && (
             <CollectionFooter
-              itemLabel="circles"
+              itemLabel={t("discover.itemCircles")}
               canAppend={!!circles.hasNextPage}
               endState={circles.hasNextPage ? "more-loaded" : "end"}
               onAppend={() => void circles.fetchNextPage()}
@@ -654,7 +654,7 @@ function DiscoverScreenInstance() {
             feedDisplayState.showRetainedError &&
             feedDisplayState.retryMode && (
               <RetainedPagedError
-                itemLabel="moments"
+                itemLabel={t("discover.itemMoments")}
                 retryMode={feedDisplayState.retryMode}
                 onRetry={() => {
                   if (feedDisplayState.retryMode === "next") {
@@ -667,7 +667,7 @@ function DiscoverScreenInstance() {
             )}
           {feedDisplayState.kind === "content" && (
             <CollectionFooter
-              itemLabel="moments"
+              itemLabel={t("discover.itemMoments")}
               canAppend={!!feed.hasNextPage}
               endState={feed.hasNextPage ? "more-loaded" : "end"}
               onAppend={() => void feed.fetchNextPage()}

@@ -26,10 +26,13 @@ export const AGE_STEP_REQUIRED_MESSAGE =
 
 type CalendarDate = { year: number; month: number; day: number };
 
+/** Stable problem codes; clients translate these, `reason` is the English fallback. */
+export type DateOfBirthProblem = "format" | "future" | "year";
+
 type AgeAssessment =
   | { kind: "band"; band: AgeBand; age: number }
   | { kind: "under_minimum"; age: number }
-  | { kind: "invalid"; reason: string };
+  | { kind: "invalid"; code: DateOfBirthProblem; reason: string };
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -93,6 +96,7 @@ export function assessDateOfBirth(
   if (!dateOfBirth) {
     return {
       kind: "invalid",
+      code: "format",
       reason: "Enter your date of birth as YYYY-MM-DD.",
     };
   }
@@ -101,11 +105,16 @@ export function assessDateOfBirth(
   if (age < 0) {
     return {
       kind: "invalid",
+      code: "future",
       reason: "Date of birth cannot be in the future.",
     };
   }
   if (age > MAXIMUM_DECLARED_AGE) {
-    return { kind: "invalid", reason: "Check the year of your date of birth." };
+    return {
+      kind: "invalid",
+      code: "year",
+      reason: "Check the year of your date of birth.",
+    };
   }
   const band = ageBandForAge(age);
   if (!band) return { kind: "under_minimum", age };

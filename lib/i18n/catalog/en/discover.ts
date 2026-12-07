@@ -44,6 +44,9 @@ export const discover = {
   noOneIsLiveRightNow:
     "No one is live right now. Start a conversation in real time.",
   liveMoments: "live moments",
+  itemPeople: "people",
+  itemCircles: "circles",
+  itemMoments: "moments",
   yourConnectionsHaveBeenUpdated: "Your connections have been updated.",
   weCouldntUpdateThisConnectionCheck:
     "We couldn’t update this connection. Check your connection and try again.",

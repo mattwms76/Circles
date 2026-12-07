@@ -18,9 +18,9 @@ import {
 } from "@/lib/email-auth-client";
 import {
   newPasswordInputError,
-  PASSWORD_RESET_SUCCESS_MESSAGE,
+  passwordResetSuccessMessage,
   resetLinkState,
-  SESSIONS_NOT_REVOKED_WARNING,
+  sessionsNotRevokedWarning,
 } from "@/lib/email-auth-recovery";
 import {
   EMAIL_AUTH_MAX_PASSWORD_LENGTH,
@@ -105,12 +105,12 @@ export default function PasswordResetScreen() {
         ) : state === "success" ? (
           <>
             <StatusMessage
-              message={PASSWORD_RESET_SUCCESS_MESSAGE}
+              message={passwordResetSuccessMessage()}
               tone="success"
             />
             {result?.sessionsRevoked === false && (
               <StatusMessage
-                message={SESSIONS_NOT_REVOKED_WARNING}
+                message={sessionsNotRevokedWarning()}
                 tone="info"
               />
             )}

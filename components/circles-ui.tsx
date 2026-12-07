@@ -474,7 +474,7 @@ export type InputProps = {
 
 type InputRef = TextInputInstance;
 
-function inputField({
+function InputField({
   fieldRef,
   value,
   onChangeText,
@@ -564,11 +564,13 @@ function PasswordInput(
   props: InputProps & { fieldRef: React.ForwardedRef<InputRef> },
 ) {
   const [revealed, setRevealed] = React.useState(false);
-  return inputField({
-    ...props,
-    revealed,
-    onToggleReveal: () => setRevealed((current) => !current),
-  });
+  return (
+    <InputField
+      {...props}
+      revealed={revealed}
+      onToggleReveal={() => setRevealed((current) => !current)}
+    />
+  );
 }
 
 export const Input = React.forwardRef<InputRef, InputProps>(
@@ -576,7 +578,9 @@ export const Input = React.forwardRef<InputRef, InputProps>(
     return props.secureTextEntry ? (
       <PasswordInput {...props} fieldRef={ref} />
     ) : (
-      inputField({ ...props, fieldRef: ref })
+      // InputField only forwards the ref to the TextInput; it never reads it while rendering.
+      // eslint-disable-next-line react-hooks/refs
+      InputField({ ...props, fieldRef: ref })
     );
   },
 );

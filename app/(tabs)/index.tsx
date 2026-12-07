@@ -202,9 +202,7 @@ export default function HomeScreen() {
         <Empty
           headingLevel={2}
           title={t("feed.aSmallPauseInTheConnection")}
-          text={
-            feed.error?.message || t("common.checkYourConnectionAndTryAgain")
-          }
+          text={t("common.checkYourConnectionAndTryAgain")}
           action={t("feed.reconnect")}
           actionLoading={feedControls.retryPending}
           onAction={() => requestFeedRefresh(feed)}

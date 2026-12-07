@@ -9,7 +9,14 @@ export const onboarding = {
   weCouldntCheckYourSignIn: "We couldn’t check your sign-in.",
   reconnectThenTryAgainWeHavent:
     "Reconnect, then try again. We haven’t loaded any private setup details.",
-  circle: "{memberCount} {value} · {privacy} circle",
+  publicCircleSummary: {
+    one: "{count} member · public circle",
+    other: "{count} members · public circle",
+  },
+  privateCircleSummary: {
+    one: "{count} member · private circle",
+    other: "{count} members · private circle",
+  },
   category: "Category: {category}",
   joined: "Joined",
   requestPending: "Request pending",
@@ -58,7 +65,10 @@ export const onboarding = {
     "Hi everyone! I’m new here. One thing I’d love to share or learn with this circle is…",
   chooseAJoinedPublicCircle: "Choose a joined public circle",
   introduceYourselfIn: "Introduce yourself in {name}",
-  public: "{memberCount} {value} · public",
+  publicMembers: {
+    one: "{count} member · public",
+    other: "{count} members · public",
+  },
   openMyEditableIntroduction: "Open my editable introduction",
   chooseACircleAboveToContinue: "Choose a circle above to continue.",
   notNowExploreCircles: "Not now — explore circles",

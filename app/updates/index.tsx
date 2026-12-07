@@ -54,7 +54,7 @@ export function activityRowLabels(item: ActivityItem): {
     boundedActivityLabelPart(copy.title),
     boundedActivityLabelPart(copy.detail),
     boundedActivityLabelPart(ago(item.createdAt)),
-    item.readAt ? null : "unread",
+    item.readAt ? null : t("activity.unreadState"),
   ]
     .filter((part): part is string => !!part)
     .join(" — ");

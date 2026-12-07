@@ -9,6 +9,7 @@ import { Button, C, Empty, Loading, s, T } from "@/components/circles-ui";
 import { CircleRetainedPageRecovery } from "../circle-retained-page-recovery";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { t } from "../../lib/i18n";
+import { roleLabel } from "../../lib/i18n/labels";
 
 export function CircleMembersTab({
   group,
@@ -108,7 +109,7 @@ export function CircleMembersTab({
                       fontWeight: "600",
                     }}
                   >
-                    {member.role}
+                    {roleLabel(member.role)}
                   </T>
                 </View>
               </Pressable>

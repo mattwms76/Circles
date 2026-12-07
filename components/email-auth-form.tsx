@@ -41,8 +41,8 @@ import {
 } from "../lib/email-auth-feedback";
 
 import {
-  CONFIRMATION_REQUEST_MESSAGE,
-  PASSWORD_RESET_REQUEST_MESSAGE,
+  confirmationRequestMessage,
+  passwordResetRequestMessage,
   emailDeliveryInputError,
 } from "../lib/email-auth-recovery";
 import { useEmailResendCooldown } from "../hooks/use-email-auth-recovery";
@@ -394,7 +394,7 @@ function EmailAuthDialog({
         await requestPasswordReset(emailToSubmit, requestOptions);
         if (!isCurrent(submissionGuard, scope)) return;
         setResetRequested(true);
-        setDeliveryMessage(PASSWORD_RESET_REQUEST_MESSAGE);
+        setDeliveryMessage(passwordResetRequestMessage());
         return;
       }
       if (formMode === "signUp") {
@@ -489,7 +489,7 @@ function EmailAuthDialog({
         isCurrent: () => isCurrent(submissionGuard, scope),
       });
       if (!isCurrent(submissionGuard, scope)) return;
-      setDeliveryMessage(CONFIRMATION_REQUEST_MESSAGE);
+      setDeliveryMessage(confirmationRequestMessage());
     } catch (error) {
       if (!isCurrent(submissionGuard, scope)) return;
       setFormError(emailAuthFormFailure(error, false));

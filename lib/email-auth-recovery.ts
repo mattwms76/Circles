@@ -10,21 +10,16 @@ import {
 } from "../shared/email-auth-contract";
 import { t } from "./i18n";
 
-export const PASSWORD_RESET_REQUEST_MESSAGE = t(
-  "auth.ifAnAccountExistsForThat",
-);
-export const CONFIRMATION_REQUEST_MESSAGE = t(
-  "auth.ifConfirmationIsNeededForThat",
-);
-export const PASSWORD_RESET_SUCCESS_MESSAGE = t(
-  "auth.passwordUpdatedSignInWithYour",
-);
-export const PASSWORD_CHANGE_SUCCESS_MESSAGE = t(
-  "auth.passwordChangedSignInWithYour",
-);
-export const SESSIONS_NOT_REVOKED_WARNING = t(
-  "auth.weCouldntEndAllExistingSessions",
-);
+export const passwordResetRequestMessage = () =>
+  t("auth.ifAnAccountExistsForThat");
+export const confirmationRequestMessage = () =>
+  t("auth.ifConfirmationIsNeededForThat");
+export const passwordResetSuccessMessage = () =>
+  t("auth.passwordUpdatedSignInWithYour");
+export const passwordChangeSuccessMessage = () =>
+  t("auth.passwordChangedSignInWithYour");
+export const sessionsNotRevokedWarning = () =>
+  t("auth.weCouldntEndAllExistingSessions");
 
 /** This exhaustive map contains only owned copy, never provider descriptions. */
 export const EMAIL_AUTH_FAILURE_MESSAGES: Record<EmailAuthFailureCode, string> =

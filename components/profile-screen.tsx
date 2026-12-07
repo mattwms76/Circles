@@ -197,10 +197,12 @@ function ProfileFollowActions({
           if (!followScopeIsCurrent(scope)) return;
           setFollowError({
             scope,
-            message: t("profile.couldntCheckYourConnectionAndTry", {
-              value: desiredFollowing ? "follow" : "unfollow",
-              name: target.name,
-            }),
+            message: t(
+              desiredFollowing
+                ? "profile.couldntFollow"
+                : "profile.couldntUnfollow",
+              { name: target.name },
+            ),
           });
         } finally {
           if (!followScopeIsCurrent(scope)) return;
@@ -954,19 +956,21 @@ export default function ProfileScreen({
                 <View
                   testID="profile-feed-end"
                   accessible
-                  accessibilityLabel={t("profile.loadedEndOfList", {
-                    length: posts.length,
-                    value: tab === "Saved" ? "saved " : "",
-                    value2: countNoun(posts.length, "moment"),
-                  })}
+                  accessibilityLabel={t(
+                    tab === "Saved"
+                      ? "profile.savedMomentsLoadedEndOfList"
+                      : "profile.momentsLoadedEndOfList",
+                    { count: posts.length },
+                  )}
                   style={{ alignItems: "center", paddingVertical: 14 }}
                 >
                   <T style={{ color: C.secondary, fontSize: 12 }}>
-                    {t("profile.allLoaded", {
-                      length: posts.length,
-                      value: tab === "Saved" ? "saved " : "",
-                      value2: countNoun(posts.length, "moment"),
-                    })}
+                    {t(
+                      tab === "Saved"
+                        ? "profile.savedMomentsAllLoaded"
+                        : "profile.momentsAllLoaded",
+                      { count: posts.length },
+                    )}
                   </T>
                 </View>
               )}

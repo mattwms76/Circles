@@ -403,7 +403,7 @@ function fixture() {
   let cardProps = { post };
   const renderCard = () => card.render(cardProps);
   function composeComment() {
-    press(renderCard(), "Open 1 comments");
+    press(renderCard(), "Open 1 comment");
     input(renderCard(), "Comment text", "Synthetic draft");
     return renderCard();
   }
@@ -553,7 +553,7 @@ describe("UI-01 mounted comment operation ownership", () => {
     const f = fixture();
     press(f.composeComment(), "Send comment");
     press(f.renderCard(), "Close comments");
-    press(f.renderCard(), "Open 1 comments");
+    press(f.renderCard(), "Open 1 comment");
     expect(labeled(f.renderCard(), "Sending comment").props.disabled).toBe(
       true,
     );
@@ -633,11 +633,11 @@ describe("UI-03 comments authority versus retained pages", () => {
       expect(contains(tree, "Synthetic retained private comment")).toBe(false);
       expect(labeled(tree, "Comment text").props.editable).toBe(false);
       expect(labeled(tree, "Send comment").props.disabled).toBe(true);
-      expect(labeled(tree, "Open 1 comments").props.disabled).toBe(true);
+      expect(labeled(tree, "Open 1 comment").props.disabled).toBe(true);
       expect(labeled(tree, "Like moment").props.disabled).toBe(true);
       expect(labeled(tree, "Share moment").props.disabled).toBe(true);
       expect(labeled(tree, "Moment options").props.disabled).toBe(true);
-      press(tree, "Open 1 comments");
+      press(tree, "Open 1 comment");
       press(tree, "Send comment");
       press(tree, "Like moment");
       expect(labeled(f.renderCard(), "Comments").props.visible).toBe(false);
@@ -659,9 +659,7 @@ describe("UI-03 comments authority versus retained pages", () => {
     );
     querySuccess(f);
     f.replacePost({ ...f.post, likes: 3 });
-    expect(labeled(f.renderCard(), "Open 1 comments").props.disabled).toBe(
-      true,
-    );
+    expect(labeled(f.renderCard(), "Open 1 comment").props.disabled).toBe(true);
     expect(labeled(f.renderCard(), "Comment text").props.value).toBe(
       "Synthetic draft",
     );
@@ -681,16 +679,14 @@ describe("UI-03 comments authority versus retained pages", () => {
     press(f.renderCard(), "Check comment access");
     expect(f.query.refetch).toHaveBeenCalledOnce();
     querySuccess(f);
-    expect(labeled(f.renderCard(), "Open 1 comments").props.disabled).toBe(
-      true,
-    );
+    expect(labeled(f.renderCard(), "Open 1 comment").props.disabled).toBe(true);
     check.resolve({ isSuccess: true, data: f.query.data, error: null });
     await drain();
-    expect(labeled(f.renderCard(), "Open 1 comments").props.disabled).toBe(
+    expect(labeled(f.renderCard(), "Open 1 comment").props.disabled).toBe(
       false,
     );
     expect(labeled(f.renderCard(), "Comments").props.visible).toBe(false);
-    press(f.renderCard(), "Open 1 comments");
+    press(f.renderCard(), "Open 1 comment");
     expect(contains(f.renderCard(), "Synthetic retained private comment")).toBe(
       true,
     );
@@ -715,7 +711,7 @@ describe("UI-03 comments authority versus retained pages", () => {
         });
       press(f.renderCard(), "Check comment access");
       await drain();
-      expect(labeled(f.renderCard(), "Open 1 comments").props.disabled).toBe(
+      expect(labeled(f.renderCard(), "Open 1 comment").props.disabled).toBe(
         true,
       );
       expect(
@@ -740,9 +736,7 @@ describe("UI-03 comments authority versus retained pages", () => {
     querySuccess(f);
     check.resolve({ isSuccess: true, data: f.query.data, error: null });
     await drain();
-    expect(labeled(f.renderCard(), "Open 1 comments").props.disabled).toBe(
-      true,
-    );
+    expect(labeled(f.renderCard(), "Open 1 comment").props.disabled).toBe(true);
     expect(contains(f.renderCard(), "Synthetic retained private comment")).toBe(
       false,
     );
@@ -756,9 +750,7 @@ describe("UI-03 comments authority versus retained pages", () => {
       false,
     );
     expect(labeled(f.renderCard(), "Comment text").props.editable).toBe(false);
-    expect(labeled(f.renderCard(), "Open 1 comments").props.disabled).toBe(
-      true,
-    );
+    expect(labeled(f.renderCard(), "Open 1 comment").props.disabled).toBe(true);
   });
   it("retains authorized rows and usable composition on transient continuation/network failures", () => {
     const f = fixture();
