@@ -15,6 +15,12 @@ export const MAX_LIVE_CHAT_PER_PARTICIPANT_PER_WINDOW = 5;
 export const LIVE_REACTION_RATE_WINDOW_MS = 5_000;
 export const MAX_LIVE_REACTIONS_PER_PARTICIPANT_PER_WINDOW = 1;
 
+/**
+ * A heart tap is stored as one row with exactly this text. Hearts are counted and limited apart
+ * from conversation lines: they never appear in the chat list and do not use up its caps.
+ */
+export const LIVE_HEART_TEXT = "❤";
+
 export type LiveChatAdmissionKind = "chat" | "reaction";
 
 type LiveChatAdmissionCounts = Readonly<{

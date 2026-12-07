@@ -116,7 +116,11 @@ function authenticatedFetch(calls: { path: string; method: string }[]) {
       return trpcResponse([{ id: 204 }]);
     }
     if (procedure === "social.messages") return trpcResponse([]);
-    if (procedure === "live.signals" || procedure === "live.chat")
+    if (
+      procedure === "live.signals" ||
+      procedure === "live.chat" ||
+      procedure === "live.hearts"
+    )
       return trpcResponse([]);
     return new Response(
       JSON.stringify({ error: { data: { code: "NOT_FOUND" } } }),

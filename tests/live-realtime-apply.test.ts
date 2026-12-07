@@ -15,17 +15,36 @@ import {
 function fakeUtils() {
   const chat = vi.fn();
   const list = vi.fn();
+  const hearts = vi.fn();
   const utils: LiveRealtimeUtils = {
-    live: { chat: { invalidate: chat }, list: { invalidate: list } },
+    live: {
+      chat: { invalidate: chat },
+      hearts: { invalidate: hearts },
+      list: { invalidate: list },
+    },
   };
-  return { utils, chat, list };
+  return { utils, chat, hearts, list };
 }
 
 const keep = { cancelRefetch: false };
 
 describe("applyLiveRealtimeEvent", () => {
-  it("refetches only that stream's chat for chat, removal and reaction hints", () => {
-    for (const kind of ["chat", "chat_removed", "reaction"] as const) {
+  it("refetches only the heart count, not the chat, for a reaction hint", () => {
+    const { utils, chat, hearts, list } = fakeUtils();
+    expect(
+      applyLiveRealtimeEvent(utils, {
+        type: "live",
+        streamId: 7,
+        kind: "reaction",
+      }),
+    ).toBe(true);
+    expect(hearts).toHaveBeenCalledWith({ streamId: 7 }, undefined, keep);
+    expect(chat).not.toHaveBeenCalled();
+    expect(list).not.toHaveBeenCalled();
+  });
+
+  it("refetches only that stream's chat for chat and removal hints", () => {
+    for (const kind of ["chat", "chat_removed"] as const) {
       const { utils, chat, list } = fakeUtils();
       expect(
         applyLiveRealtimeEvent(utils, { type: "live", streamId: 7, kind }),

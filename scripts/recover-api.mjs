@@ -901,6 +901,11 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "streamId", field: "streamId" },
   },
+  "live.hearts": {
+    expected: "object",
+    requiresAuth: true,
+    identifier: { source: "streamId", field: "streamId" },
+  },
   "system.health": { expected: "health", input: { timestamp: 0 } },
 });
 
@@ -1638,7 +1643,9 @@ function hasActiveLiveContextAttestation(endpoint, input, auth) {
   if (!positiveInteger(context.generation)) return false;
   if (!plainObject(input) || input.streamId !== context.streamId) return false;
   return (
-    endpoint.name === "live.chat" || input.generation === context.generation
+    endpoint.name === "live.chat" ||
+    endpoint.name === "live.hearts" ||
+    input.generation === context.generation
   );
 }
 

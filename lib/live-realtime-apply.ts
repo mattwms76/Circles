@@ -9,6 +9,13 @@ import type { RealtimeEvent } from "../server/realtime-bus";
  */
 export type LiveRealtimeUtils = {
   live: {
+    hearts: {
+      invalidate(
+        input?: { streamId: number },
+        filters?: undefined,
+        options?: { cancelRefetch?: boolean },
+      ): void | Promise<void>;
+    };
     chat: {
       invalidate(
         input?: { streamId: number },
@@ -39,9 +46,15 @@ export function applyLiveRealtimeEvent(
   }
   if (event.type !== "live") return false;
   switch (event.kind) {
+    case "reaction":
+      void utils.live.hearts.invalidate(
+        { streamId: event.streamId },
+        undefined,
+        KEEP_IN_FLIGHT,
+      );
+      return true;
     case "chat":
     case "chat_removed":
-    case "reaction":
       void utils.live.chat.invalidate(
         { streamId: event.streamId },
         undefined,

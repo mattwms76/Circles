@@ -1,4 +1,8 @@
 export const live = {
+  heartsCount: {
+    one: "{count} heart",
+    other: "{count} hearts",
+  },
   whoCanSeeThis: "Who can see this",
   justMe: "Just me",
   scheduledByYourCircles: "Scheduled in your circles",

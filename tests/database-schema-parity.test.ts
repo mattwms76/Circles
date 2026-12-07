@@ -167,7 +167,7 @@ describe("current private database schema parity", () => {
       unsupported: [],
       classificationMismatch: [],
     });
-    expect(inventory.endpoints).toHaveLength(43);
+    expect(inventory.endpoints).toHaveLength(44);
     expect(documentedCount).toBe(String(inventory.endpoints.length));
   });
 });
