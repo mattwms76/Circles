@@ -9,8 +9,8 @@ import {
   resendConfirmationEmail,
 } from "@/lib/email-auth-client";
 import {
-  CONFIRMATION_REQUEST_MESSAGE,
-  PASSWORD_RESET_REQUEST_MESSAGE,
+  confirmationRequestMessage,
+  passwordResetRequestMessage,
   emailDeliveryInputError,
 } from "@/lib/email-auth-recovery";
 import {
@@ -123,8 +123,8 @@ export function EmailDeliveryForm({
           tone="success"
           message={
             kind === "reset"
-              ? PASSWORD_RESET_REQUEST_MESSAGE
-              : CONFIRMATION_REQUEST_MESSAGE
+              ? passwordResetRequestMessage()
+              : confirmationRequestMessage()
           }
         />
       )}

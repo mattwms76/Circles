@@ -128,7 +128,9 @@ function useContentDelete({
 }) {
   const { notify } = useCircles();
   const { del, delMessage } = useContentActionsData();
-  const noun = targetType === "comment" ? "comment" : "message";
+  const noun = t(
+    targetType === "comment" ? "safety.nounComment" : "safety.nounMessage",
+  );
 
   async function remove() {
     const ok = await confirmAction(
@@ -183,7 +185,11 @@ export function ContentActions({
         <ReportButton
           targetType={targetType}
           targetId={targetId}
-          targetLabel={`this ${noun}`}
+          targetLabel={t(
+            targetType === "comment"
+              ? "safety.thisComment"
+              : "safety.thisMessage",
+          )}
           compact
         />
       )}
@@ -262,7 +268,11 @@ export function ContentActionsMenu({
     >
       {step === "report" ? (
         <ReportReasons
-          targetLabel={`this ${noun}`}
+          targetLabel={t(
+            targetType === "comment"
+              ? "safety.thisComment"
+              : "safety.thisMessage",
+          )}
           pending={report.pending}
           onPick={report.submit}
           onCancel={close}

@@ -237,7 +237,7 @@ export function activityCopy(item: ActivityItem): {
         ? t("activity.commentedOnYourMoment", { actorName: item.actorName })
         : t("activity.someoneCommentedOnYourMoment"),
       detail: item.circleName
-        ? `In ${item.circleName}`
+        ? t("activity.inCircle", { circleName: item.circleName })
         : t("activity.openToSeeTheMoment"),
     };
   }

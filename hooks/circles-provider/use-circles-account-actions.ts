@@ -15,8 +15,8 @@ import { type NativeLoginCompletionResult } from "../circles-context-core";
 import type { PasswordUpdateResult } from "../../shared/email-auth-contract";
 import {
   logoutEverywhereThenLocally,
-  PASSWORD_CHANGE_SUCCESS_MESSAGE,
-  SESSIONS_NOT_REVOKED_WARNING,
+  passwordChangeSuccessMessage,
+  sessionsNotRevokedWarning,
 } from "../../lib/email-auth-recovery";
 import type { useCirclesState } from "./use-circles-state";
 import type { useCirclesSession } from "./use-circles-session";
@@ -81,7 +81,7 @@ export function useCirclesAccountActions(
         router.replace("/account/reset");
       } else {
         showNotice(
-          `${PASSWORD_CHANGE_SUCCESS_MESSAGE}${result.sessionsRevoked ? "" : ` ${SESSIONS_NOT_REVOKED_WARNING}`}`,
+          `${passwordChangeSuccessMessage()}${result.sessionsRevoked ? "" : ` ${sessionsNotRevokedWarning()}`}`,
           result.sessionsRevoked ? "success" : "info",
         );
       }

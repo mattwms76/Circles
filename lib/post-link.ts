@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 const DEFAULT_APP_LINK_HOST = "vibie.social";
 
 /** The link a shared moment points at: its web permalink, or the app scheme when links are disabled. */
@@ -17,7 +19,9 @@ export function postShareMessage(
   hostSetting?: string,
 ): string {
   const excerpt = text.trim().slice(0, 140);
-  const lead = excerpt ? `${authorName} on Circles: ${excerpt}` : authorName;
+  const lead = excerpt
+    ? t("feed.shareLead", { name: authorName, excerpt })
+    : authorName;
   return `${lead}\n${postShareUrl(postId, hostSetting)}`;
 }
 
@@ -37,5 +41,5 @@ export function circleShareMessage(
   circleId: number,
   hostSetting?: string,
 ): string {
-  return `Join ${circleName} on Circles\n${circleShareUrl(circleId, hostSetting)}`;
+  return `${t("circle.shareInvite", { name: circleName })}\n${circleShareUrl(circleId, hostSetting)}`;
 }

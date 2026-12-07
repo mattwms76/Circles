@@ -1,6 +1,7 @@
 import { View } from "react-native";
 
 import { Button, C, T } from "./circles-ui";
+import { reportReasonLabel } from "../lib/i18n/labels";
 import { REPORT_REASONS, type ReportReason } from "../shared/safety-reasons";
 import { SPACE } from "../lib/ui-scales";
 import { t } from "../lib/i18n";
@@ -28,7 +29,7 @@ export function ReportReasons({
       {REPORT_REASONS.map((reason) => (
         <Button
           key={reason}
-          title={reason}
+          title={reportReasonLabel(reason)}
           secondary
           loading={pending}
           onPress={() => onPick(reason)}

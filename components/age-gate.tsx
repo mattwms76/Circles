@@ -3,12 +3,7 @@ import { ScrollView, View } from "react-native";
 import { usePathname } from "expo-router";
 
 import { useCircles } from "@/hooks/circles-context";
-import {
-  ACCOUNT_SUSPENDED_MESSAGE,
-  AGE_BAND_LABELS,
-  assessDateOfBirth,
-  UNDER_MINIMUM_AGE_MESSAGE,
-} from "../shared/age";
+import { assessDateOfBirth } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
 import { TYPE } from "../lib/ui-scales";
 import { AccountDataControls } from "./account-data-controls";
@@ -121,7 +116,7 @@ function AgeRefusedScreen() {
   return (
     <AgeShell title={t("ageGate.circlesIsntAvailableYet")}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
-        {UNDER_MINIMUM_AGE_MESSAGE}
+        {t("ageGate.underMinimumAge")}
       </T>
     </AgeShell>
   );
@@ -131,7 +126,7 @@ function SuspendedScreen({ onCheckAgain }: { onCheckAgain: () => void }) {
   return (
     <AgeShell title={t("ageGate.accountSuspended")} onCheckAgain={onCheckAgain}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
-        {ACCOUNT_SUSPENDED_MESSAGE}
+        {t("ageGate.accountSuspendedMessage")}
       </T>
     </AgeShell>
   );
@@ -156,7 +151,15 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
   function submit() {
     const assessment = assessDateOfBirth(value);
     if (assessment.kind === "invalid") {
-      setMessage(assessment.reason);
+      setMessage(
+        t(
+          assessment.code === "format"
+            ? "ageGate.dobFormat"
+            : assessment.code === "future"
+              ? "ageGate.dobFuture"
+              : "ageGate.dobYear",
+        ),
+      );
       return;
     }
     setMessage(null);
@@ -181,7 +184,13 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
       />
       {preview?.kind === "band" ? (
         <T style={{ color: C.secondary }}>
-          {t("ageGate.youllJoin", { value: AGE_BAND_LABELS[preview.band] })}
+          {t("ageGate.youllJoin", {
+            value: t(
+              preview.band === "teen"
+                ? "ageGate.teenSpaceLabel"
+                : "ageGate.adultSpaceLabel",
+            ),
+          })}
         </T>
       ) : null}
       {message ? <T style={{ color: C.warning }}>{message}</T> : null}

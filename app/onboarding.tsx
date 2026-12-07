@@ -241,11 +241,12 @@ export function RecommendationCard({
             {circle.name}
           </T>
           <T style={{ color: C.secondary, fontSize: 12 }}>
-            {t("onboarding.circle", {
-              memberCount: circle.memberCount,
-              value: circle.memberCount === 1 ? "member" : "members",
-              privacy: circle.privacy,
-            })}
+            {t(
+              circle.privacy === "public"
+                ? "onboarding.publicCircleSummary"
+                : "onboarding.privateCircleSummary",
+              { count: circle.memberCount },
+            )}
           </T>
         </View>
         <View
@@ -854,9 +855,8 @@ function OnboardingWizard({
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: "700" }}>{circle.name}</T>
                 <T style={{ color: C.secondary, fontSize: 12 }}>
-                  {t("onboarding.public", {
-                    memberCount: circle.memberCount,
-                    value: circle.memberCount === 1 ? "member" : "members",
+                  {t("onboarding.publicMembers", {
+                    count: circle.memberCount,
                   })}
                 </T>
               </View>

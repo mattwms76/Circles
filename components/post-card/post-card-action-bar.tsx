@@ -65,7 +65,9 @@ export function PostCardActionBar({
           accessibilityLabel={
             liked ? t("feed.unlikeMoment") : t("feed.likeMoment")
           }
-          accessibilityValue={{ text: `${likeCount} likes` }}
+          accessibilityValue={{
+            text: t("feed.likeCountValue", { count: likeCount }),
+          }}
           {...controlAccessibilityProps({
             disabled: actionBusy || like.isPending,
             busy: actionBusy || like.isPending,
@@ -95,10 +97,10 @@ export function PostCardActionBar({
             if (actionsAvailable) setCommentsOpen(true);
           }}
           accessibilityRole="button"
-          accessibilityLabel={t("feed.openComments", {
-            comments: post.comments,
-          })}
-          accessibilityValue={{ text: `${post.comments} comments` }}
+          accessibilityLabel={t("feed.openComments", { count: post.comments })}
+          accessibilityValue={{
+            text: t("feed.commentCountValue", { count: post.comments }),
+          }}
           {...controlAccessibilityProps({
             disabled: actionBusy,
             busy: actionBusy,
@@ -178,7 +180,7 @@ export function PostCardActionBar({
           ]}
         >
           <T style={{ fontSize: 12, color: C.muted }}>
-            {t("feed.viewAllComments", { comments: post.comments })}
+            {t("feed.viewAllComments", { count: post.comments })}
           </T>
         </Pressable>
       )}

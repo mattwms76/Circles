@@ -7,8 +7,8 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EMAIL_AUTH_FAILURE_MESSAGES,
-  PASSWORD_RESET_REQUEST_MESSAGE,
-  PASSWORD_RESET_SUCCESS_MESSAGE,
+  passwordResetRequestMessage,
+  passwordResetSuccessMessage,
 } from "../lib/email-auth-recovery";
 import {
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
@@ -416,7 +416,7 @@ describe("email auth v1 credential form interactions", () => {
       "member@example.test",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
-    expect(text(tree)).toContain(PASSWORD_RESET_REQUEST_MESSAGE);
+    expect(text(tree)).toContain(passwordResetRequestMessage());
     expect(text(tree)).toContain("Resend reset link (60s)");
     expect(element(tree, "Button", "Send reset link").props.disabled).toBe(
       true,
@@ -510,7 +510,7 @@ describe("email auth v1 recovery route decisions", () => {
       { accessToken: "in-memory", password: "new-password" },
       expect.any(Object),
     );
-    expect(text(tree)).toContain(PASSWORD_RESET_SUCCESS_MESSAGE);
+    expect(text(tree)).toContain(passwordResetSuccessMessage());
     expect(mocks.clearToken).toHaveBeenCalledOnce();
     expect(mocks.signOutAfterPasswordUpdate).not.toHaveBeenCalled();
     press(tree, "Sign in with your new password");

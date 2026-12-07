@@ -97,3 +97,50 @@ export function localizeKnownMessage(message: string): string {
   const key = knownMessageKeys.get(message);
   return key ? t(key) : message;
 }
+
+/** Visible word for a circle's stored privacy value. */
+export function privacyLabel(privacy: string): string {
+  if (privacy === "public") return t("circle.privacyPublic");
+  if (privacy === "private") return t("circle.privacyPrivate");
+  return privacy;
+}
+
+/** Visible word for a member's stored role. */
+export function roleLabel(role: string): string {
+  if (role === "owner") return t("circle.roleOwner");
+  if (role === "moderator") return t("circle.roleModerator");
+  if (role === "member") return t("circle.roleMember");
+  return role;
+}
+
+const REPORT_REASON_KEYS: Record<string, PlainMessageKey> = {
+  "Harassment or bullying": "safety.reasonHarassment",
+  "Sexual or inappropriate content": "safety.reasonSexual",
+  "Child safety concern": "safety.reasonChildSafety",
+  "Hate or violence": "safety.reasonHateViolence",
+  "Spam or scam": "safety.reasonSpam",
+  "Something else": "safety.reasonOther",
+};
+
+/** Visible label for a report reason; the English value is what the server stores. */
+export function reportReasonLabel(reason: string): string {
+  const key = Object.prototype.hasOwnProperty.call(REPORT_REASON_KEYS, reason)
+    ? REPORT_REASON_KEYS[reason]
+    : undefined;
+  return key ? t(key) : reason;
+}
+
+/**
+ * The server fills an empty conversation preview with English placeholders. Show those in the
+ * member's language; any real message text is returned unchanged.
+ */
+export function conversationPreviewLabel(preview: string): string {
+  if (preview === "No messages yet") return t("chat.noMessagesYet");
+  if (preview === "Attachment") return t("chat.attachmentPreview");
+  return preview;
+}
+
+/** The server's placeholder name for a direct conversation whose other person is unavailable. */
+export function conversationNameLabel(name: string): string {
+  return name === "Direct message" ? t("chat.directMessageName") : name;
+}

@@ -116,7 +116,7 @@ describe("messages/profile/media UI retry controls", () => {
 
   it("uses a real empty-conversation fallback and defers protected native media", () => {
     expect(inboxScreen).toContain(
-      'conversation.lastMessage || "No messages yet."',
+      "conversationPreviewLabel(conversation.lastMessage) ||",
     );
     expect(inboxScreen).not.toContain(
       'conversation.lastMessage || "Say something kind."',

@@ -53,7 +53,7 @@ vi.mock("../components/circles-ui", async () => {
   };
 });
 
-const { SignedOutWelcome, WELCOME_PRIVACY_COPY } =
+const { SignedOutWelcome, welcomePrivacyCopy } =
   await import("../components/signed-out-welcome");
 
 beforeEach(() => {
@@ -70,7 +70,7 @@ describe("signed-out welcome", () => {
     expect(text).toContain("LESS SCROLLING. MORE BELONGING.");
     expect(text).toContain("A circle is a small group");
     expect(text).toContain("THIS WEEK’S PROMPT");
-    expect(text).toContain(WELCOME_PRIVACY_COPY);
+    expect(text).toContain(welcomePrivacyCopy());
 
     const headers = byProp(renderer, "accessibilityRole", "header");
     expect(headers).toHaveLength(1);

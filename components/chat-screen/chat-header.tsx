@@ -53,10 +53,14 @@ export function ChatHeader({
         </InPageBackControl>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t("chat.fullConversationName", {
-            value: identityExpanded ? "Hide" : "Show",
-            value2: authorizedConversation?.name || "Your conversation",
-          })}
+          accessibilityLabel={t(
+            identityExpanded
+              ? "chat.hideFullConversationName"
+              : "chat.showFullConversationName",
+            {
+              name: authorizedConversation?.name || t("chat.yourConversation"),
+            },
+          )}
           {...controlAccessibilityProps({ expanded: identityExpanded })}
           onPress={() => setIdentityExpanded((expanded) => !expanded)}
           style={{ flex: 1, minWidth: 0, minHeight: 44, gap: SPACE[4] }}

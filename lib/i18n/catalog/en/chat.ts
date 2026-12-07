@@ -1,4 +1,6 @@
 export const chat = {
+  attachmentPreview: "Attachment",
+  directMessageName: "Direct message",
   muteNotifications: "Mute notifications for this chat",
   unmuteNotifications: "Unmute notifications for this chat",
   muteFailed: "Couldn't change notifications. Try again.",
@@ -59,7 +61,8 @@ export const chat = {
   messageText: "Message text",
   retryMessageDelivery: "Retry message delivery",
   sendMessage: "Send message",
-  fullConversationName: "{value} full conversation name: {value2}",
+  hideFullConversationName: "Hide full conversation name: {name}",
+  showFullConversationName: "Show full conversation name: {name}",
   yourConversation: "Your conversation",
   privateConversation: "Private conversation",
   hideFullName: "Hide full name",

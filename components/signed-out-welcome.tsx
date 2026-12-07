@@ -7,7 +7,8 @@ import { t } from "../lib/i18n";
 /** Side-by-side copy and example card from this width; stacked below it. */
 const WELCOME_WIDE_BREAKPOINT = 880;
 
-export const WELCOME_PRIVACY_COPY = t("onboarding.circlesIsOnlyOpenToSigned");
+export const welcomePrivacyCopy = () =>
+  t("onboarding.circlesIsOnlyOpenToSigned");
 
 /**
  * The only screen a prospective member sees before signing in. Phase 1 is
@@ -101,7 +102,7 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
               <Icon name="lock-closed-outline" size={16} color={C.muted} />
             </View>
             <T variant="meta" style={{ color: C.muted, flex: 1 }}>
-              {WELCOME_PRIVACY_COPY}
+              {welcomePrivacyCopy()}
             </T>
           </View>
         </View>

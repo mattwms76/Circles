@@ -105,6 +105,8 @@ export const activity = {
   allUpdatesMarkedAsRead: "All updates marked as read.",
   weCouldntMarkThoseUpdatesAs:
     "We couldn’t mark those updates as read. Please try again.",
+  inCircle: "In {circleName}",
+  unreadState: "unread",
   openUpdatesUnread: "Open Updates, {unreadCount} unread",
   weCouldntSaveThatPreferencePlease:
     "We couldn’t save that preference. Please try again.",
