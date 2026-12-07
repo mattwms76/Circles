@@ -2,6 +2,8 @@
 
 Circles is an Expo / React Native / TypeScript mobile social app for iOS and Android, with a responsive Expo Web preview. Its coral-and-porcelain interface combines a photo-led feed, people discovery, joinable circles, member feeds, group conversations, private messaging and actual peer-to-peer live video.
 
+Author: Grok.
+
 ## Running the app
 
 The app uses Metro on port **8081** and the API on **3000**. Sign-in is Supabase email and password. Media bytes go to Supabase Storage, or to the optional database ciphertext store when object storage is not configured. See the operator notes at the repository root before taking over an existing database.

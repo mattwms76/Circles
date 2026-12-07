@@ -1,6 +1,6 @@
 # Circles application/database parity report
 
-**11 November 2026 · Supabase project `vvclcsqletcxzoaayqzq` · Author: the previous platform AI**
+**11 November 2026 · Supabase project `vvclcsqletcxzoaayqzq` · Author: Grok**
 
 ## Verdict
 
