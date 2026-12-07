@@ -122,6 +122,7 @@ export function usePostCardActions(
   ]);
   const report = trpc.social.report.useMutation();
   const [choosingReason, setChoosingReason] = useState(false);
+  const [editing, setEditing] = useState(false);
   const submitReport = useCallback(
     (reason: ReportReason) => {
       if (!actionsAvailable) return;
@@ -206,6 +207,8 @@ export function usePostCardActions(
   return {
     actionBusy,
     choosingReason,
+    editing,
+    setEditing,
     setChoosingReason,
     commentItems,
     commentsDisplayState,

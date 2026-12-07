@@ -645,6 +645,11 @@ export async function postOutputWithDb(
     liked: likedRows.length > 0,
     saved: savedRows.length > 0,
     createdAt: toIso(post.createdAt),
+    // Creation can touch the row a moment later (poster, receipt), so only a clear gap counts.
+    ...(post.updatedAt &&
+    post.updatedAt.getTime() - post.createdAt.getTime() > 60_000
+      ? { edited: true }
+      : {}),
   };
 }
 

@@ -178,6 +178,9 @@ vi.mock("@/lib/trpc", () => {
   };
 });
 
+vi.mock("../components/post-card/post-edit-modal", () => ({
+  PostEditModal: "PostEditModal",
+}));
 const { PostCard } = await import("../components/post-card");
 
 const post = {

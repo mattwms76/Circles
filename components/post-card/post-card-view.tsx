@@ -9,6 +9,7 @@ import { PostCardActionBar } from "./post-card-action-bar";
 import { PostCardAccessNotice } from "./post-card-access-notice";
 import { PostCardCommentsModal } from "./post-card-comments-modal";
 import { PostCardMenuModal } from "./post-card-menu-modal";
+import { PostEditModal } from "./post-edit-modal";
 
 export function PostCardView({
   actionBusy,
@@ -30,6 +31,7 @@ export function PostCardView({
   likeCount,
   liked,
   mediaAccessibilityLabel,
+  editing,
   menu,
   menuBusy,
   notify,
@@ -45,6 +47,7 @@ export function PostCardView({
   setCommentText,
   setCommentsOpen,
   setChoosingReason,
+  setEditing,
   setMenu,
   submitComment,
   submitReport,
@@ -73,6 +76,7 @@ export function PostCardView({
   | "likeCount"
   | "liked"
   | "mediaAccessibilityLabel"
+  | "editing"
   | "menu"
   | "menuBusy"
   | "notify"
@@ -84,6 +88,7 @@ export function PostCardView({
   | "report"
   | "router"
   | "setChoosingReason"
+  | "setEditing"
   | "save"
   | "saved"
   | "setCommentText"
@@ -160,6 +165,14 @@ export function PostCardView({
         submitComment={submitComment}
         user={user}
       />
+      {editing ? (
+        <PostEditModal
+          post={post}
+          insets={insets}
+          onClose={() => setEditing(false)}
+          notify={notify}
+        />
+      ) : null}
       <PostCardMenuModal
         actionBusy={actionBusy}
         choosingReason={choosingReason}
@@ -171,6 +184,7 @@ export function PostCardView({
         removePost={removePost}
         report={report}
         setChoosingReason={setChoosingReason}
+        setEditing={setEditing}
         setMenu={setMenu}
         submitReport={submitReport}
         user={user}

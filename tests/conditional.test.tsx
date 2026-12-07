@@ -179,6 +179,9 @@ vi.mock("@/lib/trpc", () => {
   };
 });
 
+vi.mock("../components/post-card/post-edit-modal", () => ({
+  PostEditModal: "PostEditModal",
+}));
 const { PostCard } = await import("../components/post-card");
 
 type Element = ReactElement<Record<string, unknown>>;
@@ -282,7 +285,7 @@ describe("D28-007 Moment options short-height containment", () => {
         (scroll as Element).props.children as ReactNode,
         "Button",
       ).map((button) => button.props.title),
-    ).toEqual(["Remove my moment", "Close"]);
+    ).toEqual(["Edit caption", "Remove my moment", "Close"]);
   });
 
   it("retains the existing busy guard for both dismissal paths", () => {

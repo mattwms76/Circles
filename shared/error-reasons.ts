@@ -13,6 +13,7 @@ export const API_ERROR_REASONS = [
   "date_of_birth_required",
   "unsupported_media",
   "media_too_large",
+  "post_under_review",
 ] as const;
 
 export type ApiErrorReason = (typeof API_ERROR_REASONS)[number];

@@ -81,6 +81,7 @@ export {
   toggleSave,
   recordPostShare,
   deletePost,
+  editPost,
   deleteCirclePostForModeration,
   reportPost,
 } from "./social-posts";

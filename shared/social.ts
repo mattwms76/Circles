@@ -41,6 +41,8 @@ export type Post = {
   liked: boolean;
   saved: boolean;
   createdAt: string;
+  /** The author changed the text after publishing. */
+  edited?: boolean;
 };
 export type Comment = {
   id: number;

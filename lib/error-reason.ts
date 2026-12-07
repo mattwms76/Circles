@@ -18,6 +18,7 @@ const REASON_MESSAGE_KEYS = {
   date_of_birth_required: "errorReasons.dateOfBirthRequired",
   unsupported_media: "errorReasons.unsupportedMedia",
   media_too_large: "errorReasons.mediaTooLarge",
+  post_under_review: "errorReasons.postUnderReview",
 } as const satisfies Record<ApiErrorReason, `errorReasons.${string}`>;
 
 /** Translated copy for a server reason, or `fallback` when the error carries none. */
