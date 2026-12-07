@@ -9,7 +9,7 @@ import {
   Input,
   Loading,
   T,
-  ago,
+  ago as sentAgo,
 } from "@/components/circles-ui";
 import { trpc } from "@/lib/trpc";
 
