@@ -25,6 +25,9 @@ prepared and not applied to any live database.
   - Pure: `graduationBirthday`, `graduationNoticeOpen`.
   - Database: `getTeenGraduationStatus`, `recordGraduationChoice`, `runGraduationMoves`.
 - Routes (in `server/social-router.ts`): `graduationStatus`, `setGraduationChoice`, `runGraduationMoves`.
+- Client: `components/graduation-banner.tsx` (shown at the top of Home while a choice is open),
+  `app/account/graduation.tsx` (the choice screen), and `lib/graduation-ui.ts`. A graduation push opens the
+  same screen through `lib/push-routing.ts`.
 - Tests: `tests/teen-graduation-real-postgres.test.ts` (real PostgreSQL, 12 cases).
 
 ## Enforced rules
