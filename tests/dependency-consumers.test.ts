@@ -86,7 +86,7 @@ describe("SEC-027 dependency consumers", () => {
       "base64",
     );
 
-    expect(packageVersion("sharp")).toBe("0.35.5");
+    expect(packageVersion("sharp")).toBe("0.35.6");
     await expect(
       sharp(onePixelPng, { limitInputPixels: 4 }).metadata(),
     ).resolves.toMatchObject({
