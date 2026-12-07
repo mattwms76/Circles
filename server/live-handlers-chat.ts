@@ -1,7 +1,10 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { liveChat, liveViewerMutes, streams } from "../drizzle/live-schema";
-import { MAX_LIVE_CHAT_POLL_BATCH } from "../shared/live-chat-limits";
+import {
+  LIVE_HEART_TEXT,
+  MAX_LIVE_CHAT_POLL_BATCH,
+} from "../shared/live-chat-limits";
 import {
   liveChatInput,
   liveReactInput,
@@ -62,6 +65,8 @@ export async function handleLiveChat(
       .where(
         and(
           eq(liveChat.streamId, stream.id),
+          // Hearts are reactions, not conversation: they are counted separately (live.hearts).
+          ne(liveChat.text, LIVE_HEART_TEXT),
           // Blocked and suspended people's chat lines are hidden from this viewer.
           viewerCanSeeUserSql(ctx.user.id, liveChat.userId),
         ),
@@ -87,6 +92,41 @@ export async function handleLiveChat(
       createdAt: row.createdAt.toISOString(),
       ...(mutedIds ? { muted: mutedIds.has(row.userId) } : {}),
     }));
+  });
+}
+
+/** How many hearts the stream has received, for people who can read its chat. */
+export async function handleLiveHearts(
+  ctx: LiveContext,
+  input: z.infer<typeof liveChatInput>,
+) {
+  const db = await requireDb();
+  const accessibleStream = await getStreamOrThrow(input.streamId);
+  return db.transaction(async (tx) => {
+    await assertPlatformFeature(tx, "liveStreamingEnabled");
+    const circleAccess = await lockLiveCircleAccess(
+      tx,
+      ctx.user.id,
+      accessibleStream.circleId,
+    );
+    const stream = await lockLiveStream(tx, input.streamId);
+    assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
+    await assertLiveHostVisible(tx, ctx.user.id, stream);
+    if (stream.hostId === ctx.user.id) {
+      assertCurrentLiveHostRole(circleAccess);
+    }
+    await assertActiveParticipantInTransaction(tx, stream, ctx.user.id);
+    const [row] = await tx
+      .select({ total: count() })
+      .from(liveChat)
+      .where(
+        and(
+          eq(liveChat.streamId, stream.id),
+          eq(liveChat.text, LIVE_HEART_TEXT),
+          viewerCanSeeUserSql(ctx.user.id, liveChat.userId),
+        ),
+      );
+    return { count: Number(row?.total ?? 0) };
   });
 }
 
@@ -190,7 +230,7 @@ export async function handleLiveReact(
       userId: ctx.user.id,
       userName: profile.name || profile.handle,
       avatar: profile.avatar,
-      text: "❤",
+      text: LIVE_HEART_TEXT,
     });
   });
   return { success: true } as const;

@@ -212,7 +212,7 @@ function LiveSessionScreen({
       ),
     [],
   );
-  const { chat, send, react, end } = useLiveSessionActions({
+  const { chat, hearts, send, react, end } = useLiveSessionActions({
     streamId,
     user,
     live,
@@ -596,6 +596,17 @@ function LiveSessionScreen({
                     size={43}
                     userId={live.host.id}
                   />
+                  {!!hearts.data?.count && (
+                    <T
+                      variant="meta"
+                      accessibilityLabel={t("live.heartsCount", {
+                        count: hearts.data.count,
+                      })}
+                      style={{ color: C.secondary }}
+                    >
+                      {`❤ ${hearts.data.count}`}
+                    </T>
+                  )}
                   <IconButton
                     icon="heart"
                     color={C.coral}

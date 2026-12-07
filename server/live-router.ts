@@ -39,6 +39,7 @@ import {
   handleLiveSignals,
   handleLiveSignal,
   handleLiveChat,
+  handleLiveHearts,
   handleLiveSendChat,
   handleLiveMuteViewer,
   handleLiveRemoveChat,
@@ -141,6 +142,10 @@ export const liveRouter = router({
   chat: liveEnabledProcedure
     .input(liveChatInput)
     .query(({ ctx, input }) => handleLiveChat(ctx, input)),
+
+  hearts: liveEnabledProcedure
+    .input(liveChatInput)
+    .query(({ ctx, input }) => handleLiveHearts(ctx, input)),
 
   sendChat: liveEnabledProcedure
     .input(liveSendChatInput)

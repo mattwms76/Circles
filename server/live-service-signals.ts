@@ -1,5 +1,16 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+} from "drizzle-orm";
 import {
   liveChat,
   liveSignals,
@@ -10,6 +21,7 @@ import { memberships } from "../drizzle/schema";
 import type { LiveStream } from "../shared/social";
 
 import {
+  LIVE_HEART_TEXT,
   liveChatRateWindowMs,
   wouldExceedLiveChatAdmission,
   type LiveChatAdmissionKind,
@@ -299,12 +311,17 @@ export async function assertLiveChatAdmissionInTransaction(
   const recentCutoff = new Date(
     input.now.getTime() - liveChatRateWindowMs(input.kind),
   );
+  // Hearts and conversation lines are limited separately.
+  const sameKind =
+    input.kind === "reaction"
+      ? eq(liveChat.text, LIVE_HEART_TEXT)
+      : ne(liveChat.text, LIVE_HEART_TEXT);
   const [streamRows, participantRows, recentParticipantRows] =
     await Promise.all([
       tx
         .select({ total: count() })
         .from(liveChat)
-        .where(eq(liveChat.streamId, input.streamId)),
+        .where(and(eq(liveChat.streamId, input.streamId), sameKind)),
       tx
         .select({ total: count() })
         .from(liveChat)
@@ -312,6 +329,7 @@ export async function assertLiveChatAdmissionInTransaction(
           and(
             eq(liveChat.streamId, input.streamId),
             eq(liveChat.userId, input.participantId),
+            sameKind,
           ),
         ),
       tx
@@ -322,6 +340,7 @@ export async function assertLiveChatAdmissionInTransaction(
             eq(liveChat.streamId, input.streamId),
             eq(liveChat.userId, input.participantId),
             gt(liveChat.createdAt, recentCutoff),
+            sameKind,
           ),
         ),
     ]);

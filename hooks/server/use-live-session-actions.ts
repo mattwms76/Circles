@@ -30,8 +30,19 @@ export function useLiveSessionActions({
       retry: false,
     },
   );
+  const hearts = trpc.live.hearts.useQuery(
+    { streamId },
+    {
+      enabled: !!user && !!live && participantReady,
+      refetchInterval: liveRefetchIntervalMs(
+        realtimeStreamHealthy,
+        LIVE_CHAT_ACTIVE_POLL_MS,
+      ),
+      retry: false,
+    },
+  );
   const send = trpc.live.sendChat.useMutation();
   const react = trpc.live.react.useMutation();
   const end = trpc.live.end.useMutation();
-  return { chat, send, react, end };
+  return { chat, hearts, send, react, end };
 }
