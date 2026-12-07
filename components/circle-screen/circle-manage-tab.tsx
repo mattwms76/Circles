@@ -5,6 +5,7 @@ import { CircleManageBans } from "./circle-manage-bans";
 import { CircleManageHome } from "./circle-manage-home";
 import { CircleManageMembers } from "./circle-manage-members";
 import { CircleManagePosts } from "./circle-manage-posts";
+import { CircleManageSettings } from "./circle-manage-settings";
 import { t } from "../../lib/i18n";
 
 export function CircleManageTab({
@@ -80,6 +81,13 @@ export function CircleManageTab({
           <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
             {t("circle.ownersAppointModeratorsOwnersAndModerators")}
           </T>
+          {group.role === "owner" && (
+            <CircleManageSettings
+              key={`${group.id}:${group.name}:${group.description}:${group.category}:${group.privacy}:${group.image}`}
+              group={group}
+              memberItems={memberItems}
+            />
+          )}
           {isAdmin && (
             <View style={[s.card, { padding: 16, gap: 10 }]}>
               <T style={{ fontSize: 17, fontWeight: "700" }}>

@@ -79,9 +79,7 @@ function createSyntheticConcurrentJoinFixture(privacy: SyntheticCirclePrivacy) {
         }
 
         return {
-          onConflictDoNothing: async (config: {
-            target?: unknown | unknown[];
-          }) => {
+          onConflictDoNothing: (config: { target?: unknown | unknown[] }) => {
             const target = Array.isArray(config.target)
               ? config.target
               : [config.target];
@@ -93,9 +91,16 @@ function createSyntheticConcurrentJoinFixture(privacy: SyntheticCirclePrivacy) {
                 "Expected the circle/user membership conflict target",
               );
             }
-            conflictWrites += 1;
-            await Promise.resolve();
-            membershipRole ??= value.role;
+            return {
+              returning: async () => {
+                conflictWrites += 1;
+                await Promise.resolve();
+                membershipRole ??= value.role;
+                // This fixture models the conflict path: the row is already
+                // present, so a new pending request is not announced.
+                return [];
+              },
+            };
           },
         };
       },

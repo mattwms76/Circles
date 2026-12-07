@@ -23,6 +23,7 @@ account holder; the rest are done or tracked in a PR.
 | 0032 app login hardening | In effect: login on, no superuser or RLS bypass, runtime membership set-only, connection limit 20. The file itself cannot re-run because it checks the original password. |
 | `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
 | 0064 circle category list | Applied 3 Dec 2026 with owner approval (version 20261203133444). Do not run it again. |
+| 0065 membership request activity | Prepared, needs owner approval. Until it is applied, a new private-circle join request rolls back because the activity kind check rejects `membership_requested`. |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |
 
 ## Age policy

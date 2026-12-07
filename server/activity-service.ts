@@ -256,7 +256,11 @@ async function itemAvailability(
       ? { available: true, circleName: circleRows[0].name }
       : { available: false, circleName: null };
   }
-  if (item.kind === "membership_approved" && item.circleId !== null) {
+  if (
+    (item.kind === "membership_approved" ||
+      item.kind === "membership_requested") &&
+    item.circleId !== null
+  ) {
     const circleName = await activeCircleName(db, recipientId, item.circleId);
     return circleName === null
       ? { available: false, circleName: null }
@@ -457,7 +461,11 @@ export async function resolveActivityTarget(
       },
     };
   }
-  if (item.kind === "membership_approved" && item.circleId !== null) {
+  if (
+    (item.kind === "membership_approved" ||
+      item.kind === "membership_requested") &&
+    item.circleId !== null
+  ) {
     const circleId = item.circleId;
     const circleName = await db.transaction((tx) =>
       activeCircleName(tx, viewerId, circleId),
@@ -465,7 +473,16 @@ export async function resolveActivityTarget(
     return {
       viewerId,
       activityId: id,
-      target: circleName === null ? null : { type: "circle", circleId },
+      target:
+        circleName === null
+          ? null
+          : {
+              type: "circle",
+              circleId,
+              ...(item.kind === "membership_requested"
+                ? { section: "Manage" as const }
+                : {}),
+            },
     };
   }
   return { viewerId, activityId: id, target: null };

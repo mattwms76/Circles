@@ -249,4 +249,37 @@ export const circle = {
     "We couldn’t use that media selection. Choose a supported file and try again.",
   chooseMediaNoLargerThanMib: "Choose media no larger than {maxUploadMb} MiB.",
   circleCoversNeedAJpegPng: "Circle covers need a JPEG, PNG, or WebP photo.",
+  circleSettings: "Circle settings",
+  onlyTheOwnerSeesThese:
+    "Only you can change these. Moderators and members do not see this section.",
+  circleName: "Name",
+  description: "Description",
+  saveCircleDetails: "Save details",
+  savingCircleDetails: "Saving…",
+  circleDetailsSaved: "Circle details saved.",
+  onlyTheOwnerCanChangeThese:
+    "Only the circle owner can change these settings.",
+  changeCover: "Change cover",
+  choosingCover: "Choosing cover…",
+  coverReady: "New cover ready. Save details to keep it.",
+  publicAnyoneCanFind:
+    "Public: anyone can find this circle and join immediately. People who already belong stay.",
+  privateNewPeopleAsk:
+    "Private: people who already belong stay. New people ask to join, and you approve them.",
+  handOverOwnership: "Hand over ownership",
+  handOverNote:
+    "Choose a member or moderator. You become a moderator and can then leave.",
+  confirmHandOver: "Hand {name} ownership? You become a moderator.",
+  handOver: "Hand over",
+  handingOver: "Handing over…",
+  ownershipHandedTo: "{name} now owns this circle. You can leave from About.",
+  noOneElseToHandThisTo:
+    "No other members or moderators to hand this circle to yet.",
+  deleteThisCircle: "Delete this circle",
+  deleteCircleNote:
+    "This removes the circle for everyone. Type the circle name to confirm.",
+  typeTheCircleName: "Type the circle name",
+  deleteCircle: "Delete circle",
+  deletingCircle: "Deleting…",
+  circleDeleted: "Circle deleted.",
 } as const;

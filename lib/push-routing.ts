@@ -42,6 +42,8 @@ export function routeForPushPayload(data: unknown): string | null {
       return id ? `/chat/${id}` : null;
     }
     case "comment_on_your_post":
+    case "membership_requested":
+    case "membership_approved":
     case "moderation_post_removed":
     case "moderation_appeal_received":
     case "moderation_appeal_decided":

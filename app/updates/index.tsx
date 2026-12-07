@@ -152,9 +152,11 @@ export function ActivityRow({
             name={
               item.kind === "comment_on_your_post"
                 ? "chatbubble-outline"
-                : item.kind.startsWith("moderation_")
-                  ? "shield-outline"
-                  : "checkmark-circle-outline"
+                : item.kind === "membership_requested"
+                  ? "person-add-outline"
+                  : item.kind.startsWith("moderation_")
+                    ? "shield-outline"
+                    : "checkmark-circle-outline"
             }
             size={20}
             color={item.readAt ? C.secondary : C.action}

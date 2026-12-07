@@ -40,6 +40,10 @@ const fixture = vi.hoisted(() => ({
     decline: vi.fn(),
     unban: vi.fn(),
     deletePost: vi.fn(),
+    updateCircle: vi.fn(),
+    transferCircle: vi.fn(),
+    deleteCircle: vi.fn(),
+    upload: vi.fn(),
   },
   router: {
     push: vi.fn(),
@@ -108,10 +112,12 @@ vi.mock("@/components/circles-ui", () => ({
   Heading: "Heading",
   Icon: "Icon",
   Loading: "Loading",
+  Input: "Input",
   Pill: "Pill",
   s: { between: {}, card: {}, eyebrow: {}, row: {}, title: {} },
   T: "T",
 }));
+vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn() }));
 vi.mock("@/lib/source-query-invalidation", () => ({
   invalidateCircleDirectories: vi.fn(),
 }));
@@ -171,6 +177,10 @@ vi.mock("@/lib/trpc", () => {
         bansPage: infinite(() => fixture.bans),
         unbanMember: mutation("unban"),
         deletePost: mutation("deletePost"),
+        updateCircle: mutation("updateCircle"),
+        transferCircle: mutation("transferCircle"),
+        deleteCircle: mutation("deleteCircle"),
+        upload: mutation("upload"),
       },
       circleHome: {
         get: {

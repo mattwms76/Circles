@@ -12,7 +12,12 @@ import { and, asc, desc, eq, gt, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { circleBans, circleMemberAudit } from "../drizzle/safety-schema";
 import { memberships } from "../drizzle/schema";
 import type { Circle, Member, Profile } from "../shared/social";
-import { recordMembershipApprovalActivity } from "./activity-events";
+import {
+  recordMembershipApprovalActivity,
+  recordMembershipRequestActivity,
+} from "./activity-events";
+import { notifyUserPush } from "./push-notifications";
+import { publishRealtime } from "./realtime-bus";
 import {
   assertCircleInViewerSpace,
   assertUserVisibleToViewer,
@@ -155,7 +160,8 @@ export async function setCircleMembership(
   options: { requireExistingWhenLeaving?: boolean } = {},
 ): Promise<CircleMembershipState> {
   const db = await requireDb();
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
+    let requestRecipients: number[] = [];
     const circle = await lockCircleForProtectedMutation(tx, circleId);
     await assertCircleInViewerSpace(tx, userId, circle);
     const role = await membershipRoleWithDb(tx, userId, circleId);
@@ -190,12 +196,20 @@ export async function setCircleMembership(
         }
         const requestedRole: CircleRole =
           circle.privacy === "private" ? "pending" : "member";
-        await tx
+        const inserted = await tx
           .insert(memberships)
           .values({ circleId, userId, role: requestedRole })
           .onConflictDoNothing({
             target: [memberships.circleId, memberships.userId],
+          })
+          .returning({ id: memberships.id });
+        if (requestedRole === "pending" && inserted[0]) {
+          requestRecipients = await recordMembershipRequestActivity(tx, {
+            actorId: userId,
+            sourceId: inserted[0].id,
+            circleId,
           });
+        }
       }
     } else if (role) {
       if (role === "owner") {
@@ -225,8 +239,18 @@ export async function setCircleMembership(
     return {
       role: persistedRole,
       joined: isApprovedCircleRole(persistedRole),
+      requestRecipients,
     };
   });
+  for (const recipientId of result.requestRecipients) {
+    publishRealtime(recipientId, { type: "activity" });
+    void notifyUserPush(recipientId, {
+      title: "Circles",
+      body: "Open Circles to check for updates.",
+      data: { kind: "membership_requested" },
+    });
+  }
+  return { role: result.role, joined: result.joined };
 }
 
 export async function leaveCircle(
@@ -593,7 +617,7 @@ export async function approveMember(
   targetUserId: number,
 ): Promise<{ success: true }> {
   const db = await requireDb();
-  await db.transaction(async (tx) => {
+  const recorded = await db.transaction(async (tx) => {
     const { actorRole, targetRole } = await lockForMemberManagement(
       tx,
       actorId,
@@ -620,12 +644,20 @@ export async function approveMember(
     if (!membershipId) {
       apiError("INTERNAL_SERVER_ERROR", "Unable to approve the pending member");
     }
-    await recordMembershipApprovalActivity(tx, {
+    return recordMembershipApprovalActivity(tx, {
       recipientId: targetUserId,
       actorId,
       sourceId: membershipId,
       circleId,
     });
   });
+  if (recorded) {
+    publishRealtime(targetUserId, { type: "activity" });
+    void notifyUserPush(targetUserId, {
+      title: "Circles",
+      body: "Open Circles to check for updates.",
+      data: { kind: "membership_approved" },
+    });
+  }
   return { success: true };
 }

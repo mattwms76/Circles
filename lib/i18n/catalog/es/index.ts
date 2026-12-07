@@ -55,6 +55,8 @@ export const es = {
     members: "Miembros",
     about: "Acerca de",
     manage: "Gestionar",
+    manageRequests: "Solicitudes ({count})",
+    manageRequestsPartial: "Solicitudes ({count}+)",
     moments: "Momentos",
     saved: "Guardados",
   },
@@ -107,6 +109,28 @@ export const es = {
     youreOwner: " · Eres el propietario",
     youreModerator: " · Eres moderador",
     youreMember: " · Eres miembro",
+    circleSettings: "Ajustes del círculo",
+    onlyTheOwnerSeesThese:
+      "Solo tú puedes cambiar esto. Moderadores y miembros no ven esta sección.",
+    saveCircleDetails: "Guardar detalles",
+    circleDetailsSaved: "Detalles del círculo guardados.",
+    onlyTheOwnerCanChangeThese:
+      "Solo el propietario del círculo puede cambiar estos ajustes.",
+    changeCover: "Cambiar portada",
+    handOverOwnership: "Entregar la propiedad",
+    confirmHandOver: "¿Entregar la propiedad a {name}? Pasas a ser moderador.",
+    handOver: "Entregar",
+    ownershipHandedTo:
+      "{name} ahora es propietario de este círculo. Puedes salir desde Acerca de.",
+    deleteThisCircle: "Eliminar este círculo",
+    deleteCircleNote:
+      "Esto elimina el círculo para todos. Escribe el nombre del círculo para confirmar.",
+    deleteCircle: "Eliminar círculo",
+    circleDeleted: "Círculo eliminado.",
+    publicAnyoneCanFind:
+      "Público: cualquiera puede encontrar este círculo y unirse al momento. Quienes ya pertenecen se quedan.",
+    privateNewPeopleAsk:
+      "Privado: quienes ya pertenecen se quedan. Las personas nuevas piden unirse y tú las apruebas.",
   },
   time: {
     now: "ahora",
