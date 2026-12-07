@@ -1,8 +1,14 @@
 import { trpc } from "@/lib/trpc";
+import { useDebouncedValue } from "../use-debounced-value";
 
 import { UI_COLLECTION_PAGE_SIZE } from "@/lib/feed-ui-helpers";
 
-export function useDiscoverScreenInstanceData({ search }: { search: string }) {
+export function useDiscoverScreenInstanceData({
+  search: typed,
+}: {
+  search: string;
+}) {
+  const search = useDebouncedValue(typed);
   const people = trpc.social.profilesPage.useInfiniteQuery(
     { search, limit: UI_COLLECTION_PAGE_SIZE },
     { getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined },

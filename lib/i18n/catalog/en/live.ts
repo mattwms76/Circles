@@ -1,4 +1,12 @@
 export const live = {
+  removeThisChatMessageQuestion: "Remove this chat message?",
+  removeThisChatMessageNote:
+    "It disappears for everyone watching. You can still mute the viewer afterwards.",
+  cancelThisScheduledStreamQuestion: "Cancel this scheduled stream?",
+  cancelThisScheduledStreamNote: "“{title}” will be removed from Coming up.",
+  cancelStream: "Cancel stream",
+  weCouldntCancelThatStreamTry:
+    "We couldn’t cancel that stream. Check your connection and try again.",
   endYourLiveMomentQuestion: "End your live moment?",
   leavingEndsYourLiveMomentNote:
     "Leaving this screen ends the broadcast for everyone watching.",

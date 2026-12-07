@@ -1,7 +1,8 @@
 import { trpc } from "@/lib/trpc";
+import { useDebouncedValue } from "../use-debounced-value";
 
 export function useCirclesScreenData({
-  search,
+  search: typed,
   category,
   joinedOnly,
 }: {
@@ -9,6 +10,7 @@ export function useCirclesScreenData({
   category: string;
   joinedOnly: boolean;
 }) {
+  const search = useDebouncedValue(typed);
   const circles = trpc.social.circlesPage.useInfiniteQuery(
     {
       search,
