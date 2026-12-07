@@ -18,6 +18,7 @@ export function useCreateBase() {
     mode?: string | string[];
     circleId?: string | string[];
     intro?: string | string[];
+    promptResponse?: string | string[];
   }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -36,6 +37,11 @@ export function useCreateBase() {
   const [circleId, setCircleId] = useState<number | undefined>(() =>
     parsePositiveSafeId(params.circleId),
   );
+  // The Answer button opens the composer for one circle; picking another circle ends the link.
+  const promptResponse =
+    params.promptResponse === "1" &&
+    circleId !== undefined &&
+    circleId === parsePositiveSafeId(params.circleId);
   const introductionRequested =
     params.intro === "1" && mode === "post" && !!circleId;
   const {
@@ -88,6 +94,7 @@ export function useCreateBase() {
     post,
     privacy,
     profile,
+    promptResponse,
     publicationStatus,
     refresh,
     requireAuth,

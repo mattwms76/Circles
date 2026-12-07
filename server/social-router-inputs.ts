@@ -178,6 +178,7 @@ export const createPostInput = z
     circleId: id.optional(),
     // Omission preserves legacy callers; the client owns retrying one generated operation ID.
     clientPublishId: clientPublishId.optional(),
+    promptResponse: z.boolean().optional(),
     /** Managed poster image for a video post, uploaded with `purpose: "videoPoster"`. */
     mediaPoster: z
       .string()

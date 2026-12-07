@@ -87,6 +87,8 @@ type PostPublishInput = {
   clientPublishId?: string;
   /** A managed image upload shown before a video post plays (prepared migration 0058). */
   mediaPoster?: string;
+  /** The post answers the circle's active prompt; only then is it listed as a response. */
+  promptResponse?: boolean;
 };
 
 export function postPublicationPayloadHash(
@@ -417,6 +419,7 @@ export async function createPost(
     circleId: input.circleId,
     clientPublishId: input.clientPublishId,
     mediaPoster: input.mediaPoster?.trim() || undefined,
+    promptResponse: input.promptResponse === true,
   };
   const payloadHash = normalized.clientPublishId
     ? postPublicationPayloadHash(normalized)
@@ -533,9 +536,9 @@ export async function createPost(
       ) {
         await claimPostMediaOwnership(tx, posterUpload);
       }
-      if (normalized.circleId) {
+      if (normalized.circleId && normalized.promptResponse) {
         // Record the response against the circle's current prompt inside the same
-        // transaction. Without this link the prompt's responses list stays empty.
+        // transaction. Only posts written through "Answer" count as responses.
         await attachCirclePromptResponse(tx, normalized.circleId, id);
       }
       if (normalized.clientPublishId) {

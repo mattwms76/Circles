@@ -81,7 +81,10 @@ export const circle = {
     "No loaded circle posts are available to pin.",
   showMoreCirclePosts: "Show more circle posts",
   retryPinnedPostChange: "Retry pinned-post change",
-  thisWeeksPrompt: "THIS WEEK’S PROMPT",
+  circlePromptHeading: "CIRCLE PROMPT",
+  thePromptCouldNotBeLoaded: "We couldn't load this circle's prompt.",
+  openResponseFrom: "Open the response from {name}",
+  answerThePrompt: "Answer the prompt",
   setOnePromptNewPostsIn:
     "Set one prompt. New posts in this circle are gathered under it.",
   noPromptIsActiveRightNow: "No prompt is active right now.",

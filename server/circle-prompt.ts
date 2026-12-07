@@ -1,7 +1,7 @@
 import { CIRCLE_PROMPT_MAX } from "../shared/limits";
 import { and, desc, eq } from "drizzle-orm";
 import { circlePrompts, promptPosts } from "../drizzle/member-features-schema";
-import { posts } from "../drizzle/schema";
+import { posts, profiles } from "../drizzle/schema";
 import { notTakenDownSql, viewerCanSeeUserSql } from "./age-space";
 import type { CirclesTransaction } from "./db";
 
@@ -35,9 +35,12 @@ export async function readCirclePrompt(
       id: posts.id,
       text: posts.text,
       createdAt: posts.createdAt,
+      authorId: posts.authorId,
+      authorName: profiles.name,
     })
     .from(promptPosts)
     .innerJoin(posts, eq(posts.id, promptPosts.postId))
+    .innerJoin(profiles, eq(profiles.userId, posts.authorId))
     .where(
       and(
         eq(promptPosts.circleId, circleId),
@@ -57,6 +60,8 @@ export async function readCirclePrompt(
       id: post.id,
       text: post.text,
       createdAt: post.createdAt.toISOString(),
+      authorId: post.authorId,
+      authorName: post.authorName,
     })),
   };
 }
