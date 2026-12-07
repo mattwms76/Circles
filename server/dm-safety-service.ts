@@ -422,7 +422,7 @@ export async function recordMessageRequest(
 
 type MessageRequestItem = {
   id: number;
-  from: Pick<Profile, "id" | "name">;
+  from: Pick<Profile, "id" | "name" | "handle" | "avatar">;
   createdAt: string;
 };
 
@@ -436,6 +436,8 @@ export async function listIncomingMessageRequests(
       id: directMessageRequests.id,
       senderId: directMessageRequests.senderId,
       name: profiles.name,
+      handle: profiles.handle,
+      avatar: profiles.avatar,
       createdAt: directMessageRequests.createdAt,
     })
     .from(directMessageRequests)
@@ -452,7 +454,12 @@ export async function listIncomingMessageRequests(
     .limit(100);
   return rows.map((row) => ({
     id: row.id,
-    from: { id: row.senderId, name: row.name?.trim() || "Circles member" },
+    from: {
+      id: row.senderId,
+      name: row.name?.trim() || "Circles member",
+      handle: row.handle ?? "",
+      avatar: row.avatar ?? "",
+    },
     createdAt: row.createdAt.toISOString(),
   }));
 }

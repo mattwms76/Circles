@@ -54,6 +54,7 @@ import {
   T,
 } from "./circles-ui";
 import { displayUri } from "../lib/display-uri";
+import { errorReasonMessage } from "../lib/error-reason";
 import { useProfileFeed } from "../hooks/server/use-profile-feed";
 import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
@@ -150,7 +151,10 @@ function ProfileFollowActions({
           notify(
             requestSent
               ? t("profile.messageRequestSentYouCanChat")
-              : t("profile.weCouldntOpenAConversationCheck"),
+              : errorReasonMessage(
+                  error,
+                  t("profile.weCouldntOpenAConversationCheck"),
+                ),
             requestSent ? "info" : "error",
           );
         } finally {
