@@ -24,6 +24,7 @@ account holder; the rest are done or tracked in a PR.
 | `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
 | 0064 circle category list | Applied 3 Dec 2026 with owner approval (version 20261203133444). Do not run it again. |
 | 0065 membership request activity | Prepared, needs owner approval. Until it is applied, a new private-circle join request rolls back because the activity kind check rejects `membership_requested`. |
+| 0066 per-person circle chat mute | Prepared, needs owner approval. Until it is applied nobody is muted and the mute button says muting is not available yet. |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |
 
 ## Age policy
