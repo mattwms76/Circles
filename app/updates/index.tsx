@@ -178,7 +178,7 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
   const router = useRouter();
   const scope = useMemo(() => ({ viewerId }), [viewerId]);
   const scopeKey = activityScopeKey(scope);
-  const { utils, list, unread, markRead, markAllRead } = useActivityInboxData({
+  const { list, unread, markRead, markAllRead } = useActivityInboxData({
     viewerId,
   });
   const listState = resolveActivityPagesUiState({
@@ -239,10 +239,6 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
           if (!isCurrent(capturedScope)) return;
           await refreshActivity();
           if (!isCurrent(capturedScope)) return;
-          await utils.activity.list.invalidate({ viewerScope: viewerId });
-          await utils.activity.unreadCount.invalidate({
-            viewerScope: viewerId,
-          });
           if (isCurrent(capturedScope)) {
             setOutcome({
               message: t("activity.updateMarkedAsRead"),
@@ -269,8 +265,6 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
       pendingId,
       refreshActivity,
       scopeKey,
-      utils.activity.list,
-      utils.activity.unreadCount,
       viewerId,
     ],
   );
@@ -297,8 +291,6 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
         if (!isCurrent(capturedScope)) return;
         await refreshActivity();
         if (!isCurrent(capturedScope)) return;
-        await utils.activity.list.invalidate({ viewerScope: viewerId });
-        await utils.activity.unreadCount.invalidate({ viewerScope: viewerId });
         if (isCurrent(capturedScope)) {
           setOutcome({
             message: t("activity.allUpdatesMarkedAsRead"),
@@ -327,8 +319,6 @@ export function ActivityInbox({ viewerId }: { viewerId: number }) {
     scopeKey,
     unreadState.isAuthorityAvailable,
     unreadState.value,
-    utils.activity.list,
-    utils.activity.unreadCount,
     viewerId,
   ]);
 

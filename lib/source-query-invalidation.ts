@@ -10,6 +10,13 @@ type InvalidationProcedure = {
   invalidate: () => Promise<unknown>;
 };
 
+type StaleMarkingProcedure = {
+  invalidate: (
+    input?: undefined,
+    filters?: { refetchType?: "none" },
+  ) => Promise<unknown>;
+};
+
 /**
  * Deliberately structural rather than router-derived so the return value of
  * `trpc.useUtils()` can be supplied without coupling this shared policy to the
@@ -23,7 +30,7 @@ export type SourceQueryUtils = {
    * invalidated any more.
    */
   social: {
-    feedPage: InvalidationProcedure;
+    feedPage: InvalidationProcedure & StaleMarkingProcedure;
     circles: InvalidationProcedure;
     circlesPage: InvalidationProcedure;
     profile: InvalidationProcedure;
@@ -54,6 +61,21 @@ export async function invalidatePostFeeds(
   utils: SourceQueryUtils,
 ): Promise<void> {
   await invalidateAll([utils.social.feedPage]);
+}
+
+/**
+ * Marks every cached feed page stale without refetching the ones on screen. A like or share is
+ * already shown on its card, so re-downloading every loaded page would only add lag and risk the
+ * list jumping; the next mount or refocus reads fresh counts.
+ */
+export async function markPostFeedsStale(
+  utils: SourceQueryUtils,
+): Promise<void> {
+  await Promise.allSettled([
+    Promise.resolve().then(() =>
+      utils.social.feedPage.invalidate(undefined, { refetchType: "none" }),
+    ),
+  ]);
 }
 
 /** Invalidates both the legacy and paged circle-directory readers. */

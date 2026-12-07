@@ -33,7 +33,7 @@ export function useCircleMembership(
   > &
     Pick<
       ReturnType<typeof useCircleData>,
-      "circle" | "feed" | "group" | "members"
+      "circle" | "feed" | "group"
     >,
 ) {
   const {
@@ -44,7 +44,6 @@ export function useCircleMembership(
     feed,
     group,
     isCurrentCircleActionScope,
-    members,
     membershipFlight,
     mountedMembershipScope,
     notify,
@@ -61,9 +60,12 @@ export function useCircleMembership(
     useCircleMutations();
   const refresh = () => {
     void circle.refetch();
-    void members.refetch();
-    // Removing a member bans them, so the owner's Banned list changes too.
-    void utils.social.bansPage.invalidate({ circleId });
+    // The members and Banned lists refetch when their tab is next shown.
+    void utils.social.membersPage.invalidate(
+      { circleId },
+      { refetchType: "none" },
+    );
+    void utils.social.bansPage.invalidate({ circleId }, { refetchType: "none" });
     void feed.refetch();
     void utils.circleHome.get.invalidate({ circleId });
     void invalidateCircleDirectories(utils);

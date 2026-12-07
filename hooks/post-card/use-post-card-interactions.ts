@@ -1,7 +1,10 @@
 import { useCallback } from "react";
 import { trpc } from "@/lib/trpc";
 import { compactPostActionCount } from "../../lib/post-card-action-rail";
-import { invalidatePostFeeds } from "@/lib/source-query-invalidation";
+import {
+  invalidatePostFeeds,
+  markPostFeedsStale,
+} from "@/lib/source-query-invalidation";
 import type { usePostCardBase } from "./use-post-card-base";
 import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
 import { t } from "../../lib/i18n";
@@ -73,7 +76,7 @@ export function usePostCardInteractions(
               source: operationPost,
               value: result.liked,
             });
-            void invalidatePostFeeds(utils);
+            void markPostFeedsStale(utils);
           },
           onError: () => {
             if (!isCurrentSource(operationScope, operationPost)) return;
@@ -106,7 +109,7 @@ export function usePostCardInteractions(
     if (!actionsAvailable) return;
     shareRecord.mutate(
       { postId: post.id },
-      { onSuccess: () => void invalidatePostFeeds(utils) },
+      { onSuccess: () => void markPostFeedsStale(utils) },
     );
   }, [actionsAvailable, post, shareRecord, utils]);
 

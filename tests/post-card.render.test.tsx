@@ -81,6 +81,7 @@ vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
 
 vi.mock("@/components/post-video", () => ({ PostVideo: "PostVideo" }));
 vi.mock("@/lib/source-query-invalidation", () => ({
+  markPostFeedsStale: vi.fn(),
   invalidateModerationViews: vi.fn(),
   invalidatePostFeeds: vi.fn(),
 }));
