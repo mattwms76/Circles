@@ -19,12 +19,12 @@ account holder; the rest are done or tracked in a PR.
 | Item | State |
 |---|---|
 | 0028 to 0031, 0033 to 0059 (0052 is `live_mutes_and_schedules`) | Applied. 0043, 0044, 0056 and 0057 were applied on 3 Dec 2026, after a read-only catalog check found them missing while code depending on them was already on main. 0047 to 0050 were confirmed present in the live catalog the same day. |
-| 0060 removed-content 90-day hold (`purgeAfter`/`purgedAt`, story purge keeps held stories) | Prepared, needs owner approval |
+| 0060 removed-content 90-day hold (`purgeAfter`/`purgedAt`, story purge keeps held stories) | Applied 7 Dec 2026 with owner approval (version 20261207185836). Do not run it again. |
 | 0032 app login hardening | In effect: login on, no superuser or RLS bypass, runtime membership set-only, connection limit 20. The file itself cannot re-run because it checks the original password. |
 | `drizzle/0005_content_space.sql` (security-audit change, #51) | Applied 2 Dec 2026 |
 | 0064 circle category list | Applied 3 Dec 2026 with owner approval (version 20261203133444). Do not run it again. |
-| 0065 membership request activity | Prepared, needs owner approval. Until it is applied, a new private-circle join request rolls back because the activity kind check rejects `membership_requested`. |
-| 0066 per-person circle chat mute | Prepared, needs owner approval. Until it is applied nobody is muted and the mute button says muting is not available yet. |
+| 0065 membership request activity | Applied 7 Dec 2026 with owner approval (version 20261207185842). Do not run it again. New private-circle join requests now notify owners and moderators. |
+| 0066 per-person circle chat mute | Applied 7 Dec 2026 with owner approval (version 20261207185843), plus `0067` (deny policy for anon/authenticated, version in the Supabase migration list). Do not run either again. |
 | `circles_admin` schema for the admin panel | Needs the owner's TOTP enrolment and approved SQL bytes |
 
 ## Age policy

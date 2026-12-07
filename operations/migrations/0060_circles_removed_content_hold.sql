@@ -1,4 +1,5 @@
--- Removed content is held for 90 days, then permanently deleted. PREPARED ONLY -- not applied live.
+-- Removed content is held for 90 days, then permanently deleted.
+-- APPLIED live on 7 Dec 2026 with postgres owner approval. Do not run it again.
 -- Like 0028-0059 this needs explicit postgres owner approval and a backup first:
 -- SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the same session.
 -- Apply after 0059_circles_story_moderation.sql.
