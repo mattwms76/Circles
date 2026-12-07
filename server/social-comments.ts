@@ -168,7 +168,7 @@ export async function createComment(
     void notifyUserPush(notifyRecipientId, {
       title: "New comment",
       body: "Someone commented on your post.",
-      data: { kind: "comment_on_your_post" },
+      data: { kind: "comment_on_your_post", postId: String(postId) },
     });
   }
   return {
