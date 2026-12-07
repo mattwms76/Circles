@@ -58,6 +58,9 @@ const fixture = vi.hoisted(() => ({
   },
 }));
 
+vi.mock("../lib/confirm-action", () => ({
+  confirmAction: vi.fn(async () => true),
+}));
 vi.mock("react-native", () => ({
   Pressable: "Pressable",
   View: "View",

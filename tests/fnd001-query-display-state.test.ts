@@ -18,6 +18,16 @@ describe("FND-001 query display states", () => {
     expect(resolveFnd001QueryDisplayState(rejectedQueryFixture)).toBe("error");
   });
 
+  it("keeps loaded data on screen when a later refetch fails", () => {
+    expect(
+      resolveFnd001QueryDisplayState({
+        isLoading: false,
+        isError: true,
+        hasContent: true,
+      }),
+    ).toBe("content");
+  });
+
   it("reserves the empty state for a successful no-result fixture", () => {
     expect(resolveFnd001QueryDisplayState(successfulEmptyQueryFixture)).toBe(
       "empty",

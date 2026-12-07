@@ -59,6 +59,7 @@ import { LiveRetryError } from "@/components/live-retry-error";
 import { ReportButton } from "@/components/report-controls";
 import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
+import { useConfirmBeforeLeave } from "../../hooks/use-confirm-before-leave";
 import { errorReasonMessage } from "../../lib/error-reason";
 import { t } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
@@ -141,6 +142,11 @@ function LiveSessionScreen({
     hasContent: !!lives.data,
   });
   const host = !!user && live?.host.id === user.id;
+  const { allowLeave } = useConfirmBeforeLeave(host, {
+    title: t("live.endYourLiveMomentQuestion"),
+    message: t("live.leavingEndsYourLiveMomentNote"),
+    confirmLabel: t("live.endLiveMoment"),
+  });
   const chatModeration = useLiveChatModeration(streamId ?? 0);
   const hostEndInput = currentLiveHostEndInput({
     host,
@@ -332,6 +338,7 @@ function LiveSessionScreen({
         onSuccess: () => {
           if (!isCurrentLiveScope(operationScope)) return;
           notify(t("live.yourLiveMomentIsComplete"), "success");
+          allowLeave();
           router.replace("/live");
         },
         onError: () => {
@@ -344,6 +351,7 @@ function LiveSessionScreen({
       },
     );
   }, [
+    allowLeave,
     captureLiveOperationScope,
     end,
     hostGeneration,
@@ -531,16 +539,30 @@ function LiveSessionScreen({
                 >
                   <StatusMessage
                     message={
-                      mediaError || t("live.liveVideoIsUnavailableCheckYour")
+                      host
+                        ? t("live.yourLiveMomentEndedInBackground")
+                        : mediaError ||
+                          t("live.liveVideoIsUnavailableCheckYour")
                     }
                     tone="error"
                     style={TYPE.body}
                   />
-                  <Button
-                    title={t("live.rejoinLiveVideo")}
-                    secondary
-                    onPress={rejoinLiveMedia}
-                  />
+                  {host ? (
+                    <Button
+                      title={t("live.backToLive")}
+                      secondary
+                      onPress={() => {
+                        allowLeave();
+                        router.replace("/live");
+                      }}
+                    />
+                  ) : (
+                    <Button
+                      title={t("live.rejoinLiveVideo")}
+                      secondary
+                      onPress={rejoinLiveMedia}
+                    />
+                  )}
                 </View>
               )}
               <View style={{ gap: SPACE[12], marginVertical: SPACE[20] }}>
@@ -659,17 +681,32 @@ function LiveSessionScreen({
                       onRetry={retryChat}
                     />
                   ) : chatDisplayState === "content" ? (
-                    (chat.data ?? []).map((message) => (
-                      <LiveChatMessageRow
-                        key={message.id}
-                        message={message}
-                        host={host}
-                        viewerId={user?.id}
-                        busy={chatModeration.busy}
-                        onRemove={chatModeration.remove}
-                        onSetMuted={chatModeration.setMuted}
-                      />
-                    ))
+                    <>
+                      {chat.isError ? (
+                        <T
+                          accessibilityLiveRegion="polite"
+                          style={{
+                            color: C.secondary,
+                            fontSize: 13,
+                            lineHeight: 19,
+                            paddingBottom: 8,
+                          }}
+                        >
+                          {t("live.reconnectingToLiveChat")}
+                        </T>
+                      ) : null}
+                      {(chat.data ?? []).map((message) => (
+                        <LiveChatMessageRow
+                          key={message.id}
+                          message={message}
+                          host={host}
+                          viewerId={user?.id}
+                          busy={chatModeration.busy}
+                          onRemove={chatModeration.remove}
+                          onSetMuted={chatModeration.setMuted}
+                        />
+                      ))}
+                    </>
                   ) : (
                     <T
                       style={{

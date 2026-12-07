@@ -98,6 +98,7 @@ vi.mock("expo-constants", () => ({
 vi.mock("expo-crypto", () => ({ randomUUID: vi.fn(() => "uuid") }));
 vi.mock("expo-image-picker", () => ({ launchImageLibraryAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
+  usePreventRemove: () => () => undefined,
   useFocusEffect: vi.fn(),
   useLocalSearchParams: () => fixture.params,
   useRouter: () => ({

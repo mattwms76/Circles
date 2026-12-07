@@ -10,7 +10,9 @@ type Fnd001QueryDisplayInput = {
  * Keeps failed queries out of successful empty or ended UI states.
  *
  * React Query does not report loading and error together, but loading remains
- * first so an in-flight query keeps its existing progress UI.
+ * first so an in-flight query keeps its existing progress UI. A failed refetch
+ * that still has data keeps that data on screen instead of replacing it with an
+ * error, so a flaky poll cannot blank a live broadcast or a conversation.
  */
 export function resolveFnd001QueryDisplayState({
   isLoading,
@@ -21,7 +23,7 @@ export function resolveFnd001QueryDisplayState({
     return "loading";
   }
 
-  if (isError) {
+  if (isError && !hasContent) {
     return "error";
   }
 

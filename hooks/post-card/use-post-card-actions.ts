@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { trpc } from "@/lib/trpc";
 
 import { isRemediation11CommentAuthorityDenial } from "../../lib/comment-authority";
@@ -7,7 +7,7 @@ import {
   invalidateModerationViews,
   invalidatePostFeeds,
 } from "@/lib/source-query-invalidation";
-import { confirmAction } from "@/components/safety-actions";
+import { confirmAction } from "../../lib/confirm-action";
 import type { ReportReason } from "../../shared/safety-reasons";
 import type { usePostCardBase } from "./use-post-card-base";
 import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
@@ -121,32 +121,33 @@ export function usePostCardActions(
     setPendingComment,
   ]);
   const report = trpc.social.report.useMutation();
+  const [choosingReason, setChoosingReason] = useState(false);
   const submitReport = useCallback(
     (reason: ReportReason) => {
-    if (!actionsAvailable) return;
-    const operationScope = sourceScope;
-    const operationPost = post;
-    requireAuth(() => {
-      report.mutate(
-        {
-          postId: operationPost.id,
-          reason,
-        },
-        {
-          onSuccess: () => {
-            if (!isCurrentSource(operationScope, operationPost)) return;
-            setMenu(false);
-            void invalidateModerationViews(utils);
-            notify(t("feed.reportReceivedThankYouForLooking"), "success");
+      if (!actionsAvailable) return;
+      const operationScope = sourceScope;
+      const operationPost = post;
+      requireAuth(() => {
+        report.mutate(
+          {
+            postId: operationPost.id,
+            reason,
           },
-          onError: () => {
-            if (!isCurrentSource(operationScope, operationPost)) return;
-            notify(t("feed.weCouldntSendYourReportTry"), "error");
+          {
+            onSuccess: () => {
+              if (!isCurrentSource(operationScope, operationPost)) return;
+              setMenu(false);
+              void invalidateModerationViews(utils);
+              notify(t("feed.reportReceivedThankYouForLooking"), "success");
+            },
+            onError: () => {
+              if (!isCurrentSource(operationScope, operationPost)) return;
+              notify(t("feed.weCouldntSendYourReportTry"), "error");
+            },
           },
-        },
-      );
-    });
-  },
+        );
+      });
+    },
     [
       actionsAvailable,
       isCurrentSource,
@@ -204,6 +205,8 @@ export function usePostCardActions(
 
   return {
     actionBusy,
+    choosingReason,
+    setChoosingReason,
     commentItems,
     commentsDisplayState,
     menuBusy,

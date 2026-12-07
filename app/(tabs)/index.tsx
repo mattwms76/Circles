@@ -291,7 +291,12 @@ export default function HomeScreen() {
             <Icon name="leaf-outline" color="#A0AB91" size={20} />
             <T
               variant="meta"
-              style={{ color: C.secondary, textAlign: "center" }}
+              style={{
+                color: C.secondary,
+                textAlign: "center",
+                width: "100%",
+                maxWidth: 330,
+              }}
             >
               {t("feed.youreAllCaughtUpGoMake")}
             </T>

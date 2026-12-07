@@ -93,6 +93,7 @@ vi.mock("expo-router", () => ({
     reactUseEffect(callback, [callback]);
   },
   useLocalSearchParams: () => fixture.params,
+  usePreventRemove: () => () => undefined,
   useRouter: () => ({
     back: fixture.router.back,
     canGoBack: () => true,

@@ -129,10 +129,7 @@ function AgeRefusedScreen() {
 
 function SuspendedScreen({ onCheckAgain }: { onCheckAgain: () => void }) {
   return (
-    <AgeShell
-      title={t("ageGate.accountSuspended")}
-      onCheckAgain={onCheckAgain}
-    >
+    <AgeShell title={t("ageGate.accountSuspended")} onCheckAgain={onCheckAgain}>
       <T style={{ color: C.secondary, lineHeight: 21 }}>
         {ACCOUNT_SUSPENDED_MESSAGE}
       </T>

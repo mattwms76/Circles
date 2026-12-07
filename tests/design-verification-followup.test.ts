@@ -59,10 +59,8 @@ describe("design verification follow-up fixes", () => {
     );
   });
 
-  it("keeps sign-in together in the Home end-of-feed note", () => {
+  it("does not tell signed-in members to sign in at the end of the Home feed", () => {
     const source = sourceWithDataHooks("app/(tabs)/index.tsx");
-    expect(source).toMatch(
-      /keepHyphenatedWordsTogether\(\s*"Example community content · Your own story starts with sign-in\.",?\s*\)/,
-    );
+    expect(source).not.toContain("exampleCommunityContentYourOwnStory");
   });
 });

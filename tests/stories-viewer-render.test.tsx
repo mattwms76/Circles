@@ -88,6 +88,9 @@ vi.mock("expo-router", () => ({
     addListener: () => vi.fn(),
   }),
 }));
+vi.mock("../components/report-controls", () => ({
+  ReportButton: () => null,
+}));
 vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 20, bottom: 24 }),
 }));

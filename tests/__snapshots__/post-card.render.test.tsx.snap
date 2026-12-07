@@ -1467,7 +1467,7 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
   [
     {
       "postId": 5,
-      "reason": "Inappropriate or harmful content",
+      "reason": "Spam or scam",
     },
   ],
 ]

@@ -35,6 +35,7 @@ export function useCreateSubmit(
     | "platformStatus"
     | "post"
     | "publicationStatus"
+    | "allowLeave"
     | "router"
     | "storiesStatus"
     | "story"
@@ -68,6 +69,7 @@ export function useCreateSubmit(
     publicationStatus,
     publishScopeIsCurrent,
     router,
+    allowLeave,
     setPublishError,
     setPublishLifecycle,
     setPublishUncertain,
@@ -207,6 +209,7 @@ export function useCreateSubmit(
         clearSelectedMedia();
         void utils.stories.rail.invalidate({ viewerScope: scope.accountId });
         notify(t("create.yourStoryIsSharedItDisappears"), "success");
+        allowLeave();
         router.replace(`/stories/${result.viewerId}?storyId=${result.storyId}`);
       } else if (snapshot.mode === "post") {
         const mediaPoster = await uploadVideoPoster(snapshot, scope, media);
@@ -242,6 +245,7 @@ export function useCreateSubmit(
         clearSelectedMedia();
         void invalidatePostFeeds(utils);
         notify(t("create.yourMomentIsOutInThe"), "success");
+        allowLeave();
         router.back();
       } else if (snapshot.mode === "circle") {
         const result = await circle.mutateAsync({
@@ -257,6 +261,7 @@ export function useCreateSubmit(
         if (!publishScopeIsCurrent(scope)) return;
         void invalidateCircleDirectories(utils);
         notify(t("create.aNewCircleANewBeginning"), "success");
+        allowLeave();
         router.replace(`/circle/${result.id}`);
       } else {
         const result = await live.mutateAsync({
@@ -265,6 +270,7 @@ export function useCreateSubmit(
           thumbnail: media || snapshot.liveThumbnail,
         });
         if (!publishScopeIsCurrent(scope)) return;
+        allowLeave();
         router.replace(`/live/${result.id}?host=1`);
       }
     } catch (error) {

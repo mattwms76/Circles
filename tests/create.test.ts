@@ -99,6 +99,7 @@ vi.mock("@/lib/video-poster", () => ({
   createVideoPosterBase64: vi.fn(async () => null),
 }));
 vi.mock("expo-router", () => ({
+  usePreventRemove: () => () => undefined,
   useFocusEffect: vi.fn(),
   useLocalSearchParams: () => fixture.params,
   useRouter: () => ({

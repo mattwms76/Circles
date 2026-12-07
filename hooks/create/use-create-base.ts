@@ -1,6 +1,8 @@
 import { useCreateData } from "../use-create-data";
 import { DEFAULT_CIRCLE_CATEGORY } from "../../shared/circle-categories";
 import { useState } from "react";
+import { useConfirmBeforeLeave } from "../use-confirm-before-leave";
+import { t } from "../../lib/i18n";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCircles } from "@/hooks/circles-context";
@@ -56,7 +58,17 @@ export function useCreateBase() {
     userId: user?.id,
   });
 
+  const { allowLeave } = useConfirmBeforeLeave(
+    authenticated && (draftText.trim().length > 0 || name.trim().length > 0),
+    {
+      title: t("create.discardThisDraftQuestion"),
+      message: t("create.discardThisDraftNote"),
+      confirmLabel: t("create.discardDraft"),
+    },
+  );
+
   return {
+    allowLeave,
     authPresentation,
     authState,
     authenticated,

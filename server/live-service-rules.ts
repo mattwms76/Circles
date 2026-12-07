@@ -1,5 +1,4 @@
 import { TRPCError } from "@trpc/server";
-import { ApiErrorReasonCause } from "./api-error";
 import type { ApiErrorReason } from "../shared/error-reasons";
 import { z } from "zod";
 import { activeHostLeases } from "../drizzle/live-schema";
@@ -20,7 +19,7 @@ import {
 import { TurnConfigurationError, type TurnConfiguration } from "./turn-config";
 import { issueTurnIceConfiguration } from "./turn-credentials";
 
-import { apiError } from "./api-error";
+import { ApiErrorReasonCause, apiError } from "./api-error";
 import {
   HOST_LEASE_MS,
   MAX_ICE_CANDIDATE_BYTES,

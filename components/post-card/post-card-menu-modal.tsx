@@ -1,12 +1,12 @@
-import { useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { Heading, Button, C } from "../circles-ui";
-import { ReportReasons } from "../report-controls";
+import { ReportReasons } from "../report-reasons";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
 import { t } from "../../lib/i18n";
 
 export function PostCardMenuModal({
   actionBusy,
+  choosingReason,
   insets,
   menu,
   menuBusy,
@@ -14,12 +14,14 @@ export function PostCardMenuModal({
   remove,
   removePost,
   report,
+  setChoosingReason,
   setMenu,
   submitReport,
   user,
 }: Pick<
   PostCardModel,
   | "actionBusy"
+  | "choosingReason"
   | "insets"
   | "menu"
   | "menuBusy"
@@ -27,11 +29,11 @@ export function PostCardMenuModal({
   | "remove"
   | "removePost"
   | "report"
+  | "setChoosingReason"
   | "setMenu"
   | "submitReport"
   | "user"
 >) {
-  const [choosingReason, setChoosingReason] = useState(false);
   return (
     <Modal
       accessibilityLabel={t("feed.momentOptions")}

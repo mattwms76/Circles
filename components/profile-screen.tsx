@@ -485,7 +485,7 @@ function OwnProfileActions({
             />
             <Button
               title={t("profile.switchLanguage", {
-                language: getLocale() === "es" ? "Español" : "English",
+                language: getLocale() === "es" ? "Español (beta)" : "English",
               })}
               secondary
               onPress={() => setLocale(getLocale() === "es" ? "en" : "es")}

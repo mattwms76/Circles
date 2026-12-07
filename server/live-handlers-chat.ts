@@ -123,7 +123,8 @@ export async function handleLiveSendChat(
           ),
         )
         .limit(1);
-      if (muted) forbidden("The host has muted you in this stream.", "muted_by_host");
+      if (muted)
+        forbidden("The host has muted you in this stream.", "muted_by_host");
     }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,
@@ -175,7 +176,8 @@ export async function handleLiveReact(
           ),
         )
         .limit(1);
-      if (muted) forbidden("The host has muted you in this stream.", "muted_by_host");
+      if (muted)
+        forbidden("The host has muted you in this stream.", "muted_by_host");
     }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,

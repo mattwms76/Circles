@@ -57,9 +57,9 @@ describe("locale selection", () => {
     expect(getLocale()).toBe(SOURCE_LOCALE);
   });
 
-  it("matches shipped locales by tag, then language, then English", () => {
+  it("never auto-selects a beta locale from the device language", () => {
     expect(matchLocale(["en-GB"])).toBe("en");
-    expect(matchLocale(["es-MX", "en-US"])).toBe("es");
+    expect(matchLocale(["es-MX", "en-US"])).toBe("en");
     expect(matchLocale(["fr-FR", "de"])).toBe("en");
     expect(matchLocale([])).toBe("en");
   });

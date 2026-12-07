@@ -31,12 +31,14 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
 
   it("makes the Home terminal disclosure accessible and clearly announces feed completion", () => {
     expect(home).toContain(
-      "End of feed. Example community content. Your own story starts with sign-in.",
+      'accessibilityLabel="You’re all caught up. Go make a moment."',
     );
+    expect(home).not.toContain("exampleCommunityContent");
     expect(home).toContain('variant="meta"');
-    expect(home).toContain('variant="caption"');
     const terminal = home.slice(
-      home.indexOf('accessibilityLabel="End of feed.'),
+      home.indexOf(
+        'accessibilityLabel="You’re all caught up. Go make a moment."',
+      ),
     );
     expect(terminal).toContain('textAlign: "center"');
     expect(terminal).toContain("maxWidth: 330");

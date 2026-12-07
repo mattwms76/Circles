@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
+import { act } from "react-test-renderer";
 import {
   allText,
   byProp,
@@ -69,6 +70,12 @@ vi.mock("@/components/status-message", () => ({
 }));
 vi.mock("@/components/report-controls", () => ({
   ContentActions: "ContentActions",
+}));
+vi.mock("@/components/report-reasons", () => ({
+  ReportReasons: "ReportReasons",
+}));
+vi.mock("../lib/confirm-action", () => ({
+  confirmAction: vi.fn(async () => true),
 }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
 
@@ -300,6 +307,11 @@ describe("PostCard characterisation", () => {
     await press(iconButton(tree, "Moment options"));
     expect(snapshotTree(tree)).toMatchSnapshot();
     await press(button(tree, "Report inappropriate content"));
+    const reasons = byType(tree, "ReportReasons")[0];
+    expect(reasons).toBeDefined();
+    await act(async () => {
+      (reasons.props.onPick as (reason: string) => void)("Spam or scam");
+    });
     await flush();
     expect(fixture.mutate.report.mock.calls).toMatchSnapshot();
     expect(fixture.notify.mock.calls).toMatchSnapshot();

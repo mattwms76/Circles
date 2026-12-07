@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { CircleActivityPreference } from "@/components/activity-preferences";
 import { canUseCircleActivityPreferences } from "@/lib/activity-ui";
+import { confirmAction } from "../../lib/confirm-action";
 import { Heading, Button, C, Icon, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { t } from "../../lib/i18n";
@@ -88,7 +89,15 @@ export function CircleAboutTab({
             <Button
               title={t("circle.leaveThisCircle")}
               secondary
-              onPress={() => updateMembership(false)}
+              onPress={() => {
+                void confirmAction(
+                  t("circle.leaveThisCircleQuestion"),
+                  t("circle.leaveThisCircleNote"),
+                  t("circle.leaveCircleConfirm"),
+                ).then((confirmed) => {
+                  if (confirmed) updateMembership(false);
+                });
+              }}
               loading={isMembershipPending}
               disabled={isMembershipPending}
             />
