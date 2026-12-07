@@ -7,6 +7,7 @@ import { Button, C, Input, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
 import { SPACE } from "../lib/ui-scales";
 import { useAccountDataControlsData } from "../hooks/server/use-account-data-controls-data";
+import { shareExportFile } from "../lib/export-file";
 import { t } from "../lib/i18n";
 
 /** Hands the export to the person: a file download on the web, the share sheet on phones. */
@@ -22,9 +23,11 @@ async function deliverExport(json: string): Promise<void> {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Some browsers start the download after click() returns; revoking at once can cancel it.
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
     return;
   }
+  if (await shareExportFile(name, json)) return;
   await Share.share({ title: name, message: json });
 }
 
