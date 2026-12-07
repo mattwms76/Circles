@@ -151,6 +151,12 @@ vi.mock("@/lib/trpc", () => ({
           refetch: fixture.refetchMessages,
         }),
       },
+      searchMessages: {
+        useQuery: () => ({ data: [], isLoading: false, isError: false }),
+      },
+      reactToMessage: {
+        useMutation: () => ({ mutate: () => undefined, isPending: false }),
+      },
       markRead: {
         useMutation: () => ({ mutateAsync: fixture.mutate.markRead }),
       },

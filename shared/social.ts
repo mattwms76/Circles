@@ -75,6 +75,25 @@ export type Message = {
   media: string | null;
   createdAt: string;
   read: boolean;
+  /** Circle chats: how many other members have read your message. Only on your own messages. */
+  seenBy?: number;
+  /** The earlier message this one answers, when it quotes one that is still visible. */
+  replyTo?: MessageReplyPreview;
+  /** Emoji reactions, one per person. Omitted when there are none. */
+  reactions?: MessageReactionSummary[];
+};
+export type MessageReplyPreview = {
+  id: number;
+  authorName: string;
+  /** A short excerpt; empty for a photo or video with no text. */
+  text: string;
+  hasMedia: boolean;
+};
+export type MessageReactionSummary = {
+  emoji: string;
+  count: number;
+  /** The viewer used this reaction. */
+  mine: boolean;
 };
 export type Member = {
   user: Profile;

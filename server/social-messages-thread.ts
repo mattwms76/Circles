@@ -3,7 +3,7 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, desc, eq, inArray, lt } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, lt } from "drizzle-orm";
 
 import {
   comments,
@@ -32,13 +32,15 @@ import {
 } from "./dm-safety-service";
 import { notifyUserPush, pushNotificationBody } from "./push-notifications";
 import { mutedUserIds } from "./conversation-mutes";
+import { loadMessageExtras, saveMessageReply } from "./message-extras";
 import { publishRealtime } from "./realtime-bus";
-import type { Database } from "./social-core";
+import type { Database, SocialTransaction } from "./social-core";
 import {
   APPROVED_ROLES,
   assertMediaOwnership,
   displayProfileWithDb,
   ensureProfileWithDb,
+  escapeSearchLikePattern,
   requireDb,
   toIso,
 } from "./social-core";
@@ -47,6 +49,7 @@ import {
   hasMessageContent,
   isValidClientMessageId,
   messageReadForViewer,
+  messageSeenByCount,
   type MessagePageOptions,
 } from "./social-message-rules";
 import { assertPostAccess, claimMediaOwnership } from "./social-posts";
@@ -123,49 +126,150 @@ export async function listMessages(
     // The database reads newest-first so the exclusive ID cursor is efficient. Existing callers
     // and renderers receive an ascending page, with ID resolving tied database timestamps.
     rows.reverse();
-    // One profile lookup per distinct author rather than one per message.
-    const authorIds = [...new Set(rows.map((row) => row.authorId))];
-    const authors = new Map(
-      await Promise.all(
-        authorIds.map(
-          async (authorId) =>
-            [
-              authorId,
-              await displayProfileWithDb(tx, authorId, userId),
-            ] as const,
-        ),
-      ),
-    );
-    return Promise.all(
-      rows.map(async (row) => ({
-        id: row.id,
-        conversationId: row.conversationId,
-        author: authors.get(row.authorId)!,
-        text: row.text,
-        media: row.media,
-        createdAt: toIso(row.createdAt),
-        read: messageReadForViewer({
-          authorId: row.authorId,
-          viewerId: userId,
-          kind: conversation.kind,
-          messageId: row.id,
-          viewerLastReadMessageId,
-          participants: allParticipants.map((participant) => ({
-            ...participant,
-            approved:
-              conversation.kind === "direct" ||
-              activeCircleMemberIds.has(participant.userId),
-          })),
-        }),
+    return shapeMessages(tx, rows, {
+      viewerId: userId,
+      kind: conversation.kind,
+      viewerLastReadMessageId,
+      participants: allParticipants.map((participant) => ({
+        ...participant,
+        approved:
+          conversation.kind === "direct" ||
+          activeCircleMemberIds.has(participant.userId),
       })),
+    });
+  });
+}
+
+type MessageRow = typeof messages.$inferSelect;
+
+/** Turns message rows into the DTO a viewer sees: authors, receipts, quoted replies, reactions. */
+async function shapeMessages(
+  tx: Database | SocialTransaction,
+  rows: MessageRow[],
+  ctx: {
+    viewerId: number;
+    kind: "direct" | "circle";
+    viewerLastReadMessageId: number;
+    participants: {
+      userId: number;
+      lastReadMessageId: number;
+      approved: boolean;
+    }[];
+  },
+): Promise<Message[]> {
+  // One profile lookup per distinct author rather than one per message.
+  const authorIds = [...new Set(rows.map((row) => row.authorId))];
+  const authors = new Map(
+    await Promise.all(
+      authorIds.map(
+        async (authorId) =>
+          [
+            authorId,
+            await displayProfileWithDb(tx, authorId, ctx.viewerId),
+          ] as const,
+      ),
+    ),
+  );
+  const extras = await loadMessageExtras(
+    tx,
+    ctx.viewerId,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => {
+    const seenBy = messageSeenByCount({
+      authorId: row.authorId,
+      viewerId: ctx.viewerId,
+      kind: ctx.kind,
+      messageId: row.id,
+      participants: ctx.participants,
+    });
+    return {
+      id: row.id,
+      conversationId: row.conversationId,
+      author: authors.get(row.authorId)!,
+      text: row.text,
+      media: row.media,
+      createdAt: toIso(row.createdAt),
+      read: messageReadForViewer({
+        authorId: row.authorId,
+        viewerId: ctx.viewerId,
+        kind: ctx.kind,
+        messageId: row.id,
+        viewerLastReadMessageId: ctx.viewerLastReadMessageId,
+        participants: ctx.participants,
+      }),
+      ...(seenBy === undefined ? {} : { seenBy }),
+      ...(extras.replies.has(row.id)
+        ? { replyTo: extras.replies.get(row.id) }
+        : {}),
+      ...(extras.reactions.has(row.id)
+        ? { reactions: extras.reactions.get(row.id) }
+        : {}),
+    };
+  });
+}
+
+/** Messages in one conversation whose text contains `query`, newest first. */
+export async function searchMessages(
+  userId: number,
+  conversationId: number,
+  query: string,
+  limit = 30,
+): Promise<Message[]> {
+  const needle = query.trim();
+  if (!needle) return [];
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    const conversation = await assertConversationAccess(
+      tx,
+      userId,
+      conversationId,
+      { lockCircleForProtectedMutation: true },
     );
+    const participants = await tx
+      .select({
+        userId: conversationParticipants.userId,
+        lastReadMessageId: conversationParticipants.lastReadMessageId,
+      })
+      .from(conversationParticipants)
+      .where(eq(conversationParticipants.conversationId, conversationId));
+    const viewerLastReadMessageId =
+      participants.find((participant) => participant.userId === userId)
+        ?.lastReadMessageId ?? 0;
+    const rows = await tx
+      .select()
+      .from(messages)
+      .where(
+        and(
+          eq(messages.conversationId, conversationId),
+          ilike(messages.text, `%${escapeSearchLikePattern(needle)}%`),
+          viewerCanSeeUserSql(userId, messages.authorId),
+          notTakenDownSql("message", messages.id),
+        ),
+      )
+      .orderBy(desc(messages.id))
+      .limit(Math.min(Math.max(Math.floor(limit), 1), 50));
+    return shapeMessages(tx, rows, {
+      viewerId: userId,
+      kind: conversation.kind,
+      viewerLastReadMessageId,
+      participants: participants.map((participant) => ({
+        ...participant,
+        approved: true,
+      })),
+    });
   });
 }
 
 export async function sendMessage(
   userId: number,
   conversationId: number,
-  input: { text: string; media?: string; clientMessageId?: string },
+  input: {
+    text: string;
+    media?: string;
+    clientMessageId?: string;
+    replyToMessageId?: number;
+  },
 ): Promise<Message> {
   const text = input.text.trim();
   const media = input.media?.trim() || undefined;
@@ -226,6 +330,14 @@ export async function sendMessage(
     const message = created[0];
     if (!message) apiError("INTERNAL_SERVER_ERROR", "Unable to send message");
     await claimMediaOwnership(tx, upload);
+    if (input.replyToMessageId) {
+      await saveMessageReply(tx, {
+        viewerId: userId,
+        conversationId,
+        messageId: message.id,
+        replyToId: input.replyToMessageId,
+      });
+    }
     // Keep message allocation and list recency in the same transaction and conversation lock.
     await tx
       .update(conversations)

@@ -66,6 +66,8 @@ export const sendMessageInput = z
     conversationId: id,
     text: z.string().trim().max(10_000),
     media: optionalMediaUrl,
+    /** Quote an earlier message in the same conversation. */
+    replyToMessageId: id.optional(),
     // Optional for staged native clients. When supplied it makes retries durable and exact.
     clientMessageId: z
       .string()

@@ -22,6 +22,7 @@ export function useOfflineMessageFlush(userId: number | undefined) {
           conversationId: item.conversationId,
           text: item.text,
           clientMessageId: item.id,
+          replyToMessageId: item.replyToMessageId,
         });
       } catch (error) {
         if (!isDefinitiveMessageApplicationError(error)) throw error;

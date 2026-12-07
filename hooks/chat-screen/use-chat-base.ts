@@ -15,6 +15,7 @@ import { type ChatEditorAuthorityLatch } from "../../lib/chat-editor-state";
 import { createReadReceiptCoordinator } from "../../lib/read-receipt-coordinator";
 import { createTranscriptAnchor } from "../../lib/transcript-anchor";
 import { setActiveChatConversation } from "../../lib/live-chat-refresh";
+import { setChatReply } from "../../lib/chat-reply";
 import { d28_010ChatAttachmentWidth } from "@/lib/chat-media";
 import type { ChatScreenInstanceProps } from "./shared";
 
@@ -35,7 +36,11 @@ export function useChatBase(props: ChatScreenInstanceProps) {
   // clears it; see lib/live-chat-refresh.
   useEffect(() => {
     setActiveChatConversation(conversationId);
-    return () => setActiveChatConversation(null);
+    return () => {
+      setActiveChatConversation(null);
+      // A half-chosen reply never outlives the thread (or the signed-in person) it belongs to.
+      setChatReply(conversationId, null);
+    };
   }, [conversationId]);
   // Read-receipt acknowledgement coordination lives in a lib module so the
   // mid-flight "Seen" race is unit-testable; see lib/read-receipt-coordinator.

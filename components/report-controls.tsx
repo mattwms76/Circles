@@ -213,6 +213,7 @@ export function ContentActionsMenu({
   title,
   triggerRef,
   copyableText,
+  extraItems,
 }: {
   targetType: "comment" | "message";
   targetId: number;
@@ -220,6 +221,8 @@ export function ContentActionsMenu({
   onRemoved?: () => void;
   /** When set, the menu offers to copy this text. */
   copyableText?: string;
+  /** Actions shown ahead of the standard ones (reply, react). */
+  extraItems?: ActionMenuItem[];
   visible: boolean;
   onClose: () => void;
   title: string;
@@ -277,6 +280,7 @@ export function ContentActionsMenu({
     },
   ];
   const items: ActionMenuItem[] = [
+    ...(extraItems ?? []),
     ...copyItem,
     ...(own ? ownItems : otherItems),
   ];
