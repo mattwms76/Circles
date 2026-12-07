@@ -50,7 +50,7 @@ CREATE TABLE circles_stories.stories (
     ("mediaType" = 'text' AND media IS NULL AND pg_catalog.btrim(text) <> '')
     OR ("mediaType" IN ('photo', 'video') AND media IS NOT NULL)
   ),
-  CONSTRAINT stories_media_check CHECK (media IS NULL OR media ~ '^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|mp4)\.enc$')
+  CONSTRAINT stories_media_check CHECK (media IS NULL OR media ~ '^/grok-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|png|webp|mp4)\.enc$')
 );
 CREATE INDEX stories_author_created_idx ON circles_stories.stories ("authorId", "createdAt" DESC, id DESC);
 CREATE INDEX stories_expires_idx ON circles_stories.stories ("expiresAt", "authorId");

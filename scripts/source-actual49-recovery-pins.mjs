@@ -63,7 +63,7 @@ export const SOURCE_FILE_SHA256 = Object.freeze({
   "operations/migrations/0031_circles_live_history_policy.sql":
     "9c8275e3664ff0a979a7ea87b41047a67f4f3ec95fdae734d770ee1e3ac31d0a",
   "operations/migrations/0033_circles_stories.sql":
-    "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2",
+    "b24a462ae8956c4a06e87d8a77bff20279a61322be109cb124836d92d97ed38a",
   "operations/migrations/0034_media_deletion_jobs.sql":
     "4ae637852502f6b17317d4b63ccdf67093296541425cccf63b3f5885df9991da",
   "operations/migrations/0035_moderation_appeals.sql":
@@ -93,7 +93,7 @@ export const SOURCE_FILE_SHA256 = Object.freeze({
   "operations/migrations/0046_circles_block_cutoffs.sql":
     "3c5175490ee9dc9e446fd7d69a12cd1c0484784cd59229fbcfb711d8cfd09632",
   "operations/migrations/0047_circles_media_prefix.sql":
-    "813e9f6992ec95c9591f960cb664e4ba57979b28a0b9966bcab4540db7d460b4",
+    "d22b547c44b1294ef4308ea3e785dd837cfe4ee37f55a01c321050a689e73ca6",
   "operations/migrations/0048_circles_reaction_kinds.sql":
     "8276ddd79671fa58e52070708e6b0d9c1deec86c5021ac7941d80b1991f8f8ca",
   "operations/migrations/0049_circles_member_audit.sql":
@@ -137,7 +137,7 @@ export const SOURCE_FILE_SHA256 = Object.freeze({
   "server/_core/readiness.ts":
     "46d99bf59c6a4fee2e23a5bc7f20cd4c2e5dd3a6425c694f4b529eb32746e81d",
   "operations/recovery/source-actual49-baseline-provenance.json":
-    "1ca5eb498045c0658031a8463a2aaf0aa0534228038f928a32decf6354d6b05c",
+    "7cb0c8e79c2a6d9a2fcef4299736dc0058170badc9a4602d921cb5ace41e5925",
   "operations/recovery/source-actual49-sequence-definitions.json":
     "29418a37056349022a0f99f4dc6a6ca85498b296ec3a953c618755b405054443",
   "operations/recovery/database-recovery-manifest.json":

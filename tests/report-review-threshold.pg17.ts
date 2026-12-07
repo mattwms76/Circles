@@ -41,7 +41,7 @@ const INSTALLER = join(
   "Circles-Admin/integration/prepared-approved-products-20261205/007_report_review_threshold.sql",
 );
 const SOURCE_HASH =
-  "50c3a8c6c201a958b53d0592473b18b758e0e3875f689d9a66f80db5c9a27395";
+  "3e1c8a3dcdd704da0857ac449547890f272449da84ecc120359393e8a1d3fbfa";
 const clean = {
   NODE_ENV: "test" as const,
   PATH: `${BIN}:/usr/bin:/bin`,

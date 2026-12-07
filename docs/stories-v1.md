@@ -20,7 +20,7 @@ The optional feature lives in the new private `circles_stories` schema, with `st
 
 Candidate SQL: `operations/migrations/0033_circles_stories.sql`.
 
-SHA-256: `7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2`.
+SHA-256: `b24a462ae8956c4a06e87d8a77bff20279a61322be109cb124836d92d97ed38a`.
 
 **0033 has not been applied to the live database.** Approval of migrations 0028–0032 does not approve 0033. No production Story, watched row, account or membership has been created for validation. Stories readiness returns false until the exact catalog contract is present, and the composer checks it before uploading or publishing. The new controls can be inspected in Preview, but real persistent Stories remain gated.
 

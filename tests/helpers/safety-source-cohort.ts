@@ -10,9 +10,9 @@ export type SafetySourceCohort =
   | ApprovedProductsFixtureCohort;
 
 const FIXTURE_SHA256 =
-  "50c3a8c6c201a958b53d0592473b18b758e0e3875f689d9a66f80db5c9a27395";
+  "3e1c8a3dcdd704da0857ac449547890f272449da84ecc120359393e8a1d3fbfa";
 const PROVENANCE_SHA256 =
-  "1ca5eb498045c0658031a8463a2aaf0aa0534228038f928a32decf6354d6b05c";
+  "7cb0c8e79c2a6d9a2fcef4299736dc0058170badc9a4602d921cb5ace41e5925";
 const HOLD_BOUNDARY =
   "-- BEGIN UNMODIFIED b22 SOURCE operations/migrations/0060_circles_removed_content_hold.sql sha256=2bf3b660f6f7e74a1c8b137f76b9e43896c2963f65989296a5f48bdc5914cfbf\n";
 const POSTER_BOUNDARY =

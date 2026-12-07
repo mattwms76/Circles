@@ -55,7 +55,7 @@ app-example
 /android
 
 # IDE
-.cursor/
+.grok/
 
 # Logs
 logs

@@ -157,7 +157,7 @@ function canonicalMediaUrl(key) {
 
 function normalizeInventoryMediaUrl(value, key) {
   const canonical = canonicalMediaUrl(key);
-  const historical = `/manus-storage/${key}`;
+  const historical = `/grok-storage/${key}`;
   if (value === canonical || value === historical) return value;
   if (
     typeof value !== "string" ||

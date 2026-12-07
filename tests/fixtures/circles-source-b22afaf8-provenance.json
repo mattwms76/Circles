@@ -15,7 +15,7 @@
   },
   "capturedAt": "source-b22afaf8-actual-sql-local-cohort-v1",
   "catalogSha256": "bbc4328f8e1ed3291160fa2746ab05ce7b6b63d4a1443816d220a7c2e3c638f0",
-  "fixtureSha256": "50c3a8c6c201a958b53d0592473b18b758e0e3875f689d9a66f80db5c9a27395",
+  "fixtureSha256": "3e1c8a3dcdd704da0857ac449547890f272449da84ecc120359393e8a1d3fbfa",
   "syntheticPreludeSha256": "30888dd6e9a898c332970c4b65b851619d2e11dd65f6607cdcfdf6c09f3f2c5f",
   "executionOrder": [
     {
@@ -201,7 +201,7 @@
     {
       "sequence": 31,
       "path": "operations/migrations/0033_circles_stories.sql",
-      "sha256": "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2",
+      "sha256": "b24a462ae8956c4a06e87d8a77bff20279a61322be109cb124836d92d97ed38a",
       "source": "git-object-b22afaf8"
     },
     {
@@ -291,7 +291,7 @@
     {
       "sequence": 46,
       "path": "operations/migrations/0047_circles_media_prefix.sql",
-      "sha256": "813e9f6992ec95c9591f960cb664e4ba57979b28a0b9966bcab4540db7d460b4",
+      "sha256": "d22b547c44b1294ef4308ea3e785dd837cfe4ee37f55a01c321050a689e73ca6",
       "source": "git-object-b22afaf8"
     },
     {

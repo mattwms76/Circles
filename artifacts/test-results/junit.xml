@@ -4771,7 +4771,7 @@ react-test-renderer is deprecated. See https://react.dev/warnings/react-test-ren
         </testcase>
         <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; supports the existing configured backend origin input EXPO_PUBLIC_API_BASE_URL" time="0.005570694">
         </testcase>
-        <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; retains the configured derived local proxy callback for https://8081-project.us1.manus.computer" time="0.005118148">
+        <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; retains the configured derived local proxy callback for https://8081-project.us1.grok.computer" time="0.005118148">
         </testcase>
         <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; retains the configured derived local proxy callback for http://localhost:8081" time="0.002948725">
         </testcase>
@@ -4811,9 +4811,9 @@ react-test-renderer is deprecated. See https://react.dev/warnings/react-test-ren
         </testcase>
         <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; unconditionally rejects legacy direct code exchange via POST with X-Circles-OAuth-Flow" time="0.002220609">
         </testcase>
-        <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; unconditionally rejects legacy direct code exchange via GET with X-Manus-OAuth-Flow" time="0.002185017">
+        <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; unconditionally rejects legacy direct code exchange via GET with X-Grok-OAuth-Flow" time="0.002185017">
         </testcase>
-        <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; unconditionally rejects legacy direct code exchange via POST with X-Manus-OAuth-Flow" time="0.002526993">
+        <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; unconditionally rejects legacy direct code exchange via POST with X-Grok-OAuth-Flow" time="0.002526993">
         </testcase>
         <testcase classname="tests/oauth-native-flow-security.test.ts" name="server-mediated native OAuth security &gt; requires secure transport rather than trusting a spoofed forwarding header" time="0.00673653">
         </testcase>

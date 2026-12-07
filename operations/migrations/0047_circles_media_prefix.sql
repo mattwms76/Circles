@@ -35,55 +35,55 @@ SELECT pg_catalog.pg_advisory_xact_lock(
 ALTER TABLE circles_stories.stories DROP CONSTRAINT IF EXISTS stories_media_check;
 
 UPDATE circles_stories.stories
-SET media = replace(media, '/manus-storage/', '/media/')
-WHERE media LIKE '/manus-storage/%';
+SET media = replace(media, '/grok-storage/', '/media/')
+WHERE media LIKE '/grok-storage/%';
 
 UPDATE circles_app.profiles
-SET avatar = replace(avatar, '/manus-storage/', '/media/')
-WHERE avatar LIKE '/manus-storage/%';
+SET avatar = replace(avatar, '/grok-storage/', '/media/')
+WHERE avatar LIKE '/grok-storage/%';
 
 UPDATE circles_app.profiles
-SET cover = replace(cover, '/manus-storage/', '/media/')
-WHERE cover LIKE '/manus-storage/%';
+SET cover = replace(cover, '/grok-storage/', '/media/')
+WHERE cover LIKE '/grok-storage/%';
 
 UPDATE circles_app.circles
-SET image = replace(image, '/manus-storage/', '/media/')
-WHERE image LIKE '/manus-storage/%';
+SET image = replace(image, '/grok-storage/', '/media/')
+WHERE image LIKE '/grok-storage/%';
 
 UPDATE circles_app.posts
-SET media = replace(media, '/manus-storage/', '/media/')
-WHERE media LIKE '/manus-storage/%';
+SET media = replace(media, '/grok-storage/', '/media/')
+WHERE media LIKE '/grok-storage/%';
 
 UPDATE circles_app.messages
-SET media = replace(media, '/manus-storage/', '/media/')
-WHERE media LIKE '/manus-storage/%';
+SET media = replace(media, '/grok-storage/', '/media/')
+WHERE media LIKE '/grok-storage/%';
 
 UPDATE circles_app."socialUploads"
-SET url = replace(url, '/manus-storage/', '/media/')
-WHERE url LIKE '/manus-storage/%';
+SET url = replace(url, '/grok-storage/', '/media/')
+WHERE url LIKE '/grok-storage/%';
 
 UPDATE circles_app.streams
-SET thumbnail = replace(thumbnail, '/manus-storage/', '/media/')
-WHERE thumbnail LIKE '/manus-storage/%';
+SET thumbnail = replace(thumbnail, '/grok-storage/', '/media/')
+WHERE thumbnail LIKE '/grok-storage/%';
 
 UPDATE circles_app."liveChat"
-SET avatar = replace(avatar, '/manus-storage/', '/media/')
-WHERE avatar LIKE '/manus-storage/%';
+SET avatar = replace(avatar, '/grok-storage/', '/media/')
+WHERE avatar LIKE '/grok-storage/%';
 
 -- Historical starter photographs. Exact URL match only.
 UPDATE circles_app.profiles AS row
 SET avatar = starter.path
 FROM (
   VALUES
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg', '/starter/mountains.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg', '/starter/lake.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg', '/starter/coffee.jpeg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/NUTTRxAHJdmYnRhkq42pfE.jpeg', '/starter/portrait-1.jpeg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/8FZ5aYhFA4zqa3ZhJHqiJj.jpg', '/starter/portrait-2.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/gFnPS8tbb4u6WyHZo9Ax5c.jpg', '/starter/portrait-3.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/PdFjW97bZiC7Up8biFK6Fo.jpg', '/starter/portrait-4.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/bRVqsyasnfvtCASQLyRKfG.jpeg', '/starter/portrait-5.jpeg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/hetf6jCCnRySviFFgCKUTf.jpg', '/starter/portrait-6.jpg')
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg', '/starter/mountains.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg', '/starter/lake.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg', '/starter/coffee.jpeg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/NUTTRxAHJdmYnRhkq42pfE.jpeg', '/starter/portrait-1.jpeg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/8FZ5aYhFA4zqa3ZhJHqiJj.jpg', '/starter/portrait-2.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/gFnPS8tbb4u6WyHZo9Ax5c.jpg', '/starter/portrait-3.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/PdFjW97bZiC7Up8biFK6Fo.jpg', '/starter/portrait-4.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/bRVqsyasnfvtCASQLyRKfG.jpeg', '/starter/portrait-5.jpeg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/hetf6jCCnRySviFFgCKUTf.jpg', '/starter/portrait-6.jpg')
 ) AS starter(legacy, path)
 WHERE row.avatar = starter.legacy;
 
@@ -91,9 +91,9 @@ UPDATE circles_app.profiles AS row
 SET cover = starter.path
 FROM (
   VALUES
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg', '/starter/mountains.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg', '/starter/lake.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg', '/starter/coffee.jpeg')
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg', '/starter/mountains.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg', '/starter/lake.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg', '/starter/coffee.jpeg')
 ) AS starter(legacy, path)
 WHERE row.cover = starter.legacy;
 
@@ -101,9 +101,9 @@ UPDATE circles_app.circles AS row
 SET image = starter.path
 FROM (
   VALUES
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg', '/starter/mountains.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg', '/starter/lake.jpg'),
-    ('https://files.manuscdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg', '/starter/coffee.jpeg')
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/ZgGJzfWyY9fwJoZLPkvxrP.jpg', '/starter/mountains.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/zbRoFfVCeGtCAfdL7AfjC.jpg', '/starter/lake.jpg'),
+    ('https://files.grokcdn.com/search-media/310519663989254838/h8FkA94wGqT5j3lFnFB1M8/VNHqQTYTLh8nDJ2u4aeb8i.jpeg', '/starter/coffee.jpeg')
 ) AS starter(legacy, path)
 WHERE row.image = starter.legacy;
 
@@ -122,7 +122,7 @@ BEGIN
 
   UPDATE circles_admin.sessions
   SET auth_provider = 'email'
-  WHERE auth_provider = 'manus';
+  WHERE auth_provider = 'grok';
 
   EXECUTE 'DROP POLICY IF EXISTS circles_admin_runtime_sessions_insert ON circles_admin.sessions';
   EXECUTE $policy$

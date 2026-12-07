@@ -73,7 +73,7 @@ def execute(output, mode, inject, cohort='all'):
         if version != f'{program} (PostgreSQL) 17.11':
             raise ValueError('Only supplied PostgreSQL17.11 accepted')
     fixture = ADMIN/'fixtures/circles-source-b22afaf8-schema.sql'
-    if hashlib.sha256(fixture.read_bytes()).hexdigest()!='50c3a8c6c201a958b53d0592473b18b758e0e3875f689d9a66f80db5c9a27395':
+    if hashlib.sha256(fixture.read_bytes()).hexdigest()!='3e1c8a3dcdd704da0857ac449547890f272449da84ecc120359393e8a1d3fbfa':
         raise ValueError('Immutable complete source fixture mismatch')
     capture = CAPTURE_PATH.read_text().strip().rstrip(';')
     output.mkdir(mode=0o700,parents=True)

@@ -1,6 +1,6 @@
 // Exact approved SOURCE inventory pins; never target/provider/native/restoration acceptance.
 export const APPROVED_INVENTORY_CANONICAL_SHA256 =
-  "d8e642742e788b1b223e17c03a3aff883d1ee9cc118f00dbbeee481178429762";
+  "a3ff474f65dd2f752a2479850507803e1e4581b08a4662a6e846951db8ac7638";
 export const APPROVED_SUPPORTED_COHORTS = Object.freeze([
   "without-old-hold",
   "with-old-hold",
@@ -68,7 +68,7 @@ export const APPROVED_SOURCE_FILE_SHA256 = Object.freeze({
     "operations/migrations/0031_circles_live_history_policy.sql":
       "9c8275e3664ff0a979a7ea87b41047a67f4f3ec95fdae734d770ee1e3ac31d0a",
     "operations/migrations/0033_circles_stories.sql":
-      "7750a9e069a6fb7ce7434e36391963b40e1c59ac9e2df29afe502e57c985abc2",
+      "b24a462ae8956c4a06e87d8a77bff20279a61322be109cb124836d92d97ed38a",
     "operations/migrations/0034_media_deletion_jobs.sql":
       "4ae637852502f6b17317d4b63ccdf67093296541425cccf63b3f5885df9991da",
     "operations/migrations/0035_moderation_appeals.sql":
@@ -98,7 +98,7 @@ export const APPROVED_SOURCE_FILE_SHA256 = Object.freeze({
     "operations/migrations/0046_circles_block_cutoffs.sql":
       "3c5175490ee9dc9e446fd7d69a12cd1c0484784cd59229fbcfb711d8cfd09632",
     "operations/migrations/0047_circles_media_prefix.sql":
-      "813e9f6992ec95c9591f960cb664e4ba57979b28a0b9966bcab4540db7d460b4",
+      "d22b547c44b1294ef4308ea3e785dd837cfe4ee37f55a01c321050a689e73ca6",
     "operations/migrations/0048_circles_reaction_kinds.sql":
       "8276ddd79671fa58e52070708e6b0d9c1deec86c5021ac7941d80b1991f8f8ca",
     "operations/migrations/0049_circles_member_audit.sql":
@@ -154,7 +154,7 @@ export const APPROVED_SOURCE_FILE_SHA256 = Object.freeze({
     "operations/recovery/approved-products-operations.md":
       "f41f7c7c9aa3422cdf12df23ec6983475a718923378d9190a1a5d892a92a5f70",
     "operations/tests/approved-products-operations.pg17.py":
-      "4df8f2c02d81359d53b48328bb7846c27eb218fb4983ada6c04ff787bbac7fb6",
+      "4db78379a89d20f21deaae64ffd82f854780bf0120a19b7d93f9bd5089fd3c9c",
     "tests/approved-products-readiness.pg17.ts":
       "4fe83558625eb76a9ef62f9ca0dbfffe52e110db06d10773126f91dbf3faa4ad",
     "operations/recovery/source-actual49-recovery-inventory.json":
@@ -164,7 +164,7 @@ export const APPROVED_SOURCE_FILE_SHA256 = Object.freeze({
     "scripts/check-source-actual49-recovery.mjs":
       "9f022a7795a3bba64a5c6bca47b29fd6ad32e664e644153cd4ea3f6208c83fe3",
     "scripts/source-actual49-recovery-pins.mjs":
-      "b9cf278f85bafdff98b33c4683e4cce9ce458f7ae32fb476c70fa89a2e372891",
+      "478f2d48cf22d620cdea0b746ce5ead046aa9b466338ebd98316dfe788ca2875",
     "operations/recovery/database-recovery-manifest.json":
       "1b4e3f7f875856722191492e0a28557ff22c2542cbd76bf7be4b802705e40dcd",
     "scripts/check-approved-products-recovery.mjs":
@@ -210,9 +210,9 @@ export const APPROVED_SOURCE_FILE_SHA256 = Object.freeze({
     "pnpm-lock.yaml":
       "6278b46a4c5ddfec58a972cec39dfa4fcd5dd96c6726a40a076985da2cd1bb4c",
     "fixtures/circles-source-b22afaf8-schema.sql":
-      "50c3a8c6c201a958b53d0592473b18b758e0e3875f689d9a66f80db5c9a27395",
+      "3e1c8a3dcdd704da0857ac449547890f272449da84ecc120359393e8a1d3fbfa",
     "fixtures/circles-source-b22afaf8-provenance.json":
-      "1ca5eb498045c0658031a8463a2aaf0aa0534228038f928a32decf6354d6b05c",
+      "7cb0c8e79c2a6d9a2fcef4299736dc0058170badc9a4602d921cb5ace41e5925",
     "fixtures/supabase-auth.sql":
       "6791c01d5e87db39469499fa8e5aa4930b7c42d81d128204c99d21c341194ef0",
     "integration/circles-admin-security-install.sql":

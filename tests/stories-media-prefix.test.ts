@@ -43,7 +43,7 @@ describe("the app writes a prefix the migrated schema accepts", () => {
       "social-encrypted/7/8f14e45f-ceea-467f-a9c2-1c3a9d0b1f11.jpg.enc";
     expect(managedSocialMediaUrlForKey(key)).toBe(`/media/${key}`);
     // 0033 installs the historical form; 0047 rewrites it in place.
-    expect(migration).toContain("/manus-storage/social-encrypted/");
+    expect(migration).toContain("/grok-storage/social-encrypted/");
     expect(rewrite).toContain("stories_media_check");
     expect(rewrite).toContain("/media/social-encrypted/");
   });
@@ -51,7 +51,7 @@ describe("the app writes a prefix the migrated schema accepts", () => {
 
 describe("readiness admits both shapes, because 0047 is applied separately", () => {
   it("accepts the historical and the current expression", () => {
-    expect(readiness).toContain("/manus-storage/social-encrypted/");
+    expect(readiness).toContain("/grok-storage/social-encrypted/");
     expect(readiness).toContain("/media/social-encrypted/");
   });
 

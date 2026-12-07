@@ -127,7 +127,7 @@ SELECT COALESCE((
     WHERE c.convalidated AND NOT c.condeferrable AND NOT c.condeferred
       AND pg_catalog.pg_get_expr(c.conbin,c.conrelid) IN (
         '((media IS NULL) OR ((media)::text ~ ''^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))',
-        '((media IS NULL) OR ((media)::text ~ ''^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'
+        '((media IS NULL) OR ((media)::text ~ ''^/grok-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'
       )
   )
   AND NOT EXISTS (
