@@ -1,4 +1,6 @@
 export const profile = {
+  searchYourMoments: "Search your moments",
+  searchSaved: "Search your saved moments",
   removeFollower: "Remove",
   removeFollowerLabel: "Remove {name} from your followers",
   removeFollowerTitle: "Remove this follower?",

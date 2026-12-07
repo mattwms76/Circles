@@ -34,6 +34,7 @@ import { invalidateProfileViews } from "@/lib/source-query-invalidation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppShell } from "./app-shell";
 import { PostCard } from "./post-card";
+import { PostSearch } from "./post-search";
 import { StatusMessage } from "./status-message";
 import { UserAvatar } from "./user-avatar";
 import { SPACE } from "../lib/ui-scales";
@@ -870,112 +871,126 @@ export default function ProfileScreen({
               />
             )}
           </View>
-          {feedDisplayState.kind === "loading" ? (
-            <Loading />
-          ) : feedDisplayState.kind === "error" ? (
-            <Empty
-              headingLevel={2}
-              icon="images-outline"
-              title={
-                tab === "Saved"
-                  ? t("profile.weCouldntLoadYourSavedMoments")
-                  : t("profile.weCouldntLoadTheseMoments")
-              }
-              text={t("common.checkYourConnectionAndTryAgain")}
-              action={t("common.tryAgain")}
-              onAction={() => void feed.refetch()}
-            />
-          ) : feedDisplayState.kind === "empty" ? (
-            <Empty
-              headingLevel={2}
-              icon="images-outline"
-              title={
-                tab === "Saved"
-                  ? t("profile.keepALittleInspiration")
-                  : own
-                    ? t("profile.yourFirstMomentAwaits")
-                    : t("profile.moreMomentsToCome")
-              }
-              text={
-                tab === "Saved"
-                  ? t("profile.tapTheBookmarkOnAMoment")
-                  : t("profile.aPhotoAThoughtASmall")
-              }
-              action={
-                own && tab !== "Saved" ? t("common.shareAMoment") : undefined
-              }
-              onAction={() => router.push("/create")}
-            />
-          ) : (
-            <>
-              {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
-              ))}
-              {feedDisplayState.showRetainedError ? (
-                <View style={{ gap: 8, marginTop: 14 }}>
-                  <StatusMessage
-                    testID="profile-feed-retained-error"
-                    tone="error"
-                    message={
-                      feedDisplayState.retryMode === "next"
-                        ? t("profile.weCouldntLoadMoreMomentsYour")
-                        : t("profile.weCouldntRefreshTheseMomentsYour")
-                    }
-                  />
-                  <Button
-                    title={
-                      feedDisplayState.retryMode === "next"
-                        ? t("profile.tryLoadingMore")
-                        : t("common.refreshMoments")
-                    }
-                    secondary
-                    loading={
-                      feedDisplayState.retryMode === "next"
-                        ? feed.isFetchingNextPage
-                        : feed.isRefetching
-                    }
-                    onPress={() => {
-                      if (feedDisplayState.retryMode === "next") {
-                        void feed.fetchNextPage();
-                        return;
+          <PostSearch
+            enabled={own}
+            scope={
+              tab === "Saved"
+                ? { filter: "saved" }
+                : { filter: "for-you", authorId: p.id }
+            }
+            placeholder={
+              tab === "Saved"
+                ? t("profile.searchSaved")
+                : t("profile.searchYourMoments")
+            }
+          >
+            {feedDisplayState.kind === "loading" ? (
+              <Loading />
+            ) : feedDisplayState.kind === "error" ? (
+              <Empty
+                headingLevel={2}
+                icon="images-outline"
+                title={
+                  tab === "Saved"
+                    ? t("profile.weCouldntLoadYourSavedMoments")
+                    : t("profile.weCouldntLoadTheseMoments")
+                }
+                text={t("common.checkYourConnectionAndTryAgain")}
+                action={t("common.tryAgain")}
+                onAction={() => void feed.refetch()}
+              />
+            ) : feedDisplayState.kind === "empty" ? (
+              <Empty
+                headingLevel={2}
+                icon="images-outline"
+                title={
+                  tab === "Saved"
+                    ? t("profile.keepALittleInspiration")
+                    : own
+                      ? t("profile.yourFirstMomentAwaits")
+                      : t("profile.moreMomentsToCome")
+                }
+                text={
+                  tab === "Saved"
+                    ? t("profile.tapTheBookmarkOnAMoment")
+                    : t("profile.aPhotoAThoughtASmall")
+                }
+                action={
+                  own && tab !== "Saved" ? t("common.shareAMoment") : undefined
+                }
+                onAction={() => router.push("/create")}
+              />
+            ) : (
+              <>
+                {posts.map((post) => (
+                  <PostCard key={post.id} post={post} />
+                ))}
+                {feedDisplayState.showRetainedError ? (
+                  <View style={{ gap: 8, marginTop: 14 }}>
+                    <StatusMessage
+                      testID="profile-feed-retained-error"
+                      tone="error"
+                      message={
+                        feedDisplayState.retryMode === "next"
+                          ? t("profile.weCouldntLoadMoreMomentsYour")
+                          : t("profile.weCouldntRefreshTheseMomentsYour")
                       }
-                      void feed.refetch();
-                    }}
-                    style={{ alignSelf: "flex-start" }}
+                    />
+                    <Button
+                      title={
+                        feedDisplayState.retryMode === "next"
+                          ? t("profile.tryLoadingMore")
+                          : t("common.refreshMoments")
+                      }
+                      secondary
+                      loading={
+                        feedDisplayState.retryMode === "next"
+                          ? feed.isFetchingNextPage
+                          : feed.isRefetching
+                      }
+                      onPress={() => {
+                        if (feedDisplayState.retryMode === "next") {
+                          void feed.fetchNextPage();
+                          return;
+                        }
+                        void feed.refetch();
+                      }}
+                      style={{ alignSelf: "flex-start" }}
+                    />
+                  </View>
+                ) : feed.hasNextPage ? (
+                  <Button
+                    title={t("profile.loadMoreMoments")}
+                    secondary
+                    loading={feed.isFetchingNextPage}
+                    onPress={() => void feed.fetchNextPage()}
+                    style={{ alignSelf: "center", marginVertical: 14 }}
                   />
-                </View>
-              ) : feed.hasNextPage ? (
-                <Button
-                  title={t("profile.loadMoreMoments")}
-                  secondary
-                  loading={feed.isFetchingNextPage}
-                  onPress={() => void feed.fetchNextPage()}
-                  style={{ alignSelf: "center", marginVertical: 14 }}
-                />
-              ) : (
-                <View
-                  testID="profile-feed-end"
-                  accessible
-                  accessibilityLabel={t(
-                    tab === "Saved"
-                      ? "profile.savedMomentsLoadedEndOfList"
-                      : "profile.momentsLoadedEndOfList",
-                    { count: posts.length },
-                  )}
-                  style={{ alignItems: "center", paddingVertical: 14 }}
-                >
-                  <T style={{ color: C.secondary, fontSize: 12 }}>
-                    {t(
+                ) : (
+                  <View
+                    testID="profile-feed-end"
+                    accessible
+                    accessibilityLabel={t(
                       tab === "Saved"
-                        ? "profile.savedMomentsAllLoaded"
-                        : "profile.momentsAllLoaded",
+                        ? "profile.savedMomentsLoadedEndOfList"
+                        : "profile.momentsLoadedEndOfList",
                       { count: posts.length },
                     )}
-                  </T>
-                </View>
-              )}
-            </>
-          )}
+                    style={{ alignItems: "center", paddingVertical: 14 }}
+                  >
+                    <T style={{ color: C.secondary, fontSize: 12 }}>
+                      {t(
+                        tab === "Saved"
+                          ? "profile.savedMomentsAllLoaded"
+                          : "profile.momentsAllLoaded",
+                        { count: posts.length },
+                      )}
+                    </T>
+                  </View>
+                )}
+              </>
+            )}
+          </PostSearch>
         </>
       )}
     </AppShell>

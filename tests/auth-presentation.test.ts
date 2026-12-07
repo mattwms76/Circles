@@ -112,6 +112,9 @@ vi.mock("../components/app-shell", () => ({ AppShell: "AppShell" }));
 vi.mock("@/components/app-shell", () => ({ AppShell: "AppShell" }));
 vi.mock("@/components/media-image", () => ({ Image: "Image" }));
 vi.mock("../components/post-card", () => ({ PostCard: "PostCard" }));
+vi.mock("../components/post-search", () => ({
+  PostSearch: ({ children }: { children: unknown }) => children,
+}));
 vi.mock("@/components/recorded-video-preview", () => ({
   RecordedVideoPreview: "RecordedVideoPreview",
 }));

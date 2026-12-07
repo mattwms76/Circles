@@ -6,26 +6,34 @@ import { Button, C, Empty, Input, Loading, T } from "@/components/circles-ui";
 import { PostCard } from "@/components/post-card";
 import { trpc } from "@/lib/trpc";
 
-import { useDebouncedValue } from "../../hooks/use-debounced-value";
-import { t } from "../../lib/i18n";
-import { SPACE } from "../../lib/ui-scales";
+import { useDebouncedValue } from "../hooks/use-debounced-value";
+import { t } from "../lib/i18n";
+import { SPACE } from "../lib/ui-scales";
 
 /**
- * Search box for a circle's moments. With no search typed it shows the circle's normal feed
- * (`children`); with one, it replaces the feed with matching moments.
+ * A search box for a list of moments (one circle's, your own, or your saved ones). With nothing
+ * typed it shows the normal list (`children`); with a word, matching moments replace it.
  */
-export function CircleFeedSearch({
-  circleId,
+export function PostSearch({
+  scope,
+  placeholder,
+  enabled = true,
   children,
 }: {
-  circleId: number;
+  scope:
+    | { filter: "for-you"; circleId: number }
+    | { filter: "for-you"; authorId: number }
+    | { filter: "saved" };
+  placeholder: string;
+  /** When false the list shows as it always did, with no search box. */
+  enabled?: boolean;
   children: ReactNode;
 }) {
   const [term, setTerm] = useState("");
   const search = useDebouncedValue(term.trim());
-  const active = search.length > 0;
+  const active = enabled && search.length > 0;
   const results = trpc.social.feedPage.useInfiniteQuery(
-    { filter: "for-you", circleId, search, limit: 20 },
+    { ...scope, search, limit: 20 },
     {
       enabled: active,
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -35,16 +43,18 @@ export function CircleFeedSearch({
 
   return (
     <View style={{ gap: SPACE[12] }}>
-      <Input
-        value={term}
-        onChangeText={setTerm}
-        placeholder={t("circle.searchMoments")}
-        label={t("circle.searchMoments")}
-        returnKeyType="search"
-        autoCapitalize="none"
-        autoCorrect={false}
-        maxLength={120}
-      />
+      {enabled && (
+        <Input
+          value={term}
+          onChangeText={setTerm}
+          placeholder={placeholder}
+          label={placeholder}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          maxLength={120}
+        />
+      )}
       {!active ? (
         children
       ) : results.isLoading ? (
