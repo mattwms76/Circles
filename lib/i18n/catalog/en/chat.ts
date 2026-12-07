@@ -1,4 +1,6 @@
 export const chat = {
+  someoneIsTyping: "Typing…",
+  fewPeopleAreTyping: "A few people are typing…",
   keepTheConversationGoing: "KEEP THE CONVERSATION GOING",
   aLittleHello: "A little hello.",
   findSomeoneToMessage: "Find someone to message",

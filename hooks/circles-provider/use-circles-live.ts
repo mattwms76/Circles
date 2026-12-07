@@ -12,6 +12,7 @@ import {
   invalidateForRealtimeEvent,
 } from "../../lib/live-chat-realtime-apply";
 import { applyLiveRealtimeEvent } from "../../lib/live-realtime-apply";
+import { recordTyping } from "../../lib/typing-store";
 import { connectRealtime } from "../../lib/realtime-client";
 import type { RealtimeEvent } from "../../server/realtime-bus";
 import type { useCirclesState } from "./use-circles-state";
@@ -37,6 +38,10 @@ export function useCirclesLive(
       const active = activeChatConversationId();
       const viewerId = visibleUser?.id;
       if (!viewerId) return;
+      if (event.type === "typing") {
+        recordTyping(event.conversationId, event.userId, event.expiresAt);
+        return;
+      }
       // Live-stream hints refetch live.chat / live.list; they never touch inbox or activity.
       if (
         applyLiveRealtimeEvent(
