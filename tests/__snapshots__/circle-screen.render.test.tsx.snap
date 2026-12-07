@@ -4,6 +4,10 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
 [
   "Circle chat",
   "Share",
+  "Change cover",
+  "Save details",
+  "Hand over",
+  "Delete circle",
   "Open Reports",
   "Appoint moderator",
   "Remove member",
@@ -410,13 +414,42 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      "children": null
     },
     {
-     "type": "Pill",
+     "type": "View",
      "props": {
-      "title": "Manage",
-      "selected": true,
-      "onPress": "[fn]"
+      "style": [
+       {},
+       {
+        "alignItems": "center",
+        "gap": 6
+       }
+      ]
      },
-     "children": null
+     "children": [
+      {
+       "type": "Pill",
+       "props": {
+        "title": "Manage",
+        "selected": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Requests (1)",
+        "style": {
+         "color": "#A53728",
+         "fontSize": 12,
+         "fontWeight": "700",
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Requests (1)"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -452,6 +485,361 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      },
      "children": [
       "Owners appoint moderators. Owners and moderators keep the circle welcoming."
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 16,
+        "gap": 14
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Circle settings"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Only you can change these. Moderators and members do not see this section."
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "label": "Name",
+        "value": "Night Hikers",
+        "onChangeText": "[fn]",
+        "accessibilityLabel": "Name"
+       },
+       "children": null
+      },
+      {
+       "type": "Input",
+       "props": {
+        "label": "Description",
+        "value": "We walk after dark.",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "accessibilityLabel": "Description"
+       },
+       "children": null
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Lifestyle",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Outdoors",
+          "selected": true,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Design",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Photography",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Fitness",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Music",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Food",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Travel",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Books",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Gaming",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Technology",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Art",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Public · anyone can join",
+          "selected": true,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Private · approval needed",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Public: anyone can find this circle and join immediately. People who already belong stay."
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Change cover",
+        "secondary": true,
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Save details",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700",
+         "marginTop": 8
+        }
+       },
+       "children": [
+        "Hand over ownership"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Choose a member or moderator. You become a moderator and can then leave."
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Bo",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Hand over",
+        "secondary": true,
+        "loading": false,
+        "disabled": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700",
+         "marginTop": 8
+        }
+       },
+       "children": [
+        "Delete this circle"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "This removes the circle for everyone. Type the circle name to confirm."
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "label": "Type the circle name",
+        "value": "",
+        "onChangeText": "[fn]",
+        "accessibilityLabel": "Type the circle name"
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Delete circle",
+        "secondary": true,
+        "loading": false,
+        "disabled": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      }
      ]
     },
     {
@@ -1484,13 +1872,42 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
      "children": null
     },
     {
-     "type": "Pill",
+     "type": "View",
      "props": {
-      "title": "Manage",
-      "selected": true,
-      "onPress": "[fn]"
+      "style": [
+       {},
+       {
+        "alignItems": "center",
+        "gap": 6
+       }
+      ]
      },
-     "children": null
+     "children": [
+      {
+       "type": "Pill",
+       "props": {
+        "title": "Manage",
+        "selected": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "accessibilityLabel": "Requests (1)",
+        "style": {
+         "color": "#A53728",
+         "fontSize": 12,
+         "fontWeight": "700",
+         "lineHeight": 18
+        }
+       },
+       "children": [
+        "Requests (1)"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -1526,6 +1943,361 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
      },
      "children": [
       "Owners appoint moderators. Owners and moderators keep the circle welcoming."
+     ]
+    },
+    {
+     "type": "View",
+     "props": {
+      "style": [
+       {},
+       {
+        "padding": 16,
+        "gap": 14
+       }
+      ]
+     },
+     "children": [
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Circle settings"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Only you can change these. Moderators and members do not see this section."
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "label": "Name",
+        "value": "Night Hikers",
+        "onChangeText": "[fn]",
+        "accessibilityLabel": "Name"
+       },
+       "children": null
+      },
+      {
+       "type": "Input",
+       "props": {
+        "label": "Description",
+        "value": "We walk after dark.",
+        "onChangeText": "[fn]",
+        "multiline": true,
+        "accessibilityLabel": "Description"
+       },
+       "children": null
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Lifestyle",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Outdoors",
+          "selected": true,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Design",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Photography",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Fitness",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Music",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Food",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Travel",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Books",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Gaming",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Technology",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Art",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Public · anyone can join",
+          "selected": true,
+          "onPress": "[fn]"
+         },
+         "children": null
+        },
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Private · approval needed",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Public: anyone can find this circle and join immediately. People who already belong stay."
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Change cover",
+        "secondary": true,
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Save details",
+        "loading": false,
+        "disabled": false,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700",
+         "marginTop": 8
+        }
+       },
+       "children": [
+        "Hand over ownership"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "Choose a member or moderator. You become a moderator and can then leave."
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": [
+         {},
+         {
+          "gap": 8,
+          "flexWrap": "wrap"
+         }
+        ]
+       },
+       "children": [
+        {
+         "type": "Pill",
+         "props": {
+          "title": "Bo",
+          "selected": false,
+          "onPress": "[fn]"
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Hand over",
+        "secondary": true,
+        "loading": false,
+        "disabled": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "fontSize": 17,
+         "fontWeight": "700",
+         "marginTop": 8
+        }
+       },
+       "children": [
+        "Delete this circle"
+       ]
+      },
+      {
+       "type": "T",
+       "props": {
+        "style": {
+         "color": "#4D5948",
+         "fontSize": 14,
+         "lineHeight": 21
+        }
+       },
+       "children": [
+        "This removes the circle for everyone. Type the circle name to confirm."
+       ]
+      },
+      {
+       "type": "Input",
+       "props": {
+        "label": "Type the circle name",
+        "value": "",
+        "onChangeText": "[fn]",
+        "accessibilityLabel": "Type the circle name"
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Delete circle",
+        "secondary": true,
+        "loading": false,
+        "disabled": true,
+        "onPress": "[fn]"
+       },
+       "children": null
+      }
      ]
     },
     {

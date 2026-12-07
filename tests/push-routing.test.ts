@@ -49,6 +49,12 @@ describe("push notification tap routing", () => {
     expect(routeForPushPayload({ kind: "moderation_appeal_decided" })).toBe(
       "/updates",
     );
+    expect(routeForPushPayload({ kind: "membership_requested" })).toBe(
+      "/updates",
+    );
+    expect(routeForPushPayload({ kind: "membership_approved" })).toBe(
+      "/updates",
+    );
   });
 
   it("routes scheduled stream reminders to the live lobby and graduation reminders to the graduation screen", () => {

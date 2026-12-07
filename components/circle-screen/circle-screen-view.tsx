@@ -162,6 +162,13 @@ export function CircleScreenView({
           />
           <CircleTabs
             manageTabAvailable={manageTabAvailable}
+            pendingRequestCount={
+              memberItems.filter((member) => member.role === "pending").length
+            }
+            pendingRequestCountIsPartial={
+              !!members.hasNextPage &&
+              memberItems.some((member) => member.role === "pending")
+            }
             setTab={setTab}
             tab={tab}
           />

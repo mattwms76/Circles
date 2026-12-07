@@ -53,6 +53,7 @@ export const socialCircleProcedures = {
           description: z.string().trim().min(1).max(5_000).optional(),
           category: circleCategoryInput.optional(),
           privacy: z.enum(["public", "private"]).optional(),
+          image: optionalMediaUrl,
         })
         .strict(),
     )

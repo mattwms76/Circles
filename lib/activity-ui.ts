@@ -271,6 +271,23 @@ export function activityCopy(item: ActivityItem): {
     };
   }
 
+  if (item.kind === "membership_requested") {
+    return {
+      title:
+        item.actorName && item.circleName
+          ? t("activity.someoneAskedToJoin", {
+              actorName: item.actorName,
+              circleName: item.circleName,
+            })
+          : item.actorName
+            ? t("activity.someoneAskedToJoinThisCircle", {
+                actorName: item.actorName,
+              })
+            : t("activity.aMemberAskedToJoin"),
+      detail: t("activity.openManageToReview"),
+    };
+  }
+
   return {
     title: item.circleName
       ? t("activity.yourRequestToJoinWasApproved", {

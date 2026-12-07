@@ -12,6 +12,8 @@ export const tabs = {
   members: "Members",
   about: "About",
   manage: "Manage",
+  manageRequests: "Requests ({count})",
+  manageRequestsPartial: "Requests ({count}+)",
   moments: "Moments",
   saved: "Saved",
 } as const;

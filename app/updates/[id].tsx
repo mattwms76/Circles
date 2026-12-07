@@ -378,7 +378,11 @@ export function ActivityDetail({
             onPress={() => {
               // The only navigation ID comes from this matching fresh resolution.
               if (!targetState.isAuthorityAvailable) return;
-              router.push(`/circle/${resolved.circleId}`);
+              router.push(
+                resolved.section === "Manage"
+                  ? `/circle/${resolved.circleId}?section=Manage`
+                  : `/circle/${resolved.circleId}`,
+              );
             }}
             disabled={!targetState.isAuthorityAvailable}
           />

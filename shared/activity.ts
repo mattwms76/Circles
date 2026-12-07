@@ -6,6 +6,7 @@ export const ACTIVITY_PAGE_DEFAULT = 20;
 export const ACTIVITY_PAGE_MAX = 40;
 export const ACTIVITY_KINDS = [
   "comment_on_your_post",
+  "membership_requested",
   "membership_approved",
   "moderation_post_removed",
   "moderation_appeal_received",
@@ -43,7 +44,7 @@ export type ActivityTarget = {
   activityId: number;
   target:
     | { type: "post"; post: Post }
-    | { type: "circle"; circleId: number }
+    | { type: "circle"; circleId: number; section?: "Manage" }
     | {
         type: "moderation";
         caseId: number;

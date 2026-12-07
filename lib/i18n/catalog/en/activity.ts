@@ -117,6 +117,10 @@ export const activity = {
   yourAppealWasDecided: "Your appeal was decided.",
   inOpenToSeeTheOutcome: "In {circleName}. Open to see the outcome.",
   openToSeeTheOutcome: "Open to see the outcome.",
+  someoneAskedToJoin: "{actorName} asked to join {circleName}.",
+  someoneAskedToJoinThisCircle: "{actorName} asked to join this circle.",
+  aMemberAskedToJoin: "A member asked to join this circle.",
+  openManageToReview: "Open Manage to review the request.",
   yourRequestToJoinWasApproved:
     "Your request to join {circleName} was approved.",
   yourMembershipRequestWasApproved: "Your membership request was approved.",

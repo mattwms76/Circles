@@ -239,6 +239,10 @@ export async function recordMembershipApprovalActivity(
     return false;
   if (await isMutedForCircle(tx, source.recipientId, source.circleId))
     return false;
+  const notifiable = await filterNotifiableRecipients(tx, source.actorId, [
+    source.recipientId,
+  ]);
+  if (!notifiable.includes(source.recipientId)) return false;
   const inserted = await tx
     .insert(activityItems)
     .values({
@@ -258,4 +262,59 @@ export async function recordMembershipApprovalActivity(
     })
     .returning({ id: activityItems.id });
   return inserted.length === 1;
+}
+
+/**
+ * One row per owner or moderator when a private-circle join creates a pending membership.
+ * Circle mutes, the membership preference, person mutes, blocks and age space all apply.
+ * `sourceId` is the new membership row, so a retry of the same request does not notify twice.
+ */
+export async function recordMembershipRequestActivity(
+  tx: CirclesTransaction,
+  source: { actorId: number; sourceId: number; circleId: number },
+): Promise<number[]> {
+  const reviewerRows = await tx
+    .select({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.circleId, source.circleId),
+        inArray(memberships.role, ["owner", "moderator"]),
+      ),
+    );
+  const reviewerIds = reviewerRows
+    .map((row) => row.userId)
+    .filter((userId) => userId !== source.actorId);
+  const notifiable = await filterNotifiableRecipients(
+    tx,
+    source.actorId,
+    reviewerIds,
+  );
+  const notified: number[] = [];
+  for (const recipientId of notifiable) {
+    if (!(await lockActivityRecipient(tx, recipientId))) continue;
+    if (!(await categoryEnabled(tx, recipientId, "membershipApprovalsEnabled")))
+      continue;
+    if (await isMutedForCircle(tx, recipientId, source.circleId)) continue;
+    const inserted = await tx
+      .insert(activityItems)
+      .values({
+        recipientId,
+        actorId: source.actorId,
+        kind: "membership_requested",
+        sourceId: source.sourceId,
+        circleId: source.circleId,
+        postId: null,
+      })
+      .onConflictDoNothing({
+        target: [
+          activityItems.recipientId,
+          activityItems.kind,
+          activityItems.sourceId,
+        ],
+      })
+      .returning({ id: activityItems.id });
+    if (inserted.length === 1) notified.push(recipientId);
+  }
+  return notified;
 }

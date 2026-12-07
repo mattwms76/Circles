@@ -100,6 +100,7 @@ export async function updateCircle(
     description?: string;
     category?: string;
     privacy?: "public" | "private";
+    image?: string;
   },
 ): Promise<Circle> {
   const db = await requireDb();
@@ -112,6 +113,7 @@ export async function updateCircle(
       ? { category: input.category.trim() }
       : {}),
     ...(input.privacy !== undefined ? { privacy: input.privacy } : {}),
+    ...(input.image !== undefined ? { image: input.image } : {}),
   };
   if (Object.keys(next).length === 0) {
     apiError("BAD_REQUEST", "No circle changes were supplied");
