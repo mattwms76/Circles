@@ -15,14 +15,13 @@ has been done, and none of it should be reported as done.
 - Phase 5: per-kind push routing, per-person circle chat mute, and the remaining hard-coded English in
   onboarding, circle, feed, report, chat-inbox and age-gate screens moved into the catalogue.
 
-## Prepared but not applied: needs postgres owner approval
+## Applied live (7 Dec 2026, with owner approval)
 
-Each migration is marked "PREPARED ONLY" and refuses to run without the owner approval setting. The
-app reads the new tables defensively, so features degrade quietly until they are applied.
-
-- `0060` and `0065` (see the migration headers for what each adds).
-- `0066_circles_conversation_mutes.sql`: until applied, nobody is muted and the mute button reports that
-  muting is not available yet.
+- `0060` removed-content 90-day hold, `0065` membership request activity and `0066` per-person chat
+  mute, then `0067` (deny policy on the new mutes table). Checked afterwards in the live catalog:
+  columns, constraints, the story purge function, row security, the runtime policy and grants are present.
+- `0061` to `0063` are not for this database. They belong to the separate approved-products operations
+  cohort and were deliberately not applied.
 
 ## Not done, and why
 
@@ -44,7 +43,6 @@ app reads the new tables defensively, so features degrade quietly until they are
 
 None of this can be done from a development machine.
 
-- Approve and apply migrations `0060`, `0065` and `0066`.
 - Billing, secret rotation, and the TOTP / `circles_admin` setup.
 - The age-verification provider.
 - Physical iOS and Android camera, microphone and two-party live tests (`docs/device-test-plan.md`).

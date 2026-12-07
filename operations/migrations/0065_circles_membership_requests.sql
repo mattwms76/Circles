@@ -1,4 +1,4 @@
--- PREPARED ONLY. Not applied live. Needs explicit postgres owner approval.
+-- APPLIED live on 7 Dec 2026 with postgres owner approval. Do not run it again.
 -- Owners and moderators are told when someone asks to join (membership_requested).
 -- Until this replaces the activity kind check, that insert fails and the join rolls back.
 -- Existing rows already satisfy the wider list, so the constraint is validated immediately.

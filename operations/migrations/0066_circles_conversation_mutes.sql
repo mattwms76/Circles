@@ -1,6 +1,6 @@
 -- Per-person mute for a conversation (a busy circle chat).
--- PREPARED ONLY -- not applied live. Application requires explicit postgres owner approval
--- (SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session).
+-- APPLIED live on 7 Dec 2026 with postgres owner approval. Do not run it again.
+-- (Application needed SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session.)
 --
 -- A muted conversation still delivers messages and realtime updates; only the push notification
 -- for new messages is skipped. The app reads this table defensively, so until the migration is

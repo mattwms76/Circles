@@ -9,8 +9,8 @@ const thread = read("server/social-messages-thread.ts");
 const service = read("server/conversation-mutes.ts");
 
 describe("conversation mutes", () => {
-  it("prepares an owner-approved table with row security and runtime grants", () => {
-    expect(migration).toContain("PREPARED ONLY");
+  it("defines an owner-approved table with row security and runtime grants", () => {
+    expect(migration).toContain("APPLIED live on 7 Dec 2026");
     expect(migration).toContain("DBPOLICY_OWNER_APPROVED_V1");
     expect(migration).toContain(
       'CREATE TABLE IF NOT EXISTS circles_app."conversationMutes"',
