@@ -6,6 +6,7 @@ import {
   ActivityPreferencesPanel,
 } from "@/components/activity-preferences";
 import { AppShell } from "@/components/app-shell";
+import { PushPermissionCard } from "@/components/push-permission-card";
 import { useCircles } from "@/hooks/circles-context";
 import { InPageBackControl } from "../../hooks/use-shell-back-control";
 import { ACTIVITY_PREFERENCES_LOAD_ERROR } from "@/lib/activity-repairs";
@@ -79,6 +80,7 @@ export default function ActivityPreferencesScreen() {
           <T variant="body" style={{ color: C.secondary }}>
             {t("activity.makeUpdatesFitTheWayYou")}
           </T>
+          <PushPermissionCard viewerId={user.id} />
           <ActivityPreferencesPanel
             key={activityScopeKey({ viewerId: user.id })}
             viewerId={user.id}

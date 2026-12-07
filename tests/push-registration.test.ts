@@ -89,3 +89,30 @@ describe("native installation credential lifecycle", () => {
     expect(register).not.toHaveBeenCalled();
   });
 });
+
+describe("push permission prompt timing", () => {
+  it("does not prompt on sign-in, but prompts once the member opts in", async () => {
+    const requestPermissionsAsync = vi.fn(async () => ({ granted: true }));
+    vi.doMock("expo-notifications", () => ({
+      getPermissionsAsync: async () => ({ granted: false, canAskAgain: true }),
+      requestPermissionsAsync,
+      getExpoPushTokenAsync: async () => ({
+        data: "ExponentPushToken[abcdefgh]",
+      }),
+    }));
+    const { registerForPushNotifications, enablePushNotifications } =
+      await import("../lib/push-registration");
+    const register = vi.fn(async () => ({}));
+
+    await expect(registerForPushNotifications(register, 1)).resolves.toBeNull();
+    expect(requestPermissionsAsync).not.toHaveBeenCalled();
+    expect(register).not.toHaveBeenCalled();
+
+    await expect(enablePushNotifications(register, 1)).resolves.toBe(
+      "ExponentPushToken[abcdefgh]",
+    );
+    expect(requestPermissionsAsync).toHaveBeenCalledTimes(1);
+    expect(register).toHaveBeenCalledTimes(1);
+    vi.doUnmock("expo-notifications");
+  });
+});

@@ -1,4 +1,12 @@
 export const activity = {
+  phoneNotifications: "Phone notifications",
+  phoneNotificationsExplain:
+    "Get a nudge on your phone for replies, join approvals and messages. We’ll only ask your phone for permission when you turn this on.",
+  phoneNotificationsOn: "Notifications are on for this phone.",
+  phoneNotificationsBlocked:
+    "Notifications are turned off for Circles in your phone’s settings. You can turn them back on there.",
+  turnOnPhoneNotifications: "Turn on phone notifications",
+  openPhoneSettings: "Open phone settings",
   moderationUpdate: "Moderation update",
   yourAppealIsWithTheCircles: "Your appeal is with the circle’s moderators.",
   yourAppealWasReviewedAndThe:
