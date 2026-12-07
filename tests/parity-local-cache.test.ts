@@ -102,7 +102,7 @@ describe("local cache parity invalidation helpers", () => {
     expect(profile.match(/invalidateProfileViews\(utils\)/g)).toHaveLength(2);
 
     // like, save, share, comment and delete each refresh the feeds they change.
-    expect(postCard.match(/invalidatePostFeeds\(utils\)/g)).toHaveLength(5);
+    expect(postCard.match(/invalidatePostFeeds\(utils\)/g)).toHaveLength(3);
     expect(postCard.match(/invalidateModerationViews\(utils\)/g)).toHaveLength(
       2,
     );

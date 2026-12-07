@@ -1,4 +1,6 @@
 export const safety = {
+  weCouldntLoadBlockedAndMuted:
+    "We couldn’t load the people you’ve blocked or muted.",
   chooseAReasonToReport: "Choose a reason to report {targetLabel}",
   whyAreYouReportingThis: "Why are you reporting this?",
   reported: "Reported",

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { resolveFnd001QueryDisplayState } from "@/lib/fnd001-query-display-state";
 import { resolveD28012CirclePageDisplayStates } from "@/lib/circle-pages";
@@ -47,10 +46,6 @@ export function useCircleData(
     isFetching: home.isFetching,
   });
   const currentHome = homeUi.home;
-  const refetchHome = home.refetch;
-  useEffect(() => {
-    if (homeQueryEnabled) void refetchHome();
-  }, [homeQueryEnabled, homeScopeKey, refetchHome]);
   const circleDisplayState = resolveFnd001QueryDisplayState({
     isLoading: circle.isLoading,
     isError: circle.isError,

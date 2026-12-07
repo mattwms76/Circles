@@ -84,9 +84,53 @@ export function BlockedAndMutedPeople() {
   const { user, notify } = useCircles();
   const { utils, blocked, muted, unblock, unmute } =
     useBlockedAndMutedPeopleData({ user });
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const blockedItems = blocked.data ?? [];
   const mutedItems = muted.data ?? [];
+  const failed = blocked.isError || muted.isError;
+  if (failed && !blockedItems.length && !mutedItems.length) {
+    return (
+      <View style={{ gap: SPACE[8], marginTop: SPACE[20] }}>
+        <T variant="eyebrow" style={{ color: C.muted }}>
+          {t("safety.blockedAndMuted")}
+        </T>
+        <T variant="body">{t("safety.weCouldntLoadBlockedAndMuted")}</T>
+        <Button
+          title={t("common.tryAgain")}
+          secondary
+          onPress={() => {
+            void blocked.refetch();
+            void muted.refetch();
+          }}
+          style={{ alignSelf: "flex-start" }}
+        />
+      </View>
+    );
+  }
   if (!blockedItems.length && !mutedItems.length) return null;
+
+  const undo = async (
+    key: string,
+    run: () => Promise<unknown>,
+    failure: string,
+  ) => {
+    if (pendingKey) return;
+    setPendingKey(key);
+    try {
+      await run();
+      await Promise.all([
+        utils.social.blockedUsers.invalidate(),
+        utils.social.mutedUsers.invalidate(),
+        utils.social.feedPage.invalidate(),
+        utils.social.profilesPage.invalidate(),
+        utils.social.conversationsPage.invalidate(),
+      ]);
+    } catch {
+      notify(failure);
+    } finally {
+      setPendingKey(null);
+    }
+  };
 
   return (
     <View style={{ gap: SPACE[12], marginTop: SPACE[20] }}>
@@ -105,11 +149,14 @@ export function BlockedAndMutedPeople() {
             title={t("safety.unblock")}
             accessibilityLabel={t("safety.unblock2", { name: item.name })}
             secondary
+            loading={pendingKey === `b${item.userId}`}
+            disabled={pendingKey !== null}
             onPress={() =>
-              void unblock
-                .mutateAsync({ userId: item.userId })
-                .then(() => utils.invalidate())
-                .catch(() => notify(t("safety.couldntUnblockTryAgain")))
+              void undo(
+                `b${item.userId}`,
+                () => unblock.mutateAsync({ userId: item.userId }),
+                t("safety.couldntUnblockTryAgain"),
+              )
             }
           />
         </View>
@@ -126,11 +173,14 @@ export function BlockedAndMutedPeople() {
             title={t("safety.unmute")}
             accessibilityLabel={t("safety.unmute2", { name: item.name })}
             secondary
+            loading={pendingKey === `m${item.userId}`}
+            disabled={pendingKey !== null}
             onPress={() =>
-              void unmute
-                .mutateAsync({ userId: item.userId })
-                .then(() => utils.invalidate())
-                .catch(() => notify(t("safety.couldntUnmuteTryAgain")))
+              void undo(
+                `m${item.userId}`,
+                () => unmute.mutateAsync({ userId: item.userId }),
+                t("safety.couldntUnmuteTryAgain"),
+              )
             }
           />
         </View>
