@@ -15,6 +15,9 @@ vi.mock("react", async (importOriginal) => ({
   useRef: <T>(value: T) => ({ current: value }),
   useEffect: () => {},
 }));
+vi.mock("../hooks/use-offline-message-flush", () => ({
+  useOfflineMessageFlush: () => undefined,
+}));
 vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));

@@ -9,6 +9,9 @@ import { resolveAppNavigationSection } from "../lib/app-navigation-state";
 vi.mock("../components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));
+vi.mock("../hooks/use-offline-message-flush", () => ({
+  useOfflineMessageFlush: () => undefined,
+}));
 vi.mock("@/components/screen-metadata", () => ({
   ScreenMetadata: "ScreenMetadata",
 }));

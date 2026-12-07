@@ -1,4 +1,6 @@
 export const chat = {
+  savedWillSendWhenYoureBack:
+    "You're offline. Your message is saved and will send when you're back online.",
   someoneIsTyping: "Typing…",
   fewPeopleAreTyping: "A few people are typing…",
   keepTheConversationGoing: "KEEP THE CONVERSATION GOING",
