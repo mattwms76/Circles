@@ -7,9 +7,11 @@ import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
 import { MAX_MESSAGE_TEXT_LENGTH } from "@/lib/messaging-state";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { t } from "../../lib/i18n";
+import { setChatReply, useChatReply } from "../../lib/chat-reply";
 
 export function ChatComposerArea({
   asset,
+  conversationId,
   chatAuthorityLocked,
   deliveryUncertain,
   insets,
@@ -24,6 +26,7 @@ export function ChatComposerArea({
 }: Pick<
   ChatScreenModel,
   | "asset"
+  | "conversationId"
   | "chatAuthorityLocked"
   | "deliveryUncertain"
   | "insets"
@@ -36,8 +39,33 @@ export function ChatComposerArea({
   | "setText"
   | "text"
 >) {
+  const replyTarget = useChatReply(conversationId);
   return (
     <>
+      {!chatAuthorityLocked && replyTarget && (
+        <View
+          style={[
+            s.row,
+            { paddingHorizontal: 22, gap: 10, paddingVertical: 8 },
+          ]}
+        >
+          <Icon name="arrow-undo-outline" color={C.muted} size={16} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T variant="meta" style={{ color: C.muted }}>
+              {t("chat.replyingTo", { name: replyTarget.authorName })}
+            </T>
+            <T variant="meta" style={{ color: C.ink }}>
+              {replyTarget.text ||
+                (replyTarget.hasMedia ? t("chat.repliedToPhoto") : "")}
+            </T>
+          </View>
+          <IconButton
+            icon="close"
+            label={t("chat.cancelReply")}
+            onPress={() => setChatReply(conversationId, null)}
+          />
+        </View>
+      )}
       {!chatAuthorityLocked && asset && (
         <View
           style={[

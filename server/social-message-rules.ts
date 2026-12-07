@@ -77,6 +77,30 @@ export function messageReadForViewer(input: {
   );
 }
 
+/**
+ * "Seen by N" for a circle chat: how many other approved members have read through your message.
+ * Only the author sees it, and direct chats keep the plain Seen/Sent state instead.
+ */
+export function messageSeenByCount(input: {
+  authorId: number;
+  viewerId: number;
+  kind: "direct" | "circle";
+  messageId: number;
+  participants: ReadReceiptParticipant[];
+}): number | undefined {
+  if (input.kind !== "circle" || input.authorId !== input.viewerId)
+    return undefined;
+  return input.participants.filter(
+    (participant) =>
+      participant.userId !== input.authorId &&
+      participant.approved === true &&
+      messageIsReadThroughWatermark(
+        input.messageId,
+        participant.lastReadMessageId,
+      ),
+  ).length;
+}
+
 export function hasMessageContent(
   text: string,
   media?: string | null,

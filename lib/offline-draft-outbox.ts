@@ -25,6 +25,7 @@ export type OfflineDraftItem =
       kind: "message";
       conversationId: number;
       text: string;
+      replyToMessageId?: number;
       queuedAt: number;
     };
 
@@ -110,7 +111,13 @@ export function enqueueOfflineDraft(
   draft:
     | { id: string; kind: "post"; text: string; circleId?: number | null }
     | { id: string; kind: "comment"; postId: number; text: string }
-    | { id: string; kind: "message"; conversationId: number; text: string },
+    | {
+        id: string;
+        kind: "message";
+        conversationId: number;
+        text: string;
+        replyToMessageId?: number;
+      },
   now = Date.now(),
 ): OfflineDraftItem | null {
   if (!isPositiveSafeId(actorId)) return null;
@@ -139,6 +146,9 @@ export function enqueueOfflineDraft(
       kind: "message",
       conversationId: draft.conversationId,
       text,
+      ...(draft.replyToMessageId && isPositiveSafeId(draft.replyToMessageId)
+        ? { replyToMessageId: draft.replyToMessageId }
+        : {}),
       queuedAt: now,
     };
   }

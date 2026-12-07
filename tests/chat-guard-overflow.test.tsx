@@ -122,10 +122,21 @@ vi.mock("@/hooks/circles-context", () => ({
     user: scenario.user,
   }),
 }));
+vi.mock("../lib/chat-reply", () => ({
+  getChatReply: () => null,
+  setChatReply: () => undefined,
+  useChatReply: () => null,
+}));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     social: {
       conversations: { useQuery: () => scenario.conversations },
+      searchMessages: {
+        useQuery: () => ({ data: [], isLoading: false, isError: false }),
+      },
+      reactToMessage: {
+        useMutation: () => ({ mutate: () => undefined, isPending: false }),
+      },
       markRead: { useMutation: () => scenario.mutation },
       messages: { useInfiniteQuery: () => scenario.messages },
       sendMessage: { useMutation: () => scenario.mutation },

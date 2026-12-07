@@ -168,26 +168,38 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
      },
      "children": [
       {
-       "type": "ScrollView",
+       "type": "Pressable",
        "props": {
-        "showsHorizontalScrollIndicator": false,
-        "showsVerticalScrollIndicator": false,
-        "ref": {
-         "current": null
-        },
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Search this conversation",
         "style": {
-         "flex": 1
-        },
-        "scrollEventThrottle": 64,
-        "onLayout": "[fn]",
-        "onScroll": "[fn]",
-        "onContentSizeChange": "[fn]",
-        "keyboardShouldPersistTaps": "handled",
-        "keyboardDismissMode": "interactive",
-        "contentContainerStyle": {
-         "padding": 22,
-         "gap": 20,
-         "flexGrow": 1
+         "alignSelf": "flex-end",
+         "minHeight": 44,
+         "minWidth": 44,
+         "alignItems": "center",
+         "justifyContent": "center",
+         "paddingHorizontal": 12
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "search-outline",
+          "color": "#4D5948",
+          "size": 20
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "display": "flex"
         }
        },
        "children": [
@@ -195,152 +207,228 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
          "type": "View",
          "props": {
           "style": {
-           "alignItems": "center",
-           "marginBottom": 15
+           "flex": 1
           }
          },
          "children": [
           {
-           "type": "T",
+           "type": "ScrollView",
            "props": {
-            "style": {}
-           },
-           "children": [
-            "GOOD CONVERSATIONS START WITH KINDNESS"
-           ]
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
+            "showsHorizontalScrollIndicator": false,
+            "showsVerticalScrollIndicator": false,
+            "ref": {
+             "current": null
+            },
             "style": {
-             "flexShrink": 0,
-             "marginBottom": 24
+             "flex": 1
+            },
+            "scrollEventThrottle": 64,
+            "onLayout": "[fn]",
+            "onScroll": "[fn]",
+            "onContentSizeChange": "[fn]",
+            "keyboardShouldPersistTaps": "handled",
+            "keyboardDismissMode": "interactive",
+            "contentContainerStyle": {
+             "padding": 22,
+             "gap": 20,
+             "flexGrow": 1
             }
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "type": "View",
              "props": {
-              "uri": null,
-              "name": "Bo Lane",
-              "size": 27,
-              "userId": 72
-             },
-             "children": null
-            }
-           ]
-          },
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-start",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "T",
-             "props": {
-              "variant": "meta",
-              "style": [
-               {
-                "color": "#4D5948",
-                "minWidth": 0,
-                "maxWidth": "100%"
-               },
-               {}
-              ]
+              "style": {
+               "alignItems": "center",
+               "marginBottom": 15
+              }
              },
              "children": [
-              "Bo Lane"
+              {
+               "type": "T",
+               "props": {
+                "style": {}
+               },
+               "children": [
+                "GOOD CONVERSATIONS START WITH KINDNESS"
+               ]
+              }
              ]
             },
             {
              "type": "View",
              "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
-                 "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 0,
+                 "marginBottom": 24
                 }
                },
                "children": [
                 {
+                 "type": "UserAvatar",
+                 "props": {
+                  "uri": null,
+                  "name": "Bo Lane",
+                  "size": 27,
+                  "userId": 72
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "maxWidth": "80%",
+                 "minWidth": 0,
+                 "flexShrink": 1,
+                 "alignItems": "flex-start",
+                 "gap": 6
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "meta",
+                  "style": [
+                   {
+                    "color": "#4D5948",
+                    "minWidth": 0,
+                    "maxWidth": "100%"
+                   },
+                   {}
+                  ]
+                 },
+                 "children": [
+                  "Bo Lane"
+                 ]
+                },
+                {
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#FFFFFF",
-                   "borderWidth": 1,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 17,
-                   "borderBottomLeftRadius": 4,
-                   "minWidth": 0,
+                   "flexDirection": "row",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#FFFFFF",
+                       "borderWidth": 1,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 17,
+                       "borderBottomLeftRadius": 4,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "color": "#283126",
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Ari"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "color": "#283126",
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Ari"
+                    "1h ago"
                    ]
                   }
                  ]
@@ -348,17 +436,69 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 1,
+                "own": false,
+                "copyableText": "Hi Ari",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
+                "onClose": "[fn]",
+                "title": "Message from Bo Lane",
+                "triggerRef": {
+                 "current": null
+                }
                },
                "children": null
               }
@@ -367,104 +507,24 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
             {
              "type": "View",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "1h ago"
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 1,
-            "own": false,
-            "copyableText": "Hi Ari",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Message from Bo Lane",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row-reverse",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-end",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "View",
-             "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row-reverse",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
+                 "maxWidth": "80%",
                  "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 1,
+                 "alignItems": "flex-end",
+                 "gap": 6
                 }
                },
                "children": [
@@ -472,35 +532,134 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#A53728",
-                   "borderWidth": 0,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 4,
-                   "borderBottomLeftRadius": 17,
-                   "minWidth": 0,
+                   "flexDirection": "row-reverse",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#A53728",
+                       "borderWidth": 0,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 4,
+                       "borderBottomLeftRadius": 17,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Bo"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Bo"
+                    "1h ago"
+                   ]
+                  },
+                  {
+                   "type": "Icon",
+                   "props": {
+                    "name": "checkmark-done",
+                    "color": "#718569",
+                    "size": 12
+                   },
+                   "children": null
+                  },
+                  {
+                   "type": "T",
+                   "props": {
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
+                   },
+                   "children": [
+                    "Seen"
                    ]
                   }
                  ]
@@ -508,86 +667,75 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 2,
+                "own": true,
+                "copyableText": "Hi Bo",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
-               },
-               "children": null
-              }
-             ]
-            },
-            {
-             "type": "View",
-             "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
+                "onClose": "[fn]",
+                "title": "Your message",
+                "triggerRef": {
+                 "current": null
                 }
                },
-               "children": [
-                "1h ago"
-               ]
-              },
-              {
-               "type": "Icon",
-               "props": {
-                "name": "checkmark-done",
-                "color": "#718569",
-                "size": 12
-               },
                "children": null
-              },
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "Seen"
-               ]
               }
              ]
             }
            ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 2,
-            "own": true,
-            "copyableText": "Hi Bo",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Your message",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
           }
          ]
         }
@@ -870,26 +1018,38 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
      },
      "children": [
       {
-       "type": "ScrollView",
+       "type": "Pressable",
        "props": {
-        "showsHorizontalScrollIndicator": false,
-        "showsVerticalScrollIndicator": false,
-        "ref": {
-         "current": null
-        },
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Search this conversation",
         "style": {
-         "flex": 1
-        },
-        "scrollEventThrottle": 64,
-        "onLayout": "[fn]",
-        "onScroll": "[fn]",
-        "onContentSizeChange": "[fn]",
-        "keyboardShouldPersistTaps": "handled",
-        "keyboardDismissMode": "interactive",
-        "contentContainerStyle": {
-         "padding": 22,
-         "gap": 20,
-         "flexGrow": 1
+         "alignSelf": "flex-end",
+         "minHeight": 44,
+         "minWidth": 44,
+         "alignItems": "center",
+         "justifyContent": "center",
+         "paddingHorizontal": 12
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "search-outline",
+          "color": "#4D5948",
+          "size": 20
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "display": "flex"
         }
        },
        "children": [
@@ -897,189 +1057,265 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
          "type": "View",
          "props": {
           "style": {
-           "alignItems": "center",
-           "marginBottom": 15
+           "flex": 1
           }
          },
          "children": [
           {
-           "type": "T",
+           "type": "ScrollView",
            "props": {
-            "style": {}
-           },
-           "children": [
-            "GOOD CONVERSATIONS START WITH KINDNESS"
-           ]
-          }
-         ]
-        },
-        {
-         "type": "Pressable",
-         "props": {
-          "disabled": false,
-          "onPress": "[fn]",
-          "accessibilityRole": "button",
-          "accessibilityLabel": "Load earlier messages",
-          "accessibilityState": {
-           "disabled": false,
-           "busy": false
-          },
-          "aria-disabled": false,
-          "aria-busy": false,
-          "style": {
-           "alignSelf": "center",
-           "minHeight": 44,
-           "paddingHorizontal": 12,
-           "justifyContent": "center",
-           "opacity": 1
-          }
-         },
-         "children": [
-          {
-           "type": "T",
-           "props": {
+            "showsHorizontalScrollIndicator": false,
+            "showsVerticalScrollIndicator": false,
+            "ref": {
+             "current": null
+            },
             "style": {
-             "color": "#A53728",
-             "fontSize": 12,
-             "fontWeight": "700"
-            }
-           },
-           "children": [
-            "Load earlier messages"
-           ]
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "flexShrink": 0,
-             "marginBottom": 24
+             "flex": 1
+            },
+            "scrollEventThrottle": 64,
+            "onLayout": "[fn]",
+            "onScroll": "[fn]",
+            "onContentSizeChange": "[fn]",
+            "keyboardShouldPersistTaps": "handled",
+            "keyboardDismissMode": "interactive",
+            "contentContainerStyle": {
+             "padding": 22,
+             "gap": 20,
+             "flexGrow": 1
             }
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "type": "View",
              "props": {
-              "uri": null,
-              "name": "Bo Lane",
-              "size": 27,
-              "userId": 72
-             },
-             "children": null
-            }
-           ]
-          },
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-start",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "T",
-             "props": {
-              "variant": "meta",
-              "style": [
-               {
-                "color": "#4D5948",
-                "minWidth": 0,
-                "maxWidth": "100%"
-               },
-               {}
-              ]
+              "style": {
+               "alignItems": "center",
+               "marginBottom": 15
+              }
              },
              "children": [
-              "Bo Lane"
+              {
+               "type": "T",
+               "props": {
+                "style": {}
+               },
+               "children": [
+                "GOOD CONVERSATIONS START WITH KINDNESS"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "disabled": false,
+              "onPress": "[fn]",
+              "accessibilityRole": "button",
+              "accessibilityLabel": "Load earlier messages",
+              "accessibilityState": {
+               "disabled": false,
+               "busy": false
+              },
+              "aria-disabled": false,
+              "aria-busy": false,
+              "style": {
+               "alignSelf": "center",
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "justifyContent": "center",
+               "opacity": 1
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#A53728",
+                 "fontSize": 12,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Load earlier messages"
+               ]
+              }
              ]
             },
             {
              "type": "View",
              "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
-                 "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 0,
+                 "marginBottom": 24
                 }
                },
                "children": [
                 {
+                 "type": "UserAvatar",
+                 "props": {
+                  "uri": null,
+                  "name": "Bo Lane",
+                  "size": 27,
+                  "userId": 72
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "maxWidth": "80%",
+                 "minWidth": 0,
+                 "flexShrink": 1,
+                 "alignItems": "flex-start",
+                 "gap": 6
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "meta",
+                  "style": [
+                   {
+                    "color": "#4D5948",
+                    "minWidth": 0,
+                    "maxWidth": "100%"
+                   },
+                   {}
+                  ]
+                 },
+                 "children": [
+                  "Bo Lane"
+                 ]
+                },
+                {
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#FFFFFF",
-                   "borderWidth": 1,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 17,
-                   "borderBottomLeftRadius": 4,
-                   "minWidth": 0,
+                   "flexDirection": "row",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#FFFFFF",
+                       "borderWidth": 1,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 17,
+                       "borderBottomLeftRadius": 4,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "color": "#283126",
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Ari"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "color": "#283126",
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Ari"
+                    "1h ago"
                    ]
                   }
                  ]
@@ -1087,17 +1323,69 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 1,
+                "own": false,
+                "copyableText": "Hi Ari",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
+                "onClose": "[fn]",
+                "title": "Message from Bo Lane",
+                "triggerRef": {
+                 "current": null
+                }
                },
                "children": null
               }
@@ -1106,104 +1394,24 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
             {
              "type": "View",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "1h ago"
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 1,
-            "own": false,
-            "copyableText": "Hi Ari",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Message from Bo Lane",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row-reverse",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-end",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "View",
-             "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row-reverse",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
+                 "maxWidth": "80%",
                  "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 1,
+                 "alignItems": "flex-end",
+                 "gap": 6
                 }
                },
                "children": [
@@ -1211,35 +1419,134 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#A53728",
-                   "borderWidth": 0,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 4,
-                   "borderBottomLeftRadius": 17,
-                   "minWidth": 0,
+                   "flexDirection": "row-reverse",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#A53728",
+                       "borderWidth": 0,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 4,
+                       "borderBottomLeftRadius": 17,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Bo"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Bo"
+                    "1h ago"
+                   ]
+                  },
+                  {
+                   "type": "Icon",
+                   "props": {
+                    "name": "checkmark-done",
+                    "color": "#718569",
+                    "size": 12
+                   },
+                   "children": null
+                  },
+                  {
+                   "type": "T",
+                   "props": {
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
+                   },
+                   "children": [
+                    "Seen"
                    ]
                   }
                  ]
@@ -1247,86 +1554,75 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 2,
+                "own": true,
+                "copyableText": "Hi Bo",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
-               },
-               "children": null
-              }
-             ]
-            },
-            {
-             "type": "View",
-             "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
+                "onClose": "[fn]",
+                "title": "Your message",
+                "triggerRef": {
+                 "current": null
                 }
                },
-               "children": [
-                "1h ago"
-               ]
-              },
-              {
-               "type": "Icon",
-               "props": {
-                "name": "checkmark-done",
-                "color": "#718569",
-                "size": 12
-               },
                "children": null
-              },
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "Seen"
-               ]
               }
              ]
             }
            ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 2,
-            "own": true,
-            "copyableText": "Hi Bo",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Your message",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
           }
          ]
         }
@@ -1586,26 +1882,38 @@ exports[`Chat screen characterisation > offers retry when loading older messages
      },
      "children": [
       {
-       "type": "ScrollView",
+       "type": "Pressable",
        "props": {
-        "showsHorizontalScrollIndicator": false,
-        "showsVerticalScrollIndicator": false,
-        "ref": {
-         "current": null
-        },
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Search this conversation",
         "style": {
-         "flex": 1
-        },
-        "scrollEventThrottle": 64,
-        "onLayout": "[fn]",
-        "onScroll": "[fn]",
-        "onContentSizeChange": "[fn]",
-        "keyboardShouldPersistTaps": "handled",
-        "keyboardDismissMode": "interactive",
-        "contentContainerStyle": {
-         "padding": 22,
-         "gap": 20,
-         "flexGrow": 1
+         "alignSelf": "flex-end",
+         "minHeight": 44,
+         "minWidth": 44,
+         "alignItems": "center",
+         "justifyContent": "center",
+         "paddingHorizontal": 12
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "search-outline",
+          "color": "#4D5948",
+          "size": 20
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "display": "flex"
         }
        },
        "children": [
@@ -1613,189 +1921,265 @@ exports[`Chat screen characterisation > offers retry when loading older messages
          "type": "View",
          "props": {
           "style": {
-           "alignItems": "center",
-           "marginBottom": 15
+           "flex": 1
           }
          },
          "children": [
           {
-           "type": "T",
+           "type": "ScrollView",
            "props": {
-            "style": {}
-           },
-           "children": [
-            "GOOD CONVERSATIONS START WITH KINDNESS"
-           ]
-          }
-         ]
-        },
-        {
-         "type": "Pressable",
-         "props": {
-          "disabled": false,
-          "onPress": "[fn]",
-          "accessibilityRole": "button",
-          "accessibilityLabel": "Retry loading earlier messages",
-          "accessibilityState": {
-           "disabled": false,
-           "busy": false
-          },
-          "aria-disabled": false,
-          "aria-busy": false,
-          "style": {
-           "alignSelf": "center",
-           "minHeight": 44,
-           "paddingHorizontal": 12,
-           "justifyContent": "center",
-           "opacity": 1
-          }
-         },
-         "children": [
-          {
-           "type": "T",
-           "props": {
+            "showsHorizontalScrollIndicator": false,
+            "showsVerticalScrollIndicator": false,
+            "ref": {
+             "current": null
+            },
             "style": {
-             "color": "#4D5948",
-             "fontSize": 12,
-             "fontWeight": "700"
-            }
-           },
-           "children": [
-            "Could not load earlier messages. Try again."
-           ]
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "flexShrink": 0,
-             "marginBottom": 24
+             "flex": 1
+            },
+            "scrollEventThrottle": 64,
+            "onLayout": "[fn]",
+            "onScroll": "[fn]",
+            "onContentSizeChange": "[fn]",
+            "keyboardShouldPersistTaps": "handled",
+            "keyboardDismissMode": "interactive",
+            "contentContainerStyle": {
+             "padding": 22,
+             "gap": 20,
+             "flexGrow": 1
             }
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "type": "View",
              "props": {
-              "uri": null,
-              "name": "Bo Lane",
-              "size": 27,
-              "userId": 72
-             },
-             "children": null
-            }
-           ]
-          },
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-start",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "T",
-             "props": {
-              "variant": "meta",
-              "style": [
-               {
-                "color": "#4D5948",
-                "minWidth": 0,
-                "maxWidth": "100%"
-               },
-               {}
-              ]
+              "style": {
+               "alignItems": "center",
+               "marginBottom": 15
+              }
              },
              "children": [
-              "Bo Lane"
+              {
+               "type": "T",
+               "props": {
+                "style": {}
+               },
+               "children": [
+                "GOOD CONVERSATIONS START WITH KINDNESS"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Pressable",
+             "props": {
+              "disabled": false,
+              "onPress": "[fn]",
+              "accessibilityRole": "button",
+              "accessibilityLabel": "Retry loading earlier messages",
+              "accessibilityState": {
+               "disabled": false,
+               "busy": false
+              },
+              "aria-disabled": false,
+              "aria-busy": false,
+              "style": {
+               "alignSelf": "center",
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "justifyContent": "center",
+               "opacity": 1
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {
+                 "color": "#4D5948",
+                 "fontSize": 12,
+                 "fontWeight": "700"
+                }
+               },
+               "children": [
+                "Could not load earlier messages. Try again."
+               ]
+              }
              ]
             },
             {
              "type": "View",
              "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
-                 "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 0,
+                 "marginBottom": 24
                 }
                },
                "children": [
                 {
+                 "type": "UserAvatar",
+                 "props": {
+                  "uri": null,
+                  "name": "Bo Lane",
+                  "size": 27,
+                  "userId": 72
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "maxWidth": "80%",
+                 "minWidth": 0,
+                 "flexShrink": 1,
+                 "alignItems": "flex-start",
+                 "gap": 6
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "meta",
+                  "style": [
+                   {
+                    "color": "#4D5948",
+                    "minWidth": 0,
+                    "maxWidth": "100%"
+                   },
+                   {}
+                  ]
+                 },
+                 "children": [
+                  "Bo Lane"
+                 ]
+                },
+                {
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#FFFFFF",
-                   "borderWidth": 1,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 17,
-                   "borderBottomLeftRadius": 4,
-                   "minWidth": 0,
+                   "flexDirection": "row",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#FFFFFF",
+                       "borderWidth": 1,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 17,
+                       "borderBottomLeftRadius": 4,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "color": "#283126",
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Ari"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "color": "#283126",
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Ari"
+                    "1h ago"
                    ]
                   }
                  ]
@@ -1803,17 +2187,69 @@ exports[`Chat screen characterisation > offers retry when loading older messages
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 1,
+                "own": false,
+                "copyableText": "Hi Ari",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
+                "onClose": "[fn]",
+                "title": "Message from Bo Lane",
+                "triggerRef": {
+                 "current": null
+                }
                },
                "children": null
               }
@@ -1822,104 +2258,24 @@ exports[`Chat screen characterisation > offers retry when loading older messages
             {
              "type": "View",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "1h ago"
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 1,
-            "own": false,
-            "copyableText": "Hi Ari",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Message from Bo Lane",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row-reverse",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-end",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "View",
-             "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row-reverse",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
+                 "maxWidth": "80%",
                  "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 1,
+                 "alignItems": "flex-end",
+                 "gap": 6
                 }
                },
                "children": [
@@ -1927,35 +2283,134 @@ exports[`Chat screen characterisation > offers retry when loading older messages
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#A53728",
-                   "borderWidth": 0,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 4,
-                   "borderBottomLeftRadius": 17,
-                   "minWidth": 0,
+                   "flexDirection": "row-reverse",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#A53728",
+                       "borderWidth": 0,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 4,
+                       "borderBottomLeftRadius": 17,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Bo"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Bo"
+                    "1h ago"
+                   ]
+                  },
+                  {
+                   "type": "Icon",
+                   "props": {
+                    "name": "checkmark-done",
+                    "color": "#718569",
+                    "size": 12
+                   },
+                   "children": null
+                  },
+                  {
+                   "type": "T",
+                   "props": {
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
+                   },
+                   "children": [
+                    "Seen"
                    ]
                   }
                  ]
@@ -1963,86 +2418,75 @@ exports[`Chat screen characterisation > offers retry when loading older messages
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 2,
+                "own": true,
+                "copyableText": "Hi Bo",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
-               },
-               "children": null
-              }
-             ]
-            },
-            {
-             "type": "View",
-             "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
+                "onClose": "[fn]",
+                "title": "Your message",
+                "triggerRef": {
+                 "current": null
                 }
                },
-               "children": [
-                "1h ago"
-               ]
-              },
-              {
-               "type": "Icon",
-               "props": {
-                "name": "checkmark-done",
-                "color": "#718569",
-                "size": 12
-               },
                "children": null
-              },
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "Seen"
-               ]
               }
              ]
             }
            ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 2,
-            "own": true,
-            "copyableText": "Hi Bo",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Your message",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
           }
          ]
         }
@@ -2311,26 +2755,38 @@ exports[`Chat screen characterisation > renders an empty thread 1`] = `
      },
      "children": [
       {
-       "type": "ScrollView",
+       "type": "Pressable",
        "props": {
-        "showsHorizontalScrollIndicator": false,
-        "showsVerticalScrollIndicator": false,
-        "ref": {
-         "current": null
-        },
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Search this conversation",
         "style": {
-         "flex": 1
-        },
-        "scrollEventThrottle": 64,
-        "onLayout": "[fn]",
-        "onScroll": "[fn]",
-        "onContentSizeChange": "[fn]",
-        "keyboardShouldPersistTaps": "handled",
-        "keyboardDismissMode": "interactive",
-        "contentContainerStyle": {
-         "padding": 22,
-         "gap": 20,
-         "flexGrow": 1
+         "alignSelf": "flex-end",
+         "minHeight": 44,
+         "minWidth": 44,
+         "alignItems": "center",
+         "justifyContent": "center",
+         "paddingHorizontal": 12
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "search-outline",
+          "color": "#4D5948",
+          "size": 20
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "display": "flex"
         }
        },
        "children": [
@@ -2338,31 +2794,67 @@ exports[`Chat screen characterisation > renders an empty thread 1`] = `
          "type": "View",
          "props": {
           "style": {
-           "alignItems": "center",
-           "marginBottom": 15
+           "flex": 1
           }
          },
          "children": [
           {
-           "type": "T",
+           "type": "ScrollView",
            "props": {
-            "style": {}
+            "showsHorizontalScrollIndicator": false,
+            "showsVerticalScrollIndicator": false,
+            "ref": {
+             "current": null
+            },
+            "style": {
+             "flex": 1
+            },
+            "scrollEventThrottle": 64,
+            "onLayout": "[fn]",
+            "onScroll": "[fn]",
+            "onContentSizeChange": "[fn]",
+            "keyboardShouldPersistTaps": "handled",
+            "keyboardDismissMode": "interactive",
+            "contentContainerStyle": {
+             "padding": 22,
+             "gap": 20,
+             "flexGrow": 1
+            }
            },
            "children": [
-            "GOOD CONVERSATIONS START WITH KINDNESS"
+            {
+             "type": "View",
+             "props": {
+              "style": {
+               "alignItems": "center",
+               "marginBottom": 15
+              }
+             },
+             "children": [
+              {
+               "type": "T",
+               "props": {
+                "style": {}
+               },
+               "children": [
+                "GOOD CONVERSATIONS START WITH KINDNESS"
+               ]
+              }
+             ]
+            },
+            {
+             "type": "Empty",
+             "props": {
+              "headingLevel": 2,
+              "icon": "chatbubble-outline",
+              "title": "A hello goes a long way.",
+              "text": "You’re connected. Start the conversation."
+             },
+             "children": null
+            }
            ]
           }
          ]
-        },
-        {
-         "type": "Empty",
-         "props": {
-          "headingLevel": 2,
-          "icon": "chatbubble-outline",
-          "title": "A hello goes a long way.",
-          "text": "You’re connected. Start the conversation."
-         },
-         "children": null
         }
        ]
       }
@@ -3153,26 +3645,38 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
      },
      "children": [
       {
-       "type": "ScrollView",
+       "type": "Pressable",
        "props": {
-        "showsHorizontalScrollIndicator": false,
-        "showsVerticalScrollIndicator": false,
-        "ref": {
-         "current": null
-        },
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Search this conversation",
         "style": {
-         "flex": 1
-        },
-        "scrollEventThrottle": 64,
-        "onLayout": "[fn]",
-        "onScroll": "[fn]",
-        "onContentSizeChange": "[fn]",
-        "keyboardShouldPersistTaps": "handled",
-        "keyboardDismissMode": "interactive",
-        "contentContainerStyle": {
-         "padding": 22,
-         "gap": 20,
-         "flexGrow": 1
+         "alignSelf": "flex-end",
+         "minHeight": 44,
+         "minWidth": 44,
+         "alignItems": "center",
+         "justifyContent": "center",
+         "paddingHorizontal": 12
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "search-outline",
+          "color": "#4D5948",
+          "size": 20
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "display": "flex"
         }
        },
        "children": [
@@ -3180,152 +3684,228 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
          "type": "View",
          "props": {
           "style": {
-           "alignItems": "center",
-           "marginBottom": 15
+           "flex": 1
           }
          },
          "children": [
           {
-           "type": "T",
+           "type": "ScrollView",
            "props": {
-            "style": {}
-           },
-           "children": [
-            "GOOD CONVERSATIONS START WITH KINDNESS"
-           ]
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
+            "showsHorizontalScrollIndicator": false,
+            "showsVerticalScrollIndicator": false,
+            "ref": {
+             "current": null
+            },
             "style": {
-             "flexShrink": 0,
-             "marginBottom": 24
+             "flex": 1
+            },
+            "scrollEventThrottle": 64,
+            "onLayout": "[fn]",
+            "onScroll": "[fn]",
+            "onContentSizeChange": "[fn]",
+            "keyboardShouldPersistTaps": "handled",
+            "keyboardDismissMode": "interactive",
+            "contentContainerStyle": {
+             "padding": 22,
+             "gap": 20,
+             "flexGrow": 1
             }
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "type": "View",
              "props": {
-              "uri": null,
-              "name": "Bo Lane",
-              "size": 27,
-              "userId": 72
-             },
-             "children": null
-            }
-           ]
-          },
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-start",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "T",
-             "props": {
-              "variant": "meta",
-              "style": [
-               {
-                "color": "#4D5948",
-                "minWidth": 0,
-                "maxWidth": "100%"
-               },
-               {}
-              ]
+              "style": {
+               "alignItems": "center",
+               "marginBottom": 15
+              }
              },
              "children": [
-              "Bo Lane"
+              {
+               "type": "T",
+               "props": {
+                "style": {}
+               },
+               "children": [
+                "GOOD CONVERSATIONS START WITH KINDNESS"
+               ]
+              }
              ]
             },
             {
              "type": "View",
              "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
-                 "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 0,
+                 "marginBottom": 24
                 }
                },
                "children": [
                 {
+                 "type": "UserAvatar",
+                 "props": {
+                  "uri": null,
+                  "name": "Bo Lane",
+                  "size": 27,
+                  "userId": 72
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "maxWidth": "80%",
+                 "minWidth": 0,
+                 "flexShrink": 1,
+                 "alignItems": "flex-start",
+                 "gap": 6
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "meta",
+                  "style": [
+                   {
+                    "color": "#4D5948",
+                    "minWidth": 0,
+                    "maxWidth": "100%"
+                   },
+                   {}
+                  ]
+                 },
+                 "children": [
+                  "Bo Lane"
+                 ]
+                },
+                {
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#FFFFFF",
-                   "borderWidth": 1,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 17,
-                   "borderBottomLeftRadius": 4,
-                   "minWidth": 0,
+                   "flexDirection": "row",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#FFFFFF",
+                       "borderWidth": 1,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 17,
+                       "borderBottomLeftRadius": 4,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "color": "#283126",
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Ari"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "color": "#283126",
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Ari"
+                    "1h ago"
                    ]
                   }
                  ]
@@ -3333,17 +3913,69 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 1,
+                "own": false,
+                "copyableText": "Hi Ari",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
+                "onClose": "[fn]",
+                "title": "Message from Bo Lane",
+                "triggerRef": {
+                 "current": null
+                }
                },
                "children": null
               }
@@ -3352,104 +3984,24 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
             {
              "type": "View",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "1h ago"
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 1,
-            "own": false,
-            "copyableText": "Hi Ari",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Message from Bo Lane",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row-reverse",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-end",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "View",
-             "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row-reverse",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
+                 "maxWidth": "80%",
                  "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 1,
+                 "alignItems": "flex-end",
+                 "gap": 6
                 }
                },
                "children": [
@@ -3457,35 +4009,134 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#A53728",
-                   "borderWidth": 0,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 4,
-                   "borderBottomLeftRadius": 17,
-                   "minWidth": 0,
+                   "flexDirection": "row-reverse",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#A53728",
+                       "borderWidth": 0,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 4,
+                       "borderBottomLeftRadius": 17,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Bo"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Bo"
+                    "1h ago"
+                   ]
+                  },
+                  {
+                   "type": "Icon",
+                   "props": {
+                    "name": "checkmark-done",
+                    "color": "#718569",
+                    "size": 12
+                   },
+                   "children": null
+                  },
+                  {
+                   "type": "T",
+                   "props": {
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
+                   },
+                   "children": [
+                    "Seen"
                    ]
                   }
                  ]
@@ -3493,86 +4144,75 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 2,
+                "own": true,
+                "copyableText": "Hi Bo",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
-               },
-               "children": null
-              }
-             ]
-            },
-            {
-             "type": "View",
-             "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
+                "onClose": "[fn]",
+                "title": "Your message",
+                "triggerRef": {
+                 "current": null
                 }
                },
-               "children": [
-                "1h ago"
-               ]
-              },
-              {
-               "type": "Icon",
-               "props": {
-                "name": "checkmark-done",
-                "color": "#718569",
-                "size": 12
-               },
                "children": null
-              },
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "Seen"
-               ]
               }
              ]
             }
            ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 2,
-            "own": true,
-            "copyableText": "Hi Bo",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Your message",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
           }
          ]
         }
@@ -3897,26 +4537,38 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
      },
      "children": [
       {
-       "type": "ScrollView",
+       "type": "Pressable",
        "props": {
-        "showsHorizontalScrollIndicator": false,
-        "showsVerticalScrollIndicator": false,
-        "ref": {
-         "current": null
-        },
+        "onPress": "[fn]",
+        "accessibilityRole": "button",
+        "accessibilityLabel": "Search this conversation",
         "style": {
-         "flex": 1
-        },
-        "scrollEventThrottle": 64,
-        "onLayout": "[fn]",
-        "onScroll": "[fn]",
-        "onContentSizeChange": "[fn]",
-        "keyboardShouldPersistTaps": "handled",
-        "keyboardDismissMode": "interactive",
-        "contentContainerStyle": {
-         "padding": 22,
-         "gap": 20,
-         "flexGrow": 1
+         "alignSelf": "flex-end",
+         "minHeight": 44,
+         "minWidth": 44,
+         "alignItems": "center",
+         "justifyContent": "center",
+         "paddingHorizontal": 12
+        }
+       },
+       "children": [
+        {
+         "type": "Icon",
+         "props": {
+          "name": "search-outline",
+          "color": "#4D5948",
+          "size": 20
+         },
+         "children": null
+        }
+       ]
+      },
+      {
+       "type": "View",
+       "props": {
+        "style": {
+         "flex": 1,
+         "display": "flex"
         }
        },
        "children": [
@@ -3924,152 +4576,228 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
          "type": "View",
          "props": {
           "style": {
-           "alignItems": "center",
-           "marginBottom": 15
+           "flex": 1
           }
          },
          "children": [
           {
-           "type": "T",
+           "type": "ScrollView",
            "props": {
-            "style": {}
-           },
-           "children": [
-            "GOOD CONVERSATIONS START WITH KINDNESS"
-           ]
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
+            "showsHorizontalScrollIndicator": false,
+            "showsVerticalScrollIndicator": false,
+            "ref": {
+             "current": null
+            },
             "style": {
-             "flexShrink": 0,
-             "marginBottom": 24
+             "flex": 1
+            },
+            "scrollEventThrottle": 64,
+            "onLayout": "[fn]",
+            "onScroll": "[fn]",
+            "onContentSizeChange": "[fn]",
+            "keyboardShouldPersistTaps": "handled",
+            "keyboardDismissMode": "interactive",
+            "contentContainerStyle": {
+             "padding": 22,
+             "gap": 20,
+             "flexGrow": 1
             }
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "type": "View",
              "props": {
-              "uri": null,
-              "name": "Bo Lane",
-              "size": 27,
-              "userId": 72
-             },
-             "children": null
-            }
-           ]
-          },
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-start",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "T",
-             "props": {
-              "variant": "meta",
-              "style": [
-               {
-                "color": "#4D5948",
-                "minWidth": 0,
-                "maxWidth": "100%"
-               },
-               {}
-              ]
+              "style": {
+               "alignItems": "center",
+               "marginBottom": 15
+              }
              },
              "children": [
-              "Bo Lane"
+              {
+               "type": "T",
+               "props": {
+                "style": {}
+               },
+               "children": [
+                "GOOD CONVERSATIONS START WITH KINDNESS"
+               ]
+              }
              ]
             },
             {
              "type": "View",
              "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
-                 "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 0,
+                 "marginBottom": 24
                 }
                },
                "children": [
                 {
+                 "type": "UserAvatar",
+                 "props": {
+                  "uri": null,
+                  "name": "Bo Lane",
+                  "size": 27,
+                  "userId": 72
+                 },
+                 "children": null
+                }
+               ]
+              },
+              {
+               "type": "View",
+               "props": {
+                "style": {
+                 "maxWidth": "80%",
+                 "minWidth": 0,
+                 "flexShrink": 1,
+                 "alignItems": "flex-start",
+                 "gap": 6
+                }
+               },
+               "children": [
+                {
+                 "type": "T",
+                 "props": {
+                  "variant": "meta",
+                  "style": [
+                   {
+                    "color": "#4D5948",
+                    "minWidth": 0,
+                    "maxWidth": "100%"
+                   },
+                   {}
+                  ]
+                 },
+                 "children": [
+                  "Bo Lane"
+                 ]
+                },
+                {
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#FFFFFF",
-                   "borderWidth": 1,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 17,
-                   "borderBottomLeftRadius": 4,
-                   "minWidth": 0,
+                   "flexDirection": "row",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#FFFFFF",
+                       "borderWidth": 1,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 17,
+                       "borderBottomLeftRadius": 4,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "color": "#283126",
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Ari"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "color": "#283126",
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Ari"
+                    "1h ago"
                    ]
                   }
                  ]
@@ -4077,17 +4805,69 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 1,
+                "own": false,
+                "copyableText": "Hi Ari",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
+                "onClose": "[fn]",
+                "title": "Message from Bo Lane",
+                "triggerRef": {
+                 "current": null
+                }
                },
                "children": null
               }
@@ -4096,104 +4876,24 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
             {
              "type": "View",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "1h ago"
-               ]
-              }
-             ]
-            }
-           ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 1,
-            "own": false,
-            "copyableText": "Hi Ari",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Message from Bo Lane",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
-          }
-         ]
-        },
-        {
-         "type": "View",
-         "props": {
-          "onMouseEnter": "[fn]",
-          "onMouseLeave": "[fn]",
-          "style": {
-           "flexDirection": "row-reverse",
-           "alignItems": "flex-end",
-           "gap": 8
-          }
-         },
-         "children": [
-          {
-           "type": "View",
-           "props": {
-            "style": {
-             "maxWidth": "80%",
-             "minWidth": 0,
-             "flexShrink": 1,
-             "alignItems": "flex-end",
-             "gap": 6
-            }
-           },
-           "children": [
-            {
-             "type": "View",
-             "props": {
+              "onMouseEnter": "[fn]",
+              "onMouseLeave": "[fn]",
               "style": {
                "flexDirection": "row-reverse",
-               "alignItems": "center",
-               "gap": 4,
-               "maxWidth": "100%",
-               "minWidth": 0
+               "alignItems": "flex-end",
+               "gap": 8
               }
              },
              "children": [
               {
-               "type": "Pressable",
+               "type": "View",
                "props": {
-                "onLongPress": "[fn]",
-                "delayLongPress": 400,
-                "focusable": false,
-                "accessible": false,
-                "accessibilityHint": "Double-tap and hold for message actions",
-                "accessibilityActions": [
-                 {
-                  "name": "longpress",
-                  "label": "Message actions"
-                 }
-                ],
-                "onAccessibilityAction": "[fn]",
                 "style": {
+                 "maxWidth": "80%",
                  "minWidth": 0,
-                 "maxWidth": "100%",
-                 "flexShrink": 1
+                 "flexShrink": 1,
+                 "alignItems": "flex-end",
+                 "gap": 6
                 }
                },
                "children": [
@@ -4201,35 +4901,134 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
                  "type": "View",
                  "props": {
                   "style": {
-                   "backgroundColor": "#A53728",
-                   "borderWidth": 0,
-                   "borderColor": "#E8E9E2",
-                   "borderRadius": 17,
-                   "borderBottomRightRadius": 4,
-                   "borderBottomLeftRadius": 17,
-                   "minWidth": 0,
+                   "flexDirection": "row-reverse",
+                   "alignItems": "center",
+                   "gap": 4,
                    "maxWidth": "100%",
-                   "flexShrink": 1,
-                   "padding": 12,
-                   "gap": 8
+                   "minWidth": 0
                   }
+                 },
+                 "children": [
+                  {
+                   "type": "Pressable",
+                   "props": {
+                    "onLongPress": "[fn]",
+                    "delayLongPress": 400,
+                    "focusable": false,
+                    "accessible": false,
+                    "accessibilityHint": "Double-tap and hold for message actions",
+                    "accessibilityActions": [
+                     {
+                      "name": "longpress",
+                      "label": "Message actions"
+                     }
+                    ],
+                    "onAccessibilityAction": "[fn]",
+                    "style": {
+                     "minWidth": 0,
+                     "maxWidth": "100%",
+                     "flexShrink": 1
+                    }
+                   },
+                   "children": [
+                    {
+                     "type": "View",
+                     "props": {
+                      "style": {
+                       "backgroundColor": "#A53728",
+                       "borderWidth": 0,
+                       "borderColor": "#E8E9E2",
+                       "borderRadius": 17,
+                       "borderBottomRightRadius": 4,
+                       "borderBottomLeftRadius": 17,
+                       "minWidth": 0,
+                       "maxWidth": "100%",
+                       "flexShrink": 1,
+                       "padding": 12,
+                       "gap": 8
+                      }
+                     },
+                     "children": [
+                      {
+                       "type": "T",
+                       "props": {
+                        "variant": "body",
+                        "style": [
+                         {
+                          "minWidth": 0,
+                          "maxWidth": "100%",
+                          "flexShrink": 1
+                         },
+                         {}
+                        ]
+                       },
+                       "children": [
+                        "Hi Bo"
+                       ]
+                      }
+                     ]
+                    }
+                   ]
+                  },
+                  {
+                   "type": "MoreButton",
+                   "props": {
+                    "buttonRef": {
+                     "current": null
+                    },
+                    "label": "Message actions",
+                    "expanded": false,
+                    "visible": false,
+                    "onFocus": "[fn]",
+                    "onBlur": "[fn]",
+                    "onPress": "[fn]"
+                   },
+                   "children": null
+                  }
+                 ]
+                },
+                {
+                 "type": "View",
+                 "props": {
+                  "style": [
+                   {},
+                   {
+                    "gap": 6
+                   }
+                  ]
                  },
                  "children": [
                   {
                    "type": "T",
                    "props": {
-                    "variant": "body",
-                    "style": [
-                     {
-                      "minWidth": 0,
-                      "maxWidth": "100%",
-                      "flexShrink": 1
-                     },
-                     {}
-                    ]
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
                    },
                    "children": [
-                    "Hi Bo"
+                    "1h ago"
+                   ]
+                  },
+                  {
+                   "type": "Icon",
+                   "props": {
+                    "name": "checkmark-done",
+                    "color": "#718569",
+                    "size": 12
+                   },
+                   "children": null
+                  },
+                  {
+                   "type": "T",
+                   "props": {
+                    "variant": "meta",
+                    "style": {
+                     "color": "#4D5948"
+                    }
+                   },
+                   "children": [
+                    "Seen"
                    ]
                   }
                  ]
@@ -4237,86 +5036,75 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
                ]
               },
               {
-               "type": "MoreButton",
+               "type": "ContentActionsMenu",
                "props": {
-                "buttonRef": {
-                 "current": null
-                },
-                "label": "Message actions",
-                "expanded": false,
+                "targetType": "message",
+                "targetId": 2,
+                "own": true,
+                "copyableText": "Hi Bo",
+                "extraItems": [
+                 {
+                  "key": "reply",
+                  "label": "Reply",
+                  "icon": "arrow-undo-outline",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-👍",
+                  "label": "👍",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 👍",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-❤️",
+                  "label": "❤️",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with ❤️",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😂",
+                  "label": "😂",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😂",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😮",
+                  "label": "😮",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😮",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-😢",
+                  "label": "😢",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 😢",
+                  "onSelect": "[fn]"
+                 },
+                 {
+                  "key": "react-🙏",
+                  "label": "🙏",
+                  "icon": "happy-outline",
+                  "accessibilityLabel": "React with 🙏",
+                  "onSelect": "[fn]"
+                 }
+                ],
+                "onRemoved": "[fn]",
                 "visible": false,
-                "onFocus": "[fn]",
-                "onBlur": "[fn]",
-                "onPress": "[fn]"
-               },
-               "children": null
-              }
-             ]
-            },
-            {
-             "type": "View",
-             "props": {
-              "style": [
-               {},
-               {
-                "gap": 6
-               }
-              ]
-             },
-             "children": [
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
+                "onClose": "[fn]",
+                "title": "Your message",
+                "triggerRef": {
+                 "current": null
                 }
                },
-               "children": [
-                "1h ago"
-               ]
-              },
-              {
-               "type": "Icon",
-               "props": {
-                "name": "checkmark-done",
-                "color": "#718569",
-                "size": 12
-               },
                "children": null
-              },
-              {
-               "type": "T",
-               "props": {
-                "variant": "meta",
-                "style": {
-                 "color": "#4D5948"
-                }
-               },
-               "children": [
-                "Seen"
-               ]
               }
              ]
             }
            ]
-          },
-          {
-           "type": "ContentActionsMenu",
-           "props": {
-            "targetType": "message",
-            "targetId": 2,
-            "own": true,
-            "copyableText": "Hi Bo",
-            "onRemoved": "[fn]",
-            "visible": false,
-            "onClose": "[fn]",
-            "title": "Your message",
-            "triggerRef": {
-             "current": null
-            }
-           },
-           "children": null
           }
          ]
         }

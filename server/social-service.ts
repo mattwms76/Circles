@@ -102,6 +102,7 @@ export {
   messageReadForViewer,
   hasMessageContent,
   listMessages,
+  searchMessages,
   sendMessage,
   broadcastTyping,
   markConversationRead,

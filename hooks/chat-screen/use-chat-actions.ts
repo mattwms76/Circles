@@ -13,6 +13,7 @@ import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";
 import { getConnectivity } from "../../lib/connectivity";
 import { enqueueOfflineDraft } from "../../lib/offline-draft-outbox";
+import { getChatReply, setChatReply } from "../../lib/chat-reply";
 import { formatNumber, t } from "../../lib/i18n";
 
 export function useChatActions(
@@ -168,11 +169,13 @@ export function useChatActions(
           kind: "message",
           conversationId,
           text: text.trim(),
+          replyToMessageId: getChatReply(conversationId)?.id,
         })
       ) {
         compositionRetryId.current = null;
         compositionRetryScope.current = null;
         setText("");
+        setChatReply(conversationId, null);
         notify(t("chat.savedWillSendWhenYoureBack"));
         return;
       }
@@ -210,6 +213,7 @@ export function useChatActions(
         text: text.trim(),
         media,
         clientMessageId,
+        replyToMessageId: getChatReply(conversationId)?.id,
       };
       sendWasAttempted = true;
       await send.mutateAsync(messageInput);
@@ -228,6 +232,7 @@ export function useChatActions(
       setUncertainDeliveryOperation(null);
       setText("");
       setAsset(null);
+      setChatReply(conversationId, null);
       void messages.refetch();
       void utils.social.conversations.invalidate();
       void utils.social.conversationsPage.invalidate();

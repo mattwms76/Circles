@@ -18,9 +18,15 @@ import { ChatVideo, webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import type { TranscriptScrollView } from "../../lib/transcript-anchor";
 import { t } from "../../lib/i18n";
+import { MESSAGE_REACTION_EMOJIS } from "../../shared/message-reactions";
+import { setChatReply } from "../../lib/chat-reply";
+import { trpc } from "@/lib/trpc";
+import { useCircles } from "@/hooks/circles-context";
+import type { ActionMenuItem } from "@/components/action-menu";
 
 export function ChatThread({
   chatMediaWidth,
+  conversationId,
   hasOlderPageError,
   isFetchingEarlierMessages,
   loadEarlierMessages,
@@ -32,6 +38,7 @@ export function ChatThread({
 }: Pick<
   ChatScreenModel,
   | "chatMediaWidth"
+  | "conversationId"
   | "hasOlderPageError"
   | "isFetchingEarlierMessages"
   | "loadEarlierMessages"
@@ -41,6 +48,11 @@ export function ChatThread({
   | "transcriptAnchor"
 > & { user: NonNullable<ChatScreenModel["user"]> }) {
   const [unseenBelow, setUnseenBelow] = useState(false);
+  const { notify } = useCircles();
+  const react = trpc.social.reactToMessage.useMutation({
+    onSuccess: () => void messages.refetch(),
+    onError: () => notify(t("chat.reactionFailed"), "error"),
+  });
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
@@ -149,6 +161,17 @@ export function ChatThread({
             own={message.author.id === user.id}
             chatMediaWidth={chatMediaWidth}
             onRemoved={() => void messages.refetch()}
+            onReply={() =>
+              setChatReply(conversationId, {
+                id: message.id,
+                authorName: message.author.name,
+                text: message.text,
+                hasMedia: !!message.media,
+              })
+            }
+            onReact={(emoji) =>
+              react.mutate({ conversationId, messageId: message.id, emoji })
+            }
           />
         ))}
       </ScrollView>
@@ -194,12 +217,35 @@ function ChatMessage({
   own,
   chatMediaWidth,
   onRemoved,
+  onReply,
+  onReact,
 }: {
   message: ChatMessageModel;
   own: boolean;
   chatMediaWidth: ChatScreenModel["chatMediaWidth"];
   onRemoved: () => void;
+  onReply: () => void;
+  onReact: (emoji: string | null) => void;
 }) {
+  const mine = message.reactions?.find((reaction) => reaction.mine)?.emoji;
+  const reactionItems: ActionMenuItem[] = [
+    {
+      key: "reply",
+      label: t("chat.reply"),
+      icon: "arrow-undo-outline",
+      onSelect: onReply,
+    },
+    ...MESSAGE_REACTION_EMOJIS.map((emoji): ActionMenuItem => ({
+      key: `react-${emoji}`,
+      label: mine === emoji ? `${emoji} ✓` : emoji,
+      icon: "happy-outline",
+      accessibilityLabel:
+        mine === emoji
+          ? t("chat.removeReaction", { emoji })
+          : t("chat.reactWith", { emoji }),
+      onSelect: () => onReact(mine === emoji ? null : emoji),
+    })),
+  ];
   const trigger = useRef<HostInstance | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -304,6 +350,32 @@ function ChatMessage({
                 gap: SPACE[8],
               }}
             >
+              {message.replyTo && (
+                <View
+                  style={{
+                    borderLeftWidth: 3,
+                    borderLeftColor: own ? C.actionText : C.action,
+                    paddingLeft: SPACE[8],
+                    opacity: 0.85,
+                  }}
+                >
+                  <T
+                    variant="meta"
+                    style={{ color: own ? C.actionText : C.muted }}
+                  >
+                    {message.replyTo.authorName}
+                  </T>
+                  <T
+                    variant="meta"
+                    style={{ color: own ? C.actionText : C.ink }}
+                  >
+                    {message.replyTo.text ||
+                      (message.replyTo.hasMedia
+                        ? t("chat.repliedToPhoto")
+                        : "")}
+                  </T>
+                </View>
+              )}
               {message.media &&
                 (/\.mp4(?:\.enc)?(?:\?|$)/i.test(message.media) ? (
                   <ChatVideo uri={message.media} width={chatMediaWidth} />
@@ -375,17 +447,57 @@ function ChatMessage({
                 size={12}
               />
               <T variant="meta" style={{ color: C.muted }}>
-                {message.read ? t("chat.seen") : t("chat.sent")}
+                {message.seenBy !== undefined
+                  ? message.seenBy > 0
+                    ? t("chat.seenBy", { count: message.seenBy })
+                    : t("chat.sent")
+                  : message.read
+                    ? t("chat.seen")
+                    : t("chat.sent")}
               </T>
             </>
           )}
         </View>
+        {!!message.reactions?.length && (
+          <View style={[s.row, { gap: SPACE[4], flexWrap: "wrap" }]}>
+            {message.reactions.map((reaction) => (
+              <Pressable
+                key={reaction.emoji}
+                onPress={() => onReact(reaction.mine ? null : reaction.emoji)}
+                accessibilityRole="button"
+                accessibilityLabel={t("chat.reactionsCount", {
+                  emoji: reaction.emoji,
+                  count: reaction.count,
+                })}
+                style={{
+                  minHeight: 44,
+                  minWidth: 44,
+                  paddingHorizontal: SPACE[8],
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: reaction.mine ? C.action : C.border,
+                  backgroundColor: C.paper,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexDirection: "row",
+                  gap: SPACE[4],
+                }}
+              >
+                <T variant="meta">{reaction.emoji}</T>
+                <T variant="meta" style={{ color: C.muted }}>
+                  {reaction.count}
+                </T>
+              </Pressable>
+            ))}
+          </View>
+        )}
       </View>
       <ContentActionsMenu
         targetType="message"
         targetId={message.id}
         own={own}
         copyableText={message.text}
+        extraItems={reactionItems}
         onRemoved={onRemoved}
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}

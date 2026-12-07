@@ -820,6 +820,12 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "conversationId", field: "conversationId" },
   },
+  "social.searchMessages": {
+    expected: "array",
+    requiresAuth: true,
+    input: { query: "a", limit: 5 },
+    identifier: { source: "conversationId", field: "conversationId" },
+  },
   "social.publicationStatus": {
     expected: "publication-status",
     requiresAuth: true,

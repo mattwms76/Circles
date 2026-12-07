@@ -6,6 +6,7 @@ import { ChatGuardRecovery } from "../chat-guard-recovery";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { ChatHeader } from "./chat-header";
 import { ChatThread } from "./chat-thread";
+import { ChatSearch } from "./chat-search";
 import { ChatComposerArea } from "./chat-composer-area";
 import { TypingIndicator } from "./typing-indicator";
 import { t } from "../../lib/i18n";
@@ -17,6 +18,7 @@ export function ChatScreenView({
   chatAuthorityLocked,
   chatMediaWidth,
   compactThread,
+  conversationId,
   conversationUnavailable,
   deliveryUncertain,
   hasOlderPageError,
@@ -50,6 +52,7 @@ export function ChatScreenView({
   | "chatAuthorityLocked"
   | "chatMediaWidth"
   | "compactThread"
+  | "conversationId"
   | "conversationUnavailable"
   | "deliveryUncertain"
   | "hasOlderPageError"
@@ -170,19 +173,23 @@ export function ChatScreenView({
           </ChatGuardRecovery>
         ) : (
           <>
-            <ChatThread
-              chatMediaWidth={chatMediaWidth}
-              hasOlderPageError={hasOlderPageError}
-              isFetchingEarlierMessages={isFetchingEarlierMessages}
-              loadEarlierMessages={loadEarlierMessages}
-              loadedMessages={loadedMessages}
-              messages={messages}
-              scroll={scroll}
-              transcriptAnchor={transcriptAnchor}
-              user={user}
-            />
+            <ChatSearch conversationId={conversationId}>
+              <ChatThread
+                chatMediaWidth={chatMediaWidth}
+                conversationId={conversationId}
+                hasOlderPageError={hasOlderPageError}
+                isFetchingEarlierMessages={isFetchingEarlierMessages}
+                loadEarlierMessages={loadEarlierMessages}
+                loadedMessages={loadedMessages}
+                messages={messages}
+                scroll={scroll}
+                transcriptAnchor={transcriptAnchor}
+                user={user}
+              />
+            </ChatSearch>
             <TypingIndicator />
             <ChatComposerArea
+              conversationId={conversationId}
               removeAttachment={removeAttachment}
               asset={asset}
               chatAuthorityLocked={chatAuthorityLocked}

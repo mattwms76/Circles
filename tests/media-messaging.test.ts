@@ -277,6 +277,11 @@ vi.mock("../components/circles-ui", () => ({
   T: "T",
   Heading: "T",
 }));
+vi.mock("../lib/chat-reply", () => ({
+  getChatReply: () => null,
+  setChatReply: () => undefined,
+  useChatReply: () => null,
+}));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
     social: {
@@ -310,6 +315,12 @@ vi.mock("@/lib/trpc", () => ({
       },
       deletePost: { useMutation: () => scenario.remove },
       likePost: { useMutation: () => scenario.mutation },
+      searchMessages: {
+        useQuery: () => ({ data: [], isLoading: false, isError: false }),
+      },
+      reactToMessage: {
+        useMutation: () => ({ mutate: () => undefined, isPending: false }),
+      },
       markRead: { useMutation: () => scenario.mutation },
       messages: { useInfiniteQuery: () => scenario.messages },
       report: { useMutation: () => scenario.report },
