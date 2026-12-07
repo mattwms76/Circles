@@ -70,6 +70,7 @@ export {
   postPublicationPayloadHash,
   getPostPublicationStatus,
   getActivityPostTarget,
+  getPostForViewer,
   getModerationPostTarget,
   claimMediaOwnership,
   discardUnusedUpload,

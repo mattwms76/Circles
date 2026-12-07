@@ -181,6 +181,7 @@ function mockTrpcFetch(calls: MockCall[]) {
       "social.bansPage",
       "social.comments",
       "social.commentsPage",
+      "social.post",
       "live.list",
     ].includes(route);
     if (protectedRoute && !authenticated && route !== "auth.me") {
@@ -298,9 +299,11 @@ function mockTrpcFetch(calls: MockCall[]) {
                             ? { ice: null }
                             : route === "live.peerAuthority"
                               ? { viewers: [] }
-                              : ["social.circle", "social.profile"].includes(
-                                    route,
-                                  )
+                              : [
+                                    "social.circle",
+                                    "social.profile",
+                                    "social.post",
+                                  ].includes(route)
                                 ? { id: 1 }
                                 : [];
     return new Response(JSON.stringify({ result: { data: { json: value } } }), {

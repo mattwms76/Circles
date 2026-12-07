@@ -1,4 +1,13 @@
 export const feed = {
+  thatLinkDoesntLookRight: "That link doesn’t look right",
+  theMomentLinkIsMissingA: "The moment link is missing a valid number.",
+  backToHome: "Back to Home",
+  signInToSeeThisMoment: "Sign in to see this moment",
+  momentsAreSharedWithSignedIn:
+    "Moments are shared with people who are signed in.",
+  thisMomentIsntAvailable: "This moment isn’t available",
+  itMayHaveBeenRemovedOr:
+    "It may have been removed, or it may be in a circle you haven’t joined.",
   mediaLoading: "{label} loading",
   videoSharedBy: "Video shared by {name}",
   photoSharedBy: "Photo shared by {name}",
