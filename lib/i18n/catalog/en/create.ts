@@ -1,4 +1,7 @@
 export const create = {
+  uploadingMediaPercent: "Uploading your media… {percent}%",
+  cancelUpload: "Cancel upload",
+  uploadCancelledDraftKept: "Upload cancelled. Your draft is kept.",
   discardThisDraftQuestion: "Discard this draft?",
   discardThisDraftNote: "What you’ve written so far won’t be saved.",
   discardDraft: "Discard draft",

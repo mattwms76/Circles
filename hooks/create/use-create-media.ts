@@ -22,6 +22,7 @@ import type { useCreateBase } from "./use-create-base";
 import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
 import { t } from "../../lib/i18n";
+import { trackUpload } from "../../lib/upload-progress";
 
 export function useCreateMedia(
   ctx: Pick<
@@ -290,17 +291,19 @@ export function useCreateMedia(
         ? await recordedVideoBase64(recorded, maxBytes)
         : await assetBase64(snapshot.asset));
     if (!publishScopeIsCurrent(scope)) return null;
-    const result = await upload.mutateAsync({
-      base64,
-      mimeType,
-      ...(recorded
-        ? {
-            recording: {
-              maxDurationSeconds: recorded.maxDurationSeconds,
-            },
-          }
-        : {}),
-    });
+    const result = await trackUpload(() =>
+      upload.mutateAsync({
+        base64,
+        mimeType,
+        ...(recorded
+          ? {
+              recording: {
+                maxDurationSeconds: recorded.maxDurationSeconds,
+              },
+            }
+          : {}),
+      }),
+    );
     if (!publishScopeIsCurrent(scope)) return null;
     // Keep the canonical URL only for this exact selected asset. A failed
     // subsequent publish can retry without duplicating media; the client never

@@ -3,6 +3,10 @@ import { StatusMessage } from "@/components/status-message";
 import { Button, C, s, T } from "@/components/circles-ui";
 import type { CreateComposer } from "../../hooks/create/use-create-composer";
 import { t } from "../../lib/i18n";
+import {
+  cancelActiveUpload,
+  useUploadProgress,
+} from "../../lib/upload-progress";
 
 export function CreatePublishActions({
   canReconcileStory,
@@ -30,6 +34,7 @@ export function CreatePublishActions({
   | "storyIssue"
   | "visiblePublishError"
 >) {
+  const upload = useUploadProgress();
   return (
     <>
       {visiblePublishError && (
@@ -82,9 +87,20 @@ export function CreatePublishActions({
               ? mode === "story"
                 ? t("create.publishingYourStory")
                 : t("create.publishingYourMoment")
-              : t("create.preparingAndUploadingEncryptedMedia")
+              : upload
+                ? t("create.uploadingMediaPercent", {
+                    percent: Math.round(upload.progress * 100),
+                  })
+                : t("create.preparingAndUploadingEncryptedMedia")
           }
           tone="info"
+        />
+      )}
+      {isPublishing && publishStage !== "publishing" && upload && (
+        <Button
+          title={t("create.cancelUpload")}
+          secondary
+          onPress={cancelActiveUpload}
         />
       )}
       <T style={{ color: C.muted, fontSize: 12, textAlign: "center" }}>
