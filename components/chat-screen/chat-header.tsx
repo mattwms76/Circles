@@ -7,6 +7,7 @@ import { C, Icon, IconButton, s, T } from "@/components/circles-ui";
 import { webLongTextWrap } from "../chat-media-parts";
 import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { t } from "../../lib/i18n";
+import { ChatMuteButton } from "./chat-mute-button";
 
 export function ChatHeader({
   authorizedConversation,
@@ -100,9 +101,17 @@ export function ChatHeader({
             }}
           />
         ) : (
-          !compactThread && (
-            <Icon name="chatbubbles-outline" color={C.green} size={23} />
-          )
+          <>
+            {authorizedConversation?.kind === "circle" && (
+              <ChatMuteButton
+                conversationId={authorizedConversation.id}
+                muted={authorizedConversation.muted === true}
+              />
+            )}
+            {!compactThread && (
+              <Icon name="chatbubbles-outline" color={C.green} size={23} />
+            )}
+          </>
         )}
       </View>
       {identityExpanded && (

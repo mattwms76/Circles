@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Conversation, Message } from "../shared/social";
 import { spaceProcedure } from "./age-gate";
 import { apiError } from "./api-error";
+import { setConversationMute } from "./conversation-mutes";
 import {
   broadcastTyping,
   listConversations,
@@ -82,6 +83,13 @@ export const socialMessageProcedures = {
     .input(z.object({ conversationId: id }))
     .mutation(({ ctx, input }) =>
       broadcastTyping(ctx.user.id, input.conversationId),
+    ),
+
+  /** Mute or unmute new-message pushes for one conversation. */
+  setConversationMuted: spaceProcedure
+    .input(z.object({ conversationId: id, muted: z.boolean() }))
+    .mutation(({ ctx, input }) =>
+      setConversationMute(ctx.user.id, input.conversationId, input.muted),
     ),
 
   markRead: spaceProcedure
