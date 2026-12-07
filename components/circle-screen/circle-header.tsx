@@ -1,4 +1,5 @@
-import { Pressable, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
+import { circleShareMessage } from "../../lib/post-link";
 import { countLabel } from "../../lib/count-copy";
 import { StatusMessage } from "@/components/status-message";
 import { SPACE } from "../../lib/ui-scales";
@@ -149,11 +150,22 @@ export function CircleHeader({
               style={{ flex: 1 }}
             />
             <Button
-              title={t("circle.share")}
+              title={t("circle.postHere")}
               secondary
               icon="add"
               onPress={() => router.push(`/create?circleId=${circleId}`)}
               disabled={group.paused === true}
+              style={{ flex: 1 }}
+            />
+            <Button
+              title={t("circle.invite")}
+              secondary
+              icon="share-outline"
+              onPress={() => {
+                void Share.share({
+                  message: circleShareMessage(group.name, circleId),
+                }).catch(() => undefined);
+              }}
               style={{ flex: 1 }}
             />
           </>

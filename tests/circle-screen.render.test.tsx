@@ -327,9 +327,9 @@ describe("Circle screen characterisation", () => {
     expect(snapshotTree(tree)).toMatchSnapshot();
   });
 
-  it("opens the circle chat and Share composer for a member", async () => {
+  it("opens the circle chat and post composer for a member", async () => {
     const tree = await open();
-    await press(byType(tree, "Button", (n) => n.props.title === "Share")[0]);
+    await press(byType(tree, "Button", (n) => n.props.title === "Post")[0]);
     expect(fixture.router.push.mock.calls).toEqual([["/create?circleId=7"]]);
     await press(
       byType(tree, "Button", (n) => n.props.title === "Circle chat")[0],

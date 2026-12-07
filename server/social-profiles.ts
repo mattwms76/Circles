@@ -69,7 +69,8 @@ export async function listProfilesPage(
   options: { search?: string; cursor?: IdCursor; limit?: number },
 ): Promise<CursorPage<Profile, IdCursor>> {
   const db = await requireDb();
-  const term = options.search?.trim();
+  // Handles are stored without the "@", so searching "@maya" must match "maya".
+  const term = options.search?.trim().replace(/^@+/, "").trim() || undefined;
   const limit = socialPageLimit(options.limit);
 
   /**

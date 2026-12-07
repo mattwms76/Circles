@@ -3,7 +3,8 @@
 exports[`Circle screen characterisation > as the owner > approves, removes and promotes members and removes posts 1`] = `
 [
   "Circle chat",
-  "Share",
+  "Post",
+  "Invite",
   "Change cover",
   "Save details",
   "Hand over",
@@ -347,11 +348,24 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
@@ -1805,11 +1819,24 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
@@ -4037,7 +4064,7 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
 ]
 `;
 
-exports[`Circle screen characterisation > opens the circle chat and Share composer for a member 1`] = `
+exports[`Circle screen characterisation > opens the circle chat and post composer for a member 1`] = `
 [
   [
     {
@@ -4330,11 +4357,24 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
@@ -4766,11 +4806,24 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
@@ -5177,11 +5230,24 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
@@ -5544,11 +5610,24 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
@@ -6163,11 +6242,24 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
       {
        "type": "Button",
        "props": {
-        "title": "Share",
+        "title": "Post",
         "secondary": true,
         "icon": "add",
         "onPress": "[fn]",
         "disabled": false,
+        "style": {
+         "flex": 1
+        }
+       },
+       "children": null
+      },
+      {
+       "type": "Button",
+       "props": {
+        "title": "Invite",
+        "secondary": true,
+        "icon": "share-outline",
+        "onPress": "[fn]",
         "style": {
          "flex": 1
         }
