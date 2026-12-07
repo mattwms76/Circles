@@ -36,6 +36,19 @@ type StoredOutbox = {
 };
 
 let memoryOutbox: string | null = null;
+const changeListeners = new Set<() => void>();
+
+/** Calls `listener` whenever the outbox gains or loses a draft. Returns an unsubscribe. */
+export function subscribeOfflineDrafts(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+function notifyChanged() {
+  for (const listener of [...changeListeners]) listener();
+}
 
 function readStorage(): string | null {
   try {
@@ -53,6 +66,7 @@ function readStorage(): string | null {
 
 function writeStorage(serialized: string): void {
   memoryOutbox = serialized;
+  void Promise.resolve().then(notifyChanged);
   try {
     if (
       typeof window !== "undefined" &&
@@ -71,6 +85,7 @@ function writeStorage(serialized: string): void {
  */
 export function clearOfflineDraftOutbox(): void {
   memoryOutbox = null;
+  void Promise.resolve().then(notifyChanged);
   try {
     if (
       typeof window !== "undefined" &&
