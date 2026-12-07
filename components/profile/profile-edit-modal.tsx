@@ -16,6 +16,7 @@ import {
   normalizeA26ProfileDraft,
   validateA26ProfileDraft,
 } from "../../lib/profile-draft";
+import { ProfileImageField } from "./profile-image-field";
 import { StatusMessage } from "../status-message";
 import { SPACE } from "../../lib/ui-scales";
 import { Heading, Button, C, IconButton, Input, s } from "../circles-ui";
@@ -32,19 +33,33 @@ export function ProfileEditModal({
   onSave,
   onDraftChange,
 }: {
-  profile: { name: string; handle: string; bio?: string | null };
+  profile: {
+    name: string;
+    handle: string;
+    bio?: string | null;
+    avatar?: string | null;
+    cover?: string | null;
+  };
   editorOuterPadding: number;
   topInset: number;
   bottomInset: number;
   saving: boolean;
   saveError: string | null;
   onClose: () => void;
-  onSave: (draft: { name: string; handle: string; bio: string }) => void;
+  onSave: (draft: {
+    name: string;
+    handle: string;
+    bio: string;
+    avatar?: string;
+    cover?: string;
+  }) => void;
   onDraftChange: () => void;
 }) {
   const [name, setName] = useState(profile.name);
   const [handle, setHandle] = useState(profile.handle);
   const [bio, setBio] = useState(profile.bio ?? "");
+  const [avatar, setAvatar] = useState<string | undefined>();
+  const [cover, setCover] = useState<string | undefined>();
   const [errors, setErrors] = useState<{
     name?: string;
     handle?: string;
@@ -66,7 +81,11 @@ export function ProfileEditModal({
     const nextErrors = validateA26ProfileDraft(draft);
     setErrors(nextErrors);
     if (hasA26ProfileDraftErrors(nextErrors)) return;
-    onSave(draft);
+    onSave({
+      ...draft,
+      ...(avatar ? { avatar } : {}),
+      ...(cover ? { cover } : {}),
+    });
   }
 
   return (
@@ -123,6 +142,24 @@ export function ProfileEditModal({
                 onPress={onClose}
               />
             </View>
+            <ProfileImageField
+              label={t("profile.profilePhoto")}
+              currentUri={profile.avatar}
+              height={120}
+              onUploaded={(url) => {
+                setAvatar(url);
+                onDraftChange();
+              }}
+            />
+            <ProfileImageField
+              label={t("profile.coverPhoto")}
+              currentUri={profile.cover}
+              height={90}
+              onUploaded={(url) => {
+                setCover(url);
+                onDraftChange();
+              }}
+            />
             <Input
               label={t("profile.yourName")}
               value={name}

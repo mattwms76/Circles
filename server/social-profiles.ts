@@ -239,7 +239,13 @@ export async function listProfilesPage(
 // from operator approval, authentication, provider verification and age records.
 export async function updateProfile(
   userId: number,
-  input: { name: string; handle: string; bio: string; avatar?: string },
+  input: {
+    name: string;
+    handle: string;
+    bio: string;
+    avatar?: string;
+    cover?: string;
+  },
 ): Promise<Profile> {
   const db = await requireDb();
   await ensureProfileWithDb(db, userId);
@@ -262,6 +268,7 @@ export async function updateProfile(
   try {
     await db.transaction(async (tx) => {
       const upload = await assertMediaOwnership(tx, userId, input.avatar);
+      const coverUpload = await assertMediaOwnership(tx, userId, input.cover);
       await tx
         .update(profiles)
         .set({
@@ -270,9 +277,11 @@ export async function updateProfile(
           bio: input.bio.trim(),
           updatedAt: new Date(),
           ...(input.avatar !== undefined ? { avatar: input.avatar } : {}),
+          ...(input.cover !== undefined ? { cover: input.cover } : {}),
         })
         .where(eq(profiles.userId, userId));
       await claimMediaOwnership(tx, upload);
+      await claimMediaOwnership(tx, coverUpload);
     });
   } catch (error) {
     if (isPostgresUniqueViolation(error)) {
