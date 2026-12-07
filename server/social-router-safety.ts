@@ -11,6 +11,7 @@ import {
   unblockUser,
   unmuteUser,
 } from "./dm-safety-service";
+import { notifyMessageRequestAccepted } from "./message-request-accept";
 import { openDirect } from "./social-service";
 
 import { id } from "./social-router-inputs";
@@ -65,6 +66,11 @@ export const socialSafetyProcedures = {
       );
       if (result.status !== "accepted") return { status: result.status };
       const conversation = await openDirect(ctx.user.id, result.senderId);
+      void notifyMessageRequestAccepted({
+        accepterId: ctx.user.id,
+        senderId: result.senderId,
+        conversationId: conversation.id,
+      });
       return { status: result.status, conversationId: conversation.id };
     }),
 };
