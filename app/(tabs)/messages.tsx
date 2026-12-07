@@ -63,7 +63,7 @@ export default function MessagesScreen() {
   });
   const populatedInbox = authState === "authenticated" && items.length > 0;
   return (
-    <AppShell>
+    <AppShell onRefresh={() => conversations.refetch()}>
       <View style={{ gap: populatedInbox ? SPACE[12] : SPACE[20] }}>
         <View
           style={[

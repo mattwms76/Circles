@@ -8,6 +8,7 @@ import React, {
 import {
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   useWindowDimensions,
   View,
@@ -185,16 +186,37 @@ function SkipToContent({
   );
 }
 
+function ShellRefreshControl({
+  onRefresh,
+}: {
+  onRefresh: () => Promise<unknown> | void;
+}) {
+  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <RefreshControl
+      refreshing={refreshing}
+      tintColor={C.secondary}
+      onRefresh={() => {
+        setRefreshing(true);
+        void Promise.resolve(onRefresh()).finally(() => setRefreshing(false));
+      }}
+    />
+  );
+}
+
 export function AppShell({
   children,
   scroll = true,
   sidebar = true,
   title,
+  onRefresh,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   sidebar?: boolean;
   title?: string;
+  /** Adds pull-to-refresh to the main scroll area. Resolve when the refetch has finished. */
+  onRefresh?: () => Promise<unknown> | void;
 }) {
   const { width } = useWindowDimensions();
   const router = useRouter();
@@ -617,6 +639,11 @@ export function AppShell({
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
               automaticallyAdjustKeyboardInsets
+              refreshControl={
+                onRefresh ? (
+                  <ShellRefreshControl onRefresh={onRefresh} />
+                ) : undefined
+              }
               contentContainerStyle={{
                 padding: gutter,
                 paddingBottom: Math.max(32, insets.bottom + 16),
