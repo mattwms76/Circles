@@ -13,6 +13,11 @@ export type LocaleDefinition = {
   /** Name of the language in that language, for a future language picker. */
   nativeName: string;
   catalog: TranslatedCatalog;
+  /**
+   * Whether startup may pick this locale from the device language. A partial catalog stays a
+   * manual "beta" choice so sign-in, the age step and safety menus are never half translated.
+   */
+  autoSelect: boolean;
 };
 
 /**
@@ -20,8 +25,8 @@ export type LocaleDefinition = {
  * and register it here; see docs/translations.md. Do not add machine translations.
  */
 export const LOCALES = {
-  en: { nativeName: "English", catalog: en },
-  es: { nativeName: "Español", catalog: es },
+  en: { nativeName: "English", catalog: en, autoSelect: true },
+  es: { nativeName: "Español", catalog: es, autoSelect: false },
 } as const satisfies Record<string, LocaleDefinition>;
 
 export type ShippedLocale = keyof typeof LOCALES;
@@ -46,7 +51,9 @@ export function isShippedLocale(tag: string): tag is ShippedLocale {
  * an exact (case-insensitive) match first, then the bare language subtag, then English.
  */
 export function matchLocale(preferred: readonly string[]): ShippedLocale {
-  const shipped = Object.keys(LOCALES) as ShippedLocale[];
+  const shipped = (Object.keys(LOCALES) as ShippedLocale[]).filter(
+    (locale) => LOCALES[locale].autoSelect,
+  );
   for (const tag of preferred) {
     const normalized = tag.replace(/_/g, "-").toLowerCase();
     const exact = shipped.find((locale) => locale.toLowerCase() === normalized);

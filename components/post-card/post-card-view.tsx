@@ -12,6 +12,7 @@ import { PostCardMenuModal } from "./post-card-menu-modal";
 
 export function PostCardView({
   actionBusy,
+  choosingReason,
   actionsAvailable,
   checkingCommentAccess,
   commentItems,
@@ -43,6 +44,7 @@ export function PostCardView({
   saved,
   setCommentText,
   setCommentsOpen,
+  setChoosingReason,
   setMenu,
   submitComment,
   submitReport,
@@ -53,6 +55,7 @@ export function PostCardView({
 }: Pick<
   PostCardModel,
   | "actionBusy"
+  | "choosingReason"
   | "actionsAvailable"
   | "checkingCommentAccess"
   | "commentItems"
@@ -80,6 +83,7 @@ export function PostCardView({
   | "removePost"
   | "report"
   | "router"
+  | "setChoosingReason"
   | "save"
   | "saved"
   | "setCommentText"
@@ -158,6 +162,7 @@ export function PostCardView({
       />
       <PostCardMenuModal
         actionBusy={actionBusy}
+        choosingReason={choosingReason}
         insets={insets}
         menu={menu}
         menuBusy={menuBusy}
@@ -165,6 +170,7 @@ export function PostCardView({
         remove={remove}
         removePost={removePost}
         report={report}
+        setChoosingReason={setChoosingReason}
         setMenu={setMenu}
         submitReport={submitReport}
         user={user}

@@ -6,7 +6,6 @@ import { Button, C, T } from "@/components/circles-ui";
 import { confirmAction } from "@/components/safety-actions";
 import { ActionMenu, type ActionMenuItem } from "@/components/action-menu";
 import {
-  REPORT_REASONS,
   type ReportReason,
   type ReportTargetType,
 } from "../shared/safety-reasons";
@@ -14,6 +13,9 @@ import { SPACE } from "../lib/ui-scales";
 import { useContentActionsData } from "../hooks/server/use-content-actions-data";
 import { useReportButtonData } from "../hooks/server/use-report-button-data";
 import { t } from "../lib/i18n";
+import { ReportReasons } from "./report-reasons";
+
+export { ReportReasons };
 
 /**
  * Files a report with the platform safety team. Reporters stay anonymous and a reason is
@@ -52,40 +54,6 @@ export function useReport({
   return { submit, sent, pending: report.isPending };
 }
 
-/** The required reason step of a report: every reason, then Cancel. */
-export function ReportReasons({
-  targetLabel,
-  pending,
-  onPick,
-  onCancel,
-}: {
-  targetLabel: string;
-  pending: boolean;
-  onPick: (reason: ReportReason) => void;
-  onCancel: () => void;
-}) {
-  return (
-    <View
-      accessibilityLabel={t("safety.chooseAReasonToReport", { targetLabel })}
-      style={{ gap: SPACE[8] }}
-    >
-      <T variant="meta" style={{ color: C.muted }}>
-        {t("safety.whyAreYouReportingThis")}
-      </T>
-      {REPORT_REASONS.map((reason) => (
-        <Button
-          key={reason}
-          title={reason}
-          secondary
-          loading={pending}
-          onPress={() => onPick(reason)}
-        />
-      ))}
-      <Button title={t("common.cancel")} secondary onPress={onCancel} />
-    </View>
-  );
-}
-
 /**
  * "Report" for a post, comment, message, person or live stream. Pressing it shows the reasons;
  * choosing one files the report with the platform safety team. Reporters stay anonymous.
@@ -95,14 +63,21 @@ export function ReportButton({
   targetId,
   targetLabel,
   compact = false,
+  onOpenChange,
 }: {
   targetType: ReportTargetType;
   targetId: number;
+  /** Lets a host screen pause while the reason list is showing. */
+  onOpenChange?: (open: boolean) => void;
   /** Used in accessibility labels, for example the person's name. */
   targetLabel: string;
   compact?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   const { submit, sent, pending } = useReport({
     targetType,
     targetId,

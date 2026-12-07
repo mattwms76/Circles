@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Platform, View } from "react-native";
+import { View } from "react-native";
 
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, T } from "@/components/circles-ui";
@@ -7,36 +7,9 @@ import { SPACE } from "../lib/ui-scales";
 import { useBlockedAndMutedPeopleData } from "../hooks/server/use-blocked-and-muted-people-data";
 import { useSafetyActionsData } from "../hooks/server/use-safety-actions-data";
 import { t } from "../lib/i18n";
+import { confirmAction } from "../lib/confirm-action";
 
-/** Native alert on phones, window.confirm on the web preview. Resolves true when confirmed. */
-export function confirmAction(
-  title: string,
-  message: string,
-  confirmLabel: string,
-): Promise<boolean> {
-  if (Platform.OS === "web" && typeof window !== "undefined") {
-    return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-  }
-  return new Promise((resolve) => {
-    Alert.alert(
-      title,
-      message,
-      [
-        {
-          text: t("common.cancel"),
-          style: "cancel",
-          onPress: () => resolve(false),
-        },
-        {
-          text: confirmLabel,
-          style: "destructive",
-          onPress: () => resolve(true),
-        },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
-  });
-}
+export { confirmAction };
 
 /**
  * Block and mute for one person, offered from the "⋯" menu on their profile and in a direct

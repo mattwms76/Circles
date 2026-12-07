@@ -27,6 +27,7 @@ import { type StoriesAuthorPage, type StoryItem } from "../shared/stories";
 import { styles } from "./stories-viewer-styles";
 import { StoryVideoMedia, type MediaReadiness } from "./stories-viewer-video";
 import { StageButton } from "./stories-viewer-controls";
+import { ReportButton } from "./report-controls";
 import { t } from "../lib/i18n";
 
 /**
@@ -231,6 +232,12 @@ export function StoryPlayback({
     observe();
     runtime.current.paused = !runtime.current.paused;
     setPaused(runtime.current.paused);
+    observe();
+  };
+  const setReportOpen = (open: boolean) => {
+    observe();
+    runtime.current.paused = open;
+    setPaused(open);
     observe();
   };
   const retryMedia = () => {
@@ -519,6 +526,17 @@ export function StoryPlayback({
         )}
       </View>
       <View style={styles.footer}>
+        {viewerId !== page.author.id && (
+          <View style={styles.reportPanel}>
+            <ReportButton
+              compact
+              targetType="story"
+              targetId={story.id}
+              targetLabel={page.author.name}
+              onOpenChange={setReportOpen}
+            />
+          </View>
+        )}
         {story.mediaType !== "text" && !!story.text && (
           <ScrollView style={styles.captionScroll}>
             <Text style={styles.caption}>{story.text}</Text>

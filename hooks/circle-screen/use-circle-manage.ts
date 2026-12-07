@@ -8,7 +8,7 @@ import type { useCircleBase } from "./use-circle-base";
 import type { useCircleData } from "./use-circle-data";
 import type { useCircleMembership } from "./use-circle-membership";
 import { CircleManageOutcome } from "./shared";
-import { confirmAction } from "@/components/safety-actions";
+import { confirmAction } from "../../lib/confirm-action";
 import { t } from "../../lib/i18n";
 
 type CircleData = ReturnType<typeof useCircleData>;

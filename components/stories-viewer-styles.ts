@@ -62,6 +62,12 @@ export const styles = StyleSheet.create({
     alignItems: "center",
   },
   footer: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, gap: 6 },
+  reportPanel: {
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(255,255,255,0.92)",
+    borderRadius: 12,
+    padding: 6,
+  },
   captionScroll: { maxHeight: 100 },
   caption: { color: "#FFFFFF", fontSize: 15, lineHeight: 22, paddingBottom: 4 },
   controls: { flexDirection: "row", justifyContent: "space-between", gap: 6 },

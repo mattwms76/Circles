@@ -1,4 +1,11 @@
 export const live = {
+  endYourLiveMomentQuestion: "End your live moment?",
+  leavingEndsYourLiveMomentNote:
+    "Leaving this screen ends the broadcast for everyone watching.",
+  endLiveMoment: "End live moment",
+  yourLiveMomentEndedInBackground:
+    "Your live moment ended when the app left the screen. Start a new one when you’re ready.",
+  backToLive: "Back to live",
   adminEndStream: "End stream (admin)",
   adminStreamEnded: "Stream ended",
   adminEndStreamLabel: "End {name}'s stream as an admin",
@@ -59,6 +66,7 @@ export const live = {
   liveChatWillBeAvailableAfter:
     "Live chat will be available after video reconnects.",
   joiningLiveVideoBeforeChatIs: "Joining live video before chat is available.",
+  reconnectingToLiveChat: "Reconnecting to live chat…",
   weCouldntLoadTheConversation: "We couldn’t load the conversation.",
   sayHelloYourePartOfThis: "Say hello. You’re part of this moment.",
   joinTheConversation: "Join the conversation…",

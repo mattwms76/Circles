@@ -96,7 +96,9 @@ describe("o2 measured directory layout", () => {
 
   it("centres Home terminal disclosure and circle footer without truncating disclosures", () => {
     const disclosure = home.slice(
-      home.indexOf('accessibilityLabel="End of feed.'),
+      home.indexOf(
+        'accessibilityLabel="You’re all caught up. Go make a moment."',
+      ),
     );
     expect(disclosure).toContain('textAlign: "center"');
     expect(disclosure).toContain("maxWidth: 330");

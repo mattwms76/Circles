@@ -287,7 +287,7 @@ export const circle = {
     "Removing a member is a ban. They can’t ask to join again until you lift the ban in Manage.",
   removeAndBan: "Remove and ban",
   leaveThisCircleQuestion: "Leave this circle?",
-  leaveThisPrivateCircleNote:
-    "This circle is private. To come back you will need to ask to join again and be approved.",
+  leaveThisCircleNote:
+    "You’ll stop seeing this circle’s posts. If it’s private, you’ll need to ask to join again and be approved.",
   leaveCircleConfirm: "Leave circle",
 } as const;

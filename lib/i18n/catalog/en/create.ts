@@ -1,4 +1,7 @@
 export const create = {
+  discardThisDraftQuestion: "Discard this draft?",
+  discardThisDraftNote: "What you’ve written so far won’t be saved.",
+  discardDraft: "Discard draft",
   checkPublishingAvailability: "Check publishing availability",
   checkStoriesAvailability: "Check Stories availability",
   whatBringsYouTogether: "WHAT BRINGS YOU TOGETHER?",
