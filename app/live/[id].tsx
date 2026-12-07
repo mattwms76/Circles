@@ -1,3 +1,7 @@
+import {
+  createTranscriptAnchor,
+  type TranscriptScrollView,
+} from "../../lib/transcript-anchor";
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -8,6 +12,7 @@ import {
   TextInput,
   useWindowDimensions,
   View,
+  type ScrollViewInstance,
   type TextStyle,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -165,6 +170,8 @@ function LiveSessionScreen({
   // This descriptor remains useful for source-level account/stream diagnostics,
   // but is never the completion authority on its own.
   const liveScope = `${user?.id ?? "guest"}:${streamId}`;
+  const liveChatScrollRef = useRef<ScrollViewInstance>(null);
+  const liveChatAnchor = useRef(createTranscriptAnchor());
   const liveOperationGenerationRef = useRef(0);
   const currentLiveOperationScopeRef = useRef<LiveOperationScope | null>(null);
   const contentBottomInset = Math.max(32, insets.bottom + 16);
@@ -651,8 +658,27 @@ function LiveSessionScreen({
                   />
                 </View>
                 <ScrollView
+                  ref={liveChatScrollRef}
                   showsHorizontalScrollIndicator={false}
                   style={{ maxHeight: 270 }}
+                  scrollEventThrottle={64}
+                  onLayout={(event) =>
+                    liveChatAnchor.current.onLayout(
+                      event.nativeEvent.layout.height,
+                    )
+                  }
+                  onScroll={(event) =>
+                    liveChatAnchor.current.onScroll(
+                      event.nativeEvent.contentOffset.y,
+                    )
+                  }
+                  onContentSizeChange={(_, contentHeight) =>
+                    liveChatAnchor.current.onContentSizeChange(
+                      contentHeight,
+                      undefined,
+                      liveChatScrollRef.current as TranscriptScrollView | null,
+                    )
+                  }
                   contentContainerStyle={{ gap: 13 }}
                   showsVerticalScrollIndicator={false}
                   nestedScrollEnabled
