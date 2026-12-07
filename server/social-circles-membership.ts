@@ -252,7 +252,7 @@ export async function setCircleMembership(
     void notifyUserPush(recipientId, {
       title: "Circles",
       body: "Open Circles to check for updates.",
-      data: { kind: "membership_requested" },
+      data: { kind: "membership_requested", circleId: String(circleId) },
     });
   }
   return { role: result.role, joined: result.joined };
@@ -661,7 +661,7 @@ export async function approveMember(
     void notifyUserPush(targetUserId, {
       title: "Circles",
       body: "Open Circles to check for updates.",
-      data: { kind: "membership_approved" },
+      data: { kind: "membership_approved", circleId: String(circleId) },
     });
   }
   return { success: true };

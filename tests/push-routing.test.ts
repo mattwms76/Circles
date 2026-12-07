@@ -118,3 +118,20 @@ describe("push notification tap routing", () => {
     });
   });
 });
+
+describe("per-kind push routes", () => {
+  it("opens the commented post or the circle when the payload names it", () => {
+    expect(
+      routeForPushPayload({ kind: "comment_on_your_post", postId: "42" }),
+    ).toBe("/post/42");
+    expect(routeForPushPayload({ kind: "comment_on_your_post" })).toBe(
+      "/updates",
+    );
+    expect(
+      routeForPushPayload({ kind: "membership_requested", circleId: "7" }),
+    ).toBe("/circle/7");
+    expect(
+      routeForPushPayload({ kind: "membership_approved", circleId: "x" }),
+    ).toBe("/updates");
+  });
+});

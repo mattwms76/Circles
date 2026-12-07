@@ -11,6 +11,8 @@ export type PushNotificationPayload = {
   kind?: unknown;
   conversationId?: unknown;
   streamScheduleId?: unknown;
+  postId?: unknown;
+  circleId?: unknown;
 };
 
 function positiveSafeIdString(value: unknown): string | null {
@@ -41,9 +43,15 @@ export function routeForPushPayload(data: unknown): string | null {
       const id = positiveSafeIdString(payload.conversationId);
       return id ? `/chat/${id}` : null;
     }
-    case "comment_on_your_post":
+    case "comment_on_your_post": {
+      const id = positiveSafeIdString(payload.postId);
+      return id ? `/post/${id}` : "/updates";
+    }
     case "membership_requested":
-    case "membership_approved":
+    case "membership_approved": {
+      const id = positiveSafeIdString(payload.circleId);
+      return id ? `/circle/${id}` : "/updates";
+    }
     case "moderation_post_removed":
     case "moderation_appeal_received":
     case "moderation_appeal_decided":
