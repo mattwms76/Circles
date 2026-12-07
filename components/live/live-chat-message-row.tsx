@@ -1,5 +1,6 @@
 import { Pressable, View } from "react-native";
 import { Avatar, C, s, T } from "@/components/circles-ui";
+import { confirmAction } from "../../lib/confirm-action";
 import { t } from "../../lib/i18n";
 
 export type LiveChatDisplayMessage = {
@@ -39,7 +40,15 @@ export function LiveChatMessageRow({
         {host && message.userId !== viewerId ? (
           <View style={[s.row, { gap: 12, marginTop: 4 }]}>
             <Pressable
-              onPress={() => onRemove(message.id)}
+              onPress={() => {
+                void confirmAction(
+                  t("live.removeThisChatMessageQuestion"),
+                  t("live.removeThisChatMessageNote"),
+                  t("live.remove"),
+                ).then((confirmed) => {
+                  if (confirmed) onRemove(message.id);
+                });
+              }}
               disabled={busy}
               accessibilityState={{ disabled: busy }}
               accessibilityRole="button"
@@ -47,6 +56,7 @@ export function LiveChatMessageRow({
                 name: message.userName,
               })}
               hitSlop={8}
+              style={{ minHeight: 44, justifyContent: "center" }}
             >
               <T variant="meta" style={{ color: C.secondary }}>
                 {t("live.remove")}
@@ -63,6 +73,7 @@ export function LiveChatMessageRow({
                   : t("live.muteViewerInStream", { name: message.userName })
               }
               hitSlop={8}
+              style={{ minHeight: 44, justifyContent: "center" }}
             >
               <T variant="meta" style={{ color: C.coral }}>
                 {message.muted ? t("live.unmute") : t("live.mute")}

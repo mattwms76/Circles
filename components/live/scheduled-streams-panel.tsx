@@ -8,6 +8,7 @@ import {
   formatScheduledStart,
   scheduleOptions,
 } from "@/lib/stream-schedule-options";
+import { confirmAction } from "@/lib/confirm-action";
 import { t } from "@/lib/i18n";
 
 /**
@@ -71,6 +72,8 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
               accessibilityState={{ selected }}
               accessibilityLabel={option.label}
               style={{
+                minHeight: 44,
+                justifyContent: "center",
                 paddingHorizontal: 12,
                 paddingVertical: 8,
                 borderRadius: 18,
@@ -128,7 +131,24 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
                   title: item.title,
                 })}
                 loading={cancel.isPending && cancel.variables?.id === item.id}
-                onPress={() => cancel.mutate({ id: item.id })}
+                onPress={() => {
+                  void confirmAction(
+                    t("live.cancelThisScheduledStreamQuestion"),
+                    t("live.cancelThisScheduledStreamNote", {
+                      title: item.title,
+                    }),
+                    t("live.cancelStream"),
+                  ).then((confirmed) => {
+                    if (!confirmed) return;
+                    cancel.mutate(
+                      { id: item.id },
+                      {
+                        onError: () =>
+                          setError(t("live.weCouldntCancelThatStreamTry")),
+                      },
+                    );
+                  });
+                }}
               />
             </View>
           ))}
