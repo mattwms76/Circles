@@ -11,6 +11,8 @@ import { isExplicitChatEditorAuthorityError } from "../../lib/chat-editor-state"
 import type { useChatBase } from "./use-chat-base";
 import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";
+import { getConnectivity } from "../../lib/connectivity";
+import { enqueueOfflineDraft } from "../../lib/offline-draft-outbox";
 import { formatNumber, t } from "../../lib/i18n";
 
 export function useChatActions(
@@ -152,6 +154,26 @@ export function useChatActions(
         compositionRetryId.current ?? createMessageCompositionRetryId();
       compositionRetryId.current = clientMessageId;
       let media = uploadedMediaUrl.current ?? undefined;
+      // Offline and text-only: keep the message and send it when the connection returns.
+      // The retry id doubles as the idempotency key, so a replay cannot post it twice.
+      if (
+        !asset &&
+        !media &&
+        user &&
+        getConnectivity() === "offline" &&
+        enqueueOfflineDraft(user.id, {
+          id: clientMessageId,
+          kind: "message",
+          conversationId,
+          text: text.trim(),
+        })
+      ) {
+        compositionRetryId.current = null;
+        compositionRetryScope.current = null;
+        setText("");
+        notify(t("chat.savedWillSendWhenYoureBack"));
+        return;
+      }
       if (asset && !media) {
         const base64 = await assetBase64(asset);
         if (

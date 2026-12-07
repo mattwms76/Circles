@@ -30,6 +30,7 @@ import {
 import { SPACE } from "../lib/ui-scales";
 import { startConnectivityProbe } from "../lib/connectivity";
 import { useConnectivity } from "../hooks/use-connectivity";
+import { useOfflineMessageFlush } from "../hooks/use-offline-message-flush";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
   needsShellBackControl,
@@ -248,6 +249,7 @@ export function AppShell({
       .catch(() => {});
   }, []);
   const connectivity = useConnectivity();
+  useOfflineMessageFlush(user?.id);
   const shortcutLabel = useSyncExternalStore(
     subscribeToPlatform,
     getShortcutLabel,
