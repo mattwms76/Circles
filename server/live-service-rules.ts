@@ -1,4 +1,6 @@
 import { TRPCError } from "@trpc/server";
+import { ApiErrorReasonCause } from "./api-error";
+import type { ApiErrorReason } from "../shared/error-reasons";
 import { z } from "zod";
 import { activeHostLeases } from "../drizzle/live-schema";
 
@@ -276,8 +278,13 @@ export function notFound(): never {
 
 export function forbidden(
   message = "You are not allowed to access this live stream.",
+  reason?: ApiErrorReason,
 ): never {
-  throw new TRPCError({ code: "FORBIDDEN", message });
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message,
+    ...(reason ? { cause: new ApiErrorReasonCause(reason) } : {}),
+  });
 }
 
 export function signalPayloadIsValid(

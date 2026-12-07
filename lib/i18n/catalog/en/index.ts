@@ -10,6 +10,7 @@ import { counts } from "./counts";
 import { create } from "./create";
 import { dev } from "./dev";
 import { discover } from "./discover";
+import { errorReasons } from "./errorReasons";
 import { feed } from "./feed";
 import { live } from "./live";
 import { liveStatus } from "./liveStatus";
@@ -42,6 +43,7 @@ export const en = {
   create,
   dev,
   discover,
+  errorReasons,
   feed,
   live,
   liveStatus,

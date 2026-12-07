@@ -21,6 +21,7 @@ import {
   isDirectoryWideCard,
 } from "../lib/directory-ui";
 import { useCircleCardInstanceData } from "../hooks/server/use-circle-card-instance-data";
+import { errorReasonMessage } from "../lib/error-reason";
 import { t } from "../lib/i18n";
 import { circleCategoryLabel } from "../lib/i18n/labels";
 
@@ -123,17 +124,19 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
               "success",
             );
           },
-          onError: () => {
+          onError: (error) => {
             joinFlight.current.finish(capturedScope);
             if (!isCurrentCircleScope(capturedScope)) return;
-            const message =
+            const message = errorReasonMessage(
+              error,
               circle.privacy === "private"
                 ? t("circle.couldntRequestToJoinCheckYour", {
                     name: circle.name,
                   })
                 : t("circle.couldntJoinCheckYourConnectionAnd", {
                     name: circle.name,
-                  });
+                  }),
+            );
             setPendingJoinScope((current) =>
               current === capturedScope.scope ? null : current,
             );

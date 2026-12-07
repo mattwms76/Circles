@@ -1,4 +1,13 @@
 import { TRPCError } from "@trpc/server";
+import type { ApiErrorReason } from "../shared/error-reasons";
+
+/** Carries a stable client-facing reason on a TRPCError until the error formatter reads it. */
+export class ApiErrorReasonCause extends Error {
+  constructor(readonly reason: ApiErrorReason) {
+    super(reason);
+    this.name = "ApiErrorReasonCause";
+  }
+}
 
 /**
  * The single way request-path server code rejects a call. Replaces the former mix of
@@ -6,8 +15,16 @@ import { TRPCError } from "@trpc/server";
  * a `cause`, or that are not request failures (startup/config validation), are the only
  * exceptions.
  */
-export function apiError(code: TRPCError["code"], message: string): never {
-  throw new TRPCError({ code, message });
+export function apiError(
+  code: TRPCError["code"],
+  message: string,
+  reason?: ApiErrorReason,
+): never {
+  throw new TRPCError({
+    code,
+    message,
+    ...(reason ? { cause: new ApiErrorReasonCause(reason) } : {}),
+  });
 }
 
 /**

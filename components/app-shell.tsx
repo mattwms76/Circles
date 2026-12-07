@@ -69,6 +69,7 @@ import { countNoun } from "../lib/count-copy";
 import { useCommunitySidebarData } from "../hooks/server/use-community-sidebar-data";
 import { useSidebarCircleRowData } from "../hooks/server/use-sidebar-circle-row-data";
 import { useAppShellData } from "../hooks/server/use-app-shell-data";
+import { errorReasonMessage } from "../lib/error-reason";
 import { t } from "../lib/i18n";
 import { circleCategoryLabel } from "../lib/i18n/labels";
 
@@ -751,14 +752,16 @@ function SidebarCircleRow({
               : t("shell.youreALittleCloserCircleJoined"),
             "success",
           );
-        } catch {
+        } catch (error) {
           if (!scopeIsCurrent(scope)) return;
-          const message =
+          const message = errorReasonMessage(
+            error,
             circle.privacy === "private"
               ? t("shell.couldntRequestToJoinCheckYour", { name: circle.name })
               : t("shell.couldntJoinCheckYourConnectionAnd", {
                   name: circle.name,
-                });
+                }),
+          );
           setJoinError({ scope, message });
           notify(message, "error");
         } finally {

@@ -28,8 +28,6 @@ export const feed = {
     "We couldn’t refresh moments. Your loaded moments are still here.",
   retryLoadingMoreMoments: "Retry loading more moments",
   showMoreMoments: "Show more moments",
-  endOfFeedExampleCommunityContent:
-    "End of feed. Example community content. Your own story starts with sign-in.",
   youreAllCaughtUpGoMake: "You’re all caught up. Go make a moment.",
   retry: "Retry {unavailableLabel}",
   commentsAndActionsAreUnavailableCheck:
@@ -63,10 +61,11 @@ export const feed = {
   momentOptions: "Moment options",
   keepYourCircleKind: "Keep your circle kind.",
   reportInappropriateContent: "Report inappropriate content",
+  removeThisMomentQuestion: "Remove this moment?",
+  removeThisMomentNote:
+    "It is removed for everyone, along with its likes and comments. This can’t be undone.",
   removeMyMoment: "Remove my moment",
   play: "Play {accessibilityLabel}",
-  exampleCommunityContentYourOwnStory:
-    "Example community content · Your own story starts with sign-in.",
   retryAttachment: "Retry attachment",
   sharingCouldNotOpen: "Sharing could not open.",
   weCouldntAddYourCommentTry: "We couldn’t add your comment. Try again.",

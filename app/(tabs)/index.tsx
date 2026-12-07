@@ -1,5 +1,4 @@
 import { SPACE } from "../../lib/ui-scales";
-import { keepHyphenatedWordsTogether } from "../../lib/text-wrapping";
 import { useState } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -282,7 +281,7 @@ export default function HomeScreen() {
         feedControls.showEnd && (
           <View
             accessible
-            accessibilityLabel={t("feed.endOfFeedExampleCommunityContent")}
+            accessibilityLabel={t("feed.youreAllCaughtUpGoMake")}
             style={{
               alignItems: "center",
               paddingVertical: SPACE[14],
@@ -295,19 +294,6 @@ export default function HomeScreen() {
               style={{ color: C.secondary, textAlign: "center" }}
             >
               {t("feed.youreAllCaughtUpGoMake")}
-            </T>
-            <T
-              variant="caption"
-              style={{
-                color: C.secondary,
-                textAlign: "center",
-                width: "100%",
-                maxWidth: 330,
-              }}
-            >
-              {keepHyphenatedWordsTogether(
-                t("feed.exampleCommunityContentYourOwnStory"),
-              )}
             </T>
           </View>
         )

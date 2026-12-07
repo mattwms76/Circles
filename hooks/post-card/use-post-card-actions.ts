@@ -7,6 +7,8 @@ import {
   invalidateModerationViews,
   invalidatePostFeeds,
 } from "@/lib/source-query-invalidation";
+import { confirmAction } from "@/components/safety-actions";
+import type { ReportReason } from "../../shared/safety-reasons";
 import type { usePostCardBase } from "./use-post-card-base";
 import type { usePostCardCommentAccess } from "./use-post-card-comment-access";
 import { t } from "../../lib/i18n";
@@ -119,7 +121,8 @@ export function usePostCardActions(
     setPendingComment,
   ]);
   const report = trpc.social.report.useMutation();
-  const submitReport = useCallback(() => {
+  const submitReport = useCallback(
+    (reason: ReportReason) => {
     if (!actionsAvailable) return;
     const operationScope = sourceScope;
     const operationPost = post;
@@ -127,7 +130,7 @@ export function usePostCardActions(
       report.mutate(
         {
           postId: operationPost.id,
-          reason: "Inappropriate or harmful content",
+          reason,
         },
         {
           onSuccess: () => {
@@ -143,22 +146,30 @@ export function usePostCardActions(
         },
       );
     });
-  }, [
-    actionsAvailable,
-    isCurrentSource,
-    notify,
-    post,
-    report,
-    requireAuth,
-    sourceScope,
-    utils,
-    setMenu,
-  ]);
+  },
+    [
+      actionsAvailable,
+      isCurrentSource,
+      notify,
+      post,
+      report,
+      requireAuth,
+      sourceScope,
+      utils,
+      setMenu,
+    ],
+  );
   const remove = trpc.social.deletePost.useMutation();
   const menuBusy = report.isPending || remove.isPending;
   const actionBusy = !actionsAvailable;
-  const removePost = useCallback(() => {
+  const removePost = useCallback(async () => {
     if (!actionsAvailable) return;
+    const confirmed = await confirmAction(
+      t("feed.removeThisMomentQuestion"),
+      t("feed.removeThisMomentNote"),
+      t("feed.removeMyMoment"),
+    );
+    if (!confirmed) return;
     const operationScope = sourceScope;
     const operationPost = post;
     requireAuth(() => {

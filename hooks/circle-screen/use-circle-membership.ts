@@ -10,6 +10,7 @@ import {
 } from "../../lib/circle-ui";
 import type { useCircleBase } from "./use-circle-base";
 import type { useCircleData } from "./use-circle-data";
+import { errorReasonMessage } from "../../lib/error-reason";
 import { t } from "../../lib/i18n";
 
 export function useCircleMembership(
@@ -105,7 +106,7 @@ export function useCircleMembership(
               "success",
             );
           },
-          onError: () => {
+          onError: (error) => {
             membershipFlight.current.finish(capturedScope);
             if (!isCurrentCircleActionScope(capturedScope)) return;
             setPendingMembershipScope((current) =>
@@ -113,7 +114,10 @@ export function useCircleMembership(
             );
             setMembershipError({
               scope: capturedScope.scope,
-              message: t("circle.weCouldntUpdateYourMembership"),
+              message: errorReasonMessage(
+                error,
+                t("circle.weCouldntUpdateYourMembership"),
+              ),
             });
           },
         },

@@ -282,4 +282,12 @@ export const circle = {
   deleteCircle: "Delete circle",
   deletingCircle: "Deleting…",
   circleDeleted: "Circle deleted.",
+  removeAndBanQuestion: "Remove {name} and ban them?",
+  removeAndBanNote:
+    "Removing a member is a ban. They can’t ask to join again until you lift the ban in Manage.",
+  removeAndBan: "Remove and ban",
+  leaveThisCircleQuestion: "Leave this circle?",
+  leaveThisPrivateCircleNote:
+    "This circle is private. To come back you will need to ask to join again and be approved.",
+  leaveCircleConfirm: "Leave circle",
 } as const;
