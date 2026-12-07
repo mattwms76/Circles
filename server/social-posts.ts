@@ -163,6 +163,18 @@ export async function assertPostAccess(
   return { post, circle, role };
 }
 
+/** One post for the permalink screen. Same visibility rules as every other post read. */
+export async function getPostForViewer(
+  viewerId: number,
+  postId: number,
+): Promise<Post> {
+  const db = await requireDb();
+  return db.transaction(async (tx) => {
+    await assertPostAccess(tx, viewerId, postId);
+    return postOutputWithDb(tx, postId, viewerId);
+  });
+}
+
 export async function getActivityPostTarget(
   viewerId: number,
   postId: number,

@@ -787,6 +787,11 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     identifier: { source: "profileId", field: "id" },
   },
+  "social.post": {
+    expected: "object",
+    requiresAuth: true,
+    identifier: { source: "postId", field: "postId" },
+  },
   "social.commentsPage": {
     expected: "paged-object",
     requiresAuth: true,

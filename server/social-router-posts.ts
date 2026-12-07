@@ -5,6 +5,7 @@ import {
   createComment,
   createPost,
   deletePost,
+  getPostForViewer,
   getPostPublicationStatus,
   listCommentsPage,
   recordPostShare,
@@ -26,6 +27,13 @@ export const socialPostProcedures = {
     .input(createPostInput)
     .mutation(({ ctx, input }): Promise<Post> =>
       createPost(ctx.user.id, input),
+    ),
+
+  /** A single moment by id, for its permalink. */
+  post: spaceProcedure
+    .input(z.object({ postId: id }))
+    .query(({ ctx, input }): Promise<Post> =>
+      getPostForViewer(ctx.user.id, input.postId),
     ),
 
   /** Catalog-only preflight for a composer that will send a retry-safe clientPublishId. */

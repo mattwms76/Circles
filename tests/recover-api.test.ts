@@ -181,6 +181,7 @@ function mockTrpcFetch(calls: MockCall[]) {
       "social.bansPage",
       "social.comments",
       "social.commentsPage",
+      "social.post",
       "live.list",
     ].includes(route);
     if (protectedRoute && !authenticated && route !== "auth.me") {
@@ -298,9 +299,11 @@ function mockTrpcFetch(calls: MockCall[]) {
                             ? { ice: null }
                             : route === "live.peerAuthority"
                               ? { viewers: [] }
-                              : ["social.circle", "social.profile"].includes(
-                                    route,
-                                  )
+                              : [
+                                    "social.circle",
+                                    "social.profile",
+                                    "social.post",
+                                  ].includes(route)
                                 ? { id: 1 }
                                 : [];
     return new Response(JSON.stringify({ result: { data: { json: value } } }), {
@@ -339,11 +342,11 @@ describe("guarded API recovery", () => {
 
     expect(report.ok).toBe(true);
     expect(restartCalls).toBe(1);
-    expect(report.inventory.declaredQueries).toBe(39);
+    expect(report.inventory.declaredQueries).toBe(40);
     expect(report.verification.summary).toMatchObject({
       failed: 0,
       skipped: 0,
-      completedPositiveQueries: 39,
+      completedPositiveQueries: 40,
     });
     expect(calls.every((call) => call.method === "GET")).toBe(true);
     expect(
@@ -1050,7 +1053,7 @@ describe("guarded API recovery", () => {
     expect(databaseChecks).toBe(0);
     expect(schemaChecks).toBe(0);
     expect(restarts).toBe(0);
-    expect(report.inventory.declaredQueries).toBe(39);
+    expect(report.inventory.declaredQueries).toBe(40);
     expect(calls.every((call) => call.method === "GET")).toBe(true);
   });
 
@@ -1083,7 +1086,7 @@ describe("guarded API recovery", () => {
     expect(child.status).toBe(1);
     const report = JSON.parse(child.stdout);
     expect(report.configuration.ok).toBe(true);
-    expect(report.inventory.declaredQueries).toBe(39);
+    expect(report.inventory.declaredQueries).toBe(40);
     expect(report.restart.attempted).toBe(false);
     expect(report.database.required).toBe(false);
   });

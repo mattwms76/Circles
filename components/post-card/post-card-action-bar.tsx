@@ -2,6 +2,7 @@ import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Pressable, Share, View } from "react-native";
 import { C, Icon, IconButton, s, T } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
+import { postShareMessage } from "../../lib/post-link";
 import { t } from "../../lib/i18n";
 
 export function PostCardActionBar({
@@ -124,7 +125,7 @@ export function PostCardActionBar({
             if (!actionsAvailable) return;
             try {
               await Share.share({
-                message: `${post.author.name} on Circles: ${post.text}${post.media ? `\n${post.media}` : ""}`,
+                message: postShareMessage(post.author.name, post.text, post.id),
               });
               // Only count a share the person actually completed the sheet for.
               recordShare();
