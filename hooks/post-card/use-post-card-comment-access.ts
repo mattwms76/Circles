@@ -124,9 +124,10 @@ export function usePostCardCommentAccess(
     });
   };
   const mediaAccessibilityLabel =
-    post.mediaType === "video"
+    post.mediaAlt ||
+    (post.mediaType === "video"
       ? t("feed.videoSharedBy", { name: post.author.name })
-      : t("feed.photoSharedBy", { name: post.author.name });
+      : t("feed.photoSharedBy", { name: post.author.name }));
   const currentSourceScope = useRef<ActivePostSource | null>(null);
   const [previousActionsAvailable, setPreviousActionsAvailable] =
     useState(actionsAvailable);

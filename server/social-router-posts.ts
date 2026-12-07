@@ -99,9 +99,15 @@ export const socialPostProcedures = {
 
   /** Author-only: change a published moment's caption. */
   editPost: spaceProcedure
-    .input(z.object({ postId: id, text: z.string().trim().max(10_000) }))
+    .input(
+      z.object({
+        postId: id,
+        text: z.string().trim().max(10_000),
+        mediaAlt: z.string().trim().max(1_000).optional(),
+      }),
+    )
     .mutation(({ ctx, input }) =>
-      editPost(ctx.user.id, input.postId, input.text),
+      editPost(ctx.user.id, input.postId, input.text, input.mediaAlt),
     ),
 
   /** Author-only: change a comment's text. */

@@ -1,4 +1,6 @@
 export const feed = {
+  describeYourMedia: "Describe it for screen readers",
+  describeYourMediaHint: "For example: two friends laughing on a hillside",
   editComment: "Edit",
   editYourComment: "Edit your comment",
   saveComment: "Save comment",

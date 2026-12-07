@@ -22,6 +22,7 @@ import {
   socialUploads,
 } from "../drizzle/schema";
 import { postShares, safetyReports } from "../drizzle/safety-schema";
+import { POST_MEDIA_ALT_MAX_LENGTH, savePostMediaAlt } from "./post-media-alts";
 import { moderationCases } from "../drizzle/moderation-schema";
 import {
   postPublishReceiptInsertProjection,
@@ -667,9 +668,14 @@ export async function editPost(
   userId: number,
   postId: number,
   text: string,
+  mediaAlt?: string,
 ): Promise<Post> {
   const db = await requireDb();
   const next = text.trim();
+  const nextAlt = mediaAlt?.trim();
+  if (nextAlt !== undefined && nextAlt.length > POST_MEDIA_ALT_MAX_LENGTH) {
+    apiError("BAD_REQUEST", "That description is too long");
+  }
   if (Array.from(next).length > 10_000) {
     apiError("BAD_REQUEST", "That caption is too long");
   }
@@ -693,6 +699,12 @@ export async function editPost(
         "This moment is under review and cannot be edited right now",
         "post_under_review",
       );
+    }
+    if (nextAlt !== undefined) {
+      if (!post.media) {
+        apiError("BAD_REQUEST", "Only a post with a photo or video has one");
+      }
+      await savePostMediaAlt(tx, postId, nextAlt);
     }
     if (next === post.text) return;
     await tx
