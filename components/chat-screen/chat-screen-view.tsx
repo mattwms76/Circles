@@ -7,6 +7,7 @@ import type { ChatScreenModel } from "../../hooks/chat-screen/use-chat-screen";
 import { ChatHeader } from "./chat-header";
 import { ChatThread } from "./chat-thread";
 import { ChatComposerArea } from "./chat-composer-area";
+import { TypingIndicator } from "./typing-indicator";
 import { t } from "../../lib/i18n";
 
 export function ChatScreenView({
@@ -180,6 +181,7 @@ export function ChatScreenView({
               transcriptAnchor={transcriptAnchor}
               user={user}
             />
+            <TypingIndicator />
             <ChatComposerArea
               removeAttachment={removeAttachment}
               asset={asset}
