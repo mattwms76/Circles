@@ -106,8 +106,7 @@ export function ChatComposerArea({
             placeholder={t("chat.saySomethingKind")}
             accessibilityLabel={t("chat.messageText")}
             placeholderTextColor={C.muted}
-            onSubmitEditing={sendMessage}
-            returnKeyType="send"
+            multiline
             style={{
               ...TYPE.body,
               flex: 1,
@@ -119,6 +118,7 @@ export function ChatComposerArea({
               paddingVertical: SPACE[10],
               backgroundColor: C.paper,
               minHeight: 44,
+              maxHeight: 140,
               color: C.ink,
             }}
           />

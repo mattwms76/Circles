@@ -40,108 +40,145 @@ export function ChatThread({
   | "scroll"
   | "transcriptAnchor"
 > & { user: NonNullable<ChatScreenModel["user"]> }) {
+  const [unseenBelow, setUnseenBelow] = useState(false);
   return (
-    <ScrollView
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
-      ref={scroll}
-      style={{ flex: 1 }}
-      scrollEventThrottle={64}
-      onScroll={(event) => {
-        transcriptAnchor.current.onScroll(event.nativeEvent.contentOffset.y);
-      }}
-      onContentSizeChange={(_, contentHeight) => {
-        // A prepended history page keeps the reader anchored to the message
-        // they were on; any other growth keeps the viewport on the newest
-        // message. Fetch-in-flight flags cannot distinguish the two cases
-        // (React Query clears isFetchingNextPage in the same commit), so the
-        // page-count seen by the last layout pass decides; see
-        // lib/transcript-anchor.
-        transcriptAnchor.current.onContentSizeChange(
-          contentHeight,
-          messages.data?.pages.length,
-          scroll.current as TranscriptScrollView | null,
-        );
-      }}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="interactive"
-      contentContainerStyle={{ padding: 22, gap: 20, flexGrow: 1 }}
-    >
-      <View style={{ alignItems: "center", marginBottom: 15 }}>
-        <T style={s.eyebrow}>{t("chat.goodConversationsStartWithKindness")}</T>
-      </View>
-      {messages.hasNextPage && !hasOlderPageError && (
-        <Pressable
-          disabled={isFetchingEarlierMessages}
-          onPress={loadEarlierMessages}
-          accessibilityRole="button"
-          accessibilityLabel={t("chat.loadEarlierMessages")}
-          {...controlAccessibilityProps({
-            disabled: isFetchingEarlierMessages,
-            busy: isFetchingEarlierMessages,
-          })}
-          style={{
-            alignSelf: "center",
-            minHeight: 44,
-            paddingHorizontal: 12,
-            justifyContent: "center",
-            opacity: isFetchingEarlierMessages ? 0.5 : 1,
-          }}
-        >
-          <T style={{ color: C.action, fontSize: 12, fontWeight: "700" }}>
-            {isFetchingEarlierMessages
-              ? t("chat.loadingEarlierMessages")
-              : t("chat.loadEarlierMessages")}
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        showsHorizontalScrollIndicator={false}
+        showsVerticalScrollIndicator={false}
+        ref={scroll}
+        style={{ flex: 1 }}
+        scrollEventThrottle={64}
+        onLayout={(event) => {
+          transcriptAnchor.current.onLayout(event.nativeEvent.layout.height);
+        }}
+        onScroll={(event) => {
+          transcriptAnchor.current.onScroll(event.nativeEvent.contentOffset.y);
+          if (transcriptAnchor.current.isNearBottom()) setUnseenBelow(false);
+        }}
+        onContentSizeChange={(_, contentHeight) => {
+          // A prepended history page keeps the reader anchored to the message
+          // they were on; any other growth keeps the viewport on the newest
+          // message. Fetch-in-flight flags cannot distinguish the two cases
+          // (React Query clears isFetchingNextPage in the same commit), so the
+          // page-count seen by the last layout pass decides; see
+          // lib/transcript-anchor.
+          const growth = transcriptAnchor.current.onContentSizeChange(
+            contentHeight,
+            messages.data?.pages.length,
+            scroll.current as TranscriptScrollView | null,
+          );
+          if (growth === "held") setUnseenBelow(true);
+          if (growth === "pinned") setUnseenBelow(false);
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        contentContainerStyle={{ padding: 22, gap: 20, flexGrow: 1 }}
+      >
+        <View style={{ alignItems: "center", marginBottom: 15 }}>
+          <T style={s.eyebrow}>
+            {t("chat.goodConversationsStartWithKindness")}
           </T>
-        </Pressable>
-      )}
-      {hasOlderPageError && (
-        <Pressable
-          disabled={isFetchingEarlierMessages}
-          onPress={loadEarlierMessages}
-          accessibilityRole="button"
-          accessibilityLabel={t("chat.retryLoadingEarlierMessages")}
-          {...controlAccessibilityProps({
-            disabled: isFetchingEarlierMessages,
-            busy: isFetchingEarlierMessages,
-          })}
-          style={{
-            alignSelf: "center",
-            minHeight: 44,
-            paddingHorizontal: 12,
-            justifyContent: "center",
-            opacity: isFetchingEarlierMessages ? 0.5 : 1,
-          }}
-        >
-          <T
+        </View>
+        {messages.hasNextPage && !hasOlderPageError && (
+          <Pressable
+            disabled={isFetchingEarlierMessages}
+            onPress={loadEarlierMessages}
+            accessibilityRole="button"
+            accessibilityLabel={t("chat.loadEarlierMessages")}
+            {...controlAccessibilityProps({
+              disabled: isFetchingEarlierMessages,
+              busy: isFetchingEarlierMessages,
+            })}
             style={{
-              color: C.secondary,
-              fontSize: 12,
-              fontWeight: "700",
+              alignSelf: "center",
+              minHeight: 44,
+              paddingHorizontal: 12,
+              justifyContent: "center",
+              opacity: isFetchingEarlierMessages ? 0.5 : 1,
             }}
           >
-            {t("chat.couldNotLoadEarlierMessagesTry")}
+            <T style={{ color: C.action, fontSize: 12, fontWeight: "700" }}>
+              {isFetchingEarlierMessages
+                ? t("chat.loadingEarlierMessages")
+                : t("chat.loadEarlierMessages")}
+            </T>
+          </Pressable>
+        )}
+        {hasOlderPageError && (
+          <Pressable
+            disabled={isFetchingEarlierMessages}
+            onPress={loadEarlierMessages}
+            accessibilityRole="button"
+            accessibilityLabel={t("chat.retryLoadingEarlierMessages")}
+            {...controlAccessibilityProps({
+              disabled: isFetchingEarlierMessages,
+              busy: isFetchingEarlierMessages,
+            })}
+            style={{
+              alignSelf: "center",
+              minHeight: 44,
+              paddingHorizontal: 12,
+              justifyContent: "center",
+              opacity: isFetchingEarlierMessages ? 0.5 : 1,
+            }}
+          >
+            <T
+              style={{
+                color: C.secondary,
+                fontSize: 12,
+                fontWeight: "700",
+              }}
+            >
+              {t("chat.couldNotLoadEarlierMessagesTry")}
+            </T>
+          </Pressable>
+        )}
+        {!loadedMessages.length && (
+          <Empty
+            headingLevel={2}
+            icon="chatbubble-outline"
+            title={t("chat.aHelloGoesALongWay")}
+            text={t("chat.youreConnectedStartTheConversation")}
+          />
+        )}
+        {loadedMessages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            message={message}
+            own={message.author.id === user.id}
+            chatMediaWidth={chatMediaWidth}
+            onRemoved={() => void messages.refetch()}
+          />
+        ))}
+      </ScrollView>
+      {unseenBelow ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("chat.newMessages")}
+          onPress={() => {
+            (scroll.current as TranscriptScrollView | null)?.scrollToEnd({
+              animated: true,
+            });
+            setUnseenBelow(false);
+          }}
+          style={{
+            position: "absolute",
+            alignSelf: "center",
+            bottom: SPACE[12],
+            minHeight: 44,
+            justifyContent: "center",
+            paddingHorizontal: SPACE[16],
+            borderRadius: 22,
+            backgroundColor: C.action,
+          }}
+        >
+          <T variant="bodyStrong" style={{ color: C.actionText }}>
+            {t("chat.newMessages")}
           </T>
         </Pressable>
-      )}
-      {!loadedMessages.length && (
-        <Empty
-          headingLevel={2}
-          icon="chatbubble-outline"
-          title={t("chat.aHelloGoesALongWay")}
-          text={t("chat.youreConnectedStartTheConversation")}
-        />
-      )}
-      {loadedMessages.map((message) => (
-        <ChatMessage
-          key={message.id}
-          message={message}
-          own={message.author.id === user.id}
-          chatMediaWidth={chatMediaWidth}
-          onRemoved={() => void messages.refetch()}
-        />
-      ))}
-    </ScrollView>
+      ) : null}
+    </View>
   );
 }
 

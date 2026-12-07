@@ -33,6 +33,7 @@ export function useChatActions(
     | "setText"
     | "setUncertainDeliveryOperation"
     | "text"
+    | "transcriptAnchor"
     | "uploadedMediaUrl"
     | "user"
   > &
@@ -66,6 +67,7 @@ export function useChatActions(
     setText,
     setUncertainDeliveryOperation,
     text,
+    transcriptAnchor,
     upload,
     uploadedMediaUrl,
     user,
@@ -211,6 +213,7 @@ export function useChatActions(
       };
       sendWasAttempted = true;
       await send.mutateAsync(messageInput);
+      transcriptAnchor.current.pinNext();
       if (
         !isCurrentMessageCompositionOperation(
           activeCompositionOperation.current,
