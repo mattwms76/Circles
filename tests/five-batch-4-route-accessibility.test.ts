@@ -132,7 +132,7 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
 
   it("uses only truthful generic post-media descriptions and keeps controls scoped and operable", () => {
     expect(postCard).toMatch(
-      /const mediaAccessibilityLabel =\s*post\.mediaType === "video"\s*\? `Video shared by \$\{post\.author\.name\}`\s*: `Photo shared by \$\{post\.author\.name\}`;/,
+      /const mediaAccessibilityLabel =\s*post\.mediaAlt \|\|\s*\(post\.mediaType === "video"\s*\? `Video shared by \$\{post\.author\.name\}`\s*: `Photo shared by \$\{post\.author\.name\}`\);/,
     );
     expect(postCard).toContain('accessibilityRole="image"');
     expect(postCard).toContain("accessibilityLabel={mediaAccessibilityLabel}");

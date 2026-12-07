@@ -36,6 +36,8 @@ export type Post = {
   mediaType: "photo" | "video" | "text";
   /** Poster image for a video post; feeds show it and only load the video on play. */
   mediaPoster?: string;
+  /** The author's description of the photo or video, read aloud by screen readers. */
+  mediaAlt?: string;
   likes: number;
   comments: number;
   liked: boolean;

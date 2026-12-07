@@ -4,6 +4,7 @@
  * module's public API; behaviour is unchanged.
  */
 import { repairCircleGovernance } from "./circle-governance";
+import { loadPostMediaAlt } from "./post-media-alts";
 import { loadPostVideoPoster } from "./post-video-posters";
 import { SocialMediaEncryptionUnavailableError } from "./media-errors";
 import { and, eq, getTableColumns, sql } from "drizzle-orm";
@@ -630,6 +631,7 @@ export async function postOutputWithDb(
     ]);
   const mediaPoster =
     post.mediaType === "video" ? await loadPostVideoPoster(db, post.id) : null;
+  const mediaAlt = post.media ? await loadPostMediaAlt(db, post.id) : null;
 
   return {
     id: post.id,
@@ -640,6 +642,7 @@ export async function postOutputWithDb(
     media: post.media,
     mediaType: post.mediaType,
     ...(mediaPoster ? { mediaPoster } : {}),
+    ...(mediaAlt ? { mediaAlt } : {}),
     likes: countValue(likesResult[0]?.total),
     comments: countValue(commentsResult[0]?.total),
     liked: likedRows.length > 0,

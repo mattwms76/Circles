@@ -24,12 +24,13 @@ export function PostEditModal({
   const utils = trpc.useUtils();
   const edit = trpc.social.editPost.useMutation();
   const [text, setText] = useState(post.text);
+  const [alt, setAlt] = useState(post.mediaAlt ?? "");
   const [error, setError] = useState<string | null>(null);
 
   function save() {
     setError(null);
     edit.mutate(
-      { postId: post.id, text },
+      { postId: post.id, text, ...(post.media ? { mediaAlt: alt } : {}) },
       {
         onSuccess: () => {
           void invalidatePostFeeds(utils);
@@ -85,6 +86,16 @@ export function PostEditModal({
               multiline
               maxLength={10_000}
             />
+            {post.media ? (
+              <Input
+                label={t("feed.describeYourMedia")}
+                placeholder={t("feed.describeYourMediaHint")}
+                value={alt}
+                onChangeText={setAlt}
+                multiline
+                maxLength={1_000}
+              />
+            ) : null}
             <StatusMessage message={error} tone="error" />
             <Button
               title={t("feed.saveCaption")}
