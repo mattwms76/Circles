@@ -289,7 +289,14 @@ function OwnProfileActions({
   refetchProfile,
 }: {
   accountId: number;
-  profile: { id: number; name: string; handle: string; bio?: string | null };
+  profile: {
+    id: number;
+    name: string;
+    handle: string;
+    bio?: string | null;
+    avatar?: string | null;
+    cover?: string | null;
+  };
   profileEditorScope: string;
   compactOwnProfileActions: boolean;
   editorOuterPadding: number;
@@ -344,7 +351,13 @@ function OwnProfileActions({
   }, [editorOwnership, profileUpdateIdentity, profileUpdateInstance]);
 
   function saveOwnProfile(
-    draft: { name: string; handle: string; bio: string },
+    draft: {
+      name: string;
+      handle: string;
+      bio: string;
+      avatar?: string;
+      cover?: string;
+    },
     submittedEditor: Remediation11ProfileEditorSnapshot,
   ) {
     const scope = profileUpdateScopeRef.current;

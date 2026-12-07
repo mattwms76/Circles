@@ -155,6 +155,7 @@ export const socialPeopleProcedures = {
           ),
         bio: z.string().trim().max(2_000),
         avatar: optionalMediaUrl,
+        cover: optionalMediaUrl,
       }),
     )
     .mutation(({ ctx, input }): Promise<Profile> =>

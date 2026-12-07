@@ -125,6 +125,9 @@ vi.mock("@/components/status-message", () => ({
   StatusMessage: "StatusMessage",
 }));
 vi.mock("../components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
+vi.mock("../components/profile/profile-image-field", () => ({
+  ProfileImageField: "ProfileImageField",
+}));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
 vi.mock("@/components/video-recorder", () => ({
   VideoRecorder: "VideoRecorder",
