@@ -34,6 +34,7 @@ export function useCreateSubmit(
     | "notify"
     | "platformStatus"
     | "post"
+    | "promptResponse"
     | "publicationStatus"
     | "allowLeave"
     | "router"
@@ -66,6 +67,7 @@ export function useCreateSubmit(
     platformStatus,
     post,
     postAttempt,
+    promptResponse,
     publicationStatus,
     publishScopeIsCurrent,
     router,
@@ -225,6 +227,9 @@ export function useCreateSubmit(
               : "text",
             circleId: snapshot.circleId,
             ...(mediaPoster ? { mediaPoster } : {}),
+            ...(promptResponse && snapshot.circleId
+              ? { promptResponse: true }
+              : {}),
           },
           () => Crypto.randomUUID(),
         );
@@ -244,6 +249,11 @@ export function useCreateSubmit(
         setPublishUncertain(false);
         clearSelectedMedia();
         void invalidatePostFeeds(utils);
+        if (promptResponse && snapshot.circleId) {
+          void utils.circleHome.prompt.invalidate({
+            circleId: snapshot.circleId,
+          });
+        }
         notify(t("create.yourMomentIsOutInThe"), "success");
         allowLeave();
         router.back();

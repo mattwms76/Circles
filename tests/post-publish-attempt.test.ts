@@ -115,3 +115,14 @@ describe("composer post publication attempts", () => {
     ).toBe(true);
   });
 });
+
+describe("prompt responses", () => {
+  it("keeps the prompt-response flag on the canonical attempt only when set", () => {
+    const tracker = createPostPublishAttemptTracker();
+    const id = () => "123e4567-e89b-42d3-a456-426614174000";
+    const plain = tracker.prepare(payload, id);
+    expect(plain).not.toHaveProperty("promptResponse");
+    const answer = tracker.prepare({ ...payload, promptResponse: true }, id);
+    expect(answer.promptResponse).toBe(true);
+  });
+});

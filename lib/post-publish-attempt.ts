@@ -5,6 +5,8 @@ export type PostPublishPayload = {
   circleId?: number;
   /** Managed poster image for a video post. */
   mediaPoster?: string;
+  /** Written through the circle prompt's Answer button. */
+  promptResponse?: boolean;
 };
 export type PostPublishAttempt = PostPublishPayload & {
   clientPublishId: string;
@@ -20,6 +22,7 @@ export function canonicalPostPublishPayload(
     mediaType: payload.mediaType,
     circleId: payload.circleId,
     ...(mediaPoster ? { mediaPoster } : {}),
+    ...(payload.promptResponse ? { promptResponse: true } : {}),
   };
 }
 

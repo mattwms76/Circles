@@ -1,6 +1,7 @@
 import { CIRCLE_PROMPT_MAX } from "../shared/limits";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { TextInput, useWindowDimensions, View } from "react-native";
+import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
+import { useRouter } from "expo-router";
 
 import { createSingleFlightSubmitter } from "@/lib/single-flight-submit";
 import { SPACE, TYPE } from "../lib/ui-scales";
@@ -639,6 +640,7 @@ const editorStyles = {
 } as const;
 
 function CirclePromptSection({ home }: { home: CircleHome }) {
+  const router = useRouter();
   const { utils, prompt, setPrompt } = useCirclePromptSectionData({ home });
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
@@ -678,8 +680,20 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
 
   return (
     <View style={[s.card, { padding: 20, gap: 12 }]}>
-      <T style={s.eyebrow}>{t("circle.thisWeeksPrompt")}</T>
-      {body ? (
+      <T style={s.eyebrow}>{t("circle.circlePromptHeading")}</T>
+      {prompt.isError && !body ? (
+        <View style={{ gap: 8 }}>
+          <StatusMessage
+            message={t("circle.thePromptCouldNotBeLoaded")}
+            tone="error"
+          />
+          <Button
+            title={t("common.tryAgain")}
+            secondary
+            onPress={() => void prompt.refetch()}
+          />
+        </View>
+      ) : body ? (
         <T style={{ color: C.ink, fontSize: 16, lineHeight: 23 }}>{body}</T>
       ) : (
         <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
@@ -691,15 +705,33 @@ function CirclePromptSection({ home }: { home: CircleHome }) {
       {posts.length > 0 && (
         <View style={{ gap: 8 }}>
           {posts.map((post) => (
-            <T
+            <Pressable
               key={post.id}
-              style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}
+              accessibilityRole="link"
+              accessibilityLabel={t("circle.openResponseFrom", {
+                name: post.authorName,
+              })}
+              onPress={() => router.push(`/post/${post.id}`)}
+              style={{ minHeight: 44, justifyContent: "center" }}
             >
-              {post.text.trim() || t("circle.aPhotoOrVideo")}
-            </T>
+              <T style={{ color: C.ink, fontSize: 13, fontWeight: "700" }}>
+                {post.authorName}
+              </T>
+              <T style={{ color: C.muted, fontSize: 14, lineHeight: 21 }}>
+                {post.text.trim() || t("circle.aPhotoOrVideo")}
+              </T>
+            </Pressable>
           ))}
         </View>
       )}
+      {body && !editing ? (
+        <Button
+          title={t("circle.answerThePrompt")}
+          onPress={() =>
+            router.push(`/create?circleId=${home.circleId}&promptResponse=1`)
+          }
+        />
+      ) : null}
       {home.canManage &&
         (editing ? (
           <View style={{ gap: 10 }}>
