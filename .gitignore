@@ -55,11 +55,7 @@ app-example
 /android
 
 # IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
+.cursor/
 
 # Logs
 logs

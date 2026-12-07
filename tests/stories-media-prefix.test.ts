@@ -4,7 +4,7 @@ import { managedSocialMediaUrlForKey } from "../shared/media";
 
 /**
  * The stories media check has two shapes across the migration series: 0033 installs
- * the historical /manus-storage/ form and the owner-approved prefix rewrite (0047)
+ * the historical managed-media prefix and the owner-approved prefix rewrite (0047)
  * changes it to /media/, which is what the app writes.
  *
  * Readiness used to pin only the /media/ form, so a database with 0033 applied and

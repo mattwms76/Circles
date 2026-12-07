@@ -292,8 +292,8 @@ describe("server-mediated native OAuth security", () => {
   );
   it.each([
     [
-      "https://8081-project.us1.manus.computer",
-      "https://3000-project.us1.manus.computer/api/oauth/callback",
+      "https://8081-project.us1.cursor.computer",
+      "https://3000-project.us1.cursor.computer/api/oauth/callback",
     ],
     ["http://localhost:8081", "http://localhost:3000/api/oauth/callback"],
   ])(
@@ -417,7 +417,7 @@ describe("server-mediated native OAuth security", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Manus-OAuth-Flow": flowToken,
+          "X-Cursor-OAuth-Flow": flowToken,
         },
         body: JSON.stringify({ handoff }),
       });
@@ -516,8 +516,8 @@ describe("server-mediated native OAuth security", () => {
   it.each([
     ["GET", "X-Circles-OAuth-Flow"],
     ["POST", "X-Circles-OAuth-Flow"],
-    ["GET", "X-Manus-OAuth-Flow"],
-    ["POST", "X-Manus-OAuth-Flow"],
+    ["GET", "X-Cursor-OAuth-Flow"],
+    ["POST", "X-Cursor-OAuth-Flow"],
   ])(
     "unconditionally rejects legacy direct code exchange via %s with %s",
     async (method, header) =>

@@ -174,7 +174,7 @@ Node 22 and pnpm 9.12.0. Run everything from `the repo root`.
 - Use one commit (or one per step). The message is a plain imperative sentence, for example:
   `Stop auto-selecting partial translations; offer Spanish as a labelled beta`
   followed by a blank line and the trailer line
-  `Co-authored-by: Perplexity <noreply@perplexity.ai>`
+  `Co-authored-by: Cursor <noreply@cursor.com>`
 - Do NOT push or open a PR unless the operator instructed it.
 
 ## Steps

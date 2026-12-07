@@ -247,7 +247,7 @@ Catalogue conventions:
   ```
   Confirm before removing a circle member and say that removal bans them
 
-  Co-authored-by: Perplexity <noreply@perplexity.ai>
+  Co-authored-by: Cursor <noreply@cursor.com>
   ```
 
 - Do NOT push or open a PR unless the operator tells you to.

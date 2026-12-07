@@ -137,7 +137,7 @@ describe("native OAuth handoff callback", () => {
   it("reads a handoff from the cold-start deep link when route params have not arrived", async () => {
     fixture.params = {};
     fixture.getInitialURL.mockResolvedValue(
-      `manus252278368451773:///oauth/callback?handoff=${handoff}`,
+      `cursor252278368451773:///oauth/callback?handoff=${handoff}`,
     );
     await mount();
     expect(fixture.exchange).toHaveBeenCalledWith(handoff, expect.any(String));
@@ -162,7 +162,7 @@ describe("native OAuth handoff callback", () => {
   it("rejects a legacy code/state cold-start URL even if it contains a handoff", async () => {
     fixture.params = {};
     fixture.getInitialURL.mockResolvedValue(
-      `manus252278368451773:///oauth/callback?handoff=${handoff}&code=provider-code&state=state`,
+      `cursor252278368451773:///oauth/callback?handoff=${handoff}&code=provider-code&state=state`,
     );
     await mount();
     expect(fixture.exchange).not.toHaveBeenCalled();

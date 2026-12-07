@@ -6,7 +6,7 @@ import type { StoriesStatus } from "../shared/stories";
  * The sole admitted catalog contract is the parent-owned 0033 migration plus the
  * content-space column from drizzle/0005_content_space.sql, not live-row sampling.
  *
- * The stories media check is admitted in either the historical /manus-storage/ form or the
+ * The stories media check is admitted in either the historical managed-media prefix or the
  * current /media/ form, because the prefix rewrite is a separate owner-approved migration
  * (0047): a database between the two is a valid deployed state, not drift.
  * The MAINTAIN privilege only exists from PostgreSQL 17; older servers are treated as not holding it.
