@@ -1,8 +1,6 @@
 import Constants from "expo-constants";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  AppState,
-  type AppStateStatus,
   StyleSheet,
   Text,
   View,
@@ -319,26 +317,10 @@ export default function LiveMedia({
       showRemoteStream(stream) {
         setStreamURL(stream ? (stream as NativeStream).toURL() : null);
       },
-      registerTerminalTriggers(onTerminate) {
-        const terminateForAppState = (nextAppState: AppStateStatus) => {
-          if (nextAppState === "inactive") {
-            onTerminate("native-inactive");
-          } else if (nextAppState === "background") {
-            onTerminate("native-background");
-          }
-        };
-        const subscription = AppState.addEventListener(
-          "change",
-          terminateForAppState,
-        );
-        const initialAppState = AppState.currentState;
-        if (
-          initialAppState === "inactive" ||
-          initialAppState === "background"
-        ) {
-          terminateForAppState(initialAppState);
-        }
-        return () => subscription.remove();
+      registerTerminalTriggers() {
+        // Inactive and background are not an end. Control Center and an app
+        // switch must not call live.end. A crashed host loses the lease instead.
+        return () => undefined;
       },
     };
 

@@ -157,37 +157,10 @@ export default function LiveMedia({
         remoteVideo.srcObject = (stream as MediaStream | null) ?? null;
         if (stream) void remoteVideo.play().catch(() => undefined);
       },
-      registerTerminalTriggers(onTerminate) {
-        const pageHideHandler = () => onTerminate("web-pagehide");
-        const visibilityChangeHandler = () => {
-          if (
-            typeof document !== "undefined" &&
-            document.visibilityState === "hidden"
-          ) {
-            onTerminate("web-hidden");
-          }
-        };
-        if (typeof window !== "undefined") {
-          window.addEventListener("pagehide", pageHideHandler);
-        }
-        if (typeof document !== "undefined") {
-          document.addEventListener(
-            "visibilitychange",
-            visibilityChangeHandler,
-          );
-          visibilityChangeHandler();
-        }
-        return () => {
-          if (typeof window !== "undefined") {
-            window.removeEventListener("pagehide", pageHideHandler);
-          }
-          if (typeof document !== "undefined") {
-            document.removeEventListener(
-              "visibilitychange",
-              visibilityChangeHandler,
-            );
-          }
-        };
+      registerTerminalTriggers() {
+        // Hiding the tab or unloading the document is not an end. The host
+        // lease covers a crash. A visibility change must not call live.end.
+        return () => undefined;
       },
     };
 
