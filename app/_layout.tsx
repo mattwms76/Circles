@@ -21,6 +21,7 @@ import { CirclesProvider } from "@/hooks/circles-context";
 import { LiveAvatarProvider } from "@/hooks/live-avatar-context";
 import { OnboardingNavigation } from "@/components/onboarding-navigation";
 import { SourceRevalidation } from "@/components/source-revalidation";
+import { PlatformAnnouncements } from "@/components/platform-announcements";
 import { PlatformMaintenanceNotice } from "@/components/platform-maintenance-notice";
 import { SearchShortcut } from "@/components/search-shortcut";
 import { AgeGate } from "@/components/age-gate";
@@ -107,6 +108,7 @@ export default function RootLayout() {
                 {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
                 {/* in order for ios apps tab switching to work, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
                 <PlatformMaintenanceNotice>
+                  <PlatformAnnouncements />
                   <Stack
                     screenOptions={{ headerShown: false }}
                     screenLayout={({ children }) => (
