@@ -263,6 +263,10 @@ export async function runDrill() {
       "operations/migrations/0002_circles_auth_oauth_pending.sql",
     ])
       await admin.query(await readFile(join(ROOT, path), "utf8"));
+    // 0000 predates the public operator badge. The current user mapper selects it.
+    await admin.query(
+      'ALTER TABLE circles_app.users ADD COLUMN "operatorVerified" boolean NOT NULL DEFAULT false',
+    );
     // Existing synthetic identity avoids unrelated onboarding/platform activation.
     await admin.query(
       `INSERT INTO circles_app.users (id, "openId", name, email, "loginMethod") VALUES (42, 'fixture-oauth-actor', 'Synthetic OAuth actor', 'oauth@example.test', 'email')`,

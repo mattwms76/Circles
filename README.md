@@ -132,7 +132,9 @@ There is no public deployment of Circles yet. See [Getting started](#getting-sta
 
 ## Licence
 
-Circles is released under the [MIT licence](LICENSE). Copyright (c) 2026 Matthew Williams.
+Copyright (c) 2026 Matthew Williams. All rights reserved.
+
+The source in this repository is published for viewing only. No permission is granted to use, copy, modify, distribute or sublicense it without prior written permission. See [LICENSE](LICENSE).
 
 ## Documentation
 

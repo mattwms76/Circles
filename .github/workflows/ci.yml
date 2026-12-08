@@ -37,6 +37,21 @@ jobs:
         with:
           persist-credentials: false
 
+      # Disposable PostgreSQL fixtures install the approved-product SQL from the
+      # sibling Circles-Admin checkout. The ref matches the pinned installer bytes.
+      - name: Checkout Circles-Admin fixture source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mattwms76/Circles-Admin
+          ref: ce9a7f300fa37293a20e306cca5c37e967b86421
+          path: .ci/circles-admin
+          persist-credentials: false
+
+      - name: Place Circles-Admin beside this checkout
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/../Circles-Admin"
+          mv "$GITHUB_WORKSPACE/.ci/circles-admin" "$GITHUB_WORKSPACE/../Circles-Admin"
+
       - name: Install the package-manager version declared in package.json
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
