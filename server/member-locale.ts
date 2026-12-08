@@ -2,7 +2,7 @@
  * Preferred locale (en/es) for push and known server error localisation (migration 0076).
  * Probes for the column and falls back to English when missing or unset.
  */
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import { en } from "../lib/i18n/catalog/en";
 import { es } from "../lib/i18n/catalog/es";

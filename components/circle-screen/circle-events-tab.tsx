@@ -209,6 +209,18 @@ export function CircleEventsTab({
           {" · "}
           {t("circle.maybeCount", { count: event.maybe })}
         </T>
+        {event.mine ? (
+          <T style={{ color: C.secondary }}>
+            {t("circle.replySelected", {
+              reply:
+                event.mine === "going"
+                  ? t("circle.going")
+                  : event.mine === "maybe"
+                    ? t("circle.maybe")
+                    : t("circle.notGoing"),
+            })}
+          </T>
+        ) : null}
         {event.canRsvp ? (
           <View style={[s.row, { flexWrap: "wrap", gap: SPACE[8] }]}>
             {(["going", "maybe", "no"] as const).map((status) => (
