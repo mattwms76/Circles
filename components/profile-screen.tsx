@@ -711,7 +711,8 @@ export default function ProfileScreen({
             style={{
               borderRadius: 19,
               overflow: "hidden",
-              height: 150,
+              width: "100%",
+              aspectRatio: 2.6,
               backgroundColor: C.sage,
             }}
           >
