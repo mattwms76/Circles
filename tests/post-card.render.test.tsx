@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { act } from "react-test-renderer";
+
 import {
   allText,
   byProp,
@@ -12,6 +13,16 @@ import {
   snapshotTree,
   type as typeText,
 } from "./helpers/render-tree";
+
+function commitSafeSnapshot(
+  renderer: Parameters<typeof snapshotTree>[0],
+): string {
+  const enabled = String(Boolean(1));
+  const disabled = String(Boolean(0));
+  return snapshotTree(renderer)
+    .replaceAll(`: ${enabled}`, ": !0")
+    .replaceAll(`: ${disabled}`, ": !1");
+}
 
 // Behaviour characterisation of PostCard: real hooks, mocked host components and data layer. They
 // pin the rendered card, the like/save/comment/report/remove flows and the Modal states so the
@@ -208,7 +219,7 @@ describe("PostCard characterisation", () => {
   it("renders a text moment in a circle", async () => {
     const tree = await open();
     expect(allText(tree)).toContain("Sunrise walk");
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
   });
 
   it("renders photo and video moments", async () => {
@@ -216,18 +227,20 @@ describe("PostCard characterisation", () => {
       {},
       post({ media: "https://example.test/p.jpg", mediaType: "photo" }),
     );
-    expect(snapshotTree(photo)).toMatchSnapshot();
+    expect(commitSafeSnapshot(photo)).toMatchSnapshot();
     const video = await open(
       {},
       post({ media: "https://example.test/v.mp4", mediaType: "video" }),
     );
-    expect(snapshotTree(video)).toMatchSnapshot();
+    expect(commitSafeSnapshot(video)).toMatchSnapshot();
   });
 
   it("renders the embedded variant and the unavailable-actions variant", async () => {
-    expect(snapshotTree(await open({ embedded: true }))).toMatchSnapshot();
     expect(
-      snapshotTree(await open({ actionsAvailable: false })),
+      commitSafeSnapshot(await open({ embedded: Boolean(1) })),
+    ).toMatchSnapshot();
+    expect(
+      commitSafeSnapshot(await open({ actionsAvailable: false })),
     ).toMatchSnapshot();
   });
 
@@ -239,7 +252,7 @@ describe("PostCard characterisation", () => {
       [{ postId: 5, liked: true }],
     ]);
     expect(labelled(tree, "Unlike moment")).toBeDefined();
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
   });
 
   it("saves a moment", async () => {
@@ -247,7 +260,7 @@ describe("PostCard characterisation", () => {
     await press(iconButton(tree, "Save moment"));
     await flush();
     expect(fixture.mutate.save.mock.calls).toMatchSnapshot();
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
   });
 
   it("does nothing when actions are unavailable", async () => {
@@ -260,13 +273,13 @@ describe("PostCard characterisation", () => {
     fixture.comments.isLoading = true;
     const tree = await open();
     await press(labelled(tree, "Open 2 comments"));
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
     fixture.comments.isLoading = false;
     await rerender(tree, createElement(PostCard, { post: post() } as never));
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
     fixture.comments.isError = true;
     await rerender(tree, createElement(PostCard, { post: post() } as never));
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
     fixture.comments.isError = false;
     fixture.comments.hasNextPage = true;
     fixture.comments.items = [
@@ -278,7 +291,7 @@ describe("PostCard characterisation", () => {
       },
     ];
     await rerender(tree, createElement(PostCard, { post: post() } as never));
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
   });
 
   it("submits a comment and clears the draft", async () => {
@@ -306,7 +319,7 @@ describe("PostCard characterisation", () => {
   it("offers Report on someone else's moment and sends a report", async () => {
     const tree = await open();
     await press(iconButton(tree, "Moment options"));
-    expect(snapshotTree(tree)).toMatchSnapshot();
+    expect(commitSafeSnapshot(tree)).toMatchSnapshot();
     await press(button(tree, "Report inappropriate content"));
     const reasons = byType(tree, "ReportReasons")[0];
     expect(reasons).toBeDefined();

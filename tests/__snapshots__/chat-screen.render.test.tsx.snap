@@ -198,8 +198,7 @@ exports[`Chat screen characterisation > keeps the draft and a retry-safe identit
        "type": "View",
        "props": {
         "style": {
-         "flex": 1,
-         "display": "flex"
+         "flex": 1
         }
        },
        "children": [
@@ -1048,8 +1047,7 @@ exports[`Chat screen characterisation > offers older messages and loads them 1`]
        "type": "View",
        "props": {
         "style": {
-         "flex": 1,
-         "display": "flex"
+         "flex": 1
         }
        },
        "children": [
@@ -1912,8 +1910,7 @@ exports[`Chat screen characterisation > offers retry when loading older messages
        "type": "View",
        "props": {
         "style": {
-         "flex": 1,
-         "display": "flex"
+         "flex": 1
         }
        },
        "children": [
@@ -2785,8 +2782,7 @@ exports[`Chat screen characterisation > renders an empty thread 1`] = `
        "type": "View",
        "props": {
         "style": {
-         "flex": 1,
-         "display": "flex"
+         "flex": 1
         }
        },
        "children": [
@@ -3675,8 +3671,7 @@ exports[`Chat screen characterisation > renders the thread with both senders 1`]
        "type": "View",
        "props": {
         "style": {
-         "flex": 1,
-         "display": "flex"
+         "flex": 1
         }
        },
        "children": [
@@ -4567,8 +4562,7 @@ exports[`Chat screen characterisation > toggles the full conversation name 1`] =
        "type": "View",
        "props": {
         "style": {
-         "flex": 1,
-         "display": "flex"
+         "flex": 1
         }
        },
        "children": [

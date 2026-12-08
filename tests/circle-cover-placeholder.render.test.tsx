@@ -26,6 +26,7 @@ vi.mock("@/components/circles-ui", () => ({
     muted: "#999",
     secondary: "#666",
     soft: "#F1F2EB",
+    ink: "#242825",
     onInk: "#fff",
     coral: "#ED604A",
   },

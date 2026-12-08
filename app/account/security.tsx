@@ -77,6 +77,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
   });
   const security = deriveAccountSecurityState(status.data, authenticated);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const passwordRequest = useEmailRecoveryRequest();
   const logoutRequest = useEmailRecoveryRequest();
   return (
     <AppShell sidebar={false} scroll={false}>
@@ -138,7 +139,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                     key={`password:${accountId}:${security.accountEmail}`}
                     accountEmail={security.accountEmail}
                     disabled={confirmLogout}
-                    request={logoutRequest}
+                    request={passwordRequest}
                   />
                 )}
               </>

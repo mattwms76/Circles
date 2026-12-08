@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import {
   C,
@@ -97,51 +97,61 @@ export function ChatSearch({
           <Icon name="search-outline" color={C.muted} size={20} />
         </Pressable>
       )}
-      <View style={{ flex: 1, display: active ? "none" : "flex" }}>
-        {children}
-      </View>
-      {!active ? null : results.isLoading ? (
-        <Loading />
-      ) : results.isError ? (
-        <Empty
-          headingLevel={2}
-          icon="search-outline"
-          title={t("chat.searchFailed")}
-          text={t("common.checkYourConnectionAndTryAgain")}
-          action={t("common.tryAgain")}
-          actionLoading={results.isFetching}
-          onAction={() => void results.refetch()}
-        />
-      ) : !results.data?.length ? (
-        <Empty
-          headingLevel={2}
-          icon="search-outline"
-          title={t("chat.noMessagesMatch")}
-          text={t("chat.searchHint")}
-        />
-      ) : (
-        <View style={{ flex: 1, padding: SPACE[16], gap: SPACE[12] }}>
-          {results.data.map((message) => (
-            <View
-              key={message.id}
-              style={{
-                gap: SPACE[4],
-                padding: SPACE[12],
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: C.border,
-                backgroundColor: C.paper,
+      {active ? (
+        <View style={{ flex: 1, minHeight: 0 }}>
+          {results.isLoading ? (
+            <Loading />
+          ) : results.isError ? (
+            <Empty
+              headingLevel={2}
+              icon="search-outline"
+              title={t("chat.searchFailed")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
+              actionLoading={results.isFetching}
+              onAction={() => void results.refetch()}
+            />
+          ) : !results.data?.length ? (
+            <Empty
+              headingLevel={2}
+              icon="search-outline"
+              title={t("chat.noMessagesMatch")}
+              text={t("chat.searchHint")}
+            />
+          ) : (
+            <ScrollView
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                padding: SPACE[16],
+                gap: SPACE[12],
               }}
+              keyboardShouldPersistTaps="handled"
             >
-              <T variant="meta" style={{ color: C.muted }}>
-                {message.author.name} · {sentAgo(message.createdAt)}
-              </T>
-              <T variant="body" style={{ color: C.ink }}>
-                {message.text}
-              </T>
-            </View>
-          ))}
+              {results.data.map((message) => (
+                <View
+                  key={message.id}
+                  style={{
+                    gap: SPACE[4],
+                    padding: SPACE[12],
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: C.border,
+                    backgroundColor: C.paper,
+                  }}
+                >
+                  <T variant="meta" style={{ color: C.muted }}>
+                    {message.author.name} · {sentAgo(message.createdAt)}
+                  </T>
+                  <T variant="body" style={{ color: C.ink }}>
+                    {message.text}
+                  </T>
+                </View>
+              ))}
+            </ScrollView>
+          )}
         </View>
+      ) : (
+        <View style={{ flex: 1 }}>{children}</View>
       )}
     </View>
   );

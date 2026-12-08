@@ -89,6 +89,7 @@ export function ModerationDecisionPanel({
         </View>
       ) : blockedBySelf ? (
         <View style={styles.blockedNotice}>
+          {/* No palette token for this editorial red. */}
           <Icon name="person-outline" size={20} color="#B44335" />
           <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
             <T style={styles.blockedTitle}>

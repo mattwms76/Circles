@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
@@ -24,6 +24,7 @@ import {
   C,
   Empty,
   Icon,
+  Input,
   Loading,
   s,
   T,
@@ -146,25 +147,15 @@ function ModerationTargetCard({
       {target.canAppeal &&
       (target.hold === null || isRemovedContentAppealOpen(target.hold)) ? (
         <>
-          <TextInput
+          <Input
             accessibilityLabel={t(
               "activity.whyShouldThisRemovalBeReconsidered",
             )}
+            label={t("activity.whyShouldThisRemovalBeReconsidered")}
             value={reason}
             onChangeText={setReason}
             editable={!submitting}
             multiline
-            placeholder={t("activity.whyShouldThisRemovalBeReconsidered")}
-            placeholderTextColor={C.secondary}
-            style={{
-              borderWidth: 1,
-              borderColor: C.border,
-              borderRadius: 12,
-              padding: SPACE[12],
-              color: C.ink,
-              minHeight: 72,
-              textAlignVertical: "top",
-            }}
           />
           <Button
             title={
@@ -177,9 +168,10 @@ function ModerationTargetCard({
             onPress={send}
           />
           {failed ? (
-            <T variant="body" style={{ color: C.secondary }}>
-              {t("activity.weCouldntSendYourAppealPlease")}
-            </T>
+            <StatusMessage
+              message={t("activity.weCouldntSendYourAppealPlease")}
+              tone="error"
+            />
           ) : null}
         </>
       ) : null}

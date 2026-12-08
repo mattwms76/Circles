@@ -167,7 +167,8 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -326,7 +327,9 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -340,6 +343,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -354,6 +358,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -367,6 +372,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -1647,7 +1653,8 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -1806,7 +1813,9 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -1820,6 +1829,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -1834,6 +1844,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -1847,6 +1858,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -3120,7 +3132,8 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -3279,7 +3292,9 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -3480,7 +3495,8 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -3639,7 +3655,9 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -3840,7 +3858,8 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -3999,7 +4018,9 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -4221,7 +4242,8 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -4380,7 +4402,9 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -4394,6 +4418,7 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -4408,6 +4433,7 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -4421,6 +4447,7 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -4679,7 +4706,8 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -4838,7 +4866,9 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -4852,6 +4882,7 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -4866,6 +4897,7 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -4879,6 +4911,7 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5076,7 +5109,8 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -5235,7 +5269,9 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -5249,6 +5285,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5263,6 +5300,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5276,6 +5314,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5533,7 +5572,8 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -5692,7 +5732,9 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -5706,6 +5748,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5720,6 +5763,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5733,6 +5777,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -5922,7 +5967,8 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -6081,7 +6127,9 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "center"
        }
       ]
      },
@@ -6095,6 +6143,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -6109,6 +6158,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -6122,6 +6172,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
+         "flexGrow": 1,
          "flex": 1
         }
        },
@@ -6527,7 +6578,8 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
        "width": "100%",
        "aspectRatio": 2
       },
-      "contentFit": "cover"
+      "contentFit": "cover",
+      "onError": "[fn]"
      },
      "children": null
     },
@@ -6722,7 +6774,9 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap",
+        "alignItems": "stretch"
        }
       ]
      },
@@ -6736,7 +6790,8 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexGrow": 1,
+         "flexBasis": "100%"
         }
        },
        "children": null
@@ -6750,7 +6805,8 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexGrow": 1,
+         "flexBasis": "100%"
         }
        },
        "children": null
@@ -6763,7 +6819,8 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexGrow": 1,
+         "flexBasis": "100%"
         }
        },
        "children": null

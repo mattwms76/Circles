@@ -117,7 +117,8 @@ function EmailAuthFormFrame({
           flexGrow: 1,
           justifyContent: "center",
           paddingHorizontal: 20,
-          paddingTop: Math.max(20, insets.top + 12),
+          // Standalone forms mount under AppShell, which already owns the top inset.
+          paddingTop: 20,
           paddingBottom: Math.max(24, insets.bottom + 20),
         }}
       >

@@ -42,7 +42,8 @@ export function EmailRecoveryFrame({
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: 20,
-          paddingTop: Math.max(20, insets.top + 12),
+          // AppShell already owns the top safe-area inset.
+          paddingTop: 20,
           paddingBottom: Math.max(24, insets.bottom + 20),
         }}
       >

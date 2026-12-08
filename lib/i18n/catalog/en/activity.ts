@@ -6,6 +6,8 @@ export const activity = {
   phoneNotificationsBlocked:
     "Notifications are turned off for Circles in your phone’s settings. You can turn them back on there.",
   turnOnPhoneNotifications: "Turn on phone notifications",
+  phoneNotificationsCouldntTurnOn:
+    "We couldn’t turn on phone notifications. Check your connection and try again.",
   openPhoneSettings: "Open phone settings",
   moderationUpdate: "Moderation update",
   yourAppealIsWithTheCircles: "Your appeal is with the circle’s moderators.",

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, C, Heading, Input, T, s } from "@/components/circles-ui";
+import { Button, C, Empty, Heading, Input, Loading, T, s } from "@/components/circles-ui";
 import { useScheduledStreams } from "@/hooks/server/use-scheduled-streams";
 import { SPACE } from "@/lib/ui-scales";
 import {
@@ -146,7 +146,19 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
         disabled={!trimmed || !chosen}
       />
 
-      {items.length > 0 ? (
+      {upcoming.isLoading ? (
+        <Loading />
+      ) : upcoming.isError ? (
+        <Empty
+          headingLevel={3}
+          icon="calendar-outline"
+          title={t("live.weCouldntLoadYourScheduledStreams")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
+          actionLoading={upcoming.isFetching}
+          onAction={() => void upcoming.refetch()}
+        />
+      ) : items.length > 0 ? (
         <View style={{ gap: SPACE[8] }}>
           <Heading level={3} variant="label">
             {t("live.comingUp")}

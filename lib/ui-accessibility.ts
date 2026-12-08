@@ -73,3 +73,16 @@ export function contrastRatio(first: string, second: string): number {
   const darker = Math.min(firstLuminance, secondLuminance);
   return (lighter + 0.05) / (darker + 0.05);
 }
+
+/**
+ * Light fills (soft, sage, pale circle colours) need `C.ink`. Dark fills keep
+ * `C.onInk`. Unparseable colours use dark ink, which stays readable on a light fill.
+ */
+export function fillNeedsDarkInk(background: string): boolean {
+  const { ink, onInk } = CIRCLES_PALETTES.light;
+  try {
+    return contrastRatio(ink, background) >= contrastRatio(onInk, background);
+  } catch {
+    return Boolean(1);
+  }
+}

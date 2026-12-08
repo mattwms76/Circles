@@ -46,6 +46,7 @@ export function CirclesLoginModal({
       >
         <View
           style={{
+            // No palette token for an ink scrim; the alpha is not in C.*.
             backgroundColor: "#19201B88",
             flex: 1,
           }}

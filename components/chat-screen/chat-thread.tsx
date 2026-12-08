@@ -357,17 +357,24 @@ function ChatMessage({
                     borderLeftColor: own ? C.actionText : C.action,
                     paddingLeft: SPACE[8],
                     opacity: 0.85,
+                    minWidth: 0,
+                    maxWidth: "100%",
+                    flexShrink: 1,
                   }}
                 >
                   <T
                     variant="meta"
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
                     style={{ color: own ? C.actionText : C.muted }}
                   >
                     {message.replyTo.authorName}
                   </T>
                   <T
                     variant="meta"
-                    style={{ color: own ? C.actionText : C.ink }}
+                    numberOfLines={3}
+                    ellipsizeMode="tail"
+                    style={{ color: own ? C.actionText : C.ink, minWidth: 0 }}
                   >
                     {message.replyTo.text ||
                       (message.replyTo.hasMedia

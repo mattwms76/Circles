@@ -30,16 +30,16 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -157,8 +157,8 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -167,16 +167,16 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -250,7 +250,7 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Unlike moment",
@@ -258,13 +258,13 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
          "text": "4 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": true
+         "disabled": !1,
+         "busy": !1,
+         "selected": !0
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": true,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !0,
         "style": [
          {},
          {
@@ -303,7 +303,7 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -311,13 +311,13 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -358,8 +358,8 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -371,8 +371,8 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -381,10 +381,17 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -406,16 +413,16 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -447,8 +454,8 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -492,7 +499,7 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -501,11 +508,11 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -549,60 +556,62 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -618,8 +627,8 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -641,9 +650,9 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -673,7 +682,7 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -702,9 +711,9 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -713,8 +722,8 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -761,16 +770,16 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -888,8 +897,8 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -898,16 +907,16 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -981,7 +990,7 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -989,13 +998,13 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -1034,7 +1043,7 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -1042,13 +1051,13 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -1089,8 +1098,8 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -1102,8 +1111,8 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -1112,10 +1121,17 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -1137,16 +1153,16 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -1178,8 +1194,8 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -1223,7 +1239,7 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -1232,11 +1248,11 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -1280,60 +1296,62 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -1349,8 +1367,8 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": true,
-    "transparent": true,
+    "visible": !0,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -1372,9 +1390,9 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -1404,7 +1422,7 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -1433,9 +1451,9 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -1444,8 +1462,8 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -1523,16 +1541,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -1650,8 +1668,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -1660,16 +1678,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -1743,7 +1761,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -1751,13 +1769,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -1796,7 +1814,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -1804,13 +1822,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": true
+         "disabled": !1,
+         "busy": !1,
+         "selected": !0
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": true,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !0,
         "style": [
          {},
          {
@@ -1851,8 +1869,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -1864,8 +1882,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -1874,10 +1892,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -1899,16 +1924,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -1940,8 +1965,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": true,
-    "transparent": true,
+    "visible": !0,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -1985,7 +2010,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -1994,11 +2019,11 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -2034,60 +2059,62 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "type": "Loading",
              "props": {},
              "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -2103,8 +2130,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -2126,9 +2153,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -2158,7 +2185,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -2187,9 +2214,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -2198,8 +2225,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -2246,16 +2273,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -2373,8 +2400,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -2383,16 +2410,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -2466,7 +2493,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -2474,13 +2501,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -2519,7 +2546,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -2527,13 +2554,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": true
+         "disabled": !1,
+         "busy": !1,
+         "selected": !0
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": true,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !0,
         "style": [
          {},
          {
@@ -2574,8 +2601,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -2587,8 +2614,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -2597,10 +2624,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -2622,16 +2656,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -2663,8 +2697,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": true,
-    "transparent": true,
+    "visible": !0,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -2708,7 +2742,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -2717,11 +2751,11 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -2765,60 +2799,62 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -2834,8 +2870,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -2857,9 +2893,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -2889,7 +2925,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -2918,9 +2954,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -2929,8 +2965,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -2977,16 +3013,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -3104,8 +3140,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -3114,16 +3150,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -3197,7 +3233,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -3205,13 +3241,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -3250,7 +3286,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -3258,13 +3294,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": true
+         "disabled": !1,
+         "busy": !1,
+         "selected": !0
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": true,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !0,
         "style": [
          {},
          {
@@ -3305,8 +3341,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -3318,8 +3354,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -3328,10 +3364,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -3353,16 +3396,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -3394,8 +3437,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": true,
-    "transparent": true,
+    "visible": !0,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -3439,7 +3482,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -3448,11 +3491,11 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -3494,60 +3537,62 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
               "onAction": "[fn]"
              },
              "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -3563,8 +3608,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -3586,9 +3631,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -3618,7 +3663,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -3647,9 +3692,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -3658,8 +3703,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -3706,16 +3751,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -3833,8 +3878,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -3843,16 +3888,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -3926,7 +3971,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -3934,13 +3979,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -3979,7 +4024,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -3987,13 +4032,13 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": true
+         "disabled": !1,
+         "busy": !1,
+         "selected": !0
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": true,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !0,
         "style": [
          {},
          {
@@ -4034,8 +4079,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -4047,8 +4092,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -4057,10 +4102,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -4082,16 +4134,16 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -4123,8 +4175,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": true,
-    "transparent": true,
+    "visible": !0,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -4168,7 +4220,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -4177,11 +4229,11 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -4300,7 +4352,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
                    "props": {
                     "targetType": "comment",
                     "targetId": 1,
-                    "own": false,
+                    "own": !1,
                     "onRemoved": "[fn]"
                    },
                    "children": null
@@ -4322,7 +4374,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
                  "type": "Button",
                  "props": {
                   "title": "Load more comments",
-                  "secondary": true,
+                  "secondary": !0,
                   "onPress": "[fn]"
                  },
                  "children": null
@@ -4330,60 +4382,62 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
                ]
               }
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -4399,8 +4453,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -4422,9 +4476,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -4454,7 +4508,7 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -4483,9 +4537,9 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -4494,8 +4548,8 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -4542,16 +4596,16 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -4669,8 +4723,8 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -4679,16 +4733,16 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -4762,7 +4816,7 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -4770,13 +4824,13 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -4815,7 +4869,7 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -4823,13 +4877,13 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -4870,8 +4924,8 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -4883,8 +4937,8 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -4893,10 +4947,17 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -4918,16 +4979,16 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -4959,8 +5020,8 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -5004,7 +5065,7 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -5013,11 +5074,11 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -5061,60 +5122,62 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -5130,8 +5193,8 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -5153,9 +5216,9 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -5185,7 +5248,7 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -5214,9 +5277,9 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -5225,8 +5288,8 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -5273,16 +5336,16 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -5398,8 +5461,8 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      }
     }
    ]
@@ -5407,16 +5470,16 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -5476,7 +5539,7 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
     },
     "contentFit": "cover",
     "transition": 180,
-    "accessible": true,
+    "accessible": !0,
     "accessibilityRole": "image",
     "accessibilityLabel": "Photo shared by Bo Lane",
     "unavailableLabel": "Photo unavailable",
@@ -5520,7 +5583,7 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -5528,13 +5591,13 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -5572,7 +5635,7 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -5580,13 +5643,13 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -5626,8 +5689,8 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        }
       },
       {
@@ -5638,8 +5701,8 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        }
       }
      ]
@@ -5647,10 +5710,17 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -5672,16 +5742,16 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -5713,8 +5783,8 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -5758,7 +5828,7 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -5767,11 +5837,11 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -5814,58 +5884,60 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "element": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             }
             },
             {
-             "type": "View",
+             "element": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
-             },
-             "children": [
-              {
-               "element": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               }
-              },
-              {
-               "element": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               }
-              }
-             ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
+             }
             }
            ]
           }
@@ -5881,8 +5953,8 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -5904,9 +5976,9 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
       {
        "element": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -5935,7 +6007,7 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -5964,9 +6036,9 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            }
           },
@@ -5974,8 +6046,8 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
            "element": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            }
           }
@@ -6021,16 +6093,16 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -6148,8 +6220,8 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -6158,16 +6230,16 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -6249,7 +6321,7 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -6257,13 +6329,13 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -6302,7 +6374,7 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -6310,13 +6382,13 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -6357,8 +6429,8 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -6370,8 +6442,8 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -6380,10 +6452,17 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -6405,16 +6484,16 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -6446,8 +6525,8 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -6491,7 +6570,7 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -6500,11 +6579,11 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -6548,60 +6627,62 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -6617,8 +6698,8 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -6640,9 +6721,9 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -6672,7 +6753,7 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -6701,9 +6782,9 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -6712,8 +6793,8 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -6760,16 +6841,16 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -6887,8 +6968,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -6897,16 +6978,16 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -6980,7 +7061,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -6988,13 +7069,13 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -7033,7 +7114,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -7041,13 +7122,13 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -7088,8 +7169,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -7101,8 +7182,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -7111,10 +7192,17 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -7136,16 +7224,16 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -7177,8 +7265,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -7222,7 +7310,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -7231,11 +7319,11 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -7279,60 +7367,62 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -7348,8 +7438,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -7371,9 +7461,9 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -7403,7 +7493,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -7432,9 +7522,9 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -7443,8 +7533,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -7491,16 +7581,16 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "Pressable",
      "props": {
-      "disabled": true,
+      "disabled": !0,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": true,
-       "busy": true
+       "disabled": !0,
+       "busy": !0
       },
-      "aria-disabled": true,
-      "aria-busy": true,
+      "aria-disabled": !0,
+      "aria-busy": !0,
       "style": [
        {},
        {
@@ -7620,8 +7710,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": true,
-      "loading": true
+      "disabled": !0,
+      "loading": !0
      },
      "children": null
     }
@@ -7630,16 +7720,16 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
   {
    "type": "Pressable",
    "props": {
-    "disabled": true,
+    "disabled": !0,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": true,
-     "busy": true
+     "disabled": !0,
+     "busy": !0
     },
-    "aria-disabled": true,
-    "aria-busy": true,
+    "aria-disabled": !0,
+    "aria-busy": !0,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -7715,7 +7805,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       {
        "type": "Pressable",
        "props": {
-        "disabled": true,
+        "disabled": !0,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -7723,13 +7813,13 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": true,
-         "busy": true,
-         "selected": false
+         "disabled": !0,
+         "busy": !0,
+         "selected": !1
         },
-        "aria-disabled": true,
-        "aria-busy": true,
-        "aria-pressed": false,
+        "aria-disabled": !0,
+        "aria-busy": !0,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -7768,7 +7858,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       {
        "type": "Pressable",
        "props": {
-        "disabled": true,
+        "disabled": !0,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -7776,13 +7866,13 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": true,
-         "busy": true,
-         "selected": false
+         "disabled": !0,
+         "busy": !0,
+         "selected": !1
         },
-        "aria-disabled": true,
-        "aria-busy": true,
-        "aria-pressed": false,
+        "aria-disabled": !0,
+        "aria-busy": !0,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -7823,8 +7913,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": true,
-        "loading": true
+        "disabled": !0,
+        "loading": !0
        },
        "children": null
       },
@@ -7836,8 +7926,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
         "size": 20,
         "onPress": "[fn]",
         "label": "Save moment",
-        "disabled": true,
-        "loading": true
+        "disabled": !0,
+        "loading": !0
        },
        "children": null
       }
@@ -7846,10 +7936,17 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -7871,16 +7968,16 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "Pressable",
      "props": {
-      "disabled": true,
+      "disabled": !0,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": true,
-       "busy": true
+       "disabled": !0,
+       "busy": !0
       },
-      "aria-disabled": true,
-      "aria-busy": true,
+      "aria-disabled": !0,
+      "aria-busy": !0,
       "style": [
        {
         "minWidth": 44,
@@ -7914,8 +8011,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -7959,7 +8056,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -7968,11 +8065,11 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -8016,60 +8113,62 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !1,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !0,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": false,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": true,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -8085,8 +8184,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -8108,9 +8207,9 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -8140,7 +8239,7 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -8169,9 +8268,9 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": true,
-            "loading": true,
+            "secondary": !0,
+            "disabled": !0,
+            "loading": !0,
             "onPress": "[fn]"
            },
            "children": null
@@ -8180,8 +8279,8 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -8203,7 +8302,7 @@ exports[`PostCard characterisation > saves a moment 1`] = `
   [
     {
       "postId": 5,
-      "saved": true,
+      "saved": !0,
     },
   ],
 ]
@@ -8239,16 +8338,16 @@ exports[`PostCard characterisation > saves a moment 2`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open Bo Lane's profile",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {},
        {
@@ -8366,8 +8465,8 @@ exports[`PostCard characterisation > saves a moment 2`] = `
        "alignSelf": "flex-start",
        "flexShrink": 0
       },
-      "disabled": false,
-      "loading": false
+      "disabled": !1,
+      "loading": !1
      },
      "children": null
     }
@@ -8376,16 +8475,16 @@ exports[`PostCard characterisation > saves a moment 2`] = `
   {
    "type": "Pressable",
    "props": {
-    "disabled": false,
+    "disabled": !1,
     "onPress": "[fn]",
     "accessibilityRole": "button",
     "accessibilityLabel": "Open Night Hikers circle",
     "accessibilityState": {
-     "disabled": false,
-     "busy": false
+     "disabled": !1,
+     "busy": !1
     },
-    "aria-disabled": false,
-    "aria-busy": false,
+    "aria-disabled": !1,
+    "aria-busy": !1,
     "style": [
      {
       "alignSelf": "flex-start",
@@ -8459,7 +8558,7 @@ exports[`PostCard characterisation > saves a moment 2`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Like moment",
@@ -8467,13 +8566,13 @@ exports[`PostCard characterisation > saves a moment 2`] = `
          "text": "3 likes"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -8512,7 +8611,7 @@ exports[`PostCard characterisation > saves a moment 2`] = `
       {
        "type": "Pressable",
        "props": {
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "accessibilityRole": "button",
         "accessibilityLabel": "Open 2 comments",
@@ -8520,13 +8619,13 @@ exports[`PostCard characterisation > saves a moment 2`] = `
          "text": "2 comments"
         },
         "accessibilityState": {
-         "disabled": false,
-         "busy": false,
-         "selected": false
+         "disabled": !1,
+         "busy": !1,
+         "selected": !1
         },
-        "aria-disabled": false,
-        "aria-busy": false,
-        "aria-pressed": false,
+        "aria-disabled": !1,
+        "aria-busy": !1,
+        "aria-pressed": !1,
         "style": [
          {},
          {
@@ -8567,8 +8666,8 @@ exports[`PostCard characterisation > saves a moment 2`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Share moment",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       },
@@ -8580,8 +8679,8 @@ exports[`PostCard characterisation > saves a moment 2`] = `
         "size": 20,
         "onPress": "[fn]",
         "label": "Remove saved post",
-        "disabled": false,
-        "loading": false
+        "disabled": !1,
+        "loading": !1
        },
        "children": null
       }
@@ -8590,10 +8689,17 @@ exports[`PostCard characterisation > saves a moment 2`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -8615,16 +8721,16 @@ exports[`PostCard characterisation > saves a moment 2`] = `
     {
      "type": "Pressable",
      "props": {
-      "disabled": false,
+      "disabled": !1,
       "onPress": "[fn]",
       "accessibilityRole": "button",
       "accessibilityLabel": "Open all 2 comments",
       "accessibilityState": {
-       "disabled": false,
-       "busy": false
+       "disabled": !1,
+       "busy": !1
       },
-      "aria-disabled": false,
-      "aria-busy": false,
+      "aria-disabled": !1,
+      "aria-busy": !1,
       "style": [
        {
         "minWidth": 44,
@@ -8656,8 +8762,8 @@ exports[`PostCard characterisation > saves a moment 2`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Comments",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "slide",
     "onRequestClose": "[fn]"
    },
@@ -8701,7 +8807,7 @@ exports[`PostCard characterisation > saves a moment 2`] = `
           {
            "type": "ScrollView",
            "props": {
-            "showsHorizontalScrollIndicator": false,
+            "showsHorizontalScrollIndicator": !1,
             "style": {
              "flexShrink": 1,
              "minHeight": 0
@@ -8710,11 +8816,11 @@ exports[`PostCard characterisation > saves a moment 2`] = `
              "gap": 16,
              "paddingHorizontal": 20,
              "paddingTop": 20,
-             "paddingBottom": 23
+             "paddingBottom": 20
             },
             "keyboardShouldPersistTaps": "handled",
             "keyboardDismissMode": "interactive",
-            "showsVerticalScrollIndicator": false
+            "showsVerticalScrollIndicator": !1
            },
            "children": [
             {
@@ -8758,60 +8864,62 @@ exports[`PostCard characterisation > saves a moment 2`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": !0,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": !0,
+              "loading": !1,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -8827,8 +8935,8 @@ exports[`PostCard characterisation > saves a moment 2`] = `
    "type": "Modal",
    "props": {
     "accessibilityLabel": "Moment options",
-    "visible": false,
-    "transparent": true,
+    "visible": !1,
+    "transparent": !0,
     "animationType": "fade",
     "onRequestClose": "[fn]"
    },
@@ -8850,9 +8958,9 @@ exports[`PostCard characterisation > saves a moment 2`] = `
       {
        "type": "Pressable",
        "props": {
-        "accessible": false,
+        "accessible": !1,
         "importantForAccessibility": "no",
-        "disabled": false,
+        "disabled": !1,
         "onPress": "[fn]",
         "style": {
          "position": "absolute",
@@ -8882,7 +8990,7 @@ exports[`PostCard characterisation > saves a moment 2`] = `
         {
          "type": "ScrollView",
          "props": {
-          "showsVerticalScrollIndicator": false,
+          "showsVerticalScrollIndicator": !1,
           "style": {
            "flexShrink": 1,
            "minHeight": 0
@@ -8911,9 +9019,9 @@ exports[`PostCard characterisation > saves a moment 2`] = `
            "props": {
             "title": "Report inappropriate content",
             "icon": "flag-outline",
-            "secondary": true,
-            "disabled": false,
-            "loading": false,
+            "secondary": !0,
+            "disabled": !1,
+            "loading": !1,
             "onPress": "[fn]"
            },
            "children": null
@@ -8922,8 +9030,8 @@ exports[`PostCard characterisation > saves a moment 2`] = `
            "type": "Button",
            "props": {
             "title": "Close",
-            "secondary": true,
-            "disabled": false,
+            "secondary": !0,
+            "disabled": !1,
             "onPress": "[fn]"
            },
            "children": null

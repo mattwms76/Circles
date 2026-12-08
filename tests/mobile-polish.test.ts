@@ -37,13 +37,25 @@ describe("a circle without a cover gets a deliberate placeholder", () => {
 
   it("does not render an Image with an empty uri", () => {
     // The old code always mounted Image, so an empty circle.image painted a grey block.
-    expect(card).toContain("circle.image ? (");
+    expect(card).toContain("circle.image && !coverFailed ? (");
   });
 
   it("shows the circle's own colour and initial instead", () => {
-    expect(card).toContain("backgroundColor: circle.color");
-    expect(card).toContain("circleInitial");
-    expect(card).toContain(".toUpperCase()");
+    expect(card).toContain("circle.color || C.soft");
+    expect(card).toContain("<CircleInitialCover");
+    const placeholder = read("components/circle-initial-cover.tsx");
+    expect(placeholder).toContain("backgroundColor: fill");
+    expect(placeholder).toContain(".toUpperCase()");
+    expect(placeholder).toContain(
+      "fillNeedsDarkInk(fill) ? C.ink : C.onInk",
+    );
+  });
+
+  it("gates the circle detail cover the same way", () => {
+    const cover = read("components/circle-screen/circle-cover.tsx");
+    expect(cover).toContain("group.image && !coverFailed ? (");
+    expect(cover).toContain("<CircleInitialCover");
+    expect(cover).toContain("onError={() => setCoverFailed(Boolean(1))}");
   });
 });
 

@@ -15,6 +15,9 @@ export const live = {
   cancelStream: "Cancel stream",
   weCouldntCancelThatStreamTry:
     "We couldn’t cancel that stream. Check your connection and try again.",
+  weCouldntLoadYourScheduledStreams: "We couldn’t load your scheduled streams.",
+  weCouldntLoadCircleSchedules:
+    "We couldn’t load scheduled streams from your circles.",
   endYourLiveMomentQuestion: "End your live moment?",
   leavingEndsYourLiveMomentNote:
     "Leaving this screen ends the broadcast for everyone watching.",

@@ -34,6 +34,7 @@ import { useOfflineMessageFlush } from "../hooks/use-offline-message-flush";
 import type { StatusTone } from "@/lib/status-announcement";
 import {
   needsShellBackControl,
+  normalizedPathname,
   resolveAppNavigationSection,
   shellBackFallback,
   shellHeaderActions,
@@ -229,6 +230,18 @@ export function AppShell({
   const compactBrand = layout.availableWidth <= 360;
   // Narrow layouts hide the tab bar on non-tab routes, so the header owns the way back.
   const showShellBack = !wide && needsShellBackControl(path);
+  const routePath = normalizedPathname(path);
+  // The narrow tab bar already pads for the bottom inset. Home, Discover,
+  // Circles and Profile are the routes that show it. Messages hides the bar.
+  const tabBarOwnsBottomInset =
+    !wide &&
+    (routePath === "/" ||
+      routePath === "/discover" ||
+      routePath === "/circles" ||
+      routePath === "/profile");
+  const contentBottomInset = tabBarOwnsBottomInset
+    ? 32
+    : Math.max(32, insets.bottom + 16);
   const selectedSection = resolveAppNavigationSection(path, user?.id);
   const screenTitle = title ?? routeTitle(path);
   // Narrow headers are one row: back + title on pushed screens, wordmark on tab roots.
@@ -648,7 +661,7 @@ export function AppShell({
               }
               contentContainerStyle={{
                 padding: gutter,
-                paddingBottom: Math.max(32, insets.bottom + 16),
+                paddingBottom: contentBottomInset,
                 width: "100%",
                 maxWidth: 760,
                 alignSelf: "center",

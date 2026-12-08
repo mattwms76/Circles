@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
 import { Button, C, Heading, T, s } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { trpc } from "@/lib/trpc";
 
 import {
@@ -20,6 +21,7 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
   const utils = trpc.useUtils();
   const [state, setState] = useState<PushPermissionState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [registerFailed, setRegisterFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -33,13 +35,20 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
 
   const turnOn = useCallback(async () => {
     setBusy(true);
+    setRegisterFailed(false);
     try {
-      await enablePushNotifications(
+      const token = await enablePushNotifications(
         (input) => utils.client.push.register.mutate(input),
         viewerId,
       );
+      const next = await getPushPermissionState();
+      setState(next);
+      setRegisterFailed(
+        next !== "denied" && next !== "unsupported" && token === null,
+      );
+    } catch {
+      setRegisterFailed(Boolean(1));
     } finally {
-      setState(await getPushPermissionState());
       setBusy(false);
     }
   }, [utils, viewerId]);
@@ -58,9 +67,23 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
             ? t("activity.phoneNotificationsBlocked")
             : t("activity.phoneNotificationsExplain")}
       </T>
+      {registerFailed ? (
+        <StatusMessage
+          tone="error"
+          message={t("activity.phoneNotificationsCouldntTurnOn")}
+        />
+      ) : null}
       {state === "undetermined" ? (
         <Button
           title={t("activity.turnOnPhoneNotifications")}
+          onPress={() => void turnOn()}
+          loading={busy}
+          disabled={busy}
+        />
+      ) : null}
+      {registerFailed && state !== "undetermined" ? (
+        <Button
+          title={t("common.tryAgain")}
           onPress={() => void turnOn()}
           loading={busy}
           disabled={busy}

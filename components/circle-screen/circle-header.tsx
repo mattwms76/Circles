@@ -16,6 +16,7 @@ export function CircleHeader({
   isChatPending,
   isMembershipPending,
   membershipError,
+  narrowActions,
   openCircleChat,
   phone,
   router,
@@ -30,12 +31,18 @@ export function CircleHeader({
   | "isChatPending"
   | "isMembershipPending"
   | "membershipError"
+  | "narrowActions"
   | "openCircleChat"
   | "phone"
   | "router"
   | "setDescriptionExpanded"
   | "updateMembership"
 > & { group: NonNullable<CircleScreenModel["group"]> }) {
+  const joinedActionStyle = {
+    flexGrow: 1,
+    flexBasis: narrowActions ? ("100%" as const) : undefined,
+    flex: narrowActions ? undefined : 1,
+  };
   return (
     <View
       style={{
@@ -138,7 +145,17 @@ export function CircleHeader({
           </Pressable>
         )}
       </View>
-      <View style={[s.row, { gap: SPACE[8], marginTop: SPACE[4] }]}>
+      <View
+        style={[
+          s.row,
+          {
+            gap: SPACE[8],
+            marginTop: SPACE[4],
+            flexWrap: "wrap",
+            alignItems: narrowActions ? "stretch" : "center",
+          },
+        ]}
+      >
         {group.joined ? (
           <>
             <Button
@@ -147,7 +164,7 @@ export function CircleHeader({
               onPress={openCircleChat}
               loading={isChatPending}
               disabled={isChatPending}
-              style={{ flex: 1 }}
+              style={joinedActionStyle}
             />
             <Button
               title={t("circle.postHere")}
@@ -155,7 +172,7 @@ export function CircleHeader({
               icon="add"
               onPress={() => router.push(`/create?circleId=${circleId}`)}
               disabled={group.paused === true}
-              style={{ flex: 1 }}
+              style={joinedActionStyle}
             />
             <Button
               title={t("circle.invite")}
@@ -166,7 +183,7 @@ export function CircleHeader({
                   message: circleShareMessage(group.name, circleId),
                 }).catch(() => undefined);
               }}
-              style={{ flex: 1 }}
+              style={joinedActionStyle}
             />
           </>
         ) : (

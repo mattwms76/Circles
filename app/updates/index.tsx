@@ -518,6 +518,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.65 },
   disabled: { opacity: 0.56 },
   rowCard: { overflow: "hidden" },
+  // No palette token for this unread blush border.
   unreadCard: { borderColor: "#EFCFC7" },
   readCard: { backgroundColor: C.paper },
   rowOpen: {
@@ -562,6 +563,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[12],
+    // No palette token for this neutral unavailable fill.
     backgroundColor: "#F4F4F0",
   },
   unavailableIcon: {

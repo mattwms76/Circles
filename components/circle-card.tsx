@@ -15,6 +15,7 @@ import {
 import { invalidateCircleDirectories } from "@/lib/source-query-invalidation";
 import type { Circle } from "@/shared/social";
 import { Button, C, Icon, s, T } from "./circles-ui";
+import { CircleInitialCover } from "./circle-initial-cover";
 import { countLabel } from "../lib/count-copy";
 import {
   DIRECTORY_WIDE_COVER_WIDTH,
@@ -44,8 +45,7 @@ export function CircleCard({ circle }: { circle: Circle }) {
 
 function CircleCardInstance({ circle }: { circle: Circle }) {
   const router = useRouter();
-  // One deliberate glyph for a cover-less circle: the first letter of its name.
-  const circleInitial = (circle.name.trim()[0] ?? "C").toUpperCase();
+  const coverFill = circle.color || C.soft;
   const { user, requireAuth, notify } = useCircles();
   const { utils, join } = useCircleCardInstanceData();
   const circleScope = batch3AccountResourceScope(
@@ -58,6 +58,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
   const [pendingJoinScope, setPendingJoinScope] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<JoinError | null>(null);
   const [cardWidth, setCardWidth] = useState<number | null>(null);
+  const [coverFailed, setCoverFailed] = useState(false);
   const directoryWide = isDirectoryWideCard(cardWidth);
 
   useEffect(() => {
@@ -81,6 +82,10 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
       }
     };
   }, [circleScope]);
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [circle.image]);
 
   const isCurrentCircleScope = (
     capturedScope: Batch3AccountResourceOperation,
@@ -179,34 +184,20 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
           grey rectangle that read as a broken image. Cover-less circles are legitimate, so show a
           deliberate placeholder instead: the circle's own colour, with its initial.
         */}
-        {circle.image ? (
+        {circle.image && !coverFailed ? (
           <Image
             accessible={false}
             source={{ uri: circle.image }}
             style={{ width: "100%", aspectRatio: 16 / 9 }}
             contentFit="cover"
+            onError={() => setCoverFailed(Boolean(1))}
           />
         ) : (
-          <View
-            style={{
-              width: "100%",
-              aspectRatio: 16 / 9,
-              backgroundColor: circle.color || C.soft,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <T
-              style={{
-                fontSize: 34,
-                fontWeight: "800",
-                color: C.onInk,
-                opacity: 0.9,
-              }}
-            >
-              {circleInitial}
-            </T>
-          </View>
+          <CircleInitialCover
+            name={circle.name}
+            color={coverFill}
+            aspectRatio={16 / 9}
+          />
         )}
         <View
           style={{

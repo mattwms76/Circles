@@ -31,10 +31,12 @@ export const styles = StyleSheet.create({
     gap: 8,
     padding: 14,
     borderWidth: 1,
+    // No palette token for this blush border or wash.
     borderColor: "#E2B7AD",
     borderRadius: 12,
     backgroundColor: "#FFF8F5",
   },
+  // No palette token for this editorial red.
   authorityNoticeTitle: { ...TYPE.bodyStrong, color: "#8A3428" },
   filters: { flexDirection: "row", gap: 8 },
   filter: {
@@ -81,6 +83,7 @@ export const styles = StyleSheet.create({
   unavailableTarget: {
     padding: 14,
     borderRadius: 12,
+    // No palette token for this neutral unavailable fill.
     backgroundColor: "#F4F4F0",
     flexDirection: "row",
     alignItems: "center",
@@ -128,6 +131,7 @@ export const styles = StyleSheet.create({
   },
   blockedTitle: {
     ...TYPE.bodyStrong,
+    // No palette token for this editorial red.
     color: "#8A3428",
   },
   noteInput: {
@@ -137,7 +141,7 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: C.bg,
     color: C.ink,
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     padding: 13,
     textAlignVertical: "top",
@@ -153,6 +157,7 @@ export const styles = StyleSheet.create({
     gap: SPACE[10],
     padding: SPACE[14],
     borderWidth: 1,
+    // No palette token for this blush border or wash.
     borderColor: "#E2B7AD",
     borderRadius: 12,
     backgroundColor: "#FFF8F5",
