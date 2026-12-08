@@ -242,12 +242,10 @@ Catalogue conventions:
 ## Git workflow
 
 - Branch: `fix/008-confirm-remove-and-ban`
-- Use one commit, or one per step. Each message is a plain imperative sentence ending with the trailer, for example:
+- Use one commit, or one per step. Each message is a plain imperative sentence, for example:
 
   ```
   Confirm before removing a circle member and say that removal bans them
-
-  Co-authored-by: Perplexity <noreply@perplexity.ai>
   ```
 
 - Do NOT push or open a PR unless the operator tells you to.

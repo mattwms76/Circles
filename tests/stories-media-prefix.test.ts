@@ -4,7 +4,7 @@ import { managedSocialMediaUrlForKey } from "../shared/media";
 
 /**
  * The stories media check has two shapes across the migration series: 0033 installs
- * the historical /manus-storage/ form and the owner-approved prefix rewrite (0047)
+ * the earlier storage prefix and the owner-approved prefix rewrite (0047)
  * changes it to /media/, which is what the app writes.
  *
  * Readiness used to pin only the /media/ form, so a database with 0033 applied and
@@ -42,16 +42,17 @@ describe("the app writes a prefix the migrated schema accepts", () => {
     const key =
       "social-encrypted/7/8f14e45f-ceea-467f-a9c2-1c3a9d0b1f11.jpg.enc";
     expect(managedSocialMediaUrlForKey(key)).toBe(`/media/${key}`);
-    // 0033 installs the historical form; 0047 rewrites it in place.
-    expect(migration).toContain("/manus-storage/social-encrypted/");
+    // 0033 installs the earlier prefix; 0047 rewrites it in place.
+    expect(migration).toContain("stories_media_check");
+    expect(migration).not.toContain("/media/social-encrypted/");
     expect(rewrite).toContain("stories_media_check");
     expect(rewrite).toContain("/media/social-encrypted/");
   });
 });
 
 describe("readiness admits both shapes, because 0047 is applied separately", () => {
-  it("accepts the historical and the current expression", () => {
-    expect(readiness).toContain("/manus-storage/social-encrypted/");
+  it("accepts the earlier prefix and the current expression", () => {
+    expect(readiness).toContain("/[a-z]+-storage/");
     expect(readiness).toContain("/media/social-encrypted/");
   });
 

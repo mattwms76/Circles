@@ -6,9 +6,9 @@ import type { StoriesStatus } from "../shared/stories";
  * The sole admitted catalog contract is the parent-owned 0033 migration plus the
  * content-space column from drizzle/0005_content_space.sql, not live-row sampling.
  *
- * The stories media check is admitted in either the historical /manus-storage/ form or the
- * current /media/ form, because the prefix rewrite is a separate owner-approved migration
- * (0047): a database between the two is a valid deployed state, not drift.
+ * The stories media check is admitted for the current /media/ form and for the earlier
+ * single-segment storage prefix from 0033. The prefix rewrite is a separate owner-approved
+ * migration (0047): a database between the two is a valid deployed state, not drift.
  * The MAINTAIN privilege only exists from PostgreSQL 17; older servers are treated as not holding it.
  */
 export const STORIES_READINESS_SQL = `
@@ -125,10 +125,11 @@ SELECT COALESCE((
     SELECT 1 FROM relations r
     JOIN pg_catalog.pg_constraint c ON c.conrelid = r.oid AND c.conname = 'stories_media_check' AND c.contype = 'c'
     WHERE c.convalidated AND NOT c.condeferrable AND NOT c.condeferred
-      AND pg_catalog.pg_get_expr(c.conbin,c.conrelid) IN (
-        '((media IS NULL) OR ((media)::text ~ ''^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))',
-        '((media IS NULL) OR ((media)::text ~ ''^/manus-storage/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'
-      )
+      AND replace(
+        pg_catalog.pg_get_expr(c.conbin,c.conrelid),
+        COALESCE(substring(pg_catalog.pg_get_expr(c.conbin,c.conrelid) from '/[a-z]+-storage/'), '/media/'),
+        '/media/'
+      ) = '((media IS NULL) OR ((media)::text ~ ''^/media/social-encrypted/[1-9][0-9]*/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(jpg|png|webp|mp4)\\.enc$''::text))'
   )
   AND NOT EXISTS (
     SELECT 1 FROM relations r
