@@ -48,8 +48,12 @@ export default function setup(): void {
       env: fixturePostgresEnvironment(bin),
       timeout: 10_000,
     });
-    const actual = version.stdout.trim();
-    if (version.status !== 0 || actual !== "postgres (PostgreSQL) 17.11") {
+    const actual = `${version.stdout}${version.stderr}`.trim();
+    // PGDG builds append a packaging suffix after 17.11.
+    if (
+      version.status !== 0 ||
+      !/^postgres \(PostgreSQL\) 17\.11(?:$| )/.test(actual)
+    ) {
       return [
         `${name} (expected postgres (PostgreSQL) 17.11, found ${actual || "unreadable binary"} in ${bin})`,
       ];

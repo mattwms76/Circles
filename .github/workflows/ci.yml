@@ -56,7 +56,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends age tar postgresql-16
-          if ! /usr/lib/postgresql/17/bin/postgres --version 2>/dev/null | grep -qx 'postgres (PostgreSQL) 17.11'; then
+          # PGDG appends a packaging suffix: "postgres (PostgreSQL) 17.11 (Ubuntu …)".
+          if ! /usr/lib/postgresql/17/bin/postgres --version 2>/dev/null | grep -Eq '^postgres \(PostgreSQL\) 17\.11($| )'; then
             expected_pgdg_primary_fingerprint='B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
             key_file="$(mktemp)"
             gnupg_home="$(mktemp -d)"
@@ -92,7 +93,13 @@ jobs:
           age --version
           /usr/lib/postgresql/16/bin/initdb --version
           /usr/lib/postgresql/17/bin/initdb --version
-          test "$(/usr/lib/postgresql/17/bin/postgres --version)" = "postgres (PostgreSQL) 17.11"
+          pg17_cli_version="$(/usr/lib/postgresql/17/bin/postgres --version)"
+          printf '%s\n' "$pg17_cli_version"
+          printf '%s\n' "$pg17_cli_version" | grep -Eq '^postgres \(PostgreSQL\) 17\.11($| )'
+          # The runner image already has PostgreSQL 16 on PATH. Later steps must
+          # resolve initdb/postgres/psql to this 17.11 install.
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/postgresql/17/bin:${PATH}"
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
@@ -130,7 +137,8 @@ jobs:
 
       - name: Install isolated Circle Home PostgreSQL 17 test tools
         run: |
-          if ! /usr/lib/postgresql/17/bin/postgres --version 2>/dev/null | grep -qx 'postgres (PostgreSQL) 17.11'; then
+          # PGDG appends a packaging suffix: "postgres (PostgreSQL) 17.11 (Ubuntu …)".
+          if ! /usr/lib/postgresql/17/bin/postgres --version 2>/dev/null | grep -Eq '^postgres \(PostgreSQL\) 17\.11($| )'; then
             expected_pgdg_primary_fingerprint='B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
             key_file="$(mktemp)"
             gnupg_home="$(mktemp -d)"
@@ -164,7 +172,11 @@ jobs:
             "postgresql-client-17=${CIRCLES_POSTGRESQL17_VERSION}" \
             python3-psycopg
           /usr/lib/postgresql/17/bin/initdb --version
-          test "$(/usr/lib/postgresql/17/bin/postgres --version)" = "postgres (PostgreSQL) 17.11"
+          pg17_cli_version="$(/usr/lib/postgresql/17/bin/postgres --version)"
+          printf '%s\n' "$pg17_cli_version"
+          printf '%s\n' "$pg17_cli_version" | grep -Eq '^postgres \(PostgreSQL\) 17\.11($| )'
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          export PATH="/usr/lib/postgresql/17/bin:${PATH}"
           /usr/bin/python3 -c 'import psycopg'
 
       - name: Rehearse guarded database remediations on disposable PostgreSQL 17

@@ -261,9 +261,12 @@ export async function startSafetyPostgres(
         "select current_setting('server_version') as version, current_setting('data_directory') as directory limit 1",
       )
     ).rows[0] as { version: string; directory: string };
-    if (!/^(16|17)\./.test(identity.version) || identity.directory !== data)
+    const reportedVersion = identity.version.trim();
+    if (!/^(16|17)\./.test(reportedVersion) || identity.directory !== data)
       throw new Error("Safety fixture PostgreSQL version/ownership mismatch");
-    if (approved && identity.version !== "17.11")
+    // PGDG reports "17.11 (Ubuntu 17.11-…)". The fixture contract stays 17.11.
+    const postgres1711 = /^17\.11(?:$| )/.test(reportedVersion);
+    if (approved && !postgres1711)
       throw new Error(
         "Current approved product fixtures require PostgreSQL17.11, not legacy PG16 proof",
       );
@@ -395,7 +398,7 @@ export async function startSafetyPostgres(
       db,
       stop,
       root,
-      version: identity.version,
+      version: postgres1711 ? "17.11" : reportedVersion,
       cohort,
       installation,
       trace,
