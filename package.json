@@ -163,7 +163,7 @@
       "brace-expansion@1.1.12": "1.1.21",
       "browserslist@4.28.1": "4.28.7",
       "compression@1.8.1": "1.8.2",
-      "cross-spawn": "7.1.0",
+      "cross-spawn": "7.1.2",
       "drizzle-kit>@esbuild-kit/esm-loader": "-",
       "expo>@ungap/structured-clone": "1.4.0",
       "flatted@3.3.3": "3.4.2",
