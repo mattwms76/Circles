@@ -186,17 +186,24 @@ export function CircleManageMembers({
                           removeActionPending
                             ? declinesRequest
                               ? t("circle.decliningRequest")
-                              : t("circle.removingMember")
+                              : t("circle.removingAndBanning")
                             : declinesRequest
                               ? t("common.decline")
-                              : t("circle.removeMember")
+                              : t("circle.removeAndBan")
+                        }
+                        accessibilityLabel={
+                          declinesRequest
+                            ? undefined
+                            : t("circle.removeAndBanFor", {
+                                name: member.user.name,
+                              })
                         }
                         secondary
                         loading={removeActionPending}
                         disabled={
                           memberActionPending || !canManageCircleContents
                         }
-                        onPress={() => removeManagedMember(member)}
+                        onPress={() => void removeManagedMember(member)}
                         style={{
                           flexGrow: 1,
                           flexBasis: narrowActions ? "100%" : 148,

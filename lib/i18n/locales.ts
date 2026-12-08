@@ -1,7 +1,7 @@
 import { en } from "./catalog/en";
 import { es } from "./catalog/es";
 import { pseudoLocalizeCatalog } from "./pseudo";
-import type { TranslatedCatalog } from "./types";
+import type { SourceCatalog, TranslatedCatalog } from "./types";
 
 /** English is the source and fallback locale. */
 export const SOURCE_LOCALE = "en";
@@ -14,10 +14,11 @@ export type LocaleDefinition = {
   nativeName: string;
   catalog: TranslatedCatalog;
   /**
-   * Whether startup may pick this locale from the device language. A partial catalog stays a
-   * manual "beta" choice so sign-in, the age step and safety menus are never half translated.
+   * "complete": every CRITICAL_NAMESPACES message is translated, so the locale may be
+   * chosen automatically from the device language.
+   * "beta": partial translation; offered only as a manual choice and labelled beta.
    */
-  autoSelect: boolean;
+  status: "complete" | "beta";
 };
 
 /**
@@ -25,9 +26,27 @@ export type LocaleDefinition = {
  * and register it here; see docs/translations.md. Do not add machine translations.
  */
 export const LOCALES = {
-  en: { nativeName: "English", catalog: en, autoSelect: true },
-  es: { nativeName: "Español", catalog: es, autoSelect: false },
+  en: { nativeName: "English", catalog: en, status: "complete" },
+  es: { nativeName: "Español", catalog: es, status: "beta" },
 } as const satisfies Record<string, LocaleDefinition>;
+
+/**
+ * Namespaces a locale must translate in full before its status may be "complete"
+ * (and so before it is picked automatically): sign-in, the mandatory age step,
+ * onboarding, safety/reporting, account and data rights, error copy and navigation.
+ * Enforced by tests/i18n-locale-coverage.test.ts.
+ */
+export const CRITICAL_NAMESPACES = [
+  "account",
+  "ageGate",
+  "auth",
+  "common",
+  "onboarding",
+  "safeErrors",
+  "safety",
+  "shell",
+  "tabs",
+] as const satisfies readonly (keyof SourceCatalog)[];
 
 export type ShippedLocale = keyof typeof LOCALES;
 export type AppLocale = ShippedLocale | typeof PSEUDO_LOCALE;
@@ -47,12 +66,13 @@ export function isShippedLocale(tag: string): tag is ShippedLocale {
 }
 
 /**
- * Picks the best shipped locale for the device's preferred language tags:
+ * Picks the best complete shipped locale for the device's preferred language tags:
  * an exact (case-insensitive) match first, then the bare language subtag, then English.
+ * Beta locales are never chosen automatically.
  */
 export function matchLocale(preferred: readonly string[]): ShippedLocale {
   const shipped = (Object.keys(LOCALES) as ShippedLocale[]).filter(
-    (locale) => LOCALES[locale].autoSelect,
+    (locale) => LOCALES[locale].status === "complete",
   );
   for (const tag of preferred) {
     const normalized = tag.replace(/_/g, "-").toLowerCase();

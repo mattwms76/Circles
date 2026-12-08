@@ -109,12 +109,15 @@ export async function handleLiveList(
   if (input?.hostIds) {
     conditions.push(inArray(streams.hostId, input.hostIds));
   }
+  if (input?.streamId !== undefined) {
+    conditions.push(eq(streams.id, input.streamId));
+  }
   const rows = await db
     .select()
     .from(streams)
     .where(conditions.length === 1 ? conditions[0] : and(...conditions))
     .orderBy(desc(streams.createdAt))
-    .limit(100);
+    .limit(input?.streamId !== undefined ? 1 : 100);
 
   const eligible: typeof rows = [];
   const readyHostIds = new Set<number>();

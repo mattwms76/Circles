@@ -66,6 +66,12 @@ export default function MessagesScreen() {
     search,
   });
   const populatedInbox = authState === "authenticated" && items.length > 0;
+  const inboxUnavailable =
+    authState === "authenticated" &&
+    !!conversations.error &&
+    items.length === 0;
+  const inboxReconnecting =
+    authState === "authenticated" && !!conversations.error && items.length > 0;
   return (
     <AppShell onRefresh={() => conversations.refetch()}>
       <View style={{ gap: populatedInbox ? SPACE[12] : SPACE[20] }}>
@@ -178,7 +184,7 @@ export default function MessagesScreen() {
           />
         ) : conversations.isLoading ? (
           <Loading />
-        ) : conversations.error ? (
+        ) : inboxUnavailable ? (
           <View style={{ gap: 12 }}>
             <StatusMessage
               message={t("chat.couldntOpenYourInboxTryAgain")}
@@ -226,112 +232,121 @@ export default function MessagesScreen() {
             onAction={() => router.push("/discover")}
           />
         ) : (
-          items.map((conversation) => {
-            const accessibility = conversationAccessibility(
-              conversation.name,
-              conversation.unread,
-            );
-            const unreadDisplay = visibleUnreadCount(conversation.unread);
-            return (
-              <Pressable
-                key={conversation.id}
-                accessibilityRole="button"
-                accessibilityLabel={accessibility.label}
-                accessibilityValue={{ text: accessibility.value }}
-                onPress={() => router.push(`/chat/${conversation.id}`)}
-                style={[
-                  s.row,
-                  {
-                    paddingVertical: SPACE[14],
-                    gap: SPACE[14],
-                    minHeight: 44,
-                    borderBottomWidth: 1,
-                    borderColor: C.border,
-                  },
-                ]}
-              >
-                <View>
-                  <Avatar
-                    uri={conversation.avatar}
-                    name={conversation.name}
-                    size={51}
-                  />
-                  {conversation.kind === "circle" && (
-                    <View
-                      style={{
-                        position: "absolute",
-                        bottom: -2,
-                        right: -2,
-                        borderRadius: 7,
-                        backgroundColor: C.sage,
-                        padding: 3,
-                        borderWidth: 2,
-                        borderColor: C.bg,
-                      }}
-                    >
-                      <Icon name="people" size={10} color={C.green} />
-                    </View>
-                  )}
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: SPACE[4] }}>
-                  <T
-                    variant="bodyStrong"
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                  >
-                    {conversationNameLabel(conversation.name)}
-                  </T>
-                  <T
-                    variant="meta"
-                    numberOfLines={1}
-                    style={{ color: C.muted }}
-                  >
-                    {conversationPreviewLabel(conversation.lastMessage) ||
-                      t("chat.noMessagesYet")}
-                  </T>
-                </View>
-                <View
-                  style={{
-                    width: 44,
-                    flexShrink: 0,
-                    alignItems: "flex-end",
-                    gap: SPACE[8],
-                  }}
+          <>
+            {inboxReconnecting && (
+              <StatusMessage
+                message={t("chat.reconnecting")}
+                tone="info"
+                style={{ fontSize: 14 }}
+              />
+            )}
+            {items.map((conversation) => {
+              const accessibility = conversationAccessibility(
+                conversation.name,
+                conversation.unread,
+              );
+              const unreadDisplay = visibleUnreadCount(conversation.unread);
+              return (
+                <Pressable
+                  key={conversation.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={accessibility.label}
+                  accessibilityValue={{ text: accessibility.value }}
+                  onPress={() => router.push(`/chat/${conversation.id}`)}
+                  style={[
+                    s.row,
+                    {
+                      paddingVertical: SPACE[14],
+                      gap: SPACE[14],
+                      minHeight: 44,
+                      borderBottomWidth: 1,
+                      borderColor: C.border,
+                    },
+                  ]}
                 >
-                  <T variant="meta" style={{ color: C.muted }}>
-                    {ago(conversation.updatedAt)}
-                  </T>
-                  {conversation.unread > 0 && (
-                    <View
-                      style={{
-                        backgroundColor: C.action,
-                        borderRadius: 11,
-                        minWidth: 22,
-                        height: 22,
-                        paddingHorizontal: SPACE[6],
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <T
-                        variant="badge"
+                  <View>
+                    <Avatar
+                      uri={conversation.avatar}
+                      name={conversation.name}
+                      size={51}
+                    />
+                    {conversation.kind === "circle" && (
+                      <View
                         style={{
-                          // Compact badge exception: 12/17 meets the T leading floor.
-                          lineHeight: 17,
-                          color: C.actionText,
+                          position: "absolute",
+                          bottom: -2,
+                          right: -2,
+                          borderRadius: 7,
+                          backgroundColor: C.sage,
+                          padding: 3,
+                          borderWidth: 2,
+                          borderColor: C.bg,
                         }}
                       >
-                        {unreadDisplay}
-                      </T>
-                    </View>
-                  )}
-                </View>
-              </Pressable>
-            );
-          })
+                        <Icon name="people" size={10} color={C.green} />
+                      </View>
+                    )}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: SPACE[4] }}>
+                    <T
+                      variant="bodyStrong"
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                    >
+                      {conversationNameLabel(conversation.name)}
+                    </T>
+                    <T
+                      variant="meta"
+                      numberOfLines={1}
+                      style={{ color: C.muted }}
+                    >
+                      {conversationPreviewLabel(conversation.lastMessage) ||
+                        t("chat.noMessagesYet")}
+                    </T>
+                  </View>
+                  <View
+                    style={{
+                      width: 44,
+                      flexShrink: 0,
+                      alignItems: "flex-end",
+                      gap: SPACE[8],
+                    }}
+                  >
+                    <T variant="meta" style={{ color: C.muted }}>
+                      {ago(conversation.updatedAt)}
+                    </T>
+                    {conversation.unread > 0 && (
+                      <View
+                        style={{
+                          backgroundColor: C.action,
+                          borderRadius: 11,
+                          minWidth: 22,
+                          height: 22,
+                          paddingHorizontal: SPACE[6],
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <T
+                          variant="badge"
+                          style={{
+                            // Compact badge exception: 12/17 meets the T leading floor.
+                            lineHeight: 17,
+                            color: C.actionText,
+                          }}
+                        >
+                          {unreadDisplay}
+                        </T>
+                      </View>
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </>
         )}
         {authState === "authenticated" &&
-          !conversations.error &&
+          !inboxUnavailable &&
           (cursor || conversations.data?.nextCursor) && (
             <View style={[s.row, { gap: 12, paddingVertical: 18 }]}>
               {cursor && (

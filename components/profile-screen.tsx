@@ -61,8 +61,24 @@ import { useProfileQuery } from "../hooks/server/use-profile-query";
 import { useOwnProfileActionsData } from "../hooks/server/use-own-profile-actions-data";
 import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-actions-data";
 import { InPageBackControl } from "../hooks/use-shell-back-control";
-import { followDeviceLocale, getLocale, setLocale, t } from "../lib/i18n";
+import {
+  LOCALES,
+  followDeviceLocale,
+  getLocale,
+  setLocale,
+  t,
+} from "../lib/i18n";
 import { useLocale } from "../lib/i18n/use-locale";
+
+function languageChoiceLabel(): string {
+  const shown = getLocale() === "es" ? "es" : "en";
+  const definition = LOCALES[shown];
+  const language =
+    definition.status === "beta"
+      ? t("profile.languageBeta", { language: definition.nativeName })
+      : definition.nativeName;
+  return language;
+}
 
 type FollowTarget = {
   id: number;
@@ -505,7 +521,7 @@ function OwnProfileActions({
             />
             <Button
               title={t("profile.switchLanguage", {
-                language: getLocale() === "es" ? "Español (beta)" : "English",
+                language: languageChoiceLabel(),
               })}
               secondary
               onPress={() => setLocale(getLocale() === "es" ? "en" : "es")}

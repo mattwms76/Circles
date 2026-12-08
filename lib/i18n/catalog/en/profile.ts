@@ -23,6 +23,7 @@ export const profile = {
   chooseAPhotoNotAVideo: "Choose a photo, not a video.",
   couldntUploadThatPhoto: "We couldn't upload that photo. Please try again.",
   useDeviceLanguage: "Use device language",
+  languageBeta: "{language} (beta)",
   moreActionsFor: "More actions for {label}",
   report: "Report {label}",
   unfollowing: "Unfollowing…",

@@ -13,10 +13,10 @@ Work was paused partway through. Rows marked "not written" have no plan file yet
 | 005 | MSG-03 Chat and inbox replaced by "unavailable" after one failed poll              | not written                                                    | TODO        |                                                    |
 | 006 | FEED-02 Post report has no reason picker                                           | not written                                                    | TODO        |                                                    |
 | 007 | FEED-05 Stories cannot be reported from the viewer                                 | not written                                                    | TODO        |                                                    |
-| 008 | CIR-03 "Remove member" bans without confirmation                                   | [008-confirm-remove-and-ban.md](008-confirm-remove-and-ban.md) | TODO        | Size S, low risk                                   |
+| 008 | CIR-03 "Remove member" bans without confirmation                                   | [008-confirm-remove-and-ban.md](008-confirm-remove-and-ban.md) | DONE        | Confirm, ban label, and lift-ban note              |
 | 009 | FEED-03 Post delete has no confirmation                                            | not written                                                    | TODO        |                                                    |
 | 010 | FEED-09 Composer discards a draft without warning                                  | not written                                                    | TODO        |                                                    |
-| 011 | ONB-03 Partial Spanish is auto-selected from the device language                   | [011-gate-partial-spanish.md](011-gate-partial-spanish.md)     | TODO        |                                                    |
+| 011 | ONB-03 Partial Spanish is auto-selected from the device language                   | [011-gate-partial-spanish.md](011-gate-partial-spanish.md)     | DONE        | Beta only; not chosen from the device language     |
 | 012 | ONB-02 Age gate has no sign out / check again / suspended next step                | not written                                                    | TODO        | After 003; run drift check                         |
 
 Statuses: TODO, IN PROGRESS, DONE, BLOCKED, REJECTED.

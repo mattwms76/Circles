@@ -22,6 +22,8 @@ import {
 import { hostGenerationFromRestartSignal } from "../shared/live-generation-restart";
 import { shouldPreserveLiveParticipantReadiness } from "../lib/live-media-recovery";
 import {
+  LIVE_CAPTURE_PAUSED,
+  captureKeepsServerSession,
   createSec27CaptureLifecycle,
   type Sec27CaptureTerminalReason,
 } from "./capture-lifecycle";
@@ -851,9 +853,10 @@ export function createLiveMediaSession<TStream>({
       s.active = false;
       stopTransport();
     },
-    notifyTerminal: () => {
-      const message =
-        "Live video was disconnected while the app was not active. Rejoin live video to continue.";
+    notifyTerminal: (reason) => {
+      const message = captureKeepsServerSession(reason)
+        ? LIVE_CAPTURE_PAUSED
+        : "Live video was disconnected while the app was not active. Rejoin live video to continue.";
       setStatus(message);
       callbackRef.current.onMediaPhaseChange?.({
         phase: "error",

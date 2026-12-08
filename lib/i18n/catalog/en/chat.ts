@@ -27,6 +27,7 @@ export const chat = {
     "Sign in to message your people and chat with your circles.",
   couldntOpenYourInboxTryAgain: "Couldn’t open your inbox. Try again.",
   yourInboxIsUnavailableRightNow: "Your inbox is unavailable right now.",
+  reconnecting: "Reconnecting…",
   noAccessibleConversationsOnThisPage:
     "No accessible conversations on this page.",
   conversationsMayHaveChangedContinueTo:

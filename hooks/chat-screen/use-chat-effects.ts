@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { isCurrentMessageCompositionOperation } from "@/lib/batch2-message-accessibility";
+import { isExplicitChatEditorAuthorityError } from "@/lib/chat-editor-state";
 import type { useChatBase } from "./use-chat-base";
 import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";
@@ -20,6 +21,7 @@ export function useChatEffects(
     Pick<
       ReturnType<typeof useChatData>,
       | "hasOlderPageError"
+      | "loadedMessages"
       | "markRead"
       | "messagesError"
       | "newestDeliveredMessageId"
@@ -39,6 +41,7 @@ export function useChatEffects(
     conversationId,
     hasOlderPageError,
     hasSendableMessage,
+    loadedMessages,
     lockChatAuthority,
     markRead,
     messagesError,
@@ -49,7 +52,16 @@ export function useChatEffects(
     sendingMedia,
     userId,
   } = ctx;
-  const conversationUnavailable = !!messagesError && !hasOlderPageError;
+  const authorityError = isExplicitChatEditorAuthorityError(messagesError);
+  const conversationUnavailable =
+    !!messagesError &&
+    !hasOlderPageError &&
+    (authorityError || loadedMessages.length === 0);
+  const reconnecting =
+    !!messagesError &&
+    !hasOlderPageError &&
+    !authorityError &&
+    loadedMessages.length > 0;
   const sendDisabled =
     chatAuthorityLocked ||
     !hasSendableMessage ||
@@ -110,5 +122,5 @@ export function useChatEffects(
     receiptRetryTimer,
   ]);
 
-  return { conversationUnavailable, sendDisabled };
+  return { conversationUnavailable, reconnecting, sendDisabled };
 }

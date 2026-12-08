@@ -219,7 +219,8 @@ function setup(
     statuses,
     readyCalls,
     platform,
-    terminate: () => terminalTrigger?.("web-hidden"),
+    terminate: (reason: "web-hidden" | "web-pagehide" = "web-hidden") =>
+      terminalTrigger?.(reason),
     hasTerminalTrigger: () => terminalTrigger !== null,
   };
 }
@@ -556,7 +557,7 @@ describe("replacement coordination", () => {
     await first.session.start();
     const release = deferred<{ success: true }>();
     first.api.live.leave.mutate.mockReturnValueOnce(release.promise);
-    first.terminate();
+    first.terminate("web-pagehide");
     const second = setup({ coordinator });
     const starting = second.session.start();
     await Promise.resolve();
@@ -701,7 +702,8 @@ describe("terminal triggers", () => {
 
     ctx.terminate();
     expect(ctx.platform.stopStream).toHaveBeenCalled();
-    expect(ctx.errors.length).toBeGreaterThan(0);
+    expect(ctx.errors).toContain("live-capture-paused");
+    expect(ctx.api.live.end.mutate).not.toHaveBeenCalled();
 
     await ctx.session.stop();
     expect(ctx.hasTerminalTrigger()).toBe(false);

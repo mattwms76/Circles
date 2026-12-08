@@ -172,7 +172,7 @@ export function useCircleManage(
             tone: "success",
             message: declinesRequest
               ? t("circle.sRequestWasDeclined", { name: member.user.name })
-              : t("circle.wasRemovedFromTheCircle", { name: member.user.name }),
+              : t("circle.wasRemovedAndBanned", { name: member.user.name }),
           });
           if (isCurrentCircleActionScope(pendingAction.operation)) refresh();
         },

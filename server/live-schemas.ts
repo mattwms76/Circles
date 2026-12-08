@@ -14,6 +14,12 @@ const listInput = z
       .optional(),
     /** Restricts discovery to media-ready streams with a current host lease. */
     readyOnly: z.boolean().optional(),
+    /**
+     * Room lookup. When set, the list is this one stream (if it is still live
+     * and visible), not the newest 100. A room must not treat "outside the
+     * newest 100" as "the broadcast ended".
+     */
+    streamId: z.number().int().positive().optional(),
     /** Optional client affinity check; request context remains authoritative. */
     viewerScope: z.number().int().positive().nullable().optional(),
   })

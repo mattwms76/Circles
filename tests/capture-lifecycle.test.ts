@@ -65,11 +65,11 @@ describe("SEC014 background capture lifecycle", () => {
       "peers-closed",
       "renderers-detached",
       "terminal-notified",
-      "leave:44",
     ]);
+    expect(events).not.toContain("leave:44");
   });
 
-  it("handles hidden/pagehide mock web events once and does not reacquire on a later foreground event", async () => {
+  it("stops capture when the page hides and does not end the broadcast", async () => {
     const events: string[] = [];
     const platform = createMockPlatform(events);
 
@@ -78,16 +78,27 @@ describe("SEC014 background capture lifecycle", () => {
     const requiresExplicitRejoin = platform.foreground();
     await Promise.resolve();
 
-    expect(events).toEqual([
-      "local-stop",
-      "terminal:web-hidden",
-      "network-terminal:71",
-    ]);
+    expect(events).toEqual(["local-stop", "terminal:web-hidden"]);
     expect(requiresExplicitRejoin).toBe(true);
     expect(events).not.toContain("reacquire-capture");
+    expect(events).not.toContain("network-terminal:71");
   });
 
-  it("releases one late generation after backgrounding during a pending join without duplicate terminals", async () => {
+  it("ends the server session on a real page unload", async () => {
+    const events: string[] = [];
+    const platform = createMockPlatform(events);
+
+    platform.emit("web-pagehide", 71);
+    await Promise.resolve();
+
+    expect(events).toEqual([
+      "local-stop",
+      "terminal:web-pagehide",
+      "network-terminal:71",
+    ]);
+  });
+
+  it("does not end a late join that completed after the app was only backgrounded", async () => {
     const sendGenerationTerminal = vi.fn<
       (generation: number) => Promise<unknown>
     >(async () => undefined);
@@ -100,13 +111,30 @@ describe("SEC014 background capture lifecycle", () => {
     });
 
     expect(lifecycle.terminate("native-background", null)).toBe(false);
-    expect(lifecycle.bindGenerationAfterTerminal(93)).toBe(true);
     expect(lifecycle.bindGenerationAfterTerminal(93)).toBe(false);
     expect(lifecycle.terminate("native-background", 93)).toBe(false);
     await Promise.resolve();
 
     expect(stopLocalCapture).toHaveBeenCalledTimes(1);
     expect(notifyTerminal).toHaveBeenCalledTimes(1);
+    expect(sendGenerationTerminal).not.toHaveBeenCalled();
+  });
+
+  it("sends one terminal for a late generation after the page unloads", async () => {
+    const sendGenerationTerminal = vi.fn<
+      (generation: number) => Promise<unknown>
+    >(async () => undefined);
+    const lifecycle = createSec27CaptureLifecycle({
+      stopLocalCapture: vi.fn(),
+      notifyTerminal: vi.fn(),
+      sendGenerationTerminal,
+    });
+
+    expect(lifecycle.terminate("web-pagehide", null)).toBe(false);
+    expect(lifecycle.bindGenerationAfterTerminal(93)).toBe(true);
+    expect(lifecycle.bindGenerationAfterTerminal(93)).toBe(false);
+    await Promise.resolve();
+
     expect(sendGenerationTerminal).toHaveBeenCalledTimes(1);
     expect(sendGenerationTerminal).toHaveBeenCalledWith(93);
   });
@@ -144,6 +172,9 @@ describe("SEC014 background capture lifecycle", () => {
     expect(webAdapterSource).toContain('document.visibilityState === "hidden"');
     expect(liveRouteSource).toContain("key={mediaAttempt}");
     expect(liveRouteSource).toContain("const rejoinLiveMedia = useCallback");
-    expect(liveRouteSource).toContain('title="Rejoin live video"');
+    expect(liveRouteSource).toContain("Rejoin live video");
+    expect(liveRouteSource).toContain("Resume live video");
+    expect(liveRouteSource).toContain("useLiveStreamList(streamId)");
+    expect(sessionSource).toContain("LIVE_CAPTURE_PAUSED");
   });
 });

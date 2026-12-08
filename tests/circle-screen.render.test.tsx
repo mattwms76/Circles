@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { confirmAction } from "../lib/confirm-action";
 import { createElement } from "react";
 import {
   allText,
@@ -240,6 +241,8 @@ const member = (id: number, name: string, role = "member"): Member => ({
 });
 
 beforeEach(() => {
+  vi.mocked(confirmAction).mockReset();
+  vi.mocked(confirmAction).mockResolvedValue(true);
   fixture.params.id = "7";
   fixture.user = { id: 71, name: "Ari" };
   fixture.width = 800;
@@ -409,7 +412,7 @@ describe("Circle screen characterisation", () => {
         byType(tree, "Button", (n) => n.props.title === title);
       await press(titled("Approve request")[0]);
       await flush();
-      await press(titled("Remove member")[0]);
+      await press(titled("Remove and ban")[0]);
       await flush();
       const roleButton = byType(tree, "Button", (n) =>
         /moderator/i.test(String(n.props.title)),
@@ -428,7 +431,52 @@ describe("Circle screen characterisation", () => {
       expect(snapshotTree(tree)).toMatchSnapshot();
     });
 
-    it("declines a pending request without removing (and so banning) them", async () => {
+    it("asks before removing and banning a member, and does nothing on cancel", async () => {
+      vi.mocked(confirmAction).mockResolvedValue(false);
+      const tree = await open();
+      await openTab(tree, "Manage");
+      const remove = byType(
+        tree,
+        "Button",
+        (node) => node.props.title === "Remove and ban",
+      );
+      expect(remove).toHaveLength(1);
+      expect(remove[0].props.accessibilityLabel).toBe("Remove and ban Bo");
+      await press(remove[0]);
+      await flush();
+      expect(confirmAction).toHaveBeenCalledWith(
+        "Remove Bo and ban them?",
+        "Removing a member is a ban. They can’t ask to join again until you lift the ban in Manage.",
+        "Remove and ban",
+      );
+      expect(fixture.mutate.remove).not.toHaveBeenCalled();
+      expect(
+        byType(tree, "Button", (node) => node.props.title === "Remove and ban"),
+      ).toHaveLength(1);
+    });
+
+    it("removes and bans after confirmation and says where to lift the ban", async () => {
+      const tree = await open();
+      await openTab(tree, "Manage");
+      await press(
+        byType(
+          tree,
+          "Button",
+          (node) => node.props.title === "Remove and ban",
+        )[0],
+      );
+      await flush();
+      expect(fixture.mutate.remove.mock.calls).toEqual([
+        [{ circleId: 7, userId: 72 }],
+      ]);
+      const outcome = byType(tree, "StatusMessage").find((node) =>
+        String(node.props.message).includes("Bo was removed and banned"),
+      );
+      expect(outcome?.props.message).toContain("Manage → Banned");
+      expect(outcome?.props.tone).toBe("success");
+    });
+
+    it("declines a pending request without asking to confirm a ban", async () => {
       const tree = await open();
       await openTab(tree, "Manage");
       const decline = byType(
@@ -443,6 +491,11 @@ describe("Circle screen characterisation", () => {
         [{ circleId: 7, userId: 73 }],
       ]);
       expect(fixture.mutate.remove).not.toHaveBeenCalled();
+      expect(confirmAction).not.toHaveBeenCalled();
+      expect(
+        byType(tree, "Button", (node) => node.props.title === "Decline")[0]
+          .props.accessibilityLabel,
+      ).toBeUndefined();
     });
 
     it("lists banned people and lifts a ban", async () => {

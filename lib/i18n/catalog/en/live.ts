@@ -21,6 +21,12 @@ export const live = {
   endLiveMoment: "End live moment",
   yourLiveMomentEndedInBackground:
     "Your live moment ended when the app left the screen. Start a new one when you’re ready.",
+  youPausedYourStream:
+    "You paused your stream. Resume within {seconds} seconds, or it ends for everyone watching.",
+  liveVideoPausedInTheBackground:
+    "Live video paused while the app was in the background. Resume to keep watching.",
+  resumeLiveVideo: "Resume live video",
+  reconnectingToThisLiveMoment: "Reconnecting to this live moment…",
   backToLive: "Back to live",
   adminEndStream: "End stream (admin)",
   adminStreamEnded: "Stream ended",

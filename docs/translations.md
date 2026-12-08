@@ -2,8 +2,10 @@
 
 Circles reads every member-visible string in `app/`, `components/` and the
 client-side `hooks/` and `lib/` from a typed English catalog. English is the
-source and fallback language. No other language ships yet: the owner chooses
-the languages, and every translation is written by a person, not machine
+source and fallback language. Spanish (`es`) ships as a **beta**: it is a partial
+translation, offered only when a member picks it (profile "Language" button, shown as
+"Español (beta)") and never chosen automatically from the device language. The owner
+chooses the languages, and every translation is written by a person, not machine
 translation.
 
 ## How it works
@@ -24,7 +26,8 @@ translation.
   given, is used for 0.
 - The active locale is the member's saved choice, else the best match for the
   device's preferred languages (`expo-localization`): an exact tag match first,
-  then the bare language, then English. A key missing from a translation falls
+  then the bare language, then English. Only locales with status "complete" in
+  LOCALES are matched automatically; "beta" locales must be picked by hand. A key missing from a translation falls
   back to English. `useLocale()` (`lib/i18n/use-locale.ts`) returns the active
   locale and re-renders when it changes.
 - The choice (profile "Language" button, `setLocale`) is saved under
@@ -49,6 +52,20 @@ translation.
   (`liveStatusLabel`), and fixed client error copy thrown as `Error` messages
   (`localizeKnownMessage`, catalog namespace `safeErrors`, applied where status
   messages and publish errors are shown).
+
+## Locale status (complete vs beta)
+
+Each entry in `LOCALES` (`lib/i18n/locales.ts`) has a `status`:
+
+- `complete`: every message in `CRITICAL_NAMESPACES` (account, ageGate, auth,
+  common, onboarding, safeErrors, safety, shell, tabs) is translated. Device-language
+  matching may pick it.
+- `beta`: partial. Members can still choose it, and a saved choice is restored,
+  but it is never picked automatically, and the language button labels it "(beta)".
+
+`tests/i18n-locale-coverage.test.ts` fails if a locale is marked `complete` while
+any critical message is missing. To promote a language, translate those namespaces,
+then change its status to `complete`.
 
 ## Adding a language
 
@@ -76,14 +93,16 @@ translation.
 
    ```ts
    export const LOCALES = {
-     en: { nativeName: "English", catalog: en },
-     fr: { nativeName: "Français", catalog: fr },
+     en: { nativeName: "English", catalog: en, status: "complete" },
+     fr: { nativeName: "Français", catalog: fr, status: "beta" },
    } as const satisfies Record<string, LocaleDefinition>;
    ```
 
 5. Run `tests/i18n-catalog.test.ts`; it fails if a translated catalog adds a key
    English does not have, changes a message between plain and plural, or uses a
-   variable the English message does not define.
+   variable the English message does not define. Also run
+   `tests/i18n-locale-coverage.test.ts`; keep the new language `beta` until it
+   passes as `complete`.
 6. Check the screens in the new language on a device (long words, line
    wrapping, right-to-left layout if applicable) before shipping.
 

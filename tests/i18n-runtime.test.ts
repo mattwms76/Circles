@@ -60,6 +60,7 @@ describe("locale selection", () => {
   it("never auto-selects a beta locale from the device language", () => {
     expect(matchLocale(["en-GB"])).toBe("en");
     expect(matchLocale(["es-MX", "en-US"])).toBe("en");
+    expect(matchLocale(["es"])).toBe("en");
     expect(matchLocale(["fr-FR", "de"])).toBe("en");
     expect(matchLocale([])).toBe("en");
   });

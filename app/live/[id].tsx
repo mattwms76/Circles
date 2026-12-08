@@ -3,7 +3,13 @@ import {
   type TranscriptScrollView,
 } from "../../lib/transcript-anchor";
 import { SPACE, TYPE } from "../../lib/ui-scales";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -63,8 +69,10 @@ import LiveMedia from "@/components/live-media";
 import { LiveRetryError } from "@/components/live-retry-error";
 import { ReportButton } from "@/components/report-controls";
 import { useLiveSessionActions } from "../../hooks/server/use-live-session-actions";
+import { LIVE_CAPTURE_PAUSED } from "@/components/capture-lifecycle";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
 import { useConfirmBeforeLeave } from "../../hooks/use-confirm-before-leave";
+import { HOST_LEASE_MS } from "../../shared/limits";
 import { errorReasonMessage } from "../../lib/error-reason";
 import { t } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
@@ -139,19 +147,24 @@ function LiveSessionScreen({
   const [endConfirm, setEndConfirm] = useState(false);
   const { width, height } = useWindowDimensions();
   const wide = width >= 900;
-  const { lives } = useLiveStreamList();
+  const { lives } = useLiveStreamList(streamId);
   const live = lives.data?.find((item) => item.id === streamId);
   const livesDisplayState = resolveFnd001QueryDisplayState({
     isLoading: lives.isLoading,
     isError: lives.isError,
-    hasContent: !!lives.data,
+    hasContent: !!live,
   });
   const host = !!user && live?.host.id === user.id;
-  const { allowLeave } = useConfirmBeforeLeave(host, {
-    title: t("live.endYourLiveMomentQuestion"),
-    message: t("live.leavingEndsYourLiveMomentNote"),
-    confirmLabel: t("live.endLiveMoment"),
-  });
+  const endBroadcastRef = useRef<() => void>(() => undefined);
+  const { allowLeave } = useConfirmBeforeLeave(
+    host,
+    {
+      title: t("live.endYourLiveMomentQuestion"),
+      message: t("live.leavingEndsYourLiveMomentNote"),
+      confirmLabel: t("live.endLiveMoment"),
+    },
+    () => endBroadcastRef.current(),
+  );
   const chatModeration = useLiveChatModeration(streamId ?? 0);
   const hostEndInput = currentLiveHostEndInput({
     host,
@@ -367,6 +380,12 @@ function LiveSessionScreen({
     router,
     streamId,
   ]);
+  useEffect(() => {
+    endBroadcastRef.current = () => {
+      if (hostGeneration === null) return;
+      end.mutate({ streamId, generation: hostGeneration });
+    };
+  }, [end, hostGeneration, streamId]);
   const openEndConfirmation = useCallback(() => {
     openD28LiveLeaveDialog({
       isCurrentHost: host,
@@ -534,6 +553,13 @@ function LiveSessionScreen({
               <T style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
                 {t("live.thisRoomIsDirectItHolds")}
               </T>
+              {lives.isError && live && (
+                <StatusMessage
+                  message={t("live.reconnectingToThisLiveMoment")}
+                  tone="info"
+                  style={TYPE.body}
+                />
+              )}
               {mediaState.phase === "error" && (
                 <View
                   style={{
@@ -546,15 +572,30 @@ function LiveSessionScreen({
                 >
                   <StatusMessage
                     message={
-                      host
-                        ? t("live.yourLiveMomentEndedInBackground")
-                        : mediaError ||
-                          t("live.liveVideoIsUnavailableCheckYour")
+                      mediaError === LIVE_CAPTURE_PAUSED
+                        ? host
+                          ? t("live.youPausedYourStream", {
+                              seconds: HOST_LEASE_MS / 1000,
+                            })
+                          : t("live.liveVideoPausedInTheBackground")
+                        : host
+                          ? t("live.yourLiveMomentEndedInBackground")
+                          : t("live.liveVideoIsUnavailableCheckYour")
                     }
                     tone="error"
                     style={TYPE.body}
                   />
-                  {host ? (
+                  {mediaError === LIVE_CAPTURE_PAUSED || !host ? (
+                    <Button
+                      title={
+                        mediaError === LIVE_CAPTURE_PAUSED
+                          ? t("live.resumeLiveVideo")
+                          : t("live.rejoinLiveVideo")
+                      }
+                      secondary
+                      onPress={rejoinLiveMedia}
+                    />
+                  ) : (
                     <Button
                       title={t("live.backToLive")}
                       secondary
@@ -562,12 +603,6 @@ function LiveSessionScreen({
                         allowLeave();
                         router.replace("/live");
                       }}
-                    />
-                  ) : (
-                    <Button
-                      title={t("live.rejoinLiveVideo")}
-                      secondary
-                      onPress={rejoinLiveMedia}
                     />
                   )}
                 </View>

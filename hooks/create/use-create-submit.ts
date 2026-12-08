@@ -39,12 +39,10 @@ export function useCreateSubmit(
     | "post"
     | "promptResponse"
     | "publicationStatus"
-    | "allowLeave"
     | "router"
     | "storiesStatus"
     | "story"
-  > &
-    Pick<
+  > & { allowLeave: () => void } & Pick<
       ReturnType<typeof useCreateLifecycle>,
       | "postAttempt"
       | "setPublishError"

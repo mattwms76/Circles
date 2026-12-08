@@ -11,7 +11,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
   "Delete circle",
   "Open Reports",
   "Appoint moderator",
-  "Remove member",
+  "Remove and ban",
   "Approve request",
   "Decline",
   "Show less",
@@ -1171,7 +1171,8 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
             {
              "type": "Button",
              "props": {
-              "title": "Remove member",
+              "title": "Remove and ban",
+              "accessibilityLabel": "Remove and ban Bo",
               "secondary": true,
               "loading": false,
               "disabled": false,
@@ -2643,7 +2644,8 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
             {
              "type": "Button",
              "props": {
-              "title": "Remove member",
+              "title": "Remove and ban",
+              "accessibilityLabel": "Remove and ban Bo",
               "secondary": true,
               "loading": false,
               "disabled": false,

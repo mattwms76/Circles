@@ -21,6 +21,7 @@ export function ChatScreenView({
   conversationId,
   conversationUnavailable,
   deliveryUncertain,
+  reconnecting,
   hasOlderPageError,
   identityExpanded,
   insets,
@@ -28,7 +29,6 @@ export function ChatScreenView({
   loadEarlierMessages,
   loadedMessages,
   messages,
-  messagesError,
   refresh,
   removeAttachment,
   router,
@@ -55,6 +55,7 @@ export function ChatScreenView({
   | "conversationId"
   | "conversationUnavailable"
   | "deliveryUncertain"
+  | "reconnecting"
   | "hasOlderPageError"
   | "identityExpanded"
   | "insets"
@@ -62,7 +63,6 @@ export function ChatScreenView({
   | "loadEarlierMessages"
   | "loadedMessages"
   | "messages"
-  | "messagesError"
   | "refresh"
   | "removeAttachment"
   | "router"
@@ -163,16 +163,20 @@ export function ChatScreenView({
             <Empty
               headingLevel={2}
               title={t("chat.thisConversationIsUnavailable")}
-              text={
-                messagesError?.message ??
-                t("chat.thisConversationIsUnavailable")
-              }
+              text={t("common.checkYourConnectionAndTryAgain")}
               action={t("chat.backToInbox")}
               onAction={() => router.replace("/messages")}
             />
           </ChatGuardRecovery>
         ) : (
           <>
+            {reconnecting && (
+              <StatusMessage
+                message={t("chat.reconnecting")}
+                tone="info"
+                style={{ marginBottom: 12 }}
+              />
+            )}
             <ChatSearch conversationId={conversationId}>
               <ChatThread
                 chatMediaWidth={chatMediaWidth}

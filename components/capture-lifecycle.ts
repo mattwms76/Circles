@@ -1,6 +1,23 @@
 export type Sec27CaptureTerminalReason =
   "native-inactive" | "native-background" | "web-hidden" | "web-pagehide";
 
+/**
+ * Stable status passed to the live screen when capture stops but the broadcast
+ * stays up. The screen translates it; the session does not show this code.
+ */
+export const LIVE_CAPTURE_PAUSED = "live-capture-paused";
+
+/**
+ * Control Center, backgrounding and a hidden browser tab stop the camera.
+ * They do not end the broadcast. Only a real page unload ends it immediately;
+ * otherwise the host lease is what ends a stream that is not resumed.
+ */
+export function captureKeepsServerSession(
+  reason: Sec27CaptureTerminalReason,
+): boolean {
+  return reason !== "web-pagehide";
+}
+
 type Sec27CaptureLifecycleOptions = {
   stopLocalCapture: () => void;
   notifyTerminal: (reason: Sec27CaptureTerminalReason) => void;
@@ -37,10 +54,11 @@ export function createSec27CaptureLifecycle({
   sendGenerationTerminal,
 }: Sec27CaptureLifecycleOptions): Sec27CaptureLifecycle {
   let terminal = false;
+  let endServerSession = false;
   let terminalRequestSent = false;
 
   const sendTerminalOnce = (generation: number): boolean => {
-    if (terminalRequestSent) return false;
+    if (!endServerSession || terminalRequestSent) return false;
     terminalRequestSent = true;
     try {
       void sendGenerationTerminal(generation).catch(() => undefined);
@@ -54,6 +72,7 @@ export function createSec27CaptureLifecycle({
     terminate(reason, generation) {
       if (!terminal) {
         terminal = true;
+        endServerSession = !captureKeepsServerSession(reason);
         // This synchronous order prevents a background transition from waiting
         // on an API response before camera, microphone, peers, or renderers stop.
         stopLocalCapture();

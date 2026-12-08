@@ -167,8 +167,8 @@ export const circle = {
   removeModeratorRole: "Remove moderator role",
   appointModerator: "Appoint moderator",
   decliningRequest: "Declining request…",
-  removingMember: "Removing member…",
-  removeMember: "Remove member",
+  removingAndBanning: "Removing and banning…",
+  removeAndBanFor: "Remove and ban {name}",
   showMoreMembers: "Show more members",
   bannedPeople: "Banned",
   peopleYouRemoveAreBanned:
@@ -233,7 +233,8 @@ export const circle = {
   isNowAModerator: "{name} is now a moderator.",
   weCouldntUpdateSRoleTry: "We couldn’t update {name}’s role. Try again.",
   sRequestWasDeclined: "{name}’s request was declined.",
-  wasRemovedFromTheCircle: "{name} was removed from the circle.",
+  wasRemovedAndBanned:
+    "{name} was removed and banned. To let them ask to join again, lift the ban in Manage → Banned.",
   weCouldntDeclineSRequestTry:
     "We couldn’t decline {name}’s request. Try again.",
   weCouldntRemoveTryAgain: "We couldn’t remove {name}. Try again.",
