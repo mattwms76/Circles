@@ -75,7 +75,27 @@ const SHELL_ESCAPE_ROUTES = [
   "/person",
   "/create",
   "/moderation",
+  "/account",
 ] as const;
+
+/**
+ * Home, Discover, Circles and Profile show the bottom tab bar on a phone.
+ * That bar already pads the home indicator, so the shell scroll must not add it again.
+ * Messages hides the tab bar and keeps the inset.
+ */
+export function tabBarOwnsBottomInset(
+  pathname: string | null | undefined,
+  wide: boolean,
+): boolean {
+  if (wide) return false;
+  const path = normalizedPathname(pathname);
+  return (
+    path === "/" ||
+    path === "/discover" ||
+    path === "/circles" ||
+    path === "/profile"
+  );
+}
 
 /** True when a narrow-layout screen needs an explicit way back to the tabbed shell. */
 export function needsShellBackControl(
@@ -96,6 +116,7 @@ export function shellBackFallback(pathname: string | null | undefined): string {
   if (matchesRoute(path, "/live") && path !== "/live") return "/live";
   if (matchesRoute(path, "/circle")) return "/circles";
   if (matchesRoute(path, "/person")) return "/discover";
+  if (matchesRoute(path, "/account")) return "/profile";
   if (matchesRoute(path, "/moderation")) {
     const circleId = path.slice("/moderation/".length).split("/", 1)[0];
     return /^[1-9]\d*$/.test(circleId) ? `/circle/${circleId}` : "/circles";

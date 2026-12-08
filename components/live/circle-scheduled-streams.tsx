@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { C, Heading, T, s } from "@/components/circles-ui";
+import { C, Empty, Heading, Loading, T, s } from "@/components/circles-ui";
 import { useCircleScheduledStreams } from "@/hooks/server/use-circle-scheduled-streams";
 import { t } from "@/lib/i18n";
 import { formatScheduledStart } from "@/lib/stream-schedule-options";
@@ -10,7 +10,20 @@ import { SPACE } from "@/lib/ui-scales";
 export function CircleScheduledStreams({ enabled }: { enabled: boolean }) {
   const upcoming = useCircleScheduledStreams(enabled);
   const items = upcoming.data ?? [];
-  if (!enabled || items.length === 0) return null;
+  if (!enabled) return null;
+  if (upcoming.isLoading) return <Loading />;
+  if (upcoming.isError) {
+    return (
+      <Empty
+        icon="calendar-outline"
+        title={t("live.weCouldntLoadUpcomingStreams")}
+        text={t("common.checkYourConnectionAndTryAgain")}
+        action={t("common.tryAgain")}
+        onAction={() => void upcoming.refetch()}
+      />
+    );
+  }
+  if (items.length === 0) return null;
   return (
     <View
       style={[

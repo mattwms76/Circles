@@ -55,7 +55,7 @@ export function RecordedVideoPreview({
         accessibilityLabel={t("recording.localVideoPreview")}
         style={{
           width: "100%",
-          height: 260,
+          aspectRatio: 1.38,
           backgroundColor: C.ink,
           borderRadius: 14,
         }}

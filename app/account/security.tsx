@@ -138,7 +138,6 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                     key={`password:${accountId}:${security.accountEmail}`}
                     accountEmail={security.accountEmail}
                     disabled={confirmLogout}
-                    request={logoutRequest}
                   />
                 )}
               </>
@@ -218,13 +217,12 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
 function PasswordChangeForm({
   accountEmail,
   disabled,
-  request,
 }: {
   accountEmail: string;
   disabled: boolean;
-  request: ReturnType<typeof useEmailRecoveryRequest>;
 }) {
   const { requireAuth, signOutAfterPasswordUpdate } = useCircles();
+  const request = useEmailRecoveryRequest();
   const [email, setEmail] = useState(accountEmail);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

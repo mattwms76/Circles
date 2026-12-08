@@ -175,6 +175,11 @@ exports.runScenario = async function runScenario(mode, options = {}) {
   modules["../lib/ui-scales"] = { SPACE: {}, TYPE: {} };
   modules["@/components/email-auth-form"] = { EmailAuthForm: "EmailAuthForm" };
   modules["@/components/status-message"] = { StatusMessage: "StatusMessage" };
+  modules["../scrim-fill"] = {
+    ScrimFill() {
+      return null;
+    },
+  };
   const proof = `h.${btoa(JSON.stringify({ tokenUse: "logout-only" }))}.s`;
   const values = new Map([
     ["session", `h.${btoa(JSON.stringify({ logoutCredential: proof }))}.s`],

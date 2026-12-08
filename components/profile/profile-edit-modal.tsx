@@ -17,6 +17,7 @@ import {
   validateA26ProfileDraft,
 } from "../../lib/profile-draft";
 import { ProfileImageField } from "./profile-image-field";
+import { ScrimFill } from "../scrim-fill";
 import { StatusMessage } from "../status-message";
 import { SPACE } from "../../lib/ui-scales";
 import { Heading, Button, C, IconButton, Input, s } from "../circles-ui";
@@ -103,13 +104,13 @@ export function ProfileEditModal({
         <View
           style={{
             flex: 1,
-            backgroundColor: "#19201B88",
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: editorOuterPadding,
             paddingVertical: Math.max(SPACE[16], topInset),
           }}
         >
+          <ScrimFill />
           <ScrollView
             testID="profile-editor-scroll"
             showsHorizontalScrollIndicator={false}

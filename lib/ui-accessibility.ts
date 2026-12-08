@@ -73,3 +73,21 @@ export function contrastRatio(first: string, second: string): number {
   const darker = Math.min(firstLuminance, secondLuminance);
   return (lighter + 0.05) / (darker + 0.05);
 }
+
+/**
+ * Ink for a large mark on a circle-colour fill. White is used only when it
+ * clears the 3:1 large-text floor; light fills (including the soft fallback)
+ * get ink instead.
+ */
+export function foregroundOnFill(
+  fill: string,
+  palette: CirclesPalette = CIRCLES_PALETTES.light,
+): string {
+  try {
+    return contrastRatio(palette.onInk, fill) >= 3
+      ? palette.onInk
+      : palette.ink;
+  } catch {
+    return palette.ink;
+  }
+}

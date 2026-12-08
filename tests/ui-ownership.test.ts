@@ -324,6 +324,7 @@ function fixture() {
         };
       if (spec.includes("status-message"))
         return { StatusMessage: "StatusMessage" };
+      if (spec.includes("scrim-fill")) return { ScrimFill: "ScrimFill" };
       if (spec.includes("user-avatar")) return { UserAvatar: "UserAvatar" };
       if (spec.includes("post-edit-modal"))
         return { PostEditModal: "PostEditModal" };

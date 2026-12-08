@@ -261,7 +261,13 @@ describe("D28-006 PostCard comments sheet containment", () => {
     runtime.stateValues = [];
   });
 
-  it("puts loading, header, and composer in one shrinkable full-sheet scroll surface", () => {
+  it("keeps the header in the shrinkable scroll surface and pins the composer beneath it", () => {
+    const card = renderCommentsSheet("loading");
+    const modal = findElements(card, "Modal").find(
+      (element) =>
+        element.props.accessibilityLabel === "Comments" &&
+        element.props.visible === true,
+    );
     const scroll = commentsScroll("loading");
 
     expect(scroll.props).toMatchObject({
@@ -285,6 +291,11 @@ describe("D28-006 PostCard comments sheet containment", () => {
     ).toBe(true);
     expect(
       findElements(scroll.props.children as ReactNode, "TextInput").some(
+        (element) => element.props.accessibilityLabel === "Comment text",
+      ),
+    ).toBe(false);
+    expect(
+      findElements(modal?.props.children as ReactNode, "TextInput").some(
         (element) => element.props.accessibilityLabel === "Comment text",
       ),
     ).toBe(true);

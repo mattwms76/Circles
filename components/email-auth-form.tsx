@@ -15,7 +15,6 @@ import {
   type TextInputInstance,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, C, IconButton, Input, T } from "@/components/circles-ui";
 import { SPACE, TYPE } from "../lib/ui-scales";
 import { StatusMessage } from "./status-message";
@@ -90,11 +89,9 @@ let nextDialogInstanceId = 0;
 
 function EmailAuthFormFrame({
   children,
-  insets,
   presentation,
 }: {
   children: ReactNode;
-  insets: ReturnType<typeof useSafeAreaInsets>;
   presentation: EmailAuthFormPresentation;
 }) {
   if (presentation === "embedded") {
@@ -117,8 +114,8 @@ function EmailAuthFormFrame({
           flexGrow: 1,
           justifyContent: "center",
           paddingHorizontal: 20,
-          paddingTop: Math.max(20, insets.top + 12),
-          paddingBottom: Math.max(24, insets.bottom + 20),
+          paddingTop: 20,
+          paddingBottom: 24,
         }}
       >
         {children}
@@ -166,7 +163,6 @@ function EmailAuthDialog({
   hideWhenUnavailable = false,
   separator,
 }: EmailAuthFormProps) {
-  const insets = useSafeAreaInsets();
   const [dialogInstanceId] = useState(() => ++nextDialogInstanceId);
   const [statusGuard] = useState(() =>
     createEmailAuthAsyncGuard(dialogInstanceId),
@@ -544,7 +540,7 @@ function EmailAuthDialog({
   }
 
   return (
-    <EmailAuthFormFrame presentation={presentation} insets={insets}>
+    <EmailAuthFormFrame presentation={presentation}>
       {separator}
       <View
         style={

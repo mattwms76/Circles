@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View, type TextStyle } from "react-native";
 import { Avatar, C, s, T } from "@/components/circles-ui";
 import { confirmAction } from "../../lib/confirm-action";
 import { t } from "../../lib/i18n";
@@ -34,7 +34,16 @@ export function LiveChatMessageRow({
         <T style={{ fontSize: 12, lineHeight: 17, fontWeight: "700" }}>
           {message.userName}
         </T>
-        <T style={{ fontSize: 14, lineHeight: 21, color: C.secondary }}>
+        <T
+          style={{
+            fontSize: 14,
+            lineHeight: 21,
+            color: C.secondary,
+            ...(Platform.OS === "web"
+              ? ({ overflowWrap: "anywhere" } as TextStyle)
+              : {}),
+          }}
+        >
           {message.text}
         </T>
         {host && message.userId !== viewerId ? (
@@ -75,7 +84,7 @@ export function LiveChatMessageRow({
               hitSlop={8}
               style={{ minHeight: 44, justifyContent: "center" }}
             >
-              <T variant="meta" style={{ color: C.coral }}>
+              <T variant="meta" style={{ color: C.action }}>
                 {message.muted ? t("live.unmute") : t("live.mute")}
               </T>
             </Pressable>

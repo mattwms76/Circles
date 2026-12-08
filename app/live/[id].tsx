@@ -73,6 +73,7 @@ import { LIVE_CAPTURE_PAUSED } from "@/components/capture-lifecycle";
 import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
 import { useConfirmBeforeLeave } from "../../hooks/use-confirm-before-leave";
 import { HOST_LEASE_MS } from "../../shared/limits";
+import { MAX_MESSAGE_TEXT_LENGTH } from "@/lib/messaging-state";
 import { errorReasonMessage } from "../../lib/error-reason";
 import { t } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
@@ -451,9 +452,10 @@ function LiveSessionScreen({
           showsHorizontalScrollIndicator={false}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          style={{ flex: 1 }}
           contentContainerStyle={{
             padding: wide ? 30 : 20,
-            paddingBottom: contentBottomInset,
+            paddingBottom: user && live ? 20 : contentBottomInset,
           }}
         >
           <View style={[s.between, { marginBottom: 20 }]}>
@@ -792,68 +794,77 @@ function LiveSessionScreen({
                     </T>
                   )}
                 </ScrollView>
-                <View
-                  style={[
-                    s.row,
-                    {
-                      gap: 7,
-                      borderTopWidth: 1,
-                      borderColor: C.border,
-                      paddingTop: 12,
-                    },
-                  ]}
-                >
-                  <TextInput
-                    value={text}
-                    onChangeText={setText}
-                    editable={participantReady && !isLiveChatSubmitting}
-                    placeholder={
-                      participantReady
-                        ? t("live.joinTheConversation")
-                        : t("live.waitingForLiveVideo")
-                    }
-                    placeholderTextColor={C.secondary}
-                    accessibilityLabel={t("live.liveChatMessage")}
-                    multiline
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      color: C.ink,
-                      ...TYPE.body,
-                      backgroundColor: C.bg,
-                      borderRadius: 12,
-                      minHeight: 48,
-                      maxHeight: 126,
-                      paddingHorizontal: SPACE[12],
-                      paddingVertical: SPACE[12],
-                      textAlignVertical: "top",
-                    }}
-                    onSubmitEditing={submitLiveChatMessage}
-                  />
-                  <IconButton
-                    icon="arrow-up-circle"
-                    size={30}
-                    color={C.coral}
-                    disabled={
-                      !participantReady || isLiveChatSubmitting || !text.trim()
-                    }
-                    loading={isLiveChatSubmitting}
-                    onPress={submitLiveChatMessage}
-                    label={
-                      !participantReady
-                        ? t("live.liveChatWillBeAvailableAfter2")
-                        : isLiveChatSubmitting
-                          ? t("live.sendingLiveChatMessage")
-                          : text.trim()
-                            ? t("live.sendLiveChatMessage")
-                            : t("live.enterALiveChatMessageTo")
-                    }
-                  />
-                </View>
               </View>
             </>
           )}
         </ScrollView>
+        {user && live ? (
+          <View
+            style={[
+              s.row,
+              {
+                gap: 7,
+                borderTopWidth: 1,
+                borderColor: C.border,
+                paddingTop: 12,
+                paddingHorizontal: wide ? 30 : 20,
+                paddingBottom: Math.max(12, insets.bottom),
+                backgroundColor: C.paper,
+                alignItems: "flex-end",
+              },
+            ]}
+          >
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              editable={participantReady && !isLiveChatSubmitting}
+              placeholder={
+                participantReady
+                  ? t("live.joinTheConversation")
+                  : t("live.waitingForLiveVideo")
+              }
+              placeholderTextColor={C.secondary}
+              accessibilityLabel={t("live.liveChatMessage")}
+              multiline
+              maxLength={MAX_MESSAGE_TEXT_LENGTH}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                color: C.ink,
+                ...TYPE.body,
+                backgroundColor: C.bg,
+                borderWidth: 1,
+                borderColor: C.controlBorder,
+                borderRadius: 12,
+                minHeight: 48,
+                maxHeight: 126,
+                paddingHorizontal: SPACE[12],
+                paddingVertical: SPACE[12],
+                textAlignVertical: "top",
+              }}
+              onSubmitEditing={submitLiveChatMessage}
+            />
+            <IconButton
+              icon="arrow-up-circle"
+              size={30}
+              color={C.coral}
+              disabled={
+                !participantReady || isLiveChatSubmitting || !text.trim()
+              }
+              loading={isLiveChatSubmitting}
+              onPress={submitLiveChatMessage}
+              label={
+                !participantReady
+                  ? t("live.liveChatWillBeAvailableAfter2")
+                  : isLiveChatSubmitting
+                    ? t("live.sendingLiveChatMessage")
+                    : text.trim()
+                      ? t("live.sendLiveChatMessage")
+                      : t("live.enterALiveChatMessageTo")
+              }
+            />
+          </View>
+        ) : null}
         <LiveEndModal
           awaitingHostLease={awaitingHostLease}
           endConfirm={endConfirm}

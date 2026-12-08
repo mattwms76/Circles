@@ -1,4 +1,5 @@
 import { Modal, ScrollView, View } from "react-native";
+import { ScrimFill } from "../scrim-fill";
 import { Button, C, T } from "@/components/circles-ui";
 import { StatusMessage } from "@/components/status-message";
 import { t } from "../../lib/i18n";
@@ -37,7 +38,6 @@ export function LiveEndModal({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#19201B88",
           justifyContent: "center",
           alignItems: "center",
           paddingHorizontal: 25,
@@ -45,6 +45,7 @@ export function LiveEndModal({
           paddingBottom: modalBottomInset,
         }}
       >
+        <ScrimFill />
         <ScrollView
           style={{
             width: "100%",

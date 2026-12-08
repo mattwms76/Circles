@@ -4,6 +4,7 @@ import { Platform, Share, View } from "react-native";
 
 import { useCircles } from "@/hooks/circles-context";
 import { Button, C, Input, T } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { confirmAction } from "@/components/safety-actions";
 import { SPACE } from "../lib/ui-scales";
 import { useAccountDataControlsData } from "../hooks/server/use-account-data-controls-data";
@@ -141,11 +142,7 @@ export function AccountDataControls() {
           />
         </View>
       ) : null}
-      {message ? (
-        <T variant="meta" style={{ color: C.coral }}>
-          {message}
-        </T>
-      ) : null}
+      {message ? <StatusMessage tone="error" message={message} /> : null}
     </View>
   );
 }

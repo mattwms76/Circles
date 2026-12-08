@@ -15,6 +15,7 @@ import {
 } from "@/components/circles-ui";
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { EmailAuthForm } from "@/components/email-auth-form";
+import { ScrimFill } from "../scrim-fill";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
 import { t } from "../../lib/i18n";
 
@@ -44,12 +45,8 @@ export function CirclesLoginModal({
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={{ flex: 1 }}
       >
-        <View
-          style={{
-            backgroundColor: "#19201B88",
-            flex: 1,
-          }}
-        >
+        <View style={{ flex: 1 }}>
+          <ScrimFill />
           <ScrollView
             automaticallyAdjustKeyboardInsets
             contentContainerStyle={{

@@ -1,4 +1,5 @@
 import { Modal, View } from "react-native";
+import { ScrimFill } from "../scrim-fill";
 import { Heading, Button, C, T } from "@/components/circles-ui";
 import { StatusMessage } from "@/components/status-message";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
@@ -26,13 +27,13 @@ export function SecureSignOutRecoveryModal({
           <View
             style={{
               alignItems: "center",
-              backgroundColor: "#19201B88",
               flex: 1,
               justifyContent: "center",
               paddingHorizontal: 20,
               paddingVertical: Math.max(20, insets.top + 12),
             }}
           >
+            <ScrimFill />
             <View
               style={{
                 backgroundColor: C.paper,

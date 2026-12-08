@@ -73,14 +73,16 @@ describe("Batch 4 route contrast, status, and media accessibility", () => {
     expect(liveScreen).toContain(
       "const contentBottomInset = Math.max(32, insets.bottom + 16);",
     );
-    expect(liveScreen).toContain("paddingBottom: contentBottomInset");
+    expect(liveScreen).toContain(
+      "paddingBottom: user && live ? 20 : contentBottomInset",
+    );
     expect(liveScreen).toContain("const endModalMaxHeight = Math.max(");
     expect(liveScreen).toContain("maxHeight: endModalMaxHeight");
     expect(liveScreen).toContain(
       'contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}',
     );
     expect(liveScreen).toMatch(
-      /trpc\.live\.list\.useQuery\(\s*\{\},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_SCREEN_LIST_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
+      /trpc\.live\.list\.useQuery\(\s*streamId === undefined \? \{\} : \{ streamId \},\s*\{\s*refetchInterval: liveRefetchIntervalMs\(\s*realtimeStreamHealthy,\s*LIVE_SCREEN_LIST_ACTIVE_POLL_MS,\s*\),\s*\},?\s*\)/,
     );
     expect(liveScreen).toContain("retrying={livesRetrying}");
     expect(liveScreen).toContain("retrying={chatRetrying}");

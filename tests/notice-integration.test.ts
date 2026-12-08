@@ -116,7 +116,7 @@ describe("D26-07 / D26-21 notice integration", () => {
 
   it("uses one route-owned assertive recovery announcement and non-announcing media placeholders", () => {
     expect(liveRoute).toContain("onError={handleLiveMediaError}");
-    expect(liveRoute).toContain("mediaError ||");
+    expect(liveRoute).toContain('mediaState.phase === "error"');
     expect(liveRoute).toContain('tone="error"');
     expect(liveRoute).toContain("errorRecoveryInRoute");
     expect(liveRoute).not.toContain("announce={false}");

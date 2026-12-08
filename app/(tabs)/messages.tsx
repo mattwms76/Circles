@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 import { StatusMessage } from "@/components/status-message";
 import { MessageRequests } from "@/components/message-requests";
 import { conversationAccessibility } from "@/lib/batch2-message-accessibility";
+import { isExplicitChatEditorAuthorityError } from "../../lib/chat-editor-state";
 import { inboxMatchState, visibleUnreadCount } from "@/lib/messaging-state";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import { type InboxCursor } from "../../shared/inbox-pagination";
@@ -66,12 +67,18 @@ export default function MessagesScreen() {
     search,
   });
   const populatedInbox = authState === "authenticated" && items.length > 0;
+  const authorityError = isExplicitChatEditorAuthorityError(
+    conversations.error,
+  );
   const inboxUnavailable =
     authState === "authenticated" &&
     !!conversations.error &&
-    items.length === 0;
+    (items.length === 0 || authorityError);
   const inboxReconnecting =
-    authState === "authenticated" && !!conversations.error && items.length > 0;
+    authState === "authenticated" &&
+    !!conversations.error &&
+    items.length > 0 &&
+    !authorityError;
   return (
     <AppShell onRefresh={() => conversations.refetch()}>
       <View style={{ gap: populatedInbox ? SPACE[12] : SPACE[20] }}>
@@ -306,13 +313,18 @@ export default function MessagesScreen() {
                   </View>
                   <View
                     style={{
-                      width: 44,
-                      flexShrink: 0,
+                      minWidth: 44,
+                      maxWidth: 96,
+                      flexShrink: 1,
                       alignItems: "flex-end",
                       gap: SPACE[8],
                     }}
                   >
-                    <T variant="meta" style={{ color: C.muted }}>
+                    <T
+                      variant="meta"
+                      numberOfLines={1}
+                      style={{ color: C.muted }}
+                    >
                       {ago(conversation.updatedAt)}
                     </T>
                     {conversation.unread > 0 && (

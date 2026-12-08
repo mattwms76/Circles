@@ -42,6 +42,7 @@ export const live = {
   startTime: "Start time",
   schedule: "Schedule",
   comingUp: "Coming up",
+  weCouldntLoadUpcomingStreams: "We couldn’t load upcoming streams.",
   scheduledStreamLabel: "{title}, {startsAt}",
   cancelScheduledStream: "Cancel {title}",
   scheduleIn30Minutes: "In 30 minutes",

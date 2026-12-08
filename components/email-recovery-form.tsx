@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, C, Heading, Input, T } from "@/components/circles-ui";
 import { SPACE } from "../lib/ui-scales";
 import { StatusMessage } from "@/components/status-message";
@@ -26,7 +25,6 @@ export function EmailRecoveryFrame({
   title: string;
   children: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -42,8 +40,8 @@ export function EmailRecoveryFrame({
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: 20,
-          paddingTop: Math.max(20, insets.top + 12),
-          paddingBottom: Math.max(24, insets.bottom + 20),
+          paddingTop: 20,
+          paddingBottom: 24,
         }}
       >
         <View

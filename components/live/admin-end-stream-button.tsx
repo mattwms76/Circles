@@ -1,4 +1,5 @@
-import { Button, C, T } from "@/components/circles-ui";
+import { Button } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { confirmAction } from "@/components/safety-actions";
 import { useCircles } from "@/hooks/circles-context";
 import { t } from "@/lib/i18n";
@@ -52,9 +53,10 @@ export function AdminEndStreamButton({
         onPress={() => void onPress()}
       />
       {takedown.error ? (
-        <T variant="meta" style={{ color: C.coral }} accessibilityRole="alert">
-          {t("common.checkYourConnectionAndTryAgain")}
-        </T>
+        <StatusMessage
+          tone="error"
+          message={t("common.checkYourConnectionAndTryAgain")}
+        />
       ) : null}
     </>
   );

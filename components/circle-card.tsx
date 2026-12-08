@@ -14,6 +14,7 @@ import {
 } from "@/lib/batch3-account-resource-scope";
 import { invalidateCircleDirectories } from "@/lib/source-query-invalidation";
 import type { Circle } from "@/shared/social";
+import { CircleCoverMark } from "./circle-cover-mark";
 import { Button, C, Icon, s, T } from "./circles-ui";
 import { countLabel } from "../lib/count-copy";
 import {
@@ -45,7 +46,7 @@ export function CircleCard({ circle }: { circle: Circle }) {
 function CircleCardInstance({ circle }: { circle: Circle }) {
   const router = useRouter();
   // One deliberate glyph for a cover-less circle: the first letter of its name.
-  const circleInitial = (circle.name.trim()[0] ?? "C").toUpperCase();
+  const coverFill = circle.color || C.soft;
   const { user, requireAuth, notify } = useCircles();
   const { utils, join } = useCircleCardInstanceData();
   const circleScope = batch3AccountResourceScope(
@@ -185,28 +186,14 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             source={{ uri: circle.image }}
             style={{ width: "100%", aspectRatio: 16 / 9 }}
             contentFit="cover"
+            fallback={<CircleCoverMark name={circle.name} fill={coverFill} />}
           />
         ) : (
-          <View
-            style={{
-              width: "100%",
-              aspectRatio: 16 / 9,
-              backgroundColor: circle.color || C.soft,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <T
-              style={{
-                fontSize: 34,
-                fontWeight: "800",
-                color: C.onInk,
-                opacity: 0.9,
-              }}
-            >
-              {circleInitial}
-            </T>
-          </View>
+          <CircleCoverMark
+            name={circle.name}
+            fill={coverFill}
+            aspectRatio={16 / 9}
+          />
         )}
         <View
           style={{

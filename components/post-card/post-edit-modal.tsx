@@ -7,6 +7,7 @@ import { invalidatePostFeeds } from "../../lib/source-query-invalidation";
 import { trpc } from "../../lib/trpc";
 import type { Post } from "../../shared/social";
 import { Button, C, Heading, Input } from "../circles-ui";
+import { ScrimFill } from "../scrim-fill";
 import { StatusMessage } from "../status-message";
 
 /** Author-only caption editor. The server refuses edits while the moment is under review. */
@@ -58,7 +59,6 @@ export function PostEditModal({
         <View
           style={{
             flex: 1,
-            backgroundColor: "#19201B88",
             justifyContent: "center",
             alignItems: "center",
             paddingHorizontal: 30,
@@ -66,6 +66,7 @@ export function PostEditModal({
             paddingBottom: Math.max(30, insets.bottom + 16),
           }}
         >
+          <ScrimFill />
           <View
             style={{
               width: "100%",

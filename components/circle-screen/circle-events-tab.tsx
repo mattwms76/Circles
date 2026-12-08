@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
 
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   T,
   s,
 } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { trpc } from "@/lib/trpc";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { confirmAction } from "../../lib/confirm-action";
@@ -236,56 +237,65 @@ export function CircleEventsTab({
   return (
     <View style={{ gap: SPACE[16] }}>
       {isAdmin && readable ? (
-        <View style={[s.card, { padding: SPACE[16], gap: SPACE[12] }]}>
-          <Input
-            label={t("circle.eventTitle")}
-            value={title}
-            onChangeText={setTitle}
-            maxLength={CIRCLE_EVENT_TITLE_MAX}
-          />
-          <Input
-            label={t("circle.eventWhen")}
-            value={when}
-            onChangeText={setWhen}
-            placeholder={t("circle.eventWhenHint")}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          <Input
-            label={t("circle.eventEnds")}
-            value={ends}
-            onChangeText={setEnds}
-            placeholder={t("circle.eventWhenHint")}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          <Input
-            label={t("circle.eventWhere")}
-            value={where}
-            onChangeText={setWhere}
-            maxLength={CIRCLE_EVENT_LOCATION_MAX}
-          />
-          <Input
-            label={t("circle.eventDetails")}
-            value={details}
-            onChangeText={setDetails}
-            maxLength={CIRCLE_EVENT_DESCRIPTION_MAX}
-            multiline
-          />
-          {formError ? <T style={{ color: C.coral }}>{formError}</T> : null}
-          <Button
-            title={
-              create.isPending
-                ? t("circle.schedulingEvent")
-                : t("circle.scheduleEvent")
-            }
-            loading={create.isPending}
-            disabled={create.isPending}
-            onPress={schedule}
-          />
-        </View>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          keyboardVerticalOffset={80}
+        >
+          <View style={[s.card, { padding: SPACE[16], gap: SPACE[12] }]}>
+            <Input
+              label={t("circle.eventTitle")}
+              value={title}
+              onChangeText={setTitle}
+              maxLength={CIRCLE_EVENT_TITLE_MAX}
+            />
+            <Input
+              label={t("circle.eventWhen")}
+              value={when}
+              onChangeText={setWhen}
+              placeholder={t("circle.eventWhenHint")}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Input
+              label={t("circle.eventEnds")}
+              value={ends}
+              onChangeText={setEnds}
+              placeholder={t("circle.eventWhenHint")}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <Input
+              label={t("circle.eventWhere")}
+              value={where}
+              onChangeText={setWhere}
+              maxLength={CIRCLE_EVENT_LOCATION_MAX}
+            />
+            <Input
+              label={t("circle.eventDetails")}
+              value={details}
+              onChangeText={setDetails}
+              maxLength={CIRCLE_EVENT_DESCRIPTION_MAX}
+              multiline
+            />
+            {formError ? (
+              <StatusMessage tone="error" message={formError} />
+            ) : null}
+            <Button
+              title={
+                create.isPending
+                  ? t("circle.schedulingEvent")
+                  : t("circle.scheduleEvent")
+              }
+              loading={create.isPending}
+              disabled={create.isPending}
+              onPress={schedule}
+            />
+          </View>
+        </KeyboardAvoidingView>
       ) : null}
-      {actionError ? <T style={{ color: C.coral }}>{actionError}</T> : null}
+      {actionError ? (
+        <StatusMessage tone="error" message={actionError} />
+      ) : null}
       {list}
     </View>
   );

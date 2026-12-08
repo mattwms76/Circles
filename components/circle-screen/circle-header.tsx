@@ -16,6 +16,7 @@ export function CircleHeader({
   isChatPending,
   isMembershipPending,
   membershipError,
+  narrowActions,
   openCircleChat,
   phone,
   router,
@@ -30,6 +31,7 @@ export function CircleHeader({
   | "isChatPending"
   | "isMembershipPending"
   | "membershipError"
+  | "narrowActions"
   | "openCircleChat"
   | "phone"
   | "router"
@@ -138,7 +140,16 @@ export function CircleHeader({
           </Pressable>
         )}
       </View>
-      <View style={[s.row, { gap: SPACE[8], marginTop: SPACE[4] }]}>
+      <View
+        style={[
+          s.row,
+          {
+            gap: SPACE[8],
+            marginTop: SPACE[4],
+            flexWrap: "wrap",
+          },
+        ]}
+      >
         {group.joined ? (
           <>
             <Button
@@ -147,7 +158,7 @@ export function CircleHeader({
               onPress={openCircleChat}
               loading={isChatPending}
               disabled={isChatPending}
-              style={{ flex: 1 }}
+              style={{ flexBasis: narrowActions ? "100%" : 0, flexGrow: 1 }}
             />
             <Button
               title={t("circle.postHere")}
@@ -155,7 +166,7 @@ export function CircleHeader({
               icon="add"
               onPress={() => router.push(`/create?circleId=${circleId}`)}
               disabled={group.paused === true}
-              style={{ flex: 1 }}
+              style={{ flexBasis: narrowActions ? "100%" : 0, flexGrow: 1 }}
             />
             <Button
               title={t("circle.invite")}
@@ -166,7 +177,7 @@ export function CircleHeader({
                   message: circleShareMessage(group.name, circleId),
                 }).catch(() => undefined);
               }}
-              style={{ flex: 1 }}
+              style={{ flexBasis: narrowActions ? "100%" : 0, flexGrow: 1 }}
             />
           </>
         ) : (

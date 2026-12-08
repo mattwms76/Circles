@@ -28,8 +28,9 @@ describe("o4 chat and inbox design contracts (source, not native rendering)", ()
       expect(source).toContain("minWidth: 0");
       expect(source).toContain("flexShrink: 1");
       expect(source).not.toContain('overflow: "hidden"');
-      expect(source).not.toContain("numberOfLines");
     }
+    expect(text).not.toContain("numberOfLines");
+    expect(bubble).toContain("numberOfLines={3}");
     expect(chat).toContain(
       'Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : {}',
     );

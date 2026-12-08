@@ -81,7 +81,8 @@ describe("o5 Create and Live design remediation", () => {
     expect(detail).toMatch(
       /maxHeight: 126,[\s\S]{0,200}textAlignVertical: "top"/,
     );
-    expect(detail).not.toContain("borderColor: C.controlBorder");
+    expect(detail).toContain("borderColor: C.controlBorder");
+    expect(detail).toContain("maxLength={MAX_MESSAGE_TEXT_LENGTH}");
   });
   it("keeps capture specifications native-only and web guidance inside the chooser", () => {
     expect(create).toMatch(
@@ -113,7 +114,7 @@ describe("o5 Create and Live design remediation", () => {
     const { file, nodes } = jsxElements("app/live/[id].tsx", "View");
     const card = nodes.find(
       (node) =>
-        node.getText(file).includes('title="Rejoin live video"') &&
+        node.getText(file).includes("Rejoin live video") &&
         node.openingElement.getText(file).includes("backgroundColor: C.soft"),
     );
     expect(card?.openingElement.getText(file)).toContain("gap: SPACE[12]");

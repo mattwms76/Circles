@@ -211,7 +211,9 @@ describe("remediation11 mounted inbox contract (synthetic React hook host)", () 
     expect(scene.input).toMatchObject({ cursor: undefined });
   });
   it("authority/query failure and guest transition hide retained rows and continuation actions", () => {
-    scene.error = new Error("FORBIDDEN");
+    scene.error = Object.assign(new Error("FORBIDDEN"), {
+      code: "FORBIDDEN",
+    });
     const denied = render();
     expect(find(denied, "Pressable")).toHaveLength(0);
     expect(

@@ -381,10 +381,17 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -467,12 +474,27 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -549,60 +571,63 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -629,7 +654,6 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -638,6 +662,22 @@ exports[`PostCard characterisation > likes a moment optimistically and confirms 
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -1112,10 +1152,17 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -1198,12 +1245,27 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -1280,60 +1342,63 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -1360,7 +1425,6 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -1369,6 +1433,22 @@ exports[`PostCard characterisation > offers Report on someone else's moment and 
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -1874,10 +1954,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -1960,12 +2047,27 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -2034,60 +2136,63 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "type": "Loading",
              "props": {},
              "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -2114,7 +2219,6 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -2123,6 +2227,22 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -2597,10 +2717,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -2683,12 +2810,27 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -2765,60 +2907,63 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -2845,7 +2990,6 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -2854,6 +2998,22 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -3328,10 +3488,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -3414,12 +3581,27 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -3494,60 +3676,63 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
               "onAction": "[fn]"
              },
              "children": null
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -3574,7 +3759,6 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -3583,6 +3767,22 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -4057,10 +4257,17 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -4143,12 +4350,27 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -4330,60 +4552,63 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
                ]
               }
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -4410,7 +4635,6 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -4419,6 +4643,22 @@ exports[`PostCard characterisation > opens the comment sheet and shows loading, 
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -4893,10 +5133,17 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -4979,12 +5226,27 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -5061,60 +5323,63 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -5141,7 +5406,6 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -5150,6 +5414,22 @@ exports[`PostCard characterisation > renders a text moment in a circle 1`] = `
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -5647,10 +5927,17 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -5733,12 +6020,26 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "element": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         }
+        },
         {
          "type": "View",
          "props": {
@@ -5814,58 +6115,61 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "element": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             }
             },
             {
-             "type": "View",
+             "element": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
-             },
-             "children": [
-              {
-               "element": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               }
-              },
-              {
-               "element": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               }
-              }
-             ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
+             }
             }
            ]
           }
@@ -5892,7 +6196,6 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -5901,6 +6204,21 @@ exports[`PostCard characterisation > renders photo and video moments 1`] = `
       }
      },
      "children": [
+      {
+       "element": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       }
+      },
       {
        "element": "Pressable",
        "props": {
@@ -6380,10 +6698,17 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -6466,12 +6791,27 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -6548,60 +6888,63 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -6628,7 +6971,6 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -6637,6 +6979,22 @@ exports[`PostCard characterisation > renders photo and video moments 2`] = `
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -7111,10 +7469,17 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -7197,12 +7562,27 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -7279,60 +7659,63 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -7359,7 +7742,6 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -7368,6 +7750,22 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -7846,10 +8244,17 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -7934,12 +8339,27 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -8016,60 +8436,63 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": false,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": true,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": false,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": true,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -8096,7 +8519,6 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -8105,6 +8527,22 @@ exports[`PostCard characterisation > renders the embedded variant and the unavai
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {
@@ -8590,10 +9028,17 @@ exports[`PostCard characterisation > saves a moment 2`] = `
     {
      "type": "T",
      "props": {
-      "style": {
-       "fontSize": 14,
-       "lineHeight": 21
-      }
+      "style": [
+       {
+        "fontSize": 14,
+        "lineHeight": 21
+       },
+       {
+        "minWidth": 0,
+        "maxWidth": "100%",
+        "overflowWrap": "anywhere"
+       }
+      ]
      },
      "children": [
       {
@@ -8676,12 +9121,27 @@ exports[`PostCard characterisation > saves a moment 2`] = `
        "props": {
         "style": {
          "flex": 1,
-         "backgroundColor": "#19201B88",
          "justifyContent": "flex-end",
          "alignItems": "center"
         }
        },
        "children": [
+        {
+         "type": "View",
+         "props": {
+          "pointerEvents": "none",
+          "style": {
+           "position": "absolute",
+           "top": 0,
+           "right": 0,
+           "bottom": 0,
+           "left": 0,
+           "backgroundColor": "#242825",
+           "opacity": 0.53
+          }
+         },
+         "children": null
+        },
         {
          "type": "View",
          "props": {
@@ -8758,60 +9218,63 @@ exports[`PostCard characterisation > saves a moment 2`] = `
              "children": [
               "Be the first to say something kind."
              ]
+            }
+           ]
+          },
+          {
+           "type": "View",
+           "props": {
+            "style": [
+             {},
+             {
+              "gap": 10,
+              "borderTopWidth": 1,
+              "borderColor": "#E8E9E2",
+              "paddingTop": 15,
+              "paddingHorizontal": 20,
+              "paddingBottom": 23,
+              "alignItems": "flex-end"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "TextInput",
+             "props": {
+              "value": "",
+              "onChangeText": "[fn]",
+              "editable": true,
+              "placeholder": "Add to the conversation…",
+              "placeholderTextColor": "#4D5948",
+              "accessibilityLabel": "Comment text",
+              "style": {
+               "flex": 1,
+               "minWidth": 0,
+               "minHeight": 44,
+               "paddingHorizontal": 12,
+               "paddingVertical": 11,
+               "backgroundColor": "#F9F8F5",
+               "borderRadius": 12,
+               "fontSize": 14,
+               "lineHeight": 21,
+               "fontWeight": "400",
+               "color": "#283126"
+              }
+             },
+             "children": null
             },
             {
-             "type": "View",
+             "type": "IconButton",
              "props": {
-              "style": [
-               {},
-               {
-                "gap": 10,
-                "borderTopWidth": 1,
-                "borderColor": "#E8E9E2",
-                "paddingTop": 15
-               }
-              ]
+              "icon": "arrow-up-circle",
+              "color": "#C0392B",
+              "size": 32,
+              "disabled": true,
+              "loading": false,
+              "onPress": "[fn]",
+              "label": "Enter a comment to send"
              },
-             "children": [
-              {
-               "type": "TextInput",
-               "props": {
-                "value": "",
-                "onChangeText": "[fn]",
-                "editable": true,
-                "placeholder": "Add to the conversation…",
-                "placeholderTextColor": "#4D5948",
-                "accessibilityLabel": "Comment text",
-                "style": {
-                 "flex": 1,
-                 "minWidth": 0,
-                 "minHeight": 44,
-                 "paddingHorizontal": 12,
-                 "paddingVertical": 11,
-                 "backgroundColor": "#F9F8F5",
-                 "borderRadius": 12,
-                 "fontSize": 14,
-                 "lineHeight": 21,
-                 "fontWeight": "400",
-                 "color": "#283126"
-                }
-               },
-               "children": null
-              },
-              {
-               "type": "IconButton",
-               "props": {
-                "icon": "arrow-up-circle",
-                "color": "#C0392B",
-                "size": 32,
-                "disabled": true,
-                "loading": false,
-                "onPress": "[fn]",
-                "label": "Enter a comment to send"
-               },
-               "children": null
-              }
-             ]
+             "children": null
             }
            ]
           }
@@ -8838,7 +9301,6 @@ exports[`PostCard characterisation > saves a moment 2`] = `
      "props": {
       "style": {
        "flex": 1,
-       "backgroundColor": "#19201B88",
        "justifyContent": "center",
        "alignItems": "center",
        "paddingHorizontal": 30,
@@ -8847,6 +9309,22 @@ exports[`PostCard characterisation > saves a moment 2`] = `
       }
      },
      "children": [
+      {
+       "type": "View",
+       "props": {
+        "pointerEvents": "none",
+        "style": {
+         "position": "absolute",
+         "top": 0,
+         "right": 0,
+         "bottom": 0,
+         "left": 0,
+         "backgroundColor": "#242825",
+         "opacity": 0.53
+        }
+       },
+       "children": null
+      },
       {
        "type": "Pressable",
        "props": {

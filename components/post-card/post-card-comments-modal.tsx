@@ -1,4 +1,5 @@
 import { StatusMessage } from "@/components/status-message";
+import { ScrimFill } from "../scrim-fill";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -73,11 +74,11 @@ export function PostCardCommentsModal({
         <View
           style={{
             flex: 1,
-            backgroundColor: "#19201B88",
             justifyContent: "flex-end",
             alignItems: "center",
           }}
         >
+          <ScrimFill />
           <View
             style={{
               width: "100%",
@@ -215,55 +216,58 @@ export function PostCardCommentsModal({
                   )}
                 </View>
               )}
-              <View
-                style={[
-                  s.row,
-                  {
-                    gap: 10,
-                    borderTopWidth: 1,
-                    borderColor: C.border,
-                    paddingTop: 15,
-                  },
-                ]}
-              >
-                <TextInput
-                  value={commentText}
-                  onChangeText={setCommentText}
-                  editable={actionsAvailable && !isCommentSubmitting}
-                  placeholder={t("feed.addToTheConversation")}
-                  placeholderTextColor={C.muted}
-                  accessibilityLabel={t("feed.commentText")}
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    minHeight: 44,
-                    paddingHorizontal: 12,
-                    paddingVertical: 11,
-                    backgroundColor: C.bg,
-                    borderRadius: 12,
-                    ...TYPE.body,
-                    color: C.ink,
-                  }}
-                />
-                <IconButton
-                  icon="arrow-up-circle"
-                  color={C.coral}
-                  size={32}
-                  disabled={
-                    actionBusy || isCommentSubmitting || !commentText.trim()
-                  }
-                  loading={actionBusy || isCommentSubmitting}
-                  onPress={submitComment}
-                  label={
-                    isCommentSubmitting
-                      ? t("feed.sendingComment")
-                      : commentText.trim()
-                        ? t("feed.sendComment")
-                        : t("feed.enterACommentToSend")
-                  }
-                />
-              </View>
             </ScrollView>
+            <View
+              style={[
+                s.row,
+                {
+                  gap: 10,
+                  borderTopWidth: 1,
+                  borderColor: C.border,
+                  paddingTop: 15,
+                  paddingHorizontal: 20,
+                  paddingBottom: Math.max(20, insets.bottom + 12),
+                  alignItems: "flex-end",
+                },
+              ]}
+            >
+              <TextInput
+                value={commentText}
+                onChangeText={setCommentText}
+                editable={actionsAvailable && !isCommentSubmitting}
+                placeholder={t("feed.addToTheConversation")}
+                placeholderTextColor={C.muted}
+                accessibilityLabel={t("feed.commentText")}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 44,
+                  paddingHorizontal: 12,
+                  paddingVertical: 11,
+                  backgroundColor: C.bg,
+                  borderRadius: 12,
+                  ...TYPE.body,
+                  color: C.ink,
+                }}
+              />
+              <IconButton
+                icon="arrow-up-circle"
+                color={C.coral}
+                size={32}
+                disabled={
+                  actionBusy || isCommentSubmitting || !commentText.trim()
+                }
+                loading={actionBusy || isCommentSubmitting}
+                onPress={submitComment}
+                label={
+                  isCommentSubmitting
+                    ? t("feed.sendingComment")
+                    : commentText.trim()
+                      ? t("feed.sendComment")
+                      : t("feed.enterACommentToSend")
+                }
+              />
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
 import {
   C,
@@ -120,7 +120,11 @@ export function ChatSearch({
           text={t("chat.searchHint")}
         />
       ) : (
-        <View style={{ flex: 1, padding: SPACE[16], gap: SPACE[12] }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: SPACE[16], gap: SPACE[12] }}
+          keyboardShouldPersistTaps="handled"
+        >
           {results.data.map((message) => (
             <View
               key={message.id}
@@ -141,7 +145,7 @@ export function ChatSearch({
               </T>
             </View>
           ))}
-        </View>
+        </ScrollView>
       )}
     </View>
   );

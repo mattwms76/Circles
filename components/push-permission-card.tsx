@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
 import { Button, C, Heading, T, s } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { trpc } from "@/lib/trpc";
 
 import {
@@ -20,6 +21,7 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
   const utils = trpc.useUtils();
   const [state, setState] = useState<PushPermissionState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -33,11 +35,14 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
 
   const turnOn = useCallback(async () => {
     setBusy(true);
+    setFailed(false);
     try {
       await enablePushNotifications(
         (input) => utils.client.push.register.mutate(input),
         viewerId,
       );
+    } catch {
+      setFailed(true);
     } finally {
       setState(await getPushPermissionState());
       setBusy(false);
@@ -71,6 +76,12 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
           title={t("activity.openPhoneSettings")}
           secondary
           onPress={() => void Linking.openSettings()}
+        />
+      ) : null}
+      {failed ? (
+        <StatusMessage
+          tone="error"
+          message={t("activity.weCouldntTurnOnPhoneNotifications")}
         />
       ) : null}
     </View>

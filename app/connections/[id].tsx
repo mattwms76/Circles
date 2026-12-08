@@ -151,6 +151,10 @@ export default function ConnectionsScreen() {
                     })}
                     secondary
                     disabled={removeFollower.isPending}
+                    loading={
+                      removeFollower.isPending &&
+                      removeFollower.variables?.userId === person.id
+                    }
                     onPress={() => void remove(person.id)}
                   />
                 ) : null}

@@ -65,6 +65,8 @@ vi.mock("../lib/confirm-action", () => ({
 vi.mock("react-native", () => ({
   Pressable: "Pressable",
   View: "View",
+  KeyboardAvoidingView: "KeyboardAvoidingView",
+  Platform: { OS: "ios" },
   useWindowDimensions: () => ({ width: fixture.width, height: 900 }),
 }));
 vi.mock("expo-router", () => ({

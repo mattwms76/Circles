@@ -1,4 +1,5 @@
 import { ScrollView, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, C, Heading, Icon, s, T, Wordmark } from "./circles-ui";
 import { SPACE, TYPE } from "../lib/ui-scales";
@@ -17,6 +18,7 @@ export const welcomePrivacyCopy = () =>
  */
 export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const wide = width >= WELCOME_WIDE_BREAKPOINT;
   const compact = width < 360;
   const gutter = compact ? SPACE[20] : SPACE[24];
@@ -36,7 +38,8 @@ export function SignedOutWelcome({ onSignIn }: { onSignIn: () => void }) {
         flexGrow: 1,
         justifyContent: "center",
         paddingHorizontal: gutter,
-        paddingVertical: wide ? 48 : 32,
+        paddingTop: Math.max(wide ? 48 : 32, insets.top + 16),
+        paddingBottom: Math.max(wide ? 48 : 32, insets.bottom + 16),
         backgroundColor: C.bg,
       }}
     >

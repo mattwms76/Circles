@@ -35,6 +35,7 @@ import type { StatusTone } from "@/lib/status-announcement";
 import {
   needsShellBackControl,
   resolveAppNavigationSection,
+  tabBarOwnsBottomInset,
   shellBackFallback,
   shellHeaderActions,
   type AppNavigationSection,
@@ -648,7 +649,9 @@ export function AppShell({
               }
               contentContainerStyle={{
                 padding: gutter,
-                paddingBottom: Math.max(32, insets.bottom + 16),
+                paddingBottom: tabBarOwnsBottomInset(path, wide)
+                  ? gutter
+                  : Math.max(32, insets.bottom + 16),
                 width: "100%",
                 maxWidth: 760,
                 alignSelf: "center",

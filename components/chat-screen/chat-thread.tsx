@@ -367,6 +367,7 @@ function ChatMessage({
                   </T>
                   <T
                     variant="meta"
+                    numberOfLines={3}
                     style={{ color: own ? C.actionText : C.ink }}
                   >
                     {message.replyTo.text ||

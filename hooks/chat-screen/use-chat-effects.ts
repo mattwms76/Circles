@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { isCurrentMessageCompositionOperation } from "@/lib/batch2-message-accessibility";
-import { isExplicitChatEditorAuthorityError } from "@/lib/chat-editor-state";
+import { isExplicitChatEditorAuthorityError } from "../../lib/chat-editor-state";
 import type { useChatBase } from "./use-chat-base";
 import type { useChatData } from "./use-chat-data";
 import type { useChatAuthority } from "./use-chat-authority";

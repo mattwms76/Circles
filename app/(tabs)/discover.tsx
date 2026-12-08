@@ -347,11 +347,29 @@ function DiscoverScreenInstance() {
       </View>
       {(tab === "For you" || tab === "People") && (
         <View style={[contentWidth, { marginTop: 25, gap: 15 }]}>
-          <View style={s.between}>
-            <Heading level={2} style={{ fontSize: 17, fontWeight: "700" }}>
+          <View style={[s.between, { flexWrap: "wrap", gap: 8 }]}>
+            <Heading
+              level={2}
+              numberOfLines={2}
+              style={{
+                flexGrow: 1,
+                flexShrink: 1,
+                minWidth: 0,
+                fontSize: 17,
+                fontWeight: "700",
+              }}
+            >
               {t("discover.peopleToKnow")}
             </Heading>
-            <T style={{ fontSize: 12, lineHeight: 18, color: C.secondary }}>
+            <T
+              numberOfLines={2}
+              style={{
+                fontSize: 12,
+                lineHeight: 18,
+                color: C.secondary,
+                flexShrink: 1,
+              }}
+            >
               {t("discover.makeAConnection")}
             </T>
           </View>

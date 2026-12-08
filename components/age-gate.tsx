@@ -5,6 +5,7 @@ import { usePathname } from "expo-router";
 import { useCircles } from "@/hooks/circles-context";
 import { assessDateOfBirth } from "../shared/age";
 import { Button, C, Heading, Input, Loading, T } from "./circles-ui";
+import { StatusMessage } from "./status-message";
 import { TYPE } from "../lib/ui-scales";
 import { AccountDataControls } from "./account-data-controls";
 import { SignedOutWelcome } from "./signed-out-welcome";
@@ -193,7 +194,7 @@ function AgeStepScreen({ onDone }: { onDone: () => void }) {
           })}
         </T>
       ) : null}
-      {message ? <T style={{ color: C.warning }}>{message}</T> : null}
+      {message ? <StatusMessage tone="error" message={message} /> : null}
       <Button
         title={t("ageGate.continue")}
         onPress={submit}

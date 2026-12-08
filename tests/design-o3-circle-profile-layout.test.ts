@@ -87,7 +87,8 @@ describe("o3 Circle/profile responsive source contracts", () => {
   it("keeps the original cover chip and modal scrim colours", () => {
     expect(home).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(circle.match(/#[0-9a-fA-F]{3,8}\b/g)).toEqual(["#FFFFFFE8"]);
-    expect(profile.match(/#[0-9a-fA-F]{3,8}\b/g)).toEqual(["#19201B88"]);
+    expect(profile.match(/#[0-9a-fA-F]{3,8}\b/g)).toBeNull();
+    expect(profile).toContain("<ScrimFill />");
     expect(profile).not.toMatch(/rgba\(/);
     expect(home).not.toContain("borderColor: C.border");
   });

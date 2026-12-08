@@ -130,7 +130,7 @@ export function CreateMediaSection({
               <Image
                 accessible={false}
                 source={{ uri: asset.uri }}
-                style={{ width: "100%", height: 210 }}
+                style={{ width: "100%", aspectRatio: 1.38 }}
                 contentFit="cover"
               />
               <T style={{ padding: 12, color: C.action, fontSize: 12 }}>

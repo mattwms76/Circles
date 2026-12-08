@@ -106,12 +106,11 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -157,7 +156,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -167,9 +166,15 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -247,13 +252,12 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -271,13 +275,12 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -326,13 +329,14 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -340,13 +344,13 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -354,23 +358,23 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -392,49 +396,44 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
      "type": "View",
@@ -449,13 +448,12 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
      },
      "children": [
       {
-       "type": "Pill",
+       "element": "Pill",
        "props": {
         "title": "Manage",
         "selected": true,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -548,25 +546,23 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        ]
       },
       {
-       "type": "Input",
+       "element": "Input",
        "props": {
         "label": "Name",
         "value": "Night Hikers",
         "onChangeText": "[fn]",
         "accessibilityLabel": "Name"
-       },
-       "children": null
+       }
       },
       {
-       "type": "Input",
+       "element": "Input",
        "props": {
         "label": "Description",
         "value": "We walk after dark.",
         "onChangeText": "[fn]",
         "multiline": true,
         "accessibilityLabel": "Description"
-       },
-       "children": null
+       }
       },
       {
        "type": "View",
@@ -581,112 +577,100 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        },
        "children": [
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Lifestyle",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Outdoors",
           "selected": true,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Design",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Photography",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Fitness",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Music",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Food",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Travel",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Books",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Gaming",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Technology",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Art",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
@@ -703,22 +687,20 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        },
        "children": [
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Public · anyone can join",
           "selected": true,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Private · approval needed",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
@@ -736,25 +718,23 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        ]
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Change cover",
         "secondary": true,
         "loading": false,
         "disabled": false,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Save details",
         "loading": false,
         "disabled": false,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -795,26 +775,24 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        },
        "children": [
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Bo",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Hand over",
         "secondary": true,
         "loading": false,
         "disabled": true,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -843,25 +821,23 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        ]
       },
       {
-       "type": "Input",
+       "element": "Input",
        "props": {
         "label": "Type the circle name",
         "value": "",
         "onChangeText": "[fn]",
         "accessibilityLabel": "Type the circle name"
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Delete circle",
         "secondary": true,
         "loading": false,
         "disabled": true,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       }
      ]
     },
@@ -903,7 +879,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        ]
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Open Reports",
         "secondary": true,
@@ -913,8 +889,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "style": {
          "alignSelf": "flex-start"
         }
-       },
-       "children": null
+       }
       }
      ]
     },
@@ -975,12 +950,11 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
        ]
       },
       {
-       "type": "StatusMessage",
+       "element": "StatusMessage",
        "props": {
         "message": "The post was removed from the circle.",
         "tone": "success"
-       },
-       "children": null
+       }
       },
       {
        "type": "View",
@@ -1015,14 +989,13 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "element": "UserAvatar",
              "props": {
               "uri": null,
               "name": "Ari",
               "size": 35,
               "userId": 71
-             },
-             "children": null
+             }
             },
             {
              "type": "View",
@@ -1091,14 +1064,13 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "element": "UserAvatar",
              "props": {
               "uri": null,
               "name": "Bo",
               "size": 35,
               "userId": 72
-             },
-             "children": null
+             }
             },
             {
              "type": "View",
@@ -1154,7 +1126,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
            },
            "children": [
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Appoint moderator",
               "secondary": true,
@@ -1165,11 +1137,10 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             },
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Remove and ban",
               "accessibilityLabel": "Remove and ban Bo",
@@ -1181,8 +1152,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             }
            ]
           }
@@ -1213,14 +1183,13 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "element": "UserAvatar",
              "props": {
               "uri": null,
               "name": "Cy",
               "size": 35,
               "userId": 73
-             },
-             "children": null
+             }
             },
             {
              "type": "View",
@@ -1276,7 +1245,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
            },
            "children": [
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Approve request",
               "secondary": true,
@@ -1287,11 +1256,10 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             },
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Decline",
               "secondary": true,
@@ -1302,15 +1270,14 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             }
            ]
           }
          ]
         },
         {
-         "type": "CircleRetainedPageRecovery",
+         "element": "CircleRetainedPageRecovery",
          "props": {
           "displayState": {
            "kind": "content",
@@ -1321,8 +1288,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
           "itemName": "members",
           "onRetryNextPage": "[fn]",
           "onRefresh": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -1437,17 +1403,16 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
          ]
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Show less",
           "secondary": true,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Remove from circle",
           "secondary": true,
@@ -1455,8 +1420,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
           "loading": false,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
@@ -1500,17 +1464,16 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
          ]
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Read full moment",
           "secondary": true,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Remove from circle",
           "secondary": true,
@@ -1518,13 +1481,12 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
           "loading": false,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
       {
-       "type": "CircleRetainedPageRecovery",
+       "element": "CircleRetainedPageRecovery",
        "props": {
         "displayState": {
          "kind": "content",
@@ -1535,8 +1497,7 @@ exports[`Circle screen characterisation > as the owner > approves, removes and p
         "itemName": "posts",
         "onRetryNextPage": "[fn]",
         "onRefresh": "[fn]"
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -1587,12 +1548,11 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -1638,7 +1598,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -1648,9 +1608,15 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -1728,13 +1694,12 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -1752,13 +1717,12 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -1807,13 +1771,14 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -1821,13 +1786,13 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -1835,23 +1800,23 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -1873,49 +1838,44 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
      "type": "View",
@@ -1930,13 +1890,12 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
      },
      "children": [
       {
-       "type": "Pill",
+       "element": "Pill",
        "props": {
         "title": "Manage",
         "selected": true,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -2029,25 +1988,23 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        ]
       },
       {
-       "type": "Input",
+       "element": "Input",
        "props": {
         "label": "Name",
         "value": "Night Hikers",
         "onChangeText": "[fn]",
         "accessibilityLabel": "Name"
-       },
-       "children": null
+       }
       },
       {
-       "type": "Input",
+       "element": "Input",
        "props": {
         "label": "Description",
         "value": "We walk after dark.",
         "onChangeText": "[fn]",
         "multiline": true,
         "accessibilityLabel": "Description"
-       },
-       "children": null
+       }
       },
       {
        "type": "View",
@@ -2062,112 +2019,100 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        },
        "children": [
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Lifestyle",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Outdoors",
           "selected": true,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Design",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Photography",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Fitness",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Music",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Food",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Travel",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Books",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Gaming",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Technology",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Art",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
@@ -2184,22 +2129,20 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        },
        "children": [
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Public · anyone can join",
           "selected": true,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Private · approval needed",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
@@ -2217,25 +2160,23 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        ]
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Change cover",
         "secondary": true,
         "loading": false,
         "disabled": false,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Save details",
         "loading": false,
         "disabled": false,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -2276,26 +2217,24 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        },
        "children": [
         {
-         "type": "Pill",
+         "element": "Pill",
          "props": {
           "title": "Bo",
           "selected": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Hand over",
         "secondary": true,
         "loading": false,
         "disabled": true,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -2324,25 +2263,23 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        ]
       },
       {
-       "type": "Input",
+       "element": "Input",
        "props": {
         "label": "Type the circle name",
         "value": "",
         "onChangeText": "[fn]",
         "accessibilityLabel": "Type the circle name"
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Delete circle",
         "secondary": true,
         "loading": false,
         "disabled": true,
         "onPress": "[fn]"
-       },
-       "children": null
+       }
       }
      ]
     },
@@ -2384,7 +2321,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
        ]
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Open Reports",
         "secondary": true,
@@ -2394,8 +2331,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "style": {
          "alignSelf": "flex-start"
         }
-       },
-       "children": null
+       }
       }
      ]
     },
@@ -2488,14 +2424,13 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "element": "UserAvatar",
              "props": {
               "uri": null,
               "name": "Ari",
               "size": 35,
               "userId": 71
-             },
-             "children": null
+             }
             },
             {
              "type": "View",
@@ -2564,14 +2499,13 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "element": "UserAvatar",
              "props": {
               "uri": null,
               "name": "Bo",
               "size": 35,
               "userId": 72
-             },
-             "children": null
+             }
             },
             {
              "type": "View",
@@ -2627,7 +2561,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
            },
            "children": [
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Appoint moderator",
               "secondary": true,
@@ -2638,11 +2572,10 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             },
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Remove and ban",
               "accessibilityLabel": "Remove and ban Bo",
@@ -2654,8 +2587,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             }
            ]
           }
@@ -2686,14 +2618,13 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
            },
            "children": [
             {
-             "type": "UserAvatar",
+             "element": "UserAvatar",
              "props": {
               "uri": null,
               "name": "Cy",
               "size": 35,
               "userId": 73
-             },
-             "children": null
+             }
             },
             {
              "type": "View",
@@ -2749,7 +2680,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
            },
            "children": [
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Approve request",
               "secondary": true,
@@ -2760,11 +2691,10 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             },
             {
-             "type": "Button",
+             "element": "Button",
              "props": {
               "title": "Decline",
               "secondary": true,
@@ -2775,15 +2705,14 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
                "flexGrow": 1,
                "flexBasis": 148
               }
-             },
-             "children": null
+             }
             }
            ]
           }
          ]
         },
         {
-         "type": "CircleRetainedPageRecovery",
+         "element": "CircleRetainedPageRecovery",
          "props": {
           "displayState": {
            "kind": "content",
@@ -2794,8 +2723,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
           "itemName": "members",
           "onRetryNextPage": "[fn]",
           "onRefresh": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -2911,17 +2839,16 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
          ]
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Read full moment",
           "secondary": true,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Remove from circle",
           "secondary": true,
@@ -2929,8 +2856,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
           "loading": false,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
@@ -2974,17 +2900,16 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
          ]
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Read full moment",
           "secondary": true,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         },
         {
-         "type": "Button",
+         "element": "Button",
          "props": {
           "title": "Remove from circle",
           "secondary": true,
@@ -2992,13 +2917,12 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
           "loading": false,
           "disabled": false,
           "onPress": "[fn]"
-         },
-         "children": null
+         }
         }
        ]
       },
       {
-       "type": "CircleRetainedPageRecovery",
+       "element": "CircleRetainedPageRecovery",
        "props": {
         "displayState": {
          "kind": "content",
@@ -3009,8 +2933,7 @@ exports[`Circle screen characterisation > as the owner > renders the Manage tab 
         "itemName": "posts",
         "onRetryNextPage": "[fn]",
         "onRefresh": "[fn]"
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -3061,12 +2984,11 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -3112,7 +3034,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -3122,9 +3044,15 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -3202,13 +3130,12 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -3226,13 +3153,12 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "lock-closed-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -3281,13 +3207,14 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Request to join",
         "icon": "add",
@@ -3297,8 +3224,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
         "style": {
          "flex": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -3320,61 +3246,55 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
   {
-   "type": "Empty",
+   "element": "Empty",
    "props": {
     "headingLevel": 2,
     "icon": "lock-closed-outline",
     "title": "A little space, just for members.",
     "text": "Request to join this circle to see its moments and join the conversation."
-   },
-   "children": null
+   }
   }
  ]
 }"
@@ -3421,12 +3341,11 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -3472,7 +3391,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -3482,9 +3401,15 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -3562,13 +3487,12 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -3586,13 +3510,12 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "lock-closed-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -3641,13 +3564,14 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Request to join",
         "icon": "add",
@@ -3657,8 +3581,7 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
         "style": {
          "flex": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -3680,61 +3603,55 @@ exports[`Circle screen characterisation > hides private contents from a visitor 
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
   {
-   "type": "Empty",
+   "element": "Empty",
    "props": {
     "headingLevel": 2,
     "icon": "lock-closed-outline",
     "title": "Members only.",
     "text": "Join the circle to meet its people."
-   },
-   "children": null
+   }
   }
  ]
 }"
@@ -3781,12 +3698,11 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -3832,7 +3748,7 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -3842,9 +3758,15 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -3922,13 +3844,12 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -3946,13 +3867,12 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "lock-closed-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -4001,13 +3921,14 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Request to join",
         "icon": "add",
@@ -4017,8 +3938,7 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
         "style": {
          "flex": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -4040,54 +3960,49 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
   {
-   "type": "CircleHomePanel",
+   "element": "CircleHomePanel",
    "props": {
     "canRead": false,
     "isLoading": false,
@@ -4095,8 +4010,7 @@ exports[`Circle screen characterisation > lets a visitor request to join a priva
     "onRetry": "[fn]",
     "showSetupHints": false,
     "onOpenFeed": "[fn]"
-   },
-   "children": null
+   }
   }
  ]
 }"
@@ -4162,12 +4076,11 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -4213,7 +4126,7 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -4223,9 +4136,15 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -4303,13 +4222,12 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -4327,13 +4245,12 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -4382,13 +4299,14 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -4396,13 +4314,13 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -4410,23 +4328,23 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -4448,49 +4366,44 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
@@ -4555,23 +4468,21 @@ exports[`Circle screen characterisation > renders the About tab 1`] = `
      ]
     },
     {
-     "type": "CircleActivityPreference",
+     "element": "CircleActivityPreference",
      "props": {
       "viewerId": 71,
       "circleId": 7
-     },
-     "children": null
+     }
     },
     {
-     "type": "Button",
+     "element": "Button",
      "props": {
       "title": "Leave this circle",
       "secondary": true,
       "onPress": "[fn]",
       "loading": false,
       "disabled": false
-     },
-     "children": null
+     }
     }
    ]
   }
@@ -4620,12 +4531,11 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -4671,7 +4581,7 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -4681,9 +4591,15 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -4761,13 +4677,12 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -4785,13 +4700,12 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -4840,13 +4754,14 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -4854,13 +4769,13 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -4868,23 +4783,23 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -4906,49 +4821,44 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
@@ -4961,14 +4871,13 @@ exports[`Circle screen characterisation > renders the Events tab 1`] = `
    },
    "children": [
     {
-     "type": "Empty",
+     "element": "Empty",
      "props": {
       "headingLevel": 2,
       "icon": "calendar-outline",
       "title": "Nothing coming up.",
       "text": "When this circle plans something, it will show up here."
-     },
-     "children": null
+     }
     }
    ]
   }
@@ -5017,12 +4926,11 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -5068,7 +4976,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -5078,9 +4986,15 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -5158,13 +5072,12 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -5182,13 +5095,12 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -5237,13 +5149,14 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -5251,13 +5164,13 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -5265,23 +5178,23 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -5303,49 +5216,44 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
@@ -5358,7 +5266,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
    },
    "children": [
     {
-     "type": "Input",
+     "element": "Input",
      "props": {
       "value": "",
       "onChangeText": "[fn]",
@@ -5368,11 +5276,10 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
       "autoCapitalize": "none",
       "autoCorrect": false,
       "maxLength": 120
-     },
-     "children": null
+     }
     },
     {
-     "type": "PostCard",
+     "element": "PostCard",
      "props": {
       "post": {
        "id": 1,
@@ -5381,11 +5288,10 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "name": "Bo"
        }
       }
-     },
-     "children": null
+     }
     },
     {
-     "type": "PostCard",
+     "element": "PostCard",
      "props": {
       "post": {
        "id": 2,
@@ -5394,11 +5300,10 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
         "name": "Ari"
        }
       }
-     },
-     "children": null
+     }
     },
     {
-     "type": "CircleRetainedPageRecovery",
+     "element": "CircleRetainedPageRecovery",
      "props": {
       "displayState": {
        "kind": "content",
@@ -5410,8 +5315,7 @@ exports[`Circle screen characterisation > renders the Feed tab 1`] = `
       "onRetryNextPage": "[fn]",
       "onRefresh": "[fn]",
       "pending": false
-     },
-     "children": null
+     }
     },
     {
      "type": "T",
@@ -5474,12 +5378,11 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -5525,7 +5428,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -5535,9 +5438,15 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -5615,13 +5524,12 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -5639,13 +5547,12 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -5694,13 +5601,14 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -5708,13 +5616,13 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -5722,23 +5630,23 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -5760,54 +5668,49 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
   {
-   "type": "CircleHomePanel",
+   "element": "CircleHomePanel",
    "props": {
     "canRead": true,
     "isLoading": false,
@@ -5815,8 +5718,7 @@ exports[`Circle screen characterisation > renders the Home tab of a joined publi
     "onRetry": "[fn]",
     "showSetupHints": false,
     "onOpenFeed": "[fn]"
-   },
-   "children": null
+   }
   }
  ]
 }"
@@ -5863,12 +5765,11 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -5914,7 +5815,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -5924,9 +5825,15 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
        "width": "100%",
        "aspectRatio": 3
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -6004,13 +5911,12 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -6028,13 +5934,12 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -6083,13 +5988,14 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -6097,13 +6003,13 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -6111,23 +6017,23 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": 0,
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -6149,49 +6055,44 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
@@ -6223,14 +6124,13 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
      },
      "children": [
       {
-       "type": "UserAvatar",
+       "element": "UserAvatar",
        "props": {
         "uri": null,
         "name": "Ari",
         "size": 42,
         "userId": 71
-       },
-       "children": null
+       }
       },
       {
        "type": "View",
@@ -6317,14 +6217,13 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
      },
      "children": [
       {
-       "type": "UserAvatar",
+       "element": "UserAvatar",
        "props": {
         "uri": null,
         "name": "Bo",
         "size": 42,
         "userId": 72
-       },
-       "children": null
+       }
       },
       {
        "type": "View",
@@ -6394,7 +6293,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
    ]
   },
   {
-   "type": "CircleRetainedPageRecovery",
+   "element": "CircleRetainedPageRecovery",
    "props": {
     "displayState": {
      "kind": "content",
@@ -6406,8 +6305,7 @@ exports[`Circle screen characterisation > renders the Members tab 1`] = `
     "onRetryNextPage": "[fn]",
     "onRefresh": "[fn]",
     "pending": false
-   },
-   "children": null
+   }
   },
   {
    "type": "T",
@@ -6468,12 +6366,11 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "arrow-back",
         "size": 17
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -6519,7 +6416,7 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
    },
    "children": [
     {
-     "type": "Image",
+     "element": "Image",
      "props": {
       "accessible": false,
       "source": {
@@ -6529,9 +6426,15 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
        "width": "100%",
        "aspectRatio": 2
       },
-      "contentFit": "cover"
-     },
-     "children": null
+      "contentFit": "cover",
+      "fallback": {
+       "element": "[component]",
+       "props": {
+        "name": "Night Hikers",
+        "fill": "#E9EEE5"
+       }
+      }
+     }
     },
     {
      "type": "View",
@@ -6609,13 +6512,12 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
        },
        "children": [
         {
-         "type": "Icon",
+         "element": "Icon",
          "props": {
           "name": "ellipse-outline",
           "color": "#C0392B",
           "size": 30
-         },
-         "children": null
+         }
         }
        ]
       }
@@ -6633,13 +6535,12 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
      },
      "children": [
       {
-       "type": "Icon",
+       "element": "Icon",
        "props": {
         "name": "globe-outline",
         "size": 14,
         "color": "#4D5948"
-       },
-       "children": null
+       }
       },
       {
        "type": "T",
@@ -6724,13 +6625,14 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
        {},
        {
         "gap": 8,
-        "marginTop": 4
+        "marginTop": 4,
+        "flexWrap": "wrap"
        }
       ]
      },
      "children": [
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Circle chat",
         "icon": "chatbubble-ellipses-outline",
@@ -6738,13 +6640,13 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
         "loading": false,
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": "100%",
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Post",
         "secondary": true,
@@ -6752,23 +6654,23 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
         "onPress": "[fn]",
         "disabled": false,
         "style": {
-         "flex": 1
+         "flexBasis": "100%",
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       },
       {
-       "type": "Button",
+       "element": "Button",
        "props": {
         "title": "Invite",
         "secondary": true,
         "icon": "share-outline",
         "onPress": "[fn]",
         "style": {
-         "flex": 1
+         "flexBasis": "100%",
+         "flexGrow": 1
         }
-       },
-       "children": null
+       }
       }
      ]
     }
@@ -6790,54 +6692,49 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
    },
    "children": [
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Home",
       "selected": true,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Feed",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Members",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "Events",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     },
     {
-     "type": "Pill",
+     "element": "Pill",
      "props": {
       "title": "About",
       "selected": false,
       "onPress": "[fn]"
-     },
-     "children": null
+     }
     }
    ]
   },
   {
-   "type": "CircleHomePanel",
+   "element": "CircleHomePanel",
    "props": {
     "canRead": true,
     "isLoading": false,
@@ -6845,8 +6742,7 @@ exports[`Circle screen characterisation > renders the phone layout with a long d
     "onRetry": "[fn]",
     "showSetupHints": false,
     "onOpenFeed": "[fn]"
-   },
-   "children": null
+   }
   }
  ]
 }"

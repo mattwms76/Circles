@@ -41,9 +41,11 @@ describe("a circle without a cover gets a deliberate placeholder", () => {
   });
 
   it("shows the circle's own colour and initial instead", () => {
-    expect(card).toContain("backgroundColor: circle.color");
-    expect(card).toContain("circleInitial");
-    expect(card).toContain(".toUpperCase()");
+    const mark = read("components/circle-cover-mark.tsx");
+    expect(card).toContain("circle.color || C.soft");
+    expect(card).toContain("<CircleCoverMark");
+    expect(mark).toContain("foregroundOnFill(fill)");
+    expect(mark).toContain(".toUpperCase()");
   });
 });
 

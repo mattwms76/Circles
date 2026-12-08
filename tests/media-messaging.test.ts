@@ -704,7 +704,10 @@ describe("D26 media and messaging behavior", () => {
     const backdrop = rootChildren.find(
       (element) => element.type === "Pressable",
     );
-    const sheet = rootChildren.find((element) => element.type === "View");
+    const sheet = rootChildren.find(
+      (element) =>
+        element.type === "View" && element.props.pointerEvents !== "none",
+    );
     expect(backdrop?.props).toMatchObject({
       accessible: false,
       disabled: true,

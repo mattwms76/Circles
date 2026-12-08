@@ -54,7 +54,7 @@ export function ChatComposerArea({
             <T variant="meta" style={{ color: C.muted }}>
               {t("chat.replyingTo", { name: replyTarget.authorName })}
             </T>
-            <T variant="meta" style={{ color: C.ink }}>
+            <T variant="meta" numberOfLines={2} style={{ color: C.ink }}>
               {replyTarget.text ||
                 (replyTarget.hasMedia ? t("chat.repliedToPhoto") : "")}
             </T>

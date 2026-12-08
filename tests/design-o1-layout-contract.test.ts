@@ -121,7 +121,8 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
       "components/circles-provider/secure-sign-out-recovery-modal.tsx",
       "components/circles-provider/circles-login-modal.tsx",
     ]) {
-      expect(source(path), path).toContain('backgroundColor: "#19201B88"');
+      expect(source(path), path).toContain("<ScrimFill />");
+      expect(source(path), path).not.toContain('backgroundColor: "#19201B88"');
       expect(source(path), path).not.toMatch(/rgba\(0,0,0/);
     }
   });

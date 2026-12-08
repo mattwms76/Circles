@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, View } from "react-native";
+import { ScrimFill } from "../scrim-fill";
 import { Heading, Button, C } from "../circles-ui";
 import { ReportReasons } from "../report-reasons";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
@@ -52,7 +53,6 @@ export function PostCardMenuModal({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#19201B88",
           justifyContent: "center",
           alignItems: "center",
           paddingHorizontal: 30,
@@ -60,6 +60,7 @@ export function PostCardMenuModal({
           paddingBottom: Math.max(30, insets.bottom + 16),
         }}
       >
+        <ScrimFill />
         <Pressable
           accessible={false}
           importantForAccessibility="no"

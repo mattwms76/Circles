@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { C, Icon, T, type IconName } from "@/components/circles-ui";
+import { ScrimFill } from "./scrim-fill";
 import { SPACE } from "../lib/ui-scales";
 import { t } from "../lib/i18n";
 
@@ -219,12 +220,12 @@ export function ActionMenu({
       <View
         style={{
           flex: 1,
-          backgroundColor: "#19201B88",
           justifyContent: compact ? "flex-end" : "center",
           alignItems: "center",
           paddingHorizontal: compact ? 0 : SPACE[24],
         }}
       >
+        <ScrimFill />
         <Pressable
           accessible={false}
           importantForAccessibility="no"
