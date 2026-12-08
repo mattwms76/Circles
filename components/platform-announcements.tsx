@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { C, T } from "@/components/circles-ui";
+import { useForegroundState } from "@/hooks/use-foreground-state";
 import { t } from "@/lib/i18n";
 import { useLocale } from "@/lib/i18n/use-locale";
 import { trpc } from "@/lib/trpc";
@@ -36,12 +37,20 @@ async function writeDismissed(ids: Set<string>): Promise<void> {
   }
 }
 
-/** Plain-text banners from circles_admin.read_active_announcements. */
+/**
+ * Plain-text banners from circles_admin.read_active_announcements.
+ * The query runs on launch and again when the app returns to the foreground.
+ * It does not poll. Title and body are rendered as text, never as HTML.
+ */
 export function PlatformAnnouncements() {
   useLocale();
+  const foreground = useForegroundState();
   const query = trpc.platform.announcements.useQuery(undefined, {
-    staleTime: 60_000,
+    enabled: foreground,
+    staleTime: 0,
     refetchOnMount: "always",
+    refetchOnReconnect: false,
+    refetchInterval: false,
     retry: false,
   });
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());

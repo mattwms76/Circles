@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { SQL } from "drizzle-orm";
 import {
@@ -36,6 +37,19 @@ describe("active announcements", () => {
     });
     const executor: AnnouncementExecutor = { execute };
     await expect(readActiveAnnouncements(executor)).resolves.toEqual([]);
+  });
+
+  it("loads on launch and foreground, and never on a timer", () => {
+    const source = readFileSync(
+      "components/platform-announcements.tsx",
+      "utf8",
+    );
+    expect(source).toContain("useForegroundState");
+    expect(source).toContain("enabled: foreground");
+    expect(source).toContain("refetchInterval: false");
+    expect(source).not.toMatch(/refetchInterval:\s*\d/);
+    expect(source).not.toContain("dangerouslySetInnerHTML");
+    expect(source).not.toContain("WebView");
   });
 
   it("returns the parsed list from a successful read", async () => {
