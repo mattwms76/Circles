@@ -101,6 +101,38 @@ export function messageSeenByCount(input: {
   ).length;
 }
 
+/**
+ * A direct-chat participant always counts. A circle-chat participant counts only while they
+ * still have an approved membership — leaving the circle keeps the participant row.
+ */
+export function approvedForReceipt(
+  kind: "direct" | "circle",
+  userId: number,
+  activeMemberIds: ReadonlySet<number>,
+): boolean {
+  return kind === "direct" || activeMemberIds.has(userId);
+}
+
+/**
+ * Who should hear that a conversation changed. Circle chats intersect the participant rows
+ * with current approved members, so someone who left is not told the chat is still active.
+ * Direct chats use the participant rows. `notifiableIds` already drops blocks and the other
+ * age space.
+ */
+export function realtimeRecipientIds(input: {
+  senderId: number;
+  participantIds: readonly number[];
+  approvedMemberIds: ReadonlySet<number> | null;
+  notifiableIds: ReadonlySet<number>;
+}): number[] {
+  return input.participantIds.filter((id) => {
+    if (id === input.senderId) return false;
+    if (input.approvedMemberIds && !input.approvedMemberIds.has(id))
+      return false;
+    return input.notifiableIds.has(id);
+  });
+}
+
 export function hasMessageContent(
   text: string,
   media?: string | null,

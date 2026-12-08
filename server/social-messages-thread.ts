@@ -46,10 +46,12 @@ import {
 } from "./social-core";
 import {
   advanceMessageReadWatermark,
+  approvedForReceipt,
   hasMessageContent,
   isValidClientMessageId,
   messageReadForViewer,
   messageSeenByCount,
+  realtimeRecipientIds,
   type MessagePageOptions,
 } from "./social-message-rules";
 import { assertPostAccess, claimMediaOwnership } from "./social-posts";
@@ -57,6 +59,7 @@ import { assertPostAccess, claimMediaOwnership } from "./social-posts";
 import {
   assertConversationAccess,
   assertDirectMessageConsent,
+  conversationRealtimeAudience,
   lockConversationForMessageMutation,
 } from "./social-messages-access";
 
@@ -77,39 +80,14 @@ export async function listMessages(
       Math.max(Math.floor(options.limit ?? MESSAGE_PAGE_DEFAULT_LIMIT), 1),
       MESSAGE_PAGE_MAX_LIMIT,
     );
-    const participantRows = await tx
-      .select({ lastReadMessageId: conversationParticipants.lastReadMessageId })
-      .from(conversationParticipants)
-      .where(
-        and(
-          eq(conversationParticipants.conversationId, conversationId),
-          eq(conversationParticipants.userId, userId),
-        ),
-      )
-      .limit(1);
-    const allParticipants = await tx
-      .select({
-        userId: conversationParticipants.userId,
-        lastReadMessageId: conversationParticipants.lastReadMessageId,
-      })
-      .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversationId));
-    const activeCircleMemberIds = new Set<number>();
-    if (conversation.kind === "circle" && conversation.circleId) {
-      const activeMembers = await tx
-        .select({ userId: memberships.userId })
-        .from(memberships)
-        .where(
-          and(
-            eq(memberships.circleId, conversation.circleId),
-            inArray(memberships.role, ["owner", "moderator", "member"]),
-          ),
-        );
-      activeMembers.forEach((member) =>
-        activeCircleMemberIds.add(member.userId),
-      );
-    }
-    const viewerLastReadMessageId = participantRows[0]?.lastReadMessageId ?? 0;
+    const receipts = await receiptParticipants(
+      tx,
+      conversationId,
+      conversation,
+    );
+    const viewerLastReadMessageId =
+      receipts.rows.find((participant) => participant.userId === userId)
+        ?.lastReadMessageId ?? 0;
     const rows = await tx
       .select()
       .from(messages)
@@ -130,12 +108,7 @@ export async function listMessages(
       viewerId: userId,
       kind: conversation.kind,
       viewerLastReadMessageId,
-      participants: allParticipants.map((participant) => ({
-        ...participant,
-        approved:
-          conversation.kind === "direct" ||
-          activeCircleMemberIds.has(participant.userId),
-      })),
+      participants: receipts.participants,
     });
   });
 }
@@ -209,6 +182,45 @@ async function shapeMessages(
   });
 }
 
+/** Participant rows with `approved` set from current circle membership, matching listMessages. */
+async function receiptParticipants(
+  tx: Database | SocialTransaction,
+  conversationId: number,
+  conversation: { kind: "direct" | "circle"; circleId: number | null },
+) {
+  const rows = await tx
+    .select({
+      userId: conversationParticipants.userId,
+      lastReadMessageId: conversationParticipants.lastReadMessageId,
+    })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId));
+  const activeMemberIds = new Set<number>();
+  if (conversation.kind === "circle" && conversation.circleId) {
+    const members = await tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.circleId, conversation.circleId),
+          inArray(memberships.role, APPROVED_ROLES),
+        ),
+      );
+    for (const member of members) activeMemberIds.add(member.userId);
+  }
+  return {
+    rows,
+    participants: rows.map((participant) => ({
+      ...participant,
+      approved: approvedForReceipt(
+        conversation.kind,
+        participant.userId,
+        activeMemberIds,
+      ),
+    })),
+  };
+}
+
 /** Messages in one conversation whose text contains `query`, newest first. */
 export async function searchMessages(
   userId: number,
@@ -226,15 +238,13 @@ export async function searchMessages(
       conversationId,
       { lockCircleForProtectedMutation: true },
     );
-    const participants = await tx
-      .select({
-        userId: conversationParticipants.userId,
-        lastReadMessageId: conversationParticipants.lastReadMessageId,
-      })
-      .from(conversationParticipants)
-      .where(eq(conversationParticipants.conversationId, conversationId));
+    const receipts = await receiptParticipants(
+      tx,
+      conversationId,
+      conversation,
+    );
     const viewerLastReadMessageId =
-      participants.find((participant) => participant.userId === userId)
+      receipts.rows.find((participant) => participant.userId === userId)
         ?.lastReadMessageId ?? 0;
     const rows = await tx
       .select()
@@ -253,10 +263,7 @@ export async function searchMessages(
       viewerId: userId,
       kind: conversation.kind,
       viewerLastReadMessageId,
-      participants: participants.map((participant) => ({
-        ...participant,
-        approved: true,
-      })),
+      participants: receipts.participants,
     });
   });
 }
@@ -354,51 +361,30 @@ export async function sendMessage(
     // recipients are resolved from current approved memberships instead of
     // participant rows; message text would otherwise leak to ex-members on
     // their lock screen. Direct conversations still use their participant rows.
-    const conversationRows = await db
-      .select({ circleId: conversations.circleId })
-      .from(conversations)
-      .where(eq(conversations.id, conversationId))
-      .limit(1);
-    const circleId = conversationRows[0]?.circleId ?? null;
-    const others = circleId
-      ? await db
-          .select({ userId: conversationParticipants.userId })
-          .from(conversationParticipants)
-          .innerJoin(
-            memberships,
-            and(
-              eq(memberships.userId, conversationParticipants.userId),
-              eq(memberships.circleId, circleId),
-              inArray(memberships.role, APPROVED_ROLES),
-            ),
-          )
-          .where(eq(conversationParticipants.conversationId, conversationId))
-      : await db
-          .select({ userId: conversationParticipants.userId })
-          .from(conversationParticipants)
-          .where(eq(conversationParticipants.conversationId, conversationId));
+    const audience = await conversationRealtimeAudience(db, conversationId);
     // Nobody is notified who has muted the sender, blocked them, or is in the other age space.
     const notifiable = new Set(
       await filterNotifiableRecipients(
         db,
         userId,
-        others.map((other) => other.userId).filter((id) => id !== userId),
+        audience.participantIds.filter((id) => id !== userId),
       ),
     );
-    const muted = await mutedUserIds(
-      db,
-      conversationId,
-      others.map((other) => other.userId),
-    );
-    for (const other of others) {
-      if (other.userId === userId || !notifiable.has(other.userId)) continue;
-      publishRealtime(other.userId, {
+    const recipients = realtimeRecipientIds({
+      senderId: userId,
+      participantIds: audience.participantIds,
+      approvedMemberIds: audience.approvedMemberIds,
+      notifiableIds: notifiable,
+    });
+    const muted = await mutedUserIds(db, conversationId, recipients);
+    for (const recipientId of recipients) {
+      publishRealtime(recipientId, {
         type: "message",
         conversationId,
         messageId: row.id,
       });
-      if (muted.has(other.userId)) continue;
-      void notifyUserPush(other.userId, {
+      if (muted.has(recipientId)) continue;
+      void notifyUserPush(recipientId, {
         title: "New message",
         body: pushNotificationBody(text),
         data: { kind: "message", conversationId: String(conversationId) },

@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { readFileSync } from "node:fs";
+
 import {
   clearOfflineDraftOutbox,
   enqueueOfflineDraft,
   flushOfflineDraftOutbox,
   listOfflineDrafts,
+  queuedCommentPayload,
 } from "../lib/offline-draft-outbox";
 
 describe("offline message outbox", () => {
@@ -34,5 +37,22 @@ describe("offline message outbox", () => {
     });
     expect(sent).toEqual(["retry-1"]);
     expect(listOfflineDrafts(7)).toEqual([]);
+  });
+
+  it("retries a queued comment with the draft id so a lost response is not a second comment", () => {
+    expect(
+      queuedCommentPayload({
+        id: "11111111-1111-4111-8111-111111111111",
+        postId: 4,
+        text: "see you there",
+      }),
+    ).toEqual({
+      postId: 4,
+      text: "see you there",
+      clientCommentId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(
+      readFileSync("hooks/use-offline-message-flush.ts", "utf8"),
+    ).toContain("queuedCommentPayload(item)");
   });
 });

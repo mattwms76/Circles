@@ -8,6 +8,7 @@ import { CircleTabs } from "./circle-tabs";
 import { CircleHomeTab } from "./circle-home-tab";
 import { CircleFeedTab } from "./circle-feed-tab";
 import { CircleMembersTab } from "./circle-members-tab";
+import { CircleEventsTab } from "./circle-events-tab";
 import { CircleAboutTab } from "./circle-about-tab";
 import { CircleManageTab } from "./circle-manage-tab";
 import { t } from "../../lib/i18n";
@@ -199,6 +200,12 @@ export function CircleScreenView({
             router={router}
             tab={tab}
             visibleMemberItems={visibleMemberItems}
+          />
+          <CircleEventsTab
+            circleId={circleId}
+            group={group}
+            isAdmin={isAdmin}
+            tab={tab}
           />
           <CircleAboutTab
             canReadHome={canReadHome}

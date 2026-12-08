@@ -1,7 +1,10 @@
 import { useEffect } from "react";
 
 import { isDefinitiveMessageApplicationError } from "../lib/messaging-state";
-import { flushOfflineDraftOutbox } from "../lib/offline-draft-outbox";
+import {
+  flushOfflineDraftOutbox,
+  queuedCommentPayload,
+} from "../lib/offline-draft-outbox";
 import { trpc } from "../lib/trpc";
 import { useConnectivity } from "./use-connectivity";
 
@@ -9,7 +12,7 @@ import { useConnectivity } from "./use-connectivity";
  * Sends messages, posts and comments that were saved while offline once the API is reachable
  * again. One the server definitively refuses (for example the person blocked you meanwhile) is
  * dropped rather than retried forever; a transport failure keeps it queued for the next
- * reconnect. Messages and posts carry an idempotency id, so a replay never duplicates them.
+ * reconnect. Messages, posts and comments carry an idempotency id, so a replay never duplicates them.
  */
 export function useOfflineMessageFlush(userId: number | undefined) {
   const connectivity = useConnectivity();
@@ -34,10 +37,7 @@ export function useOfflineMessageFlush(userId: number | undefined) {
             clientPublishId: item.id,
           });
         } else {
-          await utils.client.social.comment.mutate({
-            postId: item.postId,
-            text: item.text,
-          });
+          await utils.client.social.comment.mutate(queuedCommentPayload(item));
         }
       } catch (error) {
         if (!isDefinitiveMessageApplicationError(error)) throw error;

@@ -17,6 +17,7 @@ import {
 } from "./social-service";
 
 import {
+  clientPublishId,
   commentsPageInput,
   createPostInput,
   id,
@@ -92,9 +93,21 @@ export const socialPostProcedures = {
     }),
 
   comment: spaceProcedure
-    .input(z.object({ postId: id, text: shortText }))
+    .input(
+      z.object({
+        postId: id,
+        text: shortText,
+        // Queued comments retry with this id so a lost response cannot post twice.
+        clientCommentId: clientPublishId.optional(),
+      }),
+    )
     .mutation(({ ctx, input }): Promise<Comment> =>
-      createComment(ctx.user.id, input.postId, input.text),
+      createComment(
+        ctx.user.id,
+        input.postId,
+        input.text,
+        input.clientCommentId,
+      ),
     ),
 
   /** Author-only: change a published moment's caption. */

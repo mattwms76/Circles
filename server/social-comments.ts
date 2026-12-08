@@ -5,6 +5,7 @@
  */
 import { and, asc, eq, gt, or, sql, type SQL } from "drizzle-orm";
 
+import { commentClientIds } from "../drizzle/comment-client-ids-schema";
 import { comments } from "../drizzle/schema";
 import { safetyReports } from "../drizzle/safety-schema";
 import type { Comment } from "../shared/social";
@@ -39,6 +40,7 @@ import {
 import { notMutedByViewerSql } from "./dm-safety-service";
 import { apiError } from "./api-error";
 import { assertCircleActivityAllowed } from "./circle-pause";
+import { isValidClientMessageId } from "./social-message-rules";
 
 export async function assertPostAccessForProtectedRead(
   tx: SocialTransaction,
@@ -216,11 +218,89 @@ export async function editComment(
   };
 }
 
+const COMMENT_CLIENT_RECHECK_MS = 60_000;
+let commentClientIdsProbe: { ready: boolean; checkedAt: number } | null = null;
+
+export function resetCommentClientIdProbe(): void {
+  commentClientIdsProbe = null;
+}
+
+async function commentClientIdsReady(db: SocialTransaction): Promise<boolean> {
+  const now = Date.now();
+  if (commentClientIdsProbe?.ready) return true;
+  if (
+    commentClientIdsProbe &&
+    now - commentClientIdsProbe.checkedAt < COMMENT_CLIENT_RECHECK_MS
+  ) {
+    return false;
+  }
+  const result = await db.execute<{ ready: boolean }>(sql`
+    select pg_catalog.to_regclass('circles_app."commentClientIds"') is not null as ready
+  `);
+  const ready = result.rows[0]?.ready === true;
+  commentClientIdsProbe = { ready, checkedAt: now };
+  return ready;
+}
+
+type StoredComment = { id: number; text: string; createdAt: Date };
+
+/**
+ * A queued comment retries with the same client id. Same text returns the original comment;
+ * different text is a conflict so a replay cannot overwrite it.
+ */
+export function commentClientReplay(
+  existingText: string | null,
+  text: string,
+): "create" | "return" | "conflict" {
+  if (existingText === null) return "create";
+  return existingText === text ? "return" : "conflict";
+}
+
+async function findCommentByClientId(
+  tx: SocialTransaction,
+  userId: number,
+  postId: number,
+  clientCommentId: string,
+): Promise<StoredComment | null> {
+  const found = await tx
+    .select({
+      id: comments.id,
+      text: comments.text,
+      createdAt: comments.createdAt,
+    })
+    .from(commentClientIds)
+    .innerJoin(comments, eq(comments.id, commentClientIds.commentId))
+    .where(
+      and(
+        eq(commentClientIds.authorId, userId),
+        eq(commentClientIds.postId, postId),
+        eq(commentClientIds.clientCommentId, clientCommentId),
+        eq(comments.authorId, userId),
+        eq(comments.postId, postId),
+      ),
+    )
+    .limit(1);
+  return found[0] ?? null;
+}
+
+function rejectReusedCommentId(): never {
+  apiError(
+    "CONFLICT",
+    "A client comment ID cannot be reused with different content",
+  );
+}
+
 export async function createComment(
   userId: number,
   postId: number,
   text: string,
+  clientCommentId?: string,
 ): Promise<Comment> {
+  const trimmed = text.trim();
+  const clientId = clientCommentId?.trim() || undefined;
+  if (clientId && !isValidClientMessageId(clientId)) {
+    apiError("BAD_REQUEST", "Invalid client comment ID");
+  }
   const db = await requireDb();
   await ensureProfileWithDb(db, userId);
   let notifyRecipientId: number | null = null;
@@ -231,9 +311,19 @@ export async function createComment(
       postId,
     );
     if (access.circle) assertCircleActivityAllowed(access.circle.paused);
+    const receiptsReady = clientId ? await commentClientIdsReady(tx) : false;
+    if (clientId && receiptsReady) {
+      const prior = await findCommentByClientId(tx, userId, postId, clientId);
+      if (prior) {
+        if (commentClientReplay(prior.text, trimmed) !== "return") {
+          rejectReusedCommentId();
+        }
+        return prior;
+      }
+    }
     const created = await tx
       .insert(comments)
-      .values({ authorId: userId, postId, text: text.trim() })
+      .values({ authorId: userId, postId, text: trimmed })
       .returning({
         id: comments.id,
         text: comments.text,
@@ -241,6 +331,26 @@ export async function createComment(
       });
     const row = created[0];
     if (!row) apiError("INTERNAL_SERVER_ERROR", "Unable to create comment");
+    if (clientId && receiptsReady) {
+      const claimed = await tx
+        .insert(commentClientIds)
+        .values({
+          authorId: userId,
+          postId,
+          clientCommentId: clientId,
+          commentId: row.id,
+        })
+        .onConflictDoNothing()
+        .returning({ commentId: commentClientIds.commentId });
+      if (!claimed[0]) {
+        await tx.delete(comments).where(eq(comments.id, row.id));
+        const prior = await findCommentByClientId(tx, userId, postId, clientId);
+        if (!prior || commentClientReplay(prior.text, trimmed) !== "return") {
+          rejectReusedCommentId();
+        }
+        return prior;
+      }
+    }
     const recorded = await recordCommentActivity(tx, {
       recipientId: access.post.authorId,
       actorId: userId,
@@ -249,6 +359,7 @@ export async function createComment(
       circleId: access.post.circleId,
     });
     // Push and realtime follow the activity row: no row (muted, opted out, own post) means no ping.
+    // A replay of the same client id returned above and does not notify again.
     if (recorded) notifyRecipientId = access.post.authorId;
     return row;
   });
