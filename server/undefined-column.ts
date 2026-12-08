@@ -6,14 +6,19 @@ type ColumnProbe = {
 
 /**
  * True when the physical column exists, false when it does not, and null when the
- * caller is an in-memory fixture with no catalog. A catalog probe never references
- * the column, so a pre-0062 fixture does not abort the surrounding transaction.
+ * caller should use the current select. Disposable runners that still apply a
+ * pre-0062 catalog set CIRCLES_PRE_0062_FIXTURE=1. Every other process, including
+ * production and the current-API tests, names the column so a missing badge or
+ * pause column fails closed instead of publishing against an uncertified schema.
+ * A catalog probe never references the column, so that fixture does not abort
+ * the surrounding transaction.
  */
 export async function appColumnInstalled(
   db: ColumnProbe,
   table: string,
   column: string,
 ): Promise<boolean | null> {
+  if (process.env.CIRCLES_PRE_0062_FIXTURE !== "1") return null;
   if (typeof db.execute !== "function") return null;
   const result = await db.execute(sql`
     select exists (

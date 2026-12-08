@@ -123,6 +123,8 @@ function fixtureEnvironment(home) {
     NODE_ENV: "test",
     // Synthetic fixture adults are self-declared. This is the same local opt-in the other offline suites use.
     CI: "1",
+    // This fixture catalog stops before migration 0062.
+    CIRCLES_PRE_0062_FIXTURE: "1",
     NO_COLOR: "1",
     VITE_CONFIG_NATIVE_IGNORE_WARNING: "true",
   };
