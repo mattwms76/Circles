@@ -110,6 +110,27 @@ describe("design audit 2026-12-08 phase 1 repairs", () => {
     expect(read("app/stories/[authorId].tsx")).not.toContain("#171A18");
   });
 
+  it("D26-15/20/21 keep discover headers and create media frames reflowable", () => {
+    expect(read("app/(tabs)/discover.tsx")).toContain("minWidth: 0");
+    expect(read("components/create/create-media-section.tsx")).toContain(
+      "aspectRatio: 1.38",
+    );
+    expect(read("components/recorded-video-preview.tsx")).toContain(
+      "aspectRatio: 1.38",
+    );
+  });
+
+  it("D26-23/25/28/32 recover schedule, connections, appeals, and push errors", () => {
+    expect(read("components/live/scheduled-streams-panel.tsx")).toContain(
+      "<Loading",
+    );
+    expect(read("app/connections/[id].tsx")).toContain("loading={");
+    expect(read("app/updates/[id].tsx")).toContain('tone="error"');
+    expect(read("components/push-permission-card.tsx")).toContain(
+      "StatusMessage",
+    );
+  });
+
   it("keeps chat composer pinned outside the thread", () => {
     const chat = chatScreenSource();
     expect(chat).toContain("<ChatComposerArea");
