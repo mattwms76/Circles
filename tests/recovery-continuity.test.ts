@@ -100,12 +100,12 @@ describe("recovery continuity", () => {
   it("normalizes historical absolute managed URLs only on the configured API origin", () => {
     const inventory = syntheticInventory();
     const key = inventory.media[0]!.storage_key;
-    inventory.media[0]!.url = `https://current-preview.example.test/manus-storage/${key}`;
+    inventory.media[0]!.url = `https://current-preview.example.test/legacy-storage/${key}`;
     expect(validateInventoryDocument(inventory).media[0]!.url).toBe(
-      `/manus-storage/${key}`,
+      `/legacy-storage/${key}`,
     );
 
-    inventory.media[0]!.url = `https://untrusted.example.test/manus-storage/${key}`;
+    inventory.media[0]!.url = `https://untrusted.example.test/legacy-storage/${key}`;
     expect(() => validateInventoryDocument(inventory)).toThrow(
       "inventory_invalid",
     );

@@ -151,14 +151,17 @@ function numberFromDatabase(value) {
   return Number.NaN;
 }
 
-function canonicalMediaUrl(key) {
-  return `/media/${key}`;
+function relativeManagedPath(pathname, key) {
+  if (typeof pathname !== "string") return null;
+  if (pathname === `/media/${key}`) return pathname;
+  const match = /^\/([a-z]+-storage)\/(.+)$/.exec(pathname);
+  if (match && match[2] === key) return pathname;
+  return null;
 }
 
 function normalizeInventoryMediaUrl(value, key) {
-  const canonical = canonicalMediaUrl(key);
-  const historical = `/manus-storage/${key}`;
-  if (value === canonical || value === historical) return value;
+  const relative = relativeManagedPath(value, key);
+  if (relative) return relative;
   if (
     typeof value !== "string" ||
     value.length > 2_048 ||
@@ -173,7 +176,7 @@ function normalizeInventoryMediaUrl(value, key) {
     if (
       !trustedOrigin ||
       absolute.origin !== trustedOrigin.origin ||
-      ![canonical, historical].includes(absolute.pathname) ||
+      !relativeManagedPath(absolute.pathname, key) ||
       absolute.username ||
       absolute.password ||
       absolute.search ||
