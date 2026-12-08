@@ -106,6 +106,13 @@ export const profiles = circlesApp.table(
     onboardingCompletedAt: timestamp("onboardingCompletedAt", {
       withTimezone: true,
     }),
+    /**
+     * Preferred UI locale (en/es) for push and known server error localisation.
+     * Prepared migration 0076; runtime probes and falls back when missing.
+     */
+    preferredLocale: varchar("preferredLocale", { length: 8 }).$type<
+      "en" | "es" | null
+    >(),
   },
   (table) => [
     foreignKey({

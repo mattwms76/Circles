@@ -62,6 +62,10 @@ export function useCreateLifecycle(
   const text =
     !textEdited && verifiedIntroduction ? INTRODUCTION_DRAFT : draftText;
   const [asset, setAsset] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  /** Extra photos after the primary asset (multi-photo posts). */
+  const [extraAssets, setExtraAssets] = useState<
+    ImagePicker.ImagePickerAsset[]
+  >([]);
   const [reusableUpload, setReusableUpload] = useState<ReusableUpload | null>(
     null,
   );
@@ -120,6 +124,7 @@ export function useCreateLifecycle(
     asset,
     canReconcileStory,
     composerIdentity,
+    extraAssets,
     focusedRef,
     foreground,
     foregroundRef,
@@ -139,6 +144,7 @@ export function useCreateLifecycle(
     scopeRef,
     setAsset,
     setComposerRevision,
+    setExtraAssets,
     setPublishError,
     setPublishLifecycle,
     setPublishUncertain,

@@ -53,7 +53,7 @@ export function conversationAccessibility(
   const value =
     unreadCount === 0
       ? t("shell.noUnreadMessages")
-      : `${unreadCount} unread ${unreadCount === 1 ? "message" : "messages"}`;
+      : t("shell.unreadMessages", { count: unreadCount });
   return {
     label: t("shell.openConversationWith", { displayName }),
     value,

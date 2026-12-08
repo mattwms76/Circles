@@ -1,7 +1,17 @@
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { Button, C, Heading, Input, T, s } from "@/components/circles-ui";
+import {
+  Button,
+  C,
+  Empty,
+  Heading,
+  Input,
+  Loading,
+  T,
+  s,
+} from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { useScheduledStreams } from "@/hooks/server/use-scheduled-streams";
 import { SPACE } from "@/lib/ui-scales";
 import {
@@ -54,6 +64,17 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
       <T variant="meta" style={{ color: C.secondary }}>
         {t("live.scheduleReminderNote")}
       </T>
+      {upcoming.isLoading ? <Loading /> : null}
+      {upcoming.isError ? (
+        <Empty
+          headingLevel={3}
+          icon="cloud-offline-outline"
+          title={t("live.weCouldntLoadScheduledStreams")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
+          onAction={() => void upcoming.refetch()}
+        />
+      ) : null}
       <Input
         label={t("live.streamTitle")}
         value={title}
@@ -133,11 +154,7 @@ export function ScheduledStreamsPanel({ enabled }: { enabled: boolean }) {
           )}
         </View>
       ) : null}
-      {error ? (
-        <T variant="meta" style={{ color: C.coral }} accessibilityRole="alert">
-          {error}
-        </T>
-      ) : null}
+      {error ? <StatusMessage tone="error" message={error} /> : null}
       <Button
         title={t("live.schedule")}
         icon="calendar-outline"

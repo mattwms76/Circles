@@ -24,6 +24,7 @@ import { useCircleCardInstanceData } from "../hooks/server/use-circle-card-insta
 import { errorReasonMessage } from "../lib/error-reason";
 import { t } from "../lib/i18n";
 import { circleCategoryLabel, privacyLabel } from "../lib/i18n/labels";
+import { inkOnBackground } from "../lib/ui-accessibility";
 
 type JoinError = { scope: string; message: string };
 
@@ -46,6 +47,8 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
   const router = useRouter();
   // One deliberate glyph for a cover-less circle: the first letter of its name.
   const circleInitial = (circle.name.trim()[0] ?? "C").toUpperCase();
+  const placeholderFill = circle.color || C.soft;
+  const placeholderInk = inkOnBackground(placeholderFill);
   const { user, requireAuth, notify } = useCircles();
   const { utils, join } = useCircleCardInstanceData();
   const circleScope = batch3AccountResourceScope(
@@ -185,13 +188,36 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
             source={{ uri: circle.image }}
             style={{ width: "100%", aspectRatio: 16 / 9 }}
             contentFit="cover"
+            unavailableLabel={t("common.photoUnavailable")}
+            fallback={
+              <View
+                style={{
+                  width: "100%",
+                  aspectRatio: 16 / 9,
+                  backgroundColor: placeholderFill,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <T
+                  style={{
+                    fontSize: 34,
+                    fontWeight: "800",
+                    color: placeholderInk,
+                    opacity: 0.9,
+                  }}
+                >
+                  {circleInitial}
+                </T>
+              </View>
+            }
           />
         ) : (
           <View
             style={{
               width: "100%",
               aspectRatio: 16 / 9,
-              backgroundColor: circle.color || C.soft,
+              backgroundColor: placeholderFill,
               alignItems: "center",
               justifyContent: "center",
             }}
@@ -200,7 +226,7 @@ function CircleCardInstance({ circle }: { circle: Circle }) {
               style={{
                 fontSize: 34,
                 fontWeight: "800",
-                color: C.onInk,
+                color: placeholderInk,
                 opacity: 0.9,
               }}
             >

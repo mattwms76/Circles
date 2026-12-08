@@ -37,6 +37,7 @@ import {
 } from "./media-upload-budget";
 import { recordModerationReport } from "./moderation-events";
 import { attachCirclePromptResponse } from "./circle-prompt";
+import { attachPostExtraMedia } from "./post-extra-media";
 import { circleRowOrThrow } from "./social-circles";
 import { lockPostRemovalCases, loadTakedownHold } from "./removed-content-hold";
 import {
@@ -88,6 +89,8 @@ type PostPublishInput = {
   clientPublishId?: string;
   /** A managed image upload shown before a video post plays (prepared migration 0058). */
   mediaPoster?: string;
+  /** Extra photos after the primary media (migration 0073). Videos cannot carry extras. */
+  mediaExtras?: string[];
   /** The post answers the circle's active prompt; only then is it listed as a response. */
   promptResponse?: boolean;
 };
@@ -95,10 +98,13 @@ type PostPublishInput = {
 export function postPublicationPayloadHash(
   input: Pick<
     PostPublishInput,
-    "text" | "media" | "mediaType" | "circleId" | "mediaPoster"
+    "text" | "media" | "mediaType" | "circleId" | "mediaPoster" | "mediaExtras"
   >,
 ): string {
   const mediaPoster = input.mediaPoster?.trim() || null;
+  const mediaExtras = (input.mediaExtras ?? [])
+    .map((url) => url.trim())
+    .filter(Boolean);
   return createHash("sha256")
     .update(
       JSON.stringify({
@@ -108,6 +114,7 @@ export function postPublicationPayloadHash(
         circleId: input.circleId ?? null,
         // Only present when a poster was sent, so receipts written before posters keep their hash.
         ...(mediaPoster ? { mediaPoster } : {}),
+        ...(mediaExtras.length ? { mediaExtras } : {}),
       }),
     )
     .digest("hex");
@@ -413,6 +420,15 @@ export async function createPost(
 ): Promise<Post> {
   const db = await requireDb();
   assertPostPublishOperationId(input.clientPublishId);
+  const mediaExtras = (input.mediaExtras ?? [])
+    .map((url) => url.trim())
+    .filter(Boolean);
+  if (mediaExtras.length && input.mediaType !== "photo") {
+    apiError("BAD_REQUEST", "Only photo posts can include extra images");
+  }
+  if (mediaExtras.length && !input.media?.trim()) {
+    apiError("BAD_REQUEST", "Extra photos need a primary photo");
+  }
   const normalized = {
     text: input.text.trim(),
     media: input.media?.trim() || undefined,
@@ -420,6 +436,7 @@ export async function createPost(
     circleId: input.circleId,
     clientPublishId: input.clientPublishId,
     mediaPoster: input.mediaPoster?.trim() || undefined,
+    mediaExtras,
     promptResponse: input.promptResponse === true,
   };
   const payloadHash = normalized.clientPublishId
@@ -536,6 +553,14 @@ export async function createPost(
         (await attachPostVideoPoster(tx, id, posterUpload.url))
       ) {
         await claimPostMediaOwnership(tx, posterUpload);
+      }
+      if (normalized.mediaExtras.length) {
+        await attachPostExtraMedia(
+          tx,
+          userId,
+          id,
+          normalized.mediaExtras,
+        );
       }
       if (normalized.circleId && normalized.promptResponse) {
         // Record the response against the circle's current prompt inside the same

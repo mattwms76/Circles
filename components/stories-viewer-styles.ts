@@ -19,9 +19,19 @@ export const styles = StyleSheet.create({
   },
   segmentFill: { height: "100%", backgroundColor: "#FFFFFF" },
   header: { flexDirection: "row", alignItems: "center", gap: 8 },
-  authorCopy: { flex: 1 },
-  authorName: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-  subtle: { color: "#E3E6E0", fontSize: 12, lineHeight: 18 },
+  authorCopy: { flex: 1, minWidth: 0 },
+  authorName: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+    minWidth: 0,
+  },
+  subtle: {
+    color: "#E3E6E0",
+    fontSize: 12,
+    lineHeight: 18,
+    minWidth: 0,
+  },
   stage: { flex: 1, minHeight: 100, marginTop: 10, position: "relative" },
   media: {
     width: "100%",

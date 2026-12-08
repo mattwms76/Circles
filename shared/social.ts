@@ -38,6 +38,11 @@ export type Post = {
   mediaPoster?: string;
   /** The author's description of the photo or video, read aloud by screen readers. */
   mediaAlt?: string;
+  /**
+   * Additional photos after `media` (multi-photo posts). Omitted when empty or when the
+   * prepared migration is not applied yet.
+   */
+  mediaExtras?: string[];
   likes: number;
   comments: number;
   liked: boolean;

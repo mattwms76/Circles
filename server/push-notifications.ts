@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { apiError } from "./api-error";
 import { and, eq, isNull, or, isNotNull } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
+import { localizeForMember } from "./member-locale";
 import { requireDb } from "./require-db";
 import { errorKind, logWarning } from "./log";
 
@@ -269,11 +270,21 @@ export async function notifyUserPush(
         ),
       );
     if (rows.length === 0) return;
+    const body = await localizeForMember(
+      userId,
+      "shell.openCirclesToCheckForUpdates",
+    );
     const summary = await sendExpoPush(
       rows.map((row) => row.expoPushToken),
       // Queued sends cannot be recalled after handover. Never expose private
       // previews, account IDs, resource IDs, or event kinds on this wire.
-      { title: "Circles", body: "Open Circles to check for updates." },
+      {
+        title: "Circles",
+        body:
+          body === "shell.openCirclesToCheckForUpdates"
+            ? "Open Circles to check for updates."
+            : body,
+      },
     );
     for (const token of summary.invalidTokens) {
       await db

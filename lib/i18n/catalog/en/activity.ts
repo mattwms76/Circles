@@ -7,6 +7,9 @@ export const activity = {
     "Notifications are turned off for Circles in your phone’s settings. You can turn them back on there.",
   turnOnPhoneNotifications: "Turn on phone notifications",
   openPhoneSettings: "Open phone settings",
+  weCouldntEnablePhoneNotifications:
+    "We couldn’t enable phone notifications. Please try again.",
+
   moderationUpdate: "Moderation update",
   yourAppealIsWithTheCircles: "Your appeal is with the circle’s moderators.",
   yourAppealWasReviewedAndThe:
@@ -136,4 +139,15 @@ export const activity = {
   yourMembershipRequestWasApproved: "Your membership request was approved.",
   approvedBy: "Approved by {actorName}",
   openToVisitTheCircle: "Open to visit the circle.",
+  wantsToMessageYou: "{actorName} wants to message you.",
+  someoneWantsToMessageYou: "Someone wants to message you.",
+  openToSeeTheirProfileAndRespond: "Open to see their profile and respond.",
+  acceptedYourMessageRequest: "{actorName} accepted your message request.",
+  yourMessageRequestWasAccepted: "Your message request was accepted.",
+  openTheConversation: "Open the conversation.",
+  caseHistory: "Case history",
+  yourAppeal: "Your appeal",
+  openConversation: "Open conversation",
+  openProfile: "Open profile",
+  messageRequestUpdate: "Message request",
 } as const;

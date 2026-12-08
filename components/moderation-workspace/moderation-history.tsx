@@ -16,7 +16,7 @@ export function ModerationHistory({
   return (
     <View style={[s.card, styles.section]}>
       <Heading level={2} style={styles.sectionTitle}>
-        {t("moderation.reviewHistory")}
+        {t("moderation.caseHistory")}
       </Heading>
       {selected.appeal ? (
         <AppealSection
@@ -28,6 +28,9 @@ export function ModerationHistory({
           onDecided={() => void detail.refetch()}
         />
       ) : null}
+      <Heading level={3} style={styles.sectionTitle}>
+        {t("moderation.reviewHistory")}
+      </Heading>
       <ReviewHistory actions={selected.history} />
     </View>
   );

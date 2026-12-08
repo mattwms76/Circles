@@ -2,6 +2,10 @@ import { z } from "zod";
 import { protectedProcedure, router } from "./_core/trpc";
 import { clearAcceptedSessionCookies } from "./_core/cookies";
 import { deleteAccount, exportAccountData } from "./account-service";
+import {
+  getMemberPreferredLocale,
+  setMemberPreferredLocale,
+} from "./member-locale";
 
 /**
  * Self-service data rights (UK GDPR): download everything we hold, and delete the account.
@@ -44,4 +48,15 @@ export const accountRouter = router({
       clearAcceptedSessionCookies(ctx.req, ctx.res);
       return result;
     }),
+
+  /** Preferred UI locale (en/es) for push and known server error localisation. */
+  preferredLocale: protectedProcedure.query(({ ctx }) =>
+    getMemberPreferredLocale(ctx.user.id),
+  ),
+
+  setPreferredLocale: protectedProcedure
+    .input(z.object({ locale: z.enum(["en", "es"]) }).strict())
+    .mutation(({ ctx, input }) =>
+      setMemberPreferredLocale(ctx.user.id, input.locale),
+    ),
 });

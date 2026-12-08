@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { StoriesViewer } from "@/components/stories-viewer";
+import { C } from "@/lib/circles-theme";
 import { parsePositiveSafeId } from "@/lib/feed-ui-helpers";
 import { useLocale } from "../../lib/i18n/use-locale";
 
@@ -16,7 +17,7 @@ export default function StoriesScreen() {
         options={{
           headerShown: false,
           animation: "fade",
-          contentStyle: { backgroundColor: "#171A18" },
+          contentStyle: { backgroundColor: C.ink },
         }}
       />
       <StoriesViewer

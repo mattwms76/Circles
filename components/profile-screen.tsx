@@ -63,6 +63,7 @@ import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-
 import { InPageBackControl } from "../hooks/use-shell-back-control";
 import { followDeviceLocale, getLocale, setLocale, t } from "../lib/i18n";
 import { useLocale } from "../lib/i18n/use-locale";
+import { trpc } from "../lib/trpc";
 
 type FollowTarget = {
   id: number;
@@ -280,6 +281,44 @@ function ProfileFollowActions({
         />
       )}
     </View>
+  );
+}
+
+function LanguagePreferenceControls({ compact }: { compact: boolean }) {
+  const setPreferredLocale = trpc.account.setPreferredLocale.useMutation({
+    retry: false,
+  });
+  const widthStyle = {
+    borderRadius: 9,
+    width: compact ? ("100%" as const) : 200,
+  };
+
+  const persistLocale = (locale: "en" | "es") => {
+    setLocale(locale);
+    setPreferredLocale.mutate({ locale });
+  };
+
+  return (
+    <>
+      <Button
+        title={t("profile.switchLanguage", {
+          language: getLocale() === "es" ? "Español (beta)" : "English",
+        })}
+        secondary
+        onPress={() => persistLocale(getLocale() === "es" ? "en" : "es")}
+        style={widthStyle}
+      />
+      <Button
+        title={t("profile.useDeviceLanguage")}
+        secondary
+        onPress={() => {
+          followDeviceLocale();
+          const next = getLocale() === "es" ? "es" : "en";
+          setPreferredLocale.mutate({ locale: next });
+        }}
+        style={widthStyle}
+      />
+    </>
   );
 }
 
@@ -503,25 +542,8 @@ function OwnProfileActions({
                 width: compactOwnProfileActions ? "100%" : 200,
               }}
             />
-            <Button
-              title={t("profile.switchLanguage", {
-                language: getLocale() === "es" ? "Español (beta)" : "English",
-              })}
-              secondary
-              onPress={() => setLocale(getLocale() === "es" ? "en" : "es")}
-              style={{
-                borderRadius: 9,
-                width: compactOwnProfileActions ? "100%" : 200,
-              }}
-            />
-            <Button
-              title={t("profile.useDeviceLanguage")}
-              secondary
-              onPress={followDeviceLocale}
-              style={{
-                borderRadius: 9,
-                width: compactOwnProfileActions ? "100%" : 200,
-              }}
+            <LanguagePreferenceControls
+              compact={compactOwnProfileActions}
             />
           </View>
         </View>
@@ -711,7 +733,8 @@ export default function ProfileScreen({
             style={{
               borderRadius: 19,
               overflow: "hidden",
-              height: 150,
+              width: "100%",
+              aspectRatio: 2.4,
               backgroundColor: C.sage,
             }}
           >
@@ -720,6 +743,7 @@ export default function ProfileScreen({
               source={{ uri: displayUri(p.cover || photo.mountains) }}
               style={{ width: "100%", height: "100%", opacity: 0.8 }}
               contentFit="cover"
+              unavailableLabel={t("common.photoUnavailable")}
             />
           </View>
           <View

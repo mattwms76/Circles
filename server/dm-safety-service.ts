@@ -29,6 +29,7 @@ import { liveViewers, streams } from "../drizzle/live-schema";
 import type { Profile } from "../shared/social";
 import { type CirclesDatabase, type CirclesTransaction } from "./db";
 import { requireDb } from "./require-db";
+import { notifyUserPush } from "./push-notifications";
 import { publishRealtime } from "./realtime-bus";
 import {
   assertUserVisibleToViewer,
@@ -406,18 +407,37 @@ export async function recordMessageRequest(
         ],
       })
       .returning({ id: directMessageRequests.id });
-    return inserted.length > 0;
+    return inserted[0]?.id ?? null;
   });
   if (!created) return;
-  // After commit, nudge the recipient's open Message Requests screen through the realtime
-  // stream so it refetches now instead of on its 15 s backstop poll. The hint carries no
-  // content, and nobody who has muted the sender or cannot see them is nudged.
+  // After commit, write the Updates row (best-effort: needs owner-approved kind migration)
+  // and nudge the recipient's open Message Requests screen. The hint carries no content,
+  // and nobody who has muted the sender or cannot see them is nudged.
   const notifiable = await filterNotifiableRecipients(db, userId, [
     targetUserId,
   ]);
-  if (notifiable.includes(targetUserId)) {
-    publishRealtime(targetUserId, { type: "activity" });
+  if (!notifiable.includes(targetUserId)) return;
+  try {
+    const { recordMessageRequestActivity } = await import("./activity-events");
+    await db.transaction(async (tx) => {
+      await recordMessageRequestActivity(tx, {
+        recipientId: targetUserId,
+        actorId: userId,
+        requestId: created,
+      });
+    });
+  } catch {
+    // Activity kinds need migration 0073; the request itself already landed.
   }
+  publishRealtime(targetUserId, { type: "activity" });
+  void notifyUserPush(targetUserId, {
+    title: "Message request",
+    body: "Someone wants to message you.",
+    data: {
+      kind: "message_request",
+      senderId: String(userId),
+    },
+  });
 }
 
 type MessageRequestItem = {

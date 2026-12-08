@@ -13,6 +13,7 @@ export type PushNotificationPayload = {
   streamScheduleId?: unknown;
   postId?: unknown;
   circleId?: unknown;
+  senderId?: unknown;
 };
 
 function positiveSafeIdString(value: unknown): string | null {
@@ -42,6 +43,15 @@ export function routeForPushPayload(data: unknown): string | null {
     case "message": {
       const id = positiveSafeIdString(payload.conversationId);
       return id ? `/chat/${id}` : null;
+    }
+    case "message_request": {
+      // Open the requester's profile when named; otherwise the Messages inbox where requests live.
+      const senderId = positiveSafeIdString(payload.senderId);
+      return senderId ? `/person/${senderId}` : "/messages";
+    }
+    case "message_request_accepted": {
+      const id = positiveSafeIdString(payload.conversationId);
+      return id ? `/chat/${id}` : "/messages";
     }
     case "comment_on_your_post": {
       const id = positiveSafeIdString(payload.postId);

@@ -288,6 +288,26 @@ export function activityCopy(item: ActivityItem): {
     };
   }
 
+  if (item.kind === "message_request") {
+    return {
+      title: item.actorName
+        ? t("activity.wantsToMessageYou", { actorName: item.actorName })
+        : t("activity.someoneWantsToMessageYou"),
+      detail: t("activity.openToSeeTheirProfileAndRespond"),
+    };
+  }
+
+  if (item.kind === "message_request_accepted") {
+    return {
+      title: item.actorName
+        ? t("activity.acceptedYourMessageRequest", {
+            actorName: item.actorName,
+          })
+        : t("activity.yourMessageRequestWasAccepted"),
+      detail: t("activity.openTheConversation"),
+    };
+  }
+
   return {
     title: item.circleName
       ? t("activity.yourRequestToJoinWasApproved", {

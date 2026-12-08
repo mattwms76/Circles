@@ -73,7 +73,7 @@ export const activityItems = circlesApp.table(
     index("activity_items_post_idx").on(table.postId),
     check(
       "activity_items_kind_check",
-      sql`${table.kind} IN ('comment_on_your_post', 'membership_requested', 'membership_approved', 'moderation_post_removed', 'moderation_appeal_received', 'moderation_appeal_decided')`,
+      sql`${table.kind} IN ('comment_on_your_post', 'membership_requested', 'membership_approved', 'moderation_post_removed', 'moderation_appeal_received', 'moderation_appeal_decided', 'message_request', 'message_request_accepted')`,
     ),
     check(
       "activity_items_source_id_positive_check",
@@ -83,8 +83,8 @@ export const activityItems = circlesApp.table(
       "activity_items_target_shape_check",
       // FK SET NULL must retain a deleted post/circle activity row as an unavailable tombstone.
       // The only type-specific payload invariant that survives target deletion is that approvals
-      // never name a post; current-source hooks always supply their required targets.
-      sql`${table.kind} NOT IN ('membership_approved', 'membership_requested') OR ${table.postId} IS NULL`,
+      // and message-request notices never name a post; current-source hooks always supply targets.
+      sql`${table.kind} NOT IN ('membership_approved', 'membership_requested', 'message_request', 'message_request_accepted') OR ${table.postId} IS NULL`,
     ),
   ],
 );

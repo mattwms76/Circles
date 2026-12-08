@@ -67,4 +67,14 @@ export const discover = {
     other: "Open Live now, {count} live sessions",
   },
   liveNow: "Live now · {liveCount}",
+  peopleYouMayKnow: "People you may know",
+  basedOnYourConnections: "BASED ON YOUR CONNECTIONS",
+  weCouldntLoadPeopleSuggestions: "We couldn’t load people suggestions.",
+  noPeopleSuggestionsYet: "No suggestions yet.",
+  followMorePeopleToSeeSuggestions:
+    "Follow more people to see connection-based suggestions here.",
+  mutualConnections: {
+    one: "{count} mutual connection",
+    other: "{count} mutual connections",
+  },
 } as const;

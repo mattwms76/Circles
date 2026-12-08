@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { TYPE, SPACE } from "../../lib/ui-scales";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
@@ -24,7 +24,9 @@ import {
   C,
   Empty,
   Icon,
+  Input,
   Loading,
+  ago,
   s,
   T,
 } from "@/components/circles-ui";
@@ -36,6 +38,8 @@ import {
   isRemovedContentAppealOpen,
   type RemovedContentHold,
 } from "../../shared/removed-content-hold";
+import type { ModerationAction, ModerationAppeal } from "../../shared/moderation";
+import { ReviewHistory } from "../../components/moderation-workspace-parts";
 
 function holdDateLabel(iso: string): string {
   const date = new Date(iso);
@@ -77,6 +81,8 @@ function ModerationTargetCard({
     circleId: number;
     canAppeal: boolean;
     appealStatus: "pending" | "upheld" | "overturned" | null;
+    appeal: ModerationAppeal | null;
+    history: ModerationAction[];
     hold: RemovedContentHold | null;
   };
   onChanged: () => void;
@@ -146,25 +152,16 @@ function ModerationTargetCard({
       {target.canAppeal &&
       (target.hold === null || isRemovedContentAppealOpen(target.hold)) ? (
         <>
-          <TextInput
+          <Input
             accessibilityLabel={t(
               "activity.whyShouldThisRemovalBeReconsidered",
             )}
+            label={t("activity.whyShouldThisRemovalBeReconsidered")}
             value={reason}
             onChangeText={setReason}
             editable={!submitting}
             multiline
             placeholder={t("activity.whyShouldThisRemovalBeReconsidered")}
-            placeholderTextColor={C.secondary}
-            style={{
-              borderWidth: 1,
-              borderColor: C.border,
-              borderRadius: 12,
-              padding: SPACE[12],
-              color: C.ink,
-              minHeight: 72,
-              textAlignVertical: "top",
-            }}
           />
           <Button
             title={
@@ -177,12 +174,42 @@ function ModerationTargetCard({
             onPress={send}
           />
           {failed ? (
-            <T variant="body" style={{ color: C.secondary }}>
-              {t("activity.weCouldntSendYourAppealPlease")}
-            </T>
+            <StatusMessage
+              tone="error"
+              message={t("activity.weCouldntSendYourAppealPlease")}
+            />
           ) : null}
         </>
       ) : null}
+      {target.appeal ? (
+        <View style={{ gap: SPACE[6] }}>
+          <T variant="cardTitle">{t("activity.yourAppeal")}</T>
+          <T variant="meta" style={{ color: C.secondary }}>
+            {t("moderation.appealFiled", {
+              when: ago(target.appeal.createdAt),
+            })}
+          </T>
+          <T variant="body">{target.appeal.reason}</T>
+          {target.appeal.decidedAt ? (
+            <T variant="meta" style={{ color: C.secondary }}>
+              {t("moderation.appealDecided", {
+                when: ago(target.appeal.decidedAt),
+              })}
+            </T>
+          ) : null}
+          {target.appeal.decisionNote ? (
+            <T variant="meta" style={{ color: C.secondary }}>
+              {t("moderation.reviewerNote", {
+                decisionNote: target.appeal.decisionNote,
+              })}
+            </T>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={{ gap: SPACE[8] }}>
+        <T variant="cardTitle">{t("activity.caseHistory")}</T>
+        <ReviewHistory actions={target.history} />
+      </View>
     </View>
   );
 }
@@ -350,6 +377,70 @@ export function ActivityDetail({
             targetState.isAuthorityAvailable,
           )}
         />
+      ) : resolved.type === "person" ? (
+        <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
+          <View style={[s.row, { gap: SPACE[10], alignItems: "flex-start" }]}>
+            <View
+              accessible={false}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: C.sage,
+              }}
+            >
+              <Icon name="mail-outline" color={C.secondary} size={22} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T variant="cardTitle">{t("activity.messageRequestUpdate")}</T>
+              <T variant="body" style={{ color: C.secondary }}>
+                {t("activity.openToSeeTheirProfileAndRespond")}
+              </T>
+            </View>
+          </View>
+          <Button
+            title={t("activity.openProfile")}
+            onPress={() => {
+              if (!targetState.isAuthorityAvailable) return;
+              router.push(`/person/${resolved.userId}`);
+            }}
+            disabled={!targetState.isAuthorityAvailable}
+          />
+        </View>
+      ) : resolved.type === "conversation" ? (
+        <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
+          <View style={[s.row, { gap: SPACE[10], alignItems: "flex-start" }]}>
+            <View
+              accessible={false}
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: C.sage,
+              }}
+            >
+              <Icon name="chatbubble-outline" color={C.secondary} size={22} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T variant="cardTitle">{t("activity.messageRequestUpdate")}</T>
+              <T variant="body" style={{ color: C.secondary }}>
+                {t("activity.openTheConversation")}
+              </T>
+            </View>
+          </View>
+          <Button
+            title={t("activity.openConversation")}
+            onPress={() => {
+              if (!targetState.isAuthorityAvailable) return;
+              router.push(`/chat/${resolved.conversationId}`);
+            }}
+            disabled={!targetState.isAuthorityAvailable}
+          />
+        </View>
       ) : (
         <View style={[s.card, { padding: SPACE[20], gap: SPACE[14] }]}>
           <View style={[s.row, { gap: SPACE[10], alignItems: "flex-start" }]}>

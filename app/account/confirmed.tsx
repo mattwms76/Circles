@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { AppShell } from "@/components/app-shell";
 import {
   Button,
@@ -24,6 +25,7 @@ import { useLocale } from "../../lib/i18n/use-locale";
 export default function EmailConfirmationScreen() {
   // Re-render this screen in place when the language changes.
   useLocale();
+  const router = useRouter();
   const { authState, refresh, showLogin, user } = useCircles();
   const authPresentation = resolveD28008AuthPresentation(authState, !!user);
   const signedIn = authPresentation === "authenticated" && !!user;
@@ -103,6 +105,13 @@ export default function EmailConfirmationScreen() {
               <Button
                 title={t("account.signInToCircles")}
                 onPress={showLogin}
+              />
+            )}
+            {signedIn && (
+              <Button
+                title={t("account.backToProfile")}
+                secondary
+                onPress={() => router.push("/profile")}
               />
             )}
           </View>

@@ -75,6 +75,7 @@ const SHELL_ESCAPE_ROUTES = [
   "/person",
   "/create",
   "/moderation",
+  "/account",
 ] as const;
 
 /** True when a narrow-layout screen needs an explicit way back to the tabbed shell. */
@@ -100,6 +101,7 @@ export function shellBackFallback(pathname: string | null | undefined): string {
     const circleId = path.slice("/moderation/".length).split("/", 1)[0];
     return /^[1-9]\d*$/.test(circleId) ? `/circle/${circleId}` : "/circles";
   }
+  if (matchesRoute(path, "/account")) return "/profile";
   return "/";
 }
 

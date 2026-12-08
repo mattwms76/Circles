@@ -390,8 +390,14 @@ export function StoryPlayback({
             size={40}
           />
           <View style={styles.authorCopy}>
-            <Text style={styles.authorName}>{page.author.name}</Text>
-            <Text style={styles.subtle}>
+            <Text
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={styles.authorName}
+            >
+              {page.author.name}
+            </Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.subtle}>
               {t("stories.of", { value: index + 1, length: active.length })}
             </Text>
           </View>

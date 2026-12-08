@@ -1,7 +1,10 @@
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View, type TextStyle } from "react-native";
 import { Avatar, C, s, T } from "@/components/circles-ui";
 import { confirmAction } from "../../lib/confirm-action";
 import { t } from "../../lib/i18n";
+
+const liveChatWrapStyle: TextStyle =
+  Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : {};
 
 export type LiveChatDisplayMessage = {
   id: number;
@@ -31,10 +34,25 @@ export function LiveChatMessageRow({
     <View style={[s.row, { gap: 9, alignItems: "flex-start" }]}>
       <Avatar uri={message.avatar} name={message.userName} size={25} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T style={{ fontSize: 12, lineHeight: 17, fontWeight: "700" }}>
+        <T
+          style={[
+            { fontSize: 12, lineHeight: 17, fontWeight: "700", minWidth: 0 },
+            liveChatWrapStyle,
+          ]}
+        >
           {message.userName}
         </T>
-        <T style={{ fontSize: 14, lineHeight: 21, color: C.secondary }}>
+        <T
+          style={[
+            {
+              fontSize: 14,
+              lineHeight: 21,
+              color: C.secondary,
+              minWidth: 0,
+            },
+            liveChatWrapStyle,
+          ]}
+        >
           {message.text}
         </T>
         {host && message.userId !== viewerId ? (

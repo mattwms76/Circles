@@ -18,6 +18,13 @@ import {
   recordGraduationChoice,
   runGraduationMoves,
 } from "./teen-graduation";
+import { listPeopleSuggestions } from "./people-suggestions";
+import {
+  beginMemberTotpEnrollment,
+  disableMemberTotp,
+  getMemberTotpStatus,
+  verifyMemberTotpEnrollment,
+} from "./member-totp";
 
 import {
   circlesPageInput,
@@ -211,4 +218,69 @@ export const socialPeopleProcedures = {
   runGraduationMoves: spaceProcedure.mutation(({ ctx }) =>
     runGraduationMoves(ctx.user.id),
   ),
+
+  /** People followed by people you follow, excluding current follows. */
+  peopleSuggestions: spaceProcedure
+    .input(z.object({ limit: pageLimit.optional() }).optional())
+    .query(({ ctx, input }) =>
+      listPeopleSuggestions(ctx.user.id, input?.limit),
+    ),
+
+  /** Search your own posts (authorId is forced to the signed-in member). */
+  searchOwnPosts: spaceProcedure
+    .input(
+      z.object({
+        search: z.string().trim().max(120).optional(),
+        cursor: feedPageCursor.optional(),
+        limit: pageLimit,
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const page = await feedPage(ctx.user.id, "for-you", undefined, ctx.user.id, {
+        search: input.search,
+        ...(input.cursor
+          ? {
+              cursor: {
+                createdAt: new Date(input.cursor.createdAt),
+                id: input.cursor.id,
+                createdAtExact: input.cursor.createdAtExact,
+              },
+            }
+          : {}),
+        limit: input.limit,
+      });
+      return {
+        ...page,
+        nextCursor: page.nextCursor
+          ? {
+              createdAt: page.nextCursor.createdAt.toISOString(),
+              id: page.nextCursor.id,
+              createdAtExact: page.nextCursor.createdAtExact,
+            }
+          : null,
+      };
+    }),
+
+  memberTotpStatus: spaceProcedure.query(({ ctx }) =>
+    getMemberTotpStatus(ctx.user.id),
+  ),
+
+  beginMemberTotp: spaceProcedure.mutation(({ ctx }) =>
+    beginMemberTotpEnrollment(
+      ctx.user.id,
+      ctx.user.email?.trim() ||
+        ctx.user.name?.trim() ||
+        `user-${ctx.user.id}`,
+    ),
+  ),
+
+  verifyMemberTotp: spaceProcedure
+    .input(z.object({ code: z.string().trim().min(6).max(8) }))
+    .mutation(({ ctx, input }) =>
+      verifyMemberTotpEnrollment(ctx.user.id, input.code),
+    ),
+
+  disableMemberTotp: spaceProcedure
+    .input(z.object({ code: z.string().trim().min(6).max(8) }))
+    .mutation(({ ctx, input }) => disableMemberTotp(ctx.user.id, input.code)),
 };

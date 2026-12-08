@@ -11,6 +11,7 @@ import {
   Heading,
   IconButton,
   Logo,
+  SCRIM,
   T,
 } from "@/components/circles-ui";
 import { SPACE, TYPE } from "../../lib/ui-scales";
@@ -46,7 +47,7 @@ export function CirclesLoginModal({
       >
         <View
           style={{
-            backgroundColor: "#19201B88",
+            backgroundColor: SCRIM,
             flex: 1,
           }}
         >

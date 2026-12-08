@@ -14,6 +14,22 @@ describe("push notification tap routing", () => {
     );
   });
 
+  it("routes message-request taps to the sender profile or Messages, and acceptances to the chat", () => {
+    expect(
+      routeForPushPayload({ kind: "message_request", senderId: "15" }),
+    ).toBe("/person/15");
+    expect(routeForPushPayload({ kind: "message_request" })).toBe("/messages");
+    expect(
+      routeForPushPayload({
+        kind: "message_request_accepted",
+        conversationId: "88",
+      }),
+    ).toBe("/chat/88");
+    expect(routeForPushPayload({ kind: "message_request_accepted" })).toBe(
+      "/messages",
+    );
+  });
+
   it("refuses message notifications with missing, zero, negative, or path-traversal conversationIds", () => {
     expect(routeForPushPayload({ kind: "message" })).toBeNull();
     expect(

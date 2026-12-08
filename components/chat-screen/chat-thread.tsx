@@ -367,6 +367,8 @@ function ChatMessage({
                   </T>
                   <T
                     variant="meta"
+                    numberOfLines={3}
+                    ellipsizeMode="tail"
                     style={{ color: own ? C.actionText : C.ink }}
                   >
                     {message.replyTo.text ||

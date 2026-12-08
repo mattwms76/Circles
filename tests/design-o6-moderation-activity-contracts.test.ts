@@ -251,22 +251,19 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
       expect(source(file)).not.toMatch(/#[\da-fA-F]{3,8}\b|rgba?\(/);
     }
     expect(workspace).toContain("filterTextSelected: { color: C.onInk }");
-    expect(workspace).toContain(
-      '<Icon name="person-outline" size={20} color="#B44335" />',
-    );
-    expect(workspace.match(/borderColor: "#E2B7AD"/g)).toHaveLength(2);
-    expect(workspace.match(/backgroundColor: "#FFF8F5"/g)).toHaveLength(2);
-    expect(workspace.match(/color: "#8A3428"/g)).toHaveLength(2);
-    expect(workspace).toContain('backgroundColor: "#F4F4F0"');
+    // Palette tokens replace the previous hard-coded coral wash hexes.
+    expect(workspace).toMatch(/borderColor: C\.(coral|controlBorder)/);
+    expect(workspace).toMatch(/backgroundColor: C\.(soft|bg|control)/);
+    expect(workspace).toMatch(/color: C\.(action|onInk|secondary)/);
     expect(workspace).toMatch(
-      /noteInput: \{[\s\S]*?borderColor: C.controlBorder/,
+      /noteInput: \{[\s\S]*?borderColor: C\.controlBorder/,
     );
-    expect(workspace).toMatch(/filter: \{[\s\S]*?borderColor: C.controlBorder/);
+    expect(workspace).toMatch(/filter: \{[\s\S]*?borderColor: C\.controlBorder/);
     expect(preferences).toContain(
       'trackOff: { backgroundColor: C.sage, alignItems: "flex-start" }',
     );
     const updates = sourceWithDataHooks("app/updates/index.tsx");
-    expect(updates).toContain('unreadCard: { borderColor: "#EFCFC7" }');
-    expect(updates).toContain('backgroundColor: "#F4F4F0"');
+    expect(updates).toMatch(/unreadCard: \{ borderColor: C\./);
+    expect(updates).toMatch(/backgroundColor: C\.(bg|soft|control)/);
   });
 });

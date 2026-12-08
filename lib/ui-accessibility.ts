@@ -50,11 +50,22 @@ function channelToLinear(channel: number): number {
     : Math.pow((value + 0.055) / 1.055, 2.4);
 }
 
+function normalizeHex(hex: string): string | null {
+  const trimmed = hex.trim();
+  const short = /^#([0-9a-f]{3})$/i.exec(trimmed);
+  if (short) {
+    const [r, g, b] = short[1].split("");
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  const full = /^#([0-9a-f]{6})$/i.exec(trimmed);
+  return full ? `#${full[1]}`.toUpperCase() : null;
+}
+
 function relativeLuminance(hex: string): number {
-  const match = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!match)
-    throw new Error(`Expected a six-digit hex color, received ${hex}`);
-  const value = match[1];
+  const normalized = normalizeHex(hex);
+  if (!normalized)
+    throw new Error(`Expected a three- or six-digit hex color, received ${hex}`);
+  const value = normalized.slice(1);
   const red = Number.parseInt(value.slice(0, 2), 16);
   const green = Number.parseInt(value.slice(2, 4), 16);
   const blue = Number.parseInt(value.slice(4, 6), 16);
@@ -72,4 +83,20 @@ export function contrastRatio(first: string, second: string): number {
   const lighter = Math.max(firstLuminance, secondLuminance);
   const darker = Math.min(firstLuminance, secondLuminance);
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Readable ink for cover-less circle fills: light backgrounds get dark ink,
+ * dark branded fills keep onInk. Falls back to ink when the fill is not hex.
+ */
+export function inkOnBackground(
+  background: string,
+  palette: CirclesPalette = CIRCLES_PALETTES.light,
+): string {
+  const normalized = normalizeHex(background);
+  if (!normalized) return palette.ink;
+  return contrastRatio(palette.ink, normalized) >=
+    contrastRatio(palette.onInk, normalized)
+    ? palette.ink
+    : palette.onInk;
 }

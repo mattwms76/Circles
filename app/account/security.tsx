@@ -16,6 +16,7 @@ import { EmailRecoveryFrame } from "@/components/email-recovery-form";
 import { useCircles } from "@/hooks/circles-context";
 import { useEmailRecoveryRequest } from "@/hooks/use-email-auth-recovery";
 import { changePassword } from "@/lib/email-auth-client";
+import { copyText } from "@/lib/copy-text";
 import {
   deriveAccountSecurityState,
   emailDeliveryInputError,
@@ -26,7 +27,10 @@ import {
   EMAIL_AUTH_MAX_PASSWORD_LENGTH,
   EMAIL_AUTH_SESSION_LIFETIME_HOURS,
 } from "@/shared/email-auth-contract";
+import type { MemberTotpEnrollment } from "@/shared/member-totp";
+import { MEMBER_TOTP_DIGITS } from "@/shared/member-totp";
 import { useAccountSecurityContentData } from "../../hooks/server/use-account-security-content-data";
+import { useMemberTotpData } from "../../hooks/server/use-member-totp-data";
 import { t } from "../../lib/i18n";
 import { useLocale } from "../../lib/i18n/use-locale";
 
@@ -77,6 +81,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
   });
   const security = deriveAccountSecurityState(status.data, authenticated);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const passwordRequest = useEmailRecoveryRequest();
   const logoutRequest = useEmailRecoveryRequest();
   return (
     <AppShell sidebar={false} scroll={false}>
@@ -137,12 +142,16 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                   <PasswordChangeForm
                     key={`password:${accountId}:${security.accountEmail}`}
                     accountEmail={security.accountEmail}
-                    disabled={confirmLogout}
-                    request={logoutRequest}
+                    disabled={confirmLogout || logoutRequest.pending}
+                    request={passwordRequest}
                   />
                 )}
               </>
             )}
+            <MemberTotpSection
+              enabled={authenticated}
+              disabled={confirmLogout || logoutRequest.pending || passwordRequest.pending}
+            />
             <View
               style={{
                 borderTopWidth: 1,
@@ -165,7 +174,7 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                   />
                   <Button
                     title={t("account.confirmSignOutOfAllDevices")}
-                    disabled={logoutRequest.pending}
+                    disabled={logoutRequest.pending || passwordRequest.pending}
                     loading={logoutRequest.pending}
                     onPress={() =>
                       requireAuth(() => {
@@ -180,14 +189,17 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
                     title={t("common.cancel")}
                     secondary
                     disabled={logoutRequest.pending}
-                    onPress={() => setConfirmLogout(false)}
+                    onPress={() => {
+                      setConfirmLogout(false);
+                      logoutRequest.setError(null);
+                    }}
                   />
                 </>
               ) : (
                 <Button
                   title={t("account.signOutOfAllDevices")}
                   secondary
-                  disabled={logoutRequest.pending}
+                  disabled={logoutRequest.pending || passwordRequest.pending}
                   onPress={() => setConfirmLogout(true)}
                 />
               )}
@@ -212,6 +224,294 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
         />
       </EmailRecoveryFrame>
     </AppShell>
+  );
+}
+
+function MemberTotpSection({
+  enabled,
+  disabled,
+}: {
+  enabled: boolean;
+  disabled: boolean;
+}) {
+  const { notify } = useCircles();
+  const { status, begin, verify, disable } = useMemberTotpData({ enabled });
+  const [enrollment, setEnrollment] = useState<MemberTotpEnrollment | null>(
+    null,
+  );
+  const [verifyCode, setVerifyCode] = useState("");
+  const [disableCode, setDisableCode] = useState("");
+  const [confirmDisable, setConfirmDisable] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const busy =
+    disabled || begin.isPending || verify.isPending || disable.isPending;
+  const totp = status.data;
+
+  const clearEnrollmentUi = () => {
+    setEnrollment(null);
+    setVerifyCode("");
+    setLocalError(null);
+  };
+
+  const startEnrollment = () => {
+    if (busy) return;
+    setLocalError(null);
+    begin.mutate(undefined, {
+      onSuccess: (result) => {
+        setEnrollment(result);
+        setVerifyCode("");
+        setConfirmDisable(false);
+        void status.refetch();
+      },
+      onError: () => {
+        setLocalError(t("account.weCouldntStartAuthenticatorSetup"));
+      },
+    });
+  };
+
+  const submitVerify = () => {
+    if (busy) return;
+    const code = verifyCode.trim();
+    if (!new RegExp(`^\\d{${MEMBER_TOTP_DIGITS}}$`).test(code)) {
+      setLocalError(t("account.enterAValid6DigitCode"));
+      return;
+    }
+    setLocalError(null);
+    verify.mutate(
+      { code },
+      {
+        onSuccess: () => {
+          clearEnrollmentUi();
+          void status.refetch();
+        },
+        onError: () => {
+          setLocalError(t("account.weCouldntVerifyThatCode"));
+        },
+      },
+    );
+  };
+
+  const submitDisable = () => {
+    if (busy) return;
+    const code = disableCode.trim();
+    if (!new RegExp(`^\\d{${MEMBER_TOTP_DIGITS}}$`).test(code)) {
+      setLocalError(t("account.enterAValid6DigitCode"));
+      return;
+    }
+    setLocalError(null);
+    disable.mutate(
+      { code },
+      {
+        onSuccess: () => {
+          setDisableCode("");
+          setConfirmDisable(false);
+          clearEnrollmentUi();
+          void status.refetch();
+        },
+        onError: () => {
+          setLocalError(t("account.weCouldntDisableAuthenticator"));
+        },
+      },
+    );
+  };
+
+  const copyValue = async (value: string, successKey: "account.secretCopied" | "account.otpauthCopied") => {
+    const ok = await copyText(value);
+    notify(ok ? t(successKey) : t("account.couldntCopy"), ok ? "success" : "error");
+  };
+
+  const statusLabel = totp?.enabled
+    ? t("account.authenticatorEnabled")
+    : totp?.pending
+      ? t("account.authenticatorPending")
+      : t("account.authenticatorDisabled");
+
+  const actionError =
+    localError ??
+    (begin.error
+      ? t("account.weCouldntStartAuthenticatorSetup")
+      : verify.error
+        ? t("account.weCouldntVerifyThatCode")
+        : disable.error
+          ? t("account.weCouldntDisableAuthenticator")
+          : null);
+
+  return (
+    <View
+      style={{
+        borderTopWidth: 1,
+        borderColor: C.border,
+        paddingTop: 18,
+        gap: 12,
+      }}
+    >
+      <Heading style={{ fontSize: 19, fontWeight: "700" }}>
+        {t("account.twoFactorAuthentication")}
+      </Heading>
+      <T style={{ color: C.secondary }}>
+        {t("account.protectSignInWithAnAuthenticator")}
+      </T>
+      {!enabled || status.isLoading ? (
+        <Loading />
+      ) : status.isError ? (
+        <Empty
+          title={t("account.weCouldntLoadTwoFactor")}
+          text={t("account.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
+          onAction={() => void status.refetch()}
+        />
+      ) : (
+        <>
+          <T style={{ color: C.secondary }}>{statusLabel}</T>
+          {enrollment ? (
+            <View style={{ gap: 12 }}>
+              <T style={{ color: C.secondary }}>
+                {t("account.addThisSecretToYourAuthenticator")}
+              </T>
+              <T
+                selectable
+                style={{
+                  color: C.ink,
+                  fontFamily: "monospace",
+                  fontSize: 13,
+                }}
+              >
+                {enrollment.secret}
+              </T>
+              <Button
+                title={t("account.copySecret")}
+                secondary
+                disabled={busy}
+                onPress={() =>
+                  void copyValue(enrollment.secret, "account.secretCopied")
+                }
+              />
+              <T
+                selectable
+                numberOfLines={3}
+                style={{ color: C.secondary, fontSize: 12 }}
+              >
+                {enrollment.otpauthUrl}
+              </T>
+              <Button
+                title={t("account.copyOtpauthLink")}
+                secondary
+                disabled={busy}
+                onPress={() =>
+                  void copyValue(
+                    enrollment.otpauthUrl,
+                    "account.otpauthCopied",
+                  )
+                }
+              />
+              <Input
+                accessibilityLabel={t("account.authenticatorCode")}
+                label={t("account.authenticatorCode2")}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                textContentType="oneTimeCode"
+                maxLength={MEMBER_TOTP_DIGITS}
+                editable={!busy}
+                value={verifyCode}
+                onChangeText={(value) => {
+                  setVerifyCode(
+                    value.replace(/\D/g, "").slice(0, MEMBER_TOTP_DIGITS),
+                  );
+                  setLocalError(null);
+                  begin.reset();
+                  verify.reset();
+                }}
+                onSubmitEditing={submitVerify}
+                returnKeyType="done"
+              />
+              <T style={{ color: C.secondary, fontSize: 13 }}>
+                {t("account.enterThe6DigitCode")}
+              </T>
+              <Button
+                title={t("account.verifyAndEnable")}
+                disabled={busy}
+                loading={verify.isPending}
+                onPress={submitVerify}
+              />
+              <Button
+                title={t("common.cancel")}
+                secondary
+                disabled={busy}
+                onPress={clearEnrollmentUi}
+              />
+            </View>
+          ) : totp?.enabled ? (
+            confirmDisable ? (
+              <View style={{ gap: 12 }}>
+                <StatusMessage
+                  tone="info"
+                  message={t("account.enterACodeToDisable")}
+                />
+                <Input
+                  accessibilityLabel={t("account.authenticatorCode")}
+                  label={t("account.authenticatorCode2")}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  maxLength={MEMBER_TOTP_DIGITS}
+                  editable={!busy}
+                  value={disableCode}
+                  onChangeText={(value) => {
+                    setDisableCode(
+                      value.replace(/\D/g, "").slice(0, MEMBER_TOTP_DIGITS),
+                    );
+                    setLocalError(null);
+                    disable.reset();
+                  }}
+                  onSubmitEditing={submitDisable}
+                  returnKeyType="done"
+                />
+                <Button
+                  title={t("account.confirmDisableAuthenticator")}
+                  disabled={busy}
+                  loading={disable.isPending}
+                  onPress={submitDisable}
+                />
+                <Button
+                  title={t("account.cancelDisable")}
+                  secondary
+                  disabled={busy}
+                  onPress={() => {
+                    setConfirmDisable(false);
+                    setDisableCode("");
+                    setLocalError(null);
+                    disable.reset();
+                  }}
+                />
+              </View>
+            ) : (
+              <Button
+                title={t("account.disableAuthenticator")}
+                secondary
+                disabled={busy}
+                onPress={() => {
+                  setConfirmDisable(true);
+                  setLocalError(null);
+                }}
+              />
+            )
+          ) : (
+            <Button
+              title={
+                totp?.pending
+                  ? t("account.finishAuthenticatorSetup")
+                  : t("account.setUpAuthenticator")
+              }
+              secondary
+              disabled={busy}
+              loading={begin.isPending}
+              onPress={startEnrollment}
+            />
+          )}
+          {actionError && <StatusMessage tone="error" message={actionError} />}
+        </>
+      )}
+    </View>
   );
 }
 

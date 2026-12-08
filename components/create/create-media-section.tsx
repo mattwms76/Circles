@@ -1,6 +1,6 @@
 import { SPACE } from "../../lib/ui-scales";
 import { controlAccessibilityProps } from "../../lib/control-accessibility";
-import { View, Pressable, Platform } from "react-native";
+import { View, Pressable, Platform, ScrollView } from "react-native";
 import { Image } from "@/components/media-image";
 import { Button, C, Icon, s, T } from "@/components/circles-ui";
 import { RecordedVideoPreview } from "@/components/recorded-video-preview";
@@ -12,6 +12,7 @@ export function CreateMediaSection({
   clearSelectedMedia,
   creationIssue,
   draftEditingLocked,
+  extraAssets,
   foreground,
   isDraftLocked,
   maxUploadMb,
@@ -20,6 +21,7 @@ export function CreateMediaSection({
   recordVideo,
   recordedDraft,
   recorderScope,
+  removeExtraAsset,
   retakeRecordedVideo,
 }: Pick<
   CreateComposer,
@@ -27,6 +29,7 @@ export function CreateMediaSection({
   | "clearSelectedMedia"
   | "creationIssue"
   | "draftEditingLocked"
+  | "extraAssets"
   | "foreground"
   | "isDraftLocked"
   | "maxUploadMb"
@@ -35,6 +38,7 @@ export function CreateMediaSection({
   | "recordVideo"
   | "recordedDraft"
   | "recorderScope"
+  | "removeExtraAsset"
   | "retakeRecordedVideo"
 >) {
   return (
@@ -130,7 +134,7 @@ export function CreateMediaSection({
               <Image
                 accessible={false}
                 source={{ uri: asset.uri }}
-                style={{ width: "100%", height: 210 }}
+                style={{ width: "100%", aspectRatio: 1.38 }}
                 contentFit="cover"
               />
               <T style={{ padding: 12, color: C.action, fontSize: 12 }}>
@@ -162,6 +166,63 @@ export function CreateMediaSection({
           )}
         </Pressable>
       )}
+      {mode === "post" &&
+        asset &&
+        asset.type !== "video" &&
+        extraAssets.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              gap: SPACE[10],
+              alignItems: "center",
+            }}
+          >
+            {extraAssets.map((extra, index) => (
+              <View
+                key={`${extra.uri}:${index}`}
+                style={{ width: 72, height: 72 }}
+              >
+                <Image
+                  accessible={false}
+                  source={{ uri: extra.uri }}
+                  style={{
+                    width: 72,
+                    height: 72,
+                    borderRadius: 12,
+                    backgroundColor: C.paper,
+                  }}
+                  contentFit="cover"
+                />
+                <Pressable
+                  onPress={() => {
+                    if (!draftEditingLocked()) removeExtraAsset(index);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("create.removePhoto")}
+                  {...controlAccessibilityProps({ disabled: isDraftLocked })}
+                  disabled={isDraftLocked}
+                  hitSlop={8}
+                  style={{
+                    position: "absolute",
+                    top: 4,
+                    right: 4,
+                    width: 22,
+                    height: 22,
+                    borderRadius: 11,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: C.paper,
+                    opacity: isDraftLocked ? 0.55 : 1,
+                  }}
+                >
+                  <Icon name="close" color={C.muted} size={14} />
+                </Pressable>
+              </View>
+            ))}
+          </ScrollView>
+        )}
       {mode !== "live" && asset && asset.type !== "video" && (
         <Button
           title={t("create.removePhoto")}

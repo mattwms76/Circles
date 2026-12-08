@@ -21,6 +21,9 @@ describe("narrow-layout escape routes", () => {
       "/live",
       "/live/9",
       "/updates",
+      "/account/security",
+      "/account/confirmed",
+      "/account/graduation",
     ]) {
       expect(needsShellBackControl(route), route).toBe(true);
     }
@@ -46,6 +49,7 @@ describe("narrow-layout escape routes", () => {
     expect(shellBackFallback("/circle/4")).toBe("/circles");
     expect(shellBackFallback("/person/2")).toBe("/discover");
     expect(shellBackFallback("/moderation/4")).toBe("/circle/4");
+    expect(shellBackFallback("/account/security")).toBe("/profile");
     expect(shellBackFallback("/messages")).toBe("/");
   });
 

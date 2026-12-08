@@ -2,6 +2,7 @@ import { controlAccessibilityProps } from "../../lib/control-accessibility";
 import { Pressable, Share, View } from "react-native";
 import { C, Icon, IconButton, s, T } from "../circles-ui";
 import type { PostCardModel } from "../../hooks/post-card/use-post-card";
+import { identityTextStyle } from "../../hooks/post-card/shared";
 import { postShareMessage } from "../../lib/post-link";
 import { t } from "../../lib/i18n";
 
@@ -149,7 +150,7 @@ export function PostCardActionBar({
           loading={actionBusy || save.isPending}
         />
       </View>
-      <T style={{ fontSize: 14, lineHeight: 21 }}>
+      <T style={[{ fontSize: 14, lineHeight: 21 }, identityTextStyle]}>
         <T style={{ fontSize: 14, lineHeight: 21, fontWeight: "700" }}>
           {post.author.name.split(" ")[0]}{" "}
         </T>

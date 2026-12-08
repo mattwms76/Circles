@@ -632,6 +632,9 @@ export async function postOutputWithDb(
   const mediaPoster =
     post.mediaType === "video" ? await loadPostVideoPoster(db, post.id) : null;
   const mediaAlt = post.media ? await loadPostMediaAlt(db, post.id) : null;
+  const { loadPostExtraMedia } = await import("./post-extra-media");
+  const mediaExtras =
+    post.mediaType === "photo" ? await loadPostExtraMedia(db, post.id) : [];
 
   return {
     id: post.id,
@@ -643,6 +646,7 @@ export async function postOutputWithDb(
     mediaType: post.mediaType,
     ...(mediaPoster ? { mediaPoster } : {}),
     ...(mediaAlt ? { mediaAlt } : {}),
+    ...(mediaExtras.length ? { mediaExtras } : {}),
     likes: countValue(likesResult[0]?.total),
     comments: countValue(commentsResult[0]?.total),
     liked: likedRows.length > 0,

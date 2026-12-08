@@ -1,4 +1,5 @@
 import type { RemovedContentHold } from "./removed-content-hold";
+import type { ModerationAction, ModerationAppeal } from "./moderation";
 import type { Post } from "./social";
 
 export const ACTIVITY_ID_MAX = 2_147_483_647;
@@ -11,6 +12,8 @@ export const ACTIVITY_KINDS = [
   "moderation_post_removed",
   "moderation_appeal_received",
   "moderation_appeal_decided",
+  "message_request",
+  "message_request_accepted",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 export type ActivityCursor = { beforeId: number };
@@ -51,9 +54,15 @@ export type ActivityTarget = {
         circleId: number;
         canAppeal: boolean;
         appealStatus: "pending" | "upheld" | "overturned" | null;
+        /** Author-visible appeal row; null when none has been filed. */
+        appeal: ModerationAppeal | null;
+        /** Case decisions the author may see (reviewer identity stripped). */
+        history: ModerationAction[];
         /** The 90-day hold on the removed post; null when not tracked. */
         hold: RemovedContentHold | null;
       }
+    | { type: "person"; userId: number }
+    | { type: "conversation"; conversationId: number }
     | null;
 };
 export type ActivityWriteResult = { viewerId: number; success: true };

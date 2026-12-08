@@ -18,10 +18,10 @@ import { buttonVisualTokens } from "@/lib/ui-accessibility";
 import { LiveAvatarRing } from "@/components/live-avatar-ring";
 import { formatRelativeTime } from "../lib/relative-time";
 
-import { C, useResolvedColorValue } from "../lib/circles-theme";
+import { C, SCRIM, useResolvedColorValue } from "../lib/circles-theme";
 import { TYPE, SPACE, textMetrics, type TypeRole } from "../lib/ui-scales";
 import { t } from "../lib/i18n";
-export { C, TYPE, SPACE };
+export { C, SCRIM, TYPE, SPACE };
 export {
   CIRCLES_PALETTES,
   resolveColor,

@@ -292,13 +292,19 @@ export default function MessagesScreen() {
                 </View>
                 <View
                   style={{
-                    width: 44,
-                    flexShrink: 0,
+                    minWidth: 44,
+                    maxWidth: 72,
+                    flexShrink: 1,
                     alignItems: "flex-end",
                     gap: SPACE[8],
                   }}
                 >
-                  <T variant="meta" style={{ color: C.muted }}>
+                  <T
+                    variant="meta"
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={{ color: C.muted }}
+                  >
                     {ago(conversation.updatedAt)}
                   </T>
                   {conversation.unread > 0 && (

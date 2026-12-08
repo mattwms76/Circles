@@ -1,6 +1,7 @@
 export const create = {
   momentSavedWillSendWhenBack:
     "Saved. Your moment will be shared when you’re back online.",
+  uploadingMedia: "Uploading your media…",
   uploadingMediaPercent: "Uploading your media… {percent}%",
   cancelUpload: "Cancel upload",
   uploadCancelledDraftKept: "Upload cancelled. Your draft is kept.",

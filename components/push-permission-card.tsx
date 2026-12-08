@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Linking, View } from "react-native";
 
 import { Button, C, Heading, T, s } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { trpc } from "@/lib/trpc";
 
 import {
@@ -20,6 +21,7 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
   const utils = trpc.useUtils();
   const [state, setState] = useState<PushPermissionState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -33,11 +35,14 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
 
   const turnOn = useCallback(async () => {
     setBusy(true);
+    setError(null);
     try {
       await enablePushNotifications(
         (input) => utils.client.push.register.mutate(input),
         viewerId,
       );
+    } catch {
+      setError(t("activity.weCouldntEnablePhoneNotifications"));
     } finally {
       setState(await getPushPermissionState());
       setBusy(false);
@@ -58,6 +63,7 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
             ? t("activity.phoneNotificationsBlocked")
             : t("activity.phoneNotificationsExplain")}
       </T>
+      {error ? <StatusMessage tone="error" message={error} /> : null}
       {state === "undetermined" ? (
         <Button
           title={t("activity.turnOnPhoneNotifications")}
@@ -71,6 +77,15 @@ export function PushPermissionCard({ viewerId }: { viewerId: number }) {
           title={t("activity.openPhoneSettings")}
           secondary
           onPress={() => void Linking.openSettings()}
+        />
+      ) : null}
+      {error && state === "undetermined" ? (
+        <Button
+          title={t("common.tryAgain")}
+          secondary
+          onPress={() => void turnOn()}
+          loading={busy}
+          disabled={busy}
         />
       ) : null}
     </View>

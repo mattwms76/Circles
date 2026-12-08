@@ -143,7 +143,15 @@ export function AppealSection({
             ? t("moderation.thisAppealWasReviewedAndThe")
             : t("moderation.thisAppealWasReviewedAndThe2")}
       </T>
+      <T style={styles.muted}>
+        {t("moderation.appealFiled", { when: ago(appeal.createdAt) })}
+      </T>
       <T style={styles.historyNote}>{appeal.reason}</T>
+      {appeal.decidedAt ? (
+        <T style={styles.muted}>
+          {t("moderation.appealDecided", { when: ago(appeal.decidedAt) })}
+        </T>
+      ) : null}
       {appeal.decisionNote ? (
         <T style={styles.muted}>
           {t("moderation.reviewerNote", { decisionNote: appeal.decisionNote })}

@@ -27,6 +27,7 @@ import {
   APP_SHELL_MAX_WIDTH,
   APP_SHELL_RAIL_WIDTH,
 } from "@/lib/app-shell-layout";
+import { appShellContentBottomPadding } from "@/lib/auth-layout";
 import { SPACE } from "../lib/ui-scales";
 import { startConnectivityProbe } from "../lib/connectivity";
 import { useConnectivity } from "../hooks/use-connectivity";
@@ -364,7 +365,7 @@ export function AppShell({
                 maxWidth: "100%",
                 borderWidth: 1,
                 borderColor: C.border,
-                backgroundColor: "#F1F2EB",
+                backgroundColor: C.sage,
                 borderRadius: 30,
                 paddingHorizontal: 17,
                 paddingVertical: 11,
@@ -648,7 +649,11 @@ export function AppShell({
               }
               contentContainerStyle={{
                 padding: gutter,
-                paddingBottom: Math.max(32, insets.bottom + 16),
+                paddingBottom: appShellContentBottomPadding({
+                  pathname: path,
+                  windowWidth: width,
+                  insets,
+                }),
                 width: "100%",
                 maxWidth: 760,
                 alignSelf: "center",
@@ -976,7 +981,7 @@ export function CommunitySidebar() {
         <View
           style={{
             alignSelf: "flex-start",
-            backgroundColor: "#FAFCF7",
+            backgroundColor: C.paper,
             borderRadius: 8,
             padding: 8,
           }}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   T,
   s,
 } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { trpc } from "@/lib/trpc";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { confirmAction } from "../../lib/confirm-action";
@@ -24,6 +25,14 @@ import {
   type CircleEvent,
   type CircleEventRsvp,
 } from "../../shared/circle-events";
+
+function scrollFocusedFieldIntoView(event: { target?: unknown }) {
+  if (Platform.OS !== "web") return;
+  const target = event.target as {
+    scrollIntoView?: (options?: ScrollIntoViewOptions) => void;
+  } | null;
+  target?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+}
 
 function formatEventWhen(startsAt: string, endsAt: string | null): string {
   const start = new Date(startsAt);
@@ -242,6 +251,7 @@ export function CircleEventsTab({
             value={title}
             onChangeText={setTitle}
             maxLength={CIRCLE_EVENT_TITLE_MAX}
+            onFocus={scrollFocusedFieldIntoView}
           />
           <Input
             label={t("circle.eventWhen")}
@@ -250,6 +260,7 @@ export function CircleEventsTab({
             placeholder={t("circle.eventWhenHint")}
             autoCapitalize="none"
             autoCorrect={false}
+            onFocus={scrollFocusedFieldIntoView}
           />
           <Input
             label={t("circle.eventEnds")}
@@ -258,12 +269,14 @@ export function CircleEventsTab({
             placeholder={t("circle.eventWhenHint")}
             autoCapitalize="none"
             autoCorrect={false}
+            onFocus={scrollFocusedFieldIntoView}
           />
           <Input
             label={t("circle.eventWhere")}
             value={where}
             onChangeText={setWhere}
             maxLength={CIRCLE_EVENT_LOCATION_MAX}
+            onFocus={scrollFocusedFieldIntoView}
           />
           <Input
             label={t("circle.eventDetails")}
@@ -271,8 +284,11 @@ export function CircleEventsTab({
             onChangeText={setDetails}
             maxLength={CIRCLE_EVENT_DESCRIPTION_MAX}
             multiline
+            onFocus={scrollFocusedFieldIntoView}
           />
-          {formError ? <T style={{ color: C.coral }}>{formError}</T> : null}
+          {formError ? (
+            <StatusMessage tone="error" message={formError} />
+          ) : null}
           <Button
             title={
               create.isPending
@@ -285,7 +301,9 @@ export function CircleEventsTab({
           />
         </View>
       ) : null}
-      {actionError ? <T style={{ color: C.coral }}>{actionError}</T> : null}
+      {actionError ? (
+        <StatusMessage tone="error" message={actionError} />
+      ) : null}
       {list}
     </View>
   );

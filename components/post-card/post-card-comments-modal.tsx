@@ -16,6 +16,7 @@ import {
   Empty,
   IconButton,
   Loading,
+  SCRIM,
   s,
   T,
 } from "../circles-ui";
@@ -73,7 +74,7 @@ export function PostCardCommentsModal({
         <View
           style={{
             flex: 1,
-            backgroundColor: "#19201B88",
+            backgroundColor: SCRIM,
             justifyContent: "flex-end",
             alignItems: "center",
           }}
@@ -98,7 +99,7 @@ export function PostCardCommentsModal({
                 gap: 16,
                 paddingHorizontal: 20,
                 paddingTop: 20,
-                paddingBottom: Math.max(20, insets.bottom + 12),
+                paddingBottom: 16,
               }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
@@ -215,55 +216,60 @@ export function PostCardCommentsModal({
                   )}
                 </View>
               )}
-              <View
-                style={[
-                  s.row,
-                  {
-                    gap: 10,
-                    borderTopWidth: 1,
-                    borderColor: C.border,
-                    paddingTop: 15,
-                  },
-                ]}
-              >
-                <TextInput
-                  value={commentText}
-                  onChangeText={setCommentText}
-                  editable={actionsAvailable && !isCommentSubmitting}
-                  placeholder={t("feed.addToTheConversation")}
-                  placeholderTextColor={C.muted}
-                  accessibilityLabel={t("feed.commentText")}
-                  style={{
-                    flex: 1,
-                    minWidth: 0,
-                    minHeight: 44,
-                    paddingHorizontal: 12,
-                    paddingVertical: 11,
-                    backgroundColor: C.bg,
-                    borderRadius: 12,
-                    ...TYPE.body,
-                    color: C.ink,
-                  }}
-                />
-                <IconButton
-                  icon="arrow-up-circle"
-                  color={C.coral}
-                  size={32}
-                  disabled={
-                    actionBusy || isCommentSubmitting || !commentText.trim()
-                  }
-                  loading={actionBusy || isCommentSubmitting}
-                  onPress={submitComment}
-                  label={
-                    isCommentSubmitting
-                      ? t("feed.sendingComment")
-                      : commentText.trim()
-                        ? t("feed.sendComment")
-                        : t("feed.enterACommentToSend")
-                  }
-                />
-              </View>
             </ScrollView>
+            <View
+              style={[
+                s.row,
+                {
+                  gap: 10,
+                  borderTopWidth: 1,
+                  borderColor: C.border,
+                  paddingHorizontal: 20,
+                  paddingTop: 15,
+                  paddingBottom: Math.max(20, insets.bottom + 12),
+                  backgroundColor: C.paper,
+                },
+              ]}
+            >
+              <TextInput
+                value={commentText}
+                onChangeText={setCommentText}
+                editable={actionsAvailable && !isCommentSubmitting}
+                placeholder={t("feed.addToTheConversation")}
+                placeholderTextColor={C.muted}
+                accessibilityLabel={t("feed.commentText")}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: 44,
+                  paddingHorizontal: 12,
+                  paddingVertical: 11,
+                  backgroundColor: C.bg,
+                  borderWidth: 1,
+                  borderColor: C.controlBorder,
+                  borderRadius: 12,
+                  ...TYPE.body,
+                  color: C.ink,
+                }}
+              />
+              <IconButton
+                icon="arrow-up-circle"
+                color={C.coral}
+                size={32}
+                disabled={
+                  actionBusy || isCommentSubmitting || !commentText.trim()
+                }
+                loading={actionBusy || isCommentSubmitting}
+                onPress={submitComment}
+                label={
+                  isCommentSubmitting
+                    ? t("feed.sendingComment")
+                    : commentText.trim()
+                      ? t("feed.sendComment")
+                      : t("feed.enterACommentToSend")
+                }
+              />
+            </View>
           </View>
         </View>
       </KeyboardAvoidingView>
