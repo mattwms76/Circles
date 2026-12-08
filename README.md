@@ -2,7 +2,26 @@
 
 Circles is an Expo / React Native / TypeScript mobile social app for iOS and Android, with a responsive Expo Web preview. Its coral-and-porcelain interface combines a photo-led feed, people discovery, joinable circles, member feeds, group conversations, private messaging and actual peer-to-peer live video.
 
-Author: Grok.
+## Built with Grok
+
+I (Matthew Williams) built Circles mainly with Grok and Grok Build, with some work from Cursor Agent and from other tools the history still names.
+
+Most commits on `main` are authored by Grok (`noreply@x.ai`). Many later commits include a `Co-authored-by: Grok` or `Co-authored-by: Grokbuild` trailer, and Cursor Agent authored some commits. A `.mailmap` file keeps the maintainer name consistent. Git history is the record; this section does not quote commit counts.
+
+## How Grok was used
+
+Grok Build agents wrote code via pull requests. I directed that work and reviewed it before it landed on `main`. Session notes are not in the repository (`.grok/` and `GROK.md` are gitignored).
+
+### Work a reviewer can open
+
+Grok for Builders asks for a public repository and links to the work. These are the public ones:
+
+- Repository: https://github.com/mattwms76/Circles
+- Project page: https://mattwms76.github.io/Circles/
+- Companion console: https://github.com/mattwms76/Circles-Admin
+- Licence: [MIT](LICENSE)
+
+There is no separate public session-log URL. `.grok/` and `GROK.md` stay gitignored. The pull requests on this repository are the build record.
 
 ## Running the app
 
