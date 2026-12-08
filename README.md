@@ -2,8 +2,7 @@
 
 A mobile social app for iOS, Android and the web, built around joinable interest communities called circles.
 
-<!-- TODO: add 2–4 screenshots or a short screen recording, e.g. Home feed, a circle page, Live.
-     No screenshots are committed in the repo yet. -->
+> **Screenshots:** none are included yet. Every Circles screen needs a signed-in session against a Supabase backend, so a build run without that backend only shows its error states. See [Getting started](#getting-started) to run it with your own backend.
 
 ## What it is
 
@@ -110,7 +109,7 @@ Circles is in active development and has not been released to the App Store or G
 - Signed store builds and store submission. The application ID `com.circlesapp.circles` is a placeholder.
 - Starter photography was collected through image search and should be replaced with licensed images before a commercial launch.
 
-<!-- TODO: live demo link, if there is a public deployment. None was found in the repo. -->
+There is no public deployment of Circles yet. See [Getting started](#getting-started) to run it locally.
 
 ## Documentation
 
