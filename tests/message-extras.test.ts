@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,7 +7,11 @@ import {
   isMessageReactionEmoji,
 } from "../shared/message-reactions";
 import { replyExcerpt, summarizeReactions } from "../server/message-extras";
-import { messageSeenByCount } from "../server/social-message-rules";
+import {
+  approvedForReceipt,
+  messageSeenByCount,
+  realtimeRecipientIds,
+} from "../server/social-message-rules";
 
 describe("message reactions", () => {
   it("only accepts the fixed emoji set", () => {
@@ -70,5 +75,55 @@ describe("Seen by N", () => {
   it("is only shown to the author of a circle message", () => {
     expect(messageSeenByCount({ ...base, viewerId: 2 })).toBeUndefined();
     expect(messageSeenByCount({ ...base, kind: "direct" })).toBeUndefined();
+  });
+
+  it("does not count someone who left the circle", () => {
+    const active = new Set([2]);
+    const participants = [
+      {
+        userId: 2,
+        lastReadMessageId: 10,
+        approved: approvedForReceipt("circle", 2, active),
+      },
+      {
+        userId: 3,
+        lastReadMessageId: 10,
+        approved: approvedForReceipt("circle", 3, active),
+      },
+    ];
+    expect(approvedForReceipt("direct", 3, active)).toBe(true);
+    expect(messageSeenByCount({ ...base, participants })).toBe(1);
+  });
+});
+
+describe("conversation realtime audience", () => {
+  it("skips the sender, former members, and people who cannot be notified", () => {
+    expect(
+      realtimeRecipientIds({
+        senderId: 1,
+        participantIds: [1, 2, 3, 4],
+        approvedMemberIds: new Set([1, 2, 4]),
+        notifiableIds: new Set([2, 3]),
+      }),
+    ).toEqual([2]);
+    expect(
+      realtimeRecipientIds({
+        senderId: 1,
+        participantIds: [1, 2],
+        approvedMemberIds: null,
+        notifiableIds: new Set([2]),
+      }),
+    ).toEqual([2]);
+  });
+
+  it("uses one audience for a sent message and a reaction", () => {
+    const extras = readFileSync("server/message-extras.ts", "utf8");
+    const thread = readFileSync("server/social-messages-thread.ts", "utf8");
+    expect(extras).toContain("conversationRealtimeAudience");
+    expect(extras).toContain("realtimeRecipientIds");
+    expect(thread).toContain("conversationRealtimeAudience");
+    expect(thread).toContain("realtimeRecipientIds");
+    expect(thread).not.toMatch(/approved:\s*true/);
+    expect(thread).toContain("approvedForReceipt");
   });
 });

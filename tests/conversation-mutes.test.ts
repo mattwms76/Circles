@@ -24,9 +24,9 @@ describe("conversation mutes", () => {
       thread.indexOf("const muted = await mutedUserIds"),
     );
     expect(loop.indexOf("publishRealtime")).toBeLessThan(
-      loop.indexOf("muted.has(other.userId)"),
+      loop.indexOf("muted.has(recipientId)"),
     );
-    expect(loop.indexOf("muted.has(other.userId)")).toBeLessThan(
+    expect(loop.indexOf("muted.has(recipientId)")).toBeLessThan(
       loop.indexOf("notifyUserPush"),
     );
   });

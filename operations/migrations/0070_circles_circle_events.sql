@@ -1,5 +1,5 @@
 -- Circle events and RSVPs
--- Events that owners and moderators schedule in a circle, and members' going / maybe / no replies. Not yet applied.
+-- Events that owners and moderators schedule in a circle, and members' going / maybe / no replies. APPLIED live on 8 Dec 2026 with postgres owner approval. Do not run it again.
 -- Requires postgres owner approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1' in the session.
 --
 -- Rollback: DROP TABLE circles_app."circleEventRsvps", circles_app."circleEvents". Circles are unaffected.

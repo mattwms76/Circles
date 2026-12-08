@@ -45,6 +45,7 @@ const TAB_KEYS: Record<string, PlainMessageKey> = {
   Home: "tabs.home",
   Feed: "tabs.feed",
   Members: "tabs.members",
+  Events: "tabs.events",
   About: "tabs.about",
   Manage: "tabs.manage",
   Moments: "tabs.moments",

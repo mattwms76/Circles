@@ -49,7 +49,14 @@ describe("o3 Circle/profile responsive source contracts", () => {
     expect(circle).toContain('flexWrap: "wrap"');
     expect(circle).not.toContain('accessibilityHint="Swipe sideways');
     expect(circle).not.toContain("<ScrollView");
-    for (const label of ["Home", "Feed", "Members", "About", "Manage"])
+    for (const label of [
+      "Home",
+      "Feed",
+      "Members",
+      "Events",
+      "About",
+      "Manage",
+    ])
       expect(circle).toContain(`"${label}"`);
   });
 

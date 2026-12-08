@@ -9,7 +9,7 @@ import {
   messageReactions,
   messageReplies,
 } from "../drizzle/message-extras-schema";
-import { conversationParticipants, messages } from "../drizzle/schema";
+import { messages } from "../drizzle/schema";
 import {
   isMessageReactionEmoji,
   MESSAGE_REPLY_EXCERPT_LENGTH,
@@ -21,10 +21,15 @@ import type {
 import { notTakenDownSql, viewerCanSeeUserSql } from "./age-space";
 import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { filterNotifiableRecipients } from "./dm-safety-service";
 import { publishRealtime } from "./realtime-bus";
 import { requireDb } from "./require-db";
 import { displayProfileWithDb } from "./social-core";
-import { assertConversationAccess } from "./social-messages-access";
+import { realtimeRecipientIds } from "./social-message-rules";
+import {
+  assertConversationAccess,
+  conversationRealtimeAudience,
+} from "./social-messages-access";
 
 type ExtrasDatabase = CirclesDatabase | CirclesTransaction;
 
@@ -251,13 +256,21 @@ export async function setMessageReaction(
       .where(eq(messageReactions.messageId, input.messageId));
     return summarizeReactions(rows, userId).get(input.messageId) ?? [];
   });
-  const others = await db
-    .select({ userId: conversationParticipants.userId })
-    .from(conversationParticipants)
-    .where(eq(conversationParticipants.conversationId, input.conversationId));
-  for (const other of others) {
-    if (other.userId === userId) continue;
-    publishRealtime(other.userId, {
+  const audience = await conversationRealtimeAudience(db, input.conversationId);
+  const notifiable = new Set(
+    await filterNotifiableRecipients(
+      db,
+      userId,
+      audience.participantIds.filter((id) => id !== userId),
+    ),
+  );
+  for (const recipientId of realtimeRecipientIds({
+    senderId: userId,
+    participantIds: audience.participantIds,
+    approvedMemberIds: audience.approvedMemberIds,
+    notifiableIds: notifiable,
+  })) {
+    publishRealtime(recipientId, {
       type: "message",
       conversationId: input.conversationId,
       messageId: input.messageId,

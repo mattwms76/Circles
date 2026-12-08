@@ -5,6 +5,19 @@ export const OFFLINE_DRAFT_OUTBOX_STORAGE_KEY =
 export const OFFLINE_DRAFT_MAX_ITEMS = 25;
 export const OFFLINE_DRAFT_MAX_TEXT_LENGTH = 5_000;
 
+/** The comment mutation a queued draft sends. The draft id is the idempotency key. */
+export function queuedCommentPayload(item: {
+  id: string;
+  postId: number;
+  text: string;
+}) {
+  return {
+    postId: item.postId,
+    text: item.text,
+    clientCommentId: item.id,
+  };
+}
+
 export type OfflineDraftItem =
   | {
       id: string;

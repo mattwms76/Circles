@@ -147,6 +147,13 @@ vi.mock("@/lib/trpc", () => {
       refetch: vi.fn(),
     }),
   });
+  const idleMutation = () => ({
+    useMutation: () => ({
+      mutate: vi.fn(),
+      mutateAsync: vi.fn(async () => ({})),
+      isPending: false,
+    }),
+  });
   const mutation = (name: keyof typeof fixture.mutate) => ({
     useMutation: () => ({
       mutate: (
@@ -184,6 +191,18 @@ vi.mock("@/lib/trpc", () => {
         transferCircle: mutation("transferCircle"),
         deleteCircle: mutation("deleteCircle"),
         upload: mutation("upload"),
+        circleEvents: {
+          useQuery: () => ({
+            data: [],
+            isLoading: false,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+          }),
+        },
+        createCircleEvent: idleMutation(),
+        deleteCircleEvent: idleMutation(),
+        rsvpCircleEvent: idleMutation(),
       },
       circleHome: {
         get: {
@@ -277,7 +296,7 @@ describe("Circle screen characterisation", () => {
     expect(snapshotTree(tree)).toMatchSnapshot();
   });
 
-  for (const label of ["Feed", "Members", "About"]) {
+  for (const label of ["Feed", "Members", "Events", "About"]) {
     it(`renders the ${label} tab`, async () => {
       const tree = await open();
       await openTab(tree, label);
@@ -325,6 +344,14 @@ describe("Circle screen characterisation", () => {
     expect(snapshotTree(tree)).toMatchSnapshot();
     await openTab(tree, "Members");
     expect(snapshotTree(tree)).toMatchSnapshot();
+    await openTab(tree, "Events");
+    expect(
+      byType(
+        tree,
+        "Empty",
+        (n) => n.props.title === "A little space, just for members.",
+      ),
+    ).toHaveLength(1);
   });
 
   it("opens the circle chat and post composer for a member", async () => {
@@ -353,6 +380,20 @@ describe("Circle screen characterisation", () => {
         member(72, "Bo", "member"),
         member(73, "Cy", "pending"),
       ];
+    });
+
+    it("shows the event form to an owner", async () => {
+      const tree = await open();
+      await openTab(tree, "Events");
+      expect(
+        byType(tree, "Button", (n) => n.props.title === "Schedule event"),
+      ).toHaveLength(1);
+      expect(
+        byType(tree, "Input", (n) => n.props.label === "When"),
+      ).toHaveLength(1);
+      expect(
+        byType(tree, "Empty", (n) => n.props.title === "Nothing coming up."),
+      ).toHaveLength(1);
     });
 
     it("renders the Manage tab with member and post controls", async () => {

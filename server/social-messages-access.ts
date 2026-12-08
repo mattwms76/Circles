@@ -3,11 +3,12 @@
  * social-service.ts remains the public entry point and re-exports this
  * module's public API; behaviour is unchanged.
  */
-import { and, asc, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import {
   conversationParticipants,
   conversations,
+  memberships,
   messages,
 } from "../drizzle/schema";
 import type { Conversation } from "../shared/social";
@@ -23,6 +24,7 @@ import { hasDirectMessageConsent } from "./dm-safety-service";
 import { circleRowOrThrow } from "./social-circles";
 import type { Database, SocialTransaction } from "./social-core";
 import {
+  APPROVED_ROLES,
   countValue,
   DEFAULT_AVATAR,
   displayProfileWithDb,
@@ -324,6 +326,45 @@ async function conversationOutputWithDb(
     lastMessage: messagePreview(lastRows[0]),
     updatedAt: toIso(conversation.updatedAt),
     unread: countValue(unreadRows[0]?.total),
+  };
+}
+
+/**
+ * Participant rows for a conversation, plus the approved members when it belongs to a circle.
+ * Sending a message and reacting to one both start from this set, so a former member is not
+ * told the conversation is still active.
+ */
+export async function conversationRealtimeAudience(
+  db: Database | SocialTransaction,
+  conversationId: number,
+): Promise<{
+  participantIds: number[];
+  approvedMemberIds: ReadonlySet<number> | null;
+}> {
+  const conversationRows = await db
+    .select({ circleId: conversations.circleId })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .limit(1);
+  const circleId = conversationRows[0]?.circleId ?? null;
+  const participants = await db
+    .select({ userId: conversationParticipants.userId })
+    .from(conversationParticipants)
+    .where(eq(conversationParticipants.conversationId, conversationId));
+  const participantIds = participants.map((row) => row.userId);
+  if (!circleId) return { participantIds, approvedMemberIds: null };
+  const members = await db
+    .select({ userId: memberships.userId })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.circleId, circleId),
+        inArray(memberships.role, APPROVED_ROLES),
+      ),
+    );
+  return {
+    participantIds,
+    approvedMemberIds: new Set(members.map((member) => member.userId)),
   };
 }
 

@@ -9,7 +9,6 @@ import {
   circleEventRsvps,
   circleEvents,
 } from "../drizzle/circle-events-schema";
-import { profiles, users } from "../drizzle/schema";
 import {
   CIRCLE_EVENT_DESCRIPTION_MAX,
   CIRCLE_EVENT_LINGER_HOURS,
@@ -26,6 +25,7 @@ import type { CirclesDatabase, CirclesTransaction } from "./db";
 import {
   canModerateCircle,
   canReadCircleContent,
+  displayProfileWithDb,
   isApprovedCircleRole,
   lockCircleAccessForProtectedMutation,
   lockCircleAccessForProtectedRead,
@@ -111,12 +111,8 @@ export async function listCircleEvents(
         location: circleEvents.location,
         startsAt: circleEvents.startsAt,
         endsAt: circleEvents.endsAt,
-        creatorName: profiles.name,
-        creatorUserName: users.name,
       })
       .from(circleEvents)
-      .innerJoin(users, eq(users.id, circleEvents.creatorId))
-      .leftJoin(profiles, eq(profiles.userId, circleEvents.creatorId))
       .where(
         and(
           eq(circleEvents.circleId, circleId),
@@ -126,6 +122,11 @@ export async function listCircleEvents(
       .orderBy(asc(circleEvents.startsAt), asc(circleEvents.id))
       .limit(CIRCLE_EVENT_MAX_UPCOMING + 10);
     if (!rows.length) return [];
+    const creatorNames = new Map<number, string>();
+    for (const creatorId of new Set(rows.map((row) => row.creatorId))) {
+      const profile = await displayProfileWithDb(tx, creatorId, viewerId);
+      creatorNames.set(creatorId, profile.name);
+    }
     const replies = await tx
       .select({
         eventId: circleEventRsvps.eventId,
@@ -152,10 +153,7 @@ export async function listCircleEvents(
         location: row.location,
         startsAt: row.startsAt.toISOString(),
         endsAt: row.endsAt?.toISOString() ?? null,
-        creatorName:
-          row.creatorName?.trim() ||
-          row.creatorUserName?.trim() ||
-          "Circles member",
+        creatorName: creatorNames.get(row.creatorId) ?? "Circles member",
         going: replies.filter(
           (reply) => reply.eventId === row.id && reply.status === "going",
         ).length,

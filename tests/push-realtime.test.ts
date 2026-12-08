@@ -163,8 +163,8 @@ describe("push and realtime wiring", () => {
       "registerRealtimeRoutes(app)",
     );
     const social = socialServiceSource();
-    expect(social).toContain("publishRealtime(other.userId");
-    expect(social).toContain("notifyUserPush(other.userId");
+    expect(social).toContain("publishRealtime(recipientId");
+    expect(social).toContain("notifyUserPush(recipientId");
     const migration = read("operations/migrations/0036_device_push_tokens.sql");
     expect(migration).toContain("PREPARED ONLY");
   });

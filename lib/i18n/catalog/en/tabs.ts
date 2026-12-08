@@ -10,6 +10,7 @@ export const tabs = {
   home: "Home",
   feed: "Feed",
   members: "Members",
+  events: "Events",
   about: "About",
   manage: "Manage",
   manageRequests: "Requests ({count})",

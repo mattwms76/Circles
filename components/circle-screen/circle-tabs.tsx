@@ -28,6 +28,7 @@ export function CircleTabs({
         "Home",
         "Feed",
         "Members",
+        "Events",
         "About",
         ...(manageTabAvailable ? ["Manage"] : []),
       ].map((item) => {
