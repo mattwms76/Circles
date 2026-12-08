@@ -1,7 +1,6 @@
 {
   "name": "circles",
   "version": "1.0.0",
-  "private": true,
   "author": "Grok",
   "main": "expo-router/entry",
   "scripts": {
@@ -184,5 +183,5 @@
       "yaml@2.8.2": "2.8.3"
     }
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }
