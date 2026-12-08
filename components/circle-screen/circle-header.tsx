@@ -216,7 +216,7 @@ export function CircleHeader({
                         ? `https://${host}${circleInvitePath(invite.code)}`
                         : `circles:/${circleInvitePath(invite.code)}`;
                       void Share.share({
-                        message: `${circleShareMessage(group.name, circleId)}\n${link}`,
+                        message: `${t("circle.inviteCreated")}\n${circleShareMessage(group.name, circleId)}\n${link}\n${t("circle.copyInviteLink")}`,
                       }).catch(() => undefined);
                     },
                     onError: (error) => {

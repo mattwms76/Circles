@@ -271,21 +271,31 @@ export async function notifyUserPush(
       );
     if (rows.length === 0) return;
     // Fail-closed generic copy only — never the caller's private preview payload.
-    const [title, body] = await Promise.all([
-      localizeForMember(userId, "shell.circles2"),
-      localizeForMember(userId, "shell.openCirclesToCheckForUpdates"),
-    ]);
+    // Locale lookup must never block delivery: fall back to English on any error.
+    let title = "Circles";
+    let body = "Open Circles to check for updates.";
+    try {
+      const [localizedTitle, localizedBody] = await Promise.all([
+        localizeForMember(userId, "shell.circles2"),
+        localizeForMember(userId, "shell.openCirclesToCheckForUpdates"),
+      ]);
+      if (localizedTitle && localizedTitle !== "shell.circles2") {
+        title = localizedTitle;
+      }
+      if (
+        localizedBody &&
+        localizedBody !== "shell.openCirclesToCheckForUpdates"
+      ) {
+        body = localizedBody;
+      }
+    } catch {
+      // Keep English defaults.
+    }
     const summary = await sendExpoPush(
       rows.map((row) => row.expoPushToken),
       // Queued sends cannot be recalled after handover. Never expose private
       // previews, account IDs, resource IDs, or event kinds on this wire.
-      {
-        title: title === "shell.circles2" ? "Circles" : title,
-        body:
-          body === "shell.openCirclesToCheckForUpdates"
-            ? "Open Circles to check for updates."
-            : body,
-      },
+      { title, body },
     );
     for (const token of summary.invalidTokens) {
       await db

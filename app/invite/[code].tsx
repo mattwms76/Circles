@@ -90,11 +90,21 @@ export default function InviteLandingScreen() {
             ? t("circle.privateInviteBody", { name: invite.circleName })
             : t("circle.publicInviteBody", { name: invite.circleName })}
         </T>
+        {invite.expiresAt ? (
+          <T style={{ opacity: 0.75 }}>
+            {t("circle.inviteExpires", {
+              when: new Date(invite.expiresAt).toLocaleString(),
+            })}
+          </T>
+        ) : null}
         {invite.alreadyJoined ? (
-          <Button
-            title={t("circle.openCircle")}
-            onPress={() => router.replace(`/circle/${invite.circleId}`)}
-          />
+          <>
+            <T>{t("circle.alreadyAMember")}</T>
+            <Button
+              title={t("circle.openCircle")}
+              onPress={() => router.replace(`/circle/${invite.circleId}`)}
+            />
+          </>
         ) : (
           <Button
             title={t("circle.acceptInvite")}

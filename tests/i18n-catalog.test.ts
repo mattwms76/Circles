@@ -126,7 +126,12 @@ describe("English catalog", () => {
 
   it("does not keep unused messages", () => {
     // lib/i18n/labels.ts resolves stored values through quoted-key tables.
-    const sources = [...SOURCE_FILES, "lib/i18n/labels.ts"]
+    // Server push/digest localisation uses the same catalog via quoted keys.
+    const sources = [
+      ...SOURCE_FILES,
+      "lib/i18n/labels.ts",
+      ...globSync("server/**/*.ts").sort(),
+    ]
       .map((file) => readFileSync(file, "utf8"))
       .join("\n");
     const usedKeys = new Set(CALLS.map((call) => call.key));
