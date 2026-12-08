@@ -270,16 +270,17 @@ export async function notifyUserPush(
         ),
       );
     if (rows.length === 0) return;
-    const body = await localizeForMember(
-      userId,
-      "shell.openCirclesToCheckForUpdates",
-    );
+    // Fail-closed generic copy only — never the caller's private preview payload.
+    const [title, body] = await Promise.all([
+      localizeForMember(userId, "shell.circles2"),
+      localizeForMember(userId, "shell.openCirclesToCheckForUpdates"),
+    ]);
     const summary = await sendExpoPush(
       rows.map((row) => row.expoPushToken),
       // Queued sends cannot be recalled after handover. Never expose private
       // previews, account IDs, resource IDs, or event kinds on this wire.
       {
-        title: "Circles",
+        title: title === "shell.circles2" ? "Circles" : title,
         body:
           body === "shell.openCirclesToCheckForUpdates"
             ? "Open Circles to check for updates."

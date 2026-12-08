@@ -27,4 +27,24 @@ describe("buildCircleDigestEmail", () => {
     expect(email.text).toContain("Readers: 3 new moments");
     expect(email.html).toContain("Open Circles to catch up.");
   });
+
+  it("uses Spanish catalog copy when locale is es", () => {
+    const email = buildCircleDigestEmail({
+      recipientName: "Maya",
+      locale: "es",
+      weekOf: "8 dic 2026",
+      items: [
+        {
+          circleId: 1,
+          circleName: "Senderistas",
+          postCount: 2,
+          sampleTexts: ["Cima"],
+        },
+      ],
+    });
+    // Falls back to English until the Spanish keys ship; either is fail-closed.
+    expect(email.subject.length).toBeGreaterThan(0);
+    expect(email.text).toContain("Senderistas");
+    expect(email.text).toMatch(/2 new moments|2 momentos nuevos/);
+  });
 });

@@ -27,7 +27,6 @@ import { trackUpload } from "../../lib/upload-progress";
 import {
   nativeVideoTrimPreferred,
   videoTrimIssue,
-  VIDEO_TRIM_MAX_MS,
 } from "../../lib/video-trim";
 import { Platform } from "react-native";
 
