@@ -1,5 +1,6 @@
 -- Extra photos on a post (multi-photo moments).
--- PREPARED ONLY. Needs postgres owner approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
+-- APPLIED live on 8 Dec 2026 with postgres owner approval. Do not run it again.
+-- Required: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
 -- The first photo stays on posts.media; additional photos live here, ordered by position.
 -- The server probes for this table and skips extras until it exists (same pattern as 0058/0068).
 --

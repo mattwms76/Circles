@@ -1,5 +1,6 @@
 -- Opt-in TOTP (authenticator app) for Circles member accounts.
--- PREPARED ONLY. Needs postgres owner approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
+-- APPLIED live on 8 Dec 2026 with postgres owner approval. Do not run it again.
+-- Required: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
 -- Secrets are stored as base32; enrollment is incomplete until verifiedAt is set. Disabled rows
 -- are deleted. The server probes for this table and refuses enroll/verify until it exists.
 --

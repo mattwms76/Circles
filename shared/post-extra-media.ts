@@ -1,4 +1,4 @@
-/** Extra photos beyond the primary posts.media slot (migration 0073). */
+/** Extra photos beyond the primary posts.media slot (migration 0077). */
 export const POST_EXTRA_MEDIA_MAX = 9;
 
 /** Primary media plus extras, capped for API and client use. */

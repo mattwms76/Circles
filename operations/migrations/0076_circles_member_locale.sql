@@ -1,5 +1,6 @@
 -- Preferred UI locale for a member (en/es), used for push and known server error localisation.
--- PREPARED ONLY. Needs postgres owner approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
+-- APPLIED live on 8 Dec 2026 with postgres owner approval. Do not run it again.
+-- Required: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
 -- Additive column on profiles so unmigrated deployments keep working; the server probes and
 -- falls back to English when the column is missing or unset.
 --

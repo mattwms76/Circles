@@ -1,7 +1,6 @@
--- Message-request activity kinds. PREPARED ONLY — not applied live.
+-- Message-request activity kinds. APPLIED live on 8 Dec 2026 with postgres owner approval. Do not run it again.
 -- The app writes `message_request` (recipient) and `message_request_accepted` (sender)
 -- activity rows so tapping an Updates item opens the requester or the new conversation.
--- Until this replaces the activity kind check, those inserts fail and are rolled back.
 -- Requires postgres owner approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
 -- Existing rows already satisfy the wider list, so the constraint is validated immediately.
 -- Rollback: restore the previous kind list after deleting message_request* activity rows.

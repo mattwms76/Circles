@@ -89,7 +89,7 @@ type PostPublishInput = {
   clientPublishId?: string;
   /** A managed image upload shown before a video post plays (prepared migration 0058). */
   mediaPoster?: string;
-  /** Extra photos after the primary media (migration 0073). Videos cannot carry extras. */
+  /** Extra photos after the primary media (migration 0077). Videos cannot carry extras. */
   mediaExtras?: string[];
   /** The post answers the circle's active prompt; only then is it listed as a response. */
   promptResponse?: boolean;

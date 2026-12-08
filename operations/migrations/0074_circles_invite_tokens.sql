@@ -1,5 +1,6 @@
 -- Circle invite tokens for deep-link landing pages.
--- PREPARED ONLY. Needs postgres owner approval: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
+-- APPLIED live on 8 Dec 2026 with postgres owner approval. Do not run it again.
+-- Required: SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1'.
 -- Owners and moderators mint a short opaque code; redeeming it joins (or requests) the circle after
 -- the usual age-space and ban checks. Codes expire and have a use ceiling.
 --

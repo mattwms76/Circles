@@ -1,5 +1,5 @@
 /**
- * Extra photos on a post (migration 0073). Entry points probe for the table first and behave
+ * Extra photos on a post (migration 0077). Entry points probe for the table first and behave
  * as if every post has only its primary media until it exists, like post video posters / alts.
  */
 import { and, asc, eq, sql } from "drizzle-orm";

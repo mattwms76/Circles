@@ -51,6 +51,6 @@ describe("MSG-09 message request routing", () => {
     expect(sql).toContain("DBPOLICY_OWNER_APPROVED_V1");
     expect(sql).toContain("'message_request'");
     expect(sql).toContain("'message_request_accepted'");
-    expect(sql).toMatch(/PREPARED ONLY|not applied live/i);
+    expect(sql).toMatch(/APPLIED live/i);
   });
 });
