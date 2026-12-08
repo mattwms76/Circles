@@ -64,7 +64,9 @@ function normalizeHex(hex: string): string | null {
 function relativeLuminance(hex: string): number {
   const normalized = normalizeHex(hex);
   if (!normalized)
-    throw new Error(`Expected a three- or six-digit hex color, received ${hex}`);
+    throw new Error(
+      `Expected a three- or six-digit hex color, received ${hex}`,
+    );
   const value = normalized.slice(1);
   const red = Number.parseInt(value.slice(0, 2), 16);
   const green = Number.parseInt(value.slice(2, 4), 16);

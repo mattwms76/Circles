@@ -555,12 +555,7 @@ export async function createPost(
         await claimPostMediaOwnership(tx, posterUpload);
       }
       if (normalized.mediaExtras.length) {
-        await attachPostExtraMedia(
-          tx,
-          userId,
-          id,
-          normalized.mediaExtras,
-        );
+        await attachPostExtraMedia(tx, userId, id, normalized.mediaExtras);
       }
       if (normalized.circleId && normalized.promptResponse) {
         // Record the response against the circle's current prompt inside the same

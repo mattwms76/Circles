@@ -44,8 +44,7 @@ export function CircleHeader({
 > & { group: NonNullable<CircleScreenModel["group"]> }) {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const createInvite = trpc.social.createCircleInvite.useMutation();
-  const canMintInvite =
-    group.role === "owner" || group.role === "moderator";
+  const canMintInvite = group.role === "owner" || group.role === "moderator";
 
   return (
     <View
@@ -207,9 +206,7 @@ export function CircleHeader({
                   { circleId },
                   {
                     onSuccess: (invite) => {
-                      const host = (
-                        process.env.EXPO_PUBLIC_APP_LINK_HOST ?? ""
-                      )
+                      const host = (process.env.EXPO_PUBLIC_APP_LINK_HOST ?? "")
                         .trim()
                         .toLowerCase();
                       const link = host

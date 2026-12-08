@@ -39,7 +39,9 @@ describe("design audit 2026-12-08 phase 1 repairs", () => {
   });
 
   it("D26-05 scrolls chat search hits", () => {
-    expect(read("components/chat-screen/chat-search.tsx")).toContain("FlatList");
+    expect(read("components/chat-screen/chat-search.tsx")).toContain(
+      "FlatList",
+    );
   });
 
   it("D26-06/27 clamp reply preview and in-bubble quotes", () => {
@@ -90,7 +92,9 @@ describe("design audit 2026-12-08 phase 1 repairs", () => {
   });
 
   it("D26-13 reduces tab-route content bottom inset", () => {
-    expect(read("lib/auth-layout.ts")).toContain("appShellContentBottomPadding");
+    expect(read("lib/auth-layout.ts")).toContain(
+      "appShellContentBottomPadding",
+    );
     expect(read("components/app-shell.tsx")).toContain(
       "appShellContentBottomPadding",
     );

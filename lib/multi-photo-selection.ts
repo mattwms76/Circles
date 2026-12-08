@@ -37,6 +37,8 @@ export function splitMultiPhotoSelection(
   };
 }
 
-export function multiPhotoSelectionCount(selection: MultiPhotoSelection): number {
+export function multiPhotoSelectionCount(
+  selection: MultiPhotoSelection,
+): number {
   return 1 + selection.extras.length;
 }

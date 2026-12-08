@@ -542,9 +542,7 @@ function OwnProfileActions({
                 width: compactOwnProfileActions ? "100%" : 200,
               }}
             />
-            <LanguagePreferenceControls
-              compact={compactOwnProfileActions}
-            />
+            <LanguagePreferenceControls compact={compactOwnProfileActions} />
           </View>
         </View>
       </View>

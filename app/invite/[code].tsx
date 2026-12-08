@@ -18,7 +18,9 @@ import { SPACE } from "@/lib/ui-scales";
 export default function InviteLandingScreen() {
   useLocale();
   const router = useRouter();
-  const { code: rawCode } = useLocalSearchParams<{ code?: string | string[] }>();
+  const { code: rawCode } = useLocalSearchParams<{
+    code?: string | string[];
+  }>();
   const code = Array.isArray(rawCode) ? rawCode[0] : rawCode;
   const { authState, requireAuth, user } = useCircles();
 

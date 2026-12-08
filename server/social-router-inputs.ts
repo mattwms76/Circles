@@ -193,13 +193,9 @@ export const createPostInput = z
     /** Extra managed photos after the primary media (multi-photo posts). */
     mediaExtras: z
       .array(
-        z
-          .string()
-          .trim()
-          .max(2_048)
-          .refine(isCanonicalManagedSocialMediaUrl, {
-            message: "Each extra photo must be a managed upload",
-          }),
+        z.string().trim().max(2_048).refine(isCanonicalManagedSocialMediaUrl, {
+          message: "Each extra photo must be a managed upload",
+        }),
       )
       .max(9)
       .optional(),

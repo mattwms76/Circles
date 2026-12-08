@@ -228,9 +228,7 @@ export async function runWeeklyCircleDigests(
       const recent = await db
         .select({ text: posts.text })
         .from(posts)
-        .where(
-          and(eq(posts.circleId, circleId), gte(posts.createdAt, since)),
-        )
+        .where(and(eq(posts.circleId, circleId), gte(posts.createdAt, since)))
         .orderBy(desc(posts.createdAt))
         .limit(3);
       if (!recent.length) continue;
@@ -243,12 +241,15 @@ export async function runWeeklyCircleDigests(
     }
     if (!items.length) continue;
 
-    const localeRows = await db.execute<{ preferredLocale: string | null }>(sql`
+    const localeRows = await db
+      .execute<{ preferredLocale: string | null }>(
+        sql`
       select "preferredLocale" from circles_app.profiles
        where "userId" = ${userId} limit 1
-    `).catch(() => ({ rows: [] as { preferredLocale: string | null }[] }));
-    const locale =
-      localeRows.rows[0]?.preferredLocale === "es" ? "es" : "en";
+    `,
+      )
+      .catch(() => ({ rows: [] as { preferredLocale: string | null }[] }));
+    const locale = localeRows.rows[0]?.preferredLocale === "es" ? "es" : "en";
     const body = buildCircleDigestEmail({
       recipientName: info.name?.trim() || "there",
       locale,
@@ -256,10 +257,7 @@ export async function runWeeklyCircleDigests(
       weekOf,
     });
     try {
-      const ok = await sendResendEmail(
-        { to: info.email, ...body },
-        env,
-      );
+      const ok = await sendResendEmail({ to: info.email, ...body }, env);
       if (ok) result.sent += 1;
       else result.failed += 1;
     } catch (error) {

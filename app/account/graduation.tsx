@@ -142,10 +142,7 @@ export default function GraduationScreen() {
               })
             )}
             {setChoice.error ? (
-              <StatusMessage
-                tone="error"
-                message={setChoice.error.message}
-              />
+              <StatusMessage tone="error" message={setChoice.error.message} />
             ) : null}
           </>
         ) : data?.phase === "moving" ? (
@@ -160,10 +157,7 @@ export default function GraduationScreen() {
               onPress={() => runMoves.mutate()}
             />
             {runMoves.error ? (
-              <StatusMessage
-                tone="error"
-                message={runMoves.error.message}
-              />
+              <StatusMessage tone="error" message={runMoves.error.message} />
             ) : null}
           </>
         ) : (

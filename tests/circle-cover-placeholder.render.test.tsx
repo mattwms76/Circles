@@ -37,7 +37,8 @@ vi.mock("@/components/circles-ui", () => ({
     style,
   }: {
     children?: unknown;
-    style?: Record<string, unknown> | Array<Record<string, unknown> | false | null>;
+    style?:
+      Record<string, unknown> | (Record<string, unknown> | false | null)[];
   }) => {
     const flat = Array.isArray(style)
       ? Object.assign({}, ...style.filter(Boolean))

@@ -24,10 +24,7 @@ import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
 import { t } from "../../lib/i18n";
 import { trackUpload } from "../../lib/upload-progress";
-import {
-  nativeVideoTrimPreferred,
-  videoTrimIssue,
-} from "../../lib/video-trim";
+import { nativeVideoTrimPreferred, videoTrimIssue } from "../../lib/video-trim";
 import { Platform } from "react-native";
 
 export function useCreateMedia(
@@ -219,8 +216,7 @@ export function useCreateMedia(
         base64: true,
         // Native OS trim UI for videos on iOS/Android. Post mode also allows
         // multi-photo selection; ImagePicker ignores allowsEditing then.
-        allowsEditing:
-          pickerSnapshot.mode !== "circle" && preferNativeTrim,
+        allowsEditing: pickerSnapshot.mode !== "circle" && preferNativeTrim,
         ...(pickerSnapshot.mode === "post"
           ? { allowsMultipleSelection: true, selectionLimit: 10 }
           : {}),
@@ -239,8 +235,8 @@ export function useCreateMedia(
       return;
     if (!result.canceled) {
       const multi = splitMultiPhotoSelection(result.assets);
-      const nextAsset = (multi?.primary ??
-        result.assets[0]) as ImagePicker.ImagePickerAsset | undefined;
+      const nextAsset = (multi?.primary ?? result.assets[0]) as
+        ImagePicker.ImagePickerAsset | undefined;
       if (!nextAsset) return;
       const validation = validateA26PickedComposerMedia({
         asset: nextAsset,

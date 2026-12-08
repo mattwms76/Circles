@@ -149,9 +149,7 @@ function DiscoverScreenInstance() {
     hasContent: suggestionItems.length > 0,
   });
   const showPeopleSuggestions =
-    !!user &&
-    !search.trim() &&
-    (tab === "For you" || tab === "People");
+    !!user && !search.trim() && (tab === "For you" || tab === "People");
   // The follow overlay exists to render a just-applied local change ahead of the
   // server. Once fresh people data arrives it must not shadow server truth: drop
   // every overlay entry that now agrees with the refetched row, so follow state

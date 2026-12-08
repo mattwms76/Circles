@@ -23,9 +23,7 @@ export function resetPostExtraMediaSchemaProbe(): void {
   readyProbe = null;
 }
 
-export async function postExtraMediaReady(
-  db: ExtraDatabase,
-): Promise<boolean> {
+export async function postExtraMediaReady(db: ExtraDatabase): Promise<boolean> {
   const now = Date.now();
   if (readyProbe?.ready) return true;
   if (readyProbe && now - readyProbe.checkedAt < MISSING_SCHEMA_RECHECK_MS)
@@ -64,10 +62,7 @@ export async function attachPostExtraMedia(
 ): Promise<void> {
   if (!extras.length) return;
   if (!(await postExtraMediaReady(tx))) {
-    apiError(
-      "PRECONDITION_FAILED",
-      "Multi-photo posts are not available yet",
-    );
+    apiError("PRECONDITION_FAILED", "Multi-photo posts are not available yet");
   }
   if (extras.length > POST_EXTRA_MEDIA_MAX) {
     apiError("BAD_REQUEST", "Too many photos on this post");

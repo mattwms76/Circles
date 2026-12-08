@@ -236,19 +236,25 @@ export const socialPeopleProcedures = {
       }),
     )
     .query(async ({ ctx, input }) => {
-      const page = await feedPage(ctx.user.id, "for-you", undefined, ctx.user.id, {
-        search: input.search,
-        ...(input.cursor
-          ? {
-              cursor: {
-                createdAt: new Date(input.cursor.createdAt),
-                id: input.cursor.id,
-                createdAtExact: input.cursor.createdAtExact,
-              },
-            }
-          : {}),
-        limit: input.limit,
-      });
+      const page = await feedPage(
+        ctx.user.id,
+        "for-you",
+        undefined,
+        ctx.user.id,
+        {
+          search: input.search,
+          ...(input.cursor
+            ? {
+                cursor: {
+                  createdAt: new Date(input.cursor.createdAt),
+                  id: input.cursor.id,
+                  createdAtExact: input.cursor.createdAtExact,
+                },
+              }
+            : {}),
+          limit: input.limit,
+        },
+      );
       return {
         ...page,
         nextCursor: page.nextCursor
@@ -268,9 +274,7 @@ export const socialPeopleProcedures = {
   beginMemberTotp: spaceProcedure.mutation(({ ctx }) =>
     beginMemberTotpEnrollment(
       ctx.user.id,
-      ctx.user.email?.trim() ||
-        ctx.user.name?.trim() ||
-        `user-${ctx.user.id}`,
+      ctx.user.email?.trim() || ctx.user.name?.trim() || `user-${ctx.user.id}`,
     ),
   ),
 

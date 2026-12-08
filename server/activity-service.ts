@@ -548,23 +548,23 @@ export async function resolveActivityTarget(
       .select({ id: users.id })
       .from(users)
       .where(
-        and(eq(users.id, item.actorId), viewerCanSeeUserSql(viewerId, users.id)),
+        and(
+          eq(users.id, item.actorId),
+          viewerCanSeeUserSql(viewerId, users.id),
+        ),
       )
       .limit(1);
     return {
       viewerId,
       activityId: id,
-      target: visible[0]
-        ? { type: "person", userId: item.actorId }
-        : null,
+      target: visible[0] ? { type: "person", userId: item.actorId } : null,
     };
   }
   if (item.kind === "message_request_accepted") {
     // sourceId is the conversation opened on accept; navigate only while the viewer can read it.
     try {
-      const { assertConversationAccess } = await import(
-        "./social-messages-access"
-      );
+      const { assertConversationAccess } =
+        await import("./social-messages-access");
       await assertConversationAccess(db, viewerId, item.sourceId);
       return {
         viewerId,

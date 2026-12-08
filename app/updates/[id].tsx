@@ -38,7 +38,10 @@ import {
   isRemovedContentAppealOpen,
   type RemovedContentHold,
 } from "../../shared/removed-content-hold";
-import type { ModerationAction, ModerationAppeal } from "../../shared/moderation";
+import type {
+  ModerationAction,
+  ModerationAppeal,
+} from "../../shared/moderation";
 import { ReviewHistory } from "../../components/moderation-workspace-parts";
 
 function holdDateLabel(iso: string): string {

@@ -89,7 +89,12 @@ export const socialCircleProcedures = {
         .object({
           circleId: id,
           maxUses: z.number().int().min(1).max(500).optional(),
-          ttlHours: z.number().int().min(1).max(24 * 30).optional(),
+          ttlHours: z
+            .number()
+            .int()
+            .min(1)
+            .max(24 * 30)
+            .optional(),
         })
         .strict(),
     )
@@ -103,9 +108,7 @@ export const socialCircleProcedures = {
   /** Landing preview for an invite code (name + privacy only). */
   previewCircleInvite: spaceProcedure
     .input(z.object({ code: z.string().trim().min(8).max(32) }))
-    .query(({ ctx, input }) =>
-      previewCircleInvite(ctx.user.id, input.code),
-    ),
+    .query(({ ctx, input }) => previewCircleInvite(ctx.user.id, input.code)),
 
   /** Redeem an invite through the normal join / request path. */
   redeemCircleInvite: spaceProcedure

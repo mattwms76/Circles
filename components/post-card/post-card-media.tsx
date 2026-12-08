@@ -50,9 +50,7 @@ export function PostCardMedia({
     (uri): uri is string => typeof uri === "string" && uri.trim().length > 0,
   );
   const photos =
-    post.media && post.mediaType === "photo"
-      ? [post.media, ...extras]
-      : extras;
+    post.media && post.mediaType === "photo" ? [post.media, ...extras] : extras;
   const [activeIndex, setActiveIndex] = useState(0);
   const [pageWidth, setPageWidth] = useState(0);
 
@@ -70,7 +68,10 @@ export function PostCardMedia({
 
   if (photos.length === 1) {
     return (
-      <PhotoFrame uri={photos[0]!} accessibilityLabel={mediaAccessibilityLabel} />
+      <PhotoFrame
+        uri={photos[0]!}
+        accessibilityLabel={mediaAccessibilityLabel}
+      />
     );
   }
 

@@ -62,7 +62,9 @@ describe("member TOTP", () => {
   it("generates a base32 secret and verifies a matching code", () => {
     const secret = generateTotpSecret();
     expect(secret).toMatch(/^[A-Z2-7]+$/);
-    expect(otpauthUrl(secret, "member@example.test")).toContain("otpauth://totp/");
+    expect(otpauthUrl(secret, "member@example.test")).toContain(
+      "otpauth://totp/",
+    );
 
     // Build a code the same way as the server for the current step.
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -149,7 +151,9 @@ describe("member locale localisation", () => {
 describe("video trim window", () => {
   it("rejects inverted or too-long ranges", () => {
     expect(videoTrimIssue({ startMs: 10, endMs: 5 })).toMatch(/starts before/i);
-    expect(videoTrimIssue({ startMs: 0, endMs: 120_000 })).toMatch(/60 seconds/i);
+    expect(videoTrimIssue({ startMs: 0, endMs: 120_000 })).toMatch(
+      /60 seconds/i,
+    );
     expect(videoTrimIssue({ startMs: 0, endMs: 5_000 })).toBeNull();
   });
 });

@@ -23,7 +23,11 @@ vi.mock("expo-file-system", () => ({
     delete = mocks.delete;
     create = mocks.create;
     write = mocks.write;
-    constructor(_dir: unknown, _name: string) {}
+    constructor(dir: unknown, name: string) {
+      // Matches expo-file-system File(directory, name) so `new File(...)` is valid.
+      void dir;
+      void name;
+    }
   },
 }));
 
@@ -52,9 +56,9 @@ describe("native data-export share", () => {
 
   it("returns false when sharing is unavailable so the caller can fall back to text", async () => {
     mocks.isAvailableAsync.mockResolvedValue(false);
-    await expect(
-      shareExportFile("circles-my-data.json", "{}"),
-    ).resolves.toBe(false);
+    await expect(shareExportFile("circles-my-data.json", "{}")).resolves.toBe(
+      false,
+    );
     expect(mocks.shareAsync).not.toHaveBeenCalled();
   });
 });

@@ -150,7 +150,11 @@ function AccountSecurityContent({ accountId }: { accountId: number }) {
             )}
             <MemberTotpSection
               enabled={authenticated}
-              disabled={confirmLogout || logoutRequest.pending || passwordRequest.pending}
+              disabled={
+                confirmLogout ||
+                logoutRequest.pending ||
+                passwordRequest.pending
+              }
             />
             <View
               style={{
@@ -315,9 +319,15 @@ function MemberTotpSection({
     );
   };
 
-  const copyValue = async (value: string, successKey: "account.secretCopied" | "account.otpauthCopied") => {
+  const copyValue = async (
+    value: string,
+    successKey: "account.secretCopied" | "account.otpauthCopied",
+  ) => {
     const ok = await copyText(value);
-    notify(ok ? t(successKey) : t("account.couldntCopy"), ok ? "success" : "error");
+    notify(
+      ok ? t(successKey) : t("account.couldntCopy"),
+      ok ? "success" : "error",
+    );
   };
 
   const statusLabel = totp?.enabled
@@ -398,10 +408,7 @@ function MemberTotpSection({
                 secondary
                 disabled={busy}
                 onPress={() =>
-                  void copyValue(
-                    enrollment.otpauthUrl,
-                    "account.otpauthCopied",
-                  )
+                  void copyValue(enrollment.otpauthUrl, "account.otpauthCopied")
                 }
               />
               <Input

@@ -38,9 +38,7 @@ export function resetCircleInviteSchemaProbe(): void {
   readyProbe = null;
 }
 
-export async function circleInvitesReady(
-  db: InviteDatabase,
-): Promise<boolean> {
+export async function circleInvitesReady(db: InviteDatabase): Promise<boolean> {
   const now = Date.now();
   if (readyProbe?.ready) return true;
   if (readyProbe && now - readyProbe.checkedAt < MISSING_SCHEMA_RECHECK_MS)
@@ -91,7 +89,10 @@ export async function createCircleInvite(
     }
 
     const maxUses = Math.min(
-      Math.max(Math.floor(options.maxUses ?? CIRCLE_INVITE_DEFAULT_MAX_USES), 1),
+      Math.max(
+        Math.floor(options.maxUses ?? CIRCLE_INVITE_DEFAULT_MAX_USES),
+        1,
+      ),
       CIRCLE_INVITE_MAX_USES_CAP,
     );
     const ttlHours = Math.min(
@@ -218,7 +219,10 @@ export async function redeemCircleInvite(
   const membership = await joinCircle(userId, circleId);
   return {
     circleId,
-    joined: membership.role === "member" || membership.role === "moderator" || membership.role === "owner",
+    joined:
+      membership.role === "member" ||
+      membership.role === "moderator" ||
+      membership.role === "owner",
     pending: membership.role === "pending",
   };
 }

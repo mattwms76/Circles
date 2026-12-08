@@ -258,7 +258,9 @@ describe("DS-08, DS-12, DS-16, and DS-41 source and component contracts", () => 
     expect(workspace).toMatch(
       /noteInput: \{[\s\S]*?borderColor: C\.controlBorder/,
     );
-    expect(workspace).toMatch(/filter: \{[\s\S]*?borderColor: C\.controlBorder/);
+    expect(workspace).toMatch(
+      /filter: \{[\s\S]*?borderColor: C\.controlBorder/,
+    );
     expect(preferences).toContain(
       'trackOff: { backgroundColor: C.sage, alignItems: "flex-start" }',
     );

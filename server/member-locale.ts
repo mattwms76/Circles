@@ -65,10 +65,7 @@ export async function setMemberPreferredLocale(
 ): Promise<{ preferredLocale: MemberLocale }> {
   const db = await requireDb();
   if (!(await memberLocaleColumnReady(db))) {
-    apiError(
-      "PRECONDITION_FAILED",
-      "Locale preference is not available yet",
-    );
+    apiError("PRECONDITION_FAILED", "Locale preference is not available yet");
   }
   await ensureProfileWithDb(db, userId);
   await db.execute(sql`
@@ -93,7 +90,7 @@ function formatMessage(
     const forms = message as PluralForms;
     const count = Number(params?.count ?? 0);
     const pick =
-      count === 1 && forms.one ? forms.one : forms.other ?? forms.one ?? "";
+      count === 1 && forms.one ? forms.one : (forms.other ?? forms.one ?? "");
     return pick.replace(/\{(\w+)\}/g, (_, key: string) =>
       String(params?.[key] ?? ""),
     );
@@ -116,8 +113,7 @@ export function localizeForLocale(
   if (!namespace || !name) return key;
   const preferred = catalogFor(locale === "es" ? "es" : "en");
   const english = catalogFor("en");
-  const message =
-    preferred[namespace]?.[name] ?? english[namespace]?.[name];
+  const message = preferred[namespace]?.[name] ?? english[namespace]?.[name];
   if (!message) return key;
   return formatMessage(message, params);
 }
