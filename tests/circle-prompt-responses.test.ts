@@ -92,6 +92,7 @@ describe.skipIf(!hasSocialPostgres17)(
         text: "A tiny habit tracker",
         mediaType: "text",
         circleId: 10,
+        promptResponse: true,
       });
 
       const prompt = await getCirclePrompt(2, 10);
@@ -110,6 +111,7 @@ describe.skipIf(!hasSocialPostgres17)(
         text: "No prompt active",
         mediaType: "text",
         circleId: 10,
+        promptResponse: true,
       });
 
       const prompt = await getCirclePrompt(2, 10);
@@ -127,11 +129,13 @@ describe.skipIf(!hasSocialPostgres17)(
         text: "Owner response",
         mediaType: "text",
         circleId: 10,
+        promptResponse: true,
       });
       const memberResponse = await createPost(2, {
         text: "Member response",
         mediaType: "text",
         circleId: 10,
+        promptResponse: true,
       });
       await fixture.pool.query(
         `insert into circles_app."userBlocks" ("blockerId","blockedId") values (2,1)`,

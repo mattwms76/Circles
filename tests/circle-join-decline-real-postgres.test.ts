@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   afterAll,
   beforeAll,
@@ -52,6 +53,17 @@ describe.skipIf(!hasSafetyPostgres)(
 
     beforeAll(async () => {
       fixture = await startSafetyPostgres("approved-products-without-old-hold");
+      // The approved catalog stops at 0063. Join notices need the 0065 kind check.
+      await fixture.ownerQuery(
+        "SET circles.dbpolicy_approval = 'DBPOLICY_OWNER_APPROVED_V1';\n" +
+          readFileSync(
+            new URL(
+              "../operations/migrations/0065_circles_membership_requests.sql",
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+      );
       seam.db = fixture.db;
     }, 120_000);
     afterAll(async () => {
