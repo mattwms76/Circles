@@ -59,7 +59,12 @@ if (
   );
 }
 // Keep in sync with APP_LINK_PATH_PREFIXES in server/_core/app-links.mjs.
-const APP_LINK_PATH_PREFIXES = ["/circle/", "/live/", "/chat/"] as const;
+const APP_LINK_PATH_PREFIXES = [
+  "/circle/",
+  "/live/",
+  "/chat/",
+  "/invite/",
+] as const;
 
 const env = {
   // App branding - update these values directly (do not use env vars)

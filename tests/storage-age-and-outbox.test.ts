@@ -168,7 +168,7 @@ describe("actor-scoped offline draft outbox, locale persistence, and Universal/A
     vi.unstubAllGlobals();
   });
 
-  it("declares iOS Universal Links and Android HTTPS App Links for circles, live, and chat", () => {
+  it("declares iOS Universal Links and Android HTTPS App Links for circles, live, chat, and invite", () => {
     expect(appConfig.ios?.associatedDomains).toEqual(["applinks:vibie.social"]);
     const filters = appConfig.android?.intentFilters ?? [];
     expect(filters).toHaveLength(2);
@@ -183,6 +183,7 @@ describe("actor-scoped offline draft outbox, locale persistence, and Universal/A
       { scheme: "https", host: "vibie.social", pathPrefix: "/circle/" },
       { scheme: "https", host: "vibie.social", pathPrefix: "/live/" },
       { scheme: "https", host: "vibie.social", pathPrefix: "/chat/" },
+      { scheme: "https", host: "vibie.social", pathPrefix: "/invite/" },
     ]);
     for (const filter of filters) {
       const data = [filter.data ?? []].flat();

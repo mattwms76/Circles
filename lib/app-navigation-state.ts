@@ -72,6 +72,7 @@ const SHELL_ESCAPE_ROUTES = [
   "/live",
   "/updates",
   "/circle",
+  "/invite",
   "/person",
   "/create",
   "/moderation",
@@ -96,6 +97,7 @@ export function shellBackFallback(pathname: string | null | undefined): string {
   if (matchesRoute(path, "/updates") && path !== "/updates") return "/updates";
   if (matchesRoute(path, "/live") && path !== "/live") return "/live";
   if (matchesRoute(path, "/circle")) return "/circles";
+  if (matchesRoute(path, "/invite")) return "/circles";
   if (matchesRoute(path, "/person")) return "/discover";
   if (matchesRoute(path, "/moderation")) {
     const circleId = path.slice("/moderation/".length).split("/", 1)[0];
