@@ -126,6 +126,9 @@ vi.mock("@/components/onboarding-navigation", () => ({
 vi.mock("@/components/source-revalidation", () => ({
   SourceRevalidation: () => null,
 }));
+vi.mock("@/components/platform-announcements", () => ({
+  PlatformAnnouncements: () => null,
+}));
 vi.mock("@/components/platform-maintenance-notice", async () => {
   const React = await import("react");
   return {

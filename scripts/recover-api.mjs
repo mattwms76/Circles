@@ -685,6 +685,7 @@ const SOURCE_ROUTERS = Object.freeze([
  */
 const ENDPOINT_DEFINITIONS = Object.freeze({
   "platform.status": { expected: "platform-status" },
+  "platform.announcements": { expected: "array" },
   "moderation.list": {
     expected: "moderation-page",
     requiresAuth: true,

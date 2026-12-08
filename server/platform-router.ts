@@ -1,4 +1,5 @@
 import { publicProcedure, router } from "./_core/trpc";
+import { getActiveAnnouncements } from "./announcements";
 import { getPlatformStatus } from "./platform-settings";
 
 /**
@@ -7,4 +8,5 @@ import { getPlatformStatus } from "./platform-settings";
  */
 export const platformRouter = router({
   status: publicProcedure.query(async () => getPlatformStatus()),
+  announcements: publicProcedure.query(async () => getActiveAnnouncements()),
 });

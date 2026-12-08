@@ -42,6 +42,7 @@ const PUBLIC = new Set([
   "auth.me",
   "auth.logout",
   "platform.status",
+  "platform.announcements",
   "system.health",
 ]);
 
