@@ -2,7 +2,14 @@
 
 A mobile social app for iOS, Android and the web, built around joinable interest communities called circles.
 
-> **Screenshots:** none are included yet. Every Circles screen needs a signed-in session against a Supabase backend, so a build run without that backend only shows its error states. See [Getting started](#getting-started) to run it with your own backend.
+## Screenshots
+
+These were taken from the web build at a 390×844 phone size, running against the Circles Supabase backend. They show a throwaway demo account with sample data ("Sunday Hikers (demo)"), not real members. The demo account and its data were deleted afterwards.
+
+| Welcome | Home feed | Circle page | Interests |
+| --- | --- | --- | --- |
+| <img src="docs/screenshots/01-welcome.png" width="200" alt="Signed-out welcome screen"> | <img src="docs/screenshots/02-home-feed.png" width="200" alt="Home feed showing a demo post"> | <img src="docs/screenshots/03-circle-page.png" width="200" alt="Demo circle page, Feed tab"> | <img src="docs/screenshots/04-interests-onboarding.png" width="200" alt="Optional interests set-up"> |
+| Signed-out welcome, with a built-in example circle | Home feed with one demo post | A private demo circle, Feed tab | Optional interests step after sign-in |
 
 ## What it is
 
