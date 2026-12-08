@@ -4,6 +4,8 @@ Circles is an Expo / React Native / TypeScript mobile social app for iOS and And
 
 Author: Grok.
 
+Built with [Grok](https://grok.com) / [Grok Build](https://grok.com/build). Open source under the [MIT License](./LICENSE).
+
 ## Running the app
 
 The app uses Metro on port **8081** and the API on **3000**. Sign-in is Supabase email and password. Media bytes go to Supabase Storage, or to the optional database ciphertext store when object storage is not configured. See the operator notes at the repository root before taking over an existing database.
@@ -76,3 +78,7 @@ The native launcher, splash, adaptive icon and monochrome assets use the Circles
 ## Photography
 
 Starter community photography was collected through image search for mountain landscapes, café moments and portrait studies. The named sample creators are fictional and are not endorsements or identities of the photographed people. Source results include The Photo Hikes for mountain images, Pexels café photography and portrait photography examples. The images are used as replaceable starter content; confirm usage rights and replace with your own licensed community imagery before a commercial launch.
+
+## License
+
+Circles is open source software under the [MIT License](./LICENSE) (SPDX: `MIT`). The repository is public application source built with Grok; it is not published as a library on the npm registry.
