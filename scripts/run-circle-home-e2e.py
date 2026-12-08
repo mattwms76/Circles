@@ -246,6 +246,8 @@ def fixture_environment(home: Path) -> dict[str, str]:
         "PATH": f"{NODE.parent}:{PG_BIN}:/usr/bin:/bin",
         "NODE_ENV": "test",
         "CI": "1",
+        # The fixture catalog stops before migration 0062. Reads may omit those columns.
+        "CIRCLES_PRE_0062_FIXTURE": "1",
         "NO_COLOR": "1",
         "VITE_CONFIG_NATIVE_IGNORE_WARNING": "true",
     }

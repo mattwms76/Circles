@@ -319,7 +319,12 @@ describe.skipIf(!hasSafetyPostgres)(
         await expect(caller(ADULT_A).messageRequests()).resolves.toEqual([
           {
             id: expect.any(Number),
-            from: { id: ADULT_B, name: expected },
+            from: {
+              id: ADULT_B,
+              name: expected,
+              handle: name === null ? "" : `person${ADULT_B}`,
+              avatar: "",
+            },
             createdAt: expect.any(String),
           },
         ]);
