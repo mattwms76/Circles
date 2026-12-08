@@ -1,6 +1,7 @@
 import { account } from "./account";
 import { activity } from "./activity";
 import { ageGate } from "./ageGate";
+import { announcements } from "./announcements";
 import { auth } from "./auth";
 import { categories } from "./categories";
 import { chat } from "./chat";
@@ -33,6 +34,7 @@ export const en = {
   account,
   activity,
   ageGate,
+  announcements,
   auth,
   categories,
   chat,

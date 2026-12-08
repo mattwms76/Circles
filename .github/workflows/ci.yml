@@ -27,6 +27,10 @@ jobs:
     name: Environment, TypeScript, tests, and API build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      # The test gate requires this exact patch. An unpinned postgresql-17 install
+      # follows the newest PGDG release and the strict gate then aborts.
+      CIRCLES_POSTGRESQL17_VERSION: "17.11-1.pgdg24.04+2"
     steps:
       - name: Checkout source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,7 +56,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends age tar postgresql-16
-          if ! test -x /usr/lib/postgresql/17/bin/initdb; then
+          if ! /usr/lib/postgresql/17/bin/postgres --version 2>/dev/null | grep -qx 'postgres (PostgreSQL) 17.11'; then
             expected_pgdg_primary_fingerprint='B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
             key_file="$(mktemp)"
             gnupg_home="$(mktemp -d)"
@@ -80,12 +84,15 @@ jobs:
               'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' \
               | sudo tee /etc/apt/sources.list.d/circles-pgdg.sources > /dev/null
             sudo apt-get update
-            sudo apt-get install --yes --no-install-recommends postgresql-17
+            sudo apt-get install --yes --no-install-recommends --allow-downgrades \
+              "postgresql-17=${CIRCLES_POSTGRESQL17_VERSION}" \
+              "postgresql-client-17=${CIRCLES_POSTGRESQL17_VERSION}"
           fi
           command -v age
           age --version
           /usr/lib/postgresql/16/bin/initdb --version
           /usr/lib/postgresql/17/bin/initdb --version
+          test "$(/usr/lib/postgresql/17/bin/postgres --version)" = "postgres (PostgreSQL) 17.11"
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
@@ -123,7 +130,7 @@ jobs:
 
       - name: Install isolated Circle Home PostgreSQL 17 test tools
         run: |
-          if ! test -x /usr/lib/postgresql/17/bin/initdb; then
+          if ! /usr/lib/postgresql/17/bin/postgres --version 2>/dev/null | grep -qx 'postgres (PostgreSQL) 17.11'; then
             expected_pgdg_primary_fingerprint='B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8'
             key_file="$(mktemp)"
             gnupg_home="$(mktemp -d)"
@@ -152,8 +159,12 @@ jobs:
               | sudo tee /etc/apt/sources.list.d/circles-pgdg.sources > /dev/null
             sudo apt-get update
           fi
-          sudo apt-get install --yes --no-install-recommends postgresql-17 python3-psycopg
+          sudo apt-get install --yes --no-install-recommends --allow-downgrades \
+            "postgresql-17=${CIRCLES_POSTGRESQL17_VERSION}" \
+            "postgresql-client-17=${CIRCLES_POSTGRESQL17_VERSION}" \
+            python3-psycopg
           /usr/lib/postgresql/17/bin/initdb --version
+          test "$(/usr/lib/postgresql/17/bin/postgres --version)" = "postgres (PostgreSQL) 17.11"
           /usr/bin/python3 -c 'import psycopg'
 
       - name: Rehearse guarded database remediations on disposable PostgreSQL 17

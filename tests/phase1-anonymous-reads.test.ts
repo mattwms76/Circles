@@ -40,7 +40,7 @@ function dobYearsAgo(years: number, now = new Date()): string {
 }
 
 describe("signed-in only reads (static)", () => {
-  it("leaves only auth, platform status and health as public procedures", () => {
+  it("leaves only auth, platform status, announcements and health as public procedures", () => {
     const publicProcedures: string[] = [];
     const files = [
       ...readdirSync("server")
@@ -57,6 +57,7 @@ describe("signed-in only reads (static)", () => {
     expect(publicProcedures.sort()).toEqual(
       [
         "server/_core/systemRouter.ts:health",
+        "server/platform-router.ts:announcements",
         "server/platform-router.ts:status",
         "server/routers.ts:logout",
         "server/routers.ts:me",

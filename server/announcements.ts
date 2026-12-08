@@ -1,6 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 import { isRecord } from "../shared/guards";
-import { getDb } from "./db";
+import { requireDb } from "./require-db";
 
 export type AnnouncementExecutor = { execute(query: SQL): Promise<unknown> };
 
@@ -83,8 +83,9 @@ export async function readActiveAnnouncements(
 
 export async function getActiveAnnouncements(): Promise<ActiveAnnouncement[]> {
   try {
-    const db = await getDb();
-    if (!db) return [];
+    // requireDb() is the single database-down path. A failure here is an empty
+    // list, so a status banner never turns into an error for the rest of the app.
+    const db = await requireDb();
     return await readActiveAnnouncements(db);
   } catch {
     return [];

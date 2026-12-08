@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { C, T } from "@/components/circles-ui";
+import { t } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/use-locale";
 import { trpc } from "@/lib/trpc";
 import { SPACE } from "../lib/ui-scales";
 
@@ -36,6 +38,7 @@ async function writeDismissed(ids: Set<string>): Promise<void> {
 
 /** Plain-text banners from circles_admin.read_active_announcements. */
 export function PlatformAnnouncements() {
+  useLocale();
   const query = trpc.platform.announcements.useQuery(undefined, {
     staleTime: 60_000,
     refetchOnMount: "always",
@@ -73,7 +76,7 @@ export function PlatformAnnouncements() {
           <T variant="body">{item.body}</T>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Dismiss announcement"
+            accessibilityLabel={t("announcements.dismissAnnouncement")}
             onPress={() => {
               const next = new Set(dismissed);
               next.add(item.id);
@@ -81,7 +84,7 @@ export function PlatformAnnouncements() {
               void writeDismissed(next);
             }}
           >
-            <T variant="body">Dismiss</T>
+            <T variant="body">{t("announcements.dismiss")}</T>
           </Pressable>
         </View>
       ))}

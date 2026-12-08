@@ -32,7 +32,19 @@ Signed-out visitors only see the sign-in screen. Inside the app, Teen Space (16â
 
 ## Built with Grok
 
-I built Circles with Grok and Grok Build. Every one of the 678 commits on `main` is authored by Grok, covering the app, the API, the database migrations, tests and documentation.
+Circles was built mainly with Grok and Grok Build. Nearly all of the commits on `main` are authored by Grok, covering the app, the API, the database migrations, the tests and the documentation. README updates have also been committed by Matthew Williams.
+
+Some earlier work used other tools. `Co-authored-by` trailers on `main` credit Perplexity and Manus, and Cursor appears in earlier commits. One example is the announcements change, first committed by Cursor Agent and then recorded on `main` under the Grok author with the same tree. This note does not rewrite that history.
+
+### How Grok was used
+
+Grok's commits add and change the Expo app, the Express and tRPC API, the PostgreSQL migrations, the tests and the docs. The app does not call the xAI API. This repository does not store Grok Build session links.
+
+**Grok Build session links**
+
+Matthew: paste Grok Build session links in the list below.
+
+- (none added yet)
 
 The separate admin console lives in [mattwms76/Circles-Admin](https://github.com/mattwms76/Circles-Admin).
 
@@ -45,7 +57,7 @@ The separate admin console lives in [mattwms76/Circles-Admin](https://github.com
 | Database | Supabase PostgreSQL, private schema `circles_app`, accessed through a restricted runtime role |
 | Authentication | Supabase email and password, with durable server-side sessions (maximum 12 hours) |
 | Media | Supabase Storage; user uploads are encrypted with authenticated encryption before storage and served only after access checks |
-| Live video | WebRTC (`react-native-webrtc`), LiveKit SFU, TURN relay fallback |
+| Live video | WebRTC through the LiveKit fork `@livekit/react-native-webrtc`, with `@config-plugins/react-native-webrtc`, a LiveKit SFU, and a TURN relay fallback |
 | Push notifications | Expo Notifications |
 | Tooling | pnpm, Vitest, ESLint, GitHub Actions, Docker, EAS Build for native binaries |
 
@@ -114,9 +126,13 @@ Circles is in active development and has not been released to the App Store or G
 - End-to-end testing on physical iOS and Android devices, including camera and microphone.
 - A production TURN relay or scalable streaming setup for Live on restrictive networks.
 - Signed store builds and store submission. The application ID `com.circlesapp.circles` is a placeholder.
-- Starter photography was collected through image search and should be replaced with licensed images before a commercial launch.
+- Starter images in `public/starter/` are original abstract illustrations drawn for this repository. They are not photographs. The named sample creators are fictional. Replace the files with your own community images before a commercial launch if you want real photography.
 
 There is no public deployment of Circles yet. See [Getting started](#getting-started) to run it locally.
+
+## Licence
+
+Circles is released under the [MIT licence](LICENSE). Copyright (c) 2026 Matthew Williams.
 
 ## Documentation
 

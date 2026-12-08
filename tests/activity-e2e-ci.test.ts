@@ -24,7 +24,8 @@ describe("isolated Activity Inbox E2E CI", () => {
     );
     expect(tools).toBeGreaterThan(-1);
     expect(activity).toBeGreaterThan(tools);
-    expect(workflow).toContain("postgresql-17 python3-psycopg");
+    expect(workflow).toContain("postgresql-17=${CIRCLES_POSTGRESQL17_VERSION}");
+    expect(workflow).toContain("python3-psycopg");
     expect(workflow).toContain("/usr/lib/postgresql/17/bin/initdb --version");
     expect(workflow).toContain("run: pnpm test:e2e:activity");
     expect(workflow).toContain("Signed-By:");

@@ -18,7 +18,7 @@ The workflow accepts the public repository variables `EXPO_PUBLIC_API_BASE_URL`,
 
 ## Running the same checks locally
 
-Install the pinned pnpm version and a supported Node.js 22 runtime. The checks job installs [`age`](https://github.com/FiloSottile/age), `tar`, and PostgreSQL **16/17** client binaries for disposable test clusters. Locally on Ubuntu/Debian: `sudo apt-get install --yes age tar postgresql-16`, then add PostgreSQL 17 from [PGDG](https://www.postgresql.org/download/linux/ubuntu/) if you want the same coverage as CI. Export packaging tests skip with a clear message when `age` is absent.
+Install the pinned pnpm version and a supported Node.js 22 runtime. The checks job installs [`age`](https://github.com/FiloSottile/age), `tar`, PostgreSQL 16, and PostgreSQL **17.11** server binaries for disposable test clusters. The 17.11 patch is pinned because the test gate requires `postgres (PostgreSQL) 17.11`. Installing the newest `postgresql-17` package (17.12 at the time of writing) makes that gate abort even though binaries are present. Locally on Ubuntu/Debian: `sudo apt-get install --yes age tar postgresql-16`, then add the [PGDG](https://www.postgresql.org/download/linux/ubuntu/) repository and install `postgresql-17=17.11-1.pgdg24.04+2` with the matching `postgresql-client-17` if you want the same coverage as CI. Export packaging tests skip with a clear message when `age` is absent.
 
 Optional opt-in live PostgreSQL coverage (`tests/live-postgres.test.ts`): `CIRCLES_REMEDIATION11_LIVE_PG16=1` and `CIRCLES_REMEDIATION11_LIVE_PG16_DIR` pointing at a new mode-`0700` directory whose basename matches `live-pg16-fixture.<alphanumeric>` (CI uses `$RUNNER_TEMP/live-pg16-fixture.ci`).
 

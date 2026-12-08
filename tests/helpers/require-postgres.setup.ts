@@ -37,20 +37,25 @@ export default function setup(): void {
       "CIRCLES_REQUIRE_POSTGRES=1 but the `age` CLI is missing. Recovery continuity must not skip silently; install age.",
     );
   }
-  const missing = REQUIRED.filter(({ env, fallback }) => {
+  const missing = REQUIRED.flatMap(({ name, env, fallback }) => {
     const bin = process.env[env] || fallback;
-    if (!(existsSync(join(bin, "initdb")) && existsSync(join(bin, "postgres"))))
-      return true;
-    const version = spawnSync(join(bin, "postgres"), ["--version"], {
+    const postgres = join(bin, "postgres");
+    if (!(existsSync(join(bin, "initdb")) && existsSync(postgres))) {
+      return [`${name} (no PostgreSQL 17.11 binaries in ${bin})`];
+    }
+    const version = spawnSync(postgres, ["--version"], {
       encoding: "utf8",
       env: fixturePostgresEnvironment(bin),
       timeout: 10_000,
     });
-    return (
-      version.status !== 0 ||
-      version.stdout.trim() !== "postgres (PostgreSQL) 17.11"
-    );
-  }).map(({ name }) => name);
+    const actual = version.stdout.trim();
+    if (version.status !== 0 || actual !== "postgres (PostgreSQL) 17.11") {
+      return [
+        `${name} (expected postgres (PostgreSQL) 17.11, found ${actual || "unreadable binary"} in ${bin})`,
+      ];
+    }
+    return [];
+  });
   if (missing.length > 0) {
     throw new Error(
       `CIRCLES_REQUIRE_POSTGRES=1 but required server binaries are missing: ${missing.join(", ")}. ` +

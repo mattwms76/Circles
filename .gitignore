@@ -74,6 +74,10 @@ Thumbs.db
 .cache/
 /artifacts/
 
+# Test report outputs, including the JUnit file written by `pnpm test:ci`
+junit.xml
+**/junit.xml
+
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
 
