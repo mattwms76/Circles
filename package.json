@@ -183,5 +183,13 @@
       "yaml@2.8.2": "2.8.3"
     }
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mattwms76/Circles.git"
+  },
+  "homepage": "https://mattwms76.github.io/Circles/",
+  "bugs": {
+    "url": "https://github.com/mattwms76/Circles/issues"
+  }
 }
