@@ -12,6 +12,7 @@ import { circles, memberships } from "../drizzle/schema";
 import { assertPlatformFeature } from "./platform-settings";
 import { requireDb } from "./require-db";
 import { assertCircleActivityAllowed } from "./circle-pause";
+import { appColumnInstalled } from "./undefined-column";
 
 import {
   assertUserVisibleToViewer,
@@ -87,11 +88,13 @@ export async function lockLiveCircleAccess(
   circleId: number | null,
 ): Promise<LockedLiveCircleAccess | null> {
   if (circleId === null) return null;
+  // 0062 adds paused. Pre-0062 fixtures have no pause flag; selecting it aborts the lock.
+  const pauseInstalled = await appColumnInstalled(tx, "circles", "paused");
   const [circle] = await tx
     .select({
       privacy: circles.privacy,
       space: circles.space,
-      paused: circles.paused,
+      ...(pauseInstalled === false ? {} : { paused: circles.paused }),
     })
     .from(circles)
     .where(eq(circles.id, circleId))
@@ -115,7 +118,11 @@ export async function lockLiveCircleAccess(
   if (role === "owner" || role === "moderator" || role === "member") {
     await repairCircleGovernance(tx, circleId, { freezeWrites: true });
   }
-  return { privacy: circle.privacy, role, paused: circle.paused };
+  const paused =
+    "paused" in circle && typeof circle.paused === "boolean"
+      ? circle.paused
+      : false;
+  return { privacy: circle.privacy, role, paused };
 }
 
 /** Admission/production only. Reads, moderation, leave and end do not call this. */

@@ -42,6 +42,7 @@ import {
   escapeSearchLikePattern,
   isApprovedCircleRole,
   membershipRoleWithDb,
+  readCircleById,
   requireDb,
   socialPageLimit,
 } from "./social-core";
@@ -114,13 +115,7 @@ export async function circleRowOrThrow(
   db: Database | SocialTransaction,
   circleId: number,
 ) {
-  const rows = await db
-    .select()
-    .from(circles)
-    .where(eq(circles.id, circleId))
-    .limit(1);
-  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
-  return rows[0];
+  return readCircleById(db, circleId);
 }
 
 export async function circleOutputWithDb(
@@ -176,7 +171,7 @@ export async function listCircles(
     clauses.push(ilike(circles.category, filters.category.trim()));
   clauses.push(circleInViewerSpaceSql(viewerId, circles.space));
   const rows = await db
-    .select()
+    .select({ id: circles.id })
     .from(circles)
     .where(clauses.length ? and(...clauses) : undefined)
     .orderBy(desc(circles.createdAt), asc(circles.name))
@@ -247,9 +242,13 @@ export async function listCirclesPage(
     );
   }
   const limit = socialPageLimit(filters.limit);
+  // The page key does not need the 0062 pause flag. Selecting it would fail on fixtures
+  // that predate that column; circleOutput reloads the row and supplies paused.
+  const { paused: _pauseColumn, ...circlePageColumns } =
+    getTableColumns(circles);
   const rows = await db
     .select({
-      ...getTableColumns(circles),
+      ...circlePageColumns,
       preciseCreatedAt: sql<string>`to_char(${circles.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
     })
     .from(circles)

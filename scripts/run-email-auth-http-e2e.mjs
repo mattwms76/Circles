@@ -424,6 +424,15 @@ async function applyFixtureSchema(admin) {
     REVOKE ALL ON FUNCTION circles_admin.read_mobile_feature_settings() FROM PUBLIC;
     GRANT EXECUTE ON FUNCTION circles_admin.read_mobile_feature_settings()
       TO circles_app_runtime;
+    CREATE FUNCTION circles_admin.read_mobile_feature_settings_v2()
+      RETURNS jsonb
+      LANGUAGE sql
+      SECURITY DEFINER
+      SET search_path = pg_catalog, circles_admin
+      AS $$ SELECT circles_admin.read_mobile_feature_settings() $$;
+    REVOKE ALL ON FUNCTION circles_admin.read_mobile_feature_settings_v2() FROM PUBLIC;
+    GRANT EXECUTE ON FUNCTION circles_admin.read_mobile_feature_settings_v2()
+      TO circles_app_runtime;
 
     INSERT INTO circles_app.users (id, "openId", name, email, "loginMethod", role)
       VALUES

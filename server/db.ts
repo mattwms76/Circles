@@ -25,6 +25,7 @@ import {
 import { assertPlatformFeature } from "./platform-settings";
 import { isEmailAgeRefused, recordAgeRefusal } from "./age-refusal";
 import { runDatabaseShutdownHooks } from "./database-shutdown-hooks";
+import { appColumnInstalled } from "./undefined-column";
 
 export const databaseSchema = {
   ...coreSchema,
@@ -241,6 +242,25 @@ export async function getUserByOpenId(openId: string) {
     );
 
   try {
+    if ((await appColumnInstalled(db, "users", "operatorVerified")) === false) {
+      const result = await db
+        .select({
+          id: users.id,
+          openId: users.openId,
+          name: users.name,
+          email: users.email,
+          loginMethod: users.loginMethod,
+          role: users.role,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+          lastSignedIn: users.lastSignedIn,
+        })
+        .from(users)
+        .where(eq(users.openId, openId))
+        .limit(1);
+      const user = result[0];
+      return user ? { ...user, operatorVerified: false as const } : undefined;
+    }
     const result = await db
       .select()
       .from(users)

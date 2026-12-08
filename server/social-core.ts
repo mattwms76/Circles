@@ -46,6 +46,7 @@ import {
 } from "./age-space";
 import { apiError } from "./api-error";
 import { assertPlatformUploadSize } from "./platform-settings";
+import { appColumnInstalled } from "./undefined-column";
 
 export type CircleRole = "owner" | "moderator" | "member" | "pending";
 
@@ -263,32 +264,78 @@ export async function membershipRoleWithDb(
   return (rows[0]?.role as CircleRole | undefined) ?? null;
 }
 
+const circleColumnsBeforePause = {
+  id: circles.id,
+  ownerId: circles.ownerId,
+  name: circles.name,
+  description: circles.description,
+  category: circles.category,
+  privacy: circles.privacy,
+  image: circles.image,
+  color: circles.color,
+  createdAt: circles.createdAt,
+  updatedAt: circles.updatedAt,
+  welcomeMessage: circles.welcomeMessage,
+  rules: circles.rules,
+  pinnedPostId: circles.pinnedPostId,
+  space: circles.space,
+};
+
+/**
+ * 0062 adds circles.paused. Fixtures that predate it have no pause flag, and adding the
+ * column alone makes the approved-product catalog fail closed. A missing column is the
+ * pre-0062 shape (nothing is paused), not a boolean we invent while the column exists.
+ */
+type CircleRow = typeof circles.$inferSelect;
+
+async function readLockedCircle(
+  db: Database | SocialTransaction,
+  circleId: number,
+  mode: "update" | "share" | "none",
+): Promise<CircleRow> {
+  const legacy = (await appColumnInstalled(db, "circles", "paused")) === false;
+  const load = (executor: Database | SocialTransaction) => {
+    const query = legacy
+      ? executor
+          .select(circleColumnsBeforePause)
+          .from(circles)
+          .where(eq(circles.id, circleId))
+          .limit(1)
+      : executor
+          .select()
+          .from(circles)
+          .where(eq(circles.id, circleId))
+          .limit(1);
+    if (mode === "update") return query.for("update");
+    if (mode === "share") return query.for("share");
+    return query;
+  };
+  const rows = await load(db);
+  const circle = rows[0];
+  if (!circle) apiError("NOT_FOUND", "Circle not found");
+  const paused = "paused" in circle ? circle.paused : false;
+  return { ...circle, paused: typeof paused === "boolean" ? paused : false };
+}
+
+export async function readCircleById(
+  db: Database | SocialTransaction,
+  circleId: number,
+) {
+  return readLockedCircle(db, circleId, "none");
+}
+
 export async function lockCircleForProtectedMutation(
   tx: SocialTransaction,
   circleId: number,
 ) {
-  const rows = await tx
-    .select()
-    .from(circles)
-    .where(eq(circles.id, circleId))
-    .limit(1)
-    .for("update");
-  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
-  return rows[0];
+  return readLockedCircle(tx, circleId, "update");
 }
 
 async function lockCircleForProtectedRead(
   tx: SocialTransaction,
   circleId: number,
 ) {
-  const rows = await tx
-    .select()
-    .from(circles)
-    .where(eq(circles.id, circleId))
-    .limit(1)
-    .for("share");
-  if (!rows[0]) apiError("NOT_FOUND", "Circle not found");
-  return rows[0];
+  return readLockedCircle(tx, circleId, "share");
 }
 
 export async function lockCircleAccessForProtectedMutation(
@@ -355,7 +402,7 @@ export async function ensureProfileWithDb(
   if (existing) return existing;
 
   const userRows = await db
-    .select()
+    .select({ name: users.name })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
@@ -390,12 +437,34 @@ export async function displayProfileWithDb(
   const existing = await findProfileWithDb(db, userId, viewerId);
   if (existing) return existing;
 
-  const userRows = await db
-    .select({ name: users.name, operatorVerified: users.operatorVerified })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  const name = userRows[0]?.name?.trim() || "Circles member";
+  const badgeInstalled = await appColumnInstalled(
+    db,
+    "users",
+    "operatorVerified",
+  );
+  const userRows =
+    badgeInstalled === false
+      ? await db
+          .select({ name: users.name })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1)
+      : await db
+          .select({
+            name: users.name,
+            operatorVerified: users.operatorVerified,
+          })
+          .from(users)
+          .where(eq(users.id, userId))
+          .limit(1);
+  const user = userRows[0];
+  const name = user?.name?.trim() || "Circles member";
+  const operatorVerified =
+    user &&
+    "operatorVerified" in user &&
+    typeof user.operatorVerified === "boolean"
+      ? user.operatorVerified
+      : undefined;
   return {
     id: userId,
     name,
@@ -404,9 +473,7 @@ export async function displayProfileWithDb(
     avatar: DEFAULT_AVATAR,
     followers: 0,
     following: 0,
-    ...(typeof userRows[0]?.operatorVerified === "boolean"
-      ? { operatorVerified: userRows[0].operatorVerified }
-      : {}),
+    ...(operatorVerified === undefined ? {} : { operatorVerified }),
     ...(viewerId ? { isFollowing: false } : {}),
   };
 }
@@ -507,7 +574,7 @@ export async function postOutputWithDb(
   await assertContentInViewerSpace(db, viewerId, post, "Post not found");
   const circle = post.circleId
     ? await db
-        .select()
+        .select({ name: circles.name, space: circles.space })
         .from(circles)
         .where(eq(circles.id, post.circleId))
         .limit(1)
@@ -644,16 +711,41 @@ export async function findProfileWithDb(
   userId: number,
   viewerId: number | null = null,
 ): Promise<Profile | null> {
-  const profileRows = await db
-    .select({
-      ...getTableColumns(profiles),
-      // Public presentation only. Callers retain their existing Profile/author
-      // visibility checks; no identity, age or authorization derives from this.
-      operatorVerified: sql<boolean>`(SELECT ${users.operatorVerified} FROM ${users} WHERE ${users.id} = ${profiles.userId} LIMIT 1)`,
-    })
-    .from(profiles)
-    .where(eq(profiles.userId, userId))
-    .limit(1);
+  const profileSelection = {
+    ...getTableColumns(profiles),
+    // Public presentation only. Callers retain their existing Profile/author
+    // visibility checks; no identity, age or authorization derives from this.
+    operatorVerified: sql<
+      boolean | null
+    >`(SELECT ${users.operatorVerified} FROM ${users} WHERE ${users.id} = ${profiles.userId} LIMIT 1)`,
+  };
+  const loadProfile = (
+    executor: Database | SocialTransaction,
+    legacy: boolean,
+  ) => {
+    if (!legacy) {
+      return executor
+        .select(profileSelection)
+        .from(profiles)
+        .where(eq(profiles.userId, userId))
+        .limit(1);
+    }
+    // Pre-0062 fixtures have no badge column. Omit it instead of failing the profile read.
+    const { operatorVerified: _badge, ...legacyProfileColumns } =
+      profileSelection;
+    return executor
+      .select({
+        ...legacyProfileColumns,
+        operatorVerified: sql<boolean | null>`NULL`,
+      })
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+  };
+  const profileRows = await loadProfile(
+    db,
+    (await appColumnInstalled(db, "users", "operatorVerified")) === false,
+  );
   const profile = profileRows[0];
   if (!profile) return null;
 
