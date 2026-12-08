@@ -200,6 +200,7 @@ try {
   // Import only after the fixture selects a synthetic owner and the initially
   // inactive feature-reader mode. ENV is intentionally read at module import.
   process.env.OWNER_OPEN_ID = "fixture-owner";
+  process.env.CIRCLES_PRE_0062_FIXTURE = "1";
   delete process.env.CIRCLES_PLATFORM_SETTINGS_ENABLED;
   const [{ drizzle }, { RuntimeRolePool }, identityModule, dbModule] =
     await Promise.all([

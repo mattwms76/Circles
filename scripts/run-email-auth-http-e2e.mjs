@@ -90,6 +90,8 @@ const fixtureEnvironment = {
   OWNER_OPEN_ID: SYNTHETIC_OWNER_OPEN_ID,
   FRONTEND_ORIGIN: SYNTHETIC_WEB_ORIGIN,
   NODE_ENV: "test",
+  // This fixture catalog stops before migration 0062.
+  CIRCLES_PRE_0062_FIXTURE: "1",
 };
 
 if (process.env[OPT_IN_ENV] !== "1") {
