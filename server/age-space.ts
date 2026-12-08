@@ -9,6 +9,7 @@ import {
 } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { ADULT_AGE, MINIMUM_ACCOUNT_AGE, type AgeBand } from "../shared/age";
+import { securityControlsArmed } from "./_core/strict-runtime";
 
 type Db = CirclesDatabase | CirclesTransaction;
 
@@ -27,19 +28,18 @@ export function ageBandSql(dateOfBirth: SQLWrapper | SQL): SQL<AgeBand | null> {
 }
 
 /**
- * Self-declaration opens a space only when the local opt-in is set and security
- * controls are not armed. Production, and any process pointed at Supabase cloud,
- * grants access only for `verified`.
- */
-/**
- * Self-declared ages open Teen and Adult Space by default, so the app keeps working before a
- * verification provider exists. Setting CIRCLES_REQUIRE_VERIFIED_AGE=true switches to
- * verified-only once a real provider is installed with setAgeVerifier.
+ * Self-declared ages open Teen and Adult Space only on a local process with no
+ * verifier configured. Requiring a verified age, configuring an age-verifier
+ * URL, or arming security controls grants access only for a verified record.
+ * Armed controls are production, and any process pointed at Supabase cloud.
  */
 export function selfDeclaredAgeAccessEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return env.CIRCLES_REQUIRE_VERIFIED_AGE !== "true";
+  // The compared flag value is a boolean switch, not a credential.
+  if (env.CIRCLES_REQUIRE_VERIFIED_AGE === "true") return false; // pragma: allowlist secret
+  if (env.CIRCLES_AGE_VERIFIER_URL?.trim()) return false;
+  return !securityControlsArmed(env);
 }
 
 /** Age records that grant social access. Verified always counts; self-declared only in the opt-in. */
