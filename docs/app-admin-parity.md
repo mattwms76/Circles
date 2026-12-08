@@ -62,3 +62,9 @@ Full **live** cross-product parity still requires separately approved control-pl
 - Column-level parity is not yet verified for either schema.
 - The 50 proposed classifications have not been re-derived for `db0843e` and have no owner approval.
 
+## Catalog parity (8 December 2026)
+
+The re-pin notes above are historical. The live `circles_app` catalog is 56 tables, including circle events, comment client ids, conversation mutes, message replies and reactions, and post media alts. `users.operatorVerified` and `circles.paused` are installed as NOT NULL defaults of false, and the app runtime can read them but cannot write them. `circles_admin` is installed. The admin panel selects this catalog when any of those later tables is present, and compares tables, columns, constraints, indexes, policies and enums exactly.
+
+That catalog match is not operational certification. First-owner provisioning, MFA, a real admin session, and deployment checks remain separate. `CIRCLES_ADMIN_ENFORCEMENT_READY` and `CIRCLES_PLATFORM_SETTINGS_ENABLED` stay off until those are approved.
+
