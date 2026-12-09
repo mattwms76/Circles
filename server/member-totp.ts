@@ -219,7 +219,6 @@ export async function verifyMemberTotpEnrollment(
   userId: number,
   code: string,
 ): Promise<MemberTotpStatus> {
-  await assertTotpAttemptAllowed(userId);
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {
@@ -236,6 +235,7 @@ export async function verifyMemberTotpEnrollment(
     if (row.verifiedAt) {
       return { enabled: true, pending: false };
     }
+    await assertTotpAttemptAllowed(userId);
     if (!verifyTotpCode(row.secret, code.trim())) {
       apiError("BAD_REQUEST", "That code was not accepted. Try again.");
     }
@@ -251,7 +251,6 @@ export async function disableMemberTotp(
   userId: number,
   code: string,
 ): Promise<MemberTotpStatus> {
-  await assertTotpAttemptAllowed(userId);
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {
@@ -265,7 +264,12 @@ export async function disableMemberTotp(
       .for("update");
     const row = rows[0];
     if (!row) return { enabled: false, pending: false };
-    if (row.verifiedAt && !verifyTotpCode(row.secret, code.trim())) {
+    if (!row.verifiedAt) {
+      await tx.delete(memberTotp).where(eq(memberTotp.userId, userId));
+      return { enabled: false, pending: false };
+    }
+    await assertTotpAttemptAllowed(userId);
+    if (!verifyTotpCode(row.secret, code.trim())) {
       apiError("BAD_REQUEST", "That code was not accepted. Try again.");
     }
     await tx.delete(memberTotp).where(eq(memberTotp.userId, userId));

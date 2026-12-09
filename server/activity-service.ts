@@ -333,9 +333,7 @@ async function recipientItemOrNotFound(
   const rows = await db
     .select()
     .from(activityItems)
-    .where(
-      and(eq(activityItems.recipientId, recipientId), eq(activityItems.id, id)),
-    )
+    .where(and(activityVisibleToViewer(recipientId), eq(activityItems.id, id)))
     .limit(1);
   if (!rows[0]) activityNotFound();
   return rows[0];
@@ -594,7 +592,7 @@ export async function markActivityRead(
     .set({ readAt: new Date() })
     .where(
       and(
-        eq(activityItems.recipientId, viewerId),
+        activityVisibleToViewer(viewerId),
         eq(activityItems.id, id),
         isNull(activityItems.readAt),
       ),
@@ -623,7 +621,7 @@ export async function markAllActivityRead(
       .set({ readAt: new Date() })
       .where(
         and(
-          eq(activityItems.recipientId, viewerId),
+          activityVisibleToViewer(viewerId),
           isNull(activityItems.readAt),
           lte(activityItems.id, throughId),
         ),

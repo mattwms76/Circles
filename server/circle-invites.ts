@@ -261,15 +261,20 @@ export async function redeemCircleInvite(
       pending: membership.role === "pending",
     };
   } catch (error) {
-    await db
-      .update(circleInviteTokens)
-      .set({ useCount: sql`${circleInviteTokens.useCount} - 1` })
-      .where(
-        and(
-          eq(circleInviteTokens.id, reserved.tokenId),
-          gt(circleInviteTokens.useCount, 0),
-        ),
-      );
+    try {
+      await db
+        .update(circleInviteTokens)
+        .set({ useCount: sql`${circleInviteTokens.useCount} - 1` })
+        .where(
+          and(
+            eq(circleInviteTokens.id, reserved.tokenId),
+            gt(circleInviteTokens.useCount, 0),
+          ),
+        );
+    } catch {
+      // The join rejection is the result the caller needs. A missed refund
+      // leaves the use consumed rather than hiding that rejection.
+    }
     throw error;
   }
 }
