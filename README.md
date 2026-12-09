@@ -1,12 +1,12 @@
 # Circles
 
-Circles is an Expo / React Native / TypeScript mobile social app for iOS and Android, with a responsive Expo Web preview. Its coral-and-porcelain interface combines a photo-led feed, people discovery, joinable circles, member feeds, group conversations, private messaging and actual peer-to-peer live video.
+Circles is an Expo / React Native / TypeScript mobile social app for iOS and Android, with a responsive Expo Web preview. Its coral-and-porcelain interface combines a photo-led feed, people discovery, joinable circles, member feeds, group conversations, private messaging and live video.
 
 ## Built with Grok
 
 I (Matthew Williams) built Circles mainly with Grok and Grok Build, with some work from Cursor Agent and from other tools the history still names.
 
-Most commits on `main` are authored by Grok (`noreply@x.ai`). Many later commits include a `Co-authored-by: Grok` or `Co-authored-by: Grokbuild` trailer, and Cursor Agent authored some commits. A `.mailmap` file keeps the maintainer name consistent. Git history is the record; this section does not quote commit counts.
+Most commits on `main` are authored by Grok (`noreply@x.ai`). Cursor Agent and I authored the later commits. A `.mailmap` file keeps the maintainer name consistent. Git history is the record; this section does not quote commit counts.
 
 ## How Grok was used
 
@@ -45,11 +45,11 @@ The [GitHub CI workflow](.github/workflows/ci.yml) runs on `main` pushes, pull r
 
 ## Durable sessions and API recovery
 
-Authentication requires a durable session row bound to the user, application and expiry. The session identifier is random, only its fingerprint is stored, and the maximum lifetime is12hours. Missing/revoked/expired rows or unavailable storage fail closed. REST and tRPC logout revoke every valid credential presented in that request; client logout captures the native bearer before clearing local credentials and account caches. Remote revocation failure is reported honestly after local cleanup. This is not account-wide logout or cancellation of requests already authorized.
+Authentication requires a durable session row bound to the user, application and expiry. The session identifier is random, only its fingerprint is stored, and the maximum lifetime is 12 hours. Missing/revoked/expired rows or unavailable storage fail closed. REST and tRPC logout revoke every valid credential presented in that request; client logout captures the native bearer before clearing local credentials and account caches. Remote revocation failure is reported honestly after local cleanup. This is not account-wide logout or cancellation of requests already authorized.
 
 The applied PostgreSQL baseline includes the private durable-session table and indexes; original MySQL migrations are archived provenance, not PostgreSQL instructions. Existing stateless credentials must sign in again. Keep the app identity and signing key stable: encrypted media currently derives from that key. Do not rotate it as a logout workaround, and do not run unrelated historical remediation migrations over this source.
 
-The [API recovery guide](docs/api-recovery.md) documents `pnpm recover:api`, including guarded local-manager dry-run/apply and DB-free `--verify-only` after an operator runtime refresh. The utility discovers14reviewed query procedures, never invokes mutations to fabricate test context and fails strict mode on missing real authentication, existing IDs or viewer context. Example public verification (replace the origin with the current configured result):
+The [API recovery guide](docs/api-recovery.md) documents `pnpm recover:api`, including guarded local-manager dry-run/apply and DB-free `--verify-only` after an operator runtime refresh. The utility discovers 50 source-derived query procedures, never invokes mutations to fabricate test context and fails strict mode on missing real authentication, existing IDs or viewer context. Example public verification (replace the origin with the current configured result):
 
 ```sh
 pnpm recover:api --verify-only --project-dir /absolute/path/to/Circles \
@@ -72,7 +72,7 @@ User-uploaded attachments are encrypted with authenticated encryption before the
 
 Expo Web previews the common React Native UI. Expo Go can preview ordinary social screens but cannot load `react-native-webrtc`. Live video on native devices requires a **development or release build** containing the WebRTC native module and its config plugin. Produce that binary with EAS Build (`eas build -p android` or `eas build -p ios`) after replacing the placeholder bundle id. No store release artifact is implied by a source checkpoint.
 
-Web live video uses browser camera/microphone permissions and actual WebRTC offer/answer/ICE media. Native uses the corresponding native module. Signaling, viewer membership and chat are authenticated. This is a small-community peer-to-peer implementation: the host sends an independent media connection to each viewer. It is not an SFU/CDN streaming platform for a large audience. Direct connectivity uses STUN; some NATs and corporate networks need a production TURN relay. TURN provisioning and physical-device / multi-network verification remain launch requirements. There are no simulated or prerecorded “live” broadcasts.
+Web live video uses browser camera and microphone permissions and real WebRTC. Native uses the WebRTC native module. Signaling, viewer membership and chat are authenticated. When LiveKit is configured, the host publishes once and LiveKit fans the stream out, including its own relay. Without LiveKit, the host opens a separate peer connection to each viewer. That fallback uses STUN, and production needs a TURN relay for some NATs and corporate networks. TURN provisioning and physical-device checks remain launch requirements for the fallback. There are no simulated or prerecorded live broadcasts, and this is not a CDN for a large audience.
 
 Streams and viewers have short heartbeat leases. A broadcast becomes discoverable to other people only after camera capture is ready; an interrupted or expired host cannot leave a permanent live listing. Normal cleanup ends a host stream or leaves a viewer session, while leases cover crashes and forced termination. Native broadcasting is blocked before stream creation in unsupported Expo Go.
 
@@ -88,7 +88,7 @@ pnpm verify:quick    # format, types and lint only
 pnpm hooks:install   # once per clone: runs verify:quick before every git push
 ```
 
-With PostgreSQL 16 and 17 and the `age` CLI installed locally (as CI installs them), `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. While GitHub Actions is unavailable, `pnpm verify` is the only merge gate; CI does not replace it.
+With PostgreSQL 16 and 17 and the `age` CLI installed locally (as CI installs them), `pnpm verify` runs `test:ci`, so PostgreSQL-backed suites must run rather than skip. `.npmrc` sets `engine-strict`, so installs refuse Node older than the `engines` floor. The [GitHub Actions workflow](.github/workflows/ci.yml) runs on pushes to `main` and on pull requests. `pnpm verify` is the local gate before pushing.
 
 The native launcher, splash, adaptive icon and monochrome assets use the Circles ring identity. Platform logo metadata is separate from bundled native assets.
 
