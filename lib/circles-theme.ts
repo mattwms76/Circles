@@ -14,6 +14,9 @@ export const NATIVE_COLOR_SCHEME: CirclesScheme = "light";
 /** The original palette as plain hex values, identical on web and native. */
 export const C: CirclesPalette = CIRCLES_PALETTES.light;
 
+/** Modal/login overlay. Kept outside the 6-digit palette tokens. */
+export const SCRIM = "#19201B88";
+
 /** Non-hook access for event handlers; the app is always light. */
 export function getAppliedColorScheme(): CirclesScheme {
   return "light";

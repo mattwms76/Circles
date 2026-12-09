@@ -13,6 +13,7 @@ import {
   Logo,
   T,
 } from "@/components/circles-ui";
+import { SCRIM } from "../../lib/circles-theme";
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { EmailAuthForm } from "@/components/email-auth-form";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";
@@ -46,7 +47,7 @@ export function CirclesLoginModal({
       >
         <View
           style={{
-            backgroundColor: "#19201B88",
+            backgroundColor: SCRIM,
             flex: 1,
           }}
         >

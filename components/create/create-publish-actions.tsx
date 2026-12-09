@@ -88,9 +88,11 @@ export function CreatePublishActions({
                 ? t("create.publishingYourStory")
                 : t("create.publishingYourMoment")
               : upload
-                ? t("create.uploadingMediaPercent", {
-                    percent: Math.round(upload.progress * 100),
-                  })
+                ? upload.indeterminate || upload.progress <= 0
+                  ? t("create.uploadingMedia")
+                  : t("create.uploadingMediaPercent", {
+                      percent: Math.round(upload.progress * 100),
+                    })
                 : t("create.preparingAndUploadingEncryptedMedia")
           }
           tone="info"

@@ -39,6 +39,7 @@ import {
   purgeDueRemovedContent,
   REMOVED_CONTENT_PURGE_DEFAULT_BATCH,
 } from "./removed-content-purge";
+import { runWeeklyCircleDigests } from "./circle-digest";
 import { storageOperatorDeletion } from "./storage";
 import { errorKind, logError, logWarning } from "./log";
 import type { CirclesDatabase } from "./db";
@@ -49,7 +50,8 @@ export type MaintenanceJobName =
   | "circleGovernance"
   | "scheduledStreamReminders"
   | "graduationReminders"
-  | "removedContentPurge";
+  | "removedContentPurge"
+  | "weeklyCircleDigest";
 
 type MaintenanceJob = {
   name: MaintenanceJobName;
@@ -189,6 +191,20 @@ export function defaultMaintenanceJobs(
             REMOVED_CONTENT_PURGE_DEFAULT_BATCH,
           ),
         });
+      },
+    },
+    {
+      // Weekly circle digest emails via Resend when configured; fails closed otherwise.
+      name: "weeklyCircleDigest",
+      requiresDeletion: false,
+      intervalMs: intervalMs(
+        env.CIRCLES_WEEKLY_DIGEST_INTERVAL_SECONDS,
+        86_400,
+      ),
+      initialDelayMs: 15 * 60_000,
+      lockKey: "circles.maintenance.weekly-circle-digest.v1",
+      async run(db) {
+        return runWeeklyCircleDigests(db, env);
       },
     },
   ];

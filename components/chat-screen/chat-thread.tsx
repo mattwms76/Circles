@@ -367,6 +367,8 @@ function ChatMessage({
                   </T>
                   <T
                     variant="meta"
+                    numberOfLines={3}
+                    ellipsizeMode="tail"
                     style={{ color: own ? C.actionText : C.ink }}
                   >
                     {message.replyTo.text ||
@@ -465,10 +467,19 @@ function ChatMessage({
                 key={reaction.emoji}
                 onPress={() => onReact(reaction.mine ? null : reaction.emoji)}
                 accessibilityRole="button"
-                accessibilityLabel={t("chat.reactionsCount", {
-                  emoji: reaction.emoji,
-                  count: reaction.count,
-                })}
+                accessibilityLabel={
+                  reaction.mine
+                    ? t("chat.removeReaction", { emoji: reaction.emoji })
+                    : t("chat.reactionsCount", {
+                        emoji: reaction.emoji,
+                        count: reaction.count,
+                      })
+                }
+                accessibilityHint={
+                  reaction.mine
+                    ? t("chat.removeReaction", { emoji: reaction.emoji })
+                    : t("chat.reactWith", { emoji: reaction.emoji })
+                }
                 style={{
                   minHeight: 44,
                   minWidth: 44,

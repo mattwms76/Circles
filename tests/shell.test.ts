@@ -185,6 +185,7 @@ vi.mock("@/hooks/circles-context", () => ({
   }),
 }));
 
+vi.mock("@/lib/auth-layout", async () => import("../lib/auth-layout"));
 vi.mock("@/components/circles-ui", () => ({
   Button: "Button",
   C: {

@@ -72,9 +72,11 @@ const SHELL_ESCAPE_ROUTES = [
   "/live",
   "/updates",
   "/circle",
+  "/invite",
   "/person",
   "/create",
   "/moderation",
+  "/account",
 ] as const;
 
 /** True when a narrow-layout screen needs an explicit way back to the tabbed shell. */
@@ -95,11 +97,13 @@ export function shellBackFallback(pathname: string | null | undefined): string {
   if (matchesRoute(path, "/updates") && path !== "/updates") return "/updates";
   if (matchesRoute(path, "/live") && path !== "/live") return "/live";
   if (matchesRoute(path, "/circle")) return "/circles";
+  if (matchesRoute(path, "/invite")) return "/circles";
   if (matchesRoute(path, "/person")) return "/discover";
   if (matchesRoute(path, "/moderation")) {
     const circleId = path.slice("/moderation/".length).split("/", 1)[0];
     return /^[1-9]\d*$/.test(circleId) ? `/circle/${circleId}` : "/circles";
   }
+  if (matchesRoute(path, "/account")) return "/profile";
   return "/";
 }
 

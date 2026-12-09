@@ -1,5 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { assetBase64, supportedMime } from "@/lib/media";
+import { splitMultiPhotoSelection } from "@/lib/multi-photo-selection";
 import { validateA26PickedComposerMedia } from "../../lib/circle-ui";
 import { type Batch1OperationScope } from "@/lib/batch1-mutation-feedback";
 import {
@@ -23,6 +24,8 @@ import type { useCreateLifecycle } from "./use-create-lifecycle";
 import type { useCreateGuards } from "./use-create-guards";
 import { t } from "../../lib/i18n";
 import { trackUpload } from "../../lib/upload-progress";
+import { nativeVideoTrimPreferred, videoTrimIssue } from "../../lib/video-trim";
+import { Platform } from "react-native";
 
 export function useCreateMedia(
   ctx: Pick<
@@ -45,6 +48,7 @@ export function useCreateMedia(
       | "scopeRef"
       | "setAsset"
       | "setComposerRevision"
+      | "setExtraAssets"
       | "setRecordedDraft"
       | "setRecorderScope"
       | "setReusableUpload"
@@ -79,6 +83,7 @@ export function useCreateMedia(
     setAsset,
     setCircleId,
     setComposerRevision,
+    setExtraAssets,
     setMode,
     setRecordedDraft,
     setRecorderScope,
@@ -103,9 +108,14 @@ export function useCreateMedia(
     if (owned) void deleteRecordedVideo(owned.localUri).catch(() => undefined);
     setRecordedDraft(null);
     setAsset(null);
+    setExtraAssets([]);
     setReusableUpload(null);
     postAttempt.clear();
     storyAttempt.clear();
+  }
+  function removeExtraAsset(index: number) {
+    if (!canEditDraft()) return;
+    setExtraAssets((current) => current.filter((_, i) => i !== index));
   }
   function recordVideo() {
     if (
@@ -198,11 +208,18 @@ export function useCreateMedia(
     };
     let result: ImagePicker.ImagePickerResult;
     try {
+      const preferNativeTrim = nativeVideoTrimPreferred(Platform.OS);
       result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes:
           pickerSnapshot.mode === "circle" ? ["images"] : ["images", "videos"],
         quality: 0.8,
         base64: true,
+        // Native OS trim UI for videos on iOS/Android. Post mode also allows
+        // multi-photo selection; ImagePicker ignores allowsEditing then.
+        allowsEditing: pickerSnapshot.mode !== "circle" && preferNativeTrim,
+        ...(pickerSnapshot.mode === "post"
+          ? { allowsMultipleSelection: true, selectionLimit: 10 }
+          : {}),
       });
     } catch {
       if (!publishScopeIsCurrent(pickerSnapshot.scope)) return;
@@ -217,7 +234,10 @@ export function useCreateMedia(
     )
       return;
     if (!result.canceled) {
-      const nextAsset = result.assets[0];
+      const multi = splitMultiPhotoSelection(result.assets);
+      const nextAsset = (multi?.primary ?? result.assets[0]) as
+        ImagePicker.ImagePickerAsset | undefined;
+      if (!nextAsset) return;
       const validation = validateA26PickedComposerMedia({
         asset: nextAsset,
         mode: pickerSnapshot.mode,
@@ -227,8 +247,41 @@ export function useCreateMedia(
         notify(validation.message, "error");
         return;
       }
+      if (nextAsset.type === "video") {
+        const rawDuration = nextAsset.duration;
+        const durationMs =
+          typeof rawDuration === "number" && Number.isFinite(rawDuration)
+            ? // ImagePicker reports seconds on some platforms and ms on others.
+              rawDuration > 1000
+              ? rawDuration
+              : rawDuration * 1000
+            : undefined;
+        if (typeof durationMs === "number") {
+          const trimIssue = videoTrimIssue({
+            startMs: 0,
+            endMs: durationMs,
+            durationMs,
+          });
+          if (trimIssue) {
+            notify(trimIssue, "error");
+            return;
+          }
+        }
+      }
+      // Validate extras the same way; drop any that fail without blocking the primary.
+      const extras: ImagePicker.ImagePickerAsset[] = [];
+      for (const candidate of multi?.extras ?? []) {
+        const asset = candidate as ImagePicker.ImagePickerAsset;
+        const extraValidation = validateA26PickedComposerMedia({
+          asset,
+          mode: pickerSnapshot.mode,
+          maxUploadMb: pickerSnapshot.maxUploadMb,
+        });
+        if (extraValidation.kind === "valid") extras.push(asset);
+      }
       clearSelectedMedia();
       setAsset(nextAsset);
+      setExtraAssets(extras);
       // A changed selection cannot safely reuse the prior upload URL.
       setReusableUpload(null);
     }
@@ -363,15 +416,40 @@ export function useCreateMedia(
     return poster;
   }
 
+  /** Uploads extra photos for a multi-photo post; returns managed URLs in order. */
+  async function uploadExtraAssets(
+    snapshot: ComposerPublishSnapshot,
+    scope: Batch1OperationScope,
+  ): Promise<string[] | null> {
+    const extras = snapshot.extraAssets ?? [];
+    if (!extras.length) return [];
+    if (snapshot.mode !== "post" || snapshot.asset?.type === "video") return [];
+    const urls: string[] = [];
+    for (const extra of extras) {
+      const mimeType = supportedMime(extra);
+      if (!mimeType.startsWith("image/")) continue;
+      const base64 = await assetBase64(extra);
+      if (!publishScopeIsCurrent(scope)) return null;
+      const result = await trackUpload(() =>
+        upload.mutateAsync({ base64, mimeType }),
+      );
+      if (!publishScopeIsCurrent(scope)) return null;
+      urls.push(result.url);
+    }
+    return urls;
+  }
+
   return {
     acceptRecording,
     changeCircleId,
     clearSelectedMedia,
     pickMedia,
     recordVideo,
+    removeExtraAsset,
     retakeRecordedVideo,
     selectMode,
     uploadAsset,
+    uploadExtraAssets,
     uploadVideoPoster,
   };
 }

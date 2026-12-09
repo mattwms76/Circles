@@ -106,6 +106,8 @@ export const profiles = circlesApp.table(
     onboardingCompletedAt: timestamp("onboardingCompletedAt", {
       withTimezone: true,
     }),
+    // preferredLocale stays off this table. Migration 0076 adds it, and
+    // member-locale.ts probes with raw SQL so unmigrated databases still load.
   },
   (table) => [
     foreignKey({

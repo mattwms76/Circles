@@ -171,6 +171,10 @@ exports.runScenario = async function runScenario(mode, options = {}) {
     Logo: "Logo",
     T: "T",
   };
+  const circlesTheme = { C: {}, SCRIM: "#19201B88" };
+  modules["../../lib/circles-theme"] = circlesTheme;
+  modules["../lib/circles-theme"] = circlesTheme;
+  modules["@/lib/circles-theme"] = circlesTheme;
   // The sign-in modal reads spacing and type tokens; values are irrelevant here.
   modules["../lib/ui-scales"] = { SPACE: {}, TYPE: {} };
   modules["@/components/email-auth-form"] = { EmailAuthForm: "EmailAuthForm" };

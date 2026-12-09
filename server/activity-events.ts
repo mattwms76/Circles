@@ -318,3 +318,78 @@ export async function recordMembershipRequestActivity(
   }
   return notified;
 }
+
+/**
+ * Recipient inbox row for a new first-contact message request. `sourceId` is the request row
+ * so a retry of the same pair does not notify twice. Person mutes/blocks/age space apply via
+ * the caller's notifiable filter; preferences deliberately do not mute DM safety notices.
+ */
+export async function recordMessageRequestActivity(
+  tx: CirclesTransaction,
+  source: { recipientId: number; actorId: number; requestId: number },
+): Promise<boolean> {
+  if (source.recipientId === source.actorId) return false;
+  if (!(await lockActivityRecipient(tx, source.recipientId))) return false;
+  const notifiable = await filterNotifiableRecipients(tx, source.actorId, [
+    source.recipientId,
+  ]);
+  if (!notifiable.includes(source.recipientId)) return false;
+  const inserted = await tx
+    .insert(activityItems)
+    .values({
+      recipientId: source.recipientId,
+      actorId: source.actorId,
+      kind: "message_request",
+      sourceId: source.requestId,
+      circleId: null,
+      postId: null,
+    })
+    .onConflictDoNothing({
+      target: [
+        activityItems.recipientId,
+        activityItems.kind,
+        activityItems.sourceId,
+      ],
+    })
+    .returning({ id: activityItems.id });
+  return inserted.length === 1;
+}
+
+/**
+ * Sender inbox row once the recipient accepts. `sourceId` is the opened conversation so the
+ * Updates detail can navigate straight into the thread.
+ */
+export async function recordMessageRequestAcceptedActivity(
+  tx: CirclesTransaction,
+  source: {
+    recipientId: number;
+    actorId: number;
+    conversationId: number;
+  },
+): Promise<boolean> {
+  if (source.recipientId === source.actorId) return false;
+  if (!(await lockActivityRecipient(tx, source.recipientId))) return false;
+  const notifiable = await filterNotifiableRecipients(tx, source.actorId, [
+    source.recipientId,
+  ]);
+  if (!notifiable.includes(source.recipientId)) return false;
+  const inserted = await tx
+    .insert(activityItems)
+    .values({
+      recipientId: source.recipientId,
+      actorId: source.actorId,
+      kind: "message_request_accepted",
+      sourceId: source.conversationId,
+      circleId: null,
+      postId: null,
+    })
+    .onConflictDoNothing({
+      target: [
+        activityItems.recipientId,
+        activityItems.kind,
+        activityItems.sourceId,
+      ],
+    })
+    .returning({ id: activityItems.id });
+  return inserted.length === 1;
+}

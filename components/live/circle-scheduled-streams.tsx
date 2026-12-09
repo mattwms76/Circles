@@ -1,6 +1,6 @@
 import { View } from "react-native";
 
-import { C, Heading, T, s } from "@/components/circles-ui";
+import { C, Empty, Heading, Loading, T, s } from "@/components/circles-ui";
 import { useCircleScheduledStreams } from "@/hooks/server/use-circle-scheduled-streams";
 import { t } from "@/lib/i18n";
 import { formatScheduledStart } from "@/lib/stream-schedule-options";
@@ -9,8 +9,43 @@ import { SPACE } from "@/lib/ui-scales";
 /** What other hosts have planned in the viewer's circles, so people can plan to be there. */
 export function CircleScheduledStreams({ enabled }: { enabled: boolean }) {
   const upcoming = useCircleScheduledStreams(enabled);
+  if (!enabled) return null;
+  if (upcoming.isLoading) {
+    return (
+      <View
+        style={[
+          s.card,
+          { padding: SPACE[16], gap: SPACE[8], marginTop: SPACE[16] },
+        ]}
+      >
+        <Heading level={2} variant="cardTitle">
+          {t("live.scheduledByYourCircles")}
+        </Heading>
+        <Loading />
+      </View>
+    );
+  }
+  if (upcoming.isError) {
+    return (
+      <View
+        style={[
+          s.card,
+          { padding: SPACE[16], gap: SPACE[8], marginTop: SPACE[16] },
+        ]}
+      >
+        <Empty
+          headingLevel={2}
+          icon="cloud-offline-outline"
+          title={t("live.weCouldntLoadScheduledStreams")}
+          text={t("common.checkYourConnectionAndTryAgain")}
+          action={t("common.tryAgain")}
+          onAction={() => void upcoming.refetch()}
+        />
+      </View>
+    );
+  }
   const items = upcoming.data ?? [];
-  if (!enabled || items.length === 0) return null;
+  if (items.length === 0) return null;
   return (
     <View
       style={[

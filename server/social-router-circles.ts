@@ -9,6 +9,11 @@ import {
   rsvpCircleEvent,
 } from "./circle-events";
 import {
+  createCircleInvite,
+  previewCircleInvite,
+  redeemCircleInvite,
+} from "./circle-invites";
+import {
   approveMember,
   createCircle,
   declineJoinRequest,
@@ -76,6 +81,39 @@ export const socialCircleProcedures = {
     .mutation(({ ctx, input }) =>
       rsvpCircleEvent(ctx.user.id, input.eventId, input.status),
     ),
+
+  /** Owner or moderator: mint a deep-link invite for this circle. */
+  createCircleInvite: spaceProcedure
+    .input(
+      z
+        .object({
+          circleId: id,
+          maxUses: z.number().int().min(1).max(500).optional(),
+          ttlHours: z
+            .number()
+            .int()
+            .min(1)
+            .max(24 * 30)
+            .optional(),
+        })
+        .strict(),
+    )
+    .mutation(({ ctx, input }) =>
+      createCircleInvite(ctx.user.id, input.circleId, {
+        maxUses: input.maxUses,
+        ttlHours: input.ttlHours,
+      }),
+    ),
+
+  /** Landing preview for an invite code (name + privacy only). */
+  previewCircleInvite: spaceProcedure
+    .input(z.object({ code: z.string().trim().min(8).max(32) }))
+    .query(({ ctx, input }) => previewCircleInvite(ctx.user.id, input.code)),
+
+  /** Redeem an invite through the normal join / request path. */
+  redeemCircleInvite: spaceProcedure
+    .input(z.object({ code: z.string().trim().min(8).max(32) }))
+    .mutation(({ ctx, input }) => redeemCircleInvite(ctx.user.id, input.code)),
 
   createCircle: spaceProcedure
     .input(

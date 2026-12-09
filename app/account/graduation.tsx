@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 
 import { AppShell } from "@/components/app-shell";
 import {
@@ -10,6 +11,7 @@ import {
   T,
   s,
 } from "@/components/circles-ui";
+import { StatusMessage } from "@/components/status-message";
 import { useCircles } from "@/hooks/circles-context";
 import { useTeenGraduation } from "@/hooks/server/use-teen-graduation";
 import { SPACE } from "@/lib/ui-scales";
@@ -32,6 +34,7 @@ function birthdayLabel(iso: string): string {
 export default function GraduationScreen() {
   // Re-render this screen in place when the language changes.
   useLocale();
+  const router = useRouter();
   const { user } = useCircles();
   const { status, setChoice, runMoves } = useTeenGraduation(Boolean(user));
   const data = status.data;
@@ -48,6 +51,8 @@ export default function GraduationScreen() {
             icon="alert-circle-outline"
             title={t("account.graduationLoadError")}
             text={status.error.message}
+            action={t("common.tryAgain")}
+            onAction={() => void status.refetch()}
           />
         ) : data?.phase === "upcoming" ? (
           <>
@@ -137,9 +142,7 @@ export default function GraduationScreen() {
               })
             )}
             {setChoice.error ? (
-              <T style={{ color: C.coral }} accessibilityRole="alert">
-                {setChoice.error.message}
-              </T>
+              <StatusMessage tone="error" message={setChoice.error.message} />
             ) : null}
           </>
         ) : data?.phase === "moving" ? (
@@ -154,9 +157,7 @@ export default function GraduationScreen() {
               onPress={() => runMoves.mutate()}
             />
             {runMoves.error ? (
-              <T style={{ color: C.coral }} accessibilityRole="alert">
-                {runMoves.error.message}
-              </T>
+              <StatusMessage tone="error" message={runMoves.error.message} />
             ) : null}
           </>
         ) : (
@@ -170,6 +171,13 @@ export default function GraduationScreen() {
             }
           />
         )}
+        {!status.isLoading ? (
+          <Button
+            title={t("account.backToProfile")}
+            secondary
+            onPress={() => router.push("/profile")}
+          />
+        ) : null}
       </View>
     </AppShell>
   );

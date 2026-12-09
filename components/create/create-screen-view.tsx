@@ -34,6 +34,7 @@ export function CreateScreenView({
   creationIssue,
   currentProfile,
   draftEditingLocked,
+  extraAssets,
   foreground,
   insets,
   isDraftLocked,
@@ -57,6 +58,7 @@ export function CreateScreenView({
   recorderScope,
   recorderVisible,
   refresh,
+  removeExtraAsset,
   retakeRecordedVideo,
   router,
   selectMode,
@@ -87,6 +89,7 @@ export function CreateScreenView({
   | "creationIssue"
   | "currentProfile"
   | "draftEditingLocked"
+  | "extraAssets"
   | "foreground"
   | "insets"
   | "isDraftLocked"
@@ -110,6 +113,7 @@ export function CreateScreenView({
   | "recorderScope"
   | "recorderVisible"
   | "refresh"
+  | "removeExtraAsset"
   | "retakeRecordedVideo"
   | "router"
   | "selectMode"
@@ -241,6 +245,7 @@ export function CreateScreenView({
                 clearSelectedMedia={clearSelectedMedia}
                 creationIssue={creationIssue}
                 draftEditingLocked={draftEditingLocked}
+                extraAssets={extraAssets}
                 foreground={foreground}
                 isDraftLocked={isDraftLocked}
                 maxUploadMb={maxUploadMb}
@@ -249,6 +254,7 @@ export function CreateScreenView({
                 recordVideo={recordVideo}
                 recordedDraft={recordedDraft}
                 recorderScope={recorderScope}
+                removeExtraAsset={removeExtraAsset}
                 retakeRecordedVideo={retakeRecordedVideo}
               />
               <CreateLiveNotice mode={mode} />

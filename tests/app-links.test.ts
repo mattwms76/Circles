@@ -103,7 +103,7 @@ describe("app link configuration", () => {
 });
 
 describe("verification documents", () => {
-  it("builds apple-app-site-association for /circle, /live and /chat", () => {
+  it("builds apple-app-site-association for /circle, /live, /chat and /invite", () => {
     const aasa = appleAppSiteAssociation({
       APPLE_TEAM_ID: "ABCDE12345",
       APPLE_BUNDLE_ID: "social.vibie.app",
@@ -119,9 +119,10 @@ describe("verification documents", () => {
               { "/": "/circle/*" },
               { "/": "/live/*" },
               { "/": "/chat/*" },
+              { "/": "/invite/*" },
             ],
             appID: appId,
-            paths: ["/circle/*", "/live/*", "/chat/*"],
+            paths: ["/circle/*", "/live/*", "/chat/*", "/invite/*"],
           },
         ],
       },
@@ -261,6 +262,7 @@ describe("static web export", () => {
         "/circle/*",
         "/live/*",
         "/chat/*",
+        "/invite/*",
       ]);
       expect(writeWellKnownFiles(dir, { APPLE_TEAM_ID: "ABCDE12345" })).toEqual(
         ["/.well-known/apple-app-site-association"],

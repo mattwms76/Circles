@@ -2,7 +2,6 @@ import Constants from "expo-constants";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AppState,
-  type AppStateStatus,
   StyleSheet,
   Text,
   View,
@@ -319,25 +318,10 @@ export default function LiveMedia({
       showRemoteStream(stream) {
         setStreamURL(stream ? (stream as NativeStream).toURL() : null);
       },
-      registerTerminalTriggers(onTerminate) {
-        const terminateForAppState = (nextAppState: AppStateStatus) => {
-          if (nextAppState === "inactive") {
-            onTerminate("native-inactive");
-          } else if (nextAppState === "background") {
-            onTerminate("native-background");
-          }
-        };
-        const subscription = AppState.addEventListener(
-          "change",
-          terminateForAppState,
-        );
-        const initialAppState = AppState.currentState;
-        if (
-          initialAppState === "inactive" ||
-          initialAppState === "background"
-        ) {
-          terminateForAppState(initialAppState);
-        }
+      registerTerminalTriggers(_onTerminate) {
+        // Control Center, the notification shade, and backgrounding do not end
+        // the broadcast. Intentional leave uses the End live confirmation.
+        const subscription = AppState.addEventListener("change", () => {});
         return () => subscription.remove();
       },
     };

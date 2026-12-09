@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
 
 import {
   C,
@@ -120,10 +120,19 @@ export function ChatSearch({
           text={t("chat.searchHint")}
         />
       ) : (
-        <View style={{ flex: 1, padding: SPACE[16], gap: SPACE[12] }}>
-          {results.data.map((message) => (
+        <FlatList
+          style={{ flex: 1 }}
+          data={results.data}
+          keyExtractor={(message) => String(message.id)}
+          contentContainerStyle={{
+            padding: SPACE[16],
+            gap: SPACE[12],
+            flexGrow: 1,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item: message }) => (
             <View
-              key={message.id}
               style={{
                 gap: SPACE[4],
                 padding: SPACE[12],
@@ -140,8 +149,8 @@ export function ChatSearch({
                 {message.text}
               </T>
             </View>
-          ))}
-        </View>
+          )}
+        />
       )}
     </View>
   );

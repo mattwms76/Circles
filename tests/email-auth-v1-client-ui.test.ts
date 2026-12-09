@@ -115,6 +115,18 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
 vi.mock("expo-router", () => ({ useRouter: () => mocks.router }));
+vi.mock("@/shared/member-totp", () => ({ MEMBER_TOTP_DIGITS: 6 }));
+vi.mock("../hooks/server/use-member-totp-data", () => ({
+  useMemberTotpData: () => ({
+    status: { data: undefined, isLoading: false, refetch: async () => {} },
+    begin: { mutate: () => {}, isPending: false },
+    verify: { mutate: () => {}, isPending: false },
+    disable: { mutate: () => {}, isPending: false },
+  }),
+}));
+vi.mock("@/lib/copy-text", () => ({
+  copyText: async () => true,
+}));
 vi.mock("@/components/circles-ui", () => ({
   Button: "Button",
   C: {},

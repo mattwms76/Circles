@@ -261,8 +261,17 @@ describe("D28-006 PostCard comments sheet containment", () => {
     runtime.stateValues = [];
   });
 
-  it("puts loading, header, and composer in one shrinkable full-sheet scroll surface", () => {
-    const scroll = commentsScroll("loading");
+  it("scrolls the comments and keeps the composer pinned below the sheet", () => {
+    const card = renderCommentsSheet("loading");
+    const modal = findElements(card, "Modal").find(
+      (element) =>
+        element.props.accessibilityLabel === "Comments" &&
+        element.props.visible === true,
+    );
+    const scroll = findElements(
+      modal?.props.children as ReactNode,
+      "ScrollView",
+    )[0]!;
 
     expect(scroll.props).toMatchObject({
       style: { flexShrink: 1, minHeight: 0 },
@@ -270,7 +279,7 @@ describe("D28-006 PostCard comments sheet containment", () => {
         gap: 16,
         paddingHorizontal: 20,
         paddingTop: 20,
-        paddingBottom: 46,
+        paddingBottom: 16,
       },
       keyboardShouldPersistTaps: "handled",
       keyboardDismissMode: "interactive",
@@ -284,7 +293,10 @@ describe("D28-006 PostCard comments sheet containment", () => {
       ),
     ).toBe(true);
     expect(
-      findElements(scroll.props.children as ReactNode, "TextInput").some(
+      findElements(scroll.props.children as ReactNode, "TextInput"),
+    ).toHaveLength(0);
+    expect(
+      findElements(modal?.props.children as ReactNode, "TextInput").some(
         (element) => element.props.accessibilityLabel === "Comment text",
       ),
     ).toBe(true);

@@ -8,7 +8,7 @@ const ROOT_NOTICE_CLEARANCE = 16;
 const DEFAULT_ROOT_NOTICE_BOTTOM = 90;
 
 /** These are the routes rendered by the actual `(tabs)` navigator. */
-function isNarrowTabRoute(pathname: string | null | undefined): boolean {
+export function isNarrowTabRoute(pathname: string | null | undefined): boolean {
   const path = normalizedPathname(pathname);
   return (
     path === "/" ||
@@ -17,6 +17,26 @@ function isNarrowTabRoute(pathname: string | null | undefined): boolean {
     path === "/messages" ||
     path === "/profile"
   );
+}
+
+/**
+ * Tab roots already pad the bottom safe area in the tab bar, so scroll content
+ * only needs a short reading gutter there. Other routes keep the shell inset.
+ */
+export function appShellContentBottomPadding({
+  pathname,
+  windowWidth,
+  insets,
+}: {
+  pathname: string | null | undefined;
+  windowWidth: number;
+  insets: { top: number; left: number; right: number; bottom: number };
+}): number {
+  const layout = appShellLayout(windowWidth, insets);
+  if (isNarrowTabRoute(pathname) && !layout.wide) {
+    return 24;
+  }
+  return Math.max(32, insets.bottom + 16);
 }
 
 export function narrowTabBarOccupiedHeight(bottomInset: number): number {

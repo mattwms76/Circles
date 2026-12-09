@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { CIRCLES_PALETTES } from "../lib/circles-palette";
-import { buttonVisualTokens, contrastRatio } from "../lib/ui-accessibility";
+import {
+  buttonVisualTokens,
+  contrastRatio,
+  inkOnBackground,
+} from "../lib/ui-accessibility";
 import { TYPE, SPACE, textMetrics } from "../lib/ui-scales";
 import { readLocalizedSource } from "./helpers/localized-source";
 vi.mock("react-native", () => ({
@@ -55,6 +59,11 @@ describe("original Circles colour scheme", () => {
     expect(contrastRatio(palette.onInk, palette.ink)).toBeGreaterThanOrEqual(
       4.5,
     ));
+  it("picks readable ink for cover-less circle fills", () => {
+    expect(inkOnBackground(palette.soft, palette)).toBe(palette.ink);
+    expect(inkOnBackground(palette.sage, palette)).toBe(palette.ink);
+    expect(inkOnBackground("#3E6B4F", palette)).toBe(palette.onInk);
+  });
   it("uses the original button fills for resting, pressed, disabled and loading states", () => {
     const primary = (state: {
       disabled?: boolean;

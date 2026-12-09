@@ -116,4 +116,36 @@ export const account = {
   continue: "Continue",
   yourAccountHasBeenDeleted: "Your account has been deleted.",
   weCouldntDeleteYourAccountTry: "We couldn’t delete your account. Try again.",
+  twoFactorAuthentication: "Two-factor authentication",
+  protectSignInWithAnAuthenticator:
+    "Protect sign-in with an authenticator app. Codes refresh every 30 seconds.",
+  authenticatorEnabled: "Authenticator app is enabled.",
+  authenticatorDisabled: "Authenticator app is not set up.",
+  authenticatorPending:
+    "Enrollment started. Enter a code from your authenticator to finish.",
+  weCouldntLoadTwoFactor: "We couldn’t load two-factor authentication.",
+  setUpAuthenticator: "Set up authenticator",
+  finishAuthenticatorSetup: "Finish authenticator setup",
+  addThisSecretToYourAuthenticator:
+    "Add this secret to your authenticator app, or use the otpauth link below.",
+  copySecret: "Copy secret",
+  copyOtpauthLink: "Copy otpauth link",
+  authenticatorCode: "Authenticator code",
+  authenticatorCode2: "6-DIGIT CODE",
+  enterThe6DigitCode: "Enter the 6-digit code from your authenticator app.",
+  verifyAndEnable: "Verify and enable",
+  disableAuthenticator: "Disable authenticator",
+  enterACodeToDisable:
+    "Enter a current authenticator code to turn two-factor authentication off.",
+  confirmDisableAuthenticator: "Confirm disable",
+  cancelDisable: "Keep authenticator on",
+  weCouldntStartAuthenticatorSetup:
+    "We couldn’t start authenticator setup. Please try again.",
+  weCouldntVerifyThatCode: "We couldn’t verify that code. Please try again.",
+  weCouldntDisableAuthenticator:
+    "We couldn’t disable the authenticator. Please try again.",
+  secretCopied: "Secret copied.",
+  otpauthCopied: "otpauth link copied.",
+  couldntCopy: "Couldn’t copy. Try again.",
+  enterAValid6DigitCode: "Enter a valid 6-digit code.",
 } as const;

@@ -15,13 +15,17 @@ has been done, and none of it should be reported as done.
 - Phase 5: per-kind push routing, per-person circle chat mute, and the remaining hard-coded English in
   onboarding, circle, feed, report, chat-inbox and age-gate screens moved into the catalogue.
 
-## Applied live (7 Dec 2026, with owner approval)
+## Applied live (7–8 Dec 2026, with owner approval)
 
 - `0060` removed-content 90-day hold, `0065` membership request activity and `0066` per-person chat
   mute, then `0067` (deny policy on the new mutes table). Checked afterwards in the live catalog:
   columns, constraints, the story purge function, row security, the runtime policy and grants are present.
-- `0061` to `0063` are not for this database. They belong to the separate approved-products operations
-  cohort and were deliberately not applied.
+- `0068`–`0072` (alts, replies/reactions, events, comment client ids, product fields) applied earlier
+  on 7–8 Dec 2026.
+- `0073`–`0077` applied on 8 Dec 2026: message-request activity kinds, invite tokens, member TOTP,
+  preferred locale, and post extra media. Live catalog confirmed tables/column/constraints and FORCE RLS.
+- `0061` to `0063` in the operations/migrations folder are not for this database’s approved-products
+  cohort naming collision; the live cohort used separately named Supabase migrations.
 
 ## Not done, and why
 
@@ -59,8 +63,7 @@ None of this can be done from a development machine.
 
 ## Feature ideas not started
 
-These need new tables or columns (so owner-approved migrations), new providers or large new surfaces,
-and none has been built: message reactions and reply-to-message, multi-photo posts and a video trimmer,
-search inside a chat or your own posts, circle events with RSVP, a weekly circle digest,
-deep-link landing pages for invites, suggestions based on connections, appeals with a visible
-moderation history, and two-factor sign-in for members.
+Older roadmap note: several of these are now built on `cursor/phased-feature-completion-4d47`,
+with migrations `0073`–`0077` applied live on 8 Dec 2026 (message-request activity kinds, invite
+tokens, member TOTP, preferred locale, post extra media). Remaining open items are still the
+owner/device/infrastructure gates in Phase 0 and Phase 7 above.

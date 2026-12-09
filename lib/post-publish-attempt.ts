@@ -5,6 +5,8 @@ export type PostPublishPayload = {
   circleId?: number;
   /** Managed poster image for a video post. */
   mediaPoster?: string;
+  /** Extra photos after the primary media (multi-photo posts). */
+  mediaExtras?: string[];
   /** Written through the circle prompt's Answer button. */
   promptResponse?: boolean;
 };
@@ -16,12 +18,16 @@ export function canonicalPostPublishPayload(
   payload: PostPublishPayload,
 ): PostPublishPayload {
   const mediaPoster = payload.mediaPoster?.trim() || undefined;
+  const mediaExtras = (payload.mediaExtras ?? [])
+    .map((url) => url.trim())
+    .filter(Boolean);
   return {
     text: payload.text.trim(),
     media: payload.media?.trim() || undefined,
     mediaType: payload.mediaType,
     circleId: payload.circleId,
     ...(mediaPoster ? { mediaPoster } : {}),
+    ...(mediaExtras.length ? { mediaExtras } : {}),
     ...(payload.promptResponse ? { promptResponse: true } : {}),
   };
 }

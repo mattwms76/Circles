@@ -58,7 +58,10 @@ export function useCreateSubmit(
     > &
     Pick<
       ReturnType<typeof useCreateMedia>,
-      "clearSelectedMedia" | "uploadAsset" | "uploadVideoPoster"
+      | "clearSelectedMedia"
+      | "uploadAsset"
+      | "uploadExtraAssets"
+      | "uploadVideoPoster"
     >,
 ) {
   const {
@@ -78,6 +81,7 @@ export function useCreateSubmit(
     setPublishError,
     setPublishLifecycle,
     setPublishUncertain,
+    uploadExtraAssets,
     storiesStatus,
     story,
     storyAttempt,
@@ -241,6 +245,8 @@ export function useCreateSubmit(
       } else if (snapshot.mode === "post") {
         const mediaPoster = await uploadVideoPoster(snapshot, scope, media);
         if (mediaPoster === null || !publishScopeIsCurrent(scope)) return;
+        const mediaExtras = await uploadExtraAssets(snapshot, scope);
+        if (mediaExtras === null || !publishScopeIsCurrent(scope)) return;
         const attempt = postAttempt.prepare(
           {
             text: snapshot.text.trim(),
@@ -252,6 +258,7 @@ export function useCreateSubmit(
               : "text",
             circleId: snapshot.circleId,
             ...(mediaPoster ? { mediaPoster } : {}),
+            ...(mediaExtras.length ? { mediaExtras } : {}),
             ...(promptResponse && snapshot.circleId
               ? { promptResponse: true }
               : {}),

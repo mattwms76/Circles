@@ -6,12 +6,21 @@ import {
   activityItems,
   activityPreferences,
 } from "../drizzle/activity-schema";
-import { circles, memberships, posts, profiles } from "../drizzle/schema";
+import {
+  circles,
+  memberships,
+  posts,
+  profiles,
+  users,
+} from "../drizzle/schema";
 import { viewerCanSeeUserSql } from "./age-space";
 import {
+  moderationActions,
   moderationAppeals,
   moderationCases,
 } from "../drizzle/moderation-schema";
+import type { ModerationAction, ModerationAppeal } from "../shared/moderation";
+import { MODERATION_HISTORY_MAX } from "../shared/moderation";
 import {
   ACTIVITY_ID_MAX,
   ACTIVITY_PAGE_DEFAULT,
@@ -266,6 +275,22 @@ async function itemAvailability(
       ? { available: false, circleName: null }
       : { available: true, circleName };
   }
+  if (
+    item.kind === "message_request" ||
+    item.kind === "message_request_accepted"
+  ) {
+    // Message-request notices stay available while the actor account still exists;
+    // resolveActivityTarget decides whether the person or conversation can still be opened.
+    if (item.actorId === null) return { available: false, circleName: null };
+    const actorRows = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.id, item.actorId))
+      .limit(1);
+    return actorRows[0]
+      ? { available: true, circleName: null }
+      : { available: false, circleName: null };
+  }
   return { available: false, circleName: null };
 }
 
@@ -429,7 +454,37 @@ export async function resolveActivityTarget(
       .from(moderationAppeals)
       .where(eq(moderationAppeals.caseId, modCase.id))
       .limit(1);
-    const appeal = appealRows[0];
+    const appealRow = appealRows[0];
+    const appeal: ModerationAppeal | null = appealRow
+      ? {
+          id: appealRow.id,
+          caseId: appealRow.caseId,
+          status: appealRow.status,
+          reason: appealRow.reason,
+          createdAt: toIso(appealRow.createdAt),
+          decidedAt: appealRow.decidedAt ? toIso(appealRow.decidedAt) : null,
+          decisionNote: appealRow.decisionNote,
+        }
+      : null;
+    const actionRows = await db
+      .select({
+        id: moderationActions.id,
+        decision: moderationActions.decision,
+        note: moderationActions.note,
+        createdAt: moderationActions.createdAt,
+      })
+      .from(moderationActions)
+      .where(eq(moderationActions.caseId, modCase.id))
+      .orderBy(desc(moderationActions.id))
+      .limit(MODERATION_HISTORY_MAX);
+    // Authors see decisions and notes, never which moderator acted.
+    const history: ModerationAction[] = actionRows.map((action) => ({
+      id: action.id,
+      decision: action.decision as ModerationAction["decision"],
+      note: action.note,
+      reviewer: null,
+      createdAt: toIso(action.createdAt),
+    }));
     // The removed post is held for REMOVED_CONTENT_HOLD_DAYS; appeals close when the hold ends.
     // Before migration 0060 there is no hold to report and the window is not enforced.
     const holdState =
@@ -457,6 +512,8 @@ export async function resolveActivityTarget(
           !appeal &&
           appealWindowOpen,
         appealStatus: appeal ? appeal.status : null,
+        appeal,
+        history,
         hold: publicHold(holdState),
       },
     };
@@ -484,6 +541,39 @@ export async function resolveActivityTarget(
                 : {}),
             },
     };
+  }
+  if (item.kind === "message_request" && item.actorId !== null) {
+    // Only open the requester while the viewer can still see them.
+    const visible = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        and(
+          eq(users.id, item.actorId),
+          viewerCanSeeUserSql(viewerId, users.id),
+        ),
+      )
+      .limit(1);
+    return {
+      viewerId,
+      activityId: id,
+      target: visible[0] ? { type: "person", userId: item.actorId } : null,
+    };
+  }
+  if (item.kind === "message_request_accepted") {
+    // sourceId is the conversation opened on accept; navigate only while the viewer can read it.
+    try {
+      const { assertConversationAccess } =
+        await import("./social-messages-access");
+      await assertConversationAccess(db, viewerId, item.sourceId);
+      return {
+        viewerId,
+        activityId: id,
+        target: { type: "conversation", conversationId: item.sourceId },
+      };
+    } catch {
+      return { viewerId, activityId: id, target: null };
+    }
   }
   return { viewerId, activityId: id, target: null };
 }

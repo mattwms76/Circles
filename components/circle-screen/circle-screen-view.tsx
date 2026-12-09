@@ -155,6 +155,7 @@ export function CircleScreenView({
             isChatPending={isChatPending}
             isMembershipPending={isMembershipPending}
             membershipError={membershipError}
+            narrowActions={narrowActions}
             openCircleChat={openCircleChat}
             phone={phone}
             router={router}

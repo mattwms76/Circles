@@ -128,8 +128,11 @@ function DiscoverScreenInstance() {
       mountedScope.current,
       capturedScope,
     );
-  const { people, circles, feed, lives, utils, follow } =
-    useDiscoverScreenInstanceData({ search });
+  const { people, circles, feed, lives, peopleSuggestions, utils, follow } =
+    useDiscoverScreenInstanceData({
+      search,
+      suggestionsEnabled: !!user,
+    });
   const changeSearch = (value: string) => {
     setSearch(value);
     setLivesVisibleCount(UI_COLLECTION_PAGE_SIZE);
@@ -139,6 +142,14 @@ function DiscoverScreenInstance() {
     setLivesVisibleCount(UI_COLLECTION_PAGE_SIZE);
   };
   const peopleItems = people.data?.pages.flatMap((page) => page.items) ?? [];
+  const suggestionItems = peopleSuggestions.data ?? [];
+  const suggestionsDisplayState = resolveFnd001QueryDisplayState({
+    isLoading: peopleSuggestions.isLoading,
+    isError: peopleSuggestions.isError,
+    hasContent: suggestionItems.length > 0,
+  });
+  const showPeopleSuggestions =
+    !!user && !search.trim() && (tab === "For you" || tab === "People");
   // The follow overlay exists to render a just-applied local change ahead of the
   // server. Once fresh people data arrives it must not shadow server truth: drop
   // every overlay entry that now agrees with the refetched row, so follow state
@@ -244,6 +255,7 @@ function DiscoverScreenInstance() {
               return { scope: capturedScope.scope, ids };
             });
             void invalidateProfileViews(utils);
+            void utils.social.peopleSuggestions.invalidate();
             notify(t("discover.yourConnectionsHaveBeenUpdated"), "success");
           },
           onError: () => {
@@ -280,6 +292,7 @@ function DiscoverScreenInstance() {
           circles.refetch(),
           feed.refetch(),
           lives.refetch(),
+          ...(user ? [peopleSuggestions.refetch()] : []),
         ])
       }
     >
@@ -345,13 +358,249 @@ function DiscoverScreenInstance() {
           ))}
         </ScrollView>
       </View>
+      {showPeopleSuggestions && (
+        <View style={[contentWidth, { marginTop: 25, gap: 15 }]}>
+          <View
+            style={[
+              s.between,
+              { gap: 8, flexWrap: "wrap", alignItems: "flex-start" },
+            ]}
+          >
+            <Heading
+              level={2}
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={{
+                fontSize: 17,
+                fontWeight: "700",
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              {t("discover.peopleYouMayKnow")}
+            </Heading>
+            <T
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={{
+                fontSize: 12,
+                lineHeight: 18,
+                color: C.secondary,
+                flexShrink: 1,
+                minWidth: 0,
+              }}
+            >
+              {t("discover.basedOnYourConnections")}
+            </T>
+          </View>
+          {suggestionsDisplayState === "loading" ? (
+            <Loading />
+          ) : suggestionsDisplayState === "error" ? (
+            <Empty
+              headingLevel={2}
+              icon="people-outline"
+              title={t("discover.weCouldntLoadPeopleSuggestions")}
+              text={t("common.checkYourConnectionAndTryAgain")}
+              action={t("common.tryAgain")}
+              onAction={() => void peopleSuggestions.refetch()}
+            />
+          ) : suggestionsDisplayState === "empty" ? (
+            <Empty
+              headingLevel={2}
+              title={t("discover.noPeopleSuggestionsYet")}
+              text={t("discover.followMorePeopleToSeeSuggestions")}
+            />
+          ) : (
+            suggestionItems.map((suggestion) => {
+              const person = suggestion.profile;
+              const isOwnProfile = isA26CurrentActorProfile(
+                user?.id,
+                person.id,
+              );
+              const isFollowing =
+                (prunedFollowingByPersonId?.scope === discoverScope
+                  ? prunedFollowingByPersonId.values[person.id]
+                  : undefined) ??
+                person.isFollowing ??
+                false;
+              const isFollowPending =
+                pendingFollow?.scope === discoverScope &&
+                pendingFollow.ids.has(person.id);
+              const isFollowBlocked = isRouteFollowPending && !isFollowPending;
+              const followAction = isFollowing
+                ? t("discover.unfollow")
+                : t("discover.follow");
+              const followTitle = isFollowPending
+                ? t("discover.updating")
+                : isFollowBlocked
+                  ? t("discover.pleaseWait")
+                  : isFollowing
+                    ? t("common.following")
+                    : t("discover.follow");
+              const followAccessibilityLabel = isFollowPending
+                ? t("discover.updatingConnectionWith", { name: person.name })
+                : isFollowBlocked
+                  ? t("discover.unavailableWhileAnotherConnectionIsUpdating", {
+                      followAction,
+                      name: person.name,
+                    })
+                  : `${followAction} ${person.name}`;
+              const followErrorText =
+                followError?.scope === discoverScope &&
+                followError.personId === person.id
+                  ? followError.message
+                  : null;
+              return (
+                <View
+                  key={`suggestion:${person.id}`}
+                  style={[
+                    s.row,
+                    {
+                      flexDirection:
+                        peopleActionLayout === "full-width" ? "column" : "row",
+                      alignItems:
+                        peopleActionLayout === "full-width"
+                          ? "stretch"
+                          : "center",
+                      padding: SPACE[14],
+                      gap: SPACE[12],
+                      backgroundColor: C.paper,
+                      borderRadius: 14,
+                      borderWidth: 1,
+                      borderColor: C.border,
+                    },
+                  ]}
+                >
+                  <Pressable
+                    onPress={() => router.push(`/person/${person.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("discover.viewSProfile", {
+                      name: person.name,
+                    })}
+                    style={{
+                      flexGrow: peopleActionLayout === "full-width" ? 0 : 1,
+                      flexShrink: 1,
+                      width:
+                        peopleActionLayout === "full-width"
+                          ? "100%"
+                          : undefined,
+                      minWidth: 0,
+                      minHeight: 48,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: SPACE[12],
+                    }}
+                  >
+                    <UserAvatar
+                      uri={person.avatar}
+                      name={person.name}
+                      size={48}
+                      userId={person.id}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        minHeight: 44,
+                        justifyContent: "center",
+                      }}
+                    >
+                      <T variant="bodyStrong">{person.name}</T>
+                      <T variant="meta" style={{ color: C.secondary }}>
+                        @{person.handle}
+                      </T>
+                      <T variant="meta" style={{ color: C.secondary }}>
+                        {t("discover.mutualConnections", {
+                          count: suggestion.mutualFollows,
+                        })}
+                      </T>
+                      {followErrorText && (
+                        <T
+                          accessibilityRole="alert"
+                          style={{
+                            color: C.secondary,
+                            fontSize: 12,
+                            lineHeight: 18,
+                          }}
+                        >
+                          {t("discover.tryAgainWhenYoureReady", {
+                            followErrorText,
+                          })}
+                        </T>
+                      )}
+                    </View>
+                  </Pressable>
+                  {isOwnProfile ? (
+                    <Button
+                      title={t("common.yourProfile")}
+                      accessibilityLabel={t("discover.openYourProfile")}
+                      secondary
+                      onPress={() => router.push("/profile")}
+                      style={{
+                        paddingHorizontal: 11,
+                        borderRadius: 9,
+                        alignSelf:
+                          peopleActionLayout === "full-width"
+                            ? "stretch"
+                            : undefined,
+                      }}
+                    />
+                  ) : (
+                    <Button
+                      title={followTitle}
+                      accessibilityLabel={followAccessibilityLabel}
+                      secondary={isFollowing}
+                      loading={isFollowPending}
+                      disabled={isFollowPending || isFollowBlocked}
+                      onPress={() => requestFollow(person.id, !!isFollowing)}
+                      style={{
+                        paddingHorizontal: 11,
+                        borderRadius: 9,
+                        alignSelf:
+                          peopleActionLayout === "full-width"
+                            ? "stretch"
+                            : undefined,
+                      }}
+                    />
+                  )}
+                </View>
+              );
+            })
+          )}
+        </View>
+      )}
       {(tab === "For you" || tab === "People") && (
         <View style={[contentWidth, { marginTop: 25, gap: 15 }]}>
-          <View style={s.between}>
-            <Heading level={2} style={{ fontSize: 17, fontWeight: "700" }}>
+          <View
+            style={[
+              s.between,
+              { gap: 8, flexWrap: "wrap", alignItems: "flex-start" },
+            ]}
+          >
+            <Heading
+              level={2}
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={{
+                fontSize: 17,
+                fontWeight: "700",
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
               {t("discover.peopleToKnow")}
             </Heading>
-            <T style={{ fontSize: 12, lineHeight: 18, color: C.secondary }}>
+            <T
+              numberOfLines={2}
+              ellipsizeMode="tail"
+              style={{
+                fontSize: 12,
+                lineHeight: 18,
+                color: C.secondary,
+                flexShrink: 1,
+                minWidth: 0,
+              }}
+            >
               {t("discover.makeAConnection")}
             </T>
           </View>

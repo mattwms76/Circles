@@ -25,6 +25,8 @@ export type ComposerPublishSnapshot = {
   privacy: "public" | "private";
   circleId: number | undefined;
   asset: ImagePicker.ImagePickerAsset | null;
+  /** Extra photos after the primary asset (multi-photo posts). */
+  extraAssets?: ImagePicker.ImagePickerAsset[];
   recordedDraft: RecordedVideoDraft | null;
   reusableUpload: ReusableUpload | null;
   liveThumbnail: string;

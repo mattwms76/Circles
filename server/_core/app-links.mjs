@@ -11,6 +11,7 @@ export const APP_LINK_PATH_PREFIXES = Object.freeze([
   "/circle/",
   "/live/",
   "/chat/",
+  "/invite/",
 ]);
 
 /** The placeholder store id in app.config.ts (ios.bundleIdentifier / android.package). */

@@ -13,6 +13,7 @@ import { createHash } from "node:crypto";
 import { apiError } from "./api-error";
 import { and, eq, isNull, or, isNotNull } from "drizzle-orm";
 import { devicePushTokens } from "../drizzle/schema";
+import { localizeForMember } from "./member-locale";
 import { requireDb } from "./require-db";
 import { errorKind, logWarning } from "./log";
 
@@ -269,11 +270,32 @@ export async function notifyUserPush(
         ),
       );
     if (rows.length === 0) return;
+    // Fail-closed generic copy only — never the caller's private preview payload.
+    // Locale lookup must never block delivery: fall back to English on any error.
+    let title = "Circles";
+    let body = "Open Circles to check for updates.";
+    try {
+      const [localizedTitle, localizedBody] = await Promise.all([
+        localizeForMember(userId, "shell.circles2"),
+        localizeForMember(userId, "shell.openCirclesToCheckForUpdates"),
+      ]);
+      if (localizedTitle && localizedTitle !== "shell.circles2") {
+        title = localizedTitle;
+      }
+      if (
+        localizedBody &&
+        localizedBody !== "shell.openCirclesToCheckForUpdates"
+      ) {
+        body = localizedBody;
+      }
+    } catch {
+      // Keep English defaults.
+    }
     const summary = await sendExpoPush(
       rows.map((row) => row.expoPushToken),
       // Queued sends cannot be recalled after handover. Never expose private
       // previews, account IDs, resource IDs, or event kinds on this wire.
-      { title: "Circles", body: "Open Circles to check for updates." },
+      { title, body },
     );
     for (const token of summary.invalidTokens) {
       await db

@@ -154,9 +154,12 @@ export function ActivityRow({
                 ? "chatbubble-outline"
                 : item.kind === "membership_requested"
                   ? "person-add-outline"
-                  : item.kind.startsWith("moderation_")
-                    ? "shield-outline"
-                    : "checkmark-circle-outline"
+                  : item.kind === "message_request" ||
+                      item.kind === "message_request_accepted"
+                    ? "mail-outline"
+                    : item.kind.startsWith("moderation_")
+                      ? "shield-outline"
+                      : "checkmark-circle-outline"
             }
             size={20}
             color={item.readAt ? C.secondary : C.action}
@@ -518,7 +521,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.65 },
   disabled: { opacity: 0.56 },
   rowCard: { overflow: "hidden" },
-  unreadCard: { borderColor: "#EFCFC7" },
+  unreadCard: { borderColor: C.coral },
   readCard: { backgroundColor: C.paper },
   rowOpen: {
     minHeight: 79,
@@ -562,7 +565,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: SPACE[12],
-    backgroundColor: "#F4F4F0",
+    backgroundColor: C.bg,
   },
   unavailableIcon: {
     width: 39,

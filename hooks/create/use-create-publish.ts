@@ -24,6 +24,7 @@ export function useCreatePublish(
       | "asset"
       | "canReconcileStory"
       | "composerIdentity"
+      | "extraAssets"
       | "foreground"
       | "foregroundRef"
       | "publishGuard"
@@ -50,6 +51,7 @@ export function useCreatePublish(
     circleId,
     composerIdentity,
     currentProfile,
+    extraAssets,
     foreground,
     foregroundRef,
     mode,
@@ -97,6 +99,7 @@ export function useCreatePublish(
         privacy,
         circleId,
         asset,
+        extraAssets,
         recordedDraft,
         reusableUpload,
         liveThumbnail: currentProfile?.avatar || photo.mountains,

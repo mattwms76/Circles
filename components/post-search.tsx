@@ -32,13 +32,22 @@ export function PostSearch({
   const [term, setTerm] = useState("");
   const search = useDebouncedValue(term.trim());
   const active = enabled && search.length > 0;
-  const results = trpc.social.feedPage.useInfiniteQuery(
+  const ownMoments = enabled && "authorId" in scope;
+  const feedResults = trpc.social.feedPage.useInfiniteQuery(
     { ...scope, search, limit: 20 },
     {
-      enabled: active,
+      enabled: active && !ownMoments,
       getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     },
   );
+  const ownResults = trpc.social.searchOwnPosts.useInfiniteQuery(
+    { search, limit: 20 },
+    {
+      enabled: active && ownMoments,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    },
+  );
+  const results = ownMoments ? ownResults : feedResults;
   const items = results.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (

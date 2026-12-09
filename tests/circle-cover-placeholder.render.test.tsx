@@ -26,13 +26,29 @@ vi.mock("@/components/circles-ui", () => ({
     muted: "#999",
     secondary: "#666",
     soft: "#F1F2EB",
+    ink: "#242825",
     onInk: "#fff",
     coral: "#ED604A",
   },
   Icon: "Icon",
   s: new Proxy({}, { get: (_t, k) => k }),
-  T: ({ children }: { children?: unknown }) =>
-    createElement("Text", null, children as never),
+  T: ({
+    children,
+    style,
+  }: {
+    children?: unknown;
+    style?:
+      Record<string, unknown> | (Record<string, unknown> | false | null)[];
+  }) => {
+    const flat = Array.isArray(style)
+      ? Object.assign({}, ...style.filter(Boolean))
+      : style;
+    return createElement(
+      "Text",
+      flat?.color ? { style: { color: flat.color } } : null,
+      children as never,
+    );
+  },
 }));
 vi.mock("../hooks/server/use-circle-card-instance-data", () => ({
   useCircleCardInstanceData: () => ({
@@ -65,6 +81,16 @@ describe("circle cover placeholder", () => {
     // The deliberate placeholder is present.
     expect(html).toContain("background-color:#3E6B4F");
     expect(html).toContain(">W<");
+  });
+
+  it("uses dark ink on a light cover-less fill", () => {
+    const html = renderToStaticMarkup(
+      createElement(CircleCard, {
+        circle: { ...base, color: "#FFF0EB" },
+      }),
+    );
+    expect(html).toContain("color:#242825");
+    expect(html).not.toContain("color:#fff");
   });
 
   it("still renders a real cover image when one is set", () => {

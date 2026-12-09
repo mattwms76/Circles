@@ -190,6 +190,15 @@ export const createPostInput = z
         message: "A video poster must be a managed image upload",
       })
       .optional(),
+    /** Extra managed photos after the primary media (multi-photo posts). */
+    mediaExtras: z
+      .array(
+        z.string().trim().max(2_048).refine(isCanonicalManagedSocialMediaUrl, {
+          message: "Each extra photo must be a managed upload",
+        }),
+      )
+      .max(9)
+      .optional(),
   })
   .superRefine((value, issue) => {
     if (value.mediaPoster && value.mediaType !== "video") {
@@ -197,6 +206,13 @@ export const createPostInput = z
         code: "custom",
         message: "Only video posts can have a poster image",
         path: ["mediaPoster"],
+      });
+    }
+    if (value.mediaExtras?.length && value.mediaType !== "photo") {
+      issue.addIssue({
+        code: "custom",
+        message: "Only photo posts can include extra images",
+        path: ["mediaExtras"],
       });
     }
     if (!value.text && !value.media) {

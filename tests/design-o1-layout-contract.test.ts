@@ -82,7 +82,8 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     const input = post.slice(post.indexOf('accessibilityLabel="Comment text"'));
     expect(input).toContain("minWidth: 0");
     expect(input).toContain("backgroundColor: C.bg");
-    expect(input.slice(0, input.indexOf("/>"))).not.toContain("borderWidth");
+    expect(input).toContain("borderWidth: 1");
+    expect(input).toContain("borderColor: C.controlBorder");
     expect(input).toContain("...TYPE.body");
   });
   it("moves sidebar actions below the full-width identity rather than shrinking targets", () => {
@@ -105,9 +106,9 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     expect(shell).toContain(
       '<T variant="meta" style={{ color: C.secondary }}>',
     );
-    expect(shell).toContain('backgroundColor: "#F1F2EB"');
+    expect(shell).toContain("backgroundColor: C.sage");
     expect(shell).toContain('borderColor: "#DCDDDA"');
-    expect(shell).toContain('backgroundColor: "#FAFCF7"');
+    expect(shell).toContain("backgroundColor: C.paper");
     expect(shell).toContain('borderColor: "#BAC6B3"');
     expect(sourceWithDataHooks("components/activity-badge.tsx")).toContain(
       "color: C.actionText",
@@ -119,10 +120,13 @@ describe("o1 shared layout source contracts (not native rendering)", () => {
     for (const path of [
       "components/post-card/post-card-menu-modal.tsx",
       "components/circles-provider/secure-sign-out-recovery-modal.tsx",
-      "components/circles-provider/circles-login-modal.tsx",
     ]) {
       expect(source(path), path).toContain('backgroundColor: "#19201B88"');
       expect(source(path), path).not.toMatch(/rgba\(0,0,0/);
     }
+    expect(
+      source("components/circles-provider/circles-login-modal.tsx"),
+    ).toContain("backgroundColor: SCRIM");
+    expect(source("lib/circles-theme.ts")).toContain('"#19201B88"');
   });
 });

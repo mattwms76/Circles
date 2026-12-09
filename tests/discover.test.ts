@@ -152,6 +152,7 @@ const runtime = vi.hoisted(() => {
     livesQuery: query([live]),
     notify,
     peopleQuery: query({ pages: [{ items: people }] }),
+    peopleSuggestionsQuery: query([]),
     push,
     requireAuth,
     reset: () => {
@@ -211,10 +212,17 @@ vi.mock("@/lib/trpc", () => ({
       circlesPage: { useInfiniteQuery: () => runtime.circlesQuery },
       feedPage: { useInfiniteQuery: () => runtime.feedQuery },
       follow: { useMutation: () => ({ mutate: runtime.followMutate }) },
+      peopleSuggestions: {
+        useQuery: () => runtime.peopleSuggestionsQuery,
+      },
       profilesPage: { useInfiniteQuery: () => runtime.peopleQuery },
     },
     live: { list: { useQuery: () => runtime.livesQuery } },
-    useUtils: () => ({}),
+    useUtils: () => ({
+      social: {
+        peopleSuggestions: { invalidate: vi.fn() },
+      },
+    }),
   },
 }));
 vi.mock("@/lib/source-query-invalidation", () => ({

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { circleShareMessage } from "../../lib/post-link";
 import { countLabel } from "../../lib/count-copy";
@@ -6,6 +7,9 @@ import { SPACE } from "../../lib/ui-scales";
 import { Heading, Button, C, Icon, s, T } from "@/components/circles-ui";
 import type { CircleScreenModel } from "../../hooks/circle-screen/use-circle-screen";
 import { t } from "../../lib/i18n";
+import { trpc } from "../../lib/trpc";
+import { errorReasonMessage } from "../../lib/error-reason";
+import { circleInvitePath } from "../../shared/circle-invites";
 
 export function CircleHeader({
   circleActionScope,
@@ -16,6 +20,7 @@ export function CircleHeader({
   isChatPending,
   isMembershipPending,
   membershipError,
+  narrowActions,
   openCircleChat,
   phone,
   router,
@@ -30,12 +35,17 @@ export function CircleHeader({
   | "isChatPending"
   | "isMembershipPending"
   | "membershipError"
+  | "narrowActions"
   | "openCircleChat"
   | "phone"
   | "router"
   | "setDescriptionExpanded"
   | "updateMembership"
 > & { group: NonNullable<CircleScreenModel["group"]> }) {
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const createInvite = trpc.social.createCircleInvite.useMutation();
+  const canMintInvite = group.role === "owner" || group.role === "moderator";
+
   return (
     <View
       style={{
@@ -138,7 +148,16 @@ export function CircleHeader({
           </Pressable>
         )}
       </View>
-      <View style={[s.row, { gap: SPACE[8], marginTop: SPACE[4] }]}>
+      <View
+        style={[
+          s.row,
+          {
+            gap: SPACE[8],
+            marginTop: SPACE[4],
+            flexWrap: "wrap",
+          },
+        ]}
+      >
         {group.joined ? (
           <>
             <Button
@@ -147,7 +166,11 @@ export function CircleHeader({
               onPress={openCircleChat}
               loading={isChatPending}
               disabled={isChatPending}
-              style={{ flex: 1 }}
+              style={{
+                flex: narrowActions ? undefined : 1,
+                flexBasis: narrowActions ? "100%" : undefined,
+                width: narrowActions ? "100%" : undefined,
+              }}
             />
             <Button
               title={t("circle.postHere")}
@@ -155,18 +178,60 @@ export function CircleHeader({
               icon="add"
               onPress={() => router.push(`/create?circleId=${circleId}`)}
               disabled={group.paused === true}
-              style={{ flex: 1 }}
+              style={{
+                flex: narrowActions ? undefined : 1,
+                flexBasis: narrowActions ? "100%" : undefined,
+                width: narrowActions ? "100%" : undefined,
+              }}
             />
             <Button
-              title={t("circle.invite")}
+              title={
+                createInvite.isPending
+                  ? t("circle.creatingInvite")
+                  : t("circle.invite")
+              }
               secondary
               icon="share-outline"
+              loading={createInvite.isPending}
+              disabled={createInvite.isPending}
               onPress={() => {
-                void Share.share({
-                  message: circleShareMessage(group.name, circleId),
-                }).catch(() => undefined);
+                setInviteError(null);
+                if (!canMintInvite) {
+                  void Share.share({
+                    message: circleShareMessage(group.name, circleId),
+                  }).catch(() => undefined);
+                  return;
+                }
+                createInvite.mutate(
+                  { circleId },
+                  {
+                    onSuccess: (invite) => {
+                      const host = (process.env.EXPO_PUBLIC_APP_LINK_HOST ?? "")
+                        .trim()
+                        .toLowerCase();
+                      const link = host
+                        ? `https://${host}${circleInvitePath(invite.code)}`
+                        : `circles:/${circleInvitePath(invite.code)}`;
+                      void Share.share({
+                        message: `${t("circle.inviteCreated")}\n${circleShareMessage(group.name, circleId)}\n${link}\n${t("circle.copyInviteLink")}`,
+                      }).catch(() => undefined);
+                    },
+                    onError: (error) => {
+                      setInviteError(
+                        errorReasonMessage(
+                          error,
+                          t("circle.inviteCreateFailed"),
+                        ),
+                      );
+                    },
+                  },
+                );
               }}
-              style={{ flex: 1 }}
+              style={{
+                flex: narrowActions ? undefined : 1,
+                flexBasis: narrowActions ? "100%" : undefined,
+                width: narrowActions ? "100%" : undefined,
+              }}
             />
           </>
         ) : (
@@ -204,6 +269,13 @@ export function CircleHeader({
           style={{ fontSize: 12, lineHeight: 18 }}
         />
       )}
+      {inviteError ? (
+        <StatusMessage
+          message={inviteError}
+          tone="error"
+          style={{ fontSize: 12, lineHeight: 18 }}
+        />
+      ) : null}
     </View>
   );
 }

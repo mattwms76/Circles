@@ -9,6 +9,11 @@ import { useSyncExternalStore } from "react";
 type ActiveUpload = {
   /** 0 to 1 of the request body sent. */
   progress: number;
+  /**
+   * True while bytes are moving but the total size is unknown, so the UI should
+   * show an indeterminate "uploading…" state instead of 0%.
+   */
+  indeterminate: boolean;
   cancelled: boolean;
   abort: (() => void) | null;
 };
@@ -28,18 +33,25 @@ export function isUploadCancelled(error: unknown): boolean {
 }
 
 let active: ActiveUpload | null = null;
-let snapshot: { progress: number } | null = null;
+let snapshot: { progress: number; indeterminate: boolean } | null = null;
 const listeners = new Set<() => void>();
 
 function emit(next: ActiveUpload | null) {
   active = next;
-  snapshot = next ? { progress: next.progress } : null;
+  snapshot = next
+    ? { progress: next.progress, indeterminate: next.indeterminate }
+    : null;
   for (const listener of listeners) listener();
 }
 
 /** Runs `run` as the tracked upload. A cancel rejects it with `UploadCancelledError`. */
 export async function trackUpload<T>(run: () => Promise<T>): Promise<T> {
-  const upload: ActiveUpload = { progress: 0, cancelled: false, abort: null };
+  const upload: ActiveUpload = {
+    progress: 0,
+    indeterminate: false,
+    cancelled: false,
+    abort: null,
+  };
   emit(upload);
   try {
     return await run();
@@ -58,7 +70,10 @@ export function cancelActiveUpload(): void {
   active.abort?.();
 }
 
-export function useUploadProgress(): { progress: number } | null {
+export function useUploadProgress(): {
+  progress: number;
+  indeterminate: boolean;
+} | null {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
@@ -105,7 +120,12 @@ export function sendTrackedUpload(
     xhr.withCredentials = options.credentials === "include";
     upload.abort = () => xhr.abort();
     xhr.upload.onprogress = (event) => {
-      if (!event.lengthComputable || event.total <= 0) return;
+      if (!event.lengthComputable || event.total <= 0) {
+        upload.indeterminate = true;
+        if (active === upload) emit(upload);
+        return;
+      }
+      upload.indeterminate = false;
       upload.progress = Math.min(1, event.loaded / event.total);
       if (active === upload) emit(upload);
     };

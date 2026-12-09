@@ -1,4 +1,5 @@
 export const shell = {
+  openCirclesToCheckForUpdates: "Open Circles to check for updates.",
   main: "Main",
   shareAMomentOrCreateA: "Share a moment or create a circle",
   home: "Home",
@@ -69,6 +70,10 @@ export const shell = {
   privateImageCleanupFailedRetrySecure:
     "Private image cleanup failed. Retry secure sign-out before continuing.",
   noUnreadMessages: "No unread messages",
+  unreadMessages: {
+    one: "{count} unread message",
+    other: "{count} unread messages",
+  },
   openConversationWith: "Open conversation with {displayName}",
   checkingCreationAvailabilityPleaseTryAgain:
     "Checking creation availability. Please try again shortly.",

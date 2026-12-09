@@ -10,6 +10,10 @@ vi.mock("react-native", () => ({
   useWindowDimensions: () => ({ width: screen.width, height: 852 }),
 }));
 
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 12, bottom: 20, left: 0, right: 0 }),
+}));
+
 vi.mock("../components/circles-ui", async () => {
   const React = await import("react");
   return {

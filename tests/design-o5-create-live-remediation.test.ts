@@ -81,7 +81,8 @@ describe("o5 Create and Live design remediation", () => {
     expect(detail).toMatch(
       /maxHeight: 126,[\s\S]{0,200}textAlignVertical: "top"/,
     );
-    expect(detail).not.toContain("borderColor: C.controlBorder");
+    // Live composer matches chat control edge tokens (D26-18).
+    expect(detail).toContain("borderColor: C.controlBorder");
   });
   it("keeps capture specifications native-only and web guidance inside the chooser", () => {
     expect(create).toMatch(

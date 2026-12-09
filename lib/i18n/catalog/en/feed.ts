@@ -30,6 +30,7 @@ export const feed = {
   mediaLoading: "{label} loading",
   videoSharedBy: "Video shared by {name}",
   photoSharedBy: "Photo shared by {name}",
+  photoOf: "Photo {current} of {total}",
   lessScrollingMoreBelonging: "LESS SCROLLING. MORE BELONGING.",
   yourDailyConnection: "Your daily connection",
   yourWorldALittleCloser: "Your world, a little closer",
