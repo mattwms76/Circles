@@ -251,6 +251,9 @@ vi.mock("@/hooks/circles-context", () => ({
 }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    account: {
+      setPreferredLocale: { useMutation: () => ({ mutate: vi.fn() }) },
+    },
     useUtils: () => runtime.utils,
     social: {
       feed: { useQuery: runtime.feedQuery },

@@ -262,6 +262,10 @@ vi.mock("@/lib/feed-ui-helpers", () => ({
   reusableUploadUrl: () => undefined,
   validateComposerDraft: () => null,
 }));
+vi.mock(
+  "@/lib/multi-photo-selection",
+  async () => import("../lib/multi-photo-selection"),
+);
 vi.mock("@/lib/media", () => ({
   assetBase64: vi.fn(),
   supportedMime: () => "image/jpeg",
@@ -304,6 +308,9 @@ vi.mock("@/lib/source-query-invalidation", () => ({
 vi.mock("@/shared/onboarding", () => ({ INTRODUCTION_DRAFT: "Welcome!" }));
 vi.mock("@/lib/trpc", () => ({
   trpc: {
+    account: {
+      setPreferredLocale: { useMutation: () => ({ mutate: vi.fn() }) },
+    },
     live: { create: { useMutation: () => ({ mutateAsync: vi.fn() }) } },
     stories: {
       create: { useMutation: () => ({ mutateAsync: vi.fn() }) },

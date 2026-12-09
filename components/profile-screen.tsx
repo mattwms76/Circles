@@ -63,7 +63,7 @@ import { useProfileFollowActionsData } from "../hooks/server/use-profile-follow-
 import { InPageBackControl } from "../hooks/use-shell-back-control";
 import { followDeviceLocale, getLocale, setLocale, t } from "../lib/i18n";
 import { useLocale } from "../lib/i18n/use-locale";
-import { trpc } from "../lib/trpc";
+import { trpc } from "@/lib/trpc";
 
 type FollowTarget = {
   id: number;
