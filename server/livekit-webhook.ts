@@ -13,6 +13,7 @@ import {
   parseLiveKitRoomName,
   type LiveKitConfiguration,
 } from "./livekit-config";
+import { markCohostLeft } from "./live-cohost-store";
 import { endHostStreamAtomically } from "./live-service";
 import {
   notifyLiveStreamEnded,
@@ -35,7 +36,8 @@ import {
 export const LIVEKIT_WEBHOOK_PATH = "/api/livekit/webhook";
 const LIVEKIT_WEBHOOK_BODY_BYTES = 64 * 1024;
 
-type LiveKitWebhookOutcome = "ignored" | "viewer-left" | "host-ended" | "stale";
+type LiveKitWebhookOutcome =
+  "ignored" | "viewer-left" | "cohost-left" | "host-ended" | "stale";
 
 type ParticipantLeft = Readonly<{
   streamId: number;
@@ -112,6 +114,17 @@ export async function applyLiveKitParticipantLeft(
     notifyLiveStreamEnded(stream.id);
     await closeLiveKitRoom(config, stream.id);
     return "host-ended";
+  }
+
+  if (left.role === "cohost") {
+    const outcome = await markCohostLeft(
+      db,
+      stream.id,
+      left.userId,
+      left.generation,
+    );
+    if (outcome === "cohost-left") notifyLiveViewersChanged(stream.id);
+    return outcome;
   }
 
   const [viewer] = await db

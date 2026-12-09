@@ -878,7 +878,11 @@ export function createLiveMediaSession<TStream>({
 
   const sfuEvents: LiveSfuEvents = {
     onRemoteTracks(tracks) {
-      if (!s.active || host) return;
+      if (!s.active) return;
+      if (host) {
+        platform.sfu?.showRemoteTracks(tracks);
+        return;
+      }
       const sfu = platform.sfu;
       if (tracks.video) {
         sfu?.showRemoteTracks(tracks);
@@ -926,6 +930,7 @@ export function createLiveMediaSession<TStream>({
 
   const connectSfu = async (
     credentials: LiveSfuCredentials | null | undefined,
+    role: "host" | "cohost" | "viewer",
   ): Promise<LiveSfuConnection | null> => {
     const sfu = platform.sfu;
     if (!credentials || !sfu) {
@@ -937,7 +942,7 @@ export function createLiveMediaSession<TStream>({
     const connection = await connectLiveSfuRoom(
       client,
       credentials,
-      host ? "host" : "viewer",
+      role,
       sfuEvents,
     );
     if (!s.active) {
@@ -1017,7 +1022,7 @@ export function createLiveMediaSession<TStream>({
         platform.showLocalStream(stream);
         if (usesSfu) {
           // Publish once to the SFU; LiveKit fans out to every viewer.
-          const connection = await connectSfu(session.sfu);
+          const connection = await connectSfu(session.sfu, "host");
           if (!s.active || !connection) return ownedHostGeneration;
           await connection.publish(platform.streamTracks(stream));
           if (!s.active) return ownedHostGeneration;
@@ -1036,9 +1041,26 @@ export function createLiveMediaSession<TStream>({
         setStatus("Live");
         emitMediaPhase("ready");
         callbackRef.current.onReady?.(hostCleanupGeneration);
+      } else if (session.role === "cohost" && usesSfu) {
+        const stream = await platform.acquireLocalStream();
+        if (!s.active) {
+          platform.stopStream(stream);
+          return ownedHostGeneration;
+        }
+        localStream = stream;
+        platform.showLocalStream(stream);
+        setStatus("Connecting live video…");
+        const connection = await connectSfu(session.sfu, "cohost");
+        if (!s.active || !connection) return ownedHostGeneration;
+        await connection.publish(platform.streamTracks(stream));
+        if (!s.active) return ownedHostGeneration;
+        s.viewerMediaReady = true;
+        setStatus("Live");
+        emitMediaPhase("ready");
+        callbackRef.current.onReady?.(s.generation ?? undefined);
       } else if (usesSfu) {
         setStatus("Connecting live video…");
-        const connection = await connectSfu(session.sfu);
+        const connection = await connectSfu(session.sfu, "viewer");
         if (!s.active || !connection) return ownedHostGeneration;
         if (!s.viewerMediaReady) setStatus("Waiting for host video…");
       } else {

@@ -85,6 +85,11 @@ export const liveViewerMuteInput = idInput.extend({
   userId: z.number().int().positive(),
 });
 
+/** The primary host invites or removes one co-host. */
+export const liveCohostUserInput = idInput.extend({
+  userId: z.number().int().positive(),
+});
+
 /** A host schedules a stream: a title, a start time in ISO form, and an optional circle. */
 export const liveScheduleInput = z.object({
   title: z.string().max(160),

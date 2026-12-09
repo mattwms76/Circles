@@ -582,7 +582,7 @@ describe.skipIf(!enabled)(
         expect(hostClaims.sub).toBe("circles-user-10");
         expect(hostClaims.video).toMatchObject({
           canPublish: true,
-          canSubscribe: false,
+          canSubscribe: true,
         });
         expect(hostClaims.attributes?.["circles.role"]).toBe("host");
 

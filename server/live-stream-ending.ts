@@ -8,6 +8,7 @@ import {
 import type { CirclesTransaction } from "./db";
 import { loadLiveTransportOrNull } from "./live-handlers-shared";
 import { notifyLiveStreamEnded } from "./live-realtime";
+import { releaseLiveCohosts } from "./live-cohost-store";
 import { closeLiveKitRoom } from "./livekit-rooms";
 import { publishRealtime } from "./realtime-bus";
 
@@ -97,6 +98,7 @@ export async function endLiveStreamsInTransaction(
         sql`${liveViewers.leftAt} is null`,
       ),
     );
+  await releaseLiveCohosts(tx, endedIds);
   await tx.delete(liveSignals).where(inArray(liveSignals.streamId, endedIds));
   await tx
     .update(activeHostLeases)

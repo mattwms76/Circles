@@ -14,12 +14,12 @@ describe("live chat can be moderated", () => {
     expect(Boolean(procedures["live.removeChat"])).toBe(true);
   });
 
-  it("restricts removal to the host or a circle moderator", () => {
+  it("restricts removal to a publisher or a circle moderator", () => {
     const handlers = read("server/live-handlers-chat.ts");
     const remove = handlers.slice(
       handlers.indexOf("export async function handleLiveRemoveChat"),
     );
-    expect(remove).toContain("stream.hostId === ctx.user.id");
+    expect(remove).toContain("activePublisherRole");
     expect(remove).toContain("canModerateCircle");
     expect(remove).toContain("forbidden(");
   });

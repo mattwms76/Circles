@@ -70,6 +70,40 @@ describe("LiveKit room authority", () => {
     ]),
   };
 
+  it("keeps an active co-host and removes a replaced co-host session", () => {
+    expect(
+      liveKitIdentitiesToRemove(
+        [
+          participant("circles-user-1", 3),
+          participant("circles-user-8", 4),
+          participant("circles-user-8", 2),
+        ],
+        { ...authority, cohosts: new Map([[8, 4]]) },
+      ),
+    ).toEqual(["circles-user-8"]);
+  });
+
+  it("removes a co-host whose seat ended even when they remain an authorized viewer", () => {
+    expect(
+      liveKitIdentitiesToRemove(
+        [
+          {
+            identity: "circles-user-8",
+            attributes: {
+              "circles.role": "cohost",
+              "circles.generation": "5",
+            },
+          },
+        ],
+        {
+          ...authority,
+          viewers: new Map([[8, 5]]),
+          cohosts: new Map(),
+        },
+      ),
+    ).toEqual(["circles-user-8"]);
+  });
+
   it("removes unknown, unauthorized and replaced identities only", () => {
     expect(
       liveKitIdentitiesToRemove(

@@ -16,6 +16,7 @@ import {
   liveChatInput,
   liveSendChatInput,
   liveReactInput,
+  liveCohostUserInput,
   liveRemoveChatInput,
   liveViewerMuteInput,
   liveScheduleInput,
@@ -46,6 +47,17 @@ import {
   handleLiveUnmuteViewer,
   handleLiveReact,
 } from "./live-handlers";
+import {
+  handleLiveAcceptCohost,
+  handleLiveCancelCohost,
+  handleLiveCohostCandidates,
+  handleLiveCohosts,
+  handleLiveDeclineCohost,
+  handleLiveInviteCohost,
+  handleLiveLeaveCohost,
+  handleLiveMutedViewers,
+  handleLiveRemoveCohost,
+} from "./live-cohosts";
 import {
   noteLiveHeartbeat,
   notifyLiveChat,
@@ -167,12 +179,57 @@ export const liveRouter = router({
       return result;
     }),
 
-  /** Host-only: stop one viewer sending chat on this stream. */
+  /** Primary host, active co-hosts, and people who already left the stage. */
+  cohosts: spaceProcedure
+    .input(liveJoinInput)
+    .query(({ ctx, input }) => handleLiveCohosts(ctx, input)),
+
+  /** Circle members the primary host can invite. Empty unless they are the host. */
+  cohostCandidates: liveEnabledProcedure
+    .input(liveJoinInput)
+    .query(({ ctx, input }) => handleLiveCohostCandidates(ctx, input)),
+
+  /** People muted on this stream. Only an active publisher receives the list. */
+  mutedViewers: spaceProcedure
+    .input(liveJoinInput)
+    .query(({ ctx, input }) => handleLiveMutedViewers(ctx, input)),
+
+  /** Primary host invites one approved circle member onto the stage. */
+  inviteCohost: liveEnabledProcedure
+    .input(liveCohostUserInput)
+    .mutation(({ ctx, input }) => handleLiveInviteCohost(ctx, input)),
+
+  /** Primary host withdraws an open invite or seat. */
+  cancelCohost: spaceProcedure
+    .input(liveCohostUserInput)
+    .mutation(({ ctx, input }) => handleLiveCancelCohost(ctx, input)),
+
+  /** Invited member takes a co-host seat. Peer-to-peer rooms refuse this. */
+  acceptCohost: liveEnabledProcedure
+    .input(liveJoinInput)
+    .mutation(({ ctx, input }) => handleLiveAcceptCohost(ctx, input)),
+
+  /** Invited member declines. */
+  declineCohost: spaceProcedure
+    .input(liveJoinInput)
+    .mutation(({ ctx, input }) => handleLiveDeclineCohost(ctx, input)),
+
+  /** Co-host leaves the stage. The broadcast continues. */
+  leaveCohost: spaceProcedure
+    .input(liveJoinInput)
+    .mutation(({ ctx, input }) => handleLiveLeaveCohost(ctx, input)),
+
+  /** Primary host removes one co-host. The broadcast continues. */
+  removeCohost: spaceProcedure
+    .input(liveCohostUserInput)
+    .mutation(({ ctx, input }) => handleLiveRemoveCohost(ctx, input)),
+
+  /** Host or co-host: stop one viewer sending chat on this stream. */
   muteViewer: liveEnabledProcedure
     .input(liveViewerMuteInput)
     .mutation(({ ctx, input }) => handleLiveMuteViewer(ctx, input)),
 
-  /** Host-only: lift a viewer's chat mute on this stream. */
+  /** Host or co-host: lift a viewer's chat mute on this stream. */
   unmuteViewer: liveEnabledProcedure
     .input(liveViewerMuteInput)
     .mutation(({ ctx, input }) => handleLiveUnmuteViewer(ctx, input)),

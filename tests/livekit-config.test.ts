@@ -117,7 +117,7 @@ describe("LiveKit access tokens", () => {
   const config = loadLiveKitConfiguration(PRODUCTION)!;
   const verifier = new TokenVerifier(PRODUCTION.LIVEKIT_API_KEY, SECRET);
 
-  it("grants the host publish-only camera and microphone for its room", async () => {
+  it("grants the host camera and microphone and lets them see co-hosts", async () => {
     const now = Date.now();
     const credentials = await createLiveSfuCredentials({
       config,
@@ -145,7 +145,7 @@ describe("LiveKit access tokens", () => {
       room: "circles-live-9",
       roomJoin: true,
       canPublish: true,
-      canSubscribe: false,
+      canSubscribe: true,
       canPublishData: false,
       canUpdateOwnMetadata: false,
       hidden: false,
@@ -184,7 +184,29 @@ describe("LiveKit access tokens", () => {
     expect(claims.video?.canPublishSources ?? []).toEqual([]);
   });
 
-  it("never mints a publishing token for anyone but the host", async () => {
+  it("grants a co-host the same publish sources without room admin", async () => {
+    const credentials = await createLiveSfuCredentials({
+      config,
+      streamId: 9,
+      userId: 5,
+      hostId: 3,
+      role: "cohost",
+      generation: 6,
+    });
+    const claims = await verifier.verify(credentials.token);
+    expect(claims.attributes?.[LIVEKIT_ROLE_ATTRIBUTE]).toBe("cohost");
+    expect(claims.video).toMatchObject({
+      room: "circles-live-9",
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: false,
+      hidden: false,
+    });
+    expect(claims.video?.roomAdmin).toBeFalsy();
+    expect(claims.video?.canPublishSources).toEqual(["camera", "microphone"]);
+  });
+
+  it("never mints a host token for anyone but the host", async () => {
     await expect(
       createLiveSfuCredentials({
         config,

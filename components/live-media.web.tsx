@@ -47,6 +47,8 @@ export default function LiveMedia({
 }: LiveMediaProps) {
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [localOn, setLocalOn] = useState(false);
   const [coordinator] = useState(createLiveMediaSessionCoordinator);
   const [api] = useState(() => createTRPCClient() as unknown as LiveApi);
   // Callbacks are read through a ref so a parent re-render never tears down and
@@ -87,8 +89,10 @@ export default function LiveMedia({
   useEffect(() => {
     const localVideo = localVideoRef.current;
     const remoteVideo = remoteVideoRef.current;
+    const stage = stageRef.current;
 
     let attachedRemote: LiveSfuRemoteTracks | null = null;
+    const extraElements = new Map<string, HTMLVideoElement>();
     const platform: LivePlatform<MediaStream> = {
       sfu: {
         async loadClient() {
@@ -117,6 +121,34 @@ export default function LiveMedia({
           tracks.video?.attach?.(remoteVideo);
           tracks.audio?.attach?.(remoteVideo);
           void remoteVideo.play().catch(() => undefined);
+          if (!stage) return;
+          const extras = (tracks.publishers ?? []).filter(
+            (publisher) => publisher.video && publisher.video !== tracks.video,
+          );
+          const keep = new Set(extras.map((publisher) => publisher.identity));
+          for (const [identity, element] of extraElements) {
+            if (keep.has(identity)) continue;
+            element.remove();
+            extraElements.delete(identity);
+          }
+          for (const publisher of extras) {
+            let element = extraElements.get(publisher.identity);
+            if (!element) {
+              element = document.createElement("video");
+              element.autoplay = true;
+              element.playsInline = true;
+              element.muted = true;
+              element.style.width = "28%";
+              element.style.aspectRatio = "16 / 9";
+              element.style.objectFit = "cover";
+              element.style.borderRadius = "8px";
+              stage.appendChild(element);
+              extraElements.set(publisher.identity, element);
+            }
+            publisher.video?.attach?.(element);
+            publisher.audio?.attach?.(element);
+            void element.play().catch(() => undefined);
+          }
         },
       },
       createConnection(configuration) {
@@ -147,6 +179,7 @@ export default function LiveMedia({
       showLocalStream(stream) {
         if (!localVideo) return;
         localVideo.srcObject = stream;
+        setLocalOn(Boolean(stream));
         if (stream) void localVideo.play().catch(() => undefined);
       },
       acceptRemoteStream(_stream, track) {
@@ -222,28 +255,49 @@ export default function LiveMedia({
           borderRadius: 12,
         }}
       >
-        {host ? (
-          <video
-            ref={localVideoRef}
-            autoPlay
-            muted
-            playsInline
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              transform: "scaleX(-1)",
-            }}
-          />
-        ) : (
-          <video
-            ref={remoteVideoRef}
-            autoPlay
-            playsInline
-            controls={status === "Live"}
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        )}
+        <video
+          ref={localVideoRef}
+          autoPlay
+          muted
+          playsInline
+          style={{
+            display: host || localOn ? "block" : "none",
+            width: host ? "100%" : "28%",
+            height: host ? "100%" : "auto",
+            aspectRatio: host ? undefined : "16 / 9",
+            objectFit: "cover",
+            transform: "scaleX(-1)",
+            position: host ? "absolute" : "absolute",
+            left: host ? 0 : undefined,
+            right: host ? 0 : 8,
+            top: host ? 0 : 8,
+            bottom: host ? 0 : undefined,
+          }}
+        />
+        <video
+          ref={remoteVideoRef}
+          autoPlay
+          playsInline
+          controls={!host && status === "Live"}
+          style={{
+            display: host ? "none" : "block",
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+          }}
+        />
+        <div
+          ref={stageRef}
+          style={{
+            position: "absolute",
+            left: 8,
+            right: host || localOn ? "32%" : 8,
+            bottom: 8,
+            display: "flex",
+            gap: 8,
+            pointerEvents: "none",
+          }}
+        />
         {statusPresentation.message ? (
           <div
             style={{

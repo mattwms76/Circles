@@ -21,6 +21,7 @@ export function LiveChatMessageRow({
   message,
   onRemove,
   onSetMuted,
+  protectedUserIds,
   viewerId,
 }: {
   busy: boolean;
@@ -28,8 +29,11 @@ export function LiveChatMessageRow({
   message: LiveChatDisplayMessage;
   onRemove: (chatId: number) => void;
   onSetMuted: (userId: number, muted: boolean) => void;
+  /** Host and co-hosts cannot be muted. Chat removal still applies. */
+  protectedUserIds?: readonly number[];
   viewerId: number | undefined;
 }) {
+  const canMute = !protectedUserIds?.includes(message.userId);
   return (
     <View style={[s.row, { gap: 9, alignItems: "flex-start" }]}>
       <Avatar uri={message.avatar} name={message.userName} size={25} />
@@ -80,23 +84,25 @@ export function LiveChatMessageRow({
                 {t("live.remove")}
               </T>
             </Pressable>
-            <Pressable
-              onPress={() => onSetMuted(message.userId, !message.muted)}
-              disabled={busy}
-              accessibilityState={{ disabled: busy }}
-              accessibilityRole="button"
-              accessibilityLabel={
-                message.muted
-                  ? t("live.unmuteViewer", { name: message.userName })
-                  : t("live.muteViewerInStream", { name: message.userName })
-              }
-              hitSlop={8}
-              style={{ minHeight: 44, justifyContent: "center" }}
-            >
-              <T variant="meta" style={{ color: C.action }}>
-                {message.muted ? t("live.unmute") : t("live.mute")}
-              </T>
-            </Pressable>
+            {canMute ? (
+              <Pressable
+                onPress={() => onSetMuted(message.userId, !message.muted)}
+                disabled={busy}
+                accessibilityState={{ disabled: busy }}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  message.muted
+                    ? t("live.unmuteViewer", { name: message.userName })
+                    : t("live.muteViewerInStream", { name: message.userName })
+                }
+                hitSlop={8}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <T variant="meta" style={{ color: C.action }}>
+                  {message.muted ? t("live.unmute") : t("live.mute")}
+                </T>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
       </View>

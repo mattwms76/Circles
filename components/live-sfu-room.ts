@@ -45,9 +45,17 @@ export type LiveSfuRemoteTrack = Readonly<{
   detach?: (element?: unknown) => unknown;
 }>;
 
+export type LiveSfuPublisherTracks = Readonly<{
+  identity: string;
+  video: LiveSfuRemoteTrack | null;
+  audio: LiveSfuRemoteTrack | null;
+}>;
+
 export type LiveSfuRemoteTracks = Readonly<{
   video: LiveSfuRemoteTrack | null;
   audio: LiveSfuRemoteTrack | null;
+  /** Host plus every co-host. The primary pair above stays the host. */
+  publishers?: readonly LiveSfuPublisherTracks[];
 }>;
 
 export type LiveSfuEvents = {
@@ -94,7 +102,7 @@ export type LiveKitClientModule = {
   VideoPresets: Readonly<Record<string, unknown>>;
 };
 
-type LiveSfuRole = "host" | "viewer";
+type LiveSfuRole = "host" | "cohost" | "viewer";
 
 const QUALITIES = new Set<LiveConnectionQuality>([
   "excellent",
@@ -178,15 +186,60 @@ export async function connectLiveSfuRoom(
   const room = new client.Room(liveSfuRoomOptions(client));
   const E = client.RoomEvent;
   let closed = false;
-  let video: LiveSfuRemoteTrack | null = null;
-  let audio: LiveSfuRemoteTrack | null = null;
-  const emitTracks = () => {
-    if (!closed) events.onRemoteTracks({ video, audio });
+  const publishers = new Map<
+    string,
+    { video: LiveSfuRemoteTrack | null; audio: LiveSfuRemoteTrack | null }
+  >();
+  const participantIdentity = (participant: unknown): string | null => {
+    if (!participant || typeof participant !== "object") return null;
+    const identity = Reflect.get(participant, "identity");
+    return typeof identity === "string" ? identity : null;
   };
-  const isHost = (participant: unknown): boolean =>
-    !!participant &&
-    typeof participant === "object" &&
-    Reflect.get(participant, "identity") === credentials.hostIdentity;
+  const participantRole = (participant: unknown): string | undefined => {
+    if (!participant || typeof participant !== "object") return undefined;
+    const attributes = Reflect.get(participant, "attributes");
+    if (!attributes || typeof attributes !== "object") return undefined;
+    const value = Reflect.get(attributes, "circles.role");
+    return typeof value === "string" ? value : undefined;
+  };
+  const isPublisher = (participant: unknown): boolean => {
+    const identity = participantIdentity(participant);
+    if (!identity || identity === credentials.identity) return false;
+    const participantRoleName = participantRole(participant);
+    return (
+      identity === credentials.hostIdentity ||
+      participantRoleName === "host" ||
+      participantRoleName === "cohost"
+    );
+  };
+  const emitTracks = () => {
+    if (closed) return;
+    const host = publishers.get(credentials.hostIdentity);
+    events.onRemoteTracks({
+      video: host?.video ?? null,
+      audio: host?.audio ?? null,
+      publishers: [...publishers.entries()].map(([identity, tracks]) => ({
+        identity,
+        video: tracks.video,
+        audio: tracks.audio,
+      })),
+    });
+  };
+  const remember = (
+    participant: unknown,
+    track: LiveSfuRemoteTrack,
+    present: boolean,
+  ) => {
+    const identity = participantIdentity(participant);
+    if (!identity || !isPublisher(participant)) return;
+    const current = publishers.get(identity) ?? { video: null, audio: null };
+    if (track.kind === "video") current.video = present ? track : null;
+    else if (track.kind === "audio") current.audio = present ? track : null;
+    else return;
+    if (!current.video && !current.audio) publishers.delete(identity);
+    else publishers.set(identity, current);
+    emitTracks();
+  };
 
   const on = (event: string | undefined, listener: Listener) => {
     if (event) room.on(event, listener);
@@ -196,28 +249,19 @@ export async function connectLiveSfuRoom(
     _pub: unknown,
     participant: unknown,
   ) => {
-    // Only the host publishes; ignore anything else defensively.
-    if (!isHost(participant)) return;
-    if (track.kind === "video") video = track;
-    else if (track.kind === "audio") audio = track;
-    else return;
-    emitTracks();
+    remember(participant, track, true);
   }) as Listener);
   on(E.TrackUnsubscribed, ((
     track: LiveSfuRemoteTrack,
     _pub: unknown,
     participant: unknown,
   ) => {
-    if (!isHost(participant)) return;
-    if (track === video) video = null;
-    else if (track === audio) audio = null;
-    else return;
-    emitTracks();
+    remember(participant, track, false);
   }) as Listener);
   on(E.ParticipantDisconnected, ((participant: unknown) => {
-    if (!isHost(participant)) return;
-    video = null;
-    audio = null;
+    const identity = participantIdentity(participant);
+    if (!identity || !publishers.has(identity)) return;
+    publishers.delete(identity);
     emitTracks();
   }) as Listener);
   on(E.Reconnecting, (() => {
@@ -238,7 +282,7 @@ export async function connectLiveSfuRoom(
 
   try {
     await room.connect(credentials.url, credentials.token, {
-      autoSubscribe: role === "viewer",
+      autoSubscribe: true,
     });
   } catch (error) {
     closed = true;
@@ -249,7 +293,9 @@ export async function connectLiveSfuRoom(
 
   return {
     async publish(tracks) {
-      if (role !== "host") throw new Error("Only the host can publish.");
+      if (role !== "host" && role !== "cohost") {
+        throw new Error("Only the host can publish.");
+      }
       for (const track of tracks) {
         const kind = (track as TrackWithKind).kind;
         if (kind !== "video" && kind !== "audio") continue;

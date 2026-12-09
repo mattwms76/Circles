@@ -135,6 +135,8 @@ export type LiveApi = {
         ice: LiveTurnCredentials | null;
         /** Server-selected media transport; absent from legacy servers (P2P). */
         transport?: "sfu" | "p2p";
+        /** Co-host joins publish. Absent on older servers, which stay viewers. */
+        role?: "host" | "cohost" | "viewer";
         sfu?: LiveSfuCredentials | null;
       }>;
     };

@@ -39,7 +39,7 @@ export type LiveKitConfiguration = Readonly<{
   viewerLimit: number;
 }>;
 
-type LiveSfuRole = "host" | "viewer";
+type LiveSfuRole = "host" | "cohost" | "viewer";
 
 /** Exactly what a client receives. Never contains the API key or secret. */
 export type LiveSfuCredentials = Readonly<{
@@ -220,9 +220,10 @@ export function parseLiveKitIdentity(identity: string): number | null {
 }
 
 /**
- * Mints a room-scoped token. Hosts may publish only camera and microphone;
- * viewers are hidden, subscribe-only participants with no data channel, so
- * one viewer can neither publish media nor learn who else is watching.
+ * Mints a room-scoped token. The primary host and a co-host may publish only
+ * camera and microphone, and both subscribe so they can see the rest of the
+ * stage. Viewers are hidden, subscribe-only participants with no data channel,
+ * so one viewer can neither publish media nor learn who else is watching.
  */
 export async function createLiveSfuCredentials(input: {
   config: LiveKitConfiguration;
@@ -237,9 +238,15 @@ export async function createLiveSfuCredentials(input: {
   const room = liveKitRoomName(input.streamId);
   const identity = liveKitIdentity(input.userId);
   const hostIdentity = liveKitIdentity(input.hostId);
+  const publishing = input.role === "host" || input.role === "cohost";
   if ((input.role === "host") !== (input.userId === input.hostId)) {
     throw new LiveKitConfigurationError(
-      "only the stream host may receive a publishing token.",
+      "only the stream host may receive a host token.",
+    );
+  }
+  if (input.role === "cohost" && input.userId === input.hostId) {
+    throw new LiveKitConfigurationError(
+      "the stream host cannot receive a co-host token.",
     );
   }
   const now = input.now ?? Date.now();
@@ -254,19 +261,20 @@ export async function createLiveSfuCredentials(input: {
       [LIVEKIT_GENERATION_ATTRIBUTE]: String(input.generation),
     },
   });
-  const host = input.role === "host";
   token.addGrant({
     room,
     roomJoin: true,
     roomCreate: false,
     roomAdmin: false,
     roomList: false,
-    canPublish: host,
-    canPublishSources: host ? [TrackSource.CAMERA, TrackSource.MICROPHONE] : [],
-    canSubscribe: !host,
+    canPublish: publishing,
+    canPublishSources: publishing
+      ? [TrackSource.CAMERA, TrackSource.MICROPHONE]
+      : [],
+    canSubscribe: true,
     canPublishData: false,
     canUpdateOwnMetadata: false,
-    hidden: !host,
+    hidden: input.role === "viewer",
   });
   const jwt = await token.toJwt();
   return Object.freeze({

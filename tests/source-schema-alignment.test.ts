@@ -570,14 +570,16 @@ const sortRows = (rows: unknown[][]) =>
   rows.map((row) => JSON.stringify(row)).sort();
 
 describe("remediation11 source-only schema declaration alignment", () => {
-  it("retains exactly 37 canonical tables, 255 columns, eight enums, 42 FKs, 37 PKs and 25 checks", () => {
+  it("retains exactly 38 canonical tables, 265 columns, eight enums, 42 FKs, 38 PKs and 25 checks", () => {
     // +2 tables (liveViewerMutes, scheduledStreams): 14 columns, 2 primary keys. Migration 0052.
     // +1 table (postVideoPosters): 3 columns, 1 primary key, 1 FK, 1 check. Migration 0058.
-    expect(configs).toHaveLength(37);
-    expect(byName.size).toBe(37);
+    // +1 table (liveCoHosts): 10 columns, 1 primary key. Migration 0078. Foreign keys and the
+    // three-seat cap live in the owner-gated SQL, not in this drizzle declaration.
+    expect(configs).toHaveLength(38);
+    expect(byName.size).toBe(38);
     expect(
       configs.reduce((total, config) => total + config.columns.length, 0),
-    ).toBe(255); // Existing253 + users.operatorVerified and circles.paused from operations0062.
+    ).toBe(265); // Existing253 + users.operatorVerified and circles.paused from operations0062.
     expect(actualForeignKeys()).toHaveLength(42);
     expect(
       configs.reduce(
@@ -587,7 +589,7 @@ describe("remediation11 source-only schema declaration alignment", () => {
           Number(config.columns.some((column) => column.primary)),
         0,
       ),
-    ).toBe(37);
+    ).toBe(38);
     expect(
       configs.reduce((total, config) => total + config.checks.length, 0),
     ).toBe(25); // +2 checks (posts_space_check, social_uploads_space_check), drizzle/0005

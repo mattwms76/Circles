@@ -1,6 +1,7 @@
 import { RoomServiceClient } from "livekit-server-sdk";
 import {
   LIVEKIT_GENERATION_ATTRIBUTE,
+  LIVEKIT_ROLE_ATTRIBUTE,
   liveKitIdentity,
   liveKitRoomName,
   parseLiveKitIdentity,
@@ -115,6 +116,8 @@ type LiveKitAuthority = Readonly<{
   hostGeneration: number;
   /** Current authorized viewer generations by user id. */
   viewers: ReadonlyMap<number, number>;
+  /** Active co-host generations. Absent on older callers, which keep host-only rooms. */
+  cohosts?: ReadonlyMap<number, number>;
 }>;
 
 /**
@@ -136,12 +139,28 @@ export function liveKitIdentitiesToRemove(
     const generation = Number(
       participant.attributes?.[LIVEKIT_GENERATION_ATTRIBUTE],
     );
+    const cohostGeneration =
+      userId === null ? undefined : authority.cohosts?.get(userId);
+    // A removed co-host may still be an authorized viewer. Their connected
+    // session keeps the publish grant until LiveKit disconnects them, so a
+    // co-host attribute with no active seat is removed even when the viewer
+    // generation still matches.
+    if (
+      authority.cohosts &&
+      participant.attributes?.[LIVEKIT_ROLE_ATTRIBUTE] === "cohost" &&
+      cohostGeneration === undefined
+    ) {
+      remove.push(participant.identity);
+      continue;
+    }
     const expected =
       userId === null
         ? undefined
         : userId === authority.hostId
           ? authority.hostGeneration
-          : authority.viewers.get(userId);
+          : cohostGeneration !== undefined
+            ? cohostGeneration
+            : authority.viewers.get(userId);
     if (
       userId === null ||
       expected === undefined ||

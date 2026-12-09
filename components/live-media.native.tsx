@@ -206,6 +206,9 @@ export default function LiveMedia({
   const [VideoView, setVideoView] = useState<NativeVideoView | null>(null);
   const [remoteVideoTrack, setRemoteVideoTrack] =
     useState<LiveSfuRemoteTrack | null>(null);
+  const [extraVideoTracks, setExtraVideoTracks] = useState<
+    LiveSfuRemoteTrack[]
+  >([]);
   const [connectionQuality, setConnectionQuality] =
     useState<LiveConnectionQuality | null>(null);
   const [status, setStatus] = useState(
@@ -269,6 +272,13 @@ export default function LiveMedia({
           // Remote audio plays through the started audio session; video
           // renders via LiveKit's VideoView so adaptive streaming sees it.
           setRemoteVideoTrack(tracks?.video ?? null);
+          setExtraVideoTracks(
+            (tracks?.publishers ?? []).flatMap((publisher) =>
+              publisher.video && publisher.video !== tracks?.video
+                ? [publisher.video]
+                : [],
+            ),
+          );
         },
       },
       createConnection(configuration) {
@@ -402,6 +412,18 @@ export default function LiveMedia({
             mirror={host}
           />
         ) : null}
+        {VideoView && extraVideoTracks.length ? (
+          <View style={styles.stage}>
+            {extraVideoTracks.map((track, index) => (
+              <VideoView
+                key={index}
+                videoTrack={track}
+                style={styles.tile}
+                objectFit="cover"
+              />
+            ))}
+          </View>
+        ) : null}
         {statusPresentation.message ? (
           <View style={styles.overlay} pointerEvents="none">
             <View
@@ -449,6 +471,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#0a0a0a", // Fixed video black is independent of the app theme.
   },
   video: { width: "100%", height: "100%" },
+  stage: {
+    position: "absolute",
+    left: 8,
+    right: 8,
+    bottom: 8,
+    flexDirection: "row",
+    gap: 8,
+  },
+  tile: { width: 96, height: 54, borderRadius: 8 },
   overlay: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",

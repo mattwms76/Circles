@@ -173,6 +173,8 @@ export type LiveJoinGrant = Readonly<{
   hostGeneration: number;
   signalCursor: number;
   userId: number;
+  /** Set when this join is an active co-host on a LiveKit room. */
+  mediaRole?: "cohost";
 }>;
 
 type LiveJoinSession = Readonly<{
@@ -182,6 +184,8 @@ type LiveJoinSession = Readonly<{
   signalCursor: number;
   /** Server-selected media transport; the client never chooses. */
   transport: LiveMediaTransportKind;
+  /** host, cohost, or viewer. Absent only on older in-process callers. */
+  role: "host" | "cohost" | "viewer";
   /** Short-lived P2P relay credentials (null for SFU and non-production STUN). */
   ice: Awaited<ReturnType<typeof issueTurnIceConfiguration>>;
   /** Short-lived, room-scoped LiveKit credentials (null for P2P). */
@@ -197,11 +201,18 @@ export async function issueLiveJoinSession(
   grant: LiveJoinGrant,
   transport: LiveMediaTransport,
 ): Promise<LiveJoinSession> {
+  const role: "host" | "cohost" | "viewer" =
+    grant.userId === grant.hostId
+      ? "host"
+      : grant.mediaRole === "cohost" && transport.kind === "sfu"
+        ? "cohost"
+        : "viewer";
   const base = {
     hostId: grant.hostId,
     generation: grant.generation,
     hostGeneration: grant.hostGeneration,
     signalCursor: grant.signalCursor,
+    role,
   };
   try {
     if (transport.kind === "sfu") {
@@ -214,7 +225,7 @@ export async function issueLiveJoinSession(
           streamId: grant.streamId,
           userId: grant.userId,
           hostId: grant.hostId,
-          role: grant.userId === grant.hostId ? "host" : "viewer",
+          role,
           generation: grant.generation,
         }),
       };

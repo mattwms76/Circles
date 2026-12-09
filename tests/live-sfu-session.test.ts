@@ -119,7 +119,9 @@ const SFU = {
   expiresAt: new Date(Date.now() + 600_000).toISOString(),
 };
 
-function setup(options: { host?: boolean; failConnect?: boolean } = {}) {
+function setup(
+  options: { host?: boolean; role?: "cohost"; failConnect?: boolean } = {},
+) {
   const host = options.host ?? false;
   const livekit = fakeLiveKit({ failConnect: options.failConnect });
   const statuses: string[] = [];
@@ -140,6 +142,7 @@ function setup(options: { host?: boolean; failConnect?: boolean } = {}) {
           signalCursor: 0,
           transport: "sfu" as const,
           ice: null,
+          ...(options.role ? { role: options.role } : {}),
           sfu: host ? { ...SFU, identity: "circles-user-2" } : SFU,
         })),
       },
@@ -219,7 +222,7 @@ describe("LiveKit SFU host session", () => {
     expect(room.connectArgs).toEqual([
       SFU.url,
       SFU.token,
-      { autoSubscribe: false },
+      { autoSubscribe: true },
     ]);
     expect(room.published).toEqual([
       { track: ctx.videoTrack, options: { source: "camera", simulcast: true } },
@@ -239,6 +242,25 @@ describe("LiveKit SFU host session", () => {
     expect(ctx.api.live.relay.query).not.toHaveBeenCalled();
     await ctx.session.stop();
     expect(room.disconnects).toEqual([false]);
+  });
+
+  it("lets a co-host publish and leave without ending the broadcast", async () => {
+    const ctx = setup({ role: "cohost" });
+    await ctx.session.start();
+    const room = ctx.room();
+    expect(room.connectArgs?.[2]).toEqual({ autoSubscribe: true });
+    expect(room.published).toEqual([
+      { track: ctx.videoTrack, options: { source: "camera", simulcast: true } },
+      { track: ctx.audioTrack, options: { source: "microphone" } },
+    ]);
+    expect(ctx.statuses.at(-1)).toBe("Live");
+    expect(ctx.api.live.end.mutate).not.toHaveBeenCalled();
+    await ctx.session.stop();
+    expect(ctx.api.live.leave.mutate).toHaveBeenCalledWith({
+      streamId: 7,
+      generation: 10,
+    });
+    expect(ctx.api.live.end.mutate).not.toHaveBeenCalled();
   });
 
   it("reports reconnects and ends with an accessible message when the room is deleted", async () => {
@@ -289,7 +311,7 @@ describe("LiveKit SFU viewer session", () => {
     const audio = { kind: "audio" };
     room.emit(RoomEvent.TrackSubscribed, audio, {}, hostParticipant);
     room.emit(RoomEvent.TrackSubscribed, video, {}, hostParticipant);
-    expect(ctx.shown.at(-1)).toEqual({ video, audio });
+    expect(ctx.shown.at(-1)).toMatchObject({ video, audio });
     expect(ctx.statuses.at(-1)).toBe("Live");
     expect(ctx.phases.at(-1)).toBe("ready");
 

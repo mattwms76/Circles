@@ -28,6 +28,7 @@ import {
 import { d28LiveMediaBadgeLabel } from "@/lib/live-media-badge";
 import { d28LiveStatusOverlayStyles } from "@/lib/live-status-overlay";
 import { openD28LiveLeaveDialog } from "@/lib/live-leave-dialog";
+import { LiveCohostPanel } from "@/components/live/live-cohost-panel";
 import { useLiveChatModeration } from "@/hooks/server/use-live-chat-moderation";
 import { AdminEndStreamButton } from "@/components/live/admin-end-stream-button";
 import { LiveChatMessageRow } from "../../components/live/live-chat-message-row";
@@ -68,6 +69,7 @@ import { useLiveStreamList } from "../../hooks/server/use-live-stream-list";
 import { useConfirmBeforeLeave } from "../../hooks/use-confirm-before-leave";
 import { errorReasonMessage } from "../../lib/error-reason";
 import { t } from "../../lib/i18n";
+import { trpc } from "@/lib/trpc";
 import { useLocale } from "../../lib/i18n/use-locale";
 
 export default function LiveScreen() {
@@ -148,6 +150,21 @@ function LiveSessionScreen({
     hasContent: !!lives.data,
   });
   const host = !!user && live?.host.id === user.id;
+  const roster = trpc.live.cohosts.useQuery(
+    { streamId: streamId ?? 0 },
+    { enabled: !!streamId && !!live, refetchInterval: 5_000 },
+  );
+  const canModerateLive =
+    host ||
+    !!roster.data?.people.some(
+      (person) => person.userId === user?.id && person.status === "active",
+    );
+  const protectedUserIds = [
+    live?.host.id,
+    ...(roster.data?.people
+      .filter((person) => person.status === "active")
+      .map((person) => person.userId) ?? []),
+  ].filter((id): id is number => typeof id === "number");
   const { allowLeave } = useConfirmBeforeLeave(host, {
     title: t("live.endYourLiveMomentQuestion"),
     message: t("live.leavingEndsYourLiveMomentNote"),
@@ -590,6 +607,12 @@ function LiveSessionScreen({
                 >
                   {t("live.with", { name: String(live.host.name) })}
                 </T>
+                <LiveCohostPanel
+                  streamId={live.id}
+                  isHost={host}
+                  viewerId={user?.id}
+                  onStageChanged={rejoinLiveMedia}
+                />
                 <View style={[s.between, { gap: SPACE[12] }]}>
                   <UserAvatar
                     uri={live.host.avatar}
@@ -740,7 +763,8 @@ function LiveSessionScreen({
                           <LiveChatMessageRow
                             key={message.id}
                             message={message}
-                            host={host}
+                            host={canModerateLive}
+                            protectedUserIds={protectedUserIds}
                             viewerId={user?.id}
                             busy={chatModeration.busy}
                             onRemove={chatModeration.remove}

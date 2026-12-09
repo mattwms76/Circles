@@ -29,6 +29,7 @@ import {
 } from "./live-service";
 import { assertPlatformFeature } from "./platform-settings";
 import { requireDb } from "./require-db";
+import { activePublisherRole } from "./live-cohost-store";
 import { canModerateCircle } from "./social-core";
 import { getProfile } from "./social-service";
 
@@ -163,8 +164,12 @@ export async function handleLiveSendChat(
           ),
         )
         .limit(1);
-      if (muted)
-        forbidden("The host has muted you in this stream.", "muted_by_host");
+      if (muted) {
+        forbidden(
+          "The host or a co-host has muted you in this stream.",
+          "muted_by_host",
+        );
+      }
     }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,
@@ -216,8 +221,12 @@ export async function handleLiveReact(
           ),
         )
         .limit(1);
-      if (muted)
-        forbidden("The host has muted you in this stream.", "muted_by_host");
+      if (muted) {
+        forbidden(
+          "The host or a co-host has muted you in this stream.",
+          "muted_by_host",
+        );
+      }
     }
     await assertLiveChatAdmissionInTransaction(tx, {
       streamId: stream.id,
@@ -237,17 +246,9 @@ export async function handleLiveReact(
 }
 
 /**
- * Removes one live chat line. Live chat was insert-only: a host could not take down abuse in their
- * own broadcast, and there was no report path either. The host, or a circle owner or moderator,
- * may remove a line; the row is deleted rather than flagged so the text stops being served.
- *
- * Authorization mirrors hosting: the caller must hold host authority on this stream, or moderate
- * the circle the stream belongs to.
- */
-/**
- * Host-only: stop one viewer sending chat on this stream. The viewer stays in the stream; only
- * their chat is blocked, and the check is enforced at send time. Circle moderators cannot mute:
- * muting is a host decision about their own broadcast.
+ * Stop one viewer sending chat on this stream. The viewer stays in the stream; only
+ * their chat is blocked, and the check is enforced at send time. The primary host or an
+ * active co-host may mute. Circle moderators cannot. A publisher cannot be muted.
  */
 export async function handleLiveMuteViewer(
   ctx: LiveContext,
@@ -264,12 +265,27 @@ export async function handleLiveMuteViewer(
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     if (stream.status !== "live") notFound();
-    if (stream.hostId !== ctx.user.id) {
-      forbidden("Only the host can mute a viewer on their stream.");
+    const publisher = await activePublisherRole(
+      tx,
+      stream.id,
+      stream.hostId,
+      ctx.user.id,
+    );
+    if (!publisher) {
+      forbidden("Only the host or a co-host can mute a viewer on this stream.");
     }
-    assertCurrentLiveHostRole(circleAccess);
+    if (publisher === "host") assertCurrentLiveHostRole(circleAccess);
     if (input.userId === ctx.user.id) {
       apiError("BAD_REQUEST", "You cannot mute yourself.");
+    }
+    const target = await activePublisherRole(
+      tx,
+      stream.id,
+      stream.hostId,
+      input.userId,
+    );
+    if (target) {
+      apiError("BAD_REQUEST", "You cannot mute a host or co-host.");
     }
     await tx
       .insert(liveViewerMutes)
@@ -285,7 +301,7 @@ export async function handleLiveMuteViewer(
   return { success: true } as const;
 }
 
-/** Host-only: lift a mute, so the viewer can chat again on this stream. */
+/** Primary host or active co-host: lift a mute so the viewer can chat again. */
 export async function handleLiveUnmuteViewer(
   ctx: LiveContext,
   input: { streamId: number; userId: number },
@@ -301,10 +317,18 @@ export async function handleLiveUnmuteViewer(
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, accessibleStream.circleId);
     if (stream.status !== "live") notFound();
-    if (stream.hostId !== ctx.user.id) {
-      forbidden("Only the host can unmute a viewer on their stream.");
+    const publisher = await activePublisherRole(
+      tx,
+      stream.id,
+      stream.hostId,
+      ctx.user.id,
+    );
+    if (!publisher) {
+      forbidden(
+        "Only the host or a co-host can unmute a viewer on this stream.",
+      );
     }
-    assertCurrentLiveHostRole(circleAccess);
+    if (publisher === "host") assertCurrentLiveHostRole(circleAccess);
     await tx
       .delete(liveViewerMutes)
       .where(
@@ -317,6 +341,11 @@ export async function handleLiveUnmuteViewer(
   return { success: true } as const;
 }
 
+/**
+ * Removes one live chat line. The primary host, an active co-host, or a circle
+ * owner or moderator may remove a line. The row is deleted so the text stops
+ * being served.
+ */
 export async function handleLiveRemoveChat(
   ctx: LiveContext,
   input: { streamId: number; chatId: number },
@@ -340,10 +369,17 @@ export async function handleLiveRemoveChat(
     );
     const stream = await lockLiveStream(tx, input.streamId);
     assertLockedLiveStreamCircle(stream, target.circleId);
-    const isHost = stream.hostId === ctx.user.id;
+    const publisher = await activePublisherRole(
+      tx,
+      stream.id,
+      stream.hostId,
+      ctx.user.id,
+    );
     const moderates = canModerateCircle(circleAccess?.role ?? null);
-    if (!isHost && !moderates) {
-      forbidden("Only the host or a circle moderator can remove live chat.");
+    if (!publisher && !moderates) {
+      forbidden(
+        "Only the host, a co-host, or a circle moderator can remove live chat.",
+      );
     }
     const removed = await tx
       .delete(liveChat)

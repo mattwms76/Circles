@@ -181,5 +181,26 @@ export const scheduledStreams = circlesApp.table(
   ],
 );
 
+/**
+ * A co-host seat on someone else's live stream. The primary host remains
+ * streams.hostId. At most three invited or active rows per stream are enforced
+ * by migration 0078; this declaration is the column contract.
+ */
+export const liveCoHosts = circlesApp.table("liveCoHosts", {
+  id: integer("id").generatedByDefaultAsIdentity().primaryKey(),
+  streamId: integer("streamId").notNull(),
+  userId: integer("userId").notNull(),
+  invitedBy: integer("invitedBy").notNull(),
+  status: varchar("status", { length: 16 }).notNull(),
+  generation: integer("generation").notNull().default(1),
+  lastHeartbeatAt: timestamp("lastHeartbeatAt", { withTimezone: true }),
+  createdAt: timestamp("createdAt", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  joinedAt: timestamp("joinedAt", { withTimezone: true }),
+  leftAt: timestamp("leftAt", { withTimezone: true }),
+});
+
 export type Stream = typeof streams.$inferSelect;
 export type LiveSignal = typeof liveSignals.$inferSelect;
+export type LiveCoHost = typeof liveCoHosts.$inferSelect;

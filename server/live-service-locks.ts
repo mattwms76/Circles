@@ -21,6 +21,7 @@ import {
 } from "./age-space";
 
 import { apiError, liveHostId } from "./api-error";
+import { releaseLiveCohosts } from "./live-cohost-store";
 import {
   HOST_LEASE_MS,
   HOST_SETUP_DEADLINE_MS,
@@ -287,15 +288,21 @@ export async function reconcileActiveHostLease(
     streamHasActiveHostLease(stream, nowMs),
   );
 
+  const expired = hostStreams.filter(
+    (stream) => !streamHasActiveHostLease(stream, nowMs),
+  );
   await Promise.all(
-    hostStreams
-      .filter((stream) => !streamHasActiveHostLease(stream, nowMs))
-      .map((stream) =>
-        tx
-          .update(streams)
-          .set({ status: "ended", endedAt: now })
-          .where(and(eq(streams.id, stream.id), eq(streams.status, "live"))),
-      ),
+    expired.map((stream) =>
+      tx
+        .update(streams)
+        .set({ status: "ended", endedAt: now })
+        .where(and(eq(streams.id, stream.id), eq(streams.status, "live"))),
+    ),
+  );
+  await releaseLiveCohosts(
+    tx,
+    expired.map((stream) => stream.id),
+    now,
   );
 
   if (active) {
@@ -372,6 +379,7 @@ export async function endHostStreamAtomically(
         .set({ streamId: null, lastHeartbeatAt: null })
         .where(eq(activeHostLeases.hostId, hostId));
     }
+    await releaseLiveCohosts(tx, [stream.id]);
   });
 }
 

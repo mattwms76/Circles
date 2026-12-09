@@ -6,7 +6,7 @@ export const errorReasons = {
     "The owner can’t leave. Hand the circle to someone else in Manage first.",
   needsModerator:
     "This circle needs another moderator in your age space before you can leave or post.",
-  mutedByHost: "The host has muted you in this stream.",
+  mutedByHost: "The host or a co-host has muted you in this stream.",
   rateLimited: "You’re going a little fast. Wait a moment and try again.",
   messageRequestLimit:
     "You’ve sent a lot of message requests today. Try again tomorrow.",

@@ -27,6 +27,7 @@ import {
   viewerCanSeeUserSql,
 } from "./age-space";
 import { apiError } from "./api-error";
+import { touchCohostHeartbeat } from "./live-cohost-store";
 import {
   LIVE_LIST_CONCURRENCY,
   loadLiveTransportOrNull,
@@ -313,6 +314,17 @@ export async function handleLiveHeartbeat(
       now.getTime(),
     );
     if (!hasCurrentLiveSignalGeneration(viewerGeneration, currentGeneration)) {
+      forbidden("This live media session has been replaced.");
+    }
+    if (
+      (await touchCohostHeartbeat(
+        tx,
+        lockedStream.id,
+        ctx.user.id,
+        viewerGeneration,
+        now,
+      )) === "replaced"
+    ) {
       forbidden("This live media session has been replaced.");
     }
     const [renewed] = await tx

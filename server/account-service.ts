@@ -708,10 +708,19 @@ export async function deleteAccount(
       await tx.delete(liveViewers).where(eq(liveViewers.userId, userId));
       await tx.delete(liveChat).where(eq(liveChat.userId, userId));
       await eraseBlockCutoffsForBlocker(tx, userId);
+      const hostedRows = await tx
+        .select({ id: streams.id })
+        .from(streams)
+        .where(and(eq(streams.hostId, userId), ne(streams.status, "ended")));
       await tx
         .update(streams)
         .set({ status: "ended", endedAt: new Date() })
         .where(and(eq(streams.hostId, userId), ne(streams.status, "ended")));
+      const { releaseLiveCohosts } = await import("./live-cohost-store");
+      await releaseLiveCohosts(
+        tx,
+        hostedRows.map((row) => row.id),
+      );
       await tx.delete(users).where(eq(users.id, userId));
     }
 

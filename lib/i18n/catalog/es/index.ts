@@ -1489,7 +1489,8 @@ export const es = {
       "El propietario no puede salir. Primero entrega el círculo a otra persona en Gestionar.",
     needsModerator:
       "Este círculo necesita otro moderador en tu espacio de edad antes de que puedas salir o publicar.",
-    mutedByHost: "El anfitrión te ha silenciado en esta transmisión.",
+    mutedByHost:
+      "El anfitrión o un coanfitrión te ha silenciado en esta transmisión.",
     rateLimited: "Vas un poco rápido. Espera un momento e inténtalo de nuevo.",
     messageRequestLimit:
       "Has enviado muchas solicitudes de mensaje hoy. Inténtalo de nuevo mañana.",
@@ -1826,6 +1827,23 @@ export const es = {
     checkingCreationAvailabilityPleaseTryAgain:
       "Comprobando disponibilidad de creación. Inténtalo de nuevo en breve.",
     liveVideoIsUnavailable: "El video en vivo no está disponible.",
+    cohostsSeatCount: "{open} de {cap} copresentadores",
+    cohostsTitle: "Copresentadores",
+    inviteCohost: "Invitar",
+    cohostInvited: "Invitación enviada",
+    cohostOnStage: "En el escenario",
+    cohostLeft: "Salió del escenario",
+    acceptCohost: "Unirme como copresentador",
+    declineCohost: "Rechazar",
+    leaveCohostStage: "Salir del escenario",
+    removeCohost: "Quitar copresentador",
+    cancelCohostInvite: "Cancelar invitación",
+    mutedPeople: "Personas silenciadas",
+    nobodyIsMuted: "Nadie está silenciado.",
+    cohostHistory: "Copresentadores anteriores",
+    cohostsNeedLiveKit:
+      "Los copresentadores están disponibles cuando En vivo usa LiveKit.",
+    invitedBy: "Invitado por {name}",
   },
   liveStatus: {
     preparingCamera: "Preparando la cámara…",

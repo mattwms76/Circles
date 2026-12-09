@@ -15,6 +15,7 @@ import {
 
 import { assertUserVisibleToViewer } from "./age-space";
 import { apiError, liveHostId } from "./api-error";
+import { releaseOneCohost, syncCohostOnJoin } from "./live-cohost-store";
 import { loadLiveTransportOrNull } from "./live-handlers-shared";
 import {
   assertActiveParticipantInTransaction,
@@ -217,6 +218,9 @@ export async function handleLiveJoin(
       });
     }
     const signalCursor = await signalHighWaterMarkInTransaction(tx, stream.id);
+    const cohost =
+      transport.kind === "sfu" &&
+      (await syncCohostOnJoin(tx, stream.id, ctx.user.id, generation, now));
     if (transport.kind === "p2p") {
       // SFU hosts never poll P2P signals; the room subscription replaces the
       // join offer handshake.
@@ -236,6 +240,7 @@ export async function handleLiveJoin(
       hostGeneration: stream.hostGeneration,
       signalCursor,
       userId: ctx.user.id,
+      ...(cohost ? { mediaRole: "cohost" as const } : {}),
     };
   });
   return issueLiveJoinSession(grant, transport);
@@ -412,6 +417,7 @@ export async function handleLiveLeave(
     // never merely to a stale pre-update viewer read. Hosts reconcile current
     // peer authority before polling, so only the newest leave wakeup is
     // needed: coalesce disposable leaves, never another viewer's join marker.
+    await releaseOneCohost(tx, stream.id, ctx.user.id, "left", leftAt);
     await purgeParticipantGenerationSignalsInTransaction(tx, {
       streamId: stream.id,
       participantId: ctx.user.id,
