@@ -8,7 +8,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { scheduledStreams, streams } from "../drizzle/live-schema";
 import { circles, memberships } from "../drizzle/schema";
 import type { Circle } from "../shared/social";
-import { assertCircleInViewerSpace } from "./age-space";
+import {
+  assertCircleInViewerSpace,
+  assertUserVisibleToViewer,
+} from "./age-space";
 import { apiError } from "./api-error";
 import {
   endLiveStreamsInTransaction,
@@ -163,6 +166,12 @@ export async function transferCircleOwnership(
         "Only an approved member can take ownership",
       );
     }
+    await assertUserVisibleToViewer(
+      tx,
+      actorId,
+      targetUserId,
+      "Circle member not found",
+    );
     await tx
       .update(memberships)
       .set({ role: "moderator", updatedAt: new Date() })

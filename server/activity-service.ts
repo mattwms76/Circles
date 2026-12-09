@@ -341,6 +341,17 @@ async function recipientItemOrNotFound(
   return rows[0];
 }
 
+/** Rows the viewer is allowed to see: their own items, and only actors in their age space. */
+function activityVisibleToViewer(viewerId: number) {
+  return and(
+    eq(activityItems.recipientId, viewerId),
+    or(
+      isNull(activityItems.actorId),
+      viewerCanSeeUserSql(viewerId, activityItems.actorId),
+    )!,
+  )!;
+}
+
 export async function listActivity(
   viewerId: number,
   input: ActivityListInput = {},
@@ -348,14 +359,7 @@ export async function listActivity(
   assertViewerScope(viewerId, input);
   const { limit, beforeId } = normalizeList(input);
   const db = await requireDb();
-  const clauses = [
-    eq(activityItems.recipientId, viewerId),
-    // Activity from people outside the viewer's age space (or hidden from them) never shows.
-    or(
-      isNull(activityItems.actorId),
-      viewerCanSeeUserSql(viewerId, activityItems.actorId),
-    )!,
-  ];
+  const clauses = [activityVisibleToViewer(viewerId)];
   if (beforeId !== undefined) clauses.push(lt(activityItems.id, beforeId));
   const rows = await db
     .select()
@@ -386,7 +390,7 @@ export async function getActivityUnread(
       throughId: sql<number>`coalesce(max(${activityItems.id}), 0)`,
     })
     .from(activityItems)
-    .where(eq(activityItems.recipientId, viewerId));
+    .where(activityVisibleToViewer(viewerId));
   return {
     viewerId,
     count: countToSafeInteger(counts[0]?.count),

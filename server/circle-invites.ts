@@ -185,8 +185,9 @@ export async function previewCircleInvite(
 }
 
 /**
- * Redeems an invite: increments use count, then joins (or requests) through the normal
- * membership path so bans, age spaces and pause rules still apply.
+ * Redeems an invite. A use is reserved only for someone who is not already a member, and
+ * it is returned if the normal join path rejects them (ban, age space, pause). An existing
+ * member can open the link again without burning a single-use invite.
  */
 export async function redeemCircleInvite(
   userId: number,
@@ -194,7 +195,7 @@ export async function redeemCircleInvite(
 ): Promise<{ circleId: number; joined: boolean; pending: boolean }> {
   const trimmed = assertInviteCodeShape(code);
   const db = await requireDb();
-  const circleId = await db.transaction(async (tx) => {
+  const reserved = await db.transaction(async (tx) => {
     if (!(await circleInvitesReady(tx))) {
       apiError("PRECONDITION_FAILED", NOT_AVAILABLE);
     }
@@ -212,20 +213,63 @@ export async function redeemCircleInvite(
     ) {
       apiError("NOT_FOUND", "Invite not found");
     }
+    const circleRows = await tx
+      .select({ id: circles.id, space: circles.space })
+      .from(circles)
+      .where(eq(circles.id, token.circleId))
+      .limit(1);
+    const circle = circleRows[0];
+    if (!circle) apiError("NOT_FOUND", "Invite not found");
+    await assertCircleInViewerSpace(tx, userId, circle, "Invite not found");
+    const role = await membershipRoleWithDb(tx, userId, token.circleId);
+    if (role) {
+      return {
+        circleId: token.circleId,
+        tokenId: token.id,
+        reserved: false,
+        role,
+      };
+    }
     await tx
       .update(circleInviteTokens)
       .set({ useCount: token.useCount + 1 })
       .where(eq(circleInviteTokens.id, token.id));
-    return token.circleId;
+    return {
+      circleId: token.circleId,
+      tokenId: token.id,
+      reserved: true,
+      role: null,
+    };
   });
 
-  const membership = await joinCircle(userId, circleId);
-  return {
-    circleId,
-    joined:
-      membership.role === "member" ||
-      membership.role === "moderator" ||
-      membership.role === "owner",
-    pending: membership.role === "pending",
-  };
+  if (!reserved.reserved) {
+    return {
+      circleId: reserved.circleId,
+      joined: isApprovedCircleRole(reserved.role),
+      pending: reserved.role === "pending",
+    };
+  }
+
+  try {
+    const membership = await joinCircle(userId, reserved.circleId);
+    return {
+      circleId: reserved.circleId,
+      joined:
+        membership.role === "member" ||
+        membership.role === "moderator" ||
+        membership.role === "owner",
+      pending: membership.role === "pending",
+    };
+  } catch (error) {
+    await db
+      .update(circleInviteTokens)
+      .set({ useCount: sql`${circleInviteTokens.useCount} - 1` })
+      .where(
+        and(
+          eq(circleInviteTokens.id, reserved.tokenId),
+          gt(circleInviteTokens.useCount, 0),
+        ),
+      );
+    throw error;
+  }
 }

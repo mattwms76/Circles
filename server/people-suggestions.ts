@@ -63,7 +63,7 @@ export async function listPeopleSuggestions(
 
   const items: PeopleSuggestion[] = [];
   for (const row of secondDegree.rows) {
-    // findProfileWithDb applies age-space and block visibility; null means hide.
+    // The SQL predicate above is the visibility gate. A missing profile row is skipped.
     const visible = await findProfileWithDb(db, row.userId, viewerId);
     if (!visible) continue;
     const profile = await displayProfileWithDb(db, row.userId, viewerId);

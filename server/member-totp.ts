@@ -17,6 +17,7 @@ import {
 } from "../shared/member-totp";
 import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { consumeRateLimit } from "./rate-limit";
 import { requireDb } from "./require-db";
 
 type TotpDatabase = CirclesDatabase | CirclesTransaction;
@@ -42,6 +43,25 @@ export async function memberTotpReady(db: TotpDatabase): Promise<boolean> {
 }
 
 const NOT_AVAILABLE = "Two-factor authentication is not available yet";
+/** Shared by verify and disable so a guessed code cannot be retried on the other procedure. */
+const TOTP_CODE_ATTEMPTS = 8;
+const TOTP_CODE_WINDOW_MS = 15 * 60 * 1000;
+
+async function assertTotpAttemptAllowed(userId: number): Promise<void> {
+  const decision = await consumeRateLimit({
+    scope: "member-totp-code",
+    key: String(userId),
+    limit: TOTP_CODE_ATTEMPTS,
+    windowMs: TOTP_CODE_WINDOW_MS,
+  });
+  if (!decision.allowed) {
+    apiError(
+      "TOO_MANY_REQUESTS",
+      "Too many code attempts. Try again later.",
+      "rate_limited",
+    );
+  }
+}
 const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export function generateTotpSecret(bytes = 20): string {
@@ -199,6 +219,7 @@ export async function verifyMemberTotpEnrollment(
   userId: number,
   code: string,
 ): Promise<MemberTotpStatus> {
+  await assertTotpAttemptAllowed(userId);
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {
@@ -230,6 +251,7 @@ export async function disableMemberTotp(
   userId: number,
   code: string,
 ): Promise<MemberTotpStatus> {
+  await assertTotpAttemptAllowed(userId);
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {
