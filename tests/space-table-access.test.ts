@@ -43,6 +43,8 @@ const REVIEWED_WITHOUT_HELPERS: Record<string, string> = {
     "System retention job: deletes posts by id whose takedown hold has ended; it returns only counts, never content, and serves no viewer.",
   "server/removed-content-hold.ts":
     "Lifecycle guard invoked after author/moderator/platform authority: locks one post by exact target id and selects only its id, returning no viewer content. Fresh catalog inspection is metadata-only.",
+  "server/circle-digest.ts":
+    "Weekly maintenance mail only includes circles the recipient already belongs to. Membership admission already enforced the age space, and the job returns send counts rather than a viewer feed.",
   "server/social-circles-home.ts":
     "Every path first calls lockCircleAccessForProtectedRead/Mutation (social-core), which asserts the circle is in the viewer's age space; the pinned post is mapped by postOutputWithDb, which checks author visibility and circle space.",
 };

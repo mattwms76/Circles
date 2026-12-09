@@ -139,4 +139,78 @@ describe("design audit 2026-12-08 phase 1 repairs", () => {
     const chat = chatScreenSource();
     expect(chat).toContain("<ChatComposerArea");
   });
+
+  it("D26-16 wraps post captions inside a clipped card", () => {
+    expect(read("components/post-card/post-card-action-bar.tsx")).toContain(
+      "identityTextStyle",
+    );
+    expect(read("hooks/post-card/shared.ts")).toContain(
+      'overflowWrap: "anywhere"',
+    );
+  });
+
+  it("D26-17 shows a colour and initial when a circle cover fails", () => {
+    for (const path of [
+      "components/circle-card.tsx",
+      "components/circle-screen/circle-cover.tsx",
+    ]) {
+      const source = read(path);
+      expect(source, path).toContain("unavailableLabel");
+      expect(source, path).toContain("fallback={");
+    }
+  });
+
+  it("D26-22 sizes the profile cover with an aspect ratio", () => {
+    const profile = read("components/profile-screen.tsx");
+    expect(profile).toContain("aspectRatio: 2.4");
+    expect(profile).not.toContain("height: 150");
+  });
+
+  it("D26-24 lets message times shrink past a 44-point column", () => {
+    const messages = read("app/(tabs)/messages.tsx");
+    expect(messages).toContain("minWidth: 44");
+    expect(messages).toContain("maxWidth: 72");
+    expect(messages).toContain('ellipsizeMode="tail"');
+  });
+
+  it("D26-26 wraps live chat and uses the action colour for mute", () => {
+    const row = read("components/live/live-chat-message-row.tsx");
+    expect(row).toContain('overflowWrap: "anywhere"');
+    expect(row).toContain("color: C.action");
+    expect(row).not.toContain("color: C.coral");
+    expect(read("components/live/scheduled-streams-panel.tsx")).toContain(
+      'tone="error"',
+    );
+  });
+
+  it("D26-29 keeps the moderation note at the 16px form size", () => {
+    const styles = read("components/moderation-workspace-styles.ts");
+    const note = styles.slice(styles.indexOf("noteInput:"));
+    expect(note.slice(0, note.indexOf("},"))).toContain("fontSize: 16");
+  });
+
+  it("D26-30 paints the login overlay with the shared scrim", () => {
+    expect(
+      read("components/circles-provider/circles-login-modal.tsx"),
+    ).toContain("backgroundColor: SCRIM");
+    expect(read("lib/circles-theme.ts")).toContain("export const SCRIM");
+  });
+
+  it("D26-31 gives confirmed and graduation a way back", () => {
+    expect(read("app/account/confirmed.tsx")).toContain("Back to profile");
+    expect(read("app/account/graduation.tsx")).toContain("Back to profile");
+    expect(read("lib/app-navigation-state.ts")).toContain('"/account"');
+  });
+
+  it("D26-34 clamps story authors and scrolls event fields into view", () => {
+    expect(read("components/stories-viewer-styles.ts")).toContain(
+      "minWidth: 0",
+    );
+    expect(read("components/stories-viewer-playback.tsx")).toContain(
+      "numberOfLines={1}",
+    );
+    expect(read("components/circle-screen/circle-events-tab.tsx")).toContain(
+      "scrollFocusedFieldIntoView",
+    );
+  });
 });

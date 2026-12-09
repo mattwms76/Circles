@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 
 import { follows } from "../drizzle/schema";
 import type { Profile } from "../shared/social";
+import { viewerCanSeeUserSql } from "./age-space";
 import { requireDb } from "./require-db";
 import { displayProfileWithDb, findProfileWithDb } from "./social-core";
 
@@ -54,6 +55,7 @@ export async function listPeopleSuggestions(
          excludeIds.map((id) => sql`${id}`),
          sql`, `,
        )})
+       and ${viewerCanSeeUserSql(viewerId, sql`f."followingId"`)}
      group by f."followingId"
      order by count(*) desc, f."followingId" desc
      limit ${limit * CANDIDATE_BUFFER}

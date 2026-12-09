@@ -16,6 +16,8 @@ COPY tsconfig.json ./
 COPY server ./server
 COPY shared ./shared
 COPY drizzle ./drizzle
+# member-locale.ts bundles the plain locale catalogs. They are not React.
+COPY lib/i18n ./lib/i18n
 RUN pnpm build
 
 FROM base AS production-dependencies

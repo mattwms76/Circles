@@ -112,6 +112,7 @@ vi.mock(
   "@/components/circles-ui",
   async () => import("../components/circles-ui"),
 );
+vi.mock("@/lib/auth-layout", async () => import("../lib/auth-layout"));
 const { AppShell } = await import("../components/app-shell");
 const { default: TabLayout } = await import("../app/(tabs)/_layout");
 

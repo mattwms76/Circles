@@ -18,6 +18,7 @@ import {
   type CircleInviteCreated,
   type CircleInvitePreview,
 } from "../shared/circle-invites";
+import { assertCircleInViewerSpace } from "./age-space";
 import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import {
@@ -155,6 +156,7 @@ export async function previewCircleInvite(
       expiresAt: circleInviteTokens.expiresAt,
       name: circles.name,
       privacy: circles.privacy,
+      space: circles.space,
     })
     .from(circleInviteTokens)
     .innerJoin(circles, eq(circles.id, circleInviteTokens.circleId))
@@ -169,6 +171,7 @@ export async function previewCircleInvite(
   if (!token || token.useCount >= token.maxUses) {
     apiError("NOT_FOUND", "Invite not found");
   }
+  await assertCircleInViewerSpace(db, viewerId, token, "Invite not found");
   const role = await membershipRoleWithDb(db, viewerId, token.circleId);
   return {
     code: token.code,

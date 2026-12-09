@@ -107,6 +107,7 @@ vi.mock(
   "@/components/activity-preferences",
   async () => import("../components/activity-preferences"),
 );
+vi.mock("@/lib/moderation-ui", async () => import("../lib/moderation-ui"));
 vi.mock("@/components/circles-ui", () => ({
   ago: () => "just now",
   Button: "Button",

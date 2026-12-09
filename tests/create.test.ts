@@ -131,6 +131,10 @@ vi.mock(
   "@/lib/post-publish-error",
   async () => import("../lib/post-publish-error"),
 );
+vi.mock(
+  "@/lib/multi-photo-selection",
+  async () => import("../lib/multi-photo-selection"),
+);
 vi.mock("@/components/circles-ui", () => ({
   Button: "Button",
   C: {

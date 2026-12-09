@@ -135,8 +135,9 @@ describe("SEC014 background capture lifecycle", () => {
     expect(nativeAdapterSource).toContain("AppState.addEventListener");
     // The registered listener must be removable on teardown.
     expect(nativeAdapterSource).toContain("subscription.remove()");
-    expect(nativeAdapterSource).toContain('"native-inactive"');
-    expect(nativeAdapterSource).toContain('"native-background"');
+    // Shade, Control Center, and backgrounding must not end the broadcast.
+    expect(nativeAdapterSource).toContain("do not end");
+    expect(nativeAdapterSource).not.toContain("onTerminate(");
     expect(webAdapterSource).toContain('window.addEventListener("pagehide"');
     // Formatting may wrap the call; assert the listener and event name separately.
     expect(webAdapterSource).toContain("document.addEventListener(");

@@ -48,9 +48,12 @@ function find(
   for (const child of React.Children.toArray(node)) {
     if (!React.isValidElement<Props>(child)) continue;
     if (predicate(child)) return child;
-    // PostCard's markup lives in hook-free PostCard* view components; look through them.
+    // Look through hook-free PostCard view components. PostCardMedia keeps
+    // carousel state, so calling it here would run hooks outside the host.
     const view =
-      typeof child.type === "function" && /^PostCard/.test(child.type.name)
+      typeof child.type === "function" &&
+      /^PostCard/.test(child.type.name) &&
+      child.type.name !== "PostCardMedia"
         ? (child.type as (props: Props) => React.ReactNode)(child.props)
         : child.props.children;
     const nested = find(view as React.ReactNode, predicate);
@@ -233,6 +236,16 @@ function fixture() {
   };
   const trpc = {
     useUtils: () => ({}),
+    account: {
+      preferredLocale: {
+        useQuery: () => ({
+          data: { preferredLocale: "en" },
+          isLoading: false,
+          isError: false,
+        }),
+      },
+      setPreferredLocale: { useMutation: () => noopMutation },
+    },
     social: new Proxy(
       {},
       {
@@ -347,7 +360,8 @@ function fixture() {
           BlockedAndMutedPeople: "BlockedAndMutedPeople",
         };
       if (spec.includes("app-shell")) return { AppShell: "AppShell" };
-      if (spec === "@/lib/trpc") return { trpc };
+      if (spec === "@/lib/trpc" || spec.endsWith("/lib/trpc"))
+        return { trpc, createTRPCClient: () => ({}) };
       if (spec.includes("source-query-invalidation"))
         return {
           invalidatePostFeeds: postInvalidation,
@@ -367,6 +381,7 @@ function fixture() {
         return { useLocale: i18n.getLocale };
       if (existsSync(path + ".ts")) return load(path + ".ts");
       if (existsSync(path + ".tsx")) return load(path + ".tsx");
+      if (existsSync(path + ".js")) return load(path + ".js");
       throw new Error(`Unsupported component import: ${spec}`);
     };
     runInNewContext(`(function(require,module,exports){${code}\n})`, {

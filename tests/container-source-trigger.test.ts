@@ -14,6 +14,7 @@ describe("container source validation", () => {
       "server/**",
       "shared/**",
       "drizzle/**",
+      "lib/i18n/**",
       "patches/**",
       "package.json",
       "pnpm-lock.yaml",

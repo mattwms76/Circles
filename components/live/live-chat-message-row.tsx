@@ -93,7 +93,7 @@ export function LiveChatMessageRow({
               hitSlop={8}
               style={{ minHeight: 44, justifyContent: "center" }}
             >
-              <T variant="meta" style={{ color: C.coral }}>
+              <T variant="meta" style={{ color: C.action }}>
                 {message.muted ? t("live.unmute") : t("live.mute")}
               </T>
             </Pressable>

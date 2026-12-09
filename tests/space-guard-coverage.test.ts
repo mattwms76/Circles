@@ -60,6 +60,9 @@ const SIGNED_IN_WITHOUT_AGE_STEP = new Set([
   "push.unregister",
   "account.exportData",
   "account.delete",
+  // Language follows the person, including before the age step is finished.
+  "account.preferredLocale",
+  "account.setPreferredLocale",
   // Onboarding runs before the person has a profile or an age record, by design.
   "onboarding.status",
   "onboarding.ageStatus",

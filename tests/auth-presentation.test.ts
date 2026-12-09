@@ -141,6 +141,11 @@ vi.mock("@/components/user-avatar", () => ({ UserAvatar: "UserAvatar" }));
 vi.mock("@/components/video-recorder", () => ({
   VideoRecorder: "VideoRecorder",
 }));
+vi.mock("@/constants/oauth", () => ({
+  getApiRequestUrl: (path: string) => path,
+  SESSION_TOKEN_KEY: "session",
+  USER_INFO_KEY: "user",
+}));
 vi.mock("../components/circles-ui", () => ({
   Button: "Button",
   C: {

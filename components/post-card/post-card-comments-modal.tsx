@@ -16,10 +16,10 @@ import {
   Empty,
   IconButton,
   Loading,
-  SCRIM,
   s,
   T,
 } from "../circles-ui";
+import { SCRIM } from "../../lib/circles-theme";
 import { TYPE } from "../../lib/ui-scales";
 import { ContentActions } from "@/components/report-controls";
 import { CommentEditControls } from "./comment-edit-controls";

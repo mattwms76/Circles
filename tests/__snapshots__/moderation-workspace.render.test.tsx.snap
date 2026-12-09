@@ -369,7 +369,7 @@ exports[`moderation workspace case detail > explains a self-review block without
              "fontSize": 14,
              "lineHeight": 21,
              "fontWeight": "700",
-             "color": "#8A3428"
+             "color": "#000000"
             }
            },
            "children": [
@@ -411,6 +411,20 @@ exports[`moderation workspace case detail > explains a self-review block without
        "type": "Heading",
        "props": {
         "level": 2,
+        "style": {
+         "fontSize": 17,
+         "lineHeight": 23,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Case history"
+       ]
+      },
+      {
+       "type": "Heading",
+       "props": {
+        "level": 3,
         "style": {
          "fontSize": 17,
          "lineHeight": 23,
@@ -804,8 +818,8 @@ exports[`moderation workspace case detail > opens a case, shows the report and r
           "borderRadius": 12,
           "backgroundColor": "#000000",
           "color": "#000000",
-          "fontSize": 15,
-          "lineHeight": 22,
+          "fontSize": 16,
+          "lineHeight": 24,
           "padding": 13,
           "textAlignVertical": "top"
          },
@@ -894,6 +908,20 @@ exports[`moderation workspace case detail > opens a case, shows the report and r
        "type": "Heading",
        "props": {
         "level": 2,
+        "style": {
+         "fontSize": 17,
+         "lineHeight": 23,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Case history"
+       ]
+      },
+      {
+       "type": "Heading",
+       "props": {
+        "level": 3,
         "style": {
          "fontSize": 17,
          "lineHeight": 23,
@@ -1343,6 +1371,20 @@ exports[`moderation workspace case detail > shows a final case as resolved with 
         }
        },
        "children": [
+        "Case history"
+       ]
+      },
+      {
+       "type": "Heading",
+       "props": {
+        "level": 3,
+        "style": {
+         "fontSize": 17,
+         "lineHeight": 23,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
         "Review history"
        ]
       },
@@ -1729,8 +1771,8 @@ exports[`moderation workspace decisions > asks for confirmation on web before re
           "borderRadius": 12,
           "backgroundColor": "#000000",
           "color": "#000000",
-          "fontSize": 15,
-          "lineHeight": 22,
+          "fontSize": 16,
+          "lineHeight": 24,
           "padding": 13,
           "textAlignVertical": "top"
          },
@@ -1812,9 +1854,9 @@ exports[`moderation workspace decisions > asks for confirmation on web before re
          "gap": 10,
          "padding": 14,
          "borderWidth": 1,
-         "borderColor": "#E2B7AD",
+         "borderColor": "#000000",
          "borderRadius": 12,
-         "backgroundColor": "#FFF8F5"
+         "backgroundColor": "#000000"
         }
        },
        "children": [
@@ -1905,6 +1947,20 @@ exports[`moderation workspace decisions > asks for confirmation on web before re
        "type": "Heading",
        "props": {
         "level": 2,
+        "style": {
+         "fontSize": 17,
+         "lineHeight": 23,
+         "fontWeight": "700"
+        }
+       },
+       "children": [
+        "Case history"
+       ]
+      },
+      {
+       "type": "Heading",
+       "props": {
+        "level": 3,
         "style": {
          "fontSize": 17,
          "lineHeight": 23,
@@ -2008,9 +2064,9 @@ exports[`moderation workspace decisions > locks the case when the decision is de
      "gap": 8,
      "padding": 14,
      "borderWidth": 1,
-     "borderColor": "#E2B7AD",
+     "borderColor": "#000000",
      "borderRadius": 12,
-     "backgroundColor": "#FFF8F5"
+     "backgroundColor": "#000000"
     }
    },
    "children": [
@@ -2021,7 +2077,7 @@ exports[`moderation workspace decisions > locks the case when the decision is de
        "fontSize": 14,
        "lineHeight": 21,
        "fontWeight": "700",
-       "color": "#8A3428"
+       "color": "#000000"
       }
      },
      "children": [
@@ -2577,9 +2633,9 @@ exports[`moderation workspace queue > locks the screen when the server denies mo
      "gap": 8,
      "padding": 14,
      "borderWidth": 1,
-     "borderColor": "#E2B7AD",
+     "borderColor": "#000000",
      "borderRadius": 12,
-     "backgroundColor": "#FFF8F5"
+     "backgroundColor": "#000000"
     }
    },
    "children": [
@@ -2590,7 +2646,7 @@ exports[`moderation workspace queue > locks the screen when the server denies mo
        "fontSize": 14,
        "lineHeight": 21,
        "fontWeight": "700",
-       "color": "#8A3428"
+       "color": "#000000"
       }
      },
      "children": [

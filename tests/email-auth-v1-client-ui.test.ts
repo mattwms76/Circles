@@ -115,6 +115,9 @@ vi.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
 }));
 vi.mock("expo-router", () => ({ useRouter: () => mocks.router }));
+vi.mock("@/lib/copy-text", () => ({
+  copyText: async () => true,
+}));
 vi.mock("@/components/circles-ui", () => ({
   Button: "Button",
   C: {},

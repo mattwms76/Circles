@@ -778,6 +778,26 @@ const ENDPOINT_DEFINITIONS = Object.freeze({
     requiresAuth: true,
     input: {},
   },
+  "social.memberTotpStatus": {
+    expected: "object",
+    requiresAuth: true,
+    input: {},
+  },
+  "social.peopleSuggestions": {
+    expected: "array",
+    requiresAuth: true,
+    input: { limit: 12 },
+  },
+  "social.previewCircleInvite": {
+    expected: "object",
+    requiresAuth: true,
+    input: { code: "synthetic1" },
+  },
+  "social.searchOwnPosts": {
+    expected: "object",
+    requiresAuth: true,
+    input: { limit: 20 },
+  },
   "social.circle": {
     expected: "object",
     requiresAuth: true,

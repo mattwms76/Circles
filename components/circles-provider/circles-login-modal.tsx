@@ -11,9 +11,9 @@ import {
   Heading,
   IconButton,
   Logo,
-  SCRIM,
   T,
 } from "@/components/circles-ui";
+import { SCRIM } from "../../lib/circles-theme";
 import { SPACE, TYPE } from "../../lib/ui-scales";
 import { EmailAuthForm } from "@/components/email-auth-form";
 import type { CirclesProviderModel } from "../../hooks/circles-provider/use-circles-provider";

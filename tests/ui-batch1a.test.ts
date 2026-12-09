@@ -46,7 +46,7 @@ describe("Batch 1A shared UI accessibility seams", () => {
     }
     expect(ui).not.toContain("opacity: disabled || loading ? 0.6");
     expect(UI_ACCESSIBLE_COLORS.coral).toBe("#ED604A");
-    expect(ui).toContain("export { C, TYPE, SPACE }");
+    expect(ui).toContain("export { C, SCRIM, TYPE, SPACE }");
   });
 
   it("keeps Button names stable during loading and blocks loading presses in both semantics and handler", () => {

@@ -211,6 +211,11 @@ vi.mock("../components/profile/profile-image-field", () => ({
 vi.mock("../components/status-message", () => ({
   StatusMessage: "StatusMessage",
 }));
+vi.mock("@/constants/oauth", () => ({
+  getApiRequestUrl: (path: string) => path,
+  SESSION_TOKEN_KEY: "session",
+  USER_INFO_KEY: "user",
+}));
 vi.mock("../components/circles-ui", () => ({
   Button: "Button",
   C: {
