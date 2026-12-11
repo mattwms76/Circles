@@ -94,9 +94,35 @@ function PostVideoSource({
   onRetry?: () => void;
 }) {
   const source = useMediaSource(uri);
-  const player = useVideoPlayer(source, (p) => {
+  if (source === null) {
+    return (
+      <MediaPlaceholder
+        label={t("feed.mediaLoading", { label: accessibilityLabel })}
+        style={VIDEO_FRAME}
+      />
+    );
+  }
+  return (
+    <AuthorizedPostVideo
+      source={source}
+      accessibilityLabel={accessibilityLabel}
+      onRetry={onRetry}
+    />
+  );
+}
+
+function AuthorizedPostVideo({
+  source,
+  accessibilityLabel,
+  onRetry,
+}: {
+  source: { uri: string; headers?: Record<string, string> };
+  accessibilityLabel: string;
+  onRetry?: () => void;
+}) {
+  const player = useVideoPlayer({ ...source, useCaching: false }, (p) => {
     p.loop = true;
-    // Mounted only after the member pressed play, so start straight away.
+    // Mounted only after the member pressed play and the authorized source resolved.
     p.play();
   });
   const [failed, setFailed] = useState(() => player.status === "error");
@@ -113,15 +139,6 @@ function PostVideoSource({
     });
     return () => subscription.remove();
   }, [player]);
-
-  if (source === null) {
-    return (
-      <MediaPlaceholder
-        label={t("feed.mediaLoading", { label: accessibilityLabel })}
-        style={VIDEO_FRAME}
-      />
-    );
-  }
 
   if (failed) {
     return (

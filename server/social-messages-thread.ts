@@ -607,7 +607,12 @@ export async function broadcastTyping(
           await db
             .select({ userId: memberships.userId })
             .from(memberships)
-            .where(eq(memberships.circleId, conversation.circleId))
+            .where(
+              and(
+                eq(memberships.circleId, conversation.circleId),
+                inArray(memberships.role, ["owner", "moderator", "member"]),
+              ),
+            )
         ).map((row) => row.userId),
       )
     : null;

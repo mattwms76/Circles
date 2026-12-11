@@ -1,17 +1,8 @@
+import { readdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { getTableConfig, PgTable, type AnyPgTable } from "drizzle-orm/pg-core";
 import { is } from "drizzle-orm";
-import * as core from "../drizzle/schema";
-import * as activity from "../drizzle/activity-schema";
-import * as live from "../drizzle/live-schema";
-import * as graduation from "../drizzle/graduation-schema";
-import * as mediaBudget from "../drizzle/media-upload-budget-schema";
-import * as memberFeatures from "../drizzle/member-features-schema";
-import * as moderation from "../drizzle/moderation-schema";
-import * as receipts from "../drizzle/post-publish-receipt-schema";
-import * as safety from "../drizzle/safety-schema";
-import * as sessions from "../drizzle/session-schema";
-import * as stories from "../drizzle/stories-schema";
 import {
   EXCLUDED_TABLES,
   EXPORT_SECTIONS,
@@ -28,6 +19,8 @@ const USER_COLUMNS = new Set([
   "authorId",
   "ownerId",
   "hostId",
+  "creatorId",
+  "createdBy",
   "reporterId",
   "senderId",
   "recipientId",
@@ -38,6 +31,7 @@ const USER_COLUMNS = new Set([
   "blockedId",
   "muterId",
   "mutedId",
+  "mutedBy",
   "actorId",
   "fromId",
   "toId",
@@ -53,19 +47,20 @@ const USER_COLUMNS = new Set([
   "openId",
 ]);
 
-const allTables: AnyPgTable[] = [
-  core,
-  activity,
-  live,
-  graduation,
-  mediaBudget,
-  memberFeatures,
-  moderation,
-  receipts,
-  safety,
-  sessions,
-  stories,
-].flatMap((module) =>
+const drizzleDir = new URL("../drizzle/", import.meta.url);
+const schemaModules = await Promise.all(
+  readdirSync(drizzleDir)
+    .filter((file) => file === "schema.ts" || file.endsWith("-schema.ts"))
+    .sort()
+    .map(
+      (file) =>
+        import(
+          pathToFileURL(new URL(file, drizzleDir).pathname).href
+        ) as Promise<Record<string, unknown>>,
+    ),
+);
+
+const allTables: AnyPgTable[] = schemaModules.flatMap((module) =>
   Object.values(module).filter((value): value is AnyPgTable =>
     is(value, PgTable),
   ),

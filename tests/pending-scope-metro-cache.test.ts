@@ -34,7 +34,6 @@ function evaluateConfig(source: string, baseVersion?: string) {
     server: { enhanceMiddleware: previousEnhance },
     resolver: {},
   };
-  const prepareCache = vi.fn();
   const proxy = vi.fn<Middleware>((_request, _response, next) => next());
   const readHelper = vi.fn((filename: string) => {
     expect(filename).toBe(
@@ -42,7 +41,6 @@ function evaluateConfig(source: string, baseVersion?: string) {
     );
     return Buffer.from(source);
   });
-  const nativeWind = vi.fn((input: FixtureConfig) => input);
   const exported: { exports: FixtureConfig | null } = { exports: null };
 
   runInNewContext(
@@ -61,12 +59,8 @@ function evaluateConfig(source: string, baseVersion?: string) {
             return { join };
           case "expo/metro-config":
             return { getDefaultConfig: () => config };
-          case "nativewind/metro":
-            return { withNativeWind: nativeWind };
           case "./scripts/preview-api-proxy.cjs":
             return { createPreviewApiProxy: () => proxy };
-          case "./scripts/prepare-nativewind-cache.cjs":
-            return { prepareNativeWindWebCache: prepareCache };
           default:
             throw new Error("Unexpected config dependency");
         }
@@ -78,9 +72,7 @@ function evaluateConfig(source: string, baseVersion?: string) {
   expect(exported.exports).toBe(config);
   return {
     config,
-    prepareCache,
     readHelper,
-    nativeWind,
     middleware,
     enhanced,
     previousEnhance,
@@ -109,15 +101,6 @@ describe("pending-scope helper Metro cache namespace", () => {
     const first = evaluateConfig(helperSource).config.cacheVersion;
     expect(first).toBe(evaluateConfig(helperSource).config.cacheVersion);
     expect(first).toMatch(/^:account-resource-scope:[a-f0-9]{64}$/);
-  });
-
-  it("preserves disk-backed NativeWind setup and its web stylesheet", () => {
-    const { config, prepareCache, nativeWind } = evaluateConfig(helperSource);
-    expect(prepareCache).toHaveBeenCalledOnce();
-    expect(nativeWind).toHaveBeenCalledWith(config, {
-      input: "./global.css",
-      forceWriteFileSystem: true,
-    });
   });
 
   it("keeps API proxy dispatch ahead of Expo's enhanced middleware", () => {

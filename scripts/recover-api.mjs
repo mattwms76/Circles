@@ -3266,7 +3266,7 @@ function usage() {
   ].join("\n");
 }
 
-async function main() {
+export async function main() {
   let options;
   try {
     options = parseCliArguments(process.argv.slice(2));

@@ -17,15 +17,43 @@ import {
 } from "../shared/member-totp";
 import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
+import { consumeRateLimit } from "./rate-limit";
 import { requireDb } from "./require-db";
 
 type TotpDatabase = CirclesDatabase | CirclesTransaction;
 
 const MISSING_SCHEMA_RECHECK_MS = 60_000;
+const MEMBER_TOTP_ATTEMPT_LIMIT = 5;
+const MEMBER_TOTP_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 let readyProbe: { ready: boolean; checkedAt: number } | null = null;
 
 export function resetMemberTotpSchemaProbe(): void {
   readyProbe = null;
+}
+
+/**
+ * Enrollment stays opt-in behind CIRCLES_MEMBER_TOTP_ENABLED=true until sign-in step-up challenges
+ * are wired, so accounts are never shown an active 2FA badge without sign-in enforcement.
+ */
+export function memberTotpFeatureEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.CIRCLES_MEMBER_TOTP_ENABLED === "true";
+}
+
+async function enforceMemberTotpRateLimit(userId: number): Promise<void> {
+  const decision = await consumeRateLimit({
+    scope: "member-totp-verify",
+    key: String(userId),
+    limit: MEMBER_TOTP_ATTEMPT_LIMIT,
+    windowMs: MEMBER_TOTP_ATTEMPT_WINDOW_MS,
+  });
+  if (!decision.allowed) {
+    apiError(
+      "TOO_MANY_REQUESTS",
+      "Too many verification attempts. Please wait before trying again.",
+    );
+  }
 }
 
 export async function memberTotpReady(db: TotpDatabase): Promise<boolean> {
@@ -137,6 +165,7 @@ export function otpauthUrl(secret: string, accountLabel: string): string {
 export async function getMemberTotpStatus(
   userId: number,
 ): Promise<MemberTotpStatus> {
+  if (!memberTotpFeatureEnabled()) return { enabled: false, pending: false };
   const db = await requireDb();
   if (!(await memberTotpReady(db))) return { enabled: false, pending: false };
   const rows = await db
@@ -158,6 +187,9 @@ export async function beginMemberTotpEnrollment(
   userId: number,
   accountLabel: string,
 ): Promise<MemberTotpEnrollment> {
+  if (!memberTotpFeatureEnabled()) {
+    apiError("PRECONDITION_FAILED", NOT_AVAILABLE);
+  }
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {
@@ -199,6 +231,10 @@ export async function verifyMemberTotpEnrollment(
   userId: number,
   code: string,
 ): Promise<MemberTotpStatus> {
+  if (!memberTotpFeatureEnabled()) {
+    apiError("PRECONDITION_FAILED", NOT_AVAILABLE);
+  }
+  await enforceMemberTotpRateLimit(userId);
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {
@@ -230,6 +266,10 @@ export async function disableMemberTotp(
   userId: number,
   code: string,
 ): Promise<MemberTotpStatus> {
+  if (!memberTotpFeatureEnabled()) {
+    apiError("PRECONDITION_FAILED", NOT_AVAILABLE);
+  }
+  await enforceMemberTotpRateLimit(userId);
   const db = await requireDb();
   return db.transaction(async (tx) => {
     if (!(await memberTotpReady(tx))) {

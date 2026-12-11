@@ -70,8 +70,7 @@ const env = {
   // App branding - update these values directly (do not use env vars)
   appName: "Circles",
   appSlug: "circles",
-  // Bundled mark. assets/images/icon.png is the store icon; circles-logo.png is the
-  // previous hosted mark, now stored in the repository.
+  // Bundled mark: assets/images/icon.png is the canonical app and store icon.
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
   androidPackage: bundleId,

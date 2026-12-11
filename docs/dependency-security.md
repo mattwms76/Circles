@@ -2,7 +2,18 @@
 
 Reviewed **12 November 2026** for backlog **B14 / B25**, against base `390ac0f`. The graph uses **pnpm 9.12.0**, Node **22.23.4**, and the existing `node-linker=hoisted`. `pnpm.onlyBuiltDependencies` remains exactly `esbuild`, `sharp`, and `unrs-resolver`. No audit ignores, disabled lifecycle policy, vendor patches, decoder bridges, cryptography replacements, or native-framework updates were introduced.
 
-> **Current lockfile status (2 December 2026):** After aligning to Expo **58.1.0** / Expo Router **58.0.33** (`expo install --fix`), a fresh `pnpm audit` returned **0 advisories across 1,186 dependencies**. See "Resolved 2 December 2026" below for the five advisories published after the 26 November audit. The SDK 57 inventory and unresolved decoder path below are historical evidence, not the current dependency status; the current regression test verifies that the old `expo-router > query-string > decode-uri-component` path has not returned. Re-run the audit after future dependency changes.
+> **Current lockfile status (11 December 2026):** After removing unused `nativewind`, `tailwindcss` and `@expo/ngrok` (`-242` transitive packages), moving development/migration-only `dotenv` and `mysql2` out of production `dependencies` into `devDependencies`, pruning 11 obsolete SDK 57 / Tailwind `pnpm.overrides`, and adding `"css-what@<8.1.0": "8.1.0"` for `css-select`, `pnpm audit` returns **0 advisories** (`No known vulnerabilities found`), enforced in CI via `pnpm audit --audit-level=moderate`.
+
+## Resolved 11 December 2026: css-what advisories and dependency graph pruning
+
+Two advisories published against transitive `css-what@6.2.2` (via `css-select`, `cheerio`) were remediated alongside codebase cleanup:
+
+| Change | Scope | Outcome |
+| --- | --- | --- |
+| `"css-what@<8.1.0": "8.1.0"` override | `css-select > css-what` | Resolves `GHSA-833f-5f63-293f` (high) and `GHSA-xc7v-wxcw-j472` (moderate); `pnpm audit` reports 0 vulnerabilities |
+| Removed `nativewind`, `tailwindcss`, `@expo/ngrok` | Direct dependencies + Babel/Metro wrappers | Pruned 242 unused packages (`className` had 0 usages across `app/` and `components/`) |
+| Moved `dotenv` and `mysql2` to `devDependencies` | Production container `--prod` install | Keeps legacy MySQL migration helper and local `.env` tooling out of the production API runtime image |
+| Removed 11 dead `pnpm.overrides` | Former SDK 57, Tailwind/PostCSS, `@expo/ngrok`, `xcode>uuid` overrides | Every remaining entry in `pnpm.overrides` actively governs an installed package verified by `tests/dependency-security.test.ts` |
 
 ## Superseded SDK 57 audit inventory
 

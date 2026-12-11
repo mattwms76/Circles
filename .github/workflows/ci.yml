@@ -133,6 +133,9 @@ jobs:
       - name: ESLint zero-error and zero-warning check
         run: pnpm lint:ci --max-warnings=0
 
+      - name: Check dependency security advisories
+        run: pnpm audit --audit-level=moderate
+
       - name: Run unit and regression tests
         env:
           CIRCLES_OAUTH_LOCAL_PG17: "1"

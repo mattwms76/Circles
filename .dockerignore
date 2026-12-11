@@ -39,9 +39,26 @@ backups/
 # Test-only inputs and untracked evidence do not belong in a remote/shared
 # builder context, even though the current Dockerfile uses explicit COPY paths.
 tests/fixtures/
+tests/
+e2e/
+native-e2e/
 fixtures/
 evidence/
 operations/evidence/
 design-audit/before/
 design-audit/after/
 design-audit/verification/
+design-audit/
+
+# Client UI, documentation, plans, and developer scripts are not used by the API image.
+app/
+components/
+hooks/
+assets/
+docs/
+plans/
+scripts/
+skills/
+TODO.md
+plan.md
+*.md

@@ -10,11 +10,14 @@ export async function shareExportFile(
   name: string,
   json: string,
 ): Promise<boolean> {
+  let file: File | null = null;
+  let created = false;
   try {
     if (!(await Sharing.isAvailableAsync())) return false;
-    const file = new File(Paths.cache, name);
+    file = new File(Paths.cache, name);
     if (file.exists) file.delete();
     file.create();
+    created = true;
     file.write(json);
     await Sharing.shareAsync(file.uri, {
       mimeType: "application/json",
@@ -24,5 +27,13 @@ export async function shareExportFile(
     return true;
   } catch {
     return false;
+  } finally {
+    if (file && (created || file.exists)) {
+      try {
+        file.delete();
+      } catch {
+        // Best-effort cache cleanup after sharing finishes or fails.
+      }
+    }
   }
 }

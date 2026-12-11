@@ -66,6 +66,14 @@ import {
   circleMemberAudit,
 } from "../drizzle/safety-schema";
 import { stories, storyViews } from "../drizzle/stories-schema";
+import {
+  circleEventRsvps,
+  circleEvents,
+} from "../drizzle/circle-events-schema";
+import { circleInviteTokens } from "../drizzle/circle-invite-tokens-schema";
+import { conversationMutes } from "../drizzle/conversation-mutes-schema";
+import { memberTotp } from "../drizzle/member-totp-schema";
+import { messageReactions } from "../drizzle/message-extras-schema";
 import type { CirclesTransaction } from "./db";
 
 /** Rows per section per request. Larger histories continue with `afterId`. */
@@ -471,6 +479,56 @@ export const EXPORT_SECTIONS: readonly ExportSection[] = [
       },
     },
   ),
+  section(
+    "circleEvents",
+    circleEvents,
+    (id) => eq(circleEvents.creatorId, id),
+    { cursor: circleEvents.id },
+  ),
+  section(
+    "circleEventRsvps",
+    circleEventRsvps,
+    (id) => eq(circleEventRsvps.userId, id),
+    { cursor: circleEventRsvps.eventId },
+  ),
+  section(
+    "circleInvitesCreated",
+    circleInviteTokens,
+    (id) => eq(circleInviteTokens.createdBy, id),
+    {
+      cursor: circleInviteTokens.id,
+      // Report invite metadata without dumping active bearer invite codes.
+      columns: {
+        id: circleInviteTokens.id,
+        circleId: circleInviteTokens.circleId,
+        maxUses: circleInviteTokens.maxUses,
+        useCount: circleInviteTokens.useCount,
+        expiresAt: circleInviteTokens.expiresAt,
+        createdAt: circleInviteTokens.createdAt,
+      },
+    },
+  ),
+  section(
+    "conversationMutes",
+    conversationMutes,
+    (id) => eq(conversationMutes.userId, id),
+    { cursor: conversationMutes.conversationId },
+  ),
+  section(
+    "messageReactions",
+    messageReactions,
+    (id) => eq(messageReactions.userId, id),
+    { cursor: messageReactions.messageId },
+  ),
+  section("twoFactorStatus", memberTotp, (id) => eq(memberTotp.userId, id), {
+    single: true,
+    // Never export the TOTP shared secret; export only enrollment timestamps.
+    columns: {
+      verifiedAt: memberTotp.verifiedAt,
+      createdAt: memberTotp.createdAt,
+      updatedAt: memberTotp.updatedAt,
+    },
+  }),
 ];
 
 /**
@@ -494,6 +552,8 @@ export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
     "Sign-in session secrets (hashed); must never be exported.",
   "circles_app.userBlockCutoffs":
     "Which of this person's blocks are still acting as a consent cutoff; the people themselves appear under `blockedPeople` and `messageRequests*`.",
+  "circles_app.commentClientIds":
+    "Internal offline-retry idempotency keys mapping client drafts to comments; the comments themselves are exported under `comments`.",
   "circles_media.socialUploadBudgets":
     "Internal quota counters; the person's uploads (the real data) are exported under `uploads`.",
   "circles_media.socialUploadReservations":
@@ -521,6 +581,8 @@ const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
   "authorId",
   "ownerId",
   "hostId",
+  "creatorId",
+  "createdBy",
   "reporterId",
   "senderId",
   "recipientId",
@@ -531,6 +593,7 @@ const USER_REFERENCE_COLUMNS: ReadonlySet<string> = new Set([
   "blockedId",
   "muterId",
   "mutedId",
+  "mutedBy",
   "actorId",
   "updatedBy",
   "subjectUserId",

@@ -239,7 +239,11 @@ function MemberTotpSection({
   disabled: boolean;
 }) {
   const { notify } = useCircles();
-  const { status, begin, verify, disable } = useMemberTotpData({ enabled });
+  const memberTotpUiEnabled =
+    process.env.EXPO_PUBLIC_MEMBER_TOTP_ENABLED === "true";
+  const { status, begin, verify, disable } = useMemberTotpData({
+    enabled: enabled && memberTotpUiEnabled,
+  });
   const [enrollment, setEnrollment] = useState<MemberTotpEnrollment | null>(
     null,
   );
@@ -250,6 +254,9 @@ function MemberTotpSection({
   const busy =
     disabled || begin.isPending || verify.isPending || disable.isPending;
   const totp = status.data;
+  if (!memberTotpUiEnabled && !totp?.enabled && !totp?.pending) {
+    return null;
+  }
 
   const clearEnrollmentUi = () => {
     setEnrollment(null);

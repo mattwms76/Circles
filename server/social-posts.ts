@@ -37,7 +37,7 @@ import {
 } from "./media-upload-budget";
 import { recordModerationReport } from "./moderation-events";
 import { attachCirclePromptResponse } from "./circle-prompt";
-import { attachPostExtraMedia } from "./post-extra-media";
+import { attachPostExtraMedia, loadPostExtraMedia } from "./post-extra-media";
 import { circleRowOrThrow } from "./social-circles";
 import { lockPostRemovalCases, loadTakedownHold } from "./removed-content-hold";
 import {
@@ -821,13 +821,19 @@ async function deletePostWithAuthority(
     .for("update");
   if (!locked || locked.authorId !== userId)
     apiError("NOT_FOUND", "Post not found");
-  // Read the poster before the post row (and, by cascade, its poster link) is deleted.
-  const poster = await loadPostVideoPoster(tx, post.id);
+  // Read the poster and extra gallery photos before the post row (and cascade links) are deleted.
+  const [poster, extraMedia] = await Promise.all([
+    loadPostVideoPoster(tx, post.id),
+    loadPostExtraMedia(tx, post.id),
+  ]);
   await tx.delete(posts).where(eq(posts.id, post.id));
   // The row and its route are gone; physical object deletion is queued in this same
   // transaction and confirmed later through the operator capability (server/media-deletion).
   await releaseDeletedPostMedia(tx, locked.media ?? null, reason);
   await releaseDeletedPostMedia(tx, poster, reason);
+  for (const extra of extraMedia) {
+    await releaseDeletedPostMedia(tx, extra, reason);
+  }
 }
 
 export async function releaseDeletedPostMedia(

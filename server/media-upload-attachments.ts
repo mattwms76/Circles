@@ -2,6 +2,7 @@ import { eq, or } from "drizzle-orm";
 import { streams } from "../drizzle/live-schema";
 import { circles, messages, posts, profiles } from "../drizzle/schema";
 import type { CirclesTransaction } from "./db";
+import { hasPostExtraMediaReference } from "./post-extra-media";
 import { hasPostVideoPosterReference } from "./post-video-posters";
 import { hasStoryMediaAttachment } from "./story-media-references";
 
@@ -40,6 +41,7 @@ export async function hasMediaUploadAttachment(
   return (
     references.some((rows) => rows.length > 0) ||
     (await hasStoryMediaAttachment(transaction, media)) ||
-    (await hasPostVideoPosterReference(transaction, media))
+    (await hasPostVideoPosterReference(transaction, media)) ||
+    (await hasPostExtraMediaReference(transaction, media))
   );
 }

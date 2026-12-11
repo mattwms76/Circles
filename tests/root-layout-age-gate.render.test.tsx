@@ -64,7 +64,6 @@ vi.mock("react-native", () => ({
   ScrollView: "ScrollView",
   View: "View",
 }));
-vi.mock("@/lib/_core/nativewind-pressable", () => ({}));
 vi.mock("@/lib/theme-provider", async () => {
   const React = await import("react");
   return {

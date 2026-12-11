@@ -20,6 +20,7 @@ import {
 } from "../age-space";
 import { getDb, type CirclesTransaction } from "../db";
 import { SocialMediaEncryptionUnavailableError } from "../media-errors";
+import { loadExtraMediaPostReferences } from "../post-extra-media";
 import { loadPosterPostReferences } from "../post-video-posters";
 import {
   decryptSocialMedia,
@@ -200,7 +201,7 @@ async function loadMediaReferenceState(
       .where(or(eq(profiles.avatar, mediaUrl), eq(profiles.cover, mediaUrl)))
       .limit(1),
     db
-      .select({ id: circles.id })
+      .select({ id: circles.id, space: circles.space })
       .from(circles)
       .where(eq(circles.image, mediaUrl))
       .limit(1),
@@ -234,8 +235,11 @@ async function loadMediaReferenceState(
       ),
     loadActiveStoryMediaReferences(db, mediaUrl),
   ]);
-  // A video poster is readable by exactly the viewers who can read its post (0058).
-  const posterPostRows = await loadPosterPostReferences(db, mediaUrl);
+  // Video posters (0058) and extra gallery photos (0077) share their post's read rule.
+  const [posterPostRows, extraMediaPostRows] = await Promise.all([
+    loadPosterPostReferences(db, mediaUrl),
+    loadExtraMediaPostReferences(db, mediaUrl),
+  ]);
 
   const freshReadyStreams = rawStreams.filter(
     (stream) =>
@@ -244,7 +248,11 @@ async function loadMediaReferenceState(
       stream.lastHeartbeatAt !== null &&
       stream.lastHeartbeatAt.getTime() > Date.now() - HOST_LEASE_MS,
   );
-  const referencingPosts = [...postRows, ...posterPostRows];
+  const referencingPosts = [
+    ...postRows,
+    ...posterPostRows,
+    ...extraMediaPostRows,
+  ];
   const postCircleIds = sortedUniqueIds(
     referencingPosts.flatMap((post) => (post.circleId ? [post.circleId] : [])),
   );
@@ -315,9 +323,11 @@ async function loadMediaReferenceState(
         .from(circles)
         .where(inArray(circles.id, extraCircleIds))
     : [];
-  const linkedCircleSpaces = [...referencedCircles, ...extraCircles].map(
-    (circle) => circle.space,
-  );
+  const linkedCircleSpaces = [
+    ...circleCoverReference,
+    ...referencedCircles,
+    ...extraCircles,
+  ].map((circle) => circle.space);
 
   return {
     upload,

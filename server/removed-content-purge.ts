@@ -24,6 +24,7 @@ import { comments, posts } from "../drizzle/schema";
 import { contentTakedowns, safetyAdminActions } from "../drizzle/safety-schema";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { logWarning, errorKind } from "./log";
+import { loadPostExtraMedia } from "./post-extra-media";
 import { loadPostVideoPoster } from "./post-video-posters";
 import {
   lockPostRemovalCases,
@@ -129,8 +130,11 @@ export async function purgeRemovedPost(
     .for("update");
   const post = postRows[0];
   if (post) {
-    // Read the poster and the comment ids before the cascade removes them.
-    const poster = await loadPostVideoPoster(tx, post.id);
+    // Read the poster, extra gallery photos, and comment ids before the cascade removes them.
+    const [poster, extraMedia] = await Promise.all([
+      loadPostVideoPoster(tx, post.id),
+      loadPostExtraMedia(tx, post.id),
+    ]);
     const commentRows = await tx
       .select({ id: comments.id })
       .from(comments)
@@ -138,6 +142,9 @@ export async function purgeRemovedPost(
     await tx.delete(posts).where(eq(posts.id, post.id));
     await releaseDeletedPostMedia(tx, post.media ?? null, "moderation_removed");
     await releaseDeletedPostMedia(tx, poster, "moderation_removed");
+    for (const extra of extraMedia) {
+      await releaseDeletedPostMedia(tx, extra, "moderation_removed");
+    }
     const commentIds = commentRows.map((row) => row.id);
     if (commentIds.length > 0) {
       await tx

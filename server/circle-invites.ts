@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 
 import { circleInviteTokens } from "../drizzle/circle-invite-tokens-schema";
+import { circleBans } from "../drizzle/safety-schema";
 import { circles } from "../drizzle/schema";
 import {
   CIRCLE_INVITE_CODE_MAX,
@@ -25,6 +26,7 @@ import {
   canModerateCircle,
   isApprovedCircleRole,
   lockCircleAccessForProtectedMutation,
+  lockCircleForProtectedMutation,
   membershipRoleWithDb,
   requireDb,
 } from "./social-core";
@@ -185,8 +187,8 @@ export async function previewCircleInvite(
 }
 
 /**
- * Redeems an invite: increments use count, then joins (or requests) through the normal
- * membership path so bans, age spaces and pause rules still apply.
+ * Redeems an invite: verifies age space, ban status, and existing membership before incrementing
+ * use count, then joins (or requests) through the normal membership path.
  */
 export async function redeemCircleInvite(
   userId: number,
@@ -194,7 +196,7 @@ export async function redeemCircleInvite(
 ): Promise<{ circleId: number; joined: boolean; pending: boolean }> {
   const trimmed = assertInviteCodeShape(code);
   const db = await requireDb();
-  const circleId = await db.transaction(async (tx) => {
+  const claimed = await db.transaction(async (tx) => {
     if (!(await circleInvitesReady(tx))) {
       apiError("PRECONDITION_FAILED", NOT_AVAILABLE);
     }
@@ -212,20 +214,51 @@ export async function redeemCircleInvite(
     ) {
       apiError("NOT_FOUND", "Invite not found");
     }
+    const circle = await lockCircleForProtectedMutation(tx, token.circleId);
+    await assertCircleInViewerSpace(tx, userId, circle, "Invite not found");
+
+    const existingRole = await membershipRoleWithDb(tx, userId, token.circleId);
+    if (existingRole) {
+      return { circleId: token.circleId, existingRole };
+    }
+
+    const bansReady = await tx.execute(
+      sql`select pg_catalog.to_regclass('circles_app."circleBans"') is not null as present`,
+    );
+    if (
+      (bansReady.rows[0] as { present?: boolean } | undefined)?.present === true
+    ) {
+      const banned = await tx
+        .select({ one: sql`1` })
+        .from(circleBans)
+        .where(
+          and(
+            eq(circleBans.circleId, token.circleId),
+            eq(circleBans.userId, userId),
+          ),
+        )
+        .limit(1);
+      if (banned[0]) {
+        apiError(
+          "FORBIDDEN",
+          "You were removed from this circle and cannot rejoin",
+          "banned_from_circle",
+        );
+      }
+    }
+
     await tx
       .update(circleInviteTokens)
       .set({ useCount: token.useCount + 1 })
       .where(eq(circleInviteTokens.id, token.id));
-    return token.circleId;
+    return { circleId: token.circleId, existingRole: null };
   });
 
-  const membership = await joinCircle(userId, circleId);
+  const role =
+    claimed.existingRole ?? (await joinCircle(userId, claimed.circleId)).role;
   return {
-    circleId,
-    joined:
-      membership.role === "member" ||
-      membership.role === "moderator" ||
-      membership.role === "owner",
-    pending: membership.role === "pending",
+    circleId: claimed.circleId,
+    joined: role === "member" || role === "moderator" || role === "owner",
+    pending: role === "pending",
   };
 }

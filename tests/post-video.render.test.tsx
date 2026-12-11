@@ -79,6 +79,7 @@ describe("PostVideo lazy playback", () => {
     expect(byType(tree, "MediaImage")).toHaveLength(0);
     expect(fixture.sources.at(-1)).toEqual({
       uri: `https://api.test/api${VIDEO}`,
+      useCaching: false,
     });
     expect(fixture.players.at(-1)?.play).toHaveBeenCalled();
     expect(fixture.players.at(-1)?.loop).toBe(true);

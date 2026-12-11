@@ -8,7 +8,9 @@ import {
   POST_EXTRA_MEDIA_MAX,
   postExtraMedia,
 } from "../drizzle/post-extra-media-schema";
+import { posts } from "../drizzle/schema";
 import { isCanonicalManagedSocialMediaUrl } from "../shared/media";
+import { notTakenDownSql } from "./age-space";
 import { apiError } from "./api-error";
 import type { CirclesDatabase, CirclesTransaction } from "./db";
 import { assertMediaOwnership, type LockedManagedUpload } from "./social-core";
@@ -104,6 +106,41 @@ export async function clearPostExtraMedia(
 ): Promise<void> {
   if (!(await postExtraMediaReady(tx))) return;
   await tx.delete(postExtraMedia).where(eq(postExtraMedia.postId, postId));
+}
+
+/** Any post (taken down or not) still referencing this upload as an extra gallery photo. */
+export async function hasPostExtraMediaReference(
+  tx: CirclesTransaction,
+  media: string,
+): Promise<boolean> {
+  if (!(await postExtraMediaReady(tx))) return false;
+  const rows = await tx
+    .select({ postId: postExtraMedia.postId })
+    .from(postExtraMedia)
+    .where(eq(postExtraMedia.media, media))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
+ * The circles of live (not taken down) posts referencing this upload in postExtraMedia,
+ * authorized identically to primary post media and video posters.
+ */
+export async function loadExtraMediaPostReferences(
+  db: ExtraDatabase,
+  mediaUrl: string,
+): Promise<{ circleId: number | null }[]> {
+  if (!(await postExtraMediaReady(db))) return [];
+  return db
+    .select({ circleId: posts.circleId })
+    .from(postExtraMedia)
+    .innerJoin(posts, eq(posts.id, postExtraMedia.postId))
+    .where(
+      and(
+        eq(postExtraMedia.media, mediaUrl),
+        notTakenDownSql("post", posts.id),
+      ),
+    );
 }
 
 export async function listExtraMediaKeysForPosts(

@@ -44,6 +44,7 @@ export const LIVE_MEDIA_STATUS_BACKPLATE = C.paper;
 const LIVE_MEDIA_PROGRESS_STATUSES = new Set([
   "Preparing camera…",
   "Joining live stream…",
+  "Connecting live video…",
   "Waiting for host video…",
   "Rejoining live stream…",
   "Reconnecting live video…",

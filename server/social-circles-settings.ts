@@ -32,7 +32,9 @@ import {
   circleOutputWithDb,
   normalizeCircleHomeId,
 } from "./social-circles-core";
+import { assertCircleCoverImageOwnership } from "./social-circles-home";
 import { getActorAndTargetRoles } from "./social-circles-membership";
+import { claimMediaOwnership, releaseDeletedPostMedia } from "./social-posts";
 
 /** One active prompt per circle. An empty body clears it. Responses keep the prompt text they answered. */
 export async function getCirclePrompt(
@@ -124,10 +126,20 @@ export async function updateCircle(
     if (circle.ownerId !== actorId) {
       apiError("FORBIDDEN", "Only the circle owner may change its settings");
     }
+    const imageChanged =
+      input.image !== undefined && input.image !== circle.image;
+    const coverUpload =
+      imageChanged && input.image
+        ? await assertCircleCoverImageOwnership(tx, actorId, input.image)
+        : undefined;
     await tx
       .update(circles)
       .set({ ...next, updatedAt: new Date() })
       .where(eq(circles.id, circleId));
+    await claimMediaOwnership(tx, coverUpload);
+    if (imageChanged && circle.image) {
+      await releaseDeletedPostMedia(tx, circle.image, "upload_discarded");
+    }
   });
   return circleOutputWithDb(db, circleId, actorId);
 }

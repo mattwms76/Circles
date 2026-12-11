@@ -127,7 +127,8 @@ describe("foundation token, SSR and scale APIs", () => {
     expect(css).not.toContain("prefers-color-scheme");
     expect(css).not.toContain("--circles-");
     expect(css).not.toContain("data-theme");
-    expect(css).toContain("@tailwind base;");
+    expect(css).not.toContain("@tailwind");
+    expect(css).toContain("scrollbar-width: none;");
     expect(readLocalizedSource("app/_layout.tsx", "utf8")).toContain(
       'import "@/global.css"',
     );

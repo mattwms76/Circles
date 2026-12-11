@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 import drizzleConfig from "../drizzle.config";
@@ -145,10 +145,32 @@ describe("current private database schema parity", () => {
     ).toEqual(REQUIRED_APPLICATION_COLUMNS);
   });
 
-  it("keeps the offline Drizzle artifact list aligned to all six source modules", () => {
-    expect(drizzleConfig.schema).toEqual(
-      SOURCE_MODULES.map(({ file }) => `./${file}`),
-    );
+  it("keeps the offline Drizzle artifact list aligned to every circles_app schema module", async () => {
+    const { is } = await import("drizzle-orm");
+    const { pathToFileURL } = await import("node:url");
+    const drizzleDir = new URL("../drizzle/", import.meta.url);
+    const files = readdirSync(drizzleDir)
+      .filter((file) => file === "schema.ts" || file.endsWith("-schema.ts"))
+      .sort();
+    const circlesAppSchemas: string[] = [];
+    for (const file of files) {
+      const mod = (await import(
+        pathToFileURL(new URL(file, drizzleDir).pathname).href
+      )) as Record<string, unknown>;
+      const hasCirclesAppTable = Object.values(mod).some(
+        (value) =>
+          is(value, PgTable) && getTableConfig(value).schema === "circles_app",
+      );
+      if (hasCirclesAppTable) {
+        circlesAppSchemas.push(`./drizzle/${file}`);
+      }
+    }
+
+    const configured = [...(drizzleConfig.schema as string[])].sort();
+    expect(configured).toEqual(circlesAppSchemas);
+    for (const { file } of SOURCE_MODULES) {
+      expect(configured).toContain(`./${file}`);
+    }
   });
 
   it("documents the current source-derived query count", () => {

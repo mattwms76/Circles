@@ -9,10 +9,11 @@ install -o root -g turnserver -m 0640 "$RENEWED_LINEAGE/fullchain.pem" /etc/cotu
 install -o root -g turnserver -m 0640 "$RENEWED_LINEAGE/privkey.pem" /etc/coturn/tls/privkey.pem.new
 mv /etc/coturn/tls/fullchain.pem.new /etc/coturn/tls/fullchain.pem
 mv /etc/coturn/tls/privkey.pem.new /etc/coturn/tls/privkey.pem
-# Restart only the chosen supervisor; renewal restart interrupts allocations.
+# Coturn reloads TLS certificates in-place on SIGUSR2 without dropping active allocations.
 if systemctl is-active --quiet circles-coturn.service; then
-  systemctl restart circles-coturn.service
+  systemctl kill --signal=SIGUSR2 circles-coturn.service || systemctl restart circles-coturn.service
 else
   cd /opt/circles-relay
-  docker compose --env-file /etc/coturn/image.env -f compose.yaml restart coturn
+  docker compose --env-file /etc/coturn/image.env -f compose.yaml kill -s SIGUSR2 coturn || \
+    docker compose --env-file /etc/coturn/image.env -f compose.yaml restart coturn
 fi

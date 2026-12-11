@@ -1,7 +1,11 @@
-import { and, asc, eq, gt, isNull, lte, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { scheduledStreams } from "../drizzle/live-schema";
 import { circles, memberships, profiles } from "../drizzle/schema";
-import { assertCircleInViewerSpace, viewerCanSeeUserSql } from "./age-space";
+import {
+  assertCircleInViewerSpace,
+  circleInViewerSpaceSql,
+  viewerCanSeeUserSql,
+} from "./age-space";
 import { notifyUserPush } from "./push-notifications";
 import { requireDb } from "./require-db";
 import { isLiveCircleParticipantRole } from "../shared/live-peer-authority";
@@ -156,6 +160,7 @@ export async function listCircleScheduledStreams(
       and(
         eq(memberships.circleId, scheduledStreams.circleId),
         eq(memberships.userId, viewerId),
+        inArray(memberships.role, ["owner", "moderator", "member"]),
       ),
     )
     .innerJoin(circles, eq(circles.id, scheduledStreams.circleId))
@@ -166,6 +171,7 @@ export async function listCircleScheduledStreams(
         isNull(scheduledStreams.cancelledAt),
         isNull(scheduledStreams.startedStreamId),
         gt(scheduledStreams.startsAt, new Date(now.getTime() - 60 * 60 * 1000)),
+        circleInViewerSpaceSql(viewerId, circles.space),
         viewerCanSeeUserSql(viewerId, scheduledStreams.hostId),
       ),
     )

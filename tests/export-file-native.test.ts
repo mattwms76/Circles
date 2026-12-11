@@ -52,6 +52,15 @@ describe("native data-export share", () => {
       dialogTitle: "circles-my-data.json",
       UTI: "public.json",
     });
+    expect(mocks.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes the temporary cache file even if sharing throws", async () => {
+    mocks.shareAsync.mockRejectedValueOnce(new Error("cancelled"));
+    await expect(
+      shareExportFile("circles-my-data.json", '{"ok":true}'),
+    ).resolves.toBe(false);
+    expect(mocks.delete).toHaveBeenCalledTimes(1);
   });
 
   it("returns false when sharing is unavailable so the caller can fall back to text", async () => {

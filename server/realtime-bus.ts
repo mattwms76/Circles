@@ -138,6 +138,15 @@ export function isRealtimeEvent(value: unknown): value is RealtimeEvent {
       (LIVE_REALTIME_KINDS as readonly string[]).includes(event.kind)
     );
   }
+  if (event.type === "typing") {
+    return (
+      hasExactKeys(event, ["type", "conversationId", "userId", "expiresAt"]) &&
+      isPositiveId(event.conversationId) &&
+      isPositiveId(event.userId) &&
+      typeof event.expiresAt === "number" &&
+      Number.isFinite(event.expiresAt)
+    );
+  }
   return (
     event.type === "message" &&
     Number.isSafeInteger(event.conversationId) &&

@@ -17,7 +17,11 @@ import {
 import { configuredEmailAuth } from "./email-auth-provider";
 import { EMAIL_AUTH_REQUEST_REJECTION } from "./email-auth-response";
 import { registerStorageProxy } from "./storageProxy";
-import { REALTIME_EVENTS_PATH, registerRealtimeRoutes } from "./realtime";
+import {
+  closeAllRealtimeStreams,
+  REALTIME_EVENTS_PATH,
+  registerRealtimeRoutes,
+} from "./realtime";
 import {
   LIVEKIT_WEBHOOK_PATH,
   registerLiveKitWebhookRoutes,
@@ -488,6 +492,7 @@ export function createGracefulShutdown(
   return () => {
     if (shutdown) return shutdown;
     shutdown = (async () => {
+      closeAllRealtimeStreams();
       try {
         await withOperationDeadline(closeHttpServer(server), timeoutMs);
       } catch {

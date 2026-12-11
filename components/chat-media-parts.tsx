@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Platform, type TextStyle } from "react-native";
 
 import { useVideoPlayer, VideoView } from "expo-video";
+import { useForegroundState } from "../hooks/use-foreground-state";
 import { t } from "../lib/i18n";
 
 // Web long tokens must contribute a shrinkable min-content width. Native Text
@@ -37,16 +38,6 @@ function ChatVideoSource({
   onRetry?: () => void;
 }) {
   const source = useMediaSource(uri);
-  const player = useVideoPlayer(source);
-  const [failed, setFailed] = useState(() => player.status === "error");
-
-  useEffect(() => {
-    const subscription = player.addListener("statusChange", ({ status }) => {
-      if (status === "error") setFailed(true);
-    });
-    return () => subscription.remove();
-  }, [player]);
-
   if (source === null) {
     return (
       <MediaPlaceholder
@@ -55,6 +46,34 @@ function ChatVideoSource({
       />
     );
   }
+  return (
+    <AuthorizedChatVideo source={source} width={width} onRetry={onRetry} />
+  );
+}
+
+function AuthorizedChatVideo({
+  source,
+  width,
+  onRetry,
+}: {
+  source: { uri: string; headers?: Record<string, string> };
+  width: number;
+  onRetry?: () => void;
+}) {
+  const player = useVideoPlayer({ ...source, useCaching: false });
+  const [failed, setFailed] = useState(() => player.status === "error");
+  const foreground = useForegroundState();
+
+  useEffect(() => {
+    if (!foreground) player.pause();
+  }, [foreground, player]);
+
+  useEffect(() => {
+    const subscription = player.addListener("statusChange", ({ status }) => {
+      if (status === "error") setFailed(true);
+    });
+    return () => subscription.remove();
+  }, [player]);
 
   if (failed) {
     return (

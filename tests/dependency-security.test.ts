@@ -168,49 +168,25 @@ describe("dependency security resolutions", () => {
     }
   }, 65_000);
 
-  it("loads patched uuid 13 through the Node 22 CommonJS Expo and xcode consumers", () => {
-    for (const consumer of ["@expo/ngrok", "xcode"]) {
-      const consumerRequire = requireFromPackage(consumer);
-      const uuid = consumerRequire("uuid") as {
-        v4(): string;
-        validate(value: string): boolean;
-      };
-      const value = uuid.v4();
-      expect(packageVersion(consumer, "uuid")).toBe("13.0.1");
-      expect(uuid.validate(value)).toBe(true);
-    }
-
-    expect(() => rootRequire("@expo/ngrok")).not.toThrow();
+  it("loads the Node 22 CommonJS xcode consumer and keeps unused @expo/ngrok removed", () => {
     expect(() => rootRequire("xcode")).not.toThrow();
+    expect(() => rootRequire.resolve("@expo/ngrok")).toThrow();
   });
 
-  it("uses selector-parser 7 in the NativeWind stylesheet build consumers", async () => {
-    const postcss = rootRequire("postcss") as any;
-    const nestedRequire = requireFromPackage("postcss-nested");
-    const nested = nestedRequire("postcss-nested") as () => unknown;
-    const nestedResult = await postcss([nested()]).process(
-      ".parent { & .child, &:hover { color: red; } }",
-      { from: undefined },
-    );
-    expect(packageVersion("postcss-nested", "postcss-selector-parser")).toBe(
-      "7.1.6",
-    );
-    expect(packageVersion("tailwindcss", "postcss-selector-parser")).toBe(
-      "7.1.6",
-    );
-    expect(nestedResult.css).toContain(".parent .child");
+  it("uses patched css-what >=8.1.0 in react-native-svg css-select and keeps unused NativeWind/Tailwind removed", () => {
+    for (const removed of ["nativewind", "tailwindcss"]) {
+      expect(() => rootRequire.resolve(removed)).toThrow();
+    }
+    const cssSelectRequire = requireFromPackage("css-select");
+    const cssWhatVersion = cssSelectRequire("css-what/package.json")
+      .version as string;
+    expect(atLeast(cssWhatVersion, [8, 1, 0])).toBe(true);
 
-    const tailwindcss = rootRequire("tailwindcss") as (
-      config: object,
-    ) => unknown;
-    const nativewindPreset = rootRequire("nativewind/preset");
-    const build = await postcss([
-      tailwindcss({
-        content: [{ raw: '<View className="p-2" />', extension: "tsx" }],
-        presets: [nativewindPreset],
-      }),
-    ]).process("@tailwind utilities;", { from: undefined });
-    expect(build.css).toContain(".p-2");
+    const svgRequire = requireFromPackage("react-native-svg");
+    const cssSelect = svgRequire("css-select") as {
+      compile(selector: string): unknown;
+    };
+    expect(typeof cssSelect.compile("svg > path.ring")).toBe("function");
   });
 
   it("does not restore the removed Expo Router query-string decoder path", () => {

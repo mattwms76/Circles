@@ -66,6 +66,15 @@ export class RealtimeStreamAdmission {
 
 export const realtimeStreamAdmission = new RealtimeStreamAdmission();
 
+const activeRealtimeClosers = new Set<() => void>();
+
+/** Ends every active SSE stream immediately so graceful HTTP shutdown drains without waiting for timeout. */
+export function closeAllRealtimeStreams(): void {
+  for (const closeStream of [...activeRealtimeClosers]) {
+    closeStream();
+  }
+}
+
 /**
  * Whether a signed-in viewer may keep receiving stream metadata.
  *
@@ -152,6 +161,7 @@ export function registerRealtimeRoutes(
     const close = () => {
       if (closed) return;
       closed = true;
+      activeRealtimeClosers.delete(close);
       if (heartbeat !== undefined) clearInterval(heartbeat);
       req.off("close", onRequestClose);
       req.off("aborted", close);
@@ -167,6 +177,7 @@ export function registerRealtimeRoutes(
         if (!res.destroyed && !res.writableEnded) res.end();
       }
     };
+    activeRealtimeClosers.add(close);
 
     const write = (frame: string) => {
       if (closed) return;

@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { DefaultFallback } from "@/components/error-boundary";
+import { reportClientError } from "../lib/error-reporter";
 
 /**
  * Expo Router renders this for a crash anywhere in the root segment, and passes it the error and a
@@ -13,5 +15,9 @@ export function RootErrorBoundary({
   error: Error;
   retry: () => void;
 }) {
+  useEffect(() => {
+    reportClientError(error, { boundary: "root-route", fatal: true });
+  }, [error]);
+
   return <DefaultFallback error={error} reset={retry} />;
 }

@@ -119,6 +119,7 @@ describe("D26-19 live host setup cancellation authority", () => {
 describe("D26-20 live video status presentation", () => {
   it("uses a fully opaque accessible backplate and matching semantic foregrounds for progress and failure", () => {
     const preparing = liveMediaStatusPresentation("Preparing camera…");
+    const connectingSfu = liveMediaStatusPresentation("Connecting live video…");
     const unavailable = liveMediaStatusPresentation(
       "Live video native support is unavailable.",
     );
@@ -129,6 +130,7 @@ describe("D26-20 live video status presentation", () => {
       backplateColor: LIVE_MEDIA_STATUS_BACKPLATE,
       foregroundColor: C.secondary,
     });
+    expect(connectingSfu.tone).toBe("info");
     expect(unavailable).toEqual({
       message: "Live video native support is unavailable.",
       tone: "error",

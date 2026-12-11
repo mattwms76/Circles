@@ -292,7 +292,10 @@ describe(
     });
 
     it("reports dependency readiness 503 as degraded without restart churn", async () => {
-      const value = await harness({ mode: "ready503" });
+      const value = await harness(
+        { mode: "ready503" },
+        { startupGraceMs: 2_000 },
+      );
       try {
         await waitFor(
           async () =>

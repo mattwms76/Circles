@@ -24,7 +24,6 @@ const ROOT_CONFIGURATION = new Set([
   "metro.config.js",
   "eslint.config.js",
   "eslint.config.mjs",
-  "tailwind.config.js",
   "drizzle.config.ts",
   "eas.json",
   "package.json",

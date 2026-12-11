@@ -4,6 +4,7 @@ import {
   eq,
   exists,
   inArray,
+  isNull,
   ne,
   notExists,
   or,
@@ -48,8 +49,15 @@ import {
   liveChat,
   liveSignals,
   liveViewers,
+  scheduledStreams,
   streams,
 } from "../drizzle/live-schema";
+import {
+  endLiveStreamsForHostInTransaction,
+  endLiveStreamsInTransaction,
+  finalizeEndedStreamsPostCommit,
+  type EndedStreamNotice,
+} from "./live-stream-ending";
 import { managedSocialMediaKeyFromUrl } from "../shared/media";
 import { requireDb } from "./social-core";
 import { ageBandSql, eligibleAgeRecord } from "./age-space";
@@ -271,7 +279,11 @@ export async function exportAccountData(
 async function releaseOwnedCircles(
   tx: CirclesTransaction,
   userId: number,
-): Promise<{ transferred: number; deleted: number }> {
+): Promise<{
+  transferred: number;
+  deleted: number;
+  endedNotices: EndedStreamNotice[];
+}> {
   const owned = await tx
     .select({ id: circles.id, space: circles.space })
     .from(circles)
@@ -280,6 +292,7 @@ async function releaseOwnedCircles(
     .for("update");
   let transferred = 0;
   let deleted = 0;
+  const endedNotices: EndedStreamNotice[] = [];
   for (const { id, space } of owned) {
     // A circle without a space is visible to nobody, so nobody can inherit it.
     const successor =
@@ -337,6 +350,28 @@ async function releaseOwnedCircles(
             )
             .limit(1);
     if (!successor[0]) {
+      const circleLiveStreams = await tx
+        .select({ id: streams.id })
+        .from(streams)
+        .where(and(eq(streams.circleId, id), eq(streams.status, "live")));
+      if (circleLiveStreams.length > 0) {
+        endedNotices.push(
+          ...(await endLiveStreamsInTransaction(
+            tx,
+            circleLiveStreams.map((row) => row.id),
+          )),
+        );
+      }
+      await tx
+        .update(scheduledStreams)
+        .set({ cancelledAt: new Date() })
+        .where(
+          and(
+            eq(scheduledStreams.circleId, id),
+            isNull(scheduledStreams.cancelledAt),
+            isNull(scheduledStreams.startedStreamId),
+          ),
+        );
       await tx.delete(circles).where(eq(circles.id, id));
       deleted += 1;
       continue;
@@ -371,7 +406,7 @@ async function releaseOwnedCircles(
       .set({ updatedBy: row.ownerId })
       .where(eq(circlePrompts.circleId, row.circleId));
   }
-  return { transferred, deleted };
+  return { transferred, deleted, endedNotices };
 }
 
 /**
@@ -424,33 +459,41 @@ async function scrubShellAccount(
     sql`select circles_app.erase_refused_account_rows(${userId}::integer)`,
   );
   for (const step of shellScrubPlan()) {
-    const match = eq(step.column, userId);
-    // Staff-only columns (who suspended or reviewed) are not writable by the app role and never
-    // point at a child's account; only write where something actually matches.
-    const present = await tx
-      .select({ one: sql<number>`1` })
-      .from(step.table as PgTable)
-      .where(match)
-      .limit(1);
-    if (!present.length) continue;
-    if (step.action === "null") {
-      await tx
-        .update(step.table as PgTable)
-        .set({ [step.column.name]: null })
-        .where(match);
-    } else {
-      await tx.delete(step.table as PgTable).where(match);
-    }
-    // Row-level security can turn a permitted DELETE into a silent no-op; fail instead.
-    const left = await tx
-      .select({ one: sql<number>`1` })
-      .from(step.table as PgTable)
-      .where(match)
-      .limit(1);
-    if (left.length) {
-      throw new Error(
-        `Shell scrub left rows in ${tableId(step.table)}.${step.column.name}`,
-      );
+    try {
+      await tx.transaction(async (savepoint) => {
+        const match = eq(step.column, userId);
+        // Staff-only columns (who suspended or reviewed) are not writable by the app role and never
+        // point at a child's account; only write where something actually matches.
+        const present = await savepoint
+          .select({ one: sql<number>`1` })
+          .from(step.table as PgTable)
+          .where(match)
+          .limit(1);
+        if (!present.length) return;
+        if (step.action === "null") {
+          await savepoint
+            .update(step.table as PgTable)
+            .set({ [step.column.name]: null })
+            .where(match);
+        } else {
+          await savepoint.delete(step.table as PgTable).where(match);
+        }
+        // Row-level security can turn a permitted DELETE into a silent no-op; fail instead.
+        const left = await savepoint
+          .select({ one: sql<number>`1` })
+          .from(step.table as PgTable)
+          .where(match)
+          .limit(1);
+        if (left.length) {
+          throw new Error(
+            `Shell scrub left rows in ${tableId(step.table)}.${step.column.name}`,
+          );
+        }
+      });
+    } catch (error) {
+      const code = pgErrorCode(error);
+      if (code && MISSING_SCHEMA_CODES.has(code)) continue;
+      throw error;
     }
   }
 }
@@ -604,16 +647,19 @@ export async function deleteAccount(
   // Verify the second factor before any state changes.
   await requireDeletionReauthentication(userId, proof);
   const db = await requireDb();
-  // Read the provider subject before the row is deleted: the erasure call must happen after the
-  // local transaction commits, and the row is gone by then.
-  const [existing] = await db
-    .select({ openId: users.openId })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  // Read the provider subjects before the row is deleted: the erasure calls must happen after the
+  // local transaction commits, and users/provider_links are gone by then.
+  const [[existing], linkedSubjects] = await Promise.all([
+    db
+      .select({ openId: users.openId })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
+    emailIdentityStore.listSubjectsForUser(userId).catch(() => [] as string[]),
+  ]);
   const openId = existing?.openId ?? "";
 
-  const result = await db.transaction(async (tx) => {
+  const txResult = await db.transaction(async (tx) => {
     const locked = await tx
       .select({ id: users.id, openId: users.openId, role: users.role })
       .from(users)
@@ -653,6 +699,7 @@ export async function deleteAccount(
     const retainedAgeRefusal = ageRecord[0]?.status === "refused_under_minimum";
 
     const handed = await releaseOwnedCircles(tx, userId);
+    const endedNotices: EndedStreamNotice[] = [...handed.endedNotices];
 
     // Stored files: every upload the person made, plus any managed avatar or cover.
     const keys = new Set<string>();
@@ -678,6 +725,10 @@ export async function deleteAccount(
     await tx
       .delete(applicationSessions)
       .where(eq(applicationSessions.userOpenId, account.openId));
+
+    endedNotices.push(
+      ...(await endLiveStreamsForHostInTransaction(tx, userId)),
+    );
 
     if (retainedAgeRefusal) {
       // Scrub everything but the sign-in key and the refusal itself, table by table from the
@@ -709,6 +760,16 @@ export async function deleteAccount(
       await tx.delete(liveChat).where(eq(liveChat.userId, userId));
       await eraseBlockCutoffsForBlocker(tx, userId);
       await tx
+        .update(scheduledStreams)
+        .set({ cancelledAt: new Date() })
+        .where(
+          and(
+            eq(scheduledStreams.hostId, userId),
+            isNull(scheduledStreams.cancelledAt),
+            isNull(scheduledStreams.startedStreamId),
+          ),
+        );
+      await tx
         .update(streams)
         .set({ status: "ended", endedAt: new Date() })
         .where(and(eq(streams.hostId, userId), ne(streams.status, "ended")));
@@ -735,14 +796,25 @@ export async function deleteAccount(
       circlesTransferred: handed.transferred,
       circlesDeleted: handed.deleted,
       retainedAgeRefusal,
-      // The provider call must happen outside the transaction, so the caller completes it and
-      // patches the flag; see deleteAccountAndEraseProvider below.
       providerErased: false,
+      endedNotices,
     };
   });
 
-  // Local erasure is committed. Now retire the provider credential so the person's email and
-  // password hash do not outlive the request; report the truth when it could not be done.
-  const providerErased = await eraseProviderIdentity(openId);
+  await finalizeEndedStreamsPostCommit(txResult.endedNotices);
+
+  // Local erasure is committed. Now retire every linked provider credential so the person's email
+  // and password hash do not outlive the request; report the truth when it could not be done.
+  const providerOpenIds = new Set<string>();
+  if (openId.startsWith("supabase:")) providerOpenIds.add(openId);
+  for (const subject of linkedSubjects) {
+    if (subject) providerOpenIds.add(`supabase:${subject}`);
+  }
+  let providerErased = providerOpenIds.size > 0;
+  for (const candidateOpenId of providerOpenIds) {
+    const erased = await eraseProviderIdentity(candidateOpenId);
+    if (!erased) providerErased = false;
+  }
+  const { endedNotices: _endedNotices, ...result } = txResult;
   return { ...result, providerErased };
 }
